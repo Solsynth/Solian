@@ -5834,5 +5834,9 @@
   "pulsarShowMore": "Show more",
   "pulsarSearchMetadata": "Search Solink metadata",
   "pulsarSearchHint": "Search title, artist, anime, game, book...",
-  "pulsarNoResults": "No matching metadata found"
+  "pulsarNoResults": "No matching metadata found",
+  "folderItem": {
+    "one": "{} item",
+    "other": "{} items"
+  }
 }

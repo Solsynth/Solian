@@ -99,6 +99,84 @@ class CloudFileWidget extends HookConsumerWidget {
       },
     );
 
+    // Folders have no inherent dimensions, so they render as a compact
+    // fixed-height tile instead of falling into the generic file card below.
+    if (item.isFolder) {
+      final colorScheme = Theme.of(context).colorScheme;
+      // Stacked sheets behind the icon: contents peeking out of a folder.
+      // The badge encodes "contains things", not just "is a folder".
+      final count = item.childrenCount;
+      final backSheet = Container(
+        width: 38,
+        height: 38,
+        decoration: BoxDecoration(
+          color: colorScheme.primaryContainer.withOpacity(0.6),
+          borderRadius: BorderRadius.circular(12),
+        ),
+      );
+      final badge = SizedBox(
+        width: 52,
+        height: 52,
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            Positioned(top: 8, right: -2, child: backSheet),
+            Positioned(
+              top: 0,
+              left: 0,
+              child: Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: colorScheme.primaryContainer,
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Icon(
+                  Symbols.folder,
+                  fill: 1,
+                  size: 26,
+                  color: colorScheme.primary,
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+      return Container(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        decoration: BoxDecoration(
+          color: colorScheme.primaryContainer.withOpacity(0.28),
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Row(
+          children: [
+            badge,
+            const Gap(14),
+            Expanded(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    item.name.isEmpty ? 'untitled'.tr() : item.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.titleSmall,
+                  ),
+                  Text(
+                    count > 0 ? 'folderItem'.plural(count) : 'folder'.tr(),
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
     if (item.mimeType.startsWith('text/') == true) {
       return Container(
         height: 400,
@@ -1211,7 +1289,11 @@ class CloudFileTile extends ConsumerWidget {
         previewWidget = CloudVideoWidget(item: file);
         break;
       default:
-        previewWidget = getFileIcon(file, size: 48);
+        previewWidget = Container(
+          color: Theme.of(context).colorScheme.surfaceContainer,
+          alignment: Alignment.center,
+          child: getFileIcon(file, size: 48, tinyPreview: false),
+        );
         break;
     }
 
@@ -1242,7 +1324,17 @@ class CloudFileTile extends ConsumerWidget {
             ),
             Row(
               children: [
-                getFileIcon(file, size: 22, tinyPreview: false),
+                Container(
+                  width: 28,
+                  height: 28,
+                  decoration: BoxDecoration(
+                    color: Theme.of(
+                      context,
+                    ).colorScheme.surfaceContainerHighest,
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: getFileIcon(file, size: 18, tinyPreview: false),
+                ),
                 const Gap(10),
                 Expanded(
                   child: Column(

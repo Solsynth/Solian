@@ -5578,5 +5578,8 @@
   "thoughtsSkillWebSearchLabel": "網頁搜尋",
   "thoughtsSkillWebSearchDescription": "從本機自己的連線發起 web_search，而不是伺服器的，因此搜尋引擎看到的是使用者的位址。關掉它則改用伺服器自己的搜尋。",
   "thoughtsSkillWebFetchLabel": "網頁擷取",
-  "thoughtsSkillWebFetchDescription": "從本機自己的連線擷取頁面，而不是伺服器的，因此對伺服器位址彈出驗證碼的網站會以使用者自己的身分讀取。"
+  "thoughtsSkillWebFetchDescription": "從本機自己的連線擷取頁面，而不是伺服器的，因此對伺服器位址彈出驗證碼的網站會以使用者自己的身分讀取。",
+  "folderItem": {
+    "other": "{} 個項目"
+  }
 }

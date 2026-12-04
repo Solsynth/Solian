@@ -5284,5 +5284,8 @@
   "thoughtsSkillWebSearchLabel": "網搜",
   "thoughtsSkillWebSearchDescription": "自本機之連發 web_search，不由伺服器，故搜尋之器所見者，用戶之址也。關之則用伺服器之搜。",
   "thoughtsSkillWebFetchLabel": "網取",
-  "thoughtsSkillWebFetchDescription": "自本機之連取頁，不由伺服器，故以驗證碼拒伺服器之址者，得以用戶之身取之。"
+  "thoughtsSkillWebFetchDescription": "自本機之連取頁，不由伺服器，故以驗證碼拒伺服器之址者，得以用戶之身取之。",
+  "folderItem": {
+    "other": "{} 個項目"
+  }
 }

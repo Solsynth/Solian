@@ -15,7 +15,6 @@ import 'package:island/core/widgets/content/sensitive.dart';
 import 'package:island/drive/widgets/cloud_files.dart';
 import 'package:island/route.gr.dart';
 import 'package:material_symbols_icons/symbols.dart';
-import 'package:styled_widget/styled_widget.dart';
 import 'package:solar_network_sdk/solar_network_sdk.dart';
 
 class CloudFileList extends HookConsumerWidget {
@@ -208,62 +207,49 @@ class CloudFileList extends HookConsumerWidget {
     if (renderInColumn) {
       final isExpanded = useState(!initiallyCollapsed);
 
-      final children = <Widget>[];
       const maxFiles = 2;
       final filesToShow = isExpanded.value
           ? files
           : files.take(maxFiles).toList();
 
-      for (var i = 0; i < filesToShow.length; i++) {
+      // Folders and audio render as compact fixed-height tiles; media keeps
+      // its own aspect ratio. A folder has no intrinsic ratio, so an
+      // AspectRatio fallback of 1.0 would blow it up into a full-width
+      // square inside the post body.
+      Widget buildColumnItem(int i) {
         final file = filesToShow[i];
         final isImage = file.mimeType.startsWith('image');
         final isAudio = file.mimeType.startsWith('audio');
-        final widgetItem = ClipRRect(
+        final entry = ClipRRect(
           borderRadius: BorderRadius.all(Radius.circular(borderRadius)),
           child: _CloudFileListEntry(
             file: file,
-            heroTag: _heroTag(files[i].id),
+            heroTag: _heroTag(file.id),
             isImage: isImage,
             disableZoomIn: disableZoomIn,
             sourcePost: sourcePost,
             onTap: () {
               if (isLightboxMedia(file)) {
-                _openLightbox(context, i);
+                openLightbox(i);
                 return;
               }
               _openFileDetail(context, file.id);
             },
           ),
         );
-
-        Widget item;
         if (isAudio) {
-          item = SizedBox(height: 120, child: widgetItem);
-        } else {
-          item = ConstrainedBox(
-            constraints: BoxConstraints(maxHeight: maxHeight),
-            child: AspectRatio(
-              aspectRatio: (file.ratio as num?)?.toDouble() ?? 1.0,
-              child: widgetItem,
-            ),
-          );
+          return SizedBox(height: 120, child: entry);
         }
-        children.add(item);
-        if (i < filesToShow.length - 1) {
-          children.add(const Gap(8));
+        if (file.isFolder) {
+          return SizedBox(height: 92, child: entry);
         }
-      }
-
-      if (!isExpanded.value && files.length > maxFiles) {
-        children.add(const Gap(8));
-        children.add(
-          Text(
-            'filesListAdditional'.plural(files.length - maxFiles),
-            textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-              color: Theme.of(context).colorScheme.onSurface.withOpacity(0.7),
-            ),
+        final ratio = (file.ratio as num?)?.toDouble() ?? 1.0;
+        return ConstrainedBox(
+          constraints: BoxConstraints(
+            maxWidth: files.length == 1 ? double.infinity : 320,
+            maxHeight: maxHeight,
           ),
+          child: AspectRatio(aspectRatio: ratio, child: entry),
         );
       }
 
@@ -280,44 +266,7 @@ class CloudFileList extends HookConsumerWidget {
                 runSpacing: 8,
                 children: [
                   for (var i = 0; i < filesToShow.length; i++)
-                    ConstrainedBox(
-                      constraints: BoxConstraints(
-                        maxWidth: files.length == 1 ? double.infinity : 320,
-                        maxHeight: maxHeight,
-                      ),
-                      child: filesToShow[i].mimeType.startsWith('audio')
-                          ? SizedBox(
-                              height: 120,
-                              child: _CloudFileListEntry(
-                                file: filesToShow[i],
-                                heroTag: _heroTag(files[i].id),
-                                isImage: false,
-                                disableZoomIn: disableZoomIn,
-                                sourcePost: sourcePost,
-                              ),
-                            )
-                          : AspectRatio(
-                              aspectRatio:
-                                  (filesToShow[i].ratio as num?)?.toDouble() ??
-                                  1.0,
-                              child: _CloudFileListEntry(
-                                file: filesToShow[i],
-                                heroTag: _heroTag(files[i].id),
-                                isImage: filesToShow[i].mimeType.startsWith(
-                                  'image',
-                                ),
-                                disableZoomIn: disableZoomIn,
-                                sourcePost: sourcePost,
-                                onTap: () {
-                                  if (isLightboxMedia(filesToShow[i])) {
-                                    openLightbox(i);
-                                    return;
-                                  }
-                                  _openFileDetail(context, filesToShow[i].id);
-                                },
-                              ),
-                            ),
-                    ).clipRRect(all: borderRadius),
+                    buildColumnItem(i),
                 ],
               ),
             ),
@@ -384,17 +333,6 @@ class CloudFileList extends HookConsumerWidget {
           disableZoomIn: disableZoomIn,
           sourcePost: sourcePost,
           onTap: () {
-            if (files.first.isFolder) {
-              showModalBottomSheet(
-                context: context,
-                isScrollControlled: true,
-                builder: (_) => FolderContentsSheet(
-                  folderId: files.first.id,
-                  folderName: files.first.name,
-                ),
-              );
-              return;
-            }
             if (opensInLightbox) {
               openLightbox(0);
               return;
@@ -412,7 +350,11 @@ class CloudFileList extends HookConsumerWidget {
           minWidth: minWidth ?? 0,
           maxWidth: files.length == 1 ? maxWidth : double.infinity,
         ),
-        child: (ratio == null && isImage)
+        // A folder has no intrinsic ratio; a full-width square is far too
+        // tall, so render it as a compact fixed-height tile instead.
+        child: files.first.isFolder
+            ? SizedBox(height: 92, child: widgetItem)
+            : (ratio == null && isImage)
             ? IntrinsicWidth(child: IntrinsicHeight(child: widgetItem))
             : (ratio == null && (isAudio || opensInDetail))
             ? IntrinsicHeight(child: widgetItem)
@@ -515,6 +457,43 @@ class CloudFileList extends HookConsumerWidget {
       );
     }
 
+    // A gallery of only folders has no media ratios to derive a height from,
+    // and a 4:3 strip of folder icons is far taller than useful. Render them
+    // as compact tiles instead.
+    final allFolders = files.every((f) => f.isFolder);
+    if (allFolders) {
+      return Padding(
+        padding: padding ?? EdgeInsets.zero,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxWidth: maxWidth),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (var i = 0; i < files.length; i++) ...[
+                SizedBox(
+                  height: 92,
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.all(
+                      Radius.circular(borderRadius),
+                    ),
+                    child: _CloudFileListEntry(
+                      file: files[i],
+                      heroTag: _heroTag(files[i].id),
+                      isImage: false,
+                      disableZoomIn: disableZoomIn,
+                      sourcePost: sourcePost,
+                    ),
+                  ),
+                ),
+                if (i < files.length - 1) const Gap(8),
+              ],
+            ],
+          ),
+        ),
+      );
+    }
+
     return ConstrainedBox(
       constraints: BoxConstraints(maxHeight: maxHeight, minWidth: maxWidth),
       child: AspectRatio(
@@ -523,28 +502,45 @@ class CloudFileList extends HookConsumerWidget {
           padding: padding,
           children: [
             for (var index = 0; index < files.length; index++)
-              AspectRatio(
-                aspectRatio: files[index].ratio ?? 1.0,
-                child: ClipRRect(
-                  borderRadius: BorderRadius.all(
-                    Radius.circular(borderRadius),
-                  ),
-                  child: _CloudFileListEntry(
-                    file: files[index],
-                    heroTag: _heroTag(files[index].id),
-                    isImage: files[index].mimeType.startsWith('image'),
-                    disableZoomIn: disableZoomIn,
-                    sourcePost: sourcePost,
-                    onTap: () {
-                      if (isLightboxMedia(files[index])) {
-                        openLightbox(index);
-                        return;
-                      }
-                      _openFileDetail(context, files[index].id);
-                    },
-                  ),
-                ),
-              ),
+              files[index].isFolder
+                  ? SizedBox(
+                      width: 280,
+                      height: 92,
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.all(
+                          Radius.circular(borderRadius),
+                        ),
+                        child: _CloudFileListEntry(
+                          file: files[index],
+                          heroTag: _heroTag(files[index].id),
+                          isImage: false,
+                          disableZoomIn: disableZoomIn,
+                          sourcePost: sourcePost,
+                        ),
+                      ),
+                    )
+                  : AspectRatio(
+                      aspectRatio: files[index].ratio ?? 1.0,
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.all(
+                          Radius.circular(borderRadius),
+                        ),
+                        child: _CloudFileListEntry(
+                          file: files[index],
+                          heroTag: _heroTag(files[index].id),
+                          isImage: files[index].mimeType.startsWith('image'),
+                          disableZoomIn: disableZoomIn,
+                          sourcePost: sourcePost,
+                          onTap: () {
+                            if (isLightboxMedia(files[index])) {
+                              openLightbox(index);
+                              return;
+                            }
+                            _openFileDetail(context, files[index].id);
+                          },
+                        ),
+                      ),
+                    ),
           ],
         ),
       ),

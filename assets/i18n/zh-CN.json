@@ -5820,5 +5820,8 @@
   "pulsarShowMore": "查看更多",
   "pulsarSearchMetadata": "搜索 Solink 元数据",
   "pulsarSearchHint": "搜索标题、作者、动画、游戏、书籍...",
-  "pulsarNoResults": "未找到匹配的元数据"
+  "pulsarNoResults": "未找到匹配的元数据",
+  "folderItem": {
+    "other": "{} 个项目"
+  }
 }

@@ -5316,5 +5316,8 @@
   "thoughtsSkillWebSearchLabel": "ウェブ検索",
   "thoughtsSkillWebSearchDescription": "サーバーではなくこの端末の接続から web_search を実行するため、検索エンジンにはユーザーのアドレスが見えます。オフにするとサーバー側の検索を使います。",
   "thoughtsSkillWebFetchLabel": "ウェブ取得",
-  "thoughtsSkillWebFetchDescription": "サーバーではなくこの端末の接続からページを取得するため、サーバーのアドレスに captcha を出すサイトもユーザー自身として読めます。"
+  "thoughtsSkillWebFetchDescription": "サーバーではなくこの端末の接続からページを取得するため、サーバーのアドレスに captcha を出すサイトもユーザー自身として読めます。",
+  "folderItem": {
+    "other": "{}項目"
+  }
 }
