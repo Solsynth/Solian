@@ -21,6 +21,7 @@ class MediaPlaybackState {
     this.aspectRatio = 16 / 9,
     this.docked = false,
     this.playing = false,
+    this.completed = false,
     this.position = Duration.zero,
     this.duration = Duration.zero,
     this.buffered = Duration.zero,
@@ -33,6 +34,7 @@ class MediaPlaybackState {
   final double aspectRatio;
   final bool docked;
   final bool playing;
+  final bool completed;
   final Duration position;
   final Duration duration;
   final Duration buffered;
@@ -50,6 +52,7 @@ class MediaPlaybackState {
     double? aspectRatio,
     bool? docked,
     bool? playing,
+    bool? completed,
     Duration? position,
     Duration? duration,
     Duration? buffered,
@@ -61,6 +64,7 @@ class MediaPlaybackState {
     aspectRatio: aspectRatio ?? this.aspectRatio,
     docked: docked ?? this.docked,
     playing: playing ?? this.playing,
+    completed: completed ?? this.completed,
     position: position ?? this.position,
     duration: duration ?? this.duration,
     buffered: buffered ?? this.buffered,
@@ -74,27 +78,58 @@ final mediaPlaybackProvider =
     );
 
 class MediaPlaybackController extends Notifier<MediaPlaybackState> {
+  static const Duration _dockPauseGrace = Duration(milliseconds: 350);
+
   Player? _player;
+  DateTime? _dockedAt;
   final List<StreamSubscription<dynamic>> _subscriptions = [];
+
+  bool _isWithinDockGracePeriod() {
+    final dockedAt = _dockedAt;
+    if (dockedAt == null) return false;
+    return DateTime.now().difference(dockedAt) <= _dockPauseGrace;
+  }
 
   /// Lazily creates the shared [Player] on first actual media use so app
   /// startup does not allocate libmpv native memory and threads when no media
   /// is being played.
   Player get player => _ensurePlayer();
 
+  @visibleForTesting
+  Player createPlayer() {
+    ensureMediaKitInitialized();
+    return Player(
+      configuration: const PlayerConfiguration(bufferSize: 8 * 1024 * 1024),
+    );
+  }
+
   Player _ensurePlayer() {
     final existing = _player;
     if (existing != null) return existing;
 
-    ensureMediaKitInitialized();
-    final created = Player(
-      configuration: const PlayerConfiguration(bufferSize: 8 * 1024 * 1024),
-    );
+    final created = createPlayer();
     _player = created;
     _subscriptions.addAll([
-      created.stream.playing.listen(
-        (value) => state = state.copyWith(playing: value),
-      ),
+      created.stream.playing.listen((value) {
+        if (!value && state.docked && _isWithinDockGracePeriod()) {
+          unawaited(close());
+          return;
+        }
+        state = state.copyWith(
+          playing: value,
+          completed: value ? false : state.completed,
+        );
+      }),
+      created.stream.completed.listen((value) {
+        if (value && state.docked) {
+          unawaited(close());
+          return;
+        }
+        state = state.copyWith(
+          completed: value,
+          playing: value ? false : state.playing,
+        );
+      }),
       created.stream.position.listen(
         (value) => state = state.copyWith(position: value),
       ),
@@ -140,9 +175,13 @@ class MediaPlaybackController extends Notifier<MediaPlaybackState> {
     double aspectRatio = 16 / 9,
     String? source,
   }) async {
+    _dockedAt = null;
     final activePlayer = _ensurePlayer();
     if (state.uri == uri) {
-      state = state.copyWith(docked: false);
+      state = state.copyWith(
+        docked: false,
+        completed: autoplay ? false : state.completed,
+      );
       if (autoplay) await activePlayer.play();
       return;
     }
@@ -158,18 +197,33 @@ class MediaPlaybackController extends Notifier<MediaPlaybackState> {
   }
 
   /// Only continue playback in the dock/PiP while the parent player is
-  /// actively playing; a paused or finished media stays with its origin.
+  /// actively playing; a paused or finished media closes instead of docking.
   void dockWhenReleased(String uri) {
-    if (state.uri == uri && state.playing) {
+    if (state.uri != uri) return;
+    final activePlayer = _player;
+    final isActivelyPlaying =
+        activePlayer != null &&
+        state.playing &&
+        activePlayer.state.playing &&
+        !state.completed &&
+        !activePlayer.state.completed;
+    if (isActivelyPlaying) {
+      _dockedAt = DateTime.now();
       state = state.copyWith(docked: true);
+    } else {
+      unawaited(close());
     }
   }
 
   void restoreInline(String uri) {
-    if (state.uri == uri) state = state.copyWith(docked: false);
+    if (state.uri == uri) {
+      _dockedAt = null;
+      state = state.copyWith(docked: false);
+    }
   }
 
   Future<void> close() async {
+    _dockedAt = null;
     state = const MediaPlaybackState();
     await _disposePlayer();
   }
@@ -191,10 +245,17 @@ class _MediaPlaybackDockState extends ConsumerState<MediaPlaybackDock>
   late final AnimationController _slide = AnimationController(
     vsync: this,
     duration: _animationDuration,
-  );
+  )..addStatusListener(_handleAnimationStatus);
+
+  void _handleAnimationStatus(AnimationStatus status) {
+    if (status == AnimationStatus.dismissed && mounted) {
+      setState(() {});
+    }
+  }
 
   @override
   void dispose() {
+    _slide.removeStatusListener(_handleAnimationStatus);
     _slide.dispose();
     super.dispose();
   }
@@ -247,9 +308,12 @@ class _MediaPlaybackDockState extends ConsumerState<MediaPlaybackDock>
           ),
         ),
       ),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
-        child: _AudioDockBar(playback: playback),
+      child: IgnorePointer(
+        ignoring: !visible,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+          child: _AudioDockBar(playback: playback),
+        ),
       ),
     );
   }
@@ -285,7 +349,9 @@ class _AudioDockBar extends ConsumerWidget {
         child: Row(
           children: [
             IconButton.filled(
-              onPressed: controller.player.playOrPause,
+              onPressed: playback.hasMedia
+                  ? () => controller.player.playOrPause()
+                  : null,
               icon: Icon(
                 playback.playing ? Symbols.pause : Symbols.play_arrow,
                 fill: 1,
@@ -385,7 +451,13 @@ class _FloatingVideoDockState extends ConsumerState<FloatingVideoDock>
   late final AnimationController _appear = AnimationController(
     vsync: this,
     duration: _appearDuration,
-  );
+  )..addStatusListener(_handleAnimationStatus);
+
+  void _handleAnimationStatus(AnimationStatus status) {
+    if (status == AnimationStatus.dismissed && mounted) {
+      setState(() {});
+    }
+  }
 
   /// Top-left corner of the card; lazily initialized to the bottom-right on
   /// the first layout and moved by dragging.
@@ -401,6 +473,7 @@ class _FloatingVideoDockState extends ConsumerState<FloatingVideoDock>
   @override
   void dispose() {
     _hideTimer?.cancel();
+    _appear.removeStatusListener(_handleAnimationStatus);
     _appear.dispose();
     super.dispose();
   }
@@ -505,261 +578,272 @@ class _FloatingVideoDockState extends ConsumerState<FloatingVideoDock>
     // Paused always keeps the controls visible; only auto-hide while
     // playing with no mouse activity.
     final controlsVisible = _controlsVisible || !playback.playing;
-    if (playback.playing && _controlsVisible && !_mouseOver) {
+    if (visible && playback.playing && _controlsVisible && !_mouseOver) {
       if (!(_hideTimer?.isActive ?? false)) _scheduleHide();
     }
 
     return Positioned(
       left: left,
       top: top,
-      child: FadeTransition(
-        opacity: _appear,
-        child: SlideTransition(
-          position:
-              Tween<Offset>(
-                begin: const Offset(0, 0.12),
-                end: Offset.zero,
-              ).animate(
-                CurvedAnimation(
-                  parent: _appear,
-                  curve: Curves.easeOutCubic,
-                  reverseCurve: Curves.easeInCubic,
+      child: IgnorePointer(
+        ignoring: !visible,
+        child: FadeTransition(
+          opacity: _appear,
+          child: SlideTransition(
+            position:
+                Tween<Offset>(
+                  begin: const Offset(0, 0.12),
+                  end: Offset.zero,
+                ).animate(
+                  CurvedAnimation(
+                    parent: _appear,
+                    curve: Curves.easeOutCubic,
+                    reverseCurve: Curves.easeInCubic,
+                  ),
                 ),
-              ),
-          child: MouseRegion(
-            onEnter: (_) {
-              _mouseOver = true;
-              _showControls();
-            },
-            onHover: (_) => _showControls(),
-            onExit: (_) {
-              _mouseOver = false;
-              _scheduleHide();
-            },
-            child: Material(
-              elevation: 12,
-              borderRadius: BorderRadius.circular(16),
-              clipBehavior: Clip.antiAlias,
-              color: Colors.black,
-              child: SizedBox(
-                width: cardWidth,
-                height: cardHeight,
-                child: Stack(
-                  children: [
-                    Positioned.fill(
-                      // Tap anywhere on the surface toggles the controls;
-                      // mouse hover alone left touch users with no way in.
-                      child: GestureDetector(
-                        behavior: HitTestBehavior.opaque,
-                        onTap: _toggleControls,
-                        // [MediaPlaybackController.close] resets the shared
-                        // state while the exit animation is still running, so
-                        // `uri` can be null here; a black surface keeps the
-                        // exit animation intact instead of crashing the build
-                        // on the null-check below.
-                        child: playback.hasMedia
-                            ? UniversalVideo(
-                                uri: playback.uri!,
-                                aspectRatio: playback.aspectRatio,
-                                externalPlayer: controller.player,
-                                persistent: false,
-                                controls: NoVideoControls,
-                              )
-                            : const ColoredBox(color: Colors.black),
-                      ),
-                    ),
-                    // Thin draggable progress bar; no timestamps. Sits above the
-                    // bottom resize edge.
-                    Positioned(
-                      left: 0,
-                      right: 0,
-                      bottom: _edgeHandleSize + 2,
-                      child: IgnorePointer(
-                        ignoring: !controlsVisible,
-                        child: AnimatedOpacity(
-                          opacity: controlsVisible ? 1 : 0,
-                          duration: const Duration(milliseconds: 300),
-                          curve: Curves.easeOut,
-                          child: SizedBox(
-                            // Generous invisible hit target around the 3px bar.
-                            height: 20,
-                            child: LayoutBuilder(
-                              builder: (context, constraints) =>
-                                  GestureDetector(
-                                    behavior: HitTestBehavior.opaque,
-                                    onTapDown: (details) => _seekTo(
-                                      details.localPosition.dx,
-                                      constraints.maxWidth,
-                                    ),
-                                    onHorizontalDragUpdate: (details) =>
-                                        _seekTo(
-                                          details.localPosition.dx,
-                                          constraints.maxWidth,
-                                        ),
-                                    child: Align(
-                                      alignment: Alignment.bottomCenter,
-                                      child: LinearProgressIndicator(
-                                        value: progress,
-                                        minHeight: 3,
-                                        borderRadius: BorderRadius.circular(2),
-                                        backgroundColor: Colors.white24,
-                                        valueColor:
-                                            const AlwaysStoppedAnimation(
-                                              Colors.white,
-                                            ),
-                                      ),
-                                    ),
-                                  ),
-                            ),
-                          ),
+            child: MouseRegion(
+              onEnter: (_) {
+                _mouseOver = true;
+                _showControls();
+              },
+              onHover: (_) => _showControls(),
+              onExit: (_) {
+                _mouseOver = false;
+                _scheduleHide();
+              },
+              child: Material(
+                elevation: 12,
+                borderRadius: BorderRadius.circular(16),
+                clipBehavior: Clip.antiAlias,
+                color: Colors.black,
+                child: SizedBox(
+                  width: cardWidth,
+                  height: cardHeight,
+                  child: Stack(
+                    children: [
+                      Positioned.fill(
+                        // Tap anywhere on the surface toggles the controls;
+                        // mouse hover alone left touch users with no way in.
+                        child: GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: _toggleControls,
+                          // [MediaPlaybackController.close] resets the shared
+                          // state while the exit animation is still running, so
+                          // `uri` can be null here; a black surface keeps the
+                          // exit animation intact instead of crashing the build
+                          // on the null-check below.
+                          child: visible && playback.hasMedia
+                              ? UniversalVideo(
+                                  uri: playback.uri!,
+                                  aspectRatio: playback.aspectRatio,
+                                  externalPlayer: controller.player,
+                                  persistent: false,
+                                  controls: NoVideoControls,
+                                )
+                              : const ColoredBox(color: Colors.black),
                         ),
                       ),
-                    ),
-                    // Centered play/pause. Ignored while hidden so taps fall
-                    // through to the surface toggle below.
-                    Center(
-                      child: IgnorePointer(
-                        ignoring: !controlsVisible,
-                        child: AnimatedOpacity(
-                          opacity: controlsVisible ? 1 : 0,
-                          duration: const Duration(milliseconds: 300),
-                          curve: Curves.easeOut,
-                          child: IconButton.filled(
-                            onPressed: controller.player.playOrPause,
-                            icon: Icon(
-                              playback.playing
-                                  ? Symbols.pause
-                                  : Symbols.play_arrow,
-                              size: 28,
-                              fill: 1,
-                              color: Colors.white,
-                            ),
-                            style: IconButton.styleFrom(
-                              backgroundColor: Colors.black.withValues(
-                                alpha: 0.45,
+                      // Thin draggable progress bar; no timestamps. Sits above the
+                      // bottom resize edge.
+                      Positioned(
+                        left: 0,
+                        right: 0,
+                        bottom: _edgeHandleSize + 2,
+                        child: IgnorePointer(
+                          ignoring: !controlsVisible,
+                          child: AnimatedOpacity(
+                            opacity: controlsVisible ? 1 : 0,
+                            duration: const Duration(milliseconds: 300),
+                            curve: Curves.easeOut,
+                            child: SizedBox(
+                              // Generous invisible hit target around the 3px bar.
+                              height: 20,
+                              child: LayoutBuilder(
+                                builder: (context, constraints) =>
+                                    GestureDetector(
+                                      behavior: HitTestBehavior.opaque,
+                                      onTapDown: (details) => _seekTo(
+                                        details.localPosition.dx,
+                                        constraints.maxWidth,
+                                      ),
+                                      onHorizontalDragUpdate: (details) =>
+                                          _seekTo(
+                                            details.localPosition.dx,
+                                            constraints.maxWidth,
+                                          ),
+                                      child: Align(
+                                        alignment: Alignment.bottomCenter,
+                                        child: LinearProgressIndicator(
+                                          value: progress,
+                                          minHeight: 3,
+                                          borderRadius: BorderRadius.circular(
+                                            2,
+                                          ),
+                                          backgroundColor: Colors.white24,
+                                          valueColor:
+                                              const AlwaysStoppedAnimation(
+                                                Colors.white,
+                                              ),
+                                        ),
+                                      ),
+                                    ),
                               ),
                             ),
                           ),
                         ),
                       ),
-                    ),
-                    // Draggable top bar (stays draggable even while faded).
-                    Positioned(
-                      left: 0,
-                      right: 0,
-                      top: 0,
-                      child: AnimatedOpacity(
-                        opacity: controlsVisible ? 1 : 0,
-                        duration: const Duration(milliseconds: 300),
-                        curve: Curves.easeOut,
-                        child: MouseRegion(
-                          cursor: SystemMouseCursors.move,
-                          child: GestureDetector(
-                            behavior: HitTestBehavior.opaque,
-                            onPanUpdate: (details) {
-                              setState(() {
-                                _position = position + details.delta;
-                              });
-                            },
-                            child: Container(
-                              height: _dragBarHeight,
-                              padding: const EdgeInsets.only(left: 8, right: 4),
-                              decoration: BoxDecoration(
-                                gradient: LinearGradient(
-                                  begin: Alignment.topCenter,
-                                  end: Alignment.bottomCenter,
-                                  colors: [
-                                    Colors.black.withValues(alpha: 0.55),
-                                    Colors.transparent,
+                      // Centered play/pause. Ignored while hidden so taps fall
+                      // through to the surface toggle below.
+                      Center(
+                        child: IgnorePointer(
+                          ignoring: !controlsVisible,
+                          child: AnimatedOpacity(
+                            opacity: controlsVisible ? 1 : 0,
+                            duration: const Duration(milliseconds: 300),
+                            curve: Curves.easeOut,
+                            child: IconButton.filled(
+                              onPressed: playback.hasMedia
+                                  ? () => controller.player.playOrPause()
+                                  : null,
+                              icon: Icon(
+                                playback.playing
+                                    ? Symbols.pause
+                                    : Symbols.play_arrow,
+                                size: 28,
+                                fill: 1,
+                                color: Colors.white,
+                              ),
+                              style: IconButton.styleFrom(
+                                backgroundColor: Colors.black.withValues(
+                                  alpha: 0.45,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                      // Draggable top bar (stays draggable even while faded).
+                      Positioned(
+                        left: 0,
+                        right: 0,
+                        top: 0,
+                        child: AnimatedOpacity(
+                          opacity: controlsVisible ? 1 : 0,
+                          duration: const Duration(milliseconds: 300),
+                          curve: Curves.easeOut,
+                          child: MouseRegion(
+                            cursor: SystemMouseCursors.move,
+                            child: GestureDetector(
+                              behavior: HitTestBehavior.opaque,
+                              onPanUpdate: (details) {
+                                setState(() {
+                                  _position = position + details.delta;
+                                });
+                              },
+                              child: Container(
+                                height: _dragBarHeight,
+                                padding: const EdgeInsets.only(
+                                  left: 8,
+                                  right: 4,
+                                ),
+                                decoration: BoxDecoration(
+                                  gradient: LinearGradient(
+                                    begin: Alignment.topCenter,
+                                    end: Alignment.bottomCenter,
+                                    colors: [
+                                      Colors.black.withValues(alpha: 0.55),
+                                      Colors.transparent,
+                                    ],
+                                  ),
+                                ),
+                                child: Row(
+                                  children: [
+                                    Icon(
+                                      Symbols.drag_indicator,
+                                      size: 16,
+                                      fill: 1,
+                                      color: Colors.white54,
+                                    ),
+                                    const SizedBox(width: 6),
+                                    Expanded(
+                                      child: Text(
+                                        playback.title.isEmpty
+                                            ? 'Video'
+                                            : playback.title,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          color: Colors.white70,
+                                          fontSize: 12,
+                                        ),
+                                      ),
+                                    ),
+                                    IconButton(
+                                      onPressed: controller.close,
+                                      icon: const Icon(
+                                        Symbols.close,
+                                        size: 16,
+                                        fill: 1,
+                                        color: Colors.white70,
+                                      ),
+                                      visualDensity: VisualDensity.compact,
+                                    ),
                                   ],
                                 ),
                               ),
-                              child: Row(
-                                children: [
-                                  Icon(
-                                    Symbols.drag_indicator,
-                                    size: 16,
-                                    fill: 1,
-                                    color: Colors.white54,
-                                  ),
-                                  const SizedBox(width: 6),
-                                  Expanded(
-                                    child: Text(
-                                      playback.title.isEmpty
-                                          ? 'Video'
-                                          : playback.title,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(
-                                        color: Colors.white70,
-                                        fontSize: 12,
-                                      ),
-                                    ),
-                                  ),
-                                  IconButton(
-                                    onPressed: controller.close,
-                                    icon: const Icon(
-                                      Symbols.close,
-                                      size: 16,
-                                      fill: 1,
-                                      color: Colors.white70,
-                                    ),
-                                    visualDensity: VisualDensity.compact,
-                                  ),
-                                ],
-                              ),
                             ),
                           ),
                         ),
                       ),
-                    ),
-                    // Resize handles: right edge, bottom edge, bottom-right
-                    // corner. Always active, like the drag bar.
-                    Positioned(
-                      right: 0,
-                      top: _dragBarHeight,
-                      bottom: _cornerHandleSize,
-                      width: _edgeHandleSize,
-                      child: MouseRegion(
-                        cursor: SystemMouseCursors.resizeLeftRight,
-                        child: GestureDetector(
-                          behavior: HitTestBehavior.opaque,
-                          onHorizontalDragUpdate: (details) =>
-                              _resizeCard(Offset(details.delta.dx, 0)),
-                          child: const SizedBox.expand(),
+                      // Resize handles: right edge, bottom edge, bottom-right
+                      // corner. Always active, like the drag bar.
+                      Positioned(
+                        right: 0,
+                        top: _dragBarHeight,
+                        bottom: _cornerHandleSize,
+                        width: _edgeHandleSize,
+                        child: MouseRegion(
+                          cursor: SystemMouseCursors.resizeLeftRight,
+                          child: GestureDetector(
+                            behavior: HitTestBehavior.opaque,
+                            onHorizontalDragUpdate: (details) =>
+                                _resizeCard(Offset(details.delta.dx, 0)),
+                            child: const SizedBox.expand(),
+                          ),
                         ),
                       ),
-                    ),
-                    Positioned(
-                      left: 0,
-                      right: _cornerHandleSize,
-                      bottom: 0,
-                      height: _edgeHandleSize,
-                      child: MouseRegion(
-                        cursor: SystemMouseCursors.resizeUpDown,
-                        child: GestureDetector(
-                          behavior: HitTestBehavior.opaque,
-                          onVerticalDragUpdate: (details) =>
-                              _resizeCard(Offset(0, details.delta.dy)),
-                          child: const SizedBox.expand(),
+                      Positioned(
+                        left: 0,
+                        right: _cornerHandleSize,
+                        bottom: 0,
+                        height: _edgeHandleSize,
+                        child: MouseRegion(
+                          cursor: SystemMouseCursors.resizeUpDown,
+                          child: GestureDetector(
+                            behavior: HitTestBehavior.opaque,
+                            onVerticalDragUpdate: (details) =>
+                                _resizeCard(Offset(0, details.delta.dy)),
+                            child: const SizedBox.expand(),
+                          ),
                         ),
                       ),
-                    ),
-                    Positioned(
-                      right: 0,
-                      bottom: 0,
-                      width: _cornerHandleSize,
-                      height: _cornerHandleSize,
-                      child: MouseRegion(
-                        cursor: SystemMouseCursors.resizeUpLeftDownRight,
-                        child: GestureDetector(
-                          behavior: HitTestBehavior.opaque,
-                          onPanUpdate: (details) => _resizeCard(details.delta),
-                          child: const SizedBox.expand(),
+                      Positioned(
+                        right: 0,
+                        bottom: 0,
+                        width: _cornerHandleSize,
+                        height: _cornerHandleSize,
+                        child: MouseRegion(
+                          cursor: SystemMouseCursors.resizeUpLeftDownRight,
+                          child: GestureDetector(
+                            behavior: HitTestBehavior.opaque,
+                            onPanUpdate: (details) =>
+                                _resizeCard(details.delta),
+                            child: const SizedBox.expand(),
+                          ),
                         ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),
