@@ -5628,6 +5628,7 @@
   "updateExtractingInstaller": "Extracting installer…",
   "updateInstallingAppImage": "Installing AppImage…",
   "updateInstalling": "Installing update",
+  "updateRestarting": "Restarting to apply the update…",
   "updateComplete": "Update complete",
   "updateFailed": "Update failed",
   "updateFailedHint": "The update could not be installed. Try again, or download the latest release from the release page.",

@@ -5204,6 +5204,7 @@
   "updateExtractingInstaller": "インストーラーを展開しています…",
   "updateInstallingAppImage": "AppImage をインストールしています…",
   "updateInstalling": "アップデートをインストールしています",
+  "updateRestarting": "アップデートを適用するために再起動しています…",
   "updateComplete": "アップデートが完了しました",
   "updateFailed": "アップデートに失敗しました",
   "updateFailedHint": "アップデートをインストールできませんでした。再試行するか、リリースページから最新版をダウンロードしてください。",

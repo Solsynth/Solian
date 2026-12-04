@@ -5466,6 +5466,7 @@
   "updateExtractingInstaller": "正在解壓縮安裝程式…",
   "updateInstallingAppImage": "正在安裝 AppImage…",
   "updateInstalling": "正在安裝更新",
+  "updateRestarting": "正在重新啟動以完成更新…",
   "updateComplete": "更新完成",
   "updateFailed": "更新失敗",
   "updateFailedHint": "無法安裝更新。請重試，或前往發佈頁面下載最新版本。",

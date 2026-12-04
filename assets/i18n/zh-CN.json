@@ -5614,6 +5614,7 @@
   "updateExtractingInstaller": "正在解压安装程序…",
   "updateInstallingAppImage": "正在安装 AppImage…",
   "updateInstalling": "正在安装更新",
+  "updateRestarting": "正在重启以完成更新…",
   "updateComplete": "更新完成",
   "updateFailed": "更新失败",
   "updateFailedHint": "无法安装更新。请重试，或前往发布页面下载最新版本。",

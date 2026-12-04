@@ -5204,6 +5204,7 @@
   "updateExtractingInstaller": "Extrayendo el instalador…",
   "updateInstallingAppImage": "Instalando AppImage…",
   "updateInstalling": "Instalando la actualización",
+  "updateRestarting": "Reiniciando para aplicar la actualización…",
   "updateComplete": "Actualización completada",
   "updateFailed": "Error en la actualización",
   "updateFailedHint": "No se pudo instalar la actualización. Inténtalo de nuevo o descarga la última versión desde la página de la versión.",

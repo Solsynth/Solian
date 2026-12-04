@@ -5197,6 +5197,7 @@
   "updateExtractingInstaller": "설치 프로그램을 푸는 중…",
   "updateInstallingAppImage": "AppImage를 설치하는 중…",
   "updateInstalling": "업데이트 설치 중",
+  "updateRestarting": "업데이트를 적용하기 위해 재시작하는 중…",
   "updateComplete": "업데이트 완료",
   "updateFailed": "업데이트 실패",
   "updateFailedHint": "업데이트를 설치하지 못했습니다. 다시 시도하거나 릴리스 페이지에서 최신 버전을 내려받으세요.",
