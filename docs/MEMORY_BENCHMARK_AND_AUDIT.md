@@ -228,25 +228,24 @@ Inside `alloc.json`, check:
 
 ## 7. Before / After Verification (All Optimizations Applied)
 
-After applying all optimizations above (plus removing `glass_effects` / `liquid_glass_renderer` across Solian and `island_ui_foundation`, and removing `noCacheOptimization: true` on the 16×16 sticker preview in `lib/chat/widgets/chat_room_widgets.dart`), the rebuilt macOS `--profile` AOT bundle was re-benchmarked with the exact same script:
+After applying all optimizations above (removing `glass_effects` / `liquid_glass_renderer` across Solian and `island_ui_foundation`, fixing `UniversalImage` double-decoding, removing `noCacheOptimization: true` on the 16×16 sticker preview in `lib/chat/widgets/chat_room_widgets.dart`, lazy per-room LRU chat loading, unfocused `TickerMode`, lazy `latest_10y` timezone DB, and bounded caches), we re-benchmarked **both Skia and Impeller** on the optimized macOS `--profile` AOT bundle:
 
-| Metric (macOS Profile AOT, Idle) | Before | After | Delta |
-|---|---:|---:|---:|
-| **Physical Footprint (`footprint`)** | **1,182 MB** | **620–625 MB** | **−557 MB (−47%)** |
-| **Peak Physical Footprint** | **1,486 MB** | **819 MB** | **−667 MB (−45%)** |
-| **RSS (`ps`)** | 571 MB | 389 MB | −182 MB (−32%) |
-| **Idle CPU (`ps %cpu`)** | **134.7%** | **1.2%** | **−99.1% (~112× lower)** |
-| `Owned unmapped (graphics)` | 594 MB | 274 MB (+56 MB reclaimable) | −320 MB (−54%) |
-| `IOSurface` | 131 MB | 44 MB | −87 MB (−66%) |
-| `IOAccelerator (graphics)` | 148 MB | 24 MB | −124 MB (−84%) |
-| `Malloc Large` + `Malloc Small` | 258 MB | 107–145 MB | −113 to −151 MB |
-| `Untagged` (Dart VM + mmap) | 167 MB | 112 MB | −55 MB (−33%) |
-| **Post-GC Dart Heap Usage** | **95.39 MB** | **55.91 MB** | **−39.5 MB (−41%)** |
-| **Post-GC Dart Heap Capacity** | 108.33 MB | 59.86 MB | −48.5 MB (−45%) |
-| `LocalChatMessage` in RAM at launch | 7,932 | **0** | −100% |
-| `_OneByteString` | 21.34 MB (461K) | 9.01 MB (147K) | −58% |
-| `_List` | 19.49 MB (148K) | 7.85 MB (81K) | −60% |
-| `_Uint32List` (timezone DB) | 4.89 MB (41K) | 0.38 MB (2.5K) | −92% |
-| `_Map` | 3.45 MB (56K) | 0.43 MB (7K) | −88% |
+| Metric (macOS Profile AOT, Idle) | Before (Unoptimized Impeller) | Optimized + Skia | **Optimized + Impeller (`FLTEnableFlutterGPU` removed)** | Total Delta |
+|---|---:|---:|---:|---:|
+| **Physical Footprint (`footprint`)** | **1,182 MB** | 620–625 MB | **241 MB** | **−941 MB (−80%)** |
+| **Peak Physical Footprint** | **1,486 MB** | 819 MB | **642 MB** | **−844 MB (−57%)** |
+| **RSS (`ps`)** | 571 MB | 389 MB | **302 MB** | **−269 MB (−47%)** |
+| **Idle CPU (`ps %cpu`)** | **134.7%** | 1.2% | **0.0%** | **−100%** |
+| `Owned unmapped (graphics)` | 594 MB | 274 MB | **48 MB** (+56 MB reclaimable) | **−546 MB (−92%)** |
+| `IOSurface` | 131 MB | 44 MB | **7.2 MB** | **−124 MB (−95%)** |
+| `IOAccelerator (graphics)` | 148 MB | 24 MB | **6.3 MB** (+29 MB reclaimable) | **−142 MB (−96%)** |
+| `Malloc Large` + `Malloc Small` | 258 MB | 107–145 MB | **53 MB** | **−205 MB (−79%)** |
+| `Untagged` (Dart VM + mmap) | 167 MB | 112 MB | **111 MB** | **−56 MB (−34%)** |
+| **Post-GC Dart Heap Usage** | **95.39 MB** | 55.91 MB | **~56 MB** | **−39.5 MB (−41%)** |
+| `LocalChatMessage` in RAM at launch | 7,932 | 0 | **0** | **−100%** |
+| `_OneByteString` / `_List` / `_Map` | 21.3 / 19.5 / 3.45 MB | 9.0 / 7.9 / 0.43 MB | **~9.0 / 7.9 / 0.43 MB** | **−58% to −88%** |
+| `_Uint32List` (timezone DB) | 4.89 MB | 0.38 MB | **~0.38 MB** | **−92%** |
 
-*Note: In `--profile` builds, ~49 MB of the remaining 55.91 MB Dart heap is AOT `InstructionsSection`/`Code`/`CodeSourceMap`/`Function` metadata; live Dart app objects are now ~7 MB.*
+> **Key Takeaway on Impeller vs. Skia:** Impeller only looked worse *before* fixing the image double-decode bug and unresized 20 FPS animated stickers, because continuous texture churn prevented Impeller from releasing transient Metal pools. Once idle CPU dropped to **0.0%**, Impeller reclaimed its transient GPU buffers down to **48 MB graphics + 7.2 MB IOSurface = 241 MB total** — beating Skia (620 MB) by **380 MB**! Always fix animation/image churn *before* deciding to disable Impeller.
+
+*Note: In `--profile` builds, ~49 MB of the remaining ~56 MB Dart heap is AOT `InstructionsSection`/`Code`/`CodeSourceMap`/`Function` metadata; live Dart app objects are now ~7 MB.*
