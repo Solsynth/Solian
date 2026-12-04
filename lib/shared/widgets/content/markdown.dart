@@ -31,7 +31,16 @@ import 'package:solar_network_foundation/solar_network_foundation.dart';
 import 'package:solar_network_sdk/solar_network_sdk.dart';
 import 'package:styled_widget/styled_widget.dart';
 
+const int _kMaxStickerLookupCache = 256;
 final _stickerLookupCache = <String, SnSticker>{};
+
+void _cacheStickerLookup(String key, SnSticker sticker) {
+  _stickerLookupCache.remove(key);
+  _stickerLookupCache[key] = sticker;
+  while (_stickerLookupCache.length > _kMaxStickerLookupCache) {
+    _stickerLookupCache.remove(_stickerLookupCache.keys.first);
+  }
+}
 
 final stickerLookupProvider = FutureProvider.family<SnSticker?, String>((
   ref,
@@ -47,8 +56,8 @@ final stickerLookupProvider = FutureProvider.family<SnSticker?, String>((
   try {
     final dbSticker = await db.getStickerLookup(key);
     if (dbSticker != null) {
-      _stickerLookupCache[key] = dbSticker;
-      _stickerLookupCache[dbSticker.id] = dbSticker;
+      _cacheStickerLookup(key, dbSticker);
+      _cacheStickerLookup(dbSticker.id, dbSticker);
       return dbSticker;
     }
   } catch (_) {}
@@ -61,8 +70,8 @@ final stickerLookupProvider = FutureProvider.family<SnSticker?, String>((
     final sticker = SnSticker.fromJson(
       Map<String, dynamic>.from(response.data as Map),
     );
-    _stickerLookupCache[key] = sticker;
-    _stickerLookupCache[sticker.id] = sticker;
+    _cacheStickerLookup(key, sticker);
+    _cacheStickerLookup(sticker.id, sticker);
     try {
       await db.setStickerLookup(key, sticker);
       await db.setStickerLookup(sticker.id, sticker);
@@ -73,10 +82,20 @@ final stickerLookupProvider = FutureProvider.family<SnSticker?, String>((
   }
 });
 
+const int _kMaxStickerParagraphCache = 512;
 final _stickerParagraphCache = <String, bool>{};
 
+void _cacheStickerParagraph(String key, bool standalone) {
+  _stickerParagraphCache.remove(key);
+  _stickerParagraphCache[key] = standalone;
+  while (_stickerParagraphCache.length > _kMaxStickerParagraphCache) {
+    _stickerParagraphCache.remove(_stickerParagraphCache.keys.first);
+  }
+}
+
 bool _isStandaloneStickerInContent(String content, String placeholder) {
-  final cached = _stickerParagraphCache['$content::$placeholder'];
+  final cacheKey = '$content::$placeholder';
+  final cached = _stickerParagraphCache[cacheKey];
   if (cached != null) return cached;
 
   final paragraphMatches = RegExp(
@@ -95,12 +114,12 @@ bool _isStandaloneStickerInContent(String content, String placeholder) {
           .replaceAll(RegExp(MarkdownTextContent.stickerRegex), '')
           .trim();
       final standalone = stickers.length == 1 && nonSticker.isEmpty;
-      _stickerParagraphCache['$content::$placeholder'] = standalone;
+      _cacheStickerParagraph(cacheKey, standalone);
       return standalone;
     }
   }
 
-  _stickerParagraphCache['$content::$placeholder'] = false;
+  _cacheStickerParagraph(cacheKey, false);
   return false;
 }
 

@@ -17,8 +17,6 @@ import 'package:island/core/widgets/content/image_quality_loading.dart';
 import 'package:island/drive/widgets/cloud_files.dart';
 import 'package:island/route.gr.dart';
 import 'package:island/shared/widgets/content/video.dart';
-import 'package:island/shared/widgets/glass_effects.dart';
-import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:photo_view/photo_view.dart';
 import 'package:photo_view/photo_view_gallery.dart';
@@ -528,7 +526,6 @@ class _LightboxChrome extends HookConsumerWidget {
     final isVideo = isLightboxVideo(currentItem);
     final showDesktopImageTools = _isDesktopImageControlsPlatform() && isImage;
     final mediaQuery = MediaQuery.of(context);
-    final glassEnabled = GlassEffects.of(context);
 
     void revealControls() {
       showControls.value = true;
@@ -648,14 +645,7 @@ class _LightboxChrome extends HookConsumerWidget {
           ],
         );
 
-        final controlsContent = glassEnabled
-            ? LiquidGlassLayer(
-                settings: LiquidGlassSettings.ios27RegularDark(),
-                defaultAppearance:
-                    const LiquidGlassAppearance.ios27RegularDark(),
-                child: controlsStack,
-              )
-            : controlsStack;
+        final controlsContent = controlsStack;
 
         return Stack(
           fit: StackFit.expand,
@@ -943,26 +933,23 @@ class _LightboxBottomBar extends StatelessWidget {
     required String tooltip,
     Widget? iconWidget,
   }) {
-    return GlassGlow(
-      glowColor: Colors.white24,
-      child: IconButton(
-        visualDensity: VisualDensity.compact,
-        constraints: const BoxConstraints(
-          minWidth: _kLightboxControlHeight,
-          minHeight: _kLightboxControlHeight,
-        ),
-        padding: EdgeInsets.zero,
-        tooltip: tooltip,
-        onPressed: onPressed,
-        icon: iconWidget ??
-            Icon(
-              icon,
-              color: onPressed == null
-                  ? Colors.white.withValues(alpha: 0.38)
-                  : Colors.white,
-              size: 22,
-            ),
+    return IconButton(
+      visualDensity: VisualDensity.compact,
+      constraints: const BoxConstraints(
+        minWidth: _kLightboxControlHeight,
+        minHeight: _kLightboxControlHeight,
       ),
+      padding: EdgeInsets.zero,
+      tooltip: tooltip,
+      onPressed: onPressed,
+      icon: iconWidget ??
+          Icon(
+            icon,
+            color: onPressed == null
+                ? Colors.white.withValues(alpha: 0.38)
+                : Colors.white,
+            size: 22,
+          ),
     );
   }
 
@@ -1059,20 +1046,10 @@ class _LightboxBottomBar extends StatelessWidget {
   }
 }
 
-/// Standard height of lightbox glass control buttons and pills.
+/// Standard height of lightbox control buttons and pills.
 const double _kLightboxControlHeight = 44.0;
 
-/// The soft drop shadow iOS gives floating glass.
-const _kLightboxGlassShadows = [
-  BoxShadow(
-    color: Color(0x33000000),
-    blurRadius: 16,
-    offset: Offset(0, 4),
-  ),
-];
-
-/// A circular button that renders liquid glass over the lightbox backdrop,
-/// or falls back to a solid dark circle when glass effects are disabled.
+/// A circular button over the lightbox backdrop.
 class _LightboxIconButton extends StatelessWidget {
   final IconData icon;
   final VoidCallback? onPressed;
@@ -1090,7 +1067,6 @@ class _LightboxIconButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final glassEnabled = GlassEffects.of(context);
     final iconColor = onPressed == null
         ? Colors.white.withValues(alpha: 0.38)
         : Colors.white;
@@ -1107,39 +1083,15 @@ class _LightboxIconButton extends StatelessWidget {
       ),
     );
 
-    Widget button;
-    if (glassEnabled) {
-      button = LiquidGlass.auto(
-        shape: const LiquidOval(),
-        shadows: _kLightboxGlassShadows,
-        settings: LiquidGlassSettings.ios27RegularDark(),
-        appearance: const LiquidGlassAppearance.ios27RegularDark(),
-        child: GlassGlowLayer(
-          child: GlassGlow(
-            glowColor: Colors.white24,
-            child: Material(
-              type: MaterialType.transparency,
-              shape: const CircleBorder(),
-              child: InkWell(
-                customBorder: const CircleBorder(),
-                onTap: onPressed,
-                child: content,
-              ),
-            ),
-          ),
-        ),
-      );
-    } else {
-      button = Material(
-        color: Colors.black.withValues(alpha: 0.55),
-        shape: const CircleBorder(),
-        child: InkWell(
-          customBorder: const CircleBorder(),
-          onTap: onPressed,
-          child: content,
-        ),
-      );
-    }
+    final button = Material(
+      color: Colors.black.withValues(alpha: 0.55),
+      shape: const CircleBorder(),
+      child: InkWell(
+        customBorder: const CircleBorder(),
+        onTap: onPressed,
+        child: content,
+      ),
+    );
 
     if (tooltip != null) {
       return Tooltip(message: tooltip!, child: button);
@@ -1148,8 +1100,7 @@ class _LightboxIconButton extends StatelessWidget {
   }
 }
 
-/// A pill capsule surface that renders liquid glass over the lightbox backdrop,
-/// or falls back to a solid dark pill when glass effects are disabled.
+/// A pill capsule surface over the lightbox backdrop.
 class _LightboxPill extends StatelessWidget {
   final Widget child;
   final EdgeInsetsGeometry padding;
@@ -1163,7 +1114,6 @@ class _LightboxPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final glassEnabled = GlassEffects.of(context);
     final effectiveRadius = height / 2;
 
     final content = SizedBox(
@@ -1173,18 +1123,6 @@ class _LightboxPill extends StatelessWidget {
         child: child,
       ),
     );
-
-    if (glassEnabled) {
-      return LiquidGlass.auto(
-        shape: LiquidRoundedSuperellipse(borderRadius: effectiveRadius),
-        shadows: _kLightboxGlassShadows,
-        settings: LiquidGlassSettings.ios27RegularDark(),
-        appearance: const LiquidGlassAppearance.ios27RegularDark(),
-        child: GlassGlowLayer(
-          child: content,
-        ),
-      );
-    }
 
     return DecoratedBox(
       decoration: BoxDecoration(

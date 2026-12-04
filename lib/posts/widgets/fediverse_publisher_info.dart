@@ -215,6 +215,7 @@ class FediverseActorTagsCard extends StatelessWidget {
                             imageUrl: url,
                             width: 24,
                             height: 24,
+                            memCacheWidth: 64,
                             fit: BoxFit.contain,
                             placeholder: (context, url) => Text(
                               name,

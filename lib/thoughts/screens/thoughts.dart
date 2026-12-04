@@ -19,7 +19,6 @@ import 'package:island/route.gr.dart';
 import 'package:island/shared/widgets/app_scaffold.dart';
 import 'package:island/shared/widgets/content/markdown.dart';
 import 'package:island/shared/widgets/empty_state.dart';
-import 'package:island/shared/widgets/glass_effects.dart';
 import 'package:island/shared/widgets/layouts/sheet_scaffold.dart';
 import 'package:island/shared/widgets/measure_height.dart';
 import 'package:island/shared/widgets/page_app_bar.dart';
@@ -958,7 +957,6 @@ class _Composer extends HookConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final glass = GlassEffects.of(context);
     final settings = ref.watch(appSettingsProvider);
     final isDraggingOver = useState(false);
 
@@ -1274,7 +1272,7 @@ class _Composer extends HookConsumerWidget {
                                       decoration: BoxDecoration(
                                         color: scheme.surfaceContainerHigh
                                             .withValues(
-                                              alpha: glass ? 0.35 : 0.6,
+                                              alpha: 0.6,
                                             ),
                                         borderRadius: BorderRadius.circular(
                                           SolRadius.pill,
@@ -1328,7 +1326,6 @@ class _ReasoningControl extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final glass = GlassEffects.of(context);
     final active = ref.watch(thoughtReasoningEffortProvider);
 
     void choose(String effort) {
@@ -1353,9 +1350,7 @@ class _ReasoningControl extends ConsumerWidget {
             ),
       child: DecoratedBox(
         decoration: BoxDecoration(
-          color: scheme.surfaceContainerHigh.withValues(
-            alpha: glass ? 0.45 : 0.75,
-          ),
+          color: scheme.surfaceContainerHigh.withValues(alpha: 0.75),
           borderRadius: BorderRadius.circular(SolRadius.pill),
           border: Border.all(
             color: scheme.outlineVariant.withValues(alpha: 0.2),
@@ -1405,7 +1400,6 @@ class _ReasoningSegment extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final glass = GlassEffects.of(context);
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
     return Semantics(
       selected: selected,
@@ -1424,7 +1418,7 @@ class _ReasoningSegment extends StatelessWidget {
           ),
           decoration: BoxDecoration(
             color: selected
-                ? scheme.primaryContainer.withValues(alpha: glass ? 0.85 : 1.0)
+                ? scheme.primaryContainer
                 : Colors.transparent,
             borderRadius: BorderRadius.circular(SolRadius.pill),
           ),

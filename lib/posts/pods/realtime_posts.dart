@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:collection';
 
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:island/core/network.dart';
@@ -14,9 +15,11 @@ final realtimePostsProvider = Provider<RealtimePostsHandler>((ref) {
 });
 
 class RealtimePostsHandler {
+  static const int _kMaxProcessedPostIds = 512;
+
   final Ref _ref;
   StreamSubscription? _subscription;
-  final Set<String> _processedPostIds = {};
+  final LinkedHashSet<String> _processedPostIds = LinkedHashSet<String>();
 
   RealtimePostsHandler(this._ref);
 
@@ -72,6 +75,9 @@ class RealtimePostsHandler {
         return;
       }
       _processedPostIds.add(post.id);
+      if (_processedPostIds.length > _kMaxProcessedPostIds) {
+        _processedPostIds.remove(_processedPostIds.first);
+      }
 
       Logger.root.info(
         '[RealtimePosts] Post created: ${post.id} - ${post.title ?? "Untitled"}',

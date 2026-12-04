@@ -193,7 +193,6 @@ dependencies:
   material_ui: ^1.11.1
   native_glass_navbar: ^2.0.0
   flutter_image_compress: ^2.5.1
-  liquid_glass_renderer: ^1.0.0-dev.2
   shared_preferences_platform_interface: ^2.4.2
 dev_dependencies:
   flutter_test:

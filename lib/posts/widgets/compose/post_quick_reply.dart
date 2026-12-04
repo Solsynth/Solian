@@ -12,8 +12,6 @@ import 'package:island/posts/compose.dart';
 import 'package:island/posts/screens/compose_post.dart';
 import 'package:island/posts/widgets/compose/publishers_modal.dart';
 import 'package:island/shared/widgets/alert.dart';
-import 'package:island/shared/widgets/glass_effects.dart';
-import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
 import 'package:island/drive/widgets/cloud_files.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:styled_widget/styled_widget.dart';
@@ -246,32 +244,14 @@ class _GlassReplySurface extends StatelessWidget {
       child: Stack(
         fit: StackFit.passthrough,
         children: [
-          if (GlassEffects.of(context))
-            Positioned.fill(
-              child: LiquidGlassLayer(
-                settings: LiquidGlassSettings.ios27Regular(
-                  brightness: theme.brightness,
-                ),
-                defaultAppearance: LiquidGlassAppearance.ios27Regular(
-                  brightness: theme.brightness,
-                ),
-                child: LiquidGlass(
-                  shape: LiquidRoundedSuperellipse(
-                    borderRadius: radius.topLeft.x,
-                  ),
-                  child: const SizedBox.expand(),
-                ),
-              ),
-            )
-          else
-            Positioned.fill(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  color: colorScheme.surfaceContainerHighest,
-                  borderRadius: radius,
-                ),
+          Positioned.fill(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: colorScheme.surfaceContainerHighest,
+                borderRadius: radius,
               ),
             ),
+          ),
           Material(type: MaterialType.transparency, child: child),
         ],
       ),

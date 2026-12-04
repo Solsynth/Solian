@@ -342,7 +342,7 @@ class _BoardImageView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final child = _isRemoteImageUri(source)
-        ? CachedNetworkImage(imageUrl: source, fit: fit)
+        ? CachedNetworkImage(imageUrl: source, fit: fit, memCacheWidth: 1024)
         : CloudImageWidget(fileId: source, fit: fit);
 
     if (aspectRatio != null) {
@@ -366,16 +366,21 @@ class _BoardProfileImageView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (_isRemoteImageUri(source)) {
+      final cachePx = (radius * 4).round().clamp(64, 512);
       if (isSquare) {
         return SizedBox(
           width: radius * 2,
           height: radius * 2,
-          child: CachedNetworkImage(imageUrl: source),
+          child: CachedNetworkImage(imageUrl: source, memCacheWidth: cachePx),
         );
       }
       return CircleAvatar(
         radius: radius,
-        backgroundImage: CachedNetworkImageProvider(source),
+        backgroundImage: ResizeImage.resizeIfNeeded(
+          cachePx,
+          null,
+          CachedNetworkImageProvider(source),
+        ),
       );
     }
     if (isSquare) {

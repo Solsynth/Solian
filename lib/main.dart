@@ -275,6 +275,25 @@ void main(List<String> args) async {
       );
     }
 
+    final appProviderContainer = ProviderContainer(
+      retry: (retryCount, error) {
+        if (retryCount > 3) return null;
+        if (error is DioException) {
+          if (error.response?.statusCode == 401) return null;
+          if (error.response?.statusCode == 403) return null;
+          if (error.response?.statusCode == 404) return null;
+          if (error.response?.statusCode == 500) return null;
+        }
+        return const Duration(milliseconds: 300);
+      },
+      observers: [ProviderLogger()],
+      overrides: [
+        sharedPreferencesProvider.overrideWithValue(prefs),
+        ...driveHostOverrides(),
+        ...authHostOverrides(),
+      ],
+    );
+
     try {
       Logger.root.info("[Plugin] Initializing plugin system...");
       // Clear stale state from previous hot restart
@@ -307,12 +326,9 @@ void main(List<String> args) async {
       controller.registerApi('notify', NotifyApi());
       controller.registerApi('icons', IconsApi());
       controller.registerApi('dashboard', DashboardApi());
-      final pluginNetworkScope = ProviderContainer(
-        overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
-      );
       controller.registerApi(
         'network',
-        PluginNetworkApi(prefs, pluginNetworkScope.read(apiClientProvider)),
+        PluginNetworkApi(prefs, appProviderContainer.read(apiClientProvider)),
       );
       controller.registerApi('ws', PluginWebsocketApi());
       await controller.initialize();
@@ -424,23 +440,8 @@ void main(List<String> args) async {
     _earlyLogs.clear();
 
     runApp(
-      ProviderScope(
-        retry: (retryCount, error) {
-          if (retryCount > 3) return null;
-          if (error is DioException) {
-            if (error.response?.statusCode == 401) return null;
-            if (error.response?.statusCode == 403) return null;
-            if (error.response?.statusCode == 404) return null;
-            if (error.response?.statusCode == 500) return null;
-          }
-          return const Duration(milliseconds: 300);
-        },
-        observers: [ProviderLogger()],
-        overrides: [
-          sharedPreferencesProvider.overrideWithValue(prefs),
-          ...driveHostOverrides(),
-          ...authHostOverrides(),
-        ],
+      UncontrolledProviderScope(
+        container: appProviderContainer,
         child: Directionality(
           textDirection: TextDirection.ltr,
           child: EasyLocalization(
@@ -623,33 +624,27 @@ class IslandApp extends HookConsumerWidget {
           child: Builder(
             builder: (bridgeContext) {
               final legacyTheme = legacy_material.Theme.of(bridgeContext);
-              return GlassEffects(
-                // One scope for every glass surface in the app:
-                // flipping the setting repaints the pills and the
-                // composers solid without touching their layouts.
-                enabled: settings.glassEffects,
-                child: legacy_material.Theme(
-                  data: legacyTheme.copyWith(
-                    inputDecorationTheme: _toLegacyInputDecoration(
-                      Theme.of(bridgeContext).inputDecorationTheme,
-                    ),
+              return legacy_material.Theme(
+                data: legacyTheme.copyWith(
+                  inputDecorationTheme: _toLegacyInputDecoration(
+                    Theme.of(bridgeContext).inputDecorationTheme,
                   ),
-                  child: legacy_material.Material(
-                    type: legacy_material.MaterialType.transparency,
-                    child: Overlay(
-                      key: globalOverlay,
-                      initialEntries: [
-                        OverlayEntry(
-                          builder: (_) {
-                            return WindowScaffold(
-                              child: AppWrapper(
-                                child: child ?? const SizedBox.shrink(),
-                              ),
-                            );
-                          },
-                        ),
-                      ],
-                    ),
+                ),
+                child: legacy_material.Material(
+                  type: legacy_material.MaterialType.transparency,
+                  child: Overlay(
+                    key: globalOverlay,
+                    initialEntries: [
+                      OverlayEntry(
+                        builder: (_) {
+                          return WindowScaffold(
+                            child: AppWrapper(
+                              child: child ?? const SizedBox.shrink(),
+                            ),
+                          );
+                        },
+                      ),
+                    ],
                   ),
                 ),
               );

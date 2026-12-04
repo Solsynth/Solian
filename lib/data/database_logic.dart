@@ -58,6 +58,27 @@ class AppDatabase {
   void restoreMessagePayloads(Map<String, dynamic> messages) =>
       _restoreMessages(messages);
 
+  void evictRoomMessages(String roomId) {
+    final ids = _webMessageStore.entries
+        .where((entry) => entry.value.roomId == roomId)
+        .map((entry) => entry.key)
+        .toList();
+    for (final id in ids) {
+      _webMessageStore.remove(id);
+      _webMessageJsonStore.remove(id);
+    }
+  }
+
+  bool hasMessage(String id) => _webMessageStore.containsKey(id);
+
+  LocalChatMessage? parseMessagePayload(Map<String, dynamic> payload) {
+    try {
+      return _messageFromJson(payload);
+    } catch (_) {
+      return null;
+    }
+  }
+
   Map<String, dynamic>? getMessagePayload(String id) =>
       _webMessageJsonStore[id];
 

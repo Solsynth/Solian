@@ -281,7 +281,6 @@ class ChatRoomSubtitle extends HookConsumerWidget {
                     width: 16,
                     height: 16,
                     fit: BoxFit.contain,
-                    noCacheOptimization: true,
                   ),
                   if (hasAttachments) ...[
                     const SizedBox(width: 6),

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:collection';
 import 'dart:convert';
 import 'dart:developer' as developer;
 import 'package:island/data/database_logic.dart' as memory;
@@ -21,6 +22,9 @@ class AppDatabase {
   // actively loading. Lifecycle operations and durable writes still bypass
   // this delay through [_flushAllPersistence].
   static const _persistenceDebounce = Duration(seconds: 1);
+  // Keep only the most recently accessed rooms' messages in RAM instead of
+  // mirroring the entire SQLite chat_messages table at startup.
+  static const _kMaxCachedMessageRooms = 3;
 
   AppDatabase.native(
     Future<String?> directoryPath, {
@@ -35,6 +39,7 @@ class AppDatabase {
   final Future<String?> _legacyDirectoryPath;
   final Future<DriftStore> _store;
   final memory.AppDatabase _memory = memory.AppDatabase.web();
+  final LinkedHashSet<String> _loadedMessageRooms = LinkedHashSet<String>();
   Future<void>? _restoreOperation;
   Future<void> _persistenceTail = Future.value();
   Timer? _persistenceTimer;
@@ -46,11 +51,9 @@ class AppDatabase {
       final store = await _store;
       final state = await store.readSnapshot();
       if (state != null) _memory.restoreState(state);
-      final messages = await store.readMessagePayloads();
-      if (messages.isNotEmpty) {
-        _memory.restoreMessagePayloads(messages);
-      } else if (state?['messages'] is Map) {
-        // One-time migration from the old all-in-one JSON snapshot.
+      // One-time migration from the old all-in-one JSON snapshot if chat_messages
+      // is empty and legacy snapshot still had embedded messages.
+      if (state?['messages'] is Map && await store.countMessages() == 0) {
         final legacyMessages = Map<String, dynamic>.from(
           state!['messages'] as Map,
         );
@@ -66,8 +69,28 @@ class AppDatabase {
             jsonEncode(message),
           );
         }
+        _memory.restoreState({...state, 'messages': const <String, dynamic>{}});
       }
     }();
+  }
+
+  Future<void> _ensureRoomMessagesLoaded(String roomId) async {
+    await _ensureReady();
+    if (_loadedMessageRooms.contains(roomId)) {
+      _loadedMessageRooms.remove(roomId);
+      _loadedMessageRooms.add(roomId);
+      return;
+    }
+    final payloads = await (await _store).readMessagePayloadsForRoom(roomId);
+    if (payloads.isNotEmpty) {
+      _memory.restoreMessagePayloads(payloads);
+    }
+    _loadedMessageRooms.add(roomId);
+    while (_loadedMessageRooms.length > _kMaxCachedMessageRooms) {
+      final oldestRoomId = _loadedMessageRooms.first;
+      _loadedMessageRooms.remove(oldestRoomId);
+      _memory.evictRoomMessages(oldestRoomId);
+    }
   }
 
   Future<T> _read<T>(Future<T> Function() action) async {
@@ -136,6 +159,7 @@ class AppDatabase {
     await _ensureReady();
     await _flushAllPersistence();
     await _memory.reset();
+    _loadedMessageRooms.clear();
     await (await _store).clear();
 
     // Reset is the explicit opt-in cleanup path for the retired database
@@ -147,8 +171,10 @@ class AppDatabase {
 
   Future<Map<String, int>> getDatabaseStats() async {
     await _ensureReady();
+    final store = await _store;
     final stats = await _memory.getDatabaseStats();
-    stats['accounts'] = (await (await _store).readEntities('accounts')).length;
+    stats['messages'] = await store.countMessages();
+    stats['accounts'] = (await store.readEntities('accounts')).length;
     return stats;
   }
 
@@ -176,21 +202,36 @@ class AppDatabase {
     }
   }
 
-  Future<int> getLatestMessageTimestamp() =>
-      _read(_memory.getLatestMessageTimestamp);
-  Future<int> countMessagesNewerThan(String roomId, DateTime createdAt) =>
-      _read(() => _memory.countMessagesNewerThan(roomId, createdAt));
+  Future<int> getLatestMessageTimestamp() async {
+    await _ensureReady();
+    return (await _store).readLatestMessageTimestamp();
+  }
+
+  Future<int> countMessagesNewerThan(String roomId, DateTime createdAt) async {
+    await _ensureRoomMessagesLoaded(roomId);
+    return _memory.countMessagesNewerThan(roomId, createdAt);
+  }
+
   Future<List<LocalChatMessage>> getMessagesForRoom(
     String roomId, {
     int offset = 0,
     int limit = 20,
-  }) => _read(
-    () => _memory.getMessagesForRoom(roomId, offset: offset, limit: limit),
-  );
-  Future<LocalChatMessage?> getMessageById(String id) =>
-      _read(() => _memory.getMessageById(id));
-  Future<int> saveMessage(LocalChatMessage message) async {
+  }) async {
+    await _ensureRoomMessagesLoaded(roomId);
+    return _memory.getMessagesForRoom(roomId, offset: offset, limit: limit);
+  }
+
+  Future<LocalChatMessage?> getMessageById(String id) async {
     await _ensureReady();
+    final cached = await _memory.getMessageById(id);
+    if (cached != null) return cached;
+    final payload = await (await _store).readMessagePayloadById(id);
+    if (payload == null) return null;
+    return _memory.parseMessagePayload(payload);
+  }
+
+  Future<int> saveMessage(LocalChatMessage message) async {
+    await _ensureRoomMessagesLoaded(message.roomId);
     final result = await _memory.saveMessage(message);
     await _writeMessage(message.id);
     return result;
@@ -198,6 +239,12 @@ class AppDatabase {
 
   Future<int> updateMessageStatus(String id, MessageStatus status) async {
     await _ensureReady();
+    if (!_memory.hasMessage(id)) {
+      final payload = await (await _store).readMessagePayloadById(id);
+      final roomId = payload?['roomId']?.toString();
+      if (roomId == null) return 0;
+      await _ensureRoomMessagesLoaded(roomId);
+    }
     final result = await _memory.updateMessageStatus(id, status);
     if (result > 0) await _writeMessage(id);
     return result;
@@ -205,55 +252,87 @@ class AppDatabase {
 
   Future<int> deleteMessage(String id) async {
     await _ensureReady();
-    final result = await _memory.deleteMessage(id);
-    if (result > 0) await (await _store).deleteMessage(id);
-    return result;
+    final memResult = await _memory.deleteMessage(id);
+    final store = await _store;
+    final existedInStore =
+        memResult > 0 || (await store.readMessagePayloadById(id)) != null;
+    if (existedInStore) {
+      await store.deleteMessage(id);
+      return 1;
+    }
+    return 0;
   }
 
   Future<int> deleteMessagesForRoom(String roomId) async {
     await _ensureReady();
-    final result = await _memory.deleteMessagesForRoom(roomId);
-    if (result > 0) await (await _store).deleteMessagesForRoom(roomId);
-    return result;
+    final store = await _store;
+    final count = _loadedMessageRooms.contains(roomId)
+        ? await _memory.deleteMessagesForRoom(roomId)
+        : await store.countMessagesForRoom(roomId);
+    _loadedMessageRooms.remove(roomId);
+    if (count > 0) await store.deleteMessagesForRoom(roomId);
+    return count;
   }
 
   Future<void> deleteChatRoomLocalData(String roomId) async {
     await transaction(() async {
       await _memory.deleteChatRoomLocalData(roomId);
+      _loadedMessageRooms.remove(roomId);
       await (await _store).deleteMessagesForRoom(roomId);
     });
   }
 
-  Future<int> getTotalMessagesForRoom(String roomId) =>
-      _read(() => _memory.getTotalMessagesForRoom(roomId));
-  Future<Map<String, int>> getChatRoomMessageStats() =>
-      _read(_memory.getChatRoomMessageStats);
+  Future<int> getTotalMessagesForRoom(String roomId) async {
+    await _ensureReady();
+    if (_loadedMessageRooms.contains(roomId)) {
+      return _memory.getTotalMessagesForRoom(roomId);
+    }
+    return (await _store).countMessagesForRoom(roomId);
+  }
+
+  Future<Map<String, int>> getChatRoomMessageStats() async {
+    await _ensureReady();
+    return (await _store).countMessagesByRoom();
+  }
+
   Future<List<LocalChatMessage>> searchMessages(
     String roomId,
     String query, {
     bool? withAttachments,
     Future<SnAccount?> Function(String accountId)? fetchAccount,
-  }) => _read(
-    () => _memory.searchMessages(
+  }) async {
+    await _ensureRoomMessagesLoaded(roomId);
+    return _memory.searchMessages(
       roomId,
       query,
       withAttachments: withAttachments,
       fetchAccount: fetchAccount,
-    ),
-  );
+    );
+  }
+
   Future<List<LocalChatMessage>> searchMessagesAcrossRooms(
     String query, {
     bool? withAttachments,
-  }) => _read(
-    () => _memory.searchMessagesAcrossRooms(
+  }) async {
+    await _ensureReady();
+    final payloads = await (await _store).searchMessagePayloads(query);
+    if (payloads.isEmpty) return const [];
+    final temp = memory.AppDatabase.web()..restoreMessagePayloads(payloads);
+    return temp.searchMessagesAcrossRooms(
       query,
       withAttachments: withAttachments,
-    ),
-  );
+    );
+  }
+
   Future<int> saveMessageWithSender(LocalChatMessage message) =>
       saveMessage(message);
+
   Future<int> saveMessagesWithSenders(List<LocalChatMessage> messages) async {
     await _ensureReady();
+    final roomIds = messages.map((m) => m.roomId).toSet();
+    for (final roomId in roomIds) {
+      await _ensureRoomMessagesLoaded(roomId);
+    }
     final result = await _memory.saveMessagesWithSenders(messages);
     for (final message in messages) {
       await _writeMessage(message.id);

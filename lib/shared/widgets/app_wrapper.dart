@@ -907,56 +907,63 @@ class AppWrapper extends HookConsumerWidget {
       return null;
     }, [shouldShowStartupSplash, token]);
 
-    return Container(
-      key: appWrapperKey,
-      child: TourTriggerWidget(
-        key: const Key("app_tour_trigger"),
-        child: AnimatedSwitcher(
-          duration: const Duration(milliseconds: 500),
-          reverseDuration: const Duration(milliseconds: 500),
-          switchInCurve: Curves.easeOut,
-          switchOutCurve: Curves.easeOut,
-          transitionBuilder: (widget, animation) {
-            return FadeTransition(opacity: animation, child: widget);
-          },
-          child: shouldShowStartupSplash
-              ? KeyedSubtree(
-                  key: ValueKey('bootstrap_splash'),
-                  child: StartupSplashScreen(
-                    runBootstrap: shouldRunBootstrap,
-                    showCompleted: ref
-                        .read(forcedStartupSplashProvider.notifier)
-                        .showAfterDone,
-                    onCompleted: () {
-                      ref
+    final isDesktop =
+        !kIsWeb && (Platform.isMacOS || Platform.isLinux || Platform.isWindows);
+    final tickersEnabled = !isDesktop || ref.watch(desktopWindowFocusedProvider);
+
+    return TickerMode(
+      enabled: tickersEnabled,
+      child: Container(
+        key: appWrapperKey,
+        child: TourTriggerWidget(
+          key: const Key("app_tour_trigger"),
+          child: AnimatedSwitcher(
+            duration: const Duration(milliseconds: 500),
+            reverseDuration: const Duration(milliseconds: 500),
+            switchInCurve: Curves.easeOut,
+            switchOutCurve: Curves.easeOut,
+            transitionBuilder: (widget, animation) {
+              return FadeTransition(opacity: animation, child: widget);
+            },
+            child: shouldShowStartupSplash
+                ? KeyedSubtree(
+                    key: ValueKey('bootstrap_splash'),
+                    child: StartupSplashScreen(
+                      runBootstrap: shouldRunBootstrap,
+                      showCompleted: ref
                           .read(forcedStartupSplashProvider.notifier)
-                          .setVisible(false);
-                      bootstrapCompleted.value = true;
-                    },
-                  ),
-                )
-              : KeyedSubtree(
-                  key: const ValueKey('main_content'),
-                  child: Stack(
-                    children: [
-                      _AppWrapperBackdrop(child: child),
-                      if (doesShowSnow && !isSnowGone.value)
-                        IgnorePointer(
-                          child: AnimatedOpacity(
-                            opacity: isShowSnow.value ? 1 : 00,
-                            duration: const Duration(seconds: 3),
-                            child: SnowFallAnimation(
-                              key: const Key("app_snow_animation"),
-                              config: SnowfallConfig(
-                                numberOfSnowflakes: 50,
-                                speed: 1.0,
+                          .showAfterDone,
+                      onCompleted: () {
+                        ref
+                            .read(forcedStartupSplashProvider.notifier)
+                            .setVisible(false);
+                        bootstrapCompleted.value = true;
+                      },
+                    ),
+                  )
+                : KeyedSubtree(
+                    key: const ValueKey('main_content'),
+                    child: Stack(
+                      children: [
+                        _AppWrapperBackdrop(child: child),
+                        if (doesShowSnow && !isSnowGone.value)
+                          IgnorePointer(
+                            child: AnimatedOpacity(
+                              opacity: isShowSnow.value ? 1 : 00,
+                              duration: const Duration(seconds: 3),
+                              child: SnowFallAnimation(
+                                key: const Key("app_snow_animation"),
+                                config: SnowfallConfig(
+                                  numberOfSnowflakes: 50,
+                                  speed: 1.0,
+                                ),
                               ),
                             ),
                           ),
-                        ),
-                    ],
+                      ],
+                    ),
                   ),
-                ),
+          ),
         ),
       ),
     );

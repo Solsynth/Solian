@@ -222,7 +222,11 @@ class UniversalImage extends HookConsumerWidget {
                   });
                 }
                 return Image(
-                  image: imageProvider,
+                  image: ResizeImage.resizeIfNeeded(
+                    memCacheWidth,
+                    memCacheHeight,
+                    imageProvider,
+                  ),
                   fit: fit,
                   width: width,
                   height: height,
@@ -284,7 +288,11 @@ class UniversalImage extends HookConsumerWidget {
                           ? const Duration(milliseconds: 300)
                           : const Duration(milliseconds: 180),
                       child: Image(
-                        image: imageProvider,
+                        image: ResizeImage.resizeIfNeeded(
+                          memCacheWidth,
+                          memCacheHeight,
+                          imageProvider,
+                        ),
                         fit: fit,
                         width: width,
                         height: height,

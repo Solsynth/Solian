@@ -609,6 +609,7 @@ class AccountTimelineItem extends ConsumerWidget {
                           ),
                           width: 48,
                           height: 48,
+                          memCacheWidth: 128,
                           fit: BoxFit.cover,
                         ),
                       ),
@@ -920,6 +921,7 @@ class _SteamBackgroundImage extends StatelessWidget {
       imageUrl: heroUrl,
       height: 120,
       width: double.infinity,
+      memCacheWidth: 768,
       fit: BoxFit.cover,
       placeholder: (context, url) => Container(
         height: 80,

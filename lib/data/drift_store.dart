@@ -264,6 +264,148 @@ class DriftStore {
     return result;
   }
 
+  Future<Map<String, dynamic>> readMessagePayloadsForRoom(String roomId) async {
+    await _open();
+    final rows = await _connection.executor.runSelect(
+      'SELECT id, payload FROM chat_messages WHERE room_id = ?',
+      [roomId],
+    );
+    final result = <String, dynamic>{};
+    for (final row in rows) {
+      if (row['id'] is! String || row['payload'] is! String) continue;
+      try {
+        result[row['id'] as String] = jsonDecode(row['payload'] as String);
+      } on FormatException {
+        // Ignore corrupt cache rows.
+      }
+    }
+    return result;
+  }
+
+  Future<Map<String, dynamic>?> readMessagePayloadById(String id) async {
+    await _open();
+    final rows = await _connection.executor.runSelect(
+      'SELECT payload FROM chat_messages WHERE id = ? LIMIT 1',
+      [id],
+    );
+    if (rows.isEmpty) return null;
+    final payload = rows.first['payload'];
+    if (payload is! String) return null;
+    try {
+      final decoded = jsonDecode(payload);
+      return decoded is Map ? Map<String, dynamic>.from(decoded) : null;
+    } on FormatException {
+      return null;
+    }
+  }
+
+  Future<int> countMessages() async {
+    await _open();
+    final rows = await _connection.executor.runSelect(
+      'SELECT COUNT(*) AS count FROM chat_messages',
+      const [],
+    );
+    if (rows.isEmpty) return 0;
+    return (rows.first['count'] as num?)?.toInt() ?? 0;
+  }
+
+  Future<int> countMessagesForRoom(String roomId) async {
+    await _open();
+    final rows = await _connection.executor.runSelect(
+      'SELECT COUNT(*) AS count FROM chat_messages WHERE room_id = ?',
+      [roomId],
+    );
+    if (rows.isEmpty) return 0;
+    return (rows.first['count'] as num?)?.toInt() ?? 0;
+  }
+
+  Future<Map<String, int>> countMessagesByRoom() async {
+    await _open();
+    final rows = await _connection.executor.runSelect(
+      'SELECT room_id, COUNT(*) AS count FROM chat_messages GROUP BY room_id',
+      const [],
+    );
+    final result = <String, int>{};
+    for (final row in rows) {
+      final roomId = row['room_id'];
+      final count = (row['count'] as num?)?.toInt() ?? 0;
+      if (roomId is String && count > 0) {
+        result[roomId] = count;
+      }
+    }
+    return result;
+  }
+
+  Future<int> readLatestMessageTimestamp() async {
+    await _open();
+    try {
+      final rows = await _connection.executor.runSelect(
+        "SELECT MAX(json_extract(payload, '\$.createdAt')) AS latest FROM chat_messages",
+        const [],
+      );
+      if (rows.isNotEmpty) {
+        final raw = rows.first['latest'];
+        if (raw is String) {
+          final parsed = DateTime.tryParse(raw);
+          if (parsed != null) return parsed.millisecondsSinceEpoch;
+        } else if (raw is num) {
+          return raw.toInt();
+        }
+      }
+      return 0;
+    } catch (_) {
+      // Fall back to Dart scan if json1 extension is unavailable.
+    }
+    final rows = await _connection.executor.runSelect(
+      'SELECT payload FROM chat_messages',
+      const [],
+    );
+    var latest = 0;
+    for (final row in rows) {
+      final payload = row['payload'];
+      if (payload is! String) continue;
+      try {
+        final decoded = jsonDecode(payload);
+        if (decoded is! Map) continue;
+        final raw = decoded['createdAt'];
+        int? ts;
+        if (raw is int) {
+          ts = raw;
+        } else if (raw is String) {
+          ts = DateTime.tryParse(raw)?.millisecondsSinceEpoch;
+        }
+        if (ts != null && ts > latest) latest = ts;
+      } on FormatException {
+        // Ignore corrupt rows.
+      }
+    }
+    return latest;
+  }
+
+  Future<Map<String, dynamic>> searchMessagePayloads(String query) async {
+    await _open();
+    final trimmed = query.trim();
+    final rows = trimmed.isEmpty
+        ? await _connection.executor.runSelect(
+            'SELECT id, payload FROM chat_messages',
+            const [],
+          )
+        : await _connection.executor.runSelect(
+            'SELECT id, payload FROM chat_messages WHERE payload LIKE ?',
+            ['%$trimmed%'],
+          );
+    final result = <String, dynamic>{};
+    for (final row in rows) {
+      if (row['id'] is! String || row['payload'] is! String) continue;
+      try {
+        result[row['id'] as String] = jsonDecode(row['payload'] as String);
+      } on FormatException {
+        // Ignore corrupt cache rows.
+      }
+    }
+    return result;
+  }
+
   Future<void> writeMessagePayload(
     String id,
     String roomId,

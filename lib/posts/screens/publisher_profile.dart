@@ -203,6 +203,7 @@ Widget _publisherHeaderImage(BuildContext context, SnPublisher data) {
     );
     return CachedNetworkImage(
       imageUrl: headerUrl,
+      memCacheWidth: 1024,
       fit: BoxFit.cover,
       placeholder: (context, url) => placeholder,
       errorWidget: (context, url, error) => placeholder,
