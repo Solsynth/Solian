@@ -45,7 +45,6 @@ class CallParticipantAccountCache extends _$CallParticipantAccountCache {
     }
 
     _cache[identity] = const AsyncLoading();
-    state = Map.unmodifiable(_cache);
 
     try {
       final client = ref.read(solarNetworkClientProvider);

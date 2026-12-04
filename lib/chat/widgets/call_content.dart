@@ -262,17 +262,24 @@ class CallContent extends HookConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final callState = ref.watch(callProvider);
+    final slice = ref.watch(
+      callProvider.select(
+        (s) => (
+          viewMode: s.viewMode,
+          hasJoined: s.hasJoined,
+          isReconnecting: s.isReconnecting,
+          participantSyncVersion: s.participantSyncVersion,
+        ),
+      ),
+    );
     final callNotifier = ref.read(callProvider.notifier);
-    final viewMode = callState.viewMode;
+    final viewMode = slice.viewMode;
 
     final participants = callNotifier.participants
         .where((participant) => !isToolCallParticipant(participant))
         .toList();
     final hasRenderableCall =
-        participants.isNotEmpty ||
-        callState.hasJoined ||
-        callState.isReconnecting;
+        participants.isNotEmpty || slice.hasJoined || slice.isReconnecting;
 
     if (!hasRenderableCall) {
       return const Center(child: CircularProgressIndicator());
@@ -281,7 +288,7 @@ class CallContent extends HookConsumerWidget {
     if (participants.isEmpty) {
       return Center(
         child: Text(
-          callState.isReconnecting
+          slice.isReconnecting
               ? 'Reconnecting call...'
               : 'Waiting for participants...',
         ),

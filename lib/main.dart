@@ -116,6 +116,7 @@ void main(List<String> args) async {
           // Minimal init for call window — skip Firebase, plugins, full router
           await windowManager.ensureInitialized();
           final callPrefs = await SharedPreferences.getInstance();
+          HttpOverrides.global = createAppHttpOverridesFromPrefs(callPrefs);
           final savedSize = callPrefs.getString('callWindowSize');
           Size initialSize = const Size(1100, 760);
           if (savedSize != null) {
@@ -151,20 +152,26 @@ void main(List<String> args) async {
                 : TitleBarStyle.normal,
             windowButtonVisibility: true,
           );
-          await windowManager.waitUntilReadyToShow(windowOptions, () async {
-            await windowManager.show();
-            await windowManager.focus();
-            await windowManager.setAlwaysOnTop(true);
-            await windowManager.setResizable(true);
-            // ponytail: prevent maximize — call window should stay compact
-            await windowManager.setMaximizable(false);
-          });
+          try {
+            await windowManager.waitUntilReadyToShow(windowOptions, () async {
+              await windowManager.show();
+              await windowManager.focus();
+              await windowManager.setAlwaysOnTop(true);
+              await windowManager.setResizable(true);
+              // ponytail: prevent maximize — call window should stay compact
+              await windowManager.setMaximizable(false);
+            });
+          } catch (e) {
+            Logger.root.warning('[CallWindow] windowManager init failed: $e');
+          }
           await EasyLocalization.ensureInitialized();
           EasyLocalization.logger.enableBuildModes = [];
           runApp(
             ProviderScope(
               overrides: [
                 sharedPreferencesProvider.overrideWithValue(callPrefs),
+                ...driveHostOverrides(),
+                ...authHostOverrides(),
               ],
               child: CallWindowApp(args: callArgs),
             ),

@@ -65,12 +65,9 @@ class CallScreen extends HookConsumerWidget {
     ref.watch(callProvider.select((state) => state.participantSyncVersion));
     final callNotifier = ref.read(callProvider.notifier);
     void restoreCallOverlay() {
+      // Setting callScreenActive=false lets [CallDock] slide back in when the
+      // user minimizes CallScreen to another page.
       setCallScreenActive(false);
-      final currentState = ref.read(callProvider);
-      if (callNotifier.roomId == room.id &&
-          (currentState.isConnected || currentState.isReconnecting)) {
-        showCallOverlay(room);
-      }
     }
 
     final controlsVisible = useState(true);
@@ -121,12 +118,11 @@ class CallScreen extends HookConsumerWidget {
             showConfirmAlert(
               'Seems there already has a call connected, do you want override it?',
               'Call already connected',
-            ).then((value) {
+            ).then((value) async {
               if (value != true) return;
               Logger.root.info('[Call] Joining the call... with overrides');
-              callNotifier.disconnect();
-              callNotifier.dispose();
-              callNotifier.joinRoom(
+              await callNotifier.leave(notifyServer: false);
+              await callNotifier.joinRoom(
                 room,
                 cameraEnabled: cameraEnabled,
                 microphoneEnabled: microphoneEnabled,
@@ -171,12 +167,12 @@ class CallScreen extends HookConsumerWidget {
             .firstOrNull ??
         'call'.tr();
     // Prefer callState over livekit room state to avoid stale 'connecting'
-    final statusText = callState.isConnected
-        ? formatDuration(callState.duration)
-        : callState.isReconnecting
+    final showDuration =
+        (callState.isConnected ||
+            (!callState.isReconnecting && callState.hasJoined)) &&
+        callState.joinedAt != null;
+    final statusText = callState.isReconnecting
         ? 'reconnecting'.tr()
-        : callState.hasJoined
-        ? formatDuration(callState.duration)
         : (switch (callNotifier.room?.connectionState) {
             ConnectionState.connected => 'connected',
             ConnectionState.connecting => 'connecting',
@@ -241,10 +237,9 @@ class CallScreen extends HookConsumerWidget {
       }
     }
 
-    void retryJoin() {
-      callNotifier.disconnect();
-      callNotifier.dispose();
-      callNotifier.joinRoom(
+    Future<void> retryJoin() async {
+      await callNotifier.leave(notifyServer: false);
+      await callNotifier.joinRoom(
         room,
         cameraEnabled: cameraEnabled,
         microphoneEnabled: microphoneEnabled,
@@ -298,6 +293,9 @@ class CallScreen extends HookConsumerWidget {
                   statusTop: statusTop,
                   title: roomTitle,
                   status: statusText,
+                  statusWidget: showDuration
+                      ? CallDurationText(joinedAt: callState.joinedAt)
+                      : null,
                   onBack: () => context.router.maybePop(),
                   actions: [
                     IconButton(

@@ -147,6 +147,8 @@ class CallNotifier extends _$CallNotifier {
       _ctrl.toggleScreenShare(context);
   Future<void> toggleSpeakerphone() => _ctrl.toggleSpeakerphone();
   Future<void> disconnect() => _ctrl.disconnect();
+  Future<void> leave({bool notifyServer = true}) =>
+      _ctrl.leave(notifyServer: notifyServer);
 
   Future<void> muteParticipantByAccountId(String id) =>
       _ctrl.muteParticipantByAccountId(id);

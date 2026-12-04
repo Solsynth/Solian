@@ -392,31 +392,14 @@ class AppWrapper extends HookConsumerWidget {
       };
     }, []);
 
-    // Keep the floating overlay independent from whichever room screen is
-    // currently mounted. Room-local overlay hosts can disappear during route
-    // transitions while the call itself remains active.
+    // Active calls are now rendered by [CallDock] in [WindowScaffold].
+    // Dismiss any lingering pre-join overlay prompt once a call becomes active.
     useEffect(() {
-      void syncCallOverlay(CallState current) {
-        if (isCallScreenActive()) return;
-        final room = ref.read(callProvider.notifier).chatRoom;
-        if (room == null) return;
-        if (current.isConnected || current.isReconnecting) {
-          showCallOverlay(room);
-        }
-      }
-
       final subscription = ref.listenManual(callProvider, (previous, current) {
-        final wasVisible =
-            previous?.isConnected == true || previous?.isReconnecting == true;
-        final isVisible = current.isConnected || current.isReconnecting;
-        if (isVisible && !wasVisible) {
-          syncCallOverlay(current);
-        } else if (!isVisible && wasVisible && !current.hasJoined) {
+        if (current.isConnected || current.isReconnecting) {
           hideCallOverlay();
         }
       });
-
-      syncCallOverlay(ref.read(callProvider));
       return subscription.close;
     }, []);
 
@@ -1571,28 +1554,46 @@ class AppWrapper extends HookConsumerWidget {
         '[AppWrapper] Loaded room for call navigation room=$roomId',
       );
       var cameraEnabled = false;
+      var microphoneEnabled = true;
 
       if (!ctx.mounted) return false;
       if (showPendingJoin) {
-        final result = await showModalBottomSheet<({bool cameraEnabled})>(
-          context: ctx,
-          useSafeArea: true,
-          isScrollControlled: true,
-          useRootNavigator: true,
-          builder: (context) => PendingJoinSheet(
-            room: room,
-            onJoin: (settings) => Navigator.pop(context, settings),
-          ),
-        );
+        final result =
+            await showModalBottomSheet<
+              ({bool cameraEnabled, bool microphoneEnabled})
+            >(
+              context: ctx,
+              useSafeArea: true,
+              isScrollControlled: true,
+              useRootNavigator: true,
+              builder: (sheetContext) => PendingJoinSheet(
+                room: room,
+                onJoin: (settings) => Navigator.of(sheetContext).pop(settings),
+              ),
+            );
         if (result == null) return false;
         cameraEnabled = result.cameraEnabled;
+        microphoneEnabled = result.microphoneEnabled;
       }
-      // Navigate to call screen — desktop: new window; mobile: push route
+      final useSeparateCallWindow = ref.read(
+        desktopUseSeparateCallWindowProvider,
+      );
+      // Navigate to call screen — desktop (when enabled): new window; otherwise push route
       if (!kIsWeb &&
+          useSeparateCallWindow &&
           (Platform.isMacOS || Platform.isLinux || Platform.isWindows)) {
-        await createCallWindow(room, cameraEnabled: cameraEnabled);
+        await createCallWindow(
+          room,
+          cameraEnabled: cameraEnabled,
+          microphoneEnabled: microphoneEnabled,
+        );
       } else {
-        await pushCallScreenOnce(ref, room, cameraEnabled: cameraEnabled);
+        await pushCallScreenOnce(
+          ref,
+          room,
+          cameraEnabled: cameraEnabled,
+          microphoneEnabled: microphoneEnabled,
+        );
       }
       return true;
     } catch (e) {

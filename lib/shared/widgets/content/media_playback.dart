@@ -185,7 +185,7 @@ class MediaPlaybackDock extends ConsumerStatefulWidget {
 class _MediaPlaybackDockState extends ConsumerState<MediaPlaybackDock>
     with SingleTickerProviderStateMixin {
   static const double _dockHeight = 68;
-  static const double _verticalInset = 12; // top 4 + bottom 8 padding
+  static const double _verticalInset = 20; // top 8 + bottom 12 padding
   static const Duration _animationDuration = Duration(milliseconds: 320);
 
   late final AnimationController _slide = AnimationController(
@@ -223,23 +223,27 @@ class _MediaPlaybackDockState extends ConsumerState<MediaPlaybackDock>
 
     // Same exit as [TaskOverlay]: the bar slides down while its slot
     // collapses to zero height, clipped so it never squeezes its layout.
+    final surfaceColor = Theme.of(context).colorScheme.surface;
     return AnimatedBuilder(
       animation: curved,
-      builder: (context, child) => SizedBox(
-        height: curved.value * (_dockHeight + _verticalInset),
-        child: ClipRect(
-          child: Stack(
-            children: [
-              Positioned(
-                top: 0,
-                left: 0,
-                right: 0,
-                child: FractionalTranslation(
-                  translation: Offset(0, 1 - curved.value),
-                  child: child,
+      builder: (context, child) => ColoredBox(
+        color: surfaceColor,
+        child: SizedBox(
+          height: curved.value * (_dockHeight + _verticalInset),
+          child: ClipRect(
+            child: Stack(
+              children: [
+                Positioned(
+                  top: 0,
+                  left: 0,
+                  right: 0,
+                  child: FractionalTranslation(
+                    translation: Offset(0, 1 - curved.value),
+                    child: child,
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

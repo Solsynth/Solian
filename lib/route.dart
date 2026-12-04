@@ -1,8 +1,36 @@
 import 'dart:io' show Platform;
 import 'package:auto_route/auto_route.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/widgets.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:island/route.gr.dart';
+
+Widget _callScreenTransition(
+  BuildContext context,
+  Animation<double> animation,
+  Animation<double> secondaryAnimation,
+  Widget child,
+) {
+  final curved = CurvedAnimation(
+    parent: animation,
+    curve: Curves.easeOutCubic,
+    reverseCurve: Curves.easeInCubic,
+  );
+  return FadeTransition(
+    opacity: curved,
+    child: SlideTransition(
+      position: Tween<Offset>(
+        begin: const Offset(0, 0.08),
+        end: Offset.zero,
+      ).animate(curved),
+      child: ScaleTransition(
+        scale: Tween<double>(begin: 0.96, end: 1.0).animate(curved),
+        alignment: Alignment.bottomCenter,
+        child: child,
+      ),
+    ),
+  );
+}
 
 bool get supportsAnalytics =>
     kIsWeb || Platform.isAndroid || Platform.isIOS || Platform.isMacOS;
@@ -34,6 +62,13 @@ class AppRouter extends RootStackRouter {
     AutoRoute(page: AuthorizeRoute.page, path: '/auth/authorize'),
 
     // Other standalone routes
+    CustomRoute(
+      page: CallRoute.page,
+      path: '/call',
+      transitionsBuilder: _callScreenTransition,
+      duration: const Duration(milliseconds: 280),
+      reverseDuration: const Duration(milliseconds: 240),
+    ),
     AutoRoute(page: SettingsRoute.page, path: '/settings'),
     AutoRoute(page: PluginManagerRoute.page, path: '/plugins'),
     AutoRoute(page: PluginEditorRoute.page, path: '/plugins/editor'),

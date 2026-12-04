@@ -1,5 +1,7 @@
+import 'dart:async';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:gap/gap.dart';
+import 'package:island/chat/pods/call.dart';
 import 'package:island/core/theme.dart';
 import 'package:island/shared/widgets/pill_surface.dart';
 import 'package:material_ui/material_ui.dart';
@@ -38,6 +40,10 @@ class CallHeaderPill extends StatelessWidget {
   final String title;
   final String status;
 
+  /// Optional widget rendered in place of [status] (e.g. a self-ticking
+  /// [CallDurationText] so the parent call screen does not rebuild every second).
+  final Widget? statusWidget;
+
   /// Trailing actions, already sized for a [kPillBarContentHeight] row.
   final List<Widget> actions;
 
@@ -54,6 +60,7 @@ class CallHeaderPill extends StatelessWidget {
     required this.title,
     required this.status,
     required this.statusTop,
+    this.statusWidget,
     this.actions = const [],
     this.onBack,
     this.backIcon = Symbols.arrow_back,
@@ -109,15 +116,18 @@ class CallHeaderPill extends StatelessWidget {
                           color: colorScheme.onSurface,
                         ),
                       ),
-                      Text(
-                        status,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: colorScheme.onSurfaceVariant,
-                          fontFeatures: const [FontFeature.tabularFigures()],
-                        ),
-                      ),
+                      statusWidget ??
+                          Text(
+                            status,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: colorScheme.onSurfaceVariant,
+                              fontFeatures: const [
+                                FontFeature.tabularFigures(),
+                              ],
+                            ),
+                          ),
                     ],
                   ),
                 ),
@@ -131,6 +141,74 @@ class CallHeaderPill extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Self-ticking elapsed call duration text.
+///
+/// Isolates the 1-second timer to this leaf widget so [CallState] does not
+/// emit every second and rebuild the entire call screen/video grid.
+class CallDurationText extends StatefulWidget {
+  final DateTime? joinedAt;
+  final TextStyle? style;
+
+  const CallDurationText({super.key, required this.joinedAt, this.style});
+
+  @override
+  State<CallDurationText> createState() => _CallDurationTextState();
+}
+
+class _CallDurationTextState extends State<CallDurationText> {
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    _syncTimer();
+  }
+
+  @override
+  void didUpdateWidget(covariant CallDurationText oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.joinedAt != widget.joinedAt) {
+      _syncTimer();
+    }
+  }
+
+  void _syncTimer() {
+    _timer?.cancel();
+    _timer = null;
+    if (widget.joinedAt != null) {
+      _timer = Timer.periodic(const Duration(seconds: 1), (_) {
+        if (mounted) setState(() {});
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final joinedAt = widget.joinedAt;
+    final elapsed = joinedAt == null
+        ? Duration.zero
+        : DateTime.now().difference(joinedAt);
+    final theme = Theme.of(context);
+    return Text(
+      formatDuration(elapsed),
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style:
+          widget.style ??
+          theme.textTheme.bodySmall?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+            fontFeatures: const [FontFeature.tabularFigures()],
+          ),
     );
   }
 }

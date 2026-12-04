@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io' show Platform;
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
@@ -98,11 +99,12 @@ class AudioCallButton extends HookConsumerWidget {
       data: (count) => count > 0,
       orElse: () => false,
     );
-    final callState = ref.watch(callProvider);
+    final isCallConnected = ref.watch(
+      callProvider.select((s) => s.isConnected),
+    );
     final callNotifier = ref.read(callProvider.notifier);
     final nativeBridge = ref.watch(nativeCallBridgeProvider);
     final isLoading = useState(false);
-    final apiClient = ref.watch(apiClientProvider);
     final currentUserId = ref.watch(userInfoProvider).value?.id;
     final outgoingCallKitEnabled = ref.watch(
       appSettingsProvider.select((settings) => settings.outgoingCallKitEnabled),
@@ -116,7 +118,7 @@ class AudioCallButton extends HookConsumerWidget {
     final hasNativeAcceptedCall =
         nativeBridge.callKitAcceptedRoomId == room.id &&
         (nativeBridge.isConnected || nativeBridge.isAcceptedPending);
-    final isInCall = callState.isConnected || hasNativeAcceptedCall;
+    final isInCall = isCallConnected || hasNativeAcceptedCall;
 
     Future<void> openCallScreen({
       bool cameraEnabled = false,
@@ -141,9 +143,11 @@ class AudioCallButton extends HookConsumerWidget {
     }
 
     Future<void> handleJoin() async {
+      if (isLoading.value) return;
       isLoading.value = true;
       try {
-        // Show pending join sheet
+        // Show pending join sheet on the root navigator so it doesn't collide
+        // with nested tab/chat navigators when pushing CallRoute.
         final result =
             await showModalBottomSheet<
               ({bool cameraEnabled, bool microphoneEnabled})
@@ -151,16 +155,14 @@ class AudioCallButton extends HookConsumerWidget {
               context: context,
               useSafeArea: true,
               isScrollControlled: true,
-              builder: (context) => PendingJoinSheet(
+              useRootNavigator: true,
+              builder: (sheetContext) => PendingJoinSheet(
                 room: room,
-                onJoin: (settings) => Navigator.pop(context, settings),
+                onJoin: (settings) => Navigator.of(sheetContext).pop(settings),
               ),
             );
 
-        if (result == null) {
-          isLoading.value = false;
-          return;
-        }
+        if (result == null) return;
 
         if (!kIsWeb && Platform.isIOS && outgoingCallKitEnabled) {
           // A user-initiated join is an outgoing system call too.  Starting
@@ -185,25 +187,22 @@ class AudioCallButton extends HookConsumerWidget {
       } catch (e) {
         showErrorAlert(e);
       } finally {
-        isLoading.value = false;
+        if (context.mounted) {
+          isLoading.value = false;
+        }
       }
     }
 
     Future<void> handleEnd() async {
-      isLoading.value = true;
       try {
-        await apiClient.delete('/messager/chat/realtime/${room.id}');
         if (isNativeCallAvailable && nativeBridge.callUuid != null) {
-          await ref.read(nativeCallBridgeProvider.notifier).endCall();
+          unawaited(ref.read(nativeCallBridgeProvider.notifier).endCall());
         }
-        await callNotifier.disconnect();
-        callNotifier.dispose();
+        unawaited(callNotifier.leave());
         ref.invalidate(activeCallParticipantCountProvider(room.id));
         ref.read(callParticipantAccountCacheProvider.notifier).clear();
       } catch (e) {
         showErrorAlert(e);
-      } finally {
-        isLoading.value = false;
       }
     }
 
@@ -241,50 +240,7 @@ class AudioCallButton extends HookConsumerWidget {
           padding: const EdgeInsets.symmetric(horizontal: 8),
           minimumSize: const Size(0, 36),
         ),
-        onPressed: () async {
-          isLoading.value = true;
-          try {
-            // Show pending join sheet
-            final result =
-                await showModalBottomSheet<
-                  ({bool cameraEnabled, bool microphoneEnabled})
-                >(
-                  context: context,
-                  useSafeArea: true,
-                  isScrollControlled: true,
-                  builder: (context) => PendingJoinSheet(
-                    room: room,
-                    onJoin: (settings) => Navigator.pop(context, settings),
-                  ),
-                );
-
-            if (result == null) {
-              isLoading.value = false;
-              return;
-            }
-
-            if (!kIsWeb && Platform.isIOS && outgoingCallKitEnabled) {
-              await ref
-                  .read(nativeCallBridgeProvider.notifier)
-                  .startOutgoingCall(
-                    roomId: room.id,
-                    callerName: room.name?.trim().isNotEmpty == true
-                        ? room.name!.trim()
-                        : 'Voice Call',
-                    handle: callKitHandleForRoom(room, currentUserId),
-                  );
-            }
-
-            await openCallScreen(
-              cameraEnabled: result.cameraEnabled,
-              microphoneEnabled: result.microphoneEnabled,
-            );
-          } catch (e) {
-            showErrorAlert(e);
-          } finally {
-            isLoading.value = false;
-          }
-        },
+        onPressed: handleJoin,
       );
     }
 

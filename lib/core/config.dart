@@ -277,7 +277,10 @@ class DesktopUseSeparateCallWindowNotifier extends Notifier<bool> {
   @override
   bool build() {
     final prefs = ref.watch(sharedPreferencesProvider);
-    return prefs.getBool(kAppDesktopUseSeparateCallWindow) ?? true;
+    // Secondary Flutter engines on Windows have fragile window_manager/WebRTC
+    // lifecycle behavior; default to the in-window call view on Windows.
+    final defaultEnabled = kIsWeb || !Platform.isWindows;
+    return prefs.getBool(kAppDesktopUseSeparateCallWindow) ?? defaultEnabled;
   }
 
   void setEnabled(bool value) {

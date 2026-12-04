@@ -28,6 +28,9 @@ class CallController {
   final Map<String, CallParticipant> _participantInfoByIdentity = {};
   lk.EventsListener? _roomListener;
   bool _isAdmin = false;
+  bool _wakelockActive = false;
+  Future<void>? _pendingTeardown;
+  bool _isJoining = false;
 
   List<CallParticipantLive> get participants => _participantsView;
   lk.LocalParticipant? get localParticipant => _localParticipant;
@@ -51,11 +54,15 @@ class CallController {
   );
 
   CallState get state => stateNotifier.value;
-  set _state(CallState s) => stateNotifier.value = s;
+  set _state(CallState s) {
+    if (_disposed) return;
+    if (stateNotifier.value != s) {
+      stateNotifier.value = s;
+    }
+  }
 
   // --- Timers ---
   static const _participantSyncInterval = Duration(milliseconds: 100);
-  Timer? _durationTimer;
   Timer? _reconnectTimer;
   Timer? _connectionHealthTimer;
   Timer? _reconnectGraceTimer;
@@ -84,6 +91,16 @@ class CallController {
   // Cached credentials for reconnection (avoid token exchange on every retry)
   String? _cachedEndpoint;
   String? _cachedToken;
+
+  void _setWakelock(bool enabled) {
+    if (_wakelockActive == enabled) return;
+    _wakelockActive = enabled;
+    unawaited(
+      (enabled ? WakelockPlus.enable() : WakelockPlus.disable()).catchError((
+        _,
+      ) {}),
+    );
+  }
 
   void _bumpParticipantSync() {
     _state = state.copyWith(
@@ -145,6 +162,7 @@ class CallController {
     _reconnectTimer?.cancel();
     _connectionHealthTimer?.cancel();
     _isReconnecting = false;
+    _setWakelock(false);
     final normalized = reason?.toString().toLowerCase() ?? '';
     final message =
         normalized.contains('kick') || normalized.contains('removed')
@@ -267,11 +285,12 @@ class CallController {
     bool cameraEnabled = false,
     bool microphoneEnabled = true,
   }) async {
-    var roomId = room.id;
+    final roomId = room.id;
     if (_roomId == roomId &&
-        _room != null &&
-        _room?.connectionState == lk.ConnectionState.connected) {
-      Logger.root.info('[Call] Call skipped. Already has data');
+        (_isJoining ||
+            (_room != null &&
+                _room?.connectionState == lk.ConnectionState.connected))) {
+      Logger.root.info('[Call] Call skipped. Already connected or joining');
       return;
     } else if (_room != null) {
       if (!_room!.isDisposed &&
@@ -279,6 +298,8 @@ class CallController {
         throw Exception('Call already connected');
       }
     }
+
+    _isJoining = true;
     _roomId = roomId;
     _chatRoom = room;
     _currentRoom = room;
@@ -288,20 +309,48 @@ class CallController {
     _isReconnecting = false;
     _isManualDisconnect = false;
     _reconnectGraceTimer?.cancel();
+    _state = state.copyWith(error: null);
 
-    // A disconnected Room still owns its WebRTC audio resources.  Reusing the
-    // controller for the next CallKit call without disposing it can leave the
-    // next local audio track connected to the previous audio unit.
-    await _disposeCurrentRoom();
     try {
+      // Wait for any previous background teardown so WebRTC/audio units
+      // (especially WASAPI on Windows and AVAudioSession on iOS) are released
+      // before opening a new room.
+      final teardown = _pendingTeardown;
+      if (teardown != null) {
+        await teardown;
+      }
+      await _disposeCurrentRoom();
+      if (_disposed || _isManualDisconnect) return;
+
       await _performConnection(
         room,
         cameraEnabled: cameraEnabled,
         microphoneEnabled: microphoneEnabled,
       );
     } catch (e) {
-      _state = state.copyWith(error: e.toString());
+      Logger.root.severe('[Call] Failed to join room $roomId: $e');
+      _state = state.copyWith(
+        isConnected: false,
+        isReconnecting: false,
+        error: e.toString(),
+      );
+    } finally {
+      _isJoining = false;
     }
+  }
+
+  Future<ChatRealtimeJoinResponse> _fetchJoinCredentials(String roomId) async {
+    final response = await _apiClient.get(
+      '/messager/chat/realtime/$roomId/join',
+    );
+    if (response.statusCode != 200 || response.data == null) {
+      throw Exception('Failed to join room');
+    }
+    final joinResponse = ChatRealtimeJoinResponse.fromJson(response.data);
+    _isAdmin = joinResponse.isAdmin;
+    _cachedEndpoint = joinResponse.endpoint;
+    _cachedToken = joinResponse.token;
+    return joinResponse;
   }
 
   Future<void> _performConnection(
@@ -309,67 +358,78 @@ class CallController {
     bool cameraEnabled = false,
     bool microphoneEnabled = true,
   }) async {
-    if (!kIsWeb && Platform.isIOS) {
+    await _requestMobilePermissions(
+      cameraEnabled: cameraEnabled,
+      microphoneEnabled: microphoneEnabled,
+    );
+
+    final joinResponse = await _fetchJoinCredentials(room.id);
+    if (_disposed || _isManualDisconnect) return;
+
+    await _connectLiveKitRoom(
+      endpoint: joinResponse.endpoint,
+      token: joinResponse.token,
+      participants: joinResponse.participants,
+      cameraEnabled: cameraEnabled,
+      microphoneEnabled: microphoneEnabled,
+    );
+  }
+
+  Future<void> _requestMobilePermissions({
+    required bool cameraEnabled,
+    required bool microphoneEnabled,
+  }) async {
+    if (kIsWeb || !Platform.isIOS) return;
+    if (microphoneEnabled) {
       final micStatus = await Permission.microphone.request();
       if (!micStatus.isGranted) {
         throw Exception('Microphone permission is required for calls');
       }
-      if (cameraEnabled) {
-        final cameraStatus = await Permission.camera.request();
-        if (!cameraStatus.isGranted) {
-          throw Exception('Camera permission is required for calls');
-        }
+    }
+    if (cameraEnabled) {
+      final cameraStatus = await Permission.camera.request();
+      if (!cameraStatus.isGranted) {
+        throw Exception('Camera permission is required for calls');
       }
     }
+  }
 
-    final response = await _apiClient.get(
-      '/messager/chat/realtime/${room.id}/join',
-    );
+  Future<void> _connectLiveKitRoom({
+    required String endpoint,
+    required String token,
+    List<CallParticipant>? participants,
+    required bool cameraEnabled,
+    required bool microphoneEnabled,
+  }) async {
+    final lkRoom = lk.Room();
 
-    if (response.statusCode != 200 || response.data == null) {
-      throw Exception('Failed to join room');
+    try {
+      // Connect signaling & media transport first without blocking on local
+      // capture hardware (fastConnectOptions). On Windows, a missing or blocked
+      // microphone/camera can otherwise abort the entire Room.connect().
+      await lkRoom.connect(
+        endpoint,
+        token,
+        connectOptions: const lk.ConnectOptions(autoSubscribe: true),
+        roomOptions: const lk.RoomOptions(adaptiveStream: true, dynacast: true),
+      );
+    } catch (e) {
+      unawaited(lkRoom.dispose().catchError((_) => false));
+      rethrow;
     }
 
-    final data = response.data;
-    final joinResponse = ChatRealtimeJoinResponse.fromJson(data);
-    final participants = joinResponse.participants;
-    final String endpoint = joinResponse.endpoint;
-    final String token = joinResponse.token;
-    _isAdmin = joinResponse.isAdmin;
-
-    // Cache for reconnection
-    _cachedEndpoint = endpoint;
-    _cachedToken = token;
-
-    final joinedAt = DateTime.now();
-    if (!state.hasJoined || state.joinedAt == null) {
-      _state = state.copyWith(joinedAt: joinedAt, duration: Duration.zero);
-      _durationTimer?.cancel();
-      _durationTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
-        final baseJoinedAt = state.joinedAt;
-        if (baseJoinedAt == null) return;
-        _state = state.copyWith(
-          duration: DateTime.now().difference(baseJoinedAt),
-        );
-      });
+    if (_disposed || _isManualDisconnect) {
+      unawaited(
+        lkRoom
+            .disconnect()
+            .catchError((_) {})
+            .whenComplete(() => lkRoom.dispose().catchError((_) => false)),
+      );
+      return;
     }
 
-    _room = lk.Room();
-
-    await _room!.connect(
-      endpoint,
-      token,
-      connectOptions: lk.ConnectOptions(autoSubscribe: true),
-      roomOptions: lk.RoomOptions(adaptiveStream: true, dynacast: true),
-      fastConnectOptions: lk.FastConnectOptions(
-        microphone: lk.TrackOption(enabled: microphoneEnabled),
-        camera: lk.TrackOption(enabled: cameraEnabled),
-      ),
-    );
-    _localParticipant = _room!.localParticipant;
-    if (!microphoneEnabled) {
-      await _localParticipant?.setMicrophoneEnabled(false);
-    }
+    _room = lkRoom;
+    _localParticipant = lkRoom.localParticipant;
 
     _initRoomListeners();
     _syncLiveParticipants(participants: participants);
@@ -378,44 +438,101 @@ class CallController {
 
     _enableSpeakerphoneDelayed();
 
-    _room!.addListener(_onConnectionStateChange);
+    lkRoom.addListener(_onConnectionStateChange);
+
+    final joinedAt = state.hasJoined && state.joinedAt != null
+        ? state.joinedAt
+        : DateTime.now();
+
     _state = state.copyWith(
       isConnected: true,
       isReconnecting: false,
       isMicrophoneEnabled: microphoneEnabled,
       isCameraEnabled: cameraEnabled,
+      joinedAt: joinedAt,
+      duration: Duration.zero,
       reconnectAttempt: 0,
       hasJoined: true,
       error: null,
     );
-    WakelockPlus.enable();
+    _setWakelock(true);
+
+    // Enable requested local tracks asynchronously after connection so join
+    // feels instant and a broken/missing Windows capture device cannot prevent
+    // joining the call.
+    unawaited(
+      _applyInitialLocalTracks(
+        lkRoom,
+        microphoneEnabled: microphoneEnabled,
+        cameraEnabled: cameraEnabled,
+      ),
+    );
+  }
+
+  Future<void> _applyInitialLocalTracks(
+    lk.Room expectedRoom, {
+    required bool microphoneEnabled,
+    required bool cameraEnabled,
+  }) async {
+    final participant = expectedRoom.localParticipant;
+    if (participant == null || _room != expectedRoom || _disposed) return;
+
+    if (microphoneEnabled) {
+      try {
+        await participant.setMicrophoneEnabled(true);
+      } catch (e) {
+        Logger.root.warning('[Call] Failed to enable microphone on join: $e');
+        if (_room == expectedRoom && !_disposed) {
+          _state = state.copyWith(isMicrophoneEnabled: false);
+        }
+      }
+    }
+
+    if (cameraEnabled && _room == expectedRoom && !_disposed) {
+      try {
+        await participant.setCameraEnabled(true);
+      } catch (e) {
+        Logger.root.warning('[Call] Failed to enable camera on join: $e');
+        if (_room == expectedRoom && !_disposed) {
+          _state = state.copyWith(isCameraEnabled: false);
+        }
+      }
+    }
   }
 
   void _onConnectionStateChange() {
-    if (_room == null || _room!.isDisposed) return;
+    final room = _room;
+    if (room == null || room.isDisposed || _disposed) return;
 
-    final connectionState = _room!.connectionState;
+    final connectionState = room.connectionState;
     final isNowConnected = connectionState == lk.ConnectionState.connected;
     final isNowReconnecting =
         connectionState == lk.ConnectionState.reconnecting ||
         connectionState == lk.ConnectionState.connecting;
 
+    if (isNowConnected) {
+      _setWakelock(true);
+      _reconnectAttempts = 0;
+      _isReconnecting = false;
+      _reconnectGraceTimer?.cancel();
+      _state = state.copyWith(
+        isConnected: true,
+        isReconnecting: false,
+        reconnectAttempt: 0,
+        isMicrophoneEnabled: _localParticipant?.isMicrophoneEnabled() ?? false,
+        isCameraEnabled: _localParticipant?.isCameraEnabled() ?? false,
+        isScreenSharing: _localParticipant?.isScreenShareEnabled() ?? false,
+      );
+      return;
+    }
+
     _state = state.copyWith(
-      isConnected: isNowConnected,
+      isConnected: false,
       isReconnecting: isNowReconnecting || _isReconnecting,
       isMicrophoneEnabled: _localParticipant?.isMicrophoneEnabled() ?? false,
       isCameraEnabled: _localParticipant?.isCameraEnabled() ?? false,
       isScreenSharing: _localParticipant?.isScreenShareEnabled() ?? false,
     );
-
-    if (isNowConnected) {
-      WakelockPlus.enable();
-      _reconnectAttempts = 0;
-      _isReconnecting = false;
-      _reconnectGraceTimer?.cancel();
-      _state = state.copyWith(isReconnecting: false, reconnectAttempt: 0);
-      return;
-    }
 
     if (isNowReconnecting) {
       _scheduleReconnect();
@@ -456,7 +573,10 @@ class CallController {
   }
 
   void _scheduleReconnect({bool force = false}) {
-    if (_isManualDisconnect || !_shouldAutoReconnect || _currentRoom == null) {
+    if (_disposed ||
+        _isManualDisconnect ||
+        !_shouldAutoReconnect ||
+        _currentRoom == null) {
       return;
     }
 
@@ -480,11 +600,15 @@ class CallController {
   }
 
   Future<void> _attemptReconnect() async {
-    if (_isReconnecting || !_shouldAutoReconnect || _currentRoom == null) {
+    if (_disposed ||
+        _isReconnecting ||
+        !_shouldAutoReconnect ||
+        _currentRoom == null) {
       return;
     }
     if (_reconnectAttempts >= _maxReconnectAttempts) {
       Logger.root.severe('[Call] Max reconnection attempts reached');
+      _setWakelock(false);
       _state = state.copyWith(
         isReconnecting: false,
         reconnectAttempt: _reconnectAttempts,
@@ -518,25 +642,35 @@ class CallController {
 
     _reconnectTimer?.cancel();
     _reconnectTimer = Timer(delay, () async {
+      if (_disposed ||
+          _isManualDisconnect ||
+          !_shouldAutoReconnect ||
+          _currentRoom == null) {
+        _isReconnecting = false;
+        return;
+      }
       try {
-        if (_room != null) {
-          _room!.removeListener(_onConnectionStateChange);
-          _isManualDisconnect = true;
-          await _room!.disconnect();
-          await _room!.dispose();
-          _isManualDisconnect = false;
+        await _disposeCurrentRoom();
+        if (_disposed || !_shouldAutoReconnect || _currentRoom == null) {
+          _isReconnecting = false;
+          return;
         }
-        _room = null;
-        _localParticipant = null;
 
-        // ponytail: reuse cached token instead of fetching a new one
+        // Reuse cached credentials on first retry; fetch fresh ones if cleared.
+        List<CallParticipant>? participants;
         if (_cachedEndpoint == null || _cachedToken == null) {
-          throw StateError('No cached credentials for reconnection');
+          final joinResponse = await _fetchJoinCredentials(_currentRoom!.id);
+          participants = joinResponse.participants;
         }
-        await _performReconnect(
-          _currentRoom!,
+
+        await _requestMobilePermissions(
+          cameraEnabled: state.isCameraEnabled,
+          microphoneEnabled: state.isMicrophoneEnabled,
+        );
+        await _connectLiveKitRoom(
           endpoint: _cachedEndpoint!,
           token: _cachedToken!,
+          participants: participants,
           cameraEnabled: state.isCameraEnabled,
           microphoneEnabled: state.isMicrophoneEnabled,
         );
@@ -560,77 +694,6 @@ class CallController {
     });
   }
 
-  /// Reconnect using cached credentials (no token exchange).
-  Future<void> _performReconnect(
-    SnChatRoom room, {
-    required String endpoint,
-    required String token,
-    bool cameraEnabled = false,
-    bool microphoneEnabled = true,
-  }) async {
-    if (!kIsWeb && Platform.isIOS) {
-      final micStatus = await Permission.microphone.request();
-      if (!micStatus.isGranted) {
-        throw Exception('Microphone permission is required for calls');
-      }
-      if (cameraEnabled) {
-        final cameraStatus = await Permission.camera.request();
-        if (!cameraStatus.isGranted) {
-          throw Exception('Camera permission is required for calls');
-        }
-      }
-    }
-
-    final joinedAt = DateTime.now();
-    if (!state.hasJoined || state.joinedAt == null) {
-      _state = state.copyWith(joinedAt: joinedAt, duration: Duration.zero);
-      _durationTimer?.cancel();
-      _durationTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
-        final baseJoinedAt = state.joinedAt;
-        if (baseJoinedAt == null) return;
-        _state = state.copyWith(
-          duration: DateTime.now().difference(baseJoinedAt),
-        );
-      });
-    }
-
-    _room = lk.Room();
-
-    await _room!.connect(
-      endpoint,
-      token,
-      connectOptions: lk.ConnectOptions(autoSubscribe: true),
-      roomOptions: lk.RoomOptions(adaptiveStream: true, dynacast: true),
-      fastConnectOptions: lk.FastConnectOptions(
-        microphone: lk.TrackOption(enabled: microphoneEnabled),
-        camera: lk.TrackOption(enabled: cameraEnabled),
-      ),
-    );
-    _localParticipant = _room!.localParticipant;
-    if (!microphoneEnabled) {
-      await _localParticipant?.setMicrophoneEnabled(false);
-    }
-
-    _initRoomListeners();
-    _syncLiveParticipants();
-    _startConnectionHealthMonitor();
-    _reconnectGraceTimer?.cancel();
-
-    _enableSpeakerphoneDelayed();
-
-    _room!.addListener(_onConnectionStateChange);
-    _state = state.copyWith(
-      isConnected: true,
-      isReconnecting: false,
-      isMicrophoneEnabled: microphoneEnabled,
-      isCameraEnabled: cameraEnabled,
-      reconnectAttempt: 0,
-      hasJoined: true,
-      error: null,
-    );
-    WakelockPlus.enable();
-  }
-
   Future<void> ensureMicrophoneEnabled() async {
     final participant = _localParticipant;
     if (participant == null) return;
@@ -649,71 +712,93 @@ class CallController {
   }
 
   Future<void> toggleMicrophone() async {
-    if (_localParticipant != null) {
-      const autostop = true;
-      final target = !_localParticipant!.isMicrophoneEnabled();
-      _state = state.copyWith(isMicrophoneEnabled: target);
-      if (target) {
-        await _localParticipant!.audioTrackPublications.firstOrNull?.unmute(
-          stopOnMute: autostop,
-        );
+    final participant = _localParticipant;
+    if (participant == null) return;
+
+    const autostop = true;
+    final target = !participant.isMicrophoneEnabled();
+    _state = state.copyWith(isMicrophoneEnabled: target);
+    final publication = participant.audioTrackPublications.firstOrNull;
+    try {
+      if (publication == null) {
+        await participant.setMicrophoneEnabled(target);
+      } else if (target) {
+        await publication.unmute(stopOnMute: autostop);
       } else {
-        await _localParticipant!.audioTrackPublications.firstOrNull?.mute(
-          stopOnMute: autostop,
-        );
+        await publication.mute(stopOnMute: autostop);
       }
-      _state = state.copyWith();
+    } catch (e) {
+      Logger.root.warning('[Call] Failed to toggle microphone: $e');
+      _state = state.copyWith(
+        isMicrophoneEnabled: participant.isMicrophoneEnabled(),
+      );
     }
   }
 
   Future<void> toggleCamera() async {
-    if (_localParticipant != null) {
-      final target = !_localParticipant!.isCameraEnabled();
-      _state = state.copyWith(isCameraEnabled: target);
-      await _localParticipant!.setCameraEnabled(target);
-      _state = state.copyWith();
+    final participant = _localParticipant;
+    if (participant == null) return;
+
+    final target = !participant.isCameraEnabled();
+    _state = state.copyWith(isCameraEnabled: target);
+    try {
+      await participant.setCameraEnabled(target);
+    } catch (e) {
+      Logger.root.warning('[Call] Failed to toggle camera: $e');
+      _state = state.copyWith(isCameraEnabled: participant.isCameraEnabled());
     }
   }
 
   Future<void> toggleScreenShare(BuildContext context) async {
-    if (_localParticipant != null) {
-      final target = !_localParticipant!.isScreenShareEnabled();
-      _state = state.copyWith(isScreenSharing: target);
+    final participant = _localParticipant;
+    if (participant == null) return;
 
-      if (target && lk.lkPlatformIsDesktop()) {
-        try {
-          final source = await showDialog<DesktopCapturerSource>(
-            context: context,
-            builder: (context) => lk.ScreenSelectDialog(),
-          );
-          if (source == null) {
-            return;
-          }
-          var track = await lk.LocalVideoTrack.createScreenShareTrack(
-            lk.ScreenShareCaptureOptions(
-              sourceId: source.id,
-              maxFrameRate: 30.0,
-              captureScreenAudio: true,
-              useiOSBroadcastExtension: true,
-            ),
-          );
-          await _localParticipant!.publishVideoTrack(track);
-        } catch (err) {
-          showErrorAlert(err);
+    final target = !participant.isScreenShareEnabled();
+    _state = state.copyWith(isScreenSharing: target);
+
+    if (target && lk.lkPlatformIsDesktop()) {
+      try {
+        final source = await showDialog<DesktopCapturerSource>(
+          context: context,
+          builder: (context) => lk.ScreenSelectDialog(),
+        );
+        if (source == null) {
+          _state = state.copyWith(isScreenSharing: false);
+          return;
         }
-        return;
-      } else {
-        await _localParticipant!.setScreenShareEnabled(target);
+        final track = await lk.LocalVideoTrack.createScreenShareTrack(
+          lk.ScreenShareCaptureOptions(
+            sourceId: source.id,
+            maxFrameRate: 30.0,
+            captureScreenAudio: true,
+            useiOSBroadcastExtension: true,
+          ),
+        );
+        await participant.publishVideoTrack(track);
+      } catch (err) {
+        _state = state.copyWith(
+          isScreenSharing: participant.isScreenShareEnabled(),
+        );
+        showErrorAlert(err);
       }
+      return;
+    }
 
-      _state = state.copyWith();
+    try {
+      await participant.setScreenShareEnabled(target);
+    } catch (err) {
+      _state = state.copyWith(
+        isScreenSharing: participant.isScreenShareEnabled(),
+      );
+      showErrorAlert(err);
     }
   }
 
   Future<void> toggleSpeakerphone() async {
-    _state = state.copyWith(isSpeakerphone: !state.isSpeakerphone);
-    await lk.Hardware.instance.setSpeakerphoneOn(state.isSpeakerphone);
-    _state = state.copyWith();
+    final next = !state.isSpeakerphone;
+    _state = state.copyWith(isSpeakerphone: next);
+    if (kIsWeb || !(Platform.isIOS || Platform.isAndroid)) return;
+    await lk.Hardware.instance.setSpeakerphoneOn(next);
   }
 
   /// Enable the speakerphone only after the system audio session settles.
@@ -723,7 +808,7 @@ class CallController {
     if (kIsWeb || !(Platform.isIOS || Platform.isAndroid)) return;
     unawaited(
       Future<void>.delayed(const Duration(seconds: 1), () async {
-        if (_isManualDisconnect || _isTerminalDisconnect) return;
+        if (_disposed || _isManualDisconnect || _isTerminalDisconnect) return;
         if (_room == null || _room!.isDisposed) return;
         // Respect a routing choice the user made during the delay window.
         if (!state.isSpeakerphone) return;
@@ -733,11 +818,77 @@ class CallController {
     );
   }
 
+  /// Optimistically leaves the call so the UI can dismiss immediately, while
+  /// tearing down LiveKit/WebRTC and notifying the server in parallel.
+  Future<void> leave({bool notifyServer = true}) {
+    final roomIdToLeave = _roomId;
+    final roomToDispose = _detachCurrentRoom();
+
+    _shouldAutoReconnect = false;
+    _isTerminalDisconnect = false;
+    _reconnectGraceTimer?.cancel();
+    _reconnectTimer?.cancel();
+    _connectionHealthTimer?.cancel();
+    _cachedEndpoint = null;
+    _cachedToken = null;
+    _roomId = null;
+    _chatRoom = null;
+    _currentRoom = null;
+    _isAdmin = false;
+    _isReconnecting = false;
+    _isJoining = false;
+    _setWakelock(false);
+
+    _state = const CallState(
+      isConnected: false,
+      isReconnecting: false,
+      isMicrophoneEnabled: false,
+      isCameraEnabled: false,
+      isScreenSharing: false,
+      isSpeakerphone: true,
+      viewMode: ViewMode.grid,
+      participantSyncVersion: 0,
+      reconnectAttempt: 0,
+      hasJoined: false,
+      joinedAt: null,
+      duration: Duration.zero,
+      error: null,
+    );
+
+    final cleanupFutures = <Future<void>>[];
+    if (roomToDispose != null) {
+      cleanupFutures.add(_teardownRoom(roomToDispose));
+    }
+    if (notifyServer && roomIdToLeave != null && roomIdToLeave.isNotEmpty) {
+      cleanupFutures.add(
+        _apiClient
+            .delete('/messager/chat/realtime/$roomIdToLeave')
+            .then((_) {})
+            .catchError((Object err) {
+              Logger.root.warning(
+                '[Call] Failed to notify server of leave ($roomIdToLeave): $err',
+              );
+            }),
+      );
+    }
+
+    if (cleanupFutures.isEmpty) return Future<void>.value();
+    final combined = Future.wait(cleanupFutures).then((_) {});
+    _pendingTeardown = combined;
+    combined.whenComplete(() {
+      if (identical(_pendingTeardown, combined)) {
+        _pendingTeardown = null;
+      }
+    });
+    return combined;
+  }
+
   Future<void> disconnect() async {
     _shouldAutoReconnect = false;
     _isTerminalDisconnect = false;
     _reconnectGraceTimer?.cancel();
     _reconnectTimer?.cancel();
+    _connectionHealthTimer?.cancel();
     _cachedEndpoint = null;
     _cachedToken = null;
     if (_room != null) {
@@ -750,32 +901,49 @@ class CallController {
         isScreenSharing: false,
         reconnectAttempt: 0,
       );
-      WakelockPlus.disable();
+      _setWakelock(false);
+    }
+  }
+
+  lk.Room? _detachCurrentRoom() {
+    final room = _room;
+    _participantSyncTimer?.cancel();
+    _participantSyncTimer = null;
+    _connectionHealthTimer?.cancel();
+    _roomListener?.dispose();
+    _roomListener = null;
+    if (room != null) {
+      room.removeListener(_onConnectionStateChange);
+      room.removeListener(_onRoomChange);
+    }
+    _room = null;
+    _localParticipant = null;
+    _participants = const [];
+    _participantsView = const [];
+    _participantInfoByIdentity.clear();
+    participantsVolumes = {};
+    return room;
+  }
+
+  Future<void> _teardownRoom(lk.Room room) async {
+    try {
+      if (!room.isDisposed) {
+        await room.disconnect().catchError((_) {});
+        await room.dispose().catchError((_) => false);
+      }
+    } catch (e) {
+      Logger.root.warning('[Call] Error tearing down LiveKit room: $e');
     }
   }
 
   Future<void> _disposeCurrentRoom() async {
-    final room = _room;
+    final room = _detachCurrentRoom();
     if (room == null) return;
 
     _isManualDisconnect = true;
-    room.removeListener(_onConnectionStateChange);
-    _roomListener?.dispose();
-    _roomListener = null;
     try {
-      if (!room.isDisposed) {
-        await room.disconnect();
-        await room.dispose();
-      }
+      await _teardownRoom(room);
     } finally {
-      _participantSyncTimer?.cancel();
-      _participantSyncTimer = null;
-      _room = null;
-      _localParticipant = null;
-      _participants = const [];
-      _participantsView = const [];
-      _participantInfoByIdentity.clear();
-      participantsVolumes = {};
       _isManualDisconnect = false;
     }
   }
@@ -817,18 +985,12 @@ class CallController {
   }
 
   void setParticipantVolume(CallParticipantLive live, double volume) {
+    final track = live.remoteParticipant.audioTrackPublications.firstOrNull?.track;
+    if (track == null) return;
     if (participantsVolumes[live.remoteParticipant.sid] == null) {
       participantsVolumes[live.remoteParticipant.sid] = 1;
     }
-    Helper.setVolume(
-      volume,
-      live
-          .remoteParticipant
-          .audioTrackPublications
-          .first
-          .track!
-          .mediaStreamTrack,
-    );
+    Helper.setVolume(volume, track.mediaStreamTrack);
     participantsVolumes[live.remoteParticipant.sid] = volume;
   }
 
@@ -860,33 +1022,18 @@ class CallController {
     _isManualDisconnect = true;
     _isTerminalDisconnect = false;
 
-    _state = state.copyWith(
-      error: null,
-      isConnected: false,
-      isReconnecting: false,
-      isMicrophoneEnabled: false,
-      isCameraEnabled: false,
-      isScreenSharing: false,
-      reconnectAttempt: 0,
-      hasJoined: false,
-      joinedAt: null,
-      duration: Duration.zero,
-    );
-    _room?.removeListener(_onConnectionStateChange);
-    _roomListener?.dispose();
-    _room?.disconnect();
-    _room?.dispose();
-    _durationTimer?.cancel();
+    final roomToDispose = _detachCurrentRoom();
+    if (roomToDispose != null) {
+      unawaited(_teardownRoom(roomToDispose));
+    }
+
     _roomId = null;
+    _chatRoom = null;
     _currentRoom = null;
     _cachedEndpoint = null;
     _cachedToken = null;
     _isAdmin = false;
-    _participants = const [];
-    _participantsView = const [];
-    _participantInfoByIdentity.clear();
-    participantsVolumes = {};
-    WakelockPlus.disable();
+    _setWakelock(false);
     stateNotifier.dispose();
   }
 }

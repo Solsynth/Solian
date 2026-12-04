@@ -25,6 +25,7 @@ import 'package:island/core/network.dart';
 import 'package:island/core/theme.dart';
 import 'package:island/main.dart' show globalOverlay;
 import 'package:island/shared/widgets/alert.dart';
+import 'package:island_ui_foundation/island_ui_foundation.dart';
 import 'package:window_manager/window_manager.dart';
 import 'package:logging/logging.dart';
 import 'package:material_symbols_icons/symbols.dart';
@@ -128,7 +129,6 @@ Future<WindowController> createCallWindow(
     WindowConfiguration(hiddenAtLaunch: true, arguments: args.encode()),
   );
   await controller.show();
-  await windowManager.focus();
   Logger.root.info('[CallWindow] Created call window for room ${room.id}');
   return controller;
 }
@@ -160,7 +160,11 @@ class CallWindowApp extends HookConsumerWidget {
     useEffect(() {
       final previous = globalOverlay;
       globalOverlay = overlayKey;
-      return () => globalOverlay = previous;
+      IslandUIFoundation.configureOverlay(overlayKey);
+      return () {
+        globalOverlay = previous;
+        IslandUIFoundation.configureOverlay(previous);
+      };
     }, []);
 
     return EasyLocalization(
@@ -227,14 +231,43 @@ class _CallWindowHome extends HookConsumerWidget {
     final chatRoom = useState<SnChatRoom?>(null);
     final joinError = useState<String?>(null);
 
-    // Eagerly join the call before building content
+    // Join the call immediately while fetching room metadata in parallel.
     useEffect(() {
-      () async {
+      unawaited(windowManager.setAlwaysOnTop(true).catchError((_) {}));
+      final now = DateTime.now();
+      final stubRoom = SnChatRoom(
+        id: args.roomId,
+        name: args.roomName,
+        description: null,
+        type: 0,
+        picture: null,
+        background: null,
+        realmId: null,
+        accountId: null,
+        realm: null,
+        createdAt: now,
+        updatedAt: now,
+        deletedAt: null,
+        members: null,
+      );
+
+      unawaited(() async {
         try {
-          await windowManager.setAlwaysOnTop(true);
+          await callNotifier.joinRoom(
+            stubRoom,
+            cameraEnabled: args.cameraEnabled,
+            microphoneEnabled: args.microphoneEnabled,
+          );
+        } catch (e) {
+          Logger.root.severe('[CallWindow] Failed to join: $e');
+          joinError.value = e.toString();
+        }
+      }());
+
+      unawaited(() async {
+        try {
           final resp = await apiClient.get('/messager/chat/${args.roomId}');
           var room = SnChatRoom.fromJson(resp.data);
-          // Fetch members if not included
           if (room.members == null || room.members!.isEmpty) {
             try {
               final membersResp = await apiClient.get(
@@ -248,18 +281,12 @@ class _CallWindowHome extends HookConsumerWidget {
             } catch (_) {}
           }
           chatRoom.value = room;
-          await callNotifier.joinRoom(
-            room,
-            cameraEnabled: args.cameraEnabled,
-            microphoneEnabled: args.microphoneEnabled,
-          );
         } catch (e) {
-          Logger.root.severe('[CallWindow] Failed to join: $e');
-          joinError.value = e.toString();
+          Logger.root.warning('[CallWindow] Failed to fetch room details: $e');
         }
-      }();
+      }());
 
-      unawaited(windowManager.setPreventClose(true));
+      unawaited(windowManager.setPreventClose(true).catchError((_) {}));
       final listener = _CallWindowListener(
         notifier: callNotifier,
         roomId: args.roomId,
@@ -281,7 +308,7 @@ class _CallWindowHome extends HookConsumerWidget {
         if (prev != null &&
             prev.isConnected &&
             !next.isConnected &&
-            next.hasJoined) {
+            (prev.hasJoined || next.hasJoined)) {
           notifyCallEnded(args.roomId);
           _closeWindow();
         }
@@ -290,6 +317,8 @@ class _CallWindowHome extends HookConsumerWidget {
     }, []);
 
     final userInfo = ref.watch(userInfoProvider).value;
+    final callError = ref.watch(callProvider.select((s) => s.error));
+    final effectiveError = joinError.value ?? callError;
     final roomForTitle = chatRoom.value;
     final roomTitle =
         roomForTitle?.name ??
@@ -309,24 +338,63 @@ class _CallWindowHome extends HookConsumerWidget {
           _TitleBar(title: roomTitle),
           // ── Call body ──
           Expanded(
-            child: joinError.value != null
+            child: effectiveError != null
                 ? Center(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          Symbols.error_outline,
-                          size: 48,
-                          color: Theme.of(context).colorScheme.error,
-                        ),
-                        const SizedBox(height: 8),
-                        Text(joinError.value!, textAlign: TextAlign.center),
-                        const SizedBox(height: 12),
-                        FilledButton.tonal(
-                          onPressed: () => _closeWindow(),
-                          child: const Text('Close'),
-                        ),
-                      ],
+                    child: Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Symbols.error_outline,
+                            size: 48,
+                            color: Theme.of(context).colorScheme.error,
+                          ),
+                          const SizedBox(height: 8),
+                          Text(effectiveError, textAlign: TextAlign.center),
+                          const SizedBox(height: 12),
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              FilledButton.tonal(
+                                onPressed: () {
+                                  joinError.value = null;
+                                  final room =
+                                      chatRoom.value ??
+                                      SnChatRoom(
+                                        id: args.roomId,
+                                        name: args.roomName,
+                                        description: null,
+                                        type: 0,
+                                        picture: null,
+                                        background: null,
+                                        realmId: null,
+                                        accountId: null,
+                                        realm: null,
+                                        createdAt: DateTime.now(),
+                                        updatedAt: DateTime.now(),
+                                        deletedAt: null,
+                                        members: null,
+                                      );
+                                  unawaited(
+                                    callNotifier.joinRoom(
+                                      room,
+                                      cameraEnabled: args.cameraEnabled,
+                                      microphoneEnabled: args.microphoneEnabled,
+                                    ),
+                                  );
+                                },
+                                child: const Text('Retry'),
+                              ),
+                              const SizedBox(width: 8),
+                              OutlinedButton(
+                                onPressed: () => _closeWindow(),
+                                child: const Text('Close'),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
                     ),
                   )
                 : _CallBody(args: args, chatRoom: chatRoom),
@@ -391,13 +459,11 @@ class _CallBody extends HookConsumerWidget {
         .where(isToolCallParticipant)
         .toList();
 
-    final statusText = callState.isConnected
-        ? formatDuration(callState.duration)
-        : callState.isReconnecting
-        ? 'Reconnecting'
-        : callState.hasJoined
-        ? formatDuration(callState.duration)
-        : 'Connecting';
+    final showDuration =
+        (callState.isConnected ||
+            (!callState.isReconnecting && callState.hasJoined)) &&
+        callState.joinedAt != null;
+    final statusText = callState.isReconnecting ? 'Reconnecting' : 'Connecting';
 
     final userInfo = ref.watch(userInfoProvider).value;
     final roomForTitle = chatRoom.value;
@@ -443,6 +509,9 @@ class _CallBody extends HookConsumerWidget {
                 statusTop: 0,
                 title: roomTitle,
                 status: statusText,
+                statusWidget: showDuration
+                    ? CallDurationText(joinedAt: callState.joinedAt)
+                    : null,
                 actions: [
                   IconButton(
                     onPressed: () =>
@@ -590,7 +659,11 @@ class _CallWindowListener with WindowListener {
           })
           .catchError((_) {});
     } catch (_) {}
-    // ponytail: don't disconnect — let the main window show the in-app overlay
+    // Each multi-window runs its own isolated Flutter engine & LiveKit room.
+    // Leaving before closing prevents ghost participants and locked Windows
+    // audio capture devices.
+    unawaited(notifier.leave());
+    unawaited(notifyCallEnded(roomId));
     await windowManager.setPreventClose(false);
     await windowManager.close();
   }
