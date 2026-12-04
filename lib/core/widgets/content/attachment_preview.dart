@@ -104,8 +104,9 @@ class SensitiveMarksSelectorState extends State<SensitiveMarksSelector> {
                         color: selected
                             ? colorScheme.onPrimaryContainer
                             : colorScheme.onSurface,
-                        fontWeight:
-                            selected ? FontWeight.w600 : FontWeight.normal,
+                        fontWeight: selected
+                            ? FontWeight.w600
+                            : FontWeight.normal,
                       ),
                     ),
                   ),
@@ -208,9 +209,7 @@ class AttachmentPreview extends HookConsumerWidget {
         await uploader.renameFile(item.data.id, newName);
         final newData = item.data;
         newData.name = newName;
-        onUpdate?.call(
-          item.copyWith(data: newData, displayName: newName),
-        );
+        onUpdate?.call(item.copyWith(data: newData, displayName: newName));
         if (context.mounted) Navigator.pop(context);
       } catch (err) {
         showErrorAlert(err);
@@ -241,8 +240,10 @@ class AttachmentPreview extends HookConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Padding(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 24,
+                  vertical: 24,
+                ),
                 child: TextField(
                   controller: nameController,
                   autofocus: true,
@@ -607,63 +608,81 @@ class AttachmentPreview extends HookConsumerWidget {
               color: colorScheme.scrim.withValues(alpha: 0.38),
               padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
               child: Center(
-                child: Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                  decoration: BoxDecoration(
-                    color: colorScheme.surfaceContainerHighest
-                        .withValues(alpha: 0.92),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        (progress != null && progress! > 0)
-                            ? '${(progress!.clamp(0.0, 1.0) * 100).toStringAsFixed(0)}%'
-                            : 'processing'.tr(),
-                        style: theme.textTheme.labelMedium?.copyWith(
-                          color: colorScheme.onSurfaceVariant,
-                          fontWeight: FontWeight.w600,
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    // Very short or narrow previews cannot fit the stage
+                    // label next to the bar; keep only the bar there.
+                    final showLabel =
+                        constraints.maxHeight >= 68 &&
+                        constraints.maxWidth >= 160;
+                    return Container(
+                      padding: showLabel
+                          ? const EdgeInsets.symmetric(
+                              horizontal: 16,
+                              vertical: 12,
+                            )
+                          : const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        color: colorScheme.surfaceContainerHighest.withValues(
+                          alpha: 0.92,
                         ),
+                        borderRadius: BorderRadius.circular(12),
                       ),
-                      const Gap(8),
-                      SizedBox(
-                        width: 120,
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(4),
-                          child: progress != null && progress! > 0
-                              ? TweenAnimationBuilder<double>(
-                                  tween: Tween<double>(
-                                    begin: 0.0,
-                                    end: progress!.clamp(0.0, 1.0),
-                                  ),
-                                  duration: const Duration(milliseconds: 300),
-                                  curve: Curves.easeInOut,
-                                  builder: (context, value, child) =>
-                                      LinearProgressIndicator(
-                                    value: value,
-                                    backgroundColor:
-                                        colorScheme.surfaceContainerHigh,
-                                    valueColor: AlwaysStoppedAnimation(
-                                      colorScheme.primary,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (showLabel) ...[
+                            Text(
+                              (progress != null && progress! > 0)
+                                  ? '${(progress!.clamp(0.0, 1.0) * 100).toStringAsFixed(0)}%'
+                                  : 'processing'.tr(),
+                              style: theme.textTheme.labelMedium?.copyWith(
+                                color: colorScheme.onSurfaceVariant,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            const Gap(8),
+                          ],
+                          SizedBox(
+                            width: 120,
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.circular(4),
+                              child: progress != null && progress! > 0
+                                  ? TweenAnimationBuilder<double>(
+                                      tween: Tween<double>(
+                                        begin: 0.0,
+                                        end: progress!.clamp(0.0, 1.0),
+                                      ),
+                                      duration: const Duration(
+                                        milliseconds: 300,
+                                      ),
+                                      curve: Curves.easeInOut,
+                                      builder: (context, value, child) =>
+                                          LinearProgressIndicator(
+                                            value: value,
+                                            backgroundColor: colorScheme
+                                                .surfaceContainerHigh,
+                                            valueColor: AlwaysStoppedAnimation(
+                                              colorScheme.primary,
+                                            ),
+                                            minHeight: 6,
+                                          ),
+                                    )
+                                  : LinearProgressIndicator(
+                                      value: null,
+                                      backgroundColor:
+                                          colorScheme.surfaceContainerHigh,
+                                      valueColor: AlwaysStoppedAnimation(
+                                        colorScheme.primary,
+                                      ),
+                                      minHeight: 6,
                                     ),
-                                    minHeight: 6,
-                                  ),
-                                )
-                              : LinearProgressIndicator(
-                                  value: null,
-                                  backgroundColor:
-                                      colorScheme.surfaceContainerHigh,
-                                  valueColor: AlwaysStoppedAnimation(
-                                    colorScheme.primary,
-                                  ),
-                                  minHeight: 6,
-                                ),
-                        ),
+                            ),
+                          ),
+                        ],
                       ),
-                    ],
-                  ),
+                    );
+                  },
                 ),
               ),
             ),
@@ -703,8 +722,9 @@ class AttachmentPreview extends HookConsumerWidget {
                   if (hasActionButtons)
                     Container(
                       decoration: BoxDecoration(
-                        color: colorScheme.surfaceContainerHighest
-                            .withValues(alpha: 0.92),
+                        color: colorScheme.surfaceContainerHighest.withValues(
+                          alpha: 0.92,
+                        ),
                         borderRadius: BorderRadius.circular(10),
                       ),
                       padding: const EdgeInsets.all(2),
@@ -719,8 +739,9 @@ class AttachmentPreview extends HookConsumerWidget {
                                   : Symbols.delete_rounded,
                               tooltip: 'delete'.tr(),
                               color: colorScheme.error,
-                              hoverColor: colorScheme.errorContainer
-                                  .withValues(alpha: 0.4),
+                              hoverColor: colorScheme.errorContainer.withValues(
+                                alpha: 0.4,
+                              ),
                               onTap: () => _handleDelete(context),
                             ),
                           if (onMove != null) ...[
@@ -761,11 +782,14 @@ class AttachmentPreview extends HookConsumerWidget {
                 bottom: 8,
                 left: 8,
                 child: Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 5,
+                  ),
                   decoration: BoxDecoration(
-                    color: colorScheme.tertiaryContainer
-                        .withValues(alpha: 0.94),
+                    color: colorScheme.tertiaryContainer.withValues(
+                      alpha: 0.94,
+                    ),
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Row(
@@ -794,11 +818,12 @@ class AttachmentPreview extends HookConsumerWidget {
                 bottom: 8,
                 right: 8,
                 child: Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 5,
+                  ),
                   decoration: BoxDecoration(
-                    color: colorScheme.primaryContainer
-                        .withValues(alpha: 0.94),
+                    color: colorScheme.primaryContainer.withValues(alpha: 0.94),
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Row(
@@ -1066,9 +1091,7 @@ class _LocalVideoThumbnailState extends State<_LocalVideoThumbnail> {
                 child: Container(
                   padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(
-                    color: Theme.of(context)
-                        .colorScheme
-                        .surfaceContainerHighest
+                    color: Theme.of(context).colorScheme.surfaceContainerHighest
                         .withValues(alpha: 0.85),
                     shape: BoxShape.circle,
                   ),
