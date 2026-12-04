@@ -260,6 +260,20 @@ class PulsarClient {
     );
   }
 
+  Future<PulsarCatalogItem?> getCatalogItem(String id) async {
+    if (id.isEmpty) return null;
+    try {
+      final resp = await _dio.get(
+        '/pulsar/catalog/${Uri.encodeComponent(id)}',
+      );
+      if (resp.data is! Map) return null;
+      return PulsarCatalogItem.fromJson(Map<String, dynamic>.from(resp.data));
+    } on DioException catch (e) {
+      if (e.response?.statusCode == 404) return null;
+      rethrow;
+    }
+  }
+
   Future<List<PulsarCatalogItem>> searchCatalog(
     String query, {
     String? domain,
@@ -444,6 +458,16 @@ final pulsarUserHistoryProvider = FutureProvider.autoDispose
 final pulsarFavouritesProvider = FutureProvider.autoDispose
     .family<List<PulsarCollectionItem>, String>((ref, domain) async {
       return ref.watch(pulsarClientProvider).getFavourites(domain: domain);
+    });
+
+final pulsarCatalogItemProvider = FutureProvider.autoDispose
+    .family<PulsarCatalogItem?, String>((ref, id) async {
+      if (id.isEmpty) return null;
+      try {
+        return await ref.watch(pulsarClientProvider).getCatalogItem(id);
+      } catch (_) {
+        return null;
+      }
     });
 
 /// One collection with its items, used by the collection detail sheet so an

@@ -35,6 +35,7 @@ import 'package:island/discovery/widgets/friend_presence_strip.dart';
 import 'package:island/discovery/widgets/friend_presence_widgets.dart';
 import 'package:island/discovery/widgets/service_event_item.dart';
 import 'package:island/discovery/widgets/subscribed_publishers_strip.dart';
+import 'package:island/discovery/widgets/upcoming_event_card.dart';
 import 'package:styled_widget/styled_widget.dart';
 import 'package:super_sliver_list/super_sliver_list.dart';
 import 'package:island/posts/widgets/compose/post_list.dart';
@@ -547,6 +548,7 @@ class ExploreScreen extends HookConsumerWidget {
         await ref.read(publishersSubscriptionsLiveProvider.notifier).refresh();
       }
       if (!usePostList) {
+        ref.invalidate(upcomingTimelineEventsProvider);
         await ref.read(activityListProvider.notifier).refresh();
       }
     }
@@ -1435,17 +1437,48 @@ class _ActivityListView extends HookConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final notifier = ref.watch(activityListProvider.notifier);
+    final upcomingEvents =
+        ref.watch(upcomingTimelineEventsProvider).value ?? const [];
+
+    // Mix up to 3 nearby calendar event reminders into the timeline at
+    // natural reading intervals (after the 2nd, 8th, and 15th feed rows).
+    final entries = <({int? dataIndex, SnEventCountdownItem? upcoming})>[];
+    const reminderAnchors = [1, 7, 14];
+    var nextReminder = 0;
+    for (var i = 0; i < data.length; i++) {
+      entries.add((dataIndex: i, upcoming: null));
+      if (nextReminder < upcomingEvents.length &&
+          nextReminder < reminderAnchors.length &&
+          i == reminderAnchors[nextReminder]) {
+        entries.add((dataIndex: null, upcoming: upcomingEvents[nextReminder]));
+        nextReminder++;
+      }
+    }
+    if (data.isNotEmpty &&
+        nextReminder == 0 &&
+        upcomingEvents.isNotEmpty &&
+        data.length <= reminderAnchors.first) {
+      entries.add((dataIndex: null, upcoming: upcomingEvents.first));
+    }
 
     return SuperSliverList.separated(
-      itemCount: data.length + 1,
+      itemCount: entries.length + 1,
       // Cards own their boundary; the feed separates them with one gap instead
       // of a horizontal rule.
       separatorBuilder: (_, _) => const Gap(kExploreCardGap),
-      itemBuilder: (context, index) {
-        if (index == data.length) {
+      itemBuilder: (context, slotIndex) {
+        if (slotIndex == entries.length) {
           return footer;
         }
 
+        final entry = entries[slotIndex];
+        if (entry.upcoming != null) {
+          return PostRowSurface(
+            child: UpcomingEventTimelineCard(item: entry.upcoming!),
+          );
+        }
+
+        final index = entry.dataIndex!;
         final item = data[index];
         if (item.data == null) {
           return const SizedBox.shrink();

@@ -6,6 +6,7 @@ import 'package:island/accounts/widgets/account/account_pfc.dart';
 import 'package:island/accounts/widgets/account/friends_overview.dart';
 import 'package:island/drive/widgets/cloud_files.dart';
 import 'package:island/discovery/widgets/explore_card.dart';
+import 'package:island/discovery/widgets/friend_presence_widgets.dart';
 import 'package:island/shared/widgets/hover_horizontal_scroll_list.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:material_ui/material_ui.dart';
@@ -123,8 +124,11 @@ class _FriendPresenceTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
-    final emphasize =
-        friend.activities.isNotEmpty || showsOnlinePresence(friend.status);
+    final hasActivity = friend.activities.isNotEmpty;
+    final emphasize = hasActivity || showsOnlinePresence(friend.status);
+    final ringColor = hasActivity
+        ? presenceActivityColor(friend.activities.first.type)
+        : null;
 
     return SizedBox(
       width: 64,
@@ -138,11 +142,28 @@ class _FriendPresenceTile extends StatelessWidget {
               alignment: Alignment.center,
               clipBehavior: Clip.none,
               children: [
-                ProfilePictureWidget(
-                  file: friend.account.profile.picture,
-                  fallbackName: friend.account.nick,
-                  radius: 22,
-                ),
+                if (ringColor != null)
+                  Container(
+                    padding: const EdgeInsets.all(2),
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: ringColor.withValues(alpha: 0.65),
+                        width: 1.5,
+                      ),
+                    ),
+                    child: ProfilePictureWidget(
+                      file: friend.account.profile.picture,
+                      fallbackName: friend.account.nick,
+                      radius: 20,
+                    ),
+                  )
+                else
+                  ProfilePictureWidget(
+                    file: friend.account.profile.picture,
+                    fallbackName: friend.account.nick,
+                    radius: 22,
+                  ),
                 Positioned(
                   bottom: 0,
                   right: 0,
@@ -158,7 +179,9 @@ class _FriendPresenceTile extends StatelessWidget {
                 : friend.account.name,
             style: theme.textTheme.labelSmall?.copyWith(
               fontWeight: emphasize ? FontWeight.w600 : FontWeight.w500,
-              color: colorScheme.onSurface.withOpacity(emphasize ? 0.95 : 0.7),
+              color: colorScheme.onSurface.withValues(
+                alpha: emphasize ? 0.95 : 0.7,
+              ),
               height: 1.1,
             ),
             textAlign: TextAlign.center,
@@ -227,7 +250,7 @@ class _FriendsSummaryTile extends StatelessWidget {
                             color: Colors.green,
                             borderRadius: BorderRadius.circular(999),
                             border: Border.all(
-                              color: colorScheme.surface,
+                              color: colorScheme.surfaceContainerLow,
                               width: 1.5,
                             ),
                           ),

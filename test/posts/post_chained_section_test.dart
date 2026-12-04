@@ -259,19 +259,30 @@ void main() {
     final lines = find.descendant(
       of: find.byType(PostChainedSection),
       matching: find.byWidgetPredicate(
-        (w) => w is SizedBox && w.width == kPostThreadingLineWidth,
+        (w) =>
+            w is Container &&
+            w.constraints?.minWidth == kPostThreadingLineWidth &&
+            w.constraints?.maxWidth == kPostThreadingLineWidth,
       ),
     );
-    expect(lines, findsNWidgets(2));
-    // The rail spans the whole preview-carrying row, so the next row starts
-    // exactly where it ends.
-    final first = tester.getRect(lines.at(0));
-    final second = tester.getRect(lines.at(1));
-    expect(second.top, moreOrLessEquals(first.bottom, epsilon: 0.5));
-    expect(second.left, moreOrLessEquals(first.left, epsilon: 0.5));
+    // Only the non-last row draws a rail between its avatar and the next one.
+    expect(lines, findsOneWidget);
+    final avatars = find.byType(PostAvatar);
+    final rail = tester.getRect(lines.first);
+    final firstAvatar = tester.getRect(avatars.first);
+    final secondAvatar = tester.getRect(avatars.last);
+    expect(
+      rail.top,
+      moreOrLessEquals(firstAvatar.bottom + kPostThreadingAvatarGap, epsilon: 0.5),
+    );
+    expect(
+      rail.bottom,
+      moreOrLessEquals(secondAvatar.top - kPostThreadingAvatarGap, epsilon: 0.5),
+    );
+    expect(rail.center.dx, moreOrLessEquals(firstAvatar.center.dx, epsilon: 0.5));
     // The rail follows the preview instead of stopping at the avatar.
     expect(
-      first.bottom,
+      rail.bottom,
       greaterThan(tester.getRect(find.byType(PostReplyPreview)).bottom),
     );
   });
@@ -323,16 +334,35 @@ void main() {
     final lines = find.descendant(
       of: find.byType(PostChainedSection),
       matching: find.byWidgetPredicate(
-        (w) => w is SizedBox && w.width == kPostThreadingLineWidth,
+        (w) =>
+            w is Container &&
+            w.constraints?.minWidth == kPostThreadingLineWidth &&
+            w.constraints?.maxWidth == kPostThreadingLineWidth,
       ),
     );
-    expect(lines, findsNWidgets(2));
+    expect(lines, findsOneWidget);
 
-    // The next row's rail starts exactly where the previous one ends.
-    final first = tester.getRect(lines.at(0));
-    final second = tester.getRect(lines.at(1));
-    expect(second.top, moreOrLessEquals(first.bottom, epsilon: 0.5));
-    expect(second.left, moreOrLessEquals(first.left, epsilon: 0.5));
+    // The rail spans from below the first avatar to above the second avatar.
+    final avatars = find.byType(PostAvatar);
+    final rail = tester.getRect(lines.first);
+    expect(
+      rail.top,
+      moreOrLessEquals(
+        tester.getRect(avatars.first).bottom + kPostThreadingAvatarGap,
+        epsilon: 0.5,
+      ),
+    );
+    expect(
+      rail.bottom,
+      moreOrLessEquals(
+        tester.getRect(avatars.last).top - kPostThreadingAvatarGap,
+        epsilon: 0.5,
+      ),
+    );
+    expect(
+      rail.center.dx,
+      moreOrLessEquals(tester.getCenter(avatars.last).dx, epsilon: 0.5),
+    );
   });
 
   testWidgets('collapses chains longer than three children', (tester) async {
@@ -380,15 +410,20 @@ void main() {
     final lines = find.descendant(
       of: find.byType(PostChainedSection),
       matching: find.byWidgetPredicate(
-        (w) => w is SizedBox && w.width == kPostThreadingLineWidth,
+        (w) =>
+            w is Container &&
+            w.constraints?.minWidth == kPostThreadingLineWidth &&
+            w.constraints?.maxWidth == kPostThreadingLineWidth,
       ),
     );
-    // Three child rails plus the terminal stub on the expand row.
-    expect(lines, findsNWidgets(4));
+    // All three visible child rows carry a rail down toward the expand row.
+    expect(lines, findsNWidgets(3));
+    final avatars = find.byType(PostAvatar);
     final third = tester.getRect(lines.at(2));
-    final stub = tester.getRect(lines.at(3));
-    expect(stub.top, moreOrLessEquals(third.bottom, epsilon: 0.5));
-    expect(stub.left, moreOrLessEquals(third.left, epsilon: 0.5));
+    expect(
+      third.center.dx,
+      moreOrLessEquals(tester.getCenter(avatars.last).dx, epsilon: 0.5),
+    );
   });
 
   group('splitChainMembers', () {
@@ -472,7 +507,10 @@ void main() {
     final lines = find.descendant(
       of: find.byType(PostChainPrecedingSection),
       matching: find.byWidgetPredicate(
-        (w) => w is SizedBox && w.width == kPostThreadingLineWidth,
+        (w) =>
+            w is Container &&
+            w.constraints?.minWidth == kPostThreadingLineWidth &&
+            w.constraints?.maxWidth == kPostThreadingLineWidth,
       ),
     );
     expect(lines, findsNWidgets(2));
@@ -574,7 +612,7 @@ void main() {
     );
 
     // The upper line of the header carries the rail from the row above down to
-    // the avatar, so the column reads as one thread instead of a gap.
+    // just above the avatar (leaving [kPostThreadingAvatarGap] breathing room).
     final stub = find.descendant(
       of: find.byType(PostHeader),
       matching: find.byWidgetPredicate(
@@ -583,7 +621,7 @@ void main() {
             w.constraints ==
                 const BoxConstraints.tightFor(
                   width: kPostThreadingLineWidth,
-                  height: 12,
+                  height: 12 - kPostThreadingAvatarGap,
                 ),
       ),
     );
@@ -594,7 +632,10 @@ void main() {
     final rowRail = find.descendant(
       of: precedingSection,
       matching: find.byWidgetPredicate(
-        (w) => w is SizedBox && w.width == kPostThreadingLineWidth,
+        (w) =>
+            w is Container &&
+            w.constraints?.minWidth == kPostThreadingLineWidth &&
+            w.constraints?.maxWidth == kPostThreadingLineWidth,
       ),
     );
 
@@ -604,7 +645,10 @@ void main() {
     );
     expect(
       tester.getRect(stub).bottom,
-      moreOrLessEquals(tester.getRect(avatars.last).top, epsilon: 0.5),
+      moreOrLessEquals(
+        tester.getRect(avatars.last).top - kPostThreadingAvatarGap,
+        epsilon: 0.5,
+      ),
     );
     // Both avatars share the rail the rows are drawn on.
     expect(
@@ -631,39 +675,33 @@ void main() {
     final itemRail = find.descendant(
       of: find.byType(PostItem).first,
       matching: find.byWidgetPredicate(
-        (w) => w is SizedBox && w.width == kPostThreadingLineWidth,
-      ),
-    );
-    final nextRail = find.descendant(
-      of: find.byType(PostChainedSection),
-      matching: find.byWidgetPredicate(
-        (w) => w is SizedBox && w.width == kPostThreadingLineWidth,
+        (w) =>
+            w is Container &&
+            w.constraints?.minWidth == kPostThreadingLineWidth &&
+            w.constraints?.maxWidth == kPostThreadingLineWidth,
       ),
     );
     expect(itemRail, findsOneWidget);
-    expect(nextRail, findsOneWidget);
 
     final avatars = find.byType(PostAvatar);
     expect(
       tester.getRect(itemRail).top,
-      moreOrLessEquals(tester.getRect(avatars.first).bottom, epsilon: 0.5),
+      moreOrLessEquals(
+        tester.getRect(avatars.first).bottom + kPostThreadingAvatarGap,
+        epsilon: 0.5,
+      ),
     );
-    // The rail reaches the bottom of the post, where the following row picks it
-    // up, so the thread never breaks between them.
-    expect(
-      tester.getRect(itemRail).bottom,
-      moreOrLessEquals(tester.getRect(nextRail).top, epsilon: 0.5),
-    );
+    // The rail stops [kPostThreadingAvatarGap] above the following avatar.
     expect(
       tester.getRect(itemRail).bottom,
       moreOrLessEquals(
-        tester.getRect(find.byType(PostItem).first).bottom,
+        tester.getRect(avatars.last).top - kPostThreadingAvatarGap,
         epsilon: 0.5,
       ),
     );
     expect(
-      tester.getRect(itemRail).left,
-      moreOrLessEquals(tester.getRect(nextRail).left, epsilon: 0.5),
+      tester.getRect(itemRail).center.dx,
+      moreOrLessEquals(tester.getCenter(avatars.first).dx, epsilon: 0.5),
     );
     expect(
       tester.getCenter(avatars.last).dx,

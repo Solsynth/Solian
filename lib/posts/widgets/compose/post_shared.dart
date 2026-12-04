@@ -41,8 +41,13 @@ import 'package:solar_network_foundation/solar_network_foundation.dart';
 part 'post_shared.g.dart';
 
 const kMessageEnableEmbedTypes = ['text', 'messages.new'];
-const kPostThreadingLineWidth = 1.0;
+const kPostThreadingLineWidth = 2.0;
+const kPostThreadingAvatarGap = 4.0;
 const kChainedRowGap = 8.0;
+
+/// Color for vertical threading/chain connector rails between post avatars.
+Color postThreadingLineColor(BuildContext context) =>
+    Theme.of(context).colorScheme.outlineVariant.withValues(alpha: 0.75);
 
 /// The surface one post row floats on.
 ///
@@ -1341,6 +1346,7 @@ class ReferencedPostWidget extends HookConsumerWidget {
   final bool isCollapsible;
   final bool hideOverlay;
   final void Function(String)? onPostTap;
+  final ValueChanged<bool>? onCollapsedChanged;
 
   const ReferencedPostWidget({
     super.key,
@@ -1350,6 +1356,7 @@ class ReferencedPostWidget extends HookConsumerWidget {
     this.isCollapsible = true,
     this.hideOverlay = false,
     this.onPostTap,
+    this.onCollapsedChanged,
   });
 
   @override
@@ -1374,8 +1381,13 @@ class ReferencedPostWidget extends HookConsumerWidget {
         children: [
           // Header row with icon, label and collapse button
           InkWell(
+            borderRadius: BorderRadius.circular(SolRadius.xs),
             onTap: isCollapsible
-                ? () => isCollapsed.value = !isCollapsed.value
+                ? () {
+                    final next = !isCollapsed.value;
+                    isCollapsed.value = next;
+                    onCollapsedChanged?.call(next);
+                  }
                 : null,
             child: Row(
               children: [
@@ -1419,24 +1431,69 @@ class ReferencedPostWidget extends HookConsumerWidget {
                 hideOverlay: hideOverlay,
               ),
             if (isGone)
-              Row(
-                children: [
-                  Icon(
-                    Symbols.visibility_off,
-                    size: 16,
-                    color: Theme.of(context).colorScheme.secondary,
-                  ),
-                  const SizedBox(width: 8),
-                  Text(
-                    'postReferenceUnavailable'.tr(),
-                    style: TextStyle(
-                      color: Theme.of(context).colorScheme.secondary,
-                      fontSize: 14,
-                      fontStyle: FontStyle.italic,
+              IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    SizedBox(
+                      width: 32,
+                      child: Column(
+                        children: [
+                          Container(
+                            width: 24,
+                            height: 24,
+                            decoration: BoxDecoration(
+                              color: Theme.of(
+                                context,
+                              ).colorScheme.surfaceContainerHigh,
+                              shape: BoxShape.circle,
+                            ),
+                            alignment: Alignment.center,
+                            child: Icon(
+                              Symbols.visibility_off,
+                              size: 13,
+                              color: Theme.of(
+                                context,
+                              ).colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                          const Gap(kPostThreadingAvatarGap),
+                          Expanded(
+                            child: Center(
+                              child: Container(
+                                width: kPostThreadingLineWidth,
+                                constraints: const BoxConstraints(minHeight: 8),
+                                decoration: BoxDecoration(
+                                  color: postThreadingLineColor(context),
+                                  borderRadius: const BorderRadius.vertical(
+                                    top: Radius.circular(999),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-                ],
-              ).padding(left: 8, bottom: 8)
+                    const Gap(12),
+                    Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.only(top: 2, bottom: 8),
+                        child: Text(
+                          'postReferenceUnavailable'.tr(),
+                          style: TextStyle(
+                            color: Theme.of(
+                              context,
+                            ).colorScheme.onSurfaceVariant,
+                            fontSize: 13,
+                            fontStyle: FontStyle.italic,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              )
             else if (referencePost != null)
               // Use PostHeader for the referenced post with threading line
               IntrinsicHeight(
@@ -1454,7 +1511,7 @@ class ReferencedPostWidget extends HookConsumerWidget {
                               width: kPostThreadingLineWidth,
                               child: DecoratedBox(
                                 decoration: BoxDecoration(
-                                  color: Theme.of(context).dividerColor,
+                                  color: postThreadingLineColor(context),
                                 ),
                               ),
                             ),
@@ -1696,20 +1753,44 @@ class PostHeader extends HookConsumerWidget {
             // Avatar column with optional line extension
             Column(
               children: [
-                if (showUpperLine)
-                  Container(
-                    width: kPostThreadingLineWidth,
-                    height: 12,
-                    color: Theme.of(context).dividerColor,
-                  ).center().width(28),
+                if (showUpperLine) ...[
+                  SizedBox(
+                    width: 32,
+                    child: Center(
+                      child: Container(
+                        width: kPostThreadingLineWidth,
+                        height: 12 - kPostThreadingAvatarGap,
+                        decoration: BoxDecoration(
+                          color: postThreadingLineColor(context),
+                          borderRadius: const BorderRadius.vertical(
+                            bottom: Radius.circular(999),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const Gap(kPostThreadingAvatarGap),
+                ],
                 if (!hideAvatar)
                   PostAvatar(item: item, isInteractive: isInteractive),
-                if (showLowerLine)
-                  Container(
-                    width: kPostThreadingLineWidth,
-                    height: 6,
-                    color: Theme.of(context).dividerColor,
-                  ).center().width(28),
+                if (showLowerLine) ...[
+                  const Gap(kPostThreadingAvatarGap),
+                  SizedBox(
+                    width: 32,
+                    child: Center(
+                      child: Container(
+                        width: kPostThreadingLineWidth,
+                        height: 6,
+                        decoration: BoxDecoration(
+                          color: postThreadingLineColor(context),
+                          borderRadius: const BorderRadius.vertical(
+                            top: Radius.circular(999),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ],
             ),
             Expanded(

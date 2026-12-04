@@ -65,7 +65,7 @@ class _PostChainedSectionState extends State<PostChainedSection> {
   Widget build(BuildContext context) {
     final children = widget.members;
     if (children.isEmpty) return const SizedBox.shrink();
-    final theme = Theme.of(context);
+    final lineColor = postThreadingLineColor(context);
 
     final hiddenCount = children.length > PostChainedSection.collapseThreshold
         ? children.length - PostChainedSection.collapseThreshold
@@ -83,13 +83,13 @@ class _PostChainedSectionState extends State<PostChainedSection> {
             post: children[index],
             // When collapsed the expand row is the thread's end, not this row.
             isLast: !collapsed && index == children.length - 1,
-            dividerColor: theme.dividerColor,
+            lineColor: lineColor,
             onPostTap: widget.onPostTap,
           ),
         if (collapsed)
           _ChainedExpandRow(
             hiddenCount: hiddenCount,
-            dividerColor: theme.dividerColor,
+            lineColor: lineColor,
             onTap: () => setState(() => _expanded = true),
           ),
       ],
@@ -100,35 +100,41 @@ class _PostChainedSectionState extends State<PostChainedSection> {
 class _ChainedPostRow extends StatelessWidget {
   final SnPost post;
   final bool isLast;
-  final Color dividerColor;
+  final bool connectToBottom;
+  final Color lineColor;
   final void Function(String)? onPostTap;
 
   const _ChainedPostRow({
     required this.post,
     required this.isLast,
-    required this.dividerColor,
+    this.connectToBottom = false,
+    required this.lineColor,
     this.onPostTap,
   });
 
   @override
   Widget build(BuildContext context) {
-    // The rail is painted behind the row instead of stretched through it: a
-    // chained post can carry a reply preview, and that subtree contains a
-    // `LayoutBuilder`, which cannot answer intrinsic height. The row is laid
-    // out first and the rail is then stretched over its final height.
+    // The rail is painted cleanly between avatars (never behind them), with a
+    // uniform breathing gap below each avatar and above the next. When
+    // [connectToBottom] is true (last row of a preceding chain), the bottom
+    // edge stays square so it joins the host PostHeader's upper rail seamlessly.
     return Stack(
       children: [
-        Positioned(
-          left: 16 - (kPostThreadingLineWidth / 2),
-          top: 0,
-          bottom: isLast ? null : 0,
-          // The last row ends in a stub, so the thread stops at its avatar.
-          height: isLast ? 16 : null,
-          child: SizedBox(
-            width: kPostThreadingLineWidth,
-            child: ColoredBox(color: dividerColor),
+        if (!isLast)
+          Positioned(
+            left: 16 - (kPostThreadingLineWidth / 2),
+            top: 32 + kPostThreadingAvatarGap,
+            bottom: connectToBottom ? 0 : kPostThreadingAvatarGap,
+            child: Container(
+              width: kPostThreadingLineWidth,
+              decoration: BoxDecoration(
+                color: lineColor,
+                borderRadius: connectToBottom
+                    ? const BorderRadius.vertical(top: Radius.circular(999))
+                    : BorderRadius.circular(999),
+              ),
+            ),
           ),
-        ),
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -166,64 +172,65 @@ class _ChainedPostRow extends StatelessWidget {
   }
 }
 
-/// Row shown when a chain is collapsed: carries the rail and a tappable
-/// "show N more" control that expands the remaining members.
-///
-/// Below a chain head this is the terminal row — the rail ends in a stub. As the
-/// head of a preceding section it expands upward instead, and the rail crosses
-/// the whole row so the members above stay connected to the post below.
+/// Row shown when a chain is collapsed: carries a 3-dot ellipsis rail and a
+/// tappable "show N more" control that expands the remaining members.
 class _ChainedExpandRow extends StatelessWidget {
   final int hiddenCount;
-  final Color dividerColor;
+  final Color lineColor;
   final VoidCallback onTap;
   final bool expandsUpward;
 
   const _ChainedExpandRow({
     required this.hiddenCount,
-    required this.dividerColor,
+    required this.lineColor,
     required this.onTap,
     this.expandsUpward = false,
   });
 
   @override
   Widget build(BuildContext context) {
-    return IntrinsicHeight(
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          SizedBox(
-            width: 32,
-            child: Stack(
-              alignment: Alignment.topCenter,
-              children: [
-                Positioned(
-                  top: 0,
-                  bottom: expandsUpward ? 0 : null,
-                  height: expandsUpward ? null : 16,
-                  child: SizedBox(
-                    width: kPostThreadingLineWidth,
-                    child: ColoredBox(color: dividerColor),
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        SizedBox(
+          width: 32,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            spacing: 4,
+            children: [
+              for (var i = 0; i < 3; i++)
+                Container(
+                  width: 3,
+                  height: 3,
+                  decoration: BoxDecoration(
+                    color: lineColor,
+                    shape: BoxShape.circle,
                   ),
                 ),
-              ],
-            ),
+            ],
           ),
-          const Gap(12),
-          Expanded(
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: TextButton.icon(
-                onPressed: onTap,
-                icon: Icon(
-                  expandsUpward ? Symbols.expand_less : Symbols.expand_more,
-                  size: 18,
+        ),
+        const Gap(12),
+        Expanded(
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              onPressed: onTap,
+              style: const ButtonStyle(
+                visualDensity: VisualDensity(horizontal: 0, vertical: -2),
+                padding: WidgetStatePropertyAll(
+                  EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 ),
-                label: Text('showMoreChainedPosts'.plural(hiddenCount)),
               ),
+              icon: Icon(
+                expandsUpward ? Symbols.expand_less : Symbols.expand_more,
+                size: 18,
+              ),
+              label: Text('showMoreChainedPosts'.plural(hiddenCount)),
             ),
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
@@ -270,7 +277,7 @@ class _PostChainPrecedingSectionState extends State<PostChainPrecedingSection> {
   @override
   Widget build(BuildContext context) {
     if (widget.posts.isEmpty) return const SizedBox.shrink();
-    final theme = Theme.of(context);
+    final lineColor = postThreadingLineColor(context);
 
     final hiddenCount =
         widget.posts.length > PostChainPrecedingSection.collapseThreshold
@@ -285,7 +292,7 @@ class _PostChainPrecedingSectionState extends State<PostChainPrecedingSection> {
         if (collapsed)
           _ChainedExpandRow(
             hiddenCount: hiddenCount,
-            dividerColor: theme.dividerColor,
+            lineColor: lineColor,
             expandsUpward: true,
             onTap: () => setState(() => _expanded = true),
           ),
@@ -294,7 +301,8 @@ class _PostChainPrecedingSectionState extends State<PostChainPrecedingSection> {
             // The rail never ends here: the post below continues it.
             post: widget.posts[index],
             isLast: false,
-            dividerColor: theme.dividerColor,
+            connectToBottom: index == widget.posts.length - 1,
+            lineColor: lineColor,
             onPostTap: widget.onPostTap,
           ),
       ],

@@ -722,15 +722,24 @@ class PostItem extends HookConsumerWidget {
       children: [?translatedWidget, ?translatableWidget],
     );
 
+    final isReferenceCollapsed = useState(false);
+    useEffect(() {
+      isReferenceCollapsed.value = false;
+      return null;
+    }, [item.id]);
+
     final hasChain = item.chainedPosts.isNotEmpty;
     // The detail screen renders the rest of a chain around the post it shows, so
     // the post itself must reserve the same column and connect its rail to the
     // rows above and below.
     final hasChainColumn =
         !hideAvatar && (hasChain || connectChainAbove || connectChainBelow);
-    final canConnectChainToHead =
-        !hideAvatar &&
-        !(isShowReference && (item.repliedPost != null || item.repliedGone));
+    final hasReplyReference =
+        isShowReference && (item.repliedPost != null || item.repliedGone);
+    final showHeaderUpperLine =
+        connectChainAbove ||
+        (hasReplyReference && !isReferenceCollapsed.value);
+    final showChainRail = !hideAvatar && (hasChain || connectChainBelow);
     // The header and the chain rail are inset by renderingPadding.left (and
     // .right); the chain column then reserves a further 44px (32 avatar + 12
     // gap) for the chained children's avatars. PostBody already insets its
@@ -744,34 +753,10 @@ class PostItem extends HookConsumerWidget {
         ? renderingPadding.left + 44.0
         : renderingPadding.left;
 
-    final postContent = Column(
+    final headSection = Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (!connectChainAbove &&
-            (!isShowReference ||
-                !(item.forwardedGone ||
-                    item.repliedGone ||
-                    item.repliedPost != null)))
-          Gap(renderingPadding.top),
-        if (isShowReference && (item.repliedPost != null || item.repliedGone))
-          ReferencedPostWidget(
-            item: item,
-            renderingPadding: renderingPadding,
-            onPostTap: onPostTap,
-          ),
-        if (item.sponsored)
-          Padding(
-            padding: EdgeInsets.only(
-              left: renderingPadding.left,
-              right: renderingPadding.right,
-              bottom: 6,
-            ),
-            child: const Align(
-              alignment: Alignment.centerLeft,
-              child: SponsoredBadge(),
-            ),
-          ),
         PostHeader(
           item: item,
           isFullPost: isFullPost,
@@ -779,10 +764,7 @@ class PostItem extends HookConsumerWidget {
           hideAvatar: hideAvatar,
           renderingPadding: renderingPadding,
           trailing: trailing,
-          showUpperLine:
-              connectChainAbove ||
-              (isShowReference &&
-                  (item.repliedPost != null || item.repliedGone)),
+          showUpperLine: showHeaderUpperLine,
         ),
         if (bodyInset > 0)
           Padding(
@@ -846,31 +828,61 @@ class PostItem extends HookConsumerWidget {
       ],
     );
 
-    if (!hasChain && !connectChainBelow) return postContent;
-
-    final showChainRail =
-        canConnectChainToHead && (hasChain || connectChainBelow);
+    final headWithRail = showChainRail
+        ? Stack(
+            children: [
+              headSection,
+              Positioned(
+                left:
+                    renderingPadding.left + 16 - (kPostThreadingLineWidth / 2),
+                top:
+                    (showHeaderUpperLine ? 12.0 : 0.0) +
+                    32.0 +
+                    kPostThreadingAvatarGap,
+                bottom: kPostThreadingAvatarGap,
+                child: Container(
+                  width: kPostThreadingLineWidth,
+                  decoration: BoxDecoration(
+                    color: postThreadingLineColor(context),
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                ),
+              ),
+            ],
+          )
+        : headSection;
 
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Stack(
-          children: [
-            postContent,
-            if (showChainRail)
-              Positioned(
-                left:
-                    renderingPadding.left + 16 - (kPostThreadingLineWidth / 2),
-                top: renderingPadding.top + 32,
-                bottom: 0,
-                child: SizedBox(
-                  width: kPostThreadingLineWidth,
-                  child: ColoredBox(color: Theme.of(context).dividerColor),
-                ),
-              ),
-          ],
-        ),
+        if (!connectChainAbove &&
+            (!isShowReference ||
+                !(item.forwardedGone ||
+                    item.repliedGone ||
+                    item.repliedPost != null)))
+          Gap(renderingPadding.top),
+        if (hasReplyReference)
+          ReferencedPostWidget(
+            item: item,
+            renderingPadding: renderingPadding,
+            onPostTap: onPostTap,
+            onCollapsedChanged: (collapsed) =>
+                isReferenceCollapsed.value = collapsed,
+          ),
+        if (item.sponsored)
+          Padding(
+            padding: EdgeInsets.only(
+              left: renderingPadding.left,
+              right: renderingPadding.right,
+              bottom: 6,
+            ),
+            child: const Align(
+              alignment: Alignment.centerLeft,
+              child: SponsoredBadge(),
+            ),
+          ),
+        headWithRail,
         // The rail is drawn at the header's avatar column, so chained avatars
         // share it once the section carries the same horizontal padding. Without
         // members of its own the rail stays open, leaving the following chain
