@@ -295,6 +295,56 @@ class PulsarClient {
     ];
   }
 
+  Future<PulsarWorkReviewStats> getReviewStats(String catalogId) async {
+    if (catalogId.isEmpty) return const PulsarWorkReviewStats();
+    try {
+      final resp = await _dio.get(
+        '/pulsar/reviews/stats',
+        queryParameters: {'catalog_id': catalogId},
+      );
+      if (resp.data is! Map) return const PulsarWorkReviewStats();
+      return PulsarWorkReviewStats.fromJson(
+        Map<String, dynamic>.from(resp.data),
+      );
+    } on DioException catch (e) {
+      if (e.response?.statusCode == 404) return const PulsarWorkReviewStats();
+      rethrow;
+    }
+  }
+
+  Future<List<PulsarReview>> listReviews(
+    String catalogId, {
+    bool friendsOnly = false,
+    int offset = 0,
+    int take = 30,
+  }) async {
+    if (catalogId.isEmpty) return const [];
+    try {
+      final resp = await _dio.get(
+        '/pulsar/reviews',
+        queryParameters: {
+          'catalog_id': catalogId,
+          if (friendsOnly) 'friends_only': 'true',
+          'offset': offset,
+          'take': take,
+        },
+      );
+      final raw = resp.data;
+      final list = raw is List
+          ? raw
+          : (raw is Map && raw['items'] is List ? raw['items'] as List : null);
+      if (list == null) return const [];
+      return [
+        for (final item in list)
+          if (item is Map)
+            PulsarReview.fromJson(Map<String, dynamic>.from(item)),
+      ];
+    } on DioException catch (e) {
+      if (e.response?.statusCode == 404) return const [];
+      rethrow;
+    }
+  }
+
   Future<PulsarReview?> getMyReview(String catalogId) async {
     try {
       final resp = await _dio.get(
@@ -465,6 +515,50 @@ final pulsarCatalogItemProvider = FutureProvider.autoDispose
       if (id.isEmpty) return null;
       try {
         return await ref.watch(pulsarClientProvider).getCatalogItem(id);
+      } catch (_) {
+        return null;
+      }
+    });
+
+final pulsarWorkStatsProvider = FutureProvider.autoDispose
+    .family<PulsarWorkReviewStats, String>((ref, catalogId) async {
+      if (catalogId.isEmpty) return const PulsarWorkReviewStats();
+      try {
+        return await ref.watch(pulsarClientProvider).getReviewStats(catalogId);
+      } catch (_) {
+        return const PulsarWorkReviewStats();
+      }
+    });
+
+final pulsarWorkReviewsProvider = FutureProvider.autoDispose
+    .family<List<PulsarReview>, String>((ref, catalogId) async {
+      if (catalogId.isEmpty) return const [];
+      try {
+        return await ref
+            .watch(pulsarClientProvider)
+            .listReviews(catalogId, take: 50);
+      } catch (_) {
+        return const [];
+      }
+    });
+
+final pulsarWorkFriendReviewsProvider = FutureProvider.autoDispose
+    .family<List<PulsarReview>, String>((ref, catalogId) async {
+      if (catalogId.isEmpty) return const [];
+      try {
+        return await ref
+            .watch(pulsarClientProvider)
+            .listReviews(catalogId, friendsOnly: true, take: 30);
+      } catch (_) {
+        return const [];
+      }
+    });
+
+final pulsarMyReviewProvider = FutureProvider.autoDispose
+    .family<PulsarReview?, String>((ref, catalogId) async {
+      if (catalogId.isEmpty) return null;
+      try {
+        return await ref.watch(pulsarClientProvider).getMyReview(catalogId);
       } catch (_) {
         return null;
       }

@@ -557,40 +557,30 @@ class FriendStatusItem extends ConsumerWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 _PresenceMetaLine(account: account, at: createdAt),
-                const Gap(4),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: SolSpace.sm + 2,
-                    vertical: SolSpace.xs + 1,
-                  ),
-                  decoration: BoxDecoration(
-                    color: statusColor.withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(SolRadius.sm),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    spacing: 6,
-                    children: [
-                      if (displaySymbol != null)
-                        Text(
-                          displaySymbol,
-                          style: const TextStyle(fontSize: 15, height: 1.1),
-                        ),
-                      Flexible(
-                        child: Text(
-                          displayLabel,
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            fontWeight: FontWeight.w500,
-                            color: theme.colorScheme.onSurface,
-                            height: 1.3,
-                          ),
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                        ),
+                const Gap(2),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  spacing: 6,
+                  children: [
+                    if (displaySymbol != null)
+                      Text(
+                        displaySymbol,
+                        style: const TextStyle(fontSize: 15, height: 1.1),
                       ),
-                    ],
-                  ),
+                    Flexible(
+                      child: Text(
+                        displayLabel,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          fontWeight: FontWeight.w500,
+                          color: theme.colorScheme.onSurface,
+                          height: 1.35,
+                        ),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),

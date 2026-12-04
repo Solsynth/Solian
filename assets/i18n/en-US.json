@@ -3879,7 +3879,7 @@
   "timelineEventWorkReviewDeleted": "Removed a review",
   "timelineEventWorkStatusUpdated": "Updated a work's status",
   "workStatusPlanToWatch": "Plan to watch",
-  "workStatusWatching": "In progress",
+  "workStatusWatching": "Watching",
   "workStatusCompleted": "Completed",
   "workStatusOnHold": "On hold",
   "workStatusDropped": "Dropped",
@@ -5838,5 +5838,27 @@
   "folderItem": {
     "one": "{} item",
     "other": "{} items"
-  }
+  },
+  "workDetailTitle": "Work Details",
+  "workDetailOverview": "Overview",
+  "workDetailRatingDistribution": "Rating Distribution",
+  "workDetailAverageRating": "Average rating",
+  "workDetailRatingsCount": "{} ratings",
+  "workDetailReviewsCount": "{} reviews",
+  "workDetailTrackersCount": "{} tracking",
+  "workDetailPlaysCount": "{} plays",
+  "workDetailFriendsReviews": "Friends' Reviews",
+  "workDetailAllReviews": "All Reviews",
+  "workDetailNoReviews": "No reviews yet",
+  "workDetailNoReviewsHint": "Be the first to share your thoughts on this work.",
+  "workDetailWriteReview": "Write a review",
+  "workDetailEditReview": "Edit your review",
+  "workDetailReleaseDate": "Released",
+  "workDetailDuration": "Duration",
+  "workDetailSource": "Source",
+  "workDetailYourReview": "Your review",
+  "workDetailFriendBadge": "Friend",
+  "workDetailReviewHint": "Share your thoughts (optional)",
+  "workDetailRatingLabel": "Rating",
+  "workDetailDeleteReview": "Delete review"
 }

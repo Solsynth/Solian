@@ -628,6 +628,63 @@ class PulsarReview {
   }
 }
 
+class PulsarWorkReviewStats {
+  final double average;
+  final int count;
+  final int reviewCount;
+  final Map<int, int> distribution;
+  final Map<String, int> statusCounts;
+  final int trackerCount;
+  final int scrobbleCount;
+
+  const PulsarWorkReviewStats({
+    this.average = 0,
+    this.count = 0,
+    this.reviewCount = 0,
+    this.distribution = const {},
+    this.statusCounts = const {},
+    this.trackerCount = 0,
+    this.scrobbleCount = 0,
+  });
+
+  factory PulsarWorkReviewStats.fromJson(Map<String, dynamic> json) {
+    final dist = <int, int>{};
+    final rawDist = json['distribution'];
+    if (rawDist is Map) {
+      rawDist.forEach((key, value) {
+        final k = _asInt(key);
+        final v = _asInt(value);
+        if (k != null && v != null && v > 0) dist[k] = v;
+      });
+    }
+
+    final statuses = <String, int>{};
+    final rawStatuses = json['status_counts'];
+    if (rawStatuses is Map) {
+      rawStatuses.forEach((key, value) {
+        final v = _asInt(value);
+        if (key != null && v != null && v > 0) {
+          statuses[key.toString()] = v;
+        }
+      });
+    }
+
+    final avgRaw = json['average'];
+    final average = avgRaw is num ? avgRaw.toDouble() : 0.0;
+    final count = _asInt(json['count']) ?? 0;
+
+    return PulsarWorkReviewStats(
+      average: average,
+      count: count,
+      reviewCount: _asInt(json['review_count']) ?? count,
+      distribution: dist,
+      statusCounts: statuses,
+      trackerCount: _asInt(json['tracker_count']) ?? 0,
+      scrobbleCount: _asInt(json['scrobble_count']) ?? 0,
+    );
+  }
+}
+
 int? _asInt(dynamic value) {
   if (value is int) return value;
   if (value is num) return value.toInt();
