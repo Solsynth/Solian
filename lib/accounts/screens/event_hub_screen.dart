@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:animations/animations.dart';
 import 'package:auto_route/auto_route.dart';
@@ -13,13 +14,13 @@ import 'package:island/accounts/utils/account_status_utils.dart';
 import 'package:island/accounts/screens/event_hub_schedule.dart';
 import 'package:island/accounts/widgets/account/calendar_event_creation_sheet.dart';
 import 'package:island/core/network.dart';
+import 'package:island/core/theme.dart';
 import 'package:island/drive/widgets/cloud_files.dart';
 import 'package:island/route.gr.dart';
 import 'package:island/shared/widgets/app_scaffold.dart';
 import 'package:island/shared/widgets/empty_state.dart';
 import 'package:island_ui_foundation/island_ui_foundation.dart';
 import 'package:solar_network_sdk/solar_network_sdk.dart';
-import 'package:styled_widget/styled_widget.dart';
 
 /// Notable day tag filter options (int-based enum matching backend)
 enum NotableDayTagFilter {
@@ -97,10 +98,16 @@ class EventHubScreen extends HookConsumerWidget {
     final usedTagsAsync = ref.watch(usedCalendarTagsProvider);
 
     // Determine if we should show search results
+    final hasTagFilters =
+        selectedTags.value.isNotEmpty || selectedNotableDayTag.value != null;
     final hasActiveFilters =
-        debouncedSearchQuery.value.isNotEmpty ||
-        selectedTags.value.isNotEmpty ||
-        selectedNotableDayTag.value != null;
+        debouncedSearchQuery.value.isNotEmpty || hasTagFilters;
+    final showingSearchResults =
+        (isSearchActive.value && debouncedSearchQuery.value.isNotEmpty) ||
+        hasTagFilters;
+    final activeFilterCount =
+        selectedTags.value.length +
+        (selectedNotableDayTag.value != null ? 1 : 0);
     final searchTags = selectedTags.value.toList()..sort();
 
     // Always watch the search provider (hooks must be called unconditionally)
@@ -122,7 +129,7 @@ class EventHubScreen extends HookConsumerWidget {
             1,
           ),
           notableDayTag: selectedNotableDayTag.value?.value,
-          isSearchActive: isSearchActive.value && hasActiveFilters,
+          isSearchActive: showingSearchResults,
         ),
       ),
     );
@@ -219,6 +226,11 @@ class EventHubScreen extends HookConsumerWidget {
               focusedMonth: focusedMonth.value,
               includeNotableDays: includeNotableDays.value,
               fullDateFormat: _formatFullDate(selectedDate.value),
+              currentMode: mode.value,
+              onModeChanged: (value) {
+                mode.value = value;
+                Navigator.pop(context);
+              },
               // New: tag filter params
               initialSelectedTags: selectedTags.value,
               initialSelectedNotableDayTag: selectedNotableDayTag.value,
@@ -267,7 +279,7 @@ class EventHubScreen extends HookConsumerWidget {
         events.value ?? previousEntries.value ?? const <SnEventCalendarEntry>[];
     final isRefreshing = events.isLoading;
 
-    final calendarBody = isSearchActive.value && hasActiveFilters
+    final calendarBody = showingSearchResults
         ? const SizedBox.shrink() // replaced by search results
         : Builder(
             builder: (context) {
@@ -305,6 +317,7 @@ class EventHubScreen extends HookConsumerWidget {
                       : null,
                   onSwipeUp: () => shiftPeriod(1),
                   onSwipeDown: () => shiftPeriod(-1),
+                  onJumpToToday: jumpToToday,
                 ),
                 EventHubViewMode.week => _WeekView(
                   username: name,
@@ -320,6 +333,7 @@ class EventHubScreen extends HookConsumerWidget {
                       : null,
                   onSwipeLeft: () => shiftPeriod(1),
                   onSwipeRight: () => shiftPeriod(-1),
+                  onJumpToToday: jumpToToday,
                 ),
                 EventHubViewMode.day => _DayView(
                   username: name,
@@ -328,6 +342,9 @@ class EventHubScreen extends HookConsumerWidget {
                   onEditEvent: name == 'me'
                       ? (event) => openEditor(event: event)
                       : null,
+                  onPreviousDay: () => shiftPeriod(-1),
+                  onNextDay: () => shiftPeriod(1),
+                  onJumpToToday: jumpToToday,
                 ),
               };
 
@@ -473,7 +490,7 @@ class EventHubScreen extends HookConsumerWidget {
     );
 
     // Wrap content body with sync indicator overlay
-    final mainContent = (isSearchActive.value && hasActiveFilters)
+    final mainContent = showingSearchResults
         ? searchResultsWidget
         : calendarBody;
     final contentBody = hasAnyData
@@ -487,6 +504,8 @@ class EventHubScreen extends HookConsumerWidget {
             sidebarWidth: 320,
             isLeft: true,
             mainContent: ResponsiveSidebar(
+              sidebarElevation: 0,
+              sidebarBackgroundColor: Theme.of(context).colorScheme.surface,
               showSidebar: inspectorNotifier,
               sidebarContent: inspectorSidebarContent,
               sidebarWidth: 320,
@@ -499,20 +518,25 @@ class EventHubScreen extends HookConsumerWidget {
     return AppScaffold(
       isNoBackground: false,
       appBar: AppBar(
-        scrolledUnderElevation: 3,
+        scrolledUnderElevation: 0,
+        surfaceTintColor: Colors.transparent,
         leading: const AutoLeadingButton(),
         automaticallyImplyLeading: false,
         title: isSearchActive.value
             ? SearchBar(
                 controller: searchController,
                 focusNode: searchFocusNode,
-                constraints: const BoxConstraints(maxWidth: 400, minHeight: 32),
+                constraints: const BoxConstraints(maxWidth: 420, minHeight: 40),
                 hintText: 'searchEvents'.tr(),
-                hintStyle: WidgetStatePropertyAll(TextStyle(fontSize: 14)),
-                textStyle: WidgetStatePropertyAll(TextStyle(fontSize: 14)),
+                hintStyle: const WidgetStatePropertyAll(
+                  TextStyle(fontSize: 14),
+                ),
+                textStyle: const WidgetStatePropertyAll(
+                  TextStyle(fontSize: 14),
+                ),
                 onTapOutside: (_) => searchFocusNode.unfocus(),
                 trailing: [
-                  if (searchController.text.isNotEmpty)
+                  if (searchQuery.value.isNotEmpty || hasActiveFilters)
                     IconButton(
                       onPressed: () {
                         debounceTimer.value?.cancel();
@@ -524,6 +548,7 @@ class EventHubScreen extends HookConsumerWidget {
                       },
                       icon: Icon(
                         Symbols.close,
+                        size: 18,
                         color: colorScheme.onSurfaceVariant,
                       ),
                       padding: EdgeInsets.zero,
@@ -543,7 +568,7 @@ class EventHubScreen extends HookConsumerWidget {
                 leading: Icon(
                   Symbols.search,
                   size: 20,
-                  color: colorScheme.onSurface,
+                  color: colorScheme.onSurfaceVariant,
                 ),
               )
             : Text('eventCalendar'.tr()),
@@ -574,29 +599,35 @@ class EventHubScreen extends HookConsumerWidget {
           // Filters
           IconButton(
             onPressed: openFilters,
-            icon: Icon(Symbols.tune),
+            icon: Badge.count(
+              count: activeFilterCount,
+              isLabelVisible: activeFilterCount > 0,
+              child: const Icon(Symbols.tune),
+            ),
             tooltip: 'eventHubFilters'.tr(),
           ),
           if (isWide) ...[
             IconButton(
               onPressed: () =>
                   showInspectorSidebar.value = !showInspectorSidebar.value,
-              icon: Icon(Symbols.calendar_today),
+              icon: Icon(
+                Symbols.calendar_today,
+                color: showInspectorSidebar.value ? colorScheme.primary : null,
+              ),
               tooltip: 'eventHubEvents'.tr(),
             ),
           ],
-          const Gap(8),
+          const Gap(SolSpace.sm),
         ],
       ),
-      body: Column(
-        children: [
-          Expanded(
-            child: (isSearchActive.value && hasActiveFilters)
-                ? searchResultsWidget
-                : wrappedBody,
-          ),
-        ],
-      ),
+      floatingActionButton: !isWide && name == 'me' && !showingSearchResults
+          ? FloatingActionButton(
+              onPressed: () => openEditor(date: selectedDate.value),
+              tooltip: 'calendarEventAdd'.tr(),
+              child: const Icon(Symbols.add),
+            )
+          : null,
+      body: wrappedBody,
     );
   }
 }
@@ -612,6 +643,7 @@ class _MonthCalendarView extends StatelessWidget {
   final VoidCallback? onAddEvent;
   final VoidCallback? onSwipeUp;
   final VoidCallback? onSwipeDown;
+  final VoidCallback? onJumpToToday;
 
   const _MonthCalendarView({
     required this.username,
@@ -624,20 +656,32 @@ class _MonthCalendarView extends StatelessWidget {
     this.onAddEvent,
     this.onSwipeUp,
     this.onSwipeDown,
+    this.onJumpToToday,
   });
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
     final monthDays = _buildMonthCells(focusedMonth);
     final monthGrid = LayoutBuilder(
       builder: (context, constraints) {
-        const headerHeight = 0.0;
-        const weekRowHeight = 28.0;
-        final gridHeight = constraints.maxHeight - headerHeight - weekRowHeight;
+        const weekRowHeight = 30.0;
+        const gridSpacing = SolSpace.xs;
         final weeksCount = (monthDays.length / 7).ceil();
-        final cellHeight = gridHeight / weeksCount;
-        final cellWidth = constraints.maxWidth / 7;
+        final gridHeight = math.max(
+          constraints.maxHeight -
+              weekRowHeight -
+              SolSpace.xs -
+              gridSpacing * (weeksCount - 1),
+          264.0,
+        );
+        final cellHeight = math.max(gridHeight / weeksCount, 44.0);
+        final gridWidth = math.max(
+          constraints.maxWidth - SolSpace.xs * 2 - gridSpacing * 6,
+          224.0,
+        );
+        final cellWidth = math.max(gridWidth / 7, 32.0);
         final aspectRatio = cellWidth / cellHeight;
 
         return Column(
@@ -655,33 +699,44 @@ class _MonthCalendarView extends StatelessWidget {
                     'eventHubWeekdaySat'.tr(),
                     'eventHubWeekdaySun'.tr(),
                   ];
+                  final isWeekend = index >= 5;
                   return Expanded(
                     child: Padding(
-                      padding: const EdgeInsets.only(bottom: 8),
-                      child: Text(
-                        names[index],
-                        style: Theme.of(context).textTheme.titleMedium
-                            ?.copyWith(
-                              color: colorScheme.onSurfaceVariant,
-                              fontWeight: FontWeight.w500,
-                            ),
-                      ).padding(horizontal: 16),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: SolSpace.sm,
+                      ),
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          names[index],
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.labelMedium?.copyWith(
+                            color: isWeekend
+                                ? colorScheme.onSurfaceVariant.withValues(
+                                    alpha: 0.65,
+                                  )
+                                : colorScheme.onSurfaceVariant,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
                     ),
                   );
                 }),
               ),
             ),
-            const Divider(height: 1),
+            const Gap(SolSpace.xs),
             Expanded(
               child: GridView.builder(
                 physics: const NeverScrollableScrollPhysics(),
-                padding: EdgeInsets.zero,
+                padding: const EdgeInsets.symmetric(horizontal: SolSpace.xs),
                 itemCount: monthDays.length,
                 gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                   crossAxisCount: 7,
                   childAspectRatio: aspectRatio,
-                  mainAxisSpacing: 0,
-                  crossAxisSpacing: 0,
+                  mainAxisSpacing: SolSpace.xs,
+                  crossAxisSpacing: SolSpace.xs,
                 ),
                 itemBuilder: (context, index) {
                   final day = monthDays[index];
@@ -730,10 +785,8 @@ class _MonthCalendarView extends StatelessWidget {
               ],
               useBottomSafeAreaWhenExpanded: true,
               useBottomSafeAreaWhenCollapsed: false,
-              backgroundColor: colorScheme.surfaceContainer,
-              borderRadius: const BorderRadius.vertical(
-                top: Radius.circular(24),
-              ),
+              backgroundColor: colorScheme.surfaceContainerLow,
+              borderRadius: SolRadius.sheetRadius,
               child: _DayAgenda(
                 username: username,
                 selectedDate: selectedDate,
@@ -764,32 +817,106 @@ class _MonthCalendarView extends StatelessWidget {
     );
   }
 
-  /// Wraps the month grid with a title header and divider below weekday labels
+  /// Wraps the month grid with a period navigation header and weekday labels
   Widget _buildMonthWithHeader(BuildContext context, Widget monthGrid) {
-    final colorScheme = Theme.of(context).colorScheme;
+    final now = DateTime.now();
+    final isCurrentMonth = _sameMonth(focusedMonth, now);
     return Column(
       children: [
-        // Month title
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 8, 4),
-          child: Row(
-            children: [
-              Expanded(
-                child: Text(
-                  _formatMonthYear(focusedMonth),
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    color: colorScheme.onSurface,
-                    fontWeight: FontWeight.w600,
-                  ),
+        _CalendarPeriodHeader(
+          title: _formatMonthYear(focusedMonth),
+          onPrevious: onSwipeDown,
+          onNext: onSwipeUp,
+          onJumpToToday: isCurrentMonth ? null : onJumpToToday,
+        ),
+        Expanded(child: monthGrid),
+        const Gap(SolSpace.sm),
+      ],
+    );
+  }
+}
+
+class _CalendarPeriodHeader extends StatelessWidget {
+  final String title;
+  final VoidCallback? onPrevious;
+  final VoidCallback? onNext;
+  final VoidCallback? onJumpToToday;
+
+  const _CalendarPeriodHeader({
+    required this.title,
+    this.onPrevious,
+    this.onNext,
+    this.onJumpToToday,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        SolSpace.lg,
+        SolSpace.sm,
+        SolSpace.md,
+        SolSpace.sm,
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.titleLarge?.copyWith(
+                color: colorScheme.onSurface,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+          if (onJumpToToday != null) ...[
+            TextButton(
+              onPressed: onJumpToToday,
+              style: TextButton.styleFrom(
+                visualDensity: VisualDensity.compact,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: SolSpace.md,
+                  vertical: SolSpace.xs,
+                ),
+                minimumSize: const Size(0, 32),
+                shape: const RoundedRectangleBorder(
+                  borderRadius: SolRadius.pillRadius,
+                ),
+                backgroundColor: colorScheme.secondaryContainer.withValues(
+                  alpha: 0.65,
+                ),
+                foregroundColor: colorScheme.onSecondaryContainer,
+              ),
+              child: Text(
+                'eventHubToday'.tr(),
+                style: theme.textTheme.labelMedium?.copyWith(
+                  color: colorScheme.onSecondaryContainer,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
-            ],
-          ),
-        ),
-        // Month grid (includes title + weekday headers + divider)
-        Expanded(child: monthGrid),
-        const Gap(8),
-      ],
+            ),
+            const Gap(SolSpace.xs),
+          ],
+          if (onPrevious != null)
+            IconButton(
+              onPressed: onPrevious,
+              icon: const Icon(Symbols.chevron_left, size: 20),
+              visualDensity: VisualDensity.compact,
+              constraints: const BoxConstraints(minWidth: 34, minHeight: 34),
+            ),
+          if (onNext != null)
+            IconButton(
+              onPressed: onNext,
+              icon: const Icon(Symbols.chevron_right, size: 20),
+              visualDensity: VisualDensity.compact,
+              constraints: const BoxConstraints(minWidth: 34, minHeight: 34),
+            ),
+        ],
+      ),
     );
   }
 }
@@ -828,127 +955,174 @@ class _CalendarDayCell extends StatelessWidget {
     final checkIn = entry?.checkInResult;
     final statuses = entry?.statuses ?? const <SnAccountStatus>[];
 
-    // Shared grid lines: each cell draws right and bottom edges
-    // so adjacent cells share a single line, no doubling
-    final column = gridIndex % 7;
-    final row = gridIndex ~/ 7;
-    const totalRows = 6;
-    final isLastColumn = column == 6;
-    final isLastRow = row == totalRows - 1;
-    final gridLine = Border(
-      right: isLastColumn
-          ? BorderSide.none
-          : BorderSide(color: colorScheme.outlineVariant, width: 1),
-      bottom: isLastRow
-          ? BorderSide.none
-          : BorderSide(color: colorScheme.outlineVariant, width: 1),
-    );
-
-    final textColor = isSelected
+    final dayNumberColor = isToday
+        ? colorScheme.onPrimary
+        : isSelected
         ? colorScheme.onPrimaryContainer
         : isOutside
-        ? colorScheme.onSurfaceVariant.withOpacity(0.4)
-        : isToday
-        ? colorScheme.primary
+        ? colorScheme.onSurfaceVariant.withValues(alpha: 0.38)
         : colorScheme.onSurface;
 
-    final tertiaryColor = isSelected
-        ? colorScheme.onPrimaryContainer
-        : colorScheme.tertiary;
+    final dayBadgeColor = isToday
+        ? colorScheme.primary
+        : isSelected
+        ? colorScheme.primaryContainer
+        : Colors.transparent;
 
-    return InkWell(
-      onTap: onTap,
-      child: Container(
-        decoration: BoxDecoration(
-          color: isSelected
-              ? colorScheme.primaryContainer.withOpacity(0.35)
-              : isToday
-              ? colorScheme.primaryContainer.withOpacity(0.15)
-              : Colors.transparent,
-          border: isToday && !isSelected
-              ? Border.all(color: colorScheme.primary, width: 2)
-              : gridLine,
-        ),
-        padding: const EdgeInsets.fromLTRB(5, 4, 5, 3),
+    final secondaryTextColor = isOutside
+        ? colorScheme.onSurfaceVariant.withValues(alpha: 0.4)
+        : colorScheme.onSurfaceVariant;
+
+    final cellBackground = isSelected
+        ? colorScheme.primaryContainer.withValues(alpha: 0.32)
+        : isToday
+        ? colorScheme.primaryContainer.withValues(alpha: 0.14)
+        : isOutside
+        ? Colors.transparent
+        : colorScheme.surfaceContainerLow.withValues(alpha: 0.6);
+
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(SolRadius.sm),
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 140),
+          decoration: BoxDecoration(
+            color: cellBackground,
+            borderRadius: BorderRadius.circular(SolRadius.sm),
+          ),
+          padding: const EdgeInsets.fromLTRB(6, 5, 6, 4),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Day number
-            Text(
-              '${day.day}',
-              style: TextStyle(
-                fontSize: 14,
-                color: textColor,
-                fontWeight: isToday || isSelected
-                    ? FontWeight.w700
-                    : FontWeight.w500,
-              ),
+            // Top row: circular day badge + compact check-in/status markers
+            Row(
+              children: [
+                Container(
+                  width: 24,
+                  height: 24,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: dayBadgeColor,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Text(
+                    '${day.day}',
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      color: dayNumberColor,
+                      fontWeight: isToday || isSelected
+                          ? FontWeight.w700
+                          : FontWeight.w500,
+                      height: 1.0,
+                    ),
+                  ),
+                ),
+                const Spacer(),
+                if (statuses.isNotEmpty)
+                  statuses.first.icon != null
+                      ? ClipOval(
+                          child: SizedBox(
+                            width: 15,
+                            height: 15,
+                            child: CloudFileWidget(
+                              item: statuses.first.icon!,
+                              fit: BoxFit.cover,
+                              useInternalGate: false,
+                            ),
+                          ),
+                        )
+                      : Icon(
+                          switch (statuses.first.attitude) {
+                            0 => Symbols.sentiment_satisfied,
+                            2 => Symbols.sentiment_dissatisfied,
+                            _ => Symbols.sentiment_neutral,
+                          },
+                          size: 14,
+                          color: secondaryTextColor,
+                        ),
+              ],
             ),
             // Check-in result level
             if (checkIn != null)
-              Text(
-                'checkInResultT${checkIn.level}'.tr(),
-                maxLines: 1,
-                overflow: TextOverflow.clip,
-                style: TextStyle(
-                  fontSize: 10,
-                  color: textColor,
-                  fontWeight: FontWeight.w600,
+              Padding(
+                padding: const EdgeInsets.only(top: 2),
+                child: Text(
+                  'checkInResultT${checkIn.level}'.tr(),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 9.5,
+                    color: isSelected
+                        ? colorScheme.primary
+                        : colorScheme.secondary,
+                    fontWeight: FontWeight.w600,
+                    height: 1.1,
+                  ),
                 ),
               ),
-            // Status sentiment icon
-            if (statuses.isNotEmpty)
-              Padding(
-                padding: const EdgeInsets.only(top: 1),
-                child: statuses.first.icon != null
-                    ? ClipOval(
-                        child: SizedBox(
-                          width: 16,
-                          height: 16,
-                          child: CloudFileWidget(
-                            item: statuses.first.icon!,
-                            fit: BoxFit.cover,
-                            useInternalGate: false,
-                          ),
-                        ),
-                      )
-                    : Icon(
-                        switch (statuses.first.attitude) {
-                          0 => Symbols.sentiment_satisfied,
-                          2 => Symbols.sentiment_dissatisfied,
-                          _ => Symbols.sentiment_neutral,
-                        },
-                        size: 16,
-                        color: textColor,
-                      ),
-              ),
-            // Event icon + title
+            // Event pill + overflow counter
             if (userEvents.isNotEmpty)
               Expanded(
-                child: _CalendarEventRow(
-                  event: userEvents.first,
-                  colorScheme: colorScheme,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    _CalendarEventRow(
+                      event: userEvents.first,
+                      colorScheme: colorScheme,
+                    ),
+                    if (userEvents.length > 1)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 1, left: 2),
+                        child: Text(
+                          '+${userEvents.length - 1}',
+                          maxLines: 1,
+                          style: TextStyle(
+                            fontSize: 9,
+                            fontWeight: FontWeight.w600,
+                            color: colorScheme.primary,
+                            height: 1.1,
+                          ),
+                        ),
+                      ),
+                  ],
                 ),
               ),
-            // Notable day
+            // Notable day pill
             if (notableDays.isNotEmpty && userEvents.isEmpty)
               Padding(
-                padding: const EdgeInsets.only(top: 1),
-                child: Text(
-                  notableDays.first.localName.isNotEmpty
-                      ? notableDays.first.localName
-                      : notableDays.first.globalName,
-                  maxLines: 1,
-                  overflow: TextOverflow.clip,
-                  style: TextStyle(
-                    fontSize: 9,
-                    fontWeight: FontWeight.w500,
-                    color: tertiaryColor,
+                padding: const EdgeInsets.only(top: 2),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 4,
+                    vertical: 1.5,
+                  ),
+                  decoration: BoxDecoration(
+                    color: colorScheme.tertiaryContainer.withValues(
+                      alpha: isOutside ? 0.35 : 0.7,
+                    ),
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                  child: Text(
+                    notableDays.first.localName.isNotEmpty
+                        ? notableDays.first.localName
+                        : notableDays.first.globalName,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 9,
+                      fontWeight: FontWeight.w600,
+                      color: colorScheme.onTertiaryContainer,
+                      height: 1.15,
+                    ),
                   ),
                 ),
               ),
           ],
         ),
+      ),
       ),
     );
   }
@@ -962,21 +1136,26 @@ class _CalendarEventRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(top: 1),
+    return Container(
+      margin: const EdgeInsets.only(top: 2),
+      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+      decoration: BoxDecoration(
+        color: colorScheme.primaryContainer.withValues(alpha: 0.55),
+        borderRadius: BorderRadius.circular(5),
+      ),
       child: Row(
         children: [
           if (event.icon != null)
             ClipRRect(
-              borderRadius: BorderRadius.circular(4),
+              borderRadius: BorderRadius.circular(3),
               child: SizedBox(
-                width: 16,
-                height: 16,
+                width: 12,
+                height: 12,
                 child: CloudFileWidget(item: event.icon!, fit: BoxFit.cover),
               ),
             )
           else
-            Icon(Symbols.event, size: 14, color: colorScheme.primary),
+            Icon(Symbols.event, size: 11, color: colorScheme.primary),
           const Gap(3),
           Expanded(
             child: Text(
@@ -984,9 +1163,10 @@ class _CalendarEventRow extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                fontSize: 10.5,
-                fontWeight: FontWeight.w500,
-                height: 1.2,
+                fontSize: 10,
+                fontWeight: FontWeight.w600,
+                color: colorScheme.onPrimaryContainer,
+                height: 1.15,
               ),
             ),
           ),
@@ -1194,11 +1374,13 @@ class _DayAgenda extends StatelessWidget {
   ) {
     return Row(
       children: [
+        Icon(icon, size: 15, color: color),
+        const Gap(SolSpace.xs + 2),
         Text(
           title,
           style: Theme.of(context).textTheme.labelLarge?.copyWith(
             color: color,
-            fontWeight: FontWeight.w600,
+            fontWeight: FontWeight.w700,
           ),
         ),
       ],
@@ -1214,9 +1396,14 @@ class _DayAgenda extends StatelessWidget {
       margin: EdgeInsets.zero,
       color: colorScheme.tertiaryContainer,
       elevation: 0,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(SolRadius.md),
+      ),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+        padding: const EdgeInsets.symmetric(
+          horizontal: SolSpace.md,
+          vertical: SolSpace.md - 2,
+        ),
         child: Row(
           children: [
             Icon(
@@ -1225,13 +1412,13 @@ class _DayAgenda extends StatelessWidget {
               color: colorScheme.onTertiaryContainer,
               fill: 1,
             ),
-            const Gap(8),
+            const Gap(SolSpace.sm),
             Expanded(
               child: Text(
                 displayName,
                 style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                   color: colorScheme.onTertiaryContainer,
-                  fontWeight: FontWeight.w500,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
             ),
@@ -1247,9 +1434,11 @@ class _DayAgenda extends StatelessWidget {
       margin: EdgeInsets.zero,
       color: colorScheme.secondaryContainer,
       elevation: 0,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(SolRadius.md),
+      ),
       child: Padding(
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.all(SolSpace.md),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -1266,13 +1455,13 @@ class _DayAgenda extends StatelessWidget {
                   'checkInResultLevel${checkIn.level}'.tr(),
                   style: Theme.of(context).textTheme.titleSmall?.copyWith(
                     color: colorScheme.onSecondaryContainer,
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
               ],
             ),
             if (checkIn.tips.isNotEmpty) ...[
-              const Gap(8),
+              const Gap(SolSpace.sm),
               for (final tip in checkIn.tips)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 6),
@@ -1282,8 +1471,8 @@ class _DayAgenda extends StatelessWidget {
                       Icon(
                         tip.isPositive ? Symbols.thumb_up : Symbols.thumb_down,
                         size: 14,
-                        color: colorScheme.onSecondaryContainer.withOpacity(
-                          0.7,
+                        color: colorScheme.onSecondaryContainer.withValues(
+                          alpha: 0.72,
                         ),
                       ),
                       const Gap(6),
@@ -1304,7 +1493,7 @@ class _DayAgenda extends StatelessWidget {
                               style: Theme.of(context).textTheme.bodySmall
                                   ?.copyWith(
                                     color: colorScheme.onSecondaryContainer
-                                        .withOpacity(0.8),
+                                        .withValues(alpha: 0.8),
                                   ),
                             ),
                           ],
@@ -1336,11 +1525,10 @@ class _DayAgenda extends StatelessWidget {
     final card = Container(
       decoration: BoxDecoration(
         color: colorScheme.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: colorScheme.outlineVariant),
+        borderRadius: BorderRadius.circular(SolRadius.md),
       ),
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(SolRadius.md),
         child: Stack(
           children: [
             if (hasBackground)
@@ -1478,6 +1666,7 @@ class _WeekView extends StatelessWidget {
   final ValueChanged<SnUserCalendarEvent>? onEditEvent;
   final VoidCallback? onSwipeLeft;
   final VoidCallback? onSwipeRight;
+  final VoidCallback? onJumpToToday;
 
   const _WeekView({
     required this.username,
@@ -1488,11 +1677,17 @@ class _WeekView extends StatelessWidget {
     this.onEditEvent,
     this.onSwipeLeft,
     this.onSwipeRight,
+    this.onJumpToToday,
   });
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final today = DateUtils.dateOnly(DateTime.now());
+    final hasTodayInWeek = weekDays.any((d) => DateUtils.isSameDay(d, today));
+    final sectionDays = sections.map((s) => DateUtils.dateOnly(s.date)).toSet();
+
     return GestureDetector(
       onHorizontalDragEnd: (details) {
         if (details.primaryVelocity == null) return;
@@ -1503,72 +1698,85 @@ class _WeekView extends StatelessWidget {
         }
       },
       child: ListView(
-        padding: EdgeInsets.zero,
+        padding: const EdgeInsets.only(bottom: SolSpace.xxl),
         children: [
-          Padding(
-            padding: const EdgeInsets.all(20),
-            child: Text(
-              'eventHubWeekNumber'.tr(
-                args: [_weekOfMonth(selectedDate).toString()],
-              ),
-              style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                fontWeight: FontWeight.w700,
-                color: colorScheme.onSurface,
-              ),
+          _CalendarPeriodHeader(
+            title: 'eventHubWeekNumber'.tr(
+              args: [_weekOfMonth(selectedDate).toString()],
             ),
+            onPrevious: onSwipeRight,
+            onNext: onSwipeLeft,
+            onJumpToToday: hasTodayInWeek ? null : onJumpToToday,
           ),
-          const Gap(16),
+          const Gap(SolSpace.sm),
           Row(
-            children: weekDays
-                .map(
-                  (day) => Expanded(
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 2),
-                      child: Column(
-                        children: [
-                          Text(
-                            DateFormat.E().format(day),
-                            style: Theme.of(context).textTheme.labelMedium
-                                ?.copyWith(color: colorScheme.onSurfaceVariant),
-                          ),
-                          const Gap(8),
-                          FilledButton.tonal(
-                            onPressed: () => onSelectDate(day),
-                            style: FilledButton.styleFrom(
-                              padding: EdgeInsets.zero,
-                              minimumSize: const Size(40, 40),
-                              shape: const CircleBorder(),
-                              backgroundColor:
-                                  DateUtils.isSameDay(day, selectedDate)
-                                  ? colorScheme.primary
-                                  : Colors.transparent,
-                              foregroundColor:
-                                  DateUtils.isSameDay(day, selectedDate)
-                                  ? colorScheme.onPrimary
-                                  : colorScheme.onSurfaceVariant,
-                            ),
-                            child: Text(
-                              '${day.day}',
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ),
-                        ],
+            children: weekDays.map((day) {
+              final isSelected = DateUtils.isSameDay(day, selectedDate);
+              final isToday = DateUtils.isSameDay(day, today);
+              final hasEvents = sectionDays.contains(DateUtils.dateOnly(day));
+              return Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 2),
+                  child: Column(
+                    children: [
+                      Text(
+                        DateFormat.E().format(day),
+                        style: theme.textTheme.labelMedium?.copyWith(
+                          color: isToday
+                              ? colorScheme.primary
+                              : colorScheme.onSurfaceVariant,
+                        ),
                       ),
-                    ),
+                      const Gap(6),
+                      FilledButton.tonal(
+                        onPressed: () => onSelectDate(day),
+                        style: FilledButton.styleFrom(
+                          padding: EdgeInsets.zero,
+                          minimumSize: const Size(38, 38),
+                          shape: const CircleBorder(),
+                          backgroundColor: isSelected
+                              ? colorScheme.primary
+                              : isToday
+                              ? colorScheme.primaryContainer.withValues(
+                                  alpha: 0.65,
+                                )
+                              : Colors.transparent,
+                          foregroundColor: isSelected
+                              ? colorScheme.onPrimary
+                              : isToday
+                              ? colorScheme.onPrimaryContainer
+                              : colorScheme.onSurfaceVariant,
+                        ),
+                        child: Text(
+                          '${day.day}',
+                          style: const TextStyle(fontWeight: FontWeight.w600),
+                        ),
+                      ),
+                      const Gap(4),
+                      Container(
+                        width: 5,
+                        height: 5,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: hasEvents
+                              ? colorScheme.primary
+                              : Colors.transparent,
+                        ),
+                      ),
+                    ],
                   ),
-                )
-                .toList(),
+                ),
+              );
+            }).toList(),
           ),
-          const Gap(16),
+          const Gap(SolSpace.lg),
           if (sections.isEmpty)
             Center(
               child: Padding(
-                padding: const EdgeInsets.all(32),
+                padding: const EdgeInsets.all(SolSpace.xxxl),
                 child: Text(
                   'eventHubNoEventsWeek'.tr(),
-                  style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                  style: theme.textTheme.bodyLarge?.copyWith(
                     color: colorScheme.onSurfaceVariant,
                   ),
                 ),
@@ -1577,31 +1785,28 @@ class _WeekView extends StatelessWidget {
           else
             ...sections.map(
               (section) => Padding(
-                padding: const EdgeInsets.only(bottom: 18),
+                padding: const EdgeInsets.fromLTRB(
+                  SolSpace.xs,
+                  0,
+                  SolSpace.xs,
+                  SolSpace.lg,
+                ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       _formatFullDate(section.date),
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w600,
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
                         color: colorScheme.onSurface,
                       ),
                     ),
-                    const Gap(8),
+                    const Gap(SolSpace.sm),
                     ...section.events.map(
-                      (event) => Card(
-                        margin: const EdgeInsets.only(bottom: 8),
-                        elevation: 0,
-                        color: colorScheme.surfaceContainerLow,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: _EventTile(
-                          username: username,
-                          event: event,
-                          onEditEvent: onEditEvent,
-                        ),
+                      (event) => _EventTile(
+                        username: username,
+                        event: event,
+                        onEditEvent: onEditEvent,
                       ),
                     ),
                   ],
@@ -1619,38 +1824,43 @@ class _DayView extends StatelessWidget {
   final DateTime date;
   final List<SnUserCalendarEvent> events;
   final ValueChanged<SnUserCalendarEvent>? onEditEvent;
+  final VoidCallback? onPreviousDay;
+  final VoidCallback? onNextDay;
+  final VoidCallback? onJumpToToday;
 
   const _DayView({
     required this.username,
     required this.date,
     required this.events,
     this.onEditEvent,
+    this.onPreviousDay,
+    this.onNextDay,
+    this.onJumpToToday,
   });
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final isToday = DateUtils.isSameDay(date, DateTime.now());
+
     return ListView(
-      padding: EdgeInsets.zero,
+      padding: const EdgeInsets.only(bottom: SolSpace.xxl),
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(20, 20, 20, 18),
-          child: Text(
-            _formatFullDate(date),
-            style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-              fontWeight: FontWeight.w700,
-              color: colorScheme.onSurface,
-            ),
-          ),
+        _CalendarPeriodHeader(
+          title: _formatFullDate(date),
+          onPrevious: onPreviousDay,
+          onNext: onNextDay,
+          onJumpToToday: isToday ? null : onJumpToToday,
         ),
-        const Gap(18),
+        const Gap(SolSpace.md),
         if (events.isEmpty)
           Center(
             child: Padding(
-              padding: const EdgeInsets.all(32),
+              padding: const EdgeInsets.all(SolSpace.xxxl),
               child: Text(
                 'eventHubNoEvents'.tr(),
-                style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                style: theme.textTheme.bodyLarge?.copyWith(
                   color: colorScheme.onSurfaceVariant,
                 ),
               ),
@@ -1658,26 +1868,26 @@ class _DayView extends StatelessWidget {
           )
         else
           ...events.map(
-            (event) => Card(
-              margin: const EdgeInsets.only(bottom: 8),
-              elevation: 0,
-              color: colorScheme.surfaceContainerLow,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
+            (event) => Padding(
+              padding: const EdgeInsets.only(bottom: SolSpace.sm),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   SizedBox(
-                    width: 72,
+                    width: 64,
                     child: Padding(
-                      padding: const EdgeInsets.all(12),
+                      padding: const EdgeInsets.only(
+                        top: SolSpace.md,
+                        right: SolSpace.sm,
+                      ),
                       child: Text(
                         event.isAllDay
                             ? 'eventHubAllDay'.tr()
                             : DateFormat.Hm().format(event.startTime.toLocal()),
-                        style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                        textAlign: TextAlign.right,
+                        style: theme.textTheme.labelMedium?.copyWith(
                           color: colorScheme.onSurfaceVariant,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
                     ),
@@ -1687,6 +1897,7 @@ class _DayView extends StatelessWidget {
                       username: username,
                       event: event,
                       onEditEvent: onEditEvent,
+                      margin: EdgeInsets.zero,
                     ),
                   ),
                 ],
@@ -1702,11 +1913,13 @@ class _EventTile extends StatelessWidget {
   final String username;
   final SnUserCalendarEvent event;
   final ValueChanged<SnUserCalendarEvent>? onEditEvent;
+  final EdgeInsetsGeometry margin;
 
   const _EventTile({
     required this.username,
     required this.event,
     this.onEditEvent,
+    this.margin = const EdgeInsets.only(bottom: SolSpace.sm),
   });
 
   @override
@@ -1715,19 +1928,17 @@ class _EventTile extends StatelessWidget {
     final colorScheme = theme.colorScheme;
     final hasBackground = event.background != null;
     final hasIcon = event.icon != null;
-    final textColor = hasBackground
-        ? colorScheme.onSurface
-        : colorScheme.onSurface;
-    final subTextColor = hasBackground
-        ? colorScheme.onSurface.withOpacity(0.7)
-        : colorScheme.onSurfaceVariant;
+    final textColor = colorScheme.onSurface;
+    final subTextColor = colorScheme.onSurfaceVariant;
 
     return Card(
       elevation: 0,
-      color: hasBackground ? null : colorScheme.surfaceContainerLow,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      color: colorScheme.surfaceContainerLow,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(SolRadius.md),
+      ),
       clipBehavior: Clip.antiAlias,
-      margin: const EdgeInsets.only(bottom: 8),
+      margin: margin,
       child: InkWell(
         onTap: () {
           try {
@@ -1741,23 +1952,23 @@ class _EventTile extends StatelessWidget {
           children: [
             if (hasBackground)
               SizedBox(
-                height: 80,
+                height: 84,
                 child: CloudFileWidget(
                   item: event.background!,
                   fit: BoxFit.cover,
                 ),
               ),
             Padding(
-              padding: const EdgeInsets.all(12),
+              padding: const EdgeInsets.all(SolSpace.md),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   if (hasIcon)
                     ClipRRect(
-                      borderRadius: BorderRadius.circular(8),
+                      borderRadius: BorderRadius.circular(SolRadius.xs + 2),
                       child: SizedBox(
-                        width: 32,
-                        height: 32,
+                        width: 34,
+                        height: 34,
                         child: CloudFileWidget(
                           item: event.icon!,
                           fit: BoxFit.cover,
@@ -1766,11 +1977,13 @@ class _EventTile extends StatelessWidget {
                     )
                   else
                     Container(
-                      width: 32,
-                      height: 32,
+                      width: 34,
+                      height: 34,
                       decoration: BoxDecoration(
-                        color: colorScheme.primaryContainer,
-                        borderRadius: BorderRadius.circular(8),
+                        color: colorScheme.primaryContainer.withValues(
+                          alpha: 0.7,
+                        ),
+                        borderRadius: BorderRadius.circular(SolRadius.xs + 2),
                       ),
                       child: Icon(
                         Symbols.event,
@@ -1778,7 +1991,7 @@ class _EventTile extends StatelessWidget {
                         color: colorScheme.onPrimaryContainer,
                       ),
                     ),
-                  const Gap(10),
+                  const Gap(SolSpace.md),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1787,7 +2000,7 @@ class _EventTile extends StatelessWidget {
                           event.title,
                           style: theme.textTheme.titleSmall?.copyWith(
                             color: textColor,
-                            fontWeight: FontWeight.w600,
+                            fontWeight: FontWeight.w700,
                           ),
                         ),
                         const Gap(4),
@@ -1808,7 +2021,7 @@ class _EventTile extends StatelessWidget {
                           ],
                         ),
                         if ((event.location ?? '').isNotEmpty) ...[
-                          const Gap(4),
+                          const Gap(3),
                           Row(
                             children: [
                               Icon(
@@ -1834,7 +2047,7 @@ class _EventTile extends StatelessWidget {
                         if (event.account != null &&
                             event.accountId != 'me' &&
                             username != event.account?.name) ...[
-                          const Gap(4),
+                          const Gap(3),
                           Row(
                             children: [
                               Icon(
@@ -1867,12 +2080,15 @@ class _EventTile extends StatelessWidget {
                             children: event.tags.map((tag) {
                               return Container(
                                 padding: const EdgeInsets.symmetric(
-                                  horizontal: 6,
+                                  horizontal: 7,
                                   vertical: 2,
                                 ),
                                 decoration: BoxDecoration(
-                                  color: colorScheme.secondaryContainer,
-                                  borderRadius: BorderRadius.circular(6),
+                                  color: colorScheme.secondaryContainer
+                                      .withValues(alpha: 0.75),
+                                  borderRadius: BorderRadius.circular(
+                                    SolRadius.xs,
+                                  ),
                                 ),
                                 child: Text(
                                   tag,
@@ -1887,6 +2103,20 @@ class _EventTile extends StatelessWidget {
                       ],
                     ),
                   ),
+                  if (onEditEvent != null)
+                    IconButton(
+                      onPressed: () => onEditEvent!(event),
+                      icon: Icon(
+                        Symbols.edit,
+                        size: 16,
+                        color: colorScheme.onSurfaceVariant,
+                      ),
+                      visualDensity: VisualDensity.compact,
+                      constraints: const BoxConstraints(
+                        minWidth: 32,
+                        minHeight: 32,
+                      ),
+                    ),
                 ],
               ),
             ),
@@ -1912,8 +2142,20 @@ class _MonthPicker extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
     final monthDays = _buildMonthCells(focusedMonth);
+    final today = DateUtils.dateOnly(DateTime.now());
+    final weekdayNames = [
+      'eventHubWeekdayMon'.tr(),
+      'eventHubWeekdayTue'.tr(),
+      'eventHubWeekdayWed'.tr(),
+      'eventHubWeekdayThu'.tr(),
+      'eventHubWeekdayFri'.tr(),
+      'eventHubWeekdaySat'.tr(),
+      'eventHubWeekdaySun'.tr(),
+    ];
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -1923,16 +2165,17 @@ class _MonthPicker extends StatelessWidget {
               onPressed: () => onMonthChanged(
                 DateTime(focusedMonth.year, focusedMonth.month - 1),
               ),
-              icon: const Icon(Symbols.chevron_left),
+              icon: const Icon(Symbols.chevron_left, size: 18),
               visualDensity: VisualDensity.compact,
-              constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+              constraints: const BoxConstraints(minWidth: 34, minHeight: 34),
             ),
             Expanded(
               child: Center(
                 child: Text(
                   _formatMonthYear(focusedMonth),
-                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                  style: theme.textTheme.titleMedium?.copyWith(
                     color: colorScheme.onSurface,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
               ),
@@ -1941,13 +2184,33 @@ class _MonthPicker extends StatelessWidget {
               onPressed: () => onMonthChanged(
                 DateTime(focusedMonth.year, focusedMonth.month + 1),
               ),
-              icon: const Icon(Symbols.chevron_right),
+              icon: const Icon(Symbols.chevron_right, size: 18),
               visualDensity: VisualDensity.compact,
-              constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+              constraints: const BoxConstraints(minWidth: 34, minHeight: 34),
             ),
           ],
         ),
-        const Gap(8),
+        const Gap(SolSpace.sm),
+        Row(
+          children: weekdayNames
+              .map(
+                (label) => Expanded(
+                  child: Center(
+                    child: Text(
+                      label,
+                      maxLines: 1,
+                      overflow: TextOverflow.clip,
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: colorScheme.onSurfaceVariant,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ),
+              )
+              .toList(),
+        ),
+        const Gap(SolSpace.xs),
         GridView.builder(
           shrinkWrap: true,
           padding: EdgeInsets.zero,
@@ -1960,8 +2223,9 @@ class _MonthPicker extends StatelessWidget {
           itemBuilder: (context, index) {
             final day = monthDays[index];
             final selected = DateUtils.isSameDay(day, selectedDate);
+            final isToday = DateUtils.isSameDay(day, today);
             return InkWell(
-              borderRadius: BorderRadius.circular(20),
+              borderRadius: SolRadius.pillRadius,
               onTap: () => onSelectDate(day),
               child: Center(
                 child: Container(
@@ -1970,16 +2234,27 @@ class _MonthPicker extends StatelessWidget {
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: selected ? colorScheme.primary : Colors.transparent,
+                    color: selected
+                        ? colorScheme.primary
+                        : isToday
+                        ? colorScheme.primaryContainer.withValues(alpha: 0.65)
+                        : Colors.transparent,
                   ),
                   child: Text(
                     '${day.day}',
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      fontWeight: selected || isToday
+                          ? FontWeight.w700
+                          : FontWeight.w500,
                       color: selected
                           ? colorScheme.onPrimary
+                          : isToday
+                          ? colorScheme.onPrimaryContainer
                           : _sameMonth(day, focusedMonth)
                           ? colorScheme.onSurface
-                          : colorScheme.onSurfaceVariant.withOpacity(0.45),
+                          : colorScheme.onSurfaceVariant.withValues(
+                              alpha: 0.42,
+                            ),
                     ),
                   ),
                 ),
@@ -2023,6 +2298,8 @@ class _CalendarFiltersSheet extends StatefulWidget {
   final DateTime focusedMonth;
   final bool includeNotableDays;
   final String fullDateFormat;
+  final EventHubViewMode currentMode;
+  final ValueChanged<EventHubViewMode> onModeChanged;
   final Set<String> initialSelectedTags;
   final NotableDayTagFilter? initialSelectedNotableDayTag;
   final List<String> usedTags;
@@ -2039,6 +2316,8 @@ class _CalendarFiltersSheet extends StatefulWidget {
     required this.focusedMonth,
     required this.includeNotableDays,
     required this.fullDateFormat,
+    required this.currentMode,
+    required this.onModeChanged,
     required this.initialSelectedTags,
     required this.initialSelectedNotableDayTag,
     required this.usedTags,
@@ -2058,27 +2337,58 @@ class _CalendarFiltersSheet extends StatefulWidget {
 class _CalendarFiltersSheetState extends State<_CalendarFiltersSheet> {
   late Set<String> _selectedTags;
   late NotableDayTagFilter? _selectedNotableDayTag;
+  late EventHubViewMode _currentMode;
 
   @override
   void initState() {
     super.initState();
     _selectedTags = Set<String>.from(widget.initialSelectedTags);
     _selectedNotableDayTag = widget.initialSelectedNotableDayTag;
+    _currentMode = widget.currentMode;
   }
 
   @override
   Widget build(BuildContext context) {
     final usedTags = widget.usedTags;
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+      padding: const EdgeInsets.fromLTRB(
+        SolSpace.lg,
+        SolSpace.lg,
+        SolSpace.lg,
+        SolSpace.xxl,
+      ),
       children: [
+        SegmentedButton<EventHubViewMode>(
+          segments: [
+            ButtonSegment(
+              value: EventHubViewMode.day,
+              label: Text('eventHubViewDay'.tr()),
+            ),
+            ButtonSegment(
+              value: EventHubViewMode.week,
+              label: Text('eventHubViewWeek'.tr()),
+            ),
+            ButtonSegment(
+              value: EventHubViewMode.month,
+              label: Text('eventHubViewMonth'.tr()),
+            ),
+          ],
+          selected: {_currentMode},
+          emptySelectionAllowed: false,
+          showSelectedIcon: false,
+          onSelectionChanged: (selection) {
+            setState(() => _currentMode = selection.first);
+            widget.onModeChanged(selection.first);
+          },
+        ),
+        const Gap(SolSpace.lg),
         _MonthPicker(
           selectedDate: widget.selectedDate,
           focusedMonth: widget.focusedMonth,
           onSelectDate: widget.onSelectDate,
           onMonthChanged: widget.onMonthChanged,
         ),
-        const Gap(16),
+        const Gap(SolSpace.lg),
         SwitchListTile(
           value: widget.includeNotableDays,
           contentPadding: EdgeInsets.zero,
@@ -2087,7 +2397,7 @@ class _CalendarFiltersSheetState extends State<_CalendarFiltersSheet> {
           subtitle: Text('eventHubIncludeNotableDaysDesc'.tr()),
           onChanged: widget.onToggleNotableDays,
         ),
-        const Gap(16),
+        const Gap(SolSpace.lg),
         // Tag filters section
         if (usedTags.isNotEmpty || _selectedTags.isNotEmpty) ...[
           _CalendarFilterGroup(
@@ -2118,11 +2428,11 @@ class _CalendarFiltersSheetState extends State<_CalendarFiltersSheet> {
               ),
             ],
           ),
-          const Gap(16),
+          const Gap(SolSpace.lg),
         ],
         // Notable day tag filter
         _CalendarFilterGroup(
-          title: 'Notable day type',
+          title: 'eventHubNotableDayType'.tr(),
           children: [
             Wrap(
               spacing: 6,
@@ -2422,18 +2732,11 @@ class _SearchResultsList extends StatelessWidget {
                 Widget child;
 
                 if (item.userEvent != null) {
-                  child = Card(
+                  child = _EventTile(
+                    username: username,
+                    event: item.userEvent!,
+                    onEditEvent: onEditEvent,
                     margin: EdgeInsets.zero,
-                    elevation: 0,
-                    color: colorScheme.surfaceContainerLow,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: _EventTile(
-                      username: username,
-                      event: item.userEvent!,
-                      onEditEvent: onEditEvent,
-                    ),
                   );
                 } else if (item.notableDay != null) {
                   child = _NotableDayResultCard(

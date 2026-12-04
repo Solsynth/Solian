@@ -1361,11 +1361,16 @@ class WeatherCard extends ConsumerWidget {
 
               return InkWell(
                 borderRadius: const BorderRadius.vertical(
-                  bottom: Radius.circular(12),
+                  bottom: Radius.circular(SolRadius.card),
                 ),
                 onTap: () => showWeatherDetailSheet(context),
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                  padding: const EdgeInsets.fromLTRB(
+                    SolSpace.card,
+                    0,
+                    SolSpace.card,
+                    SolSpace.card,
+                  ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -1373,17 +1378,17 @@ class WeatherCard extends ConsumerWidget {
                         children: [
                           info.buildIcon(
                             brightness: theme.brightness,
-                            size: 36,
+                            size: 38,
                           ),
-                          const SizedBox(width: 12),
+                          const SizedBox(width: SolSpace.md),
                           Text(
                             '${weather.temperature.round()}°',
-                            style: theme.textTheme.headlineSmall?.copyWith(
+                            style: theme.textTheme.headlineMedium?.copyWith(
                               fontWeight: FontWeight.w700,
                               height: 1,
                             ),
                           ),
-                          const SizedBox(width: 10),
+                          const SizedBox(width: SolSpace.md),
                           Expanded(
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
@@ -1393,7 +1398,7 @@ class WeatherCard extends ConsumerWidget {
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: theme.textTheme.bodyMedium?.copyWith(
-                                    fontWeight: FontWeight.w500,
+                                    fontWeight: FontWeight.w600,
                                   ),
                                 ),
                                 Text(
@@ -1408,31 +1413,55 @@ class WeatherCard extends ConsumerWidget {
                             ),
                           ),
                           if (today != null)
-                            Text(
-                              '${today.tempMax.round()}°/${today.tempMin.round()}°',
-                              style: theme.textTheme.labelMedium?.copyWith(
-                                color: colorScheme.onSurfaceVariant,
-                                fontWeight: FontWeight.w600,
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: SolSpace.sm + 2,
+                                vertical: SolSpace.xs,
+                              ),
+                              decoration: BoxDecoration(
+                                color: colorScheme.surfaceContainerHigh,
+                                borderRadius: SolRadius.pillRadius,
+                              ),
+                              child: Text(
+                                '${today.tempMax.round()}° / ${today.tempMin.round()}°',
+                                style: theme.textTheme.labelSmall?.copyWith(
+                                  color: colorScheme.onSurfaceVariant,
+                                  fontWeight: FontWeight.w600,
+                                ),
                               ),
                             ),
                         ],
                       ),
-                      const SizedBox(height: 8),
-                      // Compact metric chips in one line
-                      Text(
-                        'weatherCardSummary'.tr(
-                          args: [
-                            '${weather.apparentTemperature.round()}',
-                            '${weather.humidity.round()}',
-                            weather.windSpeed.isNaN
-                                ? '—'
-                                : formatWeatherWindSpeed(weather.windSpeed),
-                          ],
+                      const SizedBox(height: SolSpace.md),
+                      // Compact metric summary on a soft tonal surface
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: SolSpace.md,
+                          vertical: SolSpace.sm,
                         ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.labelSmall?.copyWith(
-                          color: colorScheme.onSurfaceVariant,
+                        decoration: BoxDecoration(
+                          color: colorScheme.surfaceContainer.withValues(
+                            alpha: 0.75,
+                          ),
+                          borderRadius: BorderRadius.circular(SolRadius.sm),
+                        ),
+                        child: Text(
+                          'weatherCardSummary'.tr(
+                            args: [
+                              '${weather.apparentTemperature.round()}',
+                              '${weather.humidity.round()}',
+                              weather.windSpeed.isNaN
+                                  ? '—'
+                                  : formatWeatherWindSpeed(weather.windSpeed),
+                            ],
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: colorScheme.onSurfaceVariant,
+                            fontWeight: FontWeight.w500,
+                          ),
                         ),
                       ),
                     ],
@@ -1458,38 +1487,60 @@ class _WeatherCardHeader extends StatelessWidget {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
 
-    return Row(
-      children: [
-        Icon(Symbols.partly_cloudy_day, size: 20, color: colorScheme.primary),
-        const SizedBox(width: 8),
-        Expanded(
-          child: Text(
-            'weather'.tr(),
-            style: theme.textTheme.titleMedium?.copyWith(
-              fontWeight: FontWeight.bold,
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        SolSpace.card,
+        SolSpace.lg,
+        SolSpace.card,
+        SolSpace.md,
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 32,
+            height: 32,
+            decoration: BoxDecoration(
+              color: colorScheme.primaryContainer.withValues(alpha: 0.55),
+              borderRadius: BorderRadius.circular(SolRadius.xs + 2),
+            ),
+            child: Icon(
+              Symbols.partly_cloudy_day,
+              size: 18,
+              color: colorScheme.primary,
             ),
           ),
-        ),
-        if (showChevron)
-          Icon(
-            Symbols.chevron_right,
-            size: 18,
-            color: colorScheme.onSurfaceVariant,
+          const SizedBox(width: SolSpace.md),
+          Expanded(
+            child: Text(
+              'weather'.tr(),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w700,
+              ),
+            ),
           ),
-        IconButton(
-          visualDensity: VisualDensity.compact,
-          padding: EdgeInsets.zero,
-          constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
-          tooltip: 'weatherRefresh'.tr(),
-          onPressed: onRefresh,
-          icon: Icon(
-            Symbols.refresh,
-            size: 18,
-            color: colorScheme.onSurfaceVariant,
+          if (showChevron)
+            Icon(
+              Symbols.chevron_right,
+              size: 18,
+              color: colorScheme.onSurfaceVariant,
+            ),
+          IconButton(
+            visualDensity: VisualDensity.compact,
+            padding: EdgeInsets.zero,
+            constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+            tooltip: 'weatherRefresh'.tr(),
+            onPressed: onRefresh,
+            icon: Icon(
+              Symbols.refresh,
+              size: 18,
+              color: colorScheme.onSurfaceVariant,
+            ),
           ),
-        ),
-      ],
-    ).padding(horizontal: 16, top: 10, bottom: 4);
+        ],
+      ),
+    );
   }
 }
 
@@ -1564,16 +1615,21 @@ class _WeatherCardSkeletonBody extends StatelessWidget {
       child: Skeletonizer(
         enabled: true,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+          padding: const EdgeInsets.fromLTRB(
+            SolSpace.card,
+            0,
+            SolSpace.card,
+            SolSpace.card,
+          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
                 children: [
-                  const Icon(Symbols.sunny, size: 36),
-                  const SizedBox(width: 12),
-                  Text('22°', style: theme.textTheme.headlineSmall),
-                  const SizedBox(width: 10),
+                  const Icon(Symbols.sunny, size: 38),
+                  const SizedBox(width: SolSpace.md),
+                  Text('22°', style: theme.textTheme.headlineMedium),
+                  const SizedBox(width: SolSpace.md),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1589,13 +1645,13 @@ class _WeatherCardSkeletonBody extends StatelessWidget {
                       ],
                     ),
                   ),
-                  Text('25°/18°', style: theme.textTheme.labelMedium),
+                  Text('25° / 18°', style: theme.textTheme.labelSmall),
                 ],
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: SolSpace.md),
               Text(
                 'Feels like · Humidity · Wind',
-                style: theme.textTheme.labelSmall,
+                style: theme.textTheme.bodySmall,
               ),
             ],
           ),
@@ -1622,7 +1678,12 @@ class _WeatherCardErrorBody extends StatelessWidget {
     };
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+      padding: const EdgeInsets.fromLTRB(
+        SolSpace.card,
+        SolSpace.xs,
+        SolSpace.card,
+        SolSpace.card,
+      ),
       child: Row(
         children: [
           Icon(

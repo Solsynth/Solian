@@ -46,15 +46,16 @@ import 'package:solar_network_sdk/solar_network_sdk.dart';
 // gutters, `_kCardGap` between cards, and a generous top band so the overview
 // reads as a calm glance instead of a dense wall of cards.
 const _kCardGap = SolSpace.xl;
-const _kBlockGap = SolSpace.xxxl;
+const _kBlockGap = SolSpace.xxl;
 const _kCardPadding = SolSpace.card;
 const _kCardHeaderPadding = SolSpace.lg;
 const _kGutterCompact = SolSpace.page;
 const _kGutterExpanded = SolSpace.pageWide;
+const _kMaxContentWidth = 1400.0;
 // Top band, as a fraction of viewport height, that rests the clock/search row
 // (and everything under it) lower in the viewport. It lives inside the scroll
 // view, so it scrolls away instead of permanently eating the viewport.
-const _kTopBand = 0.2;
+const _kTopBand = 0.14;
 
 @RoutePage()
 class DashboardScreen extends HookConsumerWidget {
@@ -154,7 +155,10 @@ class DashboardGrid extends HookConsumerWidget {
     final devicePadding = MediaQuery.paddingOf(context);
     // Only the safe area stays fixed; the breathing band scrolls with the
     // content, so it never permanently eats the viewport.
-    final topBand = MediaQuery.sizeOf(context).height * _kTopBand;
+    final rawTopBand = MediaQuery.sizeOf(context).height * _kTopBand;
+    final topBand = isWide
+        ? rawTopBand.clamp(48.0, 140.0)
+        : rawTopBand.clamp(kPillSplitBarBand + SolSpace.sm, 120.0);
 
     final userInfo = ref.watch(userInfoProvider);
 
@@ -170,7 +174,7 @@ class DashboardGrid extends HookConsumerWidget {
           child: isAuthenticated
               ? (isWide
                     // Desktop: one scroll, so the band can rest the
-                    // search bar near vertical center by default.
+                    // clock hero comfortably in the upper third by default.
                     ? _DashboardGridWide(topBand: topBand)
                     : _DashboardGridNarrowScroll(topBand: topBand))
               : Center(child: _UnauthorizedCard(isWide: isWide)),
@@ -180,34 +184,47 @@ class DashboardGrid extends HookConsumerWidget {
           Positioned(
             bottom: _kGutterExpanded - 8,
             right: _kGutterExpanded - 8,
-            child: TextButton.icon(
-              onPressed: () {
-                showModalBottomSheet(
-                  context: context,
-                  isScrollControlled: true,
-                  useRootNavigator: true,
-                  builder: (context) => const DashboardCustomizationSheet(),
-                );
-              },
-              icon: Icon(
-                Symbols.tune,
-                size: 16,
-                color: Theme.of(context).colorScheme.primary,
-              ),
-              label: Text(
-                'customize',
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: Theme.of(context).colorScheme.primary,
-                ),
-              ).tr(),
-              style: TextButton.styleFrom(
-                backgroundColor: Theme.of(context).colorScheme.surface,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 8,
-                ),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(8),
+            child: PillSurface(
+              margin: EdgeInsets.zero,
+              radius: SolRadius.pillRadius,
+              contentPadding: EdgeInsets.zero,
+              child: Material(
+                color: Colors.transparent,
+                child: InkWell(
+                  borderRadius: SolRadius.pillRadius,
+                  onTap: () {
+                    showModalBottomSheet(
+                      context: context,
+                      isScrollControlled: true,
+                      useRootNavigator: true,
+                      builder: (context) => const DashboardCustomizationSheet(),
+                    );
+                  },
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: SolSpace.lg,
+                      vertical: SolSpace.md - 2,
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Symbols.tune,
+                          size: 18,
+                          color: Theme.of(context).colorScheme.primary,
+                        ),
+                        const Gap(SolSpace.sm),
+                        Text(
+                          'customize',
+                          style: Theme.of(context).textTheme.labelLarge
+                              ?.copyWith(
+                                color: Theme.of(context).colorScheme.onSurface,
+                                fontWeight: FontWeight.w600,
+                              ),
+                        ).tr(),
+                      ],
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -289,22 +306,30 @@ class _DashboardGridWide extends HookConsumerWidget {
               // Push clock lower in the viewport by default.
               SliverToBoxAdapter(child: SizedBox(height: topBand)),
               if (showClock)
-                SliverToBoxAdapter(
-                  child: ClockCard().padding(
-                    horizontal: _kGutterExpanded,
-                    bottom: _kCardGap,
-                  ),
+                SliverLayoutBuilder(
+                  builder: (context, constraints) {
+                    final available = constraints.crossAxisExtent;
+                    final sideInset = available > _kMaxContentWidth
+                        ? (available - _kMaxContentWidth) / 2
+                        : 0.0;
+                    return SliverPadding(
+                      padding: EdgeInsets.fromLTRB(
+                        _kGutterExpanded + sideInset,
+                        0,
+                        _kGutterExpanded + sideInset,
+                        _kBlockGap,
+                      ),
+                      sliver: const SliverToBoxAdapter(child: ClockCard()),
+                    );
+                  },
                 ),
-              if (showClock)
-                const SliverToBoxAdapter(child: SizedBox(height: _kBlockGap)),
               // Waterfall of section cards, centered on ultra-wide monitors.
               if (cards.isNotEmpty)
                 SliverLayoutBuilder(
                   builder: (context, constraints) {
-                    const maxContentWidth = 1400.0;
                     final available = constraints.crossAxisExtent;
-                    final sideInset = available > maxContentWidth
-                        ? (available - maxContentWidth) / 2
+                    final sideInset = available > _kMaxContentWidth
+                        ? (available - _kMaxContentWidth) / 2
                         : 0.0;
 
                     return SliverPadding(
@@ -353,9 +378,9 @@ class _DashboardGridWide extends HookConsumerWidget {
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
                     colors: [
-                      fadeColor.withOpacity(0),
-                      fadeColor.withOpacity(0.72),
-                      fadeColor.withOpacity(0.95),
+                      fadeColor.withValues(alpha: 0),
+                      fadeColor.withValues(alpha: 0.72),
+                      fadeColor.withValues(alpha: 0.95),
                     ],
                     stops: const [0.0, 0.55, 1.0],
                   ),
@@ -430,7 +455,7 @@ class _DashboardGridNarrow extends HookConsumerWidget {
     // Add customize button at the end
     children.add(
       Center(
-        child: TextButton.icon(
+        child: FilledButton.tonalIcon(
           onPressed: () {
             showModalBottomSheet(
               context: context,
@@ -439,25 +464,22 @@ class _DashboardGridNarrow extends HookConsumerWidget {
               builder: (context) => const DashboardCustomizationSheet(),
             );
           },
-          icon: Icon(
-            Symbols.tune,
-            size: 16,
-            color: Theme.of(context).colorScheme.primary,
-          ),
-          label: Text(
-            'customize',
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-              color: Theme.of(context).colorScheme.primary,
+          icon: const Icon(Symbols.tune, size: 18),
+          label: Text('customize').tr(),
+          style: FilledButton.styleFrom(
+            padding: const EdgeInsets.symmetric(
+              horizontal: SolSpace.xl,
+              vertical: SolSpace.md,
             ),
-          ).tr(),
-          style: TextButton.styleFrom(
-            backgroundColor: Theme.of(context).colorScheme.surface,
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(8),
+            minimumSize: const Size(0, 42),
+            shape: const RoundedRectangleBorder(
+              borderRadius: SolRadius.pillRadius,
             ),
           ),
-        ).padding(bottom: MediaQuery.paddingOf(context).bottom + _kBlockGap),
+        ).padding(
+          top: SolSpace.sm,
+          bottom: MediaQuery.paddingOf(context).bottom + _kBlockGap,
+        ),
       ),
     );
 
@@ -512,6 +534,85 @@ class _PluginDashboardItemState extends State<_PluginDashboardItem> {
   }
 }
 
+class _DashboardCard extends StatelessWidget {
+  final Widget child;
+  final VoidCallback? onTap;
+
+  const _DashboardCard({required this.child, this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    return Card(
+      margin: EdgeInsets.zero,
+      color: colorScheme.surfaceContainerLow,
+      elevation: 0,
+      shadowColor: Colors.transparent,
+      surfaceTintColor: Colors.transparent,
+      shape: const RoundedRectangleBorder(borderRadius: SolRadius.cardRadius),
+      clipBehavior: Clip.antiAlias,
+      child: onTap != null
+          ? InkWell(
+              borderRadius: SolRadius.cardRadius,
+              onTap: onTap,
+              child: child,
+            )
+          : child,
+    );
+  }
+}
+
+class _DashboardCardHeader extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final Widget? trailing;
+
+  const _DashboardCardHeader({
+    required this.icon,
+    required this.title,
+    this.trailing,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        _kCardPadding,
+        _kCardHeaderPadding,
+        _kCardPadding,
+        SolSpace.md,
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 32,
+            height: 32,
+            decoration: BoxDecoration(
+              color: colorScheme.primaryContainer.withValues(alpha: 0.55),
+              borderRadius: BorderRadius.circular(SolRadius.xs + 2),
+            ),
+            child: Icon(icon, size: 18, color: colorScheme.primary),
+          ),
+          const Gap(SolSpace.md),
+          Expanded(
+            child: Text(
+              title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+          if (trailing != null) ...[const Gap(SolSpace.sm), trailing!],
+        ],
+      ),
+    );
+  }
+}
+
 class ClockCard extends HookConsumerWidget {
   final bool compact;
   const ClockCard({super.key, this.compact = false});
@@ -522,6 +623,8 @@ class ClockCard extends HookConsumerWidget {
     final timer = useRef<Timer?>(null);
     final appSettings = ref.watch(appSettingsProvider);
     final userInfo = ref.watch(userInfoProvider);
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
 
     // Only fetch countdowns if user is authenticated
     final isAuthenticated = userInfo.value != null;
@@ -550,172 +653,220 @@ class ClockCard extends HookConsumerWidget {
       return () => timer.value?.cancel();
     }, []);
 
-    return InkWell(
-      onTap: () {
-        context.router.push(EventHubRoute(name: 'me'));
-      },
-      child: Padding(
-        padding: compact
-            ? EdgeInsets.zero
-            : const EdgeInsets.symmetric(horizontal: _kCardPadding),
-        child: compact
-            ? Column(
-                mainAxisSize: .min,
-                crossAxisAlignment: .center,
+    final hhmm =
+        '${time.value.hour.toString().padLeft(2, '0')}:${time.value.minute.toString().padLeft(2, '0')}';
+    final ss = time.value.second.toString().padLeft(2, '0');
+    final dateText = DateFormat.MMMMEEEEd().format(time.value);
+
+    final timeDisplay = Row(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.baseline,
+      textBaseline: TextBaseline.alphabetic,
+      children: [
+        Text(
+          hhmm,
+          style: GoogleFonts.robotoMono(
+            fontSize: compact ? 36 : 44,
+            fontWeight: FontWeight.w700,
+            letterSpacing: -1.5,
+            height: 1.05,
+            color: colorScheme.onSurface,
+          ),
+        ),
+        const Gap(2),
+        Text(
+          ':$ss',
+          style: GoogleFonts.robotoMono(
+            fontSize: compact ? 18 : 22,
+            fontWeight: FontWeight.w500,
+            height: 1.05,
+            color: colorScheme.onSurfaceVariant.withValues(alpha: 0.7),
+          ),
+        ),
+      ],
+    );
+
+    final dateBadge = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 28,
+          height: 28,
+          decoration: BoxDecoration(
+            color: colorScheme.primaryContainer.withValues(alpha: 0.6),
+            shape: BoxShape.circle,
+          ),
+          child: Icon(timeIcon, size: 16, color: colorScheme.primary),
+        ),
+        const Gap(SolSpace.sm),
+        Flexible(
+          child: Text(
+            dateText,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: colorScheme.onSurfaceVariant,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+        ),
+      ],
+    );
+
+    final countdownPill = (isAuthenticated && countdowns != null)
+        ? Container(
+            padding: const EdgeInsets.symmetric(
+              horizontal: SolSpace.md,
+              vertical: SolSpace.sm - 1,
+            ),
+            decoration: BoxDecoration(
+              color: colorScheme.surfaceContainerLow,
+              borderRadius: SolRadius.pillRadius,
+            ),
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(
-                    timeIcon,
-                    size: 32,
-                    color: Theme.of(context).colorScheme.primary,
-                  ),
-                  const Gap(8),
-                  Row(
-                    textBaseline: .alphabetic,
-                    crossAxisAlignment: .baseline,
-                    mainAxisAlignment: .center,
-                    spacing: 8,
-                    children: [
-                      Flexible(
-                        child: Text(
-                          '${time.value.hour.toString().padLeft(2, '0')}:${time.value.minute.toString().padLeft(2, '0')}:${time.value.second.toString().padLeft(2, '0')}',
-                          style: GoogleFonts.robotoMono(
-                            fontSize: 18,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ),
-                      Flexible(
-                        child: Text(
-                          '${time.value.month.toString().padLeft(2, '0')}/${time.value.day.toString().padLeft(2, '0')}',
-                          style: Theme.of(context).textTheme.bodyMedium
-                              ?.copyWith(
-                                color: Theme.of(
-                                  context,
-                                ).colorScheme.onSurfaceVariant,
+                  countdowns.when(
+                    data: (state) => state.items.isEmpty
+                        ? Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Symbols.calendar_today,
+                                size: 14,
+                                color: colorScheme.onSurfaceVariant,
                               ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  if (isAuthenticated && countdowns != null)
-                    SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
-                      child: Row(
-                        spacing: 5,
-                        children: [
-                          countdowns.when(
-                            data: (state) => state.items.isEmpty
-                                ? Text('countdownEmpty').tr().fontSize(12)
-                                : _buildCountdownText(
-                                    context,
-                                    state.items.first,
-                                  ),
-                            error: (err, _) =>
-                                Text(err.toString()).fontSize(12),
-                            loading: () =>
-                                const Text('loading').tr().fontSize(12),
-                          ),
-                        ],
-                      ),
-                    ),
-                ],
-              )
-            : Row(
-                children: [
-                  Icon(
-                    timeIcon,
-                    size: 32,
-                    color: Theme.of(context).colorScheme.primary,
-                  ),
-                  const Gap(16),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisAlignment: MainAxisAlignment.center,
+                              const Gap(6),
+                              Text(
+                                'countdownEmpty'.tr(),
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: colorScheme.onSurfaceVariant,
+                                ),
+                              ),
+                            ],
+                          )
+                        : _buildCountdownText(context, state.items.first),
+                    error: (_, _) => Row(
+                      mainAxisSize: MainAxisSize.min,
                       children: [
-                        Row(
-                          spacing: 8,
-                          crossAxisAlignment: CrossAxisAlignment.baseline,
-                          textBaseline: TextBaseline.ideographic,
-                          children: [
-                            Flexible(
-                              child: Text(
-                                '${time.value.hour.toString().padLeft(2, '0')}:${time.value.minute.toString().padLeft(2, '0')}:${time.value.second.toString().padLeft(2, '0')}',
-                                style: GoogleFonts.robotoMono(
-                                  fontSize: 18,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                            ),
-                            Flexible(
-                              child: Text(
-                                '${time.value.month.toString().padLeft(2, '0')}/${time.value.day.toString().padLeft(2, '0')}',
-                                style: Theme.of(context).textTheme.bodyMedium
-                                    ?.copyWith(
-                                      color: Theme.of(
-                                        context,
-                                      ).colorScheme.onSurfaceVariant,
-                                    ),
-                              ),
-                            ),
-                          ],
+                        Icon(
+                          Symbols.calendar_today,
+                          size: 14,
+                          color: colorScheme.onSurfaceVariant,
                         ),
-                        if (isAuthenticated && countdowns != null)
-                          SingleChildScrollView(
-                            scrollDirection: Axis.horizontal,
-                            child: Row(
-                              spacing: 5,
-                              children: [
-                                countdowns.when(
-                                  data: (state) => state.items.isEmpty
-                                      ? Text('countdownEmpty').tr().fontSize(12)
-                                      : _buildCountdownText(
-                                          context,
-                                          state.items.first,
-                                        ),
-                                  error: (err, _) =>
-                                      Text(err.toString()).fontSize(12),
-                                  loading: () =>
-                                      const Text('loading').tr().fontSize(12),
-                                ),
-                              ],
-                            ),
+                        const Gap(6),
+                        Text(
+                          'eventCalendar'.tr(),
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: colorScheme.onSurfaceVariant,
                           ),
+                        ),
                       ],
                     ),
+                    loading: () => Text(
+                      'loading'.tr(),
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                  const Gap(SolSpace.xs),
+                  Icon(
+                    Symbols.chevron_right,
+                    size: 15,
+                    color: colorScheme.onSurfaceVariant.withValues(alpha: 0.7),
                   ),
                 ],
               ),
+            ),
+          )
+        : null;
+
+    return Align(
+      alignment: compact ? Alignment.center : Alignment.centerLeft,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: SolRadius.cardRadius,
+          onTap: () {
+            context.router.push(EventHubRoute(name: 'me'));
+          },
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: SolSpace.sm,
+              vertical: SolSpace.sm,
+            ),
+            child: compact
+                ? Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      dateBadge,
+                      const Gap(SolSpace.xs),
+                      timeDisplay,
+                      if (countdownPill != null) ...[
+                        const Gap(SolSpace.md),
+                        countdownPill,
+                      ],
+                    ],
+                  )
+                : Row(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          dateBadge,
+                          const Gap(SolSpace.xs),
+                          timeDisplay,
+                        ],
+                      ),
+                      if (countdownPill != null) ...[
+                        const Gap(SolSpace.xxl),
+                        Flexible(child: countdownPill),
+                      ],
+                    ],
+                  ),
+          ),
+        ),
       ),
     );
   }
 
   Widget _buildCountdownText(BuildContext context, SnEventCountdownItem item) {
-    final colorScheme = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
     final isUserEvent = item.eventType == SnEventCountdownType.userEvent;
     final icon = isUserEvent ? Symbols.event : Symbols.celebration;
 
     if (item.isOngoing) {
       return Row(
         mainAxisSize: MainAxisSize.min,
-        spacing: 5,
+        spacing: 6,
         children: [
           Icon(icon, size: 14, color: colorScheme.primary),
           Text(
             item.title,
-            style: TextStyle(fontSize: 12, color: colorScheme.onSurface),
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: colorScheme.onSurface,
+              fontWeight: FontWeight.w500,
+            ),
           ),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
             decoration: BoxDecoration(
               color: colorScheme.primaryContainer,
-              borderRadius: BorderRadius.circular(4),
+              borderRadius: SolRadius.pillRadius,
             ),
             child: Text(
               'countdownOngoing'.tr(),
-              style: TextStyle(
+              style: theme.textTheme.labelSmall?.copyWith(
                 fontSize: 10,
-                color: colorScheme.primary,
+                color: colorScheme.onPrimaryContainer,
                 fontWeight: FontWeight.w600,
               ),
             ),
@@ -726,19 +877,22 @@ class ClockCard extends HookConsumerWidget {
 
     return Row(
       mainAxisSize: MainAxisSize.min,
-      spacing: 5,
+      spacing: 6,
       children: [
         Icon(icon, size: 14, color: colorScheme.primary),
         Text(
           item.title,
-          style: TextStyle(fontSize: 12, color: colorScheme.onSurface),
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: colorScheme.onSurface,
+            fontWeight: FontWeight.w500,
+          ),
         ),
         SlideCountdown(
           decoration: const BoxDecoration(),
           style: TextStyle(
             fontSize: 12,
             color: colorScheme.primary,
-            fontWeight: FontWeight.w600,
+            fontWeight: FontWeight.w700,
           ),
           separatorStyle: TextStyle(fontSize: 12, color: colorScheme.primary),
           padding: EdgeInsets.zero,
@@ -756,94 +910,115 @@ class NotificationsCard extends HookConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final notifications = ref.watch(notificationListProvider);
     final notificationsUnreadCount = ref.watch(notificationUnreadCountProvider);
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
 
-    return Card(
-      margin: EdgeInsets.zero,
-      color: Theme.of(context).colorScheme.surfaceContainerLow,
-      elevation: 0,
-      shadowColor: Colors.transparent,
-      surfaceTintColor: Colors.transparent,
-      shape: const RoundedRectangleBorder(borderRadius: SolRadius.cardRadius),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        borderRadius: SolRadius.cardRadius,
-        onTap: () {
-          showAttentionModal(
-            id: 'notifications',
-            replaceIfExists: true,
-            barrierDismissible: true,
-            builder: (context, dismiss) =>
-                NotificationModal(onDismiss: dismiss),
-          );
-        },
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Icon(
-                  Symbols.notifications,
-                  size: 20,
-                  color: Theme.of(context).colorScheme.primary,
+    return _DashboardCard(
+      onTap: () {
+        showAttentionModal(
+          id: 'notifications',
+          replaceIfExists: true,
+          barrierDismissible: true,
+          builder: (context, dismiss) => NotificationModal(onDismiss: dismiss),
+        );
+      },
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _DashboardCardHeader(
+            icon: Symbols.notifications,
+            title: 'notifications'.tr(),
+            trailing: Badge.count(
+              count: notificationsUnreadCount.value ?? 0,
+              isLabelVisible: (notificationsUnreadCount.value ?? 0) > 0,
+            ),
+          ),
+          notifications.when(
+            loading: () => const Skeletonizer(
+              enabled: true,
+              child: SkeletonNotificationTile(),
+            ),
+            error: (error, stack) => Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: _kCardPadding,
+                vertical: SolSpace.lg,
+              ),
+              child: Text(
+                '$error',
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: colorScheme.onSurfaceVariant,
                 ),
-                const SizedBox(width: 8),
+              ),
+            ),
+            data: (notificationList) {
+              if (notificationList.items.isEmpty) {
+                return Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: _kCardPadding,
+                    vertical: SolSpace.md,
+                  ),
+                  child: Text(
+                    'noNotificationsYet'.tr(),
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                );
+              }
+              final recentNotification = notificationList.items.first;
+
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'mostRecent'.tr(),
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: colorScheme.onSurfaceVariant,
+                    ),
+                  ).padding(horizontal: _kCardPadding),
+                  const Gap(SolSpace.xs),
+                  NotificationTile(
+                    notification: recentNotification,
+                    compact: true,
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: _kCardPadding,
+                    ),
+                    avatarRadius: 16.0,
+                  ),
+                ],
+              );
+            },
+          ),
+          const Gap(SolSpace.xs),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              _kCardPadding,
+              SolSpace.sm,
+              _kCardPadding,
+              SolSpace.lg,
+            ),
+            child: Row(
+              children: [
                 Expanded(
                   child: Text(
-                    'notifications'.tr(),
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.bold,
+                    'tapToViewAllNotifications'.tr(),
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: colorScheme.onSurfaceVariant,
+                      fontWeight: FontWeight.w500,
                     ),
                   ),
                 ),
-                Badge.count(
-                  count: notificationsUnreadCount.value ?? 0,
-                  isLabelVisible: (notificationsUnreadCount.value ?? 0) > 0,
+                Icon(
+                  Symbols.chevron_right,
+                  size: 16,
+                  color: colorScheme.onSurfaceVariant,
                 ),
               ],
-            ).padding(horizontal: _kCardPadding, vertical: _kCardHeaderPadding),
-            notifications.when(
-              loading: () => Skeletonizer(
-                enabled: true,
-                child: const SkeletonNotificationTile(),
-              ),
-              error: (error, stack) => Center(child: Text('Error: $error')),
-              data: (notificationList) {
-                if (notificationList.items.isEmpty) {
-                  return Center(child: Text('noNotificationsYet').tr());
-                }
-                // Get the most recent notification (first in the list)
-                final recentNotification = notificationList.items.first;
-
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'mostRecent'.tr(),
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: Theme.of(context).colorScheme.onSurfaceVariant,
-                      ),
-                    ).padding(horizontal: _kCardPadding),
-                    const SizedBox(height: 8),
-                    NotificationTile(
-                      notification: recentNotification,
-                      compact: true,
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: _kCardPadding,
-                      ),
-                      avatarRadius: 16.0,
-                    ),
-                  ],
-                );
-              },
             ),
-            Text(
-              'tapToViewAllNotifications'.tr(),
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
-            ).padding(horizontal: _kCardPadding, vertical: 8),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -857,70 +1032,80 @@ class ChatListCard extends HookConsumerWidget {
     final chatRooms = ref.watch(chatRoomJoinedProvider);
     final chatSummaries = ref.watch(chatSummaryProvider);
     final chatUnreadCount = ref.watch(chatUnreadCountProvider);
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
 
-    return Card(
-      margin: EdgeInsets.zero,
-      color: Theme.of(context).colorScheme.surfaceContainerLow,
-      elevation: 0,
-      shadowColor: Colors.transparent,
-      surfaceTintColor: Colors.transparent,
-      shape: const RoundedRectangleBorder(borderRadius: SolRadius.cardRadius),
-      clipBehavior: Clip.antiAlias,
-      child: SingleChildScrollView(
-        physics: const NeverScrollableScrollPhysics(),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Icon(
-                  Symbols.chat,
-                  size: 20,
-                  color: Theme.of(context).colorScheme.primary,
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    'recentChats'.tr(),
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ),
-                Badge.count(
-                  count: chatUnreadCount.value ?? 0,
-                  isLabelVisible: (chatUnreadCount.value ?? 0) > 0,
-                ),
-              ],
-            ).padding(horizontal: _kCardPadding, vertical: _kCardHeaderPadding),
-            chatRooms.when(
-              loading: () => Center(
+    return _DashboardCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _DashboardCardHeader(
+            icon: Symbols.chat,
+            title: 'recentChats'.tr(),
+            trailing: Badge.count(
+              count: chatUnreadCount.value ?? 0,
+              isLabelVisible: (chatUnreadCount.value ?? 0) > 0,
+            ),
+          ),
+          chatRooms.when(
+            loading: () => Center(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: SolSpace.xxl),
                 child: ConfuseSpinner(
-                  size: 40,
+                  size: 36,
                   speed: 6,
-                  color: Theme.of(
-                    context,
-                  ).colorScheme.onSurfaceVariant.withOpacity(0.65),
+                  color: colorScheme.onSurfaceVariant.withValues(alpha: 0.65),
                 ),
               ),
-              error: (error, stack) => Center(child: Text('Error: $error')),
-              data: (rooms) {
-                if (rooms.isEmpty) {
-                  return Center(child: Text('noChatRoomsAvailable'.tr()));
-                }
-                // Sort rooms by last message time (most recent first), then take top 5
-                final summaries = chatSummaries.asData?.value ?? {};
-                final sortedRooms = List<SnChatRoom>.from(rooms)
-                  ..sort((a, b) {
-                    final aTime = summaries[a.id]?.lastMessage?.createdAt;
-                    final bTime = summaries[b.id]?.lastMessage?.createdAt;
-                    if (aTime == null && bTime == null) return 0;
-                    if (aTime == null) return 1;
-                    if (bTime == null) return -1;
-                    return bTime.compareTo(aTime);
-                  });
-                final recentRooms = sortedRooms.take(5).toList();
-                return Column(
+            ),
+            error: (error, stack) => Padding(
+              padding: const EdgeInsets.fromLTRB(
+                _kCardPadding,
+                SolSpace.sm,
+                _kCardPadding,
+                _kCardPadding,
+              ),
+              child: Text(
+                '$error',
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ),
+            data: (rooms) {
+              if (rooms.isEmpty) {
+                return Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    _kCardPadding,
+                    SolSpace.sm,
+                    _kCardPadding,
+                    _kCardPadding,
+                  ),
+                  child: Text(
+                    'noChatRoomsAvailable'.tr(),
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                );
+              }
+              // Sort rooms by last message time (most recent first), then take top 5
+              final summaries = chatSummaries.asData?.value ?? {};
+              final sortedRooms = List<SnChatRoom>.from(rooms)
+                ..sort((a, b) {
+                  final aTime = summaries[a.id]?.lastMessage?.createdAt;
+                  final bTime = summaries[b.id]?.lastMessage?.createdAt;
+                  if (aTime == null && bTime == null) return 0;
+                  if (aTime == null) return 1;
+                  if (bTime == null) return -1;
+                  return bTime.compareTo(aTime);
+                });
+              final recentRooms = sortedRooms.take(5).toList();
+              return Padding(
+                padding: const EdgeInsets.only(bottom: SolSpace.sm),
+                child: Column(
                   children: recentRooms.map((room) {
                     return ChatRoomListTile(
                       room: room,
@@ -930,11 +1115,11 @@ class ChatListCard extends HookConsumerWidget {
                       },
                     );
                   }).toList(),
-                );
-              },
-            ),
-          ],
-        ),
+                ),
+              );
+            },
+          ),
+        ],
       ),
     );
   }
@@ -947,43 +1132,81 @@ class FortuneCard extends HookConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final fortuneAsync = ref.watch(randomFortuneSayingProvider);
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
 
-    final child = Card(
-      margin: EdgeInsets.zero,
-      color: Theme.of(context).colorScheme.surfaceContainerLow,
-      elevation: 0,
-      shadowColor: Colors.transparent,
-      surfaceTintColor: Colors.transparent,
-      shape: const RoundedRectangleBorder(borderRadius: SolRadius.cardRadius),
-      clipBehavior: Clip.antiAlias,
+    final child = _DashboardCard(
       child: fortuneAsync.when(
         loading: () => Center(
-          child: ConfuseSpinner(
-            size: 40,
-            speed: 6,
-            color: Theme.of(
-              context,
-            ).colorScheme.onSurfaceVariant.withOpacity(0.65),
+          child: Padding(
+            padding: EdgeInsets.symmetric(vertical: unlimited ? SolSpace.xl : 0),
+            child: ConfuseSpinner(
+              size: unlimited ? 36 : 24,
+              speed: 6,
+              color: colorScheme.onSurfaceVariant.withValues(alpha: 0.65),
+            ),
           ),
         ),
-        error: (error, stack) => Center(child: Text('Error: $error')),
+        error: (error, stack) => Padding(
+          padding: const EdgeInsets.all(_kCardPadding),
+          child: Text(
+            '$error',
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ),
         data: (fortune) {
-          return Row(
-            spacing: 8,
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Expanded(
-                child: Text(
-                  fortune.content,
-                  maxLines: unlimited ? null : 2,
-                  overflow: TextOverflow.fade,
+          if (!unlimited) {
+            return Row(
+              spacing: 8,
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Expanded(
+                  child: Text(
+                    fortune.content,
+                    maxLines: 2,
+                    overflow: TextOverflow.fade,
+                  ),
                 ),
-              ),
-              Text('—— ${fortune.source}').bold(),
-            ],
-          ).padding(
-            horizontal: _kCardPadding,
-            vertical: unlimited ? _kCardHeaderPadding : 0,
+                Text('—— ${fortune.source}').bold(),
+              ],
+            ).padding(horizontal: _kCardPadding);
+          }
+
+          return Padding(
+            padding: const EdgeInsets.all(_kCardPadding),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(
+                  Symbols.format_quote,
+                  size: 24,
+                  color: colorScheme.primary.withValues(alpha: 0.45),
+                ),
+                const Gap(SolSpace.sm),
+                Text(
+                  fortune.content,
+                  style: theme.textTheme.bodyLarge?.copyWith(
+                    color: colorScheme.onSurface,
+                    height: 1.55,
+                  ),
+                ),
+                const Gap(SolSpace.md),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: Text(
+                    '—— ${fortune.source}',
+                    style: theme.textTheme.labelMedium?.copyWith(
+                      color: colorScheme.onSurfaceVariant,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ],
+            ),
           );
         },
       ),
@@ -1001,178 +1224,192 @@ class TodayOracleCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final todayResult = ref.watch(checkInResultTodayProvider);
     final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
 
-    return Card(
-      margin: EdgeInsets.zero,
-      color: theme.colorScheme.surfaceContainerLow,
-      elevation: 0,
-      shadowColor: Colors.transparent,
-      surfaceTintColor: Colors.transparent,
-      shape: const RoundedRectangleBorder(borderRadius: SolRadius.cardRadius),
-      clipBehavior: Clip.antiAlias,
+    return _DashboardCard(
       child: todayResult.when(
         loading: () => Center(
-          child: ConfuseSpinner(
-            size: 36,
-            speed: 6,
-            color: theme.colorScheme.onSurfaceVariant.withOpacity(0.65),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: SolSpace.xl),
+            child: ConfuseSpinner(
+              size: 36,
+              speed: 6,
+              color: colorScheme.onSurfaceVariant.withValues(alpha: 0.65),
+            ),
           ),
-        ).padding(vertical: 16),
+        ),
         error: (error, _) => Padding(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(_kCardPadding),
           child: Text(
             error.toString(),
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: colorScheme.onSurfaceVariant,
+            ),
           ),
         ),
         data: (result) {
           final report = result?.fortuneReport;
+          final positiveTips =
+              result?.tips.where((t) => t.isPositive).toList() ?? const [];
+          final negativeTips =
+              result?.tips.where((t) => !t.isPositive).toList() ?? const [];
 
           return Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                children: [
-                  Icon(
-                    Symbols.temple_buddhist,
-                    size: 20,
-                    color: theme.colorScheme.primary,
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      'checkInTodayOracle'.tr(),
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
-                  IconButton(
-                    icon: const Icon(Symbols.calendar_month, size: 20),
-                    visualDensity: const VisualDensity(
-                      horizontal: -4,
-                      vertical: -4,
-                    ),
-                    padding: EdgeInsets.zero,
-                    constraints: const BoxConstraints(),
-                    onPressed: () {
-                      context.router.push(EventHubRoute(name: 'me'));
-                    },
-                  ),
-                ],
-              ).padding(
-                horizontal: _kCardPadding,
-                vertical: _kCardHeaderPadding,
+              _DashboardCardHeader(
+                icon: Symbols.temple_buddhist,
+                title: 'checkInTodayOracle'.tr(),
+                trailing: IconButton(
+                  icon: const Icon(Symbols.calendar_month, size: 20),
+                  tooltip: 'eventCalendar'.tr(),
+                  visualDensity: VisualDensity.compact,
+                  onPressed: () {
+                    context.router.push(EventHubRoute(name: 'me'));
+                  },
+                ),
               ),
               if (result == null)
-                Text(
-                  'checkInViewTemple'.tr(),
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    _kCardPadding,
+                    0,
+                    _kCardPadding,
+                    _kCardPadding,
                   ),
-                ).padding(horizontal: _kCardPadding, bottom: _kCardPadding)
+                  child: Text(
+                    'checkInViewTemple'.tr(),
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                )
               else ...[
-                Text(
-                  'checkInResultLevel${result.level}'.tr(),
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.primary,
-                    fontWeight: FontWeight.w700,
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: _kCardPadding,
                   ),
-                ).padding(horizontal: _kCardPadding),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: SolSpace.md,
+                      vertical: SolSpace.xs + 1,
+                    ),
+                    decoration: BoxDecoration(
+                      color: colorScheme.primaryContainer,
+                      borderRadius: SolRadius.pillRadius,
+                    ),
+                    child: Text(
+                      'checkInResultLevel${result.level}'.tr(),
+                      style: theme.textTheme.labelMedium?.copyWith(
+                        color: colorScheme.onPrimaryContainer,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ),
                 if (report != null) ...[
-                  const SizedBox(height: 12),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      _OracleMetaChip(
-                        icon: Symbols.palette,
-                        text: report.luckyColor,
-                      ),
-                      _OracleMetaChip(
-                        icon: Symbols.schedule,
-                        text: report.luckyTime,
-                      ),
-                      _OracleMetaChip(
-                        icon: Symbols.explore,
-                        text: report.luckyDirection,
-                      ),
-                    ],
-                  ).padding(horizontal: 12),
-                  if (result.tips.isNotEmpty) ...[
-                    const SizedBox(height: 12),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(
+                  const Gap(SolSpace.md),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: _kCardPadding,
+                    ),
+                    child: Wrap(
+                      spacing: SolSpace.sm,
+                      runSpacing: SolSpace.sm,
+                      children: [
+                        _OracleMetaChip(
+                          icon: Symbols.palette,
+                          text: report.luckyColor,
+                        ),
+                        _OracleMetaChip(
+                          icon: Symbols.schedule,
+                          text: report.luckyTime,
+                        ),
+                        _OracleMetaChip(
+                          icon: Symbols.explore,
+                          text: report.luckyDirection,
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (positiveTips.isNotEmpty || negativeTips.isNotEmpty) ...[
+                    const Gap(SolSpace.md),
+                    Container(
+                      margin: const EdgeInsets.symmetric(
                         horizontal: _kCardPadding,
                       ),
-                      child: Row(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: SolSpace.md,
+                        vertical: SolSpace.sm + 2,
+                      ),
+                      decoration: BoxDecoration(
+                        color: colorScheme.surfaceContainer.withValues(
+                          alpha: 0.75,
+                        ),
+                        borderRadius: BorderRadius.circular(SolRadius.sm),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        spacing: SolSpace.xs + 2,
                         children: [
-                          if (result.tips.any((t) => t.isPositive)) ...[
-                            Icon(
-                              Symbols.thumb_up,
-                              size: 14,
-                              color: theme.colorScheme.primary,
+                          if (positiveTips.isNotEmpty)
+                            Row(
+                              children: [
+                                Icon(
+                                  Symbols.thumb_up,
+                                  size: 14,
+                                  color: colorScheme.primary,
+                                ),
+                                const Gap(SolSpace.sm),
+                                Expanded(
+                                  child: Text(
+                                    positiveTips.map((t) => t.title).join(' · '),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: theme.textTheme.bodySmall,
+                                  ),
+                                ),
+                              ],
                             ),
-                            const SizedBox(width: 6),
-                            Expanded(
-                              child: Text(
-                                result.tips
-                                    .where((t) => t.isPositive)
-                                    .map((t) => t.title)
-                                    .join(' · '),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: theme.textTheme.bodySmall,
-                              ),
+                          if (negativeTips.isNotEmpty)
+                            Row(
+                              children: [
+                                Icon(
+                                  Symbols.thumb_down,
+                                  size: 14,
+                                  color: colorScheme.error,
+                                ),
+                                const Gap(SolSpace.sm),
+                                Expanded(
+                                  child: Text(
+                                    negativeTips.map((t) => t.title).join(' · '),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: theme.textTheme.bodySmall,
+                                  ),
+                                ),
+                              ],
                             ),
-                          ],
                         ],
                       ),
                     ),
-                    if (result.tips.any((t) => !t.isPositive))
-                      Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: _kCardPadding,
-                          vertical: 4,
-                        ),
-                        child: Row(
-                          children: [
-                            Icon(
-                              Symbols.thumb_down,
-                              size: 14,
-                              color: theme.colorScheme.error,
-                            ),
-                            const SizedBox(width: 6),
-                            Expanded(
-                              child: Text(
-                                result.tips
-                                    .where((t) => !t.isPositive)
-                                    .map((t) => t.title)
-                                    .join(' · '),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: theme.textTheme.bodySmall,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
                   ],
-                  const SizedBox(height: 12),
+                  const Gap(SolSpace.md),
                   _OracleActionRow(
                     icon: Symbols.task_alt,
                     text: report.luckyAction,
-                    color: theme.colorScheme.primary,
+                    color: colorScheme.primary,
                   ).padding(horizontal: _kCardPadding),
-                  const SizedBox(height: 8),
+                  const Gap(SolSpace.sm),
                   _OracleActionRow(
                     icon: Symbols.block,
                     text: report.avoidAction,
-                    color: theme.colorScheme.error,
+                    color: colorScheme.error,
                   ).padding(horizontal: _kCardPadding),
                 ],
-                const SizedBox(height: 16),
+                const Gap(_kCardPadding),
               ],
             ],
           );
@@ -1191,18 +1428,28 @@ class _OracleMetaChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      padding: const EdgeInsets.symmetric(
+        horizontal: SolSpace.md - 2,
+        vertical: SolSpace.xs + 2,
+      ),
       decoration: BoxDecoration(
-        color: theme.colorScheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(999),
+        color: colorScheme.surfaceContainerHigh,
+        borderRadius: SolRadius.pillRadius,
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 14, color: theme.colorScheme.primary),
-          const SizedBox(width: 6),
-          Text(text, style: theme.textTheme.bodySmall),
+          Icon(icon, size: 14, color: colorScheme.primary),
+          const Gap(6),
+          Text(
+            text,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: colorScheme.onSurface,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
         ],
       ),
     );
@@ -1226,8 +1473,11 @@ class _OracleActionRow extends StatelessWidget {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(icon, size: 16, color: color),
-        const SizedBox(width: 8),
+        Padding(
+          padding: const EdgeInsets.only(top: 2),
+          child: Icon(icon, size: 15, color: color),
+        ),
+        const Gap(SolSpace.sm),
         Expanded(
           child: Text(
             text,

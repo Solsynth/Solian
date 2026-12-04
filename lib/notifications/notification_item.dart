@@ -1,15 +1,17 @@
 import 'dart:async';
-import 'package:material_ui/material_ui.dart';
+import 'dart:math' as math;
+
+import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:island/accounts/widgets/friend_status_toast.dart';
 import 'package:island/core/notification.dart';
-import 'package:island/route.dart';
 import 'package:island/core/services/deeplink_service.dart';
 import 'package:island/drive/widgets/cloud_files.dart';
+import 'package:island/route.dart';
+import 'package:island/shared/widgets/unfold_reveal.dart';
 import 'package:material_symbols_icons/material_symbols_icons.dart';
-import 'package:styled_widget/styled_widget.dart';
-
-const double kNotificationBorderRadius = 8;
+import 'package:material_ui/material_ui.dart';
+import 'package:solar_network_sdk/solar_network_sdk.dart';
 
 class NotificationItemWidget extends HookConsumerWidget {
   final NotificationItem item;
@@ -46,116 +48,340 @@ class NotificationItemWidget extends HookConsumerWidget {
     }
 
     final notification = item.notification!;
+    final rawUri = notification.meta['action_uri'] as String?;
+    final hasAction = rawUri != null && rawUri.isNotEmpty;
+
     return GestureDetector(
-      onTap: () {
-        final rawUri = notification.meta['action_uri'] as String?;
-        if (rawUri == null || rawUri.isEmpty) return;
-        unawaited(handleActionUri(ref.read(routerProvider), rawUri));
-      },
       onHorizontalDragEnd: (details) {
-        if (details.primaryVelocity! > 100) {
-          onDismiss();
-        }
+        final velocity = details.primaryVelocity ?? 0;
+        if (velocity.abs() > 100) onDismiss();
       },
       onVerticalDragEnd: !isDesktop
           ? (details) {
-              if (details.primaryVelocity! < -100) {
-                onDismiss();
-              }
+              final velocity = details.primaryVelocity ?? 0;
+              if (velocity < -100) onDismiss();
             }
           : null,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: double.infinity),
-        child: Stack(
-          children: [
-            Card(
-              elevation: 0,
-              margin: EdgeInsets.zero,
-              color: Colors.transparent,
-              shadowColor: Colors.transparent,
-              surfaceTintColor: Colors.transparent,
-              shape: RoundedRectangleBorder(
-                borderRadius: const BorderRadius.all(
-                  Radius.circular(kNotificationBorderRadius),
-                ),
+      child: _SystemNotificationCapsule(
+        notification: notification,
+        progress: progress,
+        isDesktop: isDesktop,
+        dismissed: item.dismissed,
+        onTap: hasAction
+            ? () {
+                unawaited(handleActionUri(ref.read(routerProvider), rawUri));
+                onDismiss();
+              }
+            : onDismiss,
+        onDismiss: onDismiss,
+      ),
+    );
+  }
+}
+
+/// Island-styled capsule for a system or pushed [SnNotification].
+///
+/// Follows the same flight and silhouette as [FriendStatusToast] and the task
+/// pill: drops in from above the lane as a bare leading circle (avatar or topic
+/// glyph wrapped in a countdown ring), then unfolds horizontally to reveal the
+/// title and optional body line. Retracts back to the circle on dismiss.
+class _SystemNotificationCapsule extends HookWidget {
+  final SnNotification notification;
+  final Animation<double> progress;
+  final bool isDesktop;
+  final bool dismissed;
+  final VoidCallback onTap;
+  final VoidCallback onDismiss;
+
+  const _SystemNotificationCapsule({
+    required this.notification,
+    required this.progress,
+    required this.isDesktop,
+    required this.dismissed,
+    required this.onTap,
+    required this.onDismiss,
+  });
+
+  /// Matches [FriendStatusToast] so the horizontal unfold starts right after
+  /// the overlay's entrance drop lands.
+  static const Duration _expandDelay = Duration(milliseconds: 280);
+  static const Duration _expandDuration = Duration(milliseconds: 320);
+
+  /// Shorter than the overlay's exit reverse so the capsule finishes retracting
+  /// while still on screen.
+  static const Duration _collapseDuration = Duration(milliseconds: 160);
+
+  static const double _leadingSize = 36;
+
+  IconData _topicIcon(String topic) {
+    return switch (topic) {
+      'post.replies' => Symbols.reply,
+      'wallet.transactions' => Symbols.account_balance_wallet,
+      'relationships.friends.request' => Symbols.person_add,
+      'invites.chat' => Symbols.chat,
+      'invites.realm' => Symbols.domain,
+      'auth.login' => Symbols.login,
+      'posts.new' => Symbols.post_add,
+      'wallet.orders.paid' => Symbols.shopping_bag,
+      'posts.reactions.new' => Symbols.add_reaction,
+      _ => Symbols.notifications,
+    };
+  }
+
+  Color _tone(ThemeData theme) {
+    final dark = theme.brightness == Brightness.dark;
+    return switch (notification.topic) {
+      'auth.login' => dark ? Colors.amber.shade400 : Colors.amber.shade800,
+      'wallet.transactions' || 'wallet.orders.paid' =>
+        dark ? Colors.green.shade400 : Colors.green.shade700,
+      'relationships.friends.request' => theme.colorScheme.tertiary,
+      _ => theme.colorScheme.primary,
+    };
+  }
+
+  String _collapseWhitespace(String text) =>
+      text.replaceAll(RegExp(r'\s+'), ' ').trim();
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final dark = theme.brightness == Brightness.dark;
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    final tone = _tone(theme);
+
+    final fill = Color.alphaBlend(
+      tone.withValues(alpha: dark ? 0.18 : 0.11),
+      colorScheme.surfaceContainerHigh,
+    );
+
+    final unfold = useAnimationController(
+      duration: reduceMotion ? Duration.zero : _expandDuration,
+      reverseDuration: reduceMotion ? Duration.zero : _collapseDuration,
+      initialValue: reduceMotion ? 1 : 0,
+    );
+    final unfoldCurve = useMemoized(
+      () => CurvedAnimation(
+        parent: unfold,
+        curve: Curves.easeOutCubic,
+        reverseCurve: Curves.easeInCubic,
+      ),
+      [unfold],
+    );
+    useEffect(() {
+      if (reduceMotion) return null;
+      var alive = true;
+      final timer = Timer(_expandDelay, () {
+        if (alive) unfold.forward();
+      });
+      return () {
+        alive = false;
+        timer.cancel();
+      };
+    }, [unfold, reduceMotion]);
+    useEffect(() {
+      if (dismissed) unfold.reverse();
+      return null;
+    }, [dismissed, unfold]);
+
+    final pfp = notification.meta['pfp'] as String?;
+    final title = _collapseWhitespace(notification.title);
+    final bodyText = _collapseWhitespace(notification.body);
+    final subtitleText = _collapseWhitespace(notification.subtitle);
+
+    final primaryLine = title.isNotEmpty
+        ? title
+        : (bodyText.isNotEmpty ? bodyText : subtitleText);
+    final secondaryLine = title.isNotEmpty
+        ? (bodyText.isNotEmpty ? bodyText : subtitleText)
+        : (bodyText.isNotEmpty ? subtitleText : '');
+
+    final detailParts = <String>[
+      if (bodyText.isNotEmpty) bodyText,
+      if (subtitleText.isNotEmpty && subtitleText != bodyText) subtitleText,
+    ];
+    final tooltipMessage =
+        detailParts.length > 1 || (secondaryLine.length > 48)
+        ? detailParts.join(' · ')
+        : null;
+
+    final semanticLabel = [
+      if (title.isNotEmpty) title,
+      if (bodyText.isNotEmpty) bodyText,
+      if (subtitleText.isNotEmpty && subtitleText != bodyText) subtitleText,
+    ].join('. ');
+
+    final textMaxWidth = math.max(
+      140.0,
+      math.min(
+        isDesktop ? 320.0 : 250.0,
+        MediaQuery.sizeOf(context).width - 148,
+      ),
+    );
+
+    final capsule = Material(
+      color: fill,
+      elevation: 3,
+      shadowColor: colorScheme.shadow.withValues(alpha: 0.2),
+      surfaceTintColor: Colors.transparent,
+      shape: const StadiumBorder(),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        customBorder: const StadiumBorder(),
+        child: Padding(
+          padding: const EdgeInsets.all(6),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _NotificationLeading(
+                size: _leadingSize,
+                pfp: pfp,
+                icon: _topicIcon(notification.topic),
+                tone: tone,
+                progress: progress,
               ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.all(12),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        if (notification.meta['pfp'] != null)
-                          ProfilePictureWidget(
-                            fileId: notification.meta['pfp'],
-                            radius: 12,
-                          ).padding(right: 12, top: 2)
-                        else
-                          Icon(
-                            Symbols.info,
-                            color: Theme.of(context).colorScheme.primary,
-                            size: 24,
-                          ).padding(right: 12),
-                        Flexible(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
+              UnfoldReveal(
+                animation: unfoldCurve,
+                inset: 10,
+                child: Padding(
+                  padding: const EdgeInsets.only(right: 4),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      ConstrainedBox(
+                        constraints: BoxConstraints(maxWidth: textMaxWidth),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            if (primaryLine.isNotEmpty)
                               Text(
-                                notification.title,
-                                style: Theme.of(context).textTheme.titleMedium
-                                    ?.copyWith(fontWeight: FontWeight.bold),
+                                primaryLine,
+                                maxLines: 1,
+                                softWrap: false,
+                                overflow: TextOverflow.ellipsis,
+                                style: theme.textTheme.labelLarge?.copyWith(
+                                  color: colorScheme.onSurface,
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: 0,
+                                  height: 1.2,
+                                ),
                               ),
-                              if (notification.body.isNotEmpty)
-                                Text(
-                                  notification.body,
-                                  style: Theme.of(context).textTheme.bodyMedium,
+                            if (secondaryLine.isNotEmpty)
+                              Text(
+                                secondaryLine,
+                                maxLines: 1,
+                                softWrap: false,
+                                overflow: TextOverflow.ellipsis,
+                                style: theme.textTheme.labelSmall?.copyWith(
+                                  color: colorScheme.onSurfaceVariant,
+                                  fontWeight: FontWeight.w500,
+                                  letterSpacing: 0,
+                                  height: 1.25,
                                 ),
-                              if (notification.subtitle.isNotEmpty)
-                                Text(
-                                  notification.subtitle,
-                                  style: Theme.of(context).textTheme.bodySmall,
-                                ),
-                            ],
-                          ),
+                              ),
+                          ],
                         ),
-                      ],
-                    ),
-                  ),
-                  AnimatedBuilder(
-                    animation: progress,
-                    builder: (context, child) => LinearProgressIndicator(
-                      value: progress.value,
-                      minHeight: 2,
-                      backgroundColor: Colors.transparent,
-                      valueColor: AlwaysStoppedAnimation<Color>(
-                        Theme.of(context).colorScheme.primary.withOpacity(0.5),
                       ),
-                    ),
+                      const SizedBox(width: 6),
+                      SizedBox(
+                        width: 24,
+                        height: 24,
+                        child: IconButton(
+                          icon: Icon(
+                            Symbols.close,
+                            size: 15,
+                            color: colorScheme.onSurfaceVariant.withValues(
+                              alpha: 0.75,
+                            ),
+                          ),
+                          onPressed: onDismiss,
+                          padding: EdgeInsets.zero,
+                          constraints: const BoxConstraints(),
+                          splashRadius: 14,
+                        ),
+                      ),
+                    ],
                   ),
-                ],
-              ),
-            ),
-            Positioned(
-              top: 4,
-              right: 4,
-              child: IconButton(
-                icon: Icon(
-                  Symbols.close,
-                  size: 20,
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
-                onPressed: onDismiss,
-                padding: const EdgeInsets.all(4),
-                constraints: const BoxConstraints(),
               ),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    final labelled = Semantics(
+      container: true,
+      button: true,
+      label: semanticLabel,
+      child: ExcludeSemantics(child: capsule),
+    );
+
+    return Align(
+      alignment: Alignment.topCenter,
+      child: tooltipMessage == null
+          ? labelled
+          : Tooltip(
+              message: tooltipMessage,
+              excludeFromSemantics: true,
+              waitDuration: const Duration(milliseconds: 500),
+              child: labelled,
             ),
-          ],
-        ).clipRRect(all: kNotificationBorderRadius),
+    );
+  }
+}
+
+/// Circular anchor for a system notification pill: wraps the sender's avatar or
+/// topic icon inside a subtle countdown ring driven by the overlay's timer.
+class _NotificationLeading extends StatelessWidget {
+  final double size;
+  final String? pfp;
+  final IconData icon;
+  final Color tone;
+  final Animation<double> progress;
+
+  const _NotificationLeading({
+    required this.size,
+    required this.pfp,
+    required this.icon,
+    required this.tone,
+    required this.progress,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final fileId = pfp;
+
+    return SizedBox(
+      width: size,
+      height: size,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          SizedBox.expand(
+            child: AnimatedBuilder(
+              animation: progress,
+              builder: (context, _) {
+                return CircularProgressIndicator(
+                  value: progress.value.clamp(0.0, 1.0),
+                  strokeWidth: 2.4,
+                  strokeCap: StrokeCap.round,
+                  backgroundColor: tone.withValues(alpha: dark ? 0.16 : 0.12),
+                  valueColor: AlwaysStoppedAnimation<Color>(
+                    tone.withValues(alpha: 0.72),
+                  ),
+                );
+              },
+            ),
+          ),
+          if (fileId != null && fileId.isNotEmpty)
+            ProfilePictureWidget(fileId: fileId, radius: (size - 8) / 2)
+          else
+            Icon(icon, size: size * 0.5, color: tone),
+        ],
       ),
     );
   }

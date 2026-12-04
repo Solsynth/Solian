@@ -349,6 +349,7 @@ class AccountFeatureWidget extends HookConsumerWidget {
                 ],
               ).padding(top: 8, bottom: MediaQuery.of(context).padding.bottom),
             ),
+            SliverGap(16)
           ],
         ),
       ),

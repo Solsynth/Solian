@@ -13,7 +13,6 @@ import 'package:logging/logging.dart';
 
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
-import 'package:styled_widget/styled_widget.dart';
 import 'package:island/core/config.dart';
 import 'package:solar_network_sdk/solar_network_sdk.dart';
 
@@ -130,82 +129,114 @@ class PostFeaturedList extends HookConsumerWidget {
     // collapsed the band is all that stays on screen, so the tile itself is
     // the natural hit target for expanding or hiding the posts again. In
     // flush hosts (the explore timeline) the band spans the pane width.
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
     final header = Material(
       type: MaterialType.transparency,
       child: InkWell(
         onTap: collapsable ? toggleCollapse : null,
-        child: SizedBox(
-          height: 48,
-          child:
-              Row(
-                spacing: 8,
-                children: [
-                  Icon(
+        child: Padding(
+          padding: flush
+              ? const EdgeInsets.symmetric(
+                  horizontal: _kFeaturedCarouselGap * 1.5,
+                  vertical: SolSpace.sm,
+                )
+              : const EdgeInsets.fromLTRB(
+                  SolSpace.card,
+                  SolSpace.lg,
+                  SolSpace.card,
+                  SolSpace.md,
+                ),
+          child: Row(
+            children: [
+              if (!flush && emphasizeHeader) ...[
+                Container(
+                  width: 32,
+                  height: 32,
+                  decoration: BoxDecoration(
+                    color: colorScheme.primaryContainer.withValues(alpha: 0.55),
+                    borderRadius: BorderRadius.circular(SolRadius.xs + 2),
+                  ),
+                  child: Icon(
                     Symbols.highlight,
-                    size: 20,
-                    color: emphasizeHeader
-                        ? Theme.of(context).colorScheme.primary
-                        : null,
+                    size: 18,
+                    color: colorScheme.primary,
                   ),
-                  Expanded(
-                    child: Text(
-                      'highlightPost'.tr(),
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        fontWeight: emphasizeHeader
-                            ? FontWeight.bold
-                            : FontWeight.normal,
-                      ),
-                    ),
+                ),
+                const SizedBox(width: SolSpace.md),
+              ] else ...[
+                Icon(
+                  Symbols.highlight,
+                  size: 20,
+                  color: emphasizeHeader ? colorScheme.primary : null,
+                ),
+                const SizedBox(width: SolSpace.sm),
+              ],
+              Expanded(
+                child: Text(
+                  'highlightPost'.tr(),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: emphasizeHeader
+                        ? FontWeight.w700
+                        : FontWeight.normal,
                   ),
-                  // The arrows page the carousel; the flush strip scrolls and
-                  // snaps on its own.
-                  if (!flush) ...[
-                    IconButton(
-                      padding: EdgeInsets.zero,
-                      visualDensity: VisualDensity.compact,
-                      constraints: const BoxConstraints(),
-                      onPressed: () {
-                        carouselController.animateToItem(
-                          carouselIndex.value - 1,
-                          duration: const Duration(milliseconds: 250),
-                          curve: Curves.easeInOut,
-                        );
-                      },
-                      icon: const Icon(Symbols.arrow_left),
-                    ),
-                    IconButton(
-                      padding: EdgeInsets.zero,
-                      visualDensity: VisualDensity.compact,
-                      constraints: const BoxConstraints(),
-                      onPressed: () {
-                        carouselController.animateToItem(
-                          carouselIndex.value + 1,
-                          duration: const Duration(milliseconds: 250),
-                          curve: Curves.easeInOut,
-                        );
-                      },
-                      icon: const Icon(Symbols.arrow_right),
-                    ),
-                  ],
-                  if (collapsable)
-                    IconButton(
-                      padding: EdgeInsets.zero,
-                      visualDensity: VisualDensity.compact,
-                      constraints: const BoxConstraints(),
-                      onPressed: toggleCollapse,
-                      icon: Icon(
-                        isCollapsed.value
-                            ? Symbols.expand_more
-                            : Symbols.expand_less,
-                      ),
-                    ),
-                ],
-              ).padding(
-                // The flush strip sits in the host's own surface, so it keeps a
-                // tighter gutter than the carded variant.
-                horizontal: flush ? _kFeaturedCarouselGap * 1.5 : 16,
-                vertical: 8,
+                ),
               ),
+              // The arrows page the carousel; the flush strip scrolls and
+              // snaps on its own.
+              if (!flush) ...[
+                IconButton(
+                  padding: EdgeInsets.zero,
+                  visualDensity: VisualDensity.compact,
+                  constraints: const BoxConstraints(
+                    minWidth: 32,
+                    minHeight: 32,
+                  ),
+                  onPressed: () {
+                    carouselController.animateToItem(
+                      carouselIndex.value - 1,
+                      duration: const Duration(milliseconds: 250),
+                      curve: Curves.easeInOut,
+                    );
+                  },
+                  icon: const Icon(Symbols.arrow_left),
+                ),
+                IconButton(
+                  padding: EdgeInsets.zero,
+                  visualDensity: VisualDensity.compact,
+                  constraints: const BoxConstraints(
+                    minWidth: 32,
+                    minHeight: 32,
+                  ),
+                  onPressed: () {
+                    carouselController.animateToItem(
+                      carouselIndex.value + 1,
+                      duration: const Duration(milliseconds: 250),
+                      curve: Curves.easeInOut,
+                    );
+                  },
+                  icon: const Icon(Symbols.arrow_right),
+                ),
+              ],
+              if (collapsable)
+                IconButton(
+                  padding: EdgeInsets.zero,
+                  visualDensity: VisualDensity.compact,
+                  constraints: const BoxConstraints(
+                    minWidth: 32,
+                    minHeight: 32,
+                  ),
+                  onPressed: toggleCollapse,
+                  icon: Icon(
+                    isCollapsed.value
+                        ? Symbols.expand_more
+                        : Symbols.expand_less,
+                  ),
+                ),
+            ],
+          ),
         ),
       ),
     );
@@ -216,19 +247,39 @@ class PostFeaturedList extends HookConsumerWidget {
       child: Visibility(
         visible: collapsable ? !isCollapsed.value : true,
         child: featuredPostsAsync.when(
-          loading: () => const Center(child: CircularProgressIndicator()),
-          error: (error, stack) => Center(child: Text('Error: $error')),
+          loading: () => const Center(
+            child: Padding(
+              padding: EdgeInsets.symmetric(vertical: SolSpace.xxl),
+              child: CircularProgressIndicator(),
+            ),
+          ),
+          error: (error, stack) => Padding(
+            padding: const EdgeInsets.fromLTRB(
+              SolSpace.card,
+              0,
+              SolSpace.card,
+              SolSpace.card,
+            ),
+            child: Text(
+              '$error',
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ),
           data: (posts) {
             if (posts.isEmpty) return const SizedBox.shrink();
             return SizedBox(
-              height: maxHeight == null ? 344 : (maxHeight! - 48),
+              height: maxHeight == null ? 332 : (maxHeight! - 60),
               child: _FeaturedPostCarousel(
                 posts: posts,
                 controller: carouselController,
                 compact: flush,
                 showHoverArrows: flush,
                 itemWidth: flush ? _FeaturedPostCarousel.stripItemWidth : null,
-                sideGap: flush ? _kFeaturedCarouselGap : 16,
+                sideGap: flush ? _kFeaturedCarouselGap : SolSpace.card,
                 onIndexChanged: (index) => carouselIndex.value = index,
               ),
             );
@@ -468,7 +519,7 @@ class _CarouselArrowButton extends StatelessWidget {
         curve: Curves.easeOutCubic,
         opacity: isVisible ? 1 : 0,
         child: Material(
-          color: colorScheme.surface.withOpacity(0.92),
+          color: colorScheme.surface.withValues(alpha: 0.92),
           elevation: 0,
           shape: const CircleBorder(),
           clipBehavior: Clip.antiAlias,

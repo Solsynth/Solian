@@ -55,15 +55,19 @@ class NotificationItem implements OverlayNotificationItem {
   @override
   final bool dismissed;
 
-  /// Friend-status notices are capsules that paint their own fill and shape,
-  /// so the overlay must not put a card behind them.
+  /// Overlay entries are Island capsules that paint their own fill and shape,
+  /// so the overlay must not put a legacy card behind them.
   @override
-  bool get selfSurfaced => type == NotificationItemType.friendStatus;
+  bool get selfSurfaced => true;
 
-  /// A capsule is 34px tall plus its own shadow; the deck's 20px card overlap
-  /// would swallow that sentence, so it gets a clear slot of its own.
+  /// Clear vertical slot for each capsule in the narrow stacked lane.
+  ///
+  /// Friend-status capsules are one line (34px + 8px gap = 42px); system
+  /// notification capsules carry a 36px leading ring and up to two lines
+  /// (48px + 8px gap = 56px).
   @override
-  double get stackAdvance => selfSurfaced ? 42 : 0;
+  double get stackAdvance =>
+      type == NotificationItemType.friendStatus ? 42 : 56;
 
   NotificationItem({
     String? id,

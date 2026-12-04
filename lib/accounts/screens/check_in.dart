@@ -1076,13 +1076,7 @@ class _CheckInContent extends ConsumerWidget {
                   FortuneTipsCard(tips: checkInResult.tips),
                 ],
                 const Gap(_panelGap),
-                FortuneLuckyGrid(report: report),
-                const Gap(_panelGap),
-                FortuneDetails(report: report),
-                const Gap(_panelGap),
-                FortuneActionCard(report: report),
-                const Gap(_panelGap),
-                FortuneRitualCard(report: report),
+                _CollapsibleFortuneDetails(report: report),
                 const Gap(_panelGap),
                 _Panel(
                   child: FortuneGraphWidget(
@@ -1504,6 +1498,8 @@ class FortuneTipsCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final positive = tips.where((tip) => tip.isPositive).toList();
+    final negative = tips.where((tip) => !tip.isPositive).toList();
 
     return _Panel(
       child: Column(
@@ -1513,47 +1509,76 @@ class FortuneTipsCard extends StatelessWidget {
             icon: Symbols.tips_and_updates,
             label: 'checkInFortuneTips'.tr(),
           ),
-          const Gap(12),
-          for (final tip in tips)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Icon(
-                    tip.isPositive ? Symbols.thumb_up : Symbols.thumb_down,
-                    size: 16,
-                    color: tip.isPositive
-                        ? theme.colorScheme.primary
-                        : theme.colorScheme.error,
-                  ),
-                  const Gap(8),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          tip.title,
-                          style: checkInSerif(
-                            context,
-                            base: theme.textTheme.bodyMedium,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                        Text(
-                          tip.content,
-                          style: checkInSerif(
-                            context,
-                            base: theme.textTheme.bodySmall,
-                            color: theme.colorScheme.onSurfaceVariant,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
+          const Gap(14),
+          for (var i = 0; i < positive.length; i++)
+            _TipRow(tip: positive[i], isLast: i == positive.length - 1),
+          if (positive.isNotEmpty && negative.isNotEmpty) ...[
+            const Gap(6),
+            Divider(
+              height: 1,
+              color: theme.colorScheme.outlineVariant.withValues(alpha: .4),
             ),
+            const Gap(12),
+          ],
+          for (var i = 0; i < negative.length; i++)
+            _TipRow(tip: negative[i], isLast: i == negative.length - 1),
+        ],
+      ),
+    );
+  }
+}
+
+class _TipRow extends StatelessWidget {
+  final SnFortuneTip tip;
+  final bool isLast;
+
+  const _TipRow({required this.tip, required this.isLast});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final accent = tip.isPositive
+        ? theme.colorScheme.primary
+        : theme.colorScheme.error;
+    return Padding(
+      padding: EdgeInsets.only(bottom: isLast ? 0 : 10),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(top: 2),
+            child: Icon(
+              tip.isPositive ? Symbols.thumb_up : Symbols.thumb_down,
+              size: 16,
+              color: accent,
+            ),
+          ),
+          const Gap(10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  tip.title,
+                  style: checkInSerif(
+                    context,
+                    base: theme.textTheme.bodyMedium,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const Gap(2),
+                Text(
+                  tip.content,
+                  style: checkInSerif(
+                    context,
+                    base: theme.textTheme.bodySmall,
+                    color: theme.colorScheme.onSurfaceVariant,
+                    height: 1.4,
+                  ),
+                ),
+              ],
+            ),
+          ),
         ],
       ),
     );
@@ -1736,6 +1761,17 @@ class FortuneGuidanceCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final microAction = report.luckyAction.trim().isNotEmpty
+        ? report.luckyAction.trim()
+        : report.ritual.trim();
+    final luckyPills = [
+      if (report.luckyColor.trim().isNotEmpty)
+        (Symbols.palette, report.luckyColor.trim()),
+      if (report.luckyTime.trim().isNotEmpty)
+        (Symbols.schedule, report.luckyTime.trim()),
+      if (report.luckyItem.trim().isNotEmpty)
+        (Symbols.key, report.luckyItem.trim()),
+    ];
 
     return _Panel(
       child: Column(
@@ -1746,7 +1782,8 @@ class FortuneGuidanceCard extends StatelessWidget {
             label: 'checkInFortuneGuidance'.tr(),
           ),
           const Gap(12),
-          if (report.summaryDetail != null)
+          if (report.summaryDetail != null &&
+              report.summaryDetail!.trim().isNotEmpty)
             Text(
               report.summaryDetail!,
               style: checkInSerif(
@@ -1756,6 +1793,223 @@ class FortuneGuidanceCard extends StatelessWidget {
                 color: theme.colorScheme.onSurface,
               ),
             ),
+          if (microAction.isNotEmpty) ...[
+            const Gap(14),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+              decoration: BoxDecoration(
+                color: theme.colorScheme.primaryContainer.withValues(
+                  alpha: .28,
+                ),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.only(top: 2),
+                    child: Icon(
+                      Symbols.task_alt,
+                      size: 16,
+                      color: theme.colorScheme.primary,
+                    ),
+                  ),
+                  const Gap(10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'checkInFortuneLuckyAction'.tr(),
+                          style: checkInSerif(
+                            context,
+                            base: theme.textTheme.labelSmall,
+                            fontWeight: FontWeight.w700,
+                            color: theme.colorScheme.primary,
+                          ),
+                        ),
+                        const Gap(2),
+                        Text(
+                          microAction,
+                          style: checkInSerif(
+                            context,
+                            base: theme.textTheme.bodySmall,
+                            height: 1.5,
+                            color: theme.colorScheme.onSurface,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+          if (luckyPills.isNotEmpty) ...[
+            const Gap(14),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final pill in luckyPills)
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 6,
+                    ),
+                    decoration: BoxDecoration(
+                      color: theme.colorScheme.surfaceContainerHighest
+                          .withValues(alpha: .55),
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          pill.$1,
+                          size: 14,
+                          color: theme.colorScheme.primary,
+                        ),
+                        const Gap(6),
+                        Text(
+                          pill.$2,
+                          style: checkInSerif(
+                            context,
+                            base: theme.textTheme.labelMedium,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Keeps the 6 traditional omikuji categories + secondary action/ritual behind
+/// a quiet toggle so the main daily sheet stays focused on 3 crisp blocks.
+class _CollapsibleFortuneDetails extends StatefulWidget {
+  final SnCheckInFortuneReport report;
+
+  const _CollapsibleFortuneDetails({required this.report});
+
+  @override
+  State<_CollapsibleFortuneDetails> createState() =>
+      _CollapsibleFortuneDetailsState();
+}
+
+class _CollapsibleFortuneDetailsState
+    extends State<_CollapsibleFortuneDetails> {
+  bool _expanded = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final report = widget.report;
+    final items = [
+      if (report.avoidAction.trim().isNotEmpty)
+        (Symbols.block, 'checkInFortuneAvoidAction'.tr(), report.avoidAction),
+      if (report.ritual.trim().isNotEmpty)
+        (Symbols.auto_fix_high, 'checkInFortuneRitual'.tr(), report.ritual),
+      if (report.luckyDirection.trim().isNotEmpty)
+        (
+          Symbols.explore,
+          'checkInFortuneLuckyDirection'.tr(),
+          report.luckyDirection,
+        ),
+      if (report.wish.trim().isNotEmpty)
+        (Symbols.volunteer_activism, 'checkInFortuneWish'.tr(), report.wish),
+      if (report.love.trim().isNotEmpty)
+        (Symbols.favorite, 'checkInFortuneLove'.tr(), report.love),
+      if (report.study.trim().isNotEmpty)
+        (Symbols.school, 'checkInFortuneStudy'.tr(), report.study),
+      if (report.career.trim().isNotEmpty)
+        (Symbols.work, 'checkInFortuneCareer'.tr(), report.career),
+      if (report.health.trim().isNotEmpty)
+        (Symbols.spa, 'checkInFortuneHealth'.tr(), report.health),
+      if (report.lostItem.trim().isNotEmpty)
+        (
+          Symbols.travel_explore,
+          'checkInFortuneLostItem'.tr(),
+          report.lostItem,
+        ),
+    ];
+    if (items.isEmpty) return const SizedBox.shrink();
+
+    return _Panel(
+      padding: EdgeInsets.zero,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          InkWell(
+            borderRadius: BorderRadius.circular(_panelRadius),
+            onTap: () => setState(() => _expanded = !_expanded),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+              child: Row(
+                children: [
+                  Icon(
+                    Symbols.auto_awesome,
+                    size: 18,
+                    color: theme.colorScheme.primary,
+                  ),
+                  const Gap(9),
+                  Expanded(
+                    child: Text(
+                      'fortuneDetails'.tr(),
+                      style: checkInSerif(
+                        context,
+                        base: theme.textTheme.titleSmall,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                  AnimatedRotation(
+                    turns: _expanded ? 0.5 : 0,
+                    duration: const Duration(milliseconds: 220),
+                    child: Icon(
+                      Symbols.expand_more,
+                      size: 20,
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          AnimatedCrossFade(
+            duration: const Duration(milliseconds: 240),
+            crossFadeState: _expanded
+                ? CrossFadeState.showSecond
+                : CrossFadeState.showFirst,
+            firstChild: const SizedBox.shrink(),
+            secondChild: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  for (var i = 0; i < items.length; i++) ...[
+                    Divider(
+                      height: 1,
+                      color: theme.colorScheme.outlineVariant.withValues(
+                        alpha: .4,
+                      ),
+                    ),
+                    _FortuneItem(
+                      icon: items[i].$1,
+                      label: items[i].$2,
+                      value: items[i].$3,
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
         ],
       ),
     );

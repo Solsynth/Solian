@@ -128,64 +128,115 @@ class FriendsOverviewWidget extends HookConsumerWidget {
           return const SizedBox.shrink();
         }
 
+        final theme = Theme.of(context);
+        final colorScheme = theme.colorScheme;
         final card = Card(
           margin: EdgeInsets.zero,
-          color: Theme.of(context).colorScheme.surfaceContainerLow,
+          color: colorScheme.surfaceContainerLow,
           elevation: 0,
           shadowColor: Colors.transparent,
           surfaceTintColor: Colors.transparent,
-          shape: const RoundedRectangleBorder(borderRadius: SolRadius.cardRadius),
+          shape: const RoundedRectangleBorder(
+            borderRadius: SolRadius.cardRadius,
+          ),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
+            borderRadius: SolRadius.cardRadius,
             onTap: () => showFriendsOverviewSheet(context),
             child: Column(
               children: [
-                Row(
-                  children: [
-                    Icon(
-                      Symbols.group,
-                      size: 20,
-                      color: Theme.of(context).colorScheme.primary,
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        'friendsOnline'.tr(),
-                        style: Theme.of(context).textTheme.titleMedium
-                            ?.copyWith(fontWeight: FontWeight.bold),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    SolSpace.card,
+                    SolSpace.lg,
+                    SolSpace.card,
+                    SolSpace.md,
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 32,
+                        height: 32,
+                        decoration: BoxDecoration(
+                          color: colorScheme.primaryContainer.withValues(
+                            alpha: 0.55,
+                          ),
+                          borderRadius: BorderRadius.circular(SolRadius.xs + 2),
+                        ),
+                        child: Icon(
+                          Symbols.group,
+                          size: 18,
+                          color: colorScheme.primary,
+                        ),
                       ),
-                    ),
-                    Text(
-                      '${friends.length}',
-                      style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                        color: Theme.of(context).colorScheme.primary,
-                        fontWeight: FontWeight.w600,
+                      const Gap(SolSpace.md),
+                      Expanded(
+                        child: Text(
+                          'friendsOnline'.tr(),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
                       ),
-                    ),
-                    const SizedBox(width: 4),
-                    Icon(
-                      Symbols.chevron_right,
-                      size: 18,
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
-                    ),
-                  ],
-                ).padding(horizontal: 16, vertical: 12),
+                      const Gap(SolSpace.sm),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: SolSpace.sm,
+                          vertical: SolSpace.xxs + 1,
+                        ),
+                        decoration: BoxDecoration(
+                          color: colorScheme.primaryContainer.withValues(
+                            alpha: 0.65,
+                          ),
+                          borderRadius: SolRadius.pillRadius,
+                        ),
+                        child: Text(
+                          '${friends.length}',
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            color: colorScheme.onPrimaryContainer,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                      const Gap(SolSpace.xs),
+                      Icon(
+                        Symbols.chevron_right,
+                        size: 18,
+                        color: colorScheme.onSurfaceVariant,
+                      ),
+                    ],
+                  ),
+                ),
                 if (displayFriends.isEmpty)
-                  Container(
-                    height: 88,
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    child: Center(
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      SolSpace.card,
+                      SolSpace.sm,
+                      SolSpace.card,
+                      SolSpace.card,
+                    ),
+                    child: Align(
+                      alignment: Alignment.centerLeft,
                       child: Text(
-                        'friendsNoOnline',
-                        style: TextStyle(fontSize: 14, color: Colors.grey),
-                      ).tr(),
+                        'friendsNoOnline'.tr(),
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: colorScheme.onSurfaceVariant,
+                        ),
+                      ),
                     ),
                   )
                 else
                   SizedBox(
-                    height: 88,
+                    height: 100,
                     child: ListView.builder(
-                      padding: const EdgeInsets.fromLTRB(8, 0, 8, 4),
+                      padding: const EdgeInsets.fromLTRB(
+                        SolSpace.card,
+                        0,
+                        SolSpace.card,
+                        SolSpace.md,
+                      ),
                       scrollDirection: Axis.horizontal,
                       itemCount: displayFriends.length,
                       itemBuilder: (context, index) {
@@ -209,38 +260,65 @@ class FriendsOverviewWidget extends HookConsumerWidget {
         return result;
       },
       loading: () {
+        final theme = Theme.of(context);
+        final colorScheme = theme.colorScheme;
         final card = Card(
           margin: EdgeInsets.zero,
-          color: Theme.of(context).colorScheme.surfaceContainerLow,
+          color: colorScheme.surfaceContainerLow,
           elevation: 0,
           shadowColor: Colors.transparent,
           surfaceTintColor: Colors.transparent,
-          shape: const RoundedRectangleBorder(borderRadius: SolRadius.cardRadius),
+          shape: const RoundedRectangleBorder(
+            borderRadius: SolRadius.cardRadius,
+          ),
           clipBehavior: Clip.antiAlias,
           child: Column(
             children: [
-              Row(
-                children: [
-                  Icon(
-                    Symbols.group,
-                    size: 20,
-                    color: Theme.of(context).colorScheme.primary,
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      'friendsOnline'.tr(),
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.bold,
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  SolSpace.card,
+                  SolSpace.lg,
+                  SolSpace.card,
+                  SolSpace.md,
+                ),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 32,
+                      height: 32,
+                      decoration: BoxDecoration(
+                        color: colorScheme.primaryContainer.withValues(
+                          alpha: 0.55,
+                        ),
+                        borderRadius: BorderRadius.circular(SolRadius.xs + 2),
+                      ),
+                      child: Icon(
+                        Symbols.group,
+                        size: 18,
+                        color: colorScheme.primary,
                       ),
                     ),
-                  ),
-                ],
-              ).padding(horizontal: 16, vertical: 12),
+                    const Gap(SolSpace.md),
+                    Expanded(
+                      child: Text(
+                        'friendsOnline'.tr(),
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
               SizedBox(
-                height: 88,
+                height: 100,
                 child: ListView(
-                  padding: const EdgeInsets.fromLTRB(8, 0, 8, 4),
+                  padding: const EdgeInsets.fromLTRB(
+                    SolSpace.card,
+                    0,
+                    SolSpace.card,
+                    SolSpace.md,
+                  ),
                   scrollDirection: Axis.horizontal,
                   children: List.generate(
                     4,
