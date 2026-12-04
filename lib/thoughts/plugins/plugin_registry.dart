@@ -55,7 +55,6 @@ const String loadSkillToolName = 'load_skill';
 /// Order is load-bearing for the tool list: it is what the model reads, and
 /// the tests pin it. Add a plugin at the end unless there is a reason not to.
 const List<SnPlugin> kBuiltInPlugins = [
-  WebSearchPlugin(),
   WebFetchPlugin(),
   SocialPlugin(),
   ChatPlugin(),

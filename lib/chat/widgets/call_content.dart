@@ -13,7 +13,6 @@ import 'package:island/chat/widgets/call_participant_tile.dart';
 import 'package:island/drive/widgets/cloud_files.dart'
     show ProfilePictureWidget;
 import 'package:island/shared/widgets/layouts/sheet_scaffold.dart';
-import 'package:livekit_client/livekit_client.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:styled_widget/styled_widget.dart';
 
@@ -137,16 +136,8 @@ class _ToolParticipantListTile extends HookConsumerWidget {
   }
 }
 
-bool _hasActiveVideo(CallParticipantLive participant) {
-  return participant.hasVideo &&
-      participant.remoteParticipant.trackPublications.values.any(
-        (publication) =>
-            publication.track != null &&
-            publication.kind == TrackType.VIDEO &&
-            !publication.muted &&
-            !publication.isDisposed,
-      );
-}
+bool _hasActiveVideo(CallParticipantLive participant) =>
+    participant.hasActiveVideo;
 
 class CallStageView extends HookConsumerWidget {
   final List<CallParticipantLive> participants;

@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:island/accounts/widgets/friend_status_toast.dart';
 import 'package:island_ui_foundation/island_ui_foundation.dart';
@@ -40,7 +41,58 @@ SnNotification? parsePushedNotification(Map<String, dynamic> data) {
 
 const kNotificationBaseDuration = Duration(seconds: 5);
 
-enum NotificationItemType { system, friendStatus }
+/// Completions carry a reward row and deserve a slightly longer read than a
+/// plain system notice.
+const kProgressionBaseDuration = Duration(seconds: 6);
+
+enum NotificationItemType { system, friendStatus, progression }
+
+/// A quest or achievement that just finished, as delivered by the
+/// `progression.completed` websocket packet.
+class ProgressionCompletionEvent {
+  /// Either `'achievement'` or `'quest'`.
+  final String kind;
+  final String identifier;
+  final String title;
+  final String? periodKey;
+  final SnProgressRewardDefinition? reward;
+
+  const ProgressionCompletionEvent({
+    required this.kind,
+    required this.identifier,
+    required this.title,
+    this.periodKey,
+    this.reward,
+  });
+
+  bool get isAchievement => kind == 'achievement';
+
+  /// Server packets carry the raw title; the capsule resolves a localized one
+  /// through the i18n keys (`questTitle…` / `achievementTitle…`).
+  String get dedupeKey => '$kind:$identifier:${periodKey ?? ''}';
+
+  static String _toCamelCase(String input) {
+    if (input.isEmpty) return input;
+    return input
+        .split('-')
+        .map(
+          (word) => word.isNotEmpty
+              ? '${word[0].toUpperCase()}${word.substring(1).toLowerCase()}'
+              : '',
+        )
+        .join();
+  }
+
+  /// Localized title, falling back to the packet's title when no translation
+  /// exists for this identifier.
+  String localizedTitle() {
+    final key =
+        '${isAchievement ? 'achievementTitle' : 'questTitle'}'
+        '${_toCamelCase(identifier)}';
+    final translated = key.tr();
+    return translated == key ? title : translated;
+  }
+}
 
 class NotificationItem implements OverlayNotificationItem {
   @override
@@ -48,6 +100,7 @@ class NotificationItem implements OverlayNotificationItem {
   final NotificationItemType type;
   final SnNotification? notification;
   final FriendStatusChangeEvent? friendStatusEvent;
+  final ProgressionCompletionEvent? progressionEvent;
   final DateTime createdAt;
   final int index;
   @override
@@ -64,16 +117,21 @@ class NotificationItem implements OverlayNotificationItem {
   ///
   /// Friend-status capsules are one line (34px + 8px gap = 42px); system
   /// notification capsules carry a 36px leading ring and up to two lines
-  /// (48px + 8px gap = 56px).
+  /// (48px + 8px gap = 56px). Completion capsules add a third reward line
+  /// (~64px + 8px gap = 72px).
   @override
-  double get stackAdvance =>
-      type == NotificationItemType.friendStatus ? 42 : 56;
+  double get stackAdvance => switch (type) {
+    NotificationItemType.friendStatus => 42,
+    NotificationItemType.progression => 72,
+    _ => 56,
+  };
 
   NotificationItem({
     String? id,
     required this.type,
     this.notification,
     this.friendStatusEvent,
+    this.progressionEvent,
     DateTime? createdAt,
     required this.index,
     Duration? duration,
@@ -81,7 +139,10 @@ class NotificationItem implements OverlayNotificationItem {
   }) : id = id ?? const Uuid().v4(),
        createdAt = createdAt ?? DateTime.now(),
        duration =
-           duration ?? kNotificationBaseDuration + Duration(seconds: index);
+           duration ??
+           (type == NotificationItemType.progression
+               ? kProgressionBaseDuration
+               : kNotificationBaseDuration + Duration(seconds: index));
 
   factory NotificationItem.system({
     String? id,
@@ -113,11 +174,27 @@ class NotificationItem implements OverlayNotificationItem {
     );
   }
 
+  factory NotificationItem.progression({
+    String? id,
+    required ProgressionCompletionEvent event,
+    int index = 0,
+    Duration? duration,
+  }) {
+    return NotificationItem(
+      id: id,
+      type: NotificationItemType.progression,
+      progressionEvent: event,
+      index: index,
+      duration: duration ?? kProgressionBaseDuration,
+    );
+  }
+
   NotificationItem copyWith({
     String? id,
     NotificationItemType? type,
     SnNotification? notification,
     FriendStatusChangeEvent? friendStatusEvent,
+    ProgressionCompletionEvent? progressionEvent,
     DateTime? createdAt,
     int? index,
     Duration? duration,
@@ -128,6 +205,7 @@ class NotificationItem implements OverlayNotificationItem {
       type: type ?? this.type,
       notification: notification ?? this.notification,
       friendStatusEvent: friendStatusEvent ?? this.friendStatusEvent,
+      progressionEvent: progressionEvent ?? this.progressionEvent,
       createdAt: createdAt ?? this.createdAt,
       index: index ?? this.index,
       duration: duration ?? this.duration,
@@ -188,6 +266,32 @@ class NotificationState extends _$NotificationState {
       duration: duration,
     );
     state = [...state, newItem];
+  }
+
+  void addProgression(ProgressionCompletionEvent event) {
+    // One capsule per completion, keyed by the packet's identifier + period so
+    // a burst of completions (series milestones) stacks instead of replacing.
+    final existingIndex = state.indexWhere(
+      (item) =>
+          item.type == NotificationItemType.progression &&
+          !item.dismissed &&
+          item.progressionEvent?.dedupeKey == event.dedupeKey,
+    );
+
+    if (existingIndex != -1) {
+      final updated = state[existingIndex].copyWith(
+        progressionEvent: event,
+        createdAt: DateTime.now(),
+        duration: kProgressionBaseDuration,
+      );
+      state = List.from(state)..[existingIndex] = updated;
+      return;
+    }
+
+    state = [
+      ...state,
+      NotificationItem.progression(event: event, index: state.length),
+    ];
   }
 
   void dismiss(String id) {

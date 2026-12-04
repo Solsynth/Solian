@@ -25,6 +25,7 @@ class CallController {
   lk.LocalParticipant? _localParticipant;
   List<CallParticipantLive> _participants = const [];
   List<CallParticipantLive> _participantsView = const [];
+  List<_ParticipantSnapshot> _participantSnapshots = const [];
   final Map<String, CallParticipant> _participantInfoByIdentity = {};
   lk.EventsListener? _roomListener;
   bool _isAdmin = false;
@@ -38,6 +39,7 @@ class CallController {
   bool get isAdmin => _isAdmin;
 
   Map<String, double> participantsVolumes = {};
+  final Map<String, int> _participantVideoQuarterTurns = {};
 
   // --- Observable state ---
   final ValueNotifier<CallState> stateNotifier = ValueNotifier(
@@ -120,12 +122,47 @@ class CallController {
       ..on<lk.ParticipantDisconnectedEvent>((e) {
         _scheduleParticipantSync();
       })
+      ..on<lk.TrackPublishedEvent>((e) {
+        _scheduleParticipantSync();
+      })
+      ..on<lk.TrackUnpublishedEvent>((e) {
+        _scheduleParticipantSync();
+      })
+      ..on<lk.TrackSubscribedEvent>((e) {
+        final track = e.track;
+        if (track is lk.AudioTrack) {
+          final savedVolume = participantsVolumes[e.participant.sid];
+          if (savedVolume != null) {
+            Helper.setVolume(savedVolume, track.mediaStreamTrack);
+          }
+        }
+        _scheduleParticipantSync();
+      })
+      ..on<lk.TrackUnsubscribedEvent>((e) {
+        _scheduleParticipantSync();
+      })
+      ..on<lk.TrackMutedEvent>((e) {
+        _scheduleParticipantSync();
+      })
+      ..on<lk.TrackUnmutedEvent>((e) {
+        _scheduleParticipantSync();
+      })
+      ..on<lk.LocalTrackPublishedEvent>((e) {
+        _scheduleParticipantSync();
+      })
+      ..on<lk.LocalTrackUnpublishedEvent>((e) {
+        _scheduleParticipantSync();
+      })
+      ..on<lk.ActiveSpeakersChangedEvent>((e) {
+        _scheduleParticipantSync();
+      })
       ..on<lk.RoomDisconnectedEvent>((e) {
         if (_isManualDisconnect) {
           _participantSyncTimer?.cancel();
           _participantSyncTimer = null;
           _participants = const [];
           _participantsView = const [];
+          _participantSnapshots = const [];
           _bumpParticipantSync();
           return;
         }
@@ -188,31 +225,32 @@ class CallController {
     });
   }
 
-  bool _sameParticipantState(
-    CallParticipantLive previous,
-    CallParticipantLive next,
-  ) {
-    final previousRemote = previous.remoteParticipant;
-    final nextRemote = next.remoteParticipant;
-    return previous.participant == next.participant &&
-        previousRemote == nextRemote &&
-        previousRemote.isSpeaking == nextRemote.isSpeaking &&
-        previousRemote.isMuted == nextRemote.isMuted &&
-        previousRemote.isMicrophoneEnabled() ==
-            nextRemote.isMicrophoneEnabled() &&
-        previousRemote.isScreenShareEnabled() ==
-            nextRemote.isScreenShareEnabled() &&
-        previousRemote.isScreenShareAudioEnabled() ==
-            nextRemote.isScreenShareAudioEnabled() &&
-        previousRemote.hasVideo == nextRemote.hasVideo &&
-        previousRemote.hasAudio == nextRemote.hasAudio &&
-        previousRemote.lastSpokeAt == nextRemote.lastSpokeAt;
+  _ParticipantSnapshot _snapshotParticipant(CallParticipantLive live) {
+    final remote = live.remoteParticipant;
+    final activeVideo = live.activeVideoTrack;
+    return _ParticipantSnapshot(
+      participant: live.participant,
+      sid: remote.sid,
+      isSpeaking: remote.isSpeaking,
+      isMuted: remote.isMuted,
+      isMicrophoneEnabled: remote.isMicrophoneEnabled(),
+      isCameraEnabled: remote.isCameraEnabled(),
+      isScreenShareEnabled: remote.isScreenShareEnabled(),
+      isScreenShareAudioEnabled: remote.isScreenShareAudioEnabled(),
+      hasVideo: remote.hasVideo,
+      hasAudio: remote.hasAudio,
+      activeVideoTrackId: activeVideo?.sid ?? activeVideo?.mediaStreamTrack.id,
+      lastSpokeAt: remote.lastSpokeAt,
+      audioLevelBucket: (remote.audioLevel * 10).round(),
+      localVolume: participantsVolumes[remote.sid] ?? 1.0,
+      videoQuarterTurns: _participantVideoQuarterTurns[remote.sid] ?? 0,
+    );
   }
 
-  bool _participantListChanged(List<CallParticipantLive> next) {
-    if (_participants.length != next.length) return true;
+  bool _snapshotsChanged(List<_ParticipantSnapshot> next) {
+    if (_participantSnapshots.length != next.length) return true;
     for (var i = 0; i < next.length; i++) {
-      if (!_sameParticipantState(_participants[i], next[i])) return true;
+      if (_participantSnapshots[i] != next[i]) return true;
     }
     return false;
   }
@@ -245,6 +283,7 @@ class CallController {
       if (_participants.isEmpty) return;
       _participants = const [];
       _participantsView = const [];
+      _participantSnapshots = const [];
       _bumpParticipantSync();
       return;
     }
@@ -274,9 +313,11 @@ class CallController {
       );
     }
 
-    if (!_participantListChanged(next)) return;
+    final nextSnapshots = next.map(_snapshotParticipant).toList(growable: false);
+    if (!_snapshotsChanged(nextSnapshots)) return;
     _participants = next;
     _participantsView = List.unmodifiable(next);
+    _participantSnapshots = nextSnapshots;
     _bumpParticipantSync();
   }
 
@@ -920,8 +961,10 @@ class CallController {
     _localParticipant = null;
     _participants = const [];
     _participantsView = const [];
+    _participantSnapshots = const [];
     _participantInfoByIdentity.clear();
     participantsVolumes = {};
+    _participantVideoQuarterTurns.clear();
     return room;
   }
 
@@ -985,17 +1028,44 @@ class CallController {
   }
 
   void setParticipantVolume(CallParticipantLive live, double volume) {
-    final track = live.remoteParticipant.audioTrackPublications.firstOrNull?.track;
-    if (track == null) return;
-    if (participantsVolumes[live.remoteParticipant.sid] == null) {
-      participantsVolumes[live.remoteParticipant.sid] = 1;
+    final clamped = volume.clamp(0.0, 2.0).toDouble();
+    participantsVolumes[live.remoteParticipant.sid] = clamped;
+    for (final pub in live.remoteParticipant.audioTrackPublications) {
+      final track = pub.track;
+      if (track != null) {
+        Helper.setVolume(clamped, track.mediaStreamTrack);
+      }
     }
-    Helper.setVolume(volume, track.mediaStreamTrack);
-    participantsVolumes[live.remoteParticipant.sid] = volume;
+    _syncLiveParticipants();
+    _bumpParticipantSync();
   }
 
   double getParticipantVolume(CallParticipantLive live) {
     return participantsVolumes[live.remoteParticipant.sid] ?? 1;
+  }
+
+  bool isParticipantLocallyMuted(CallParticipantLive live) {
+    return getParticipantVolume(live) <= 0.001;
+  }
+
+  int getParticipantVideoQuarterTurns(CallParticipantLive live) {
+    return (_participantVideoQuarterTurns[live.remoteParticipant.sid] ?? 0) % 4;
+  }
+
+  void rotateParticipantVideo(CallParticipantLive live, {int delta = 1}) {
+    final sid = live.remoteParticipant.sid;
+    final current = _participantVideoQuarterTurns[sid] ?? 0;
+    _participantVideoQuarterTurns[sid] = (current + delta) % 4;
+    _syncLiveParticipants();
+    _bumpParticipantSync();
+  }
+
+  void resetParticipantVideoRotation(CallParticipantLive live) {
+    final sid = live.remoteParticipant.sid;
+    if ((_participantVideoQuarterTurns[sid] ?? 0) == 0) return;
+    _participantVideoQuarterTurns.remove(sid);
+    _syncLiveParticipants();
+    _bumpParticipantSync();
   }
 
   void toggleViewMode() {
@@ -1036,4 +1106,80 @@ class CallController {
     _setWakelock(false);
     stateNotifier.dispose();
   }
+}
+
+class _ParticipantSnapshot {
+  final CallParticipant participant;
+  final String sid;
+  final bool isSpeaking;
+  final bool isMuted;
+  final bool isMicrophoneEnabled;
+  final bool isCameraEnabled;
+  final bool isScreenShareEnabled;
+  final bool isScreenShareAudioEnabled;
+  final bool hasVideo;
+  final bool hasAudio;
+  final String? activeVideoTrackId;
+  final DateTime? lastSpokeAt;
+  final int audioLevelBucket;
+  final double localVolume;
+  final int videoQuarterTurns;
+
+  const _ParticipantSnapshot({
+    required this.participant,
+    required this.sid,
+    required this.isSpeaking,
+    required this.isMuted,
+    required this.isMicrophoneEnabled,
+    required this.isCameraEnabled,
+    required this.isScreenShareEnabled,
+    required this.isScreenShareAudioEnabled,
+    required this.hasVideo,
+    required this.hasAudio,
+    required this.activeVideoTrackId,
+    required this.lastSpokeAt,
+    required this.audioLevelBucket,
+    required this.localVolume,
+    required this.videoQuarterTurns,
+  });
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    return other is _ParticipantSnapshot &&
+        other.participant == participant &&
+        other.sid == sid &&
+        other.isSpeaking == isSpeaking &&
+        other.isMuted == isMuted &&
+        other.isMicrophoneEnabled == isMicrophoneEnabled &&
+        other.isCameraEnabled == isCameraEnabled &&
+        other.isScreenShareEnabled == isScreenShareEnabled &&
+        other.isScreenShareAudioEnabled == isScreenShareAudioEnabled &&
+        other.hasVideo == hasVideo &&
+        other.hasAudio == hasAudio &&
+        other.activeVideoTrackId == activeVideoTrackId &&
+        other.lastSpokeAt == lastSpokeAt &&
+        other.audioLevelBucket == audioLevelBucket &&
+        other.localVolume == localVolume &&
+        other.videoQuarterTurns == videoQuarterTurns;
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    participant,
+    sid,
+    isSpeaking,
+    isMuted,
+    isMicrophoneEnabled,
+    isCameraEnabled,
+    isScreenShareEnabled,
+    isScreenShareAudioEnabled,
+    hasVideo,
+    hasAudio,
+    activeVideoTrackId,
+    lastSpokeAt,
+    audioLevelBucket,
+    localVolume,
+    videoQuarterTurns,
+  );
 }

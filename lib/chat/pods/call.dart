@@ -58,6 +58,24 @@ sealed class CallParticipantLive with _$CallParticipantLive {
 
   bool get hasVideo => remoteParticipant.hasVideo;
   bool get hasAudio => remoteParticipant.hasAudio;
+
+  lk.VideoTrack? get activeVideoTrack =>
+      activeVideoTrackForParticipant(remoteParticipant);
+  bool get hasActiveVideo => activeVideoTrack != null;
+}
+
+lk.VideoTrack? activeVideoTrackForParticipant(lk.Participant participant) {
+  lk.VideoTrack? cameraTrack;
+  for (final pub in participant.trackPublications.values) {
+    if (pub.kind != lk.TrackType.VIDEO) continue;
+    if (pub.isDisposed || pub.muted) continue;
+    if (pub is lk.RemoteTrackPublication && !pub.subscribed) continue;
+    final track = pub.track;
+    if (track is! lk.VideoTrack || track.muted) continue;
+    if (pub.isScreenShare) return track;
+    cameraTrack ??= track;
+  }
+  return cameraTrack;
 }
 
 /// ponytail: safe fallback when CallNotifier hasn't been initialized yet
@@ -161,6 +179,15 @@ class CallNotifier extends _$CallNotifier {
       _ctrl.setParticipantVolume(live, volume);
   double getParticipantVolume(CallParticipantLive live) =>
       _ctrl.getParticipantVolume(live);
+  bool isParticipantLocallyMuted(CallParticipantLive live) =>
+      _ctrl.isParticipantLocallyMuted(live);
+
+  int getParticipantVideoQuarterTurns(CallParticipantLive live) =>
+      _ctrl.getParticipantVideoQuarterTurns(live);
+  void rotateParticipantVideo(CallParticipantLive live, {int delta = 1}) =>
+      _ctrl.rotateParticipantVideo(live, delta: delta);
+  void resetParticipantVideoRotation(CallParticipantLive live) =>
+      _ctrl.resetParticipantVideoRotation(live);
 
   void toggleViewMode() => _ctrl.toggleViewMode();
 

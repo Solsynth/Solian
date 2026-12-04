@@ -79,6 +79,10 @@ class SpeakingRippleAvatar extends HookConsumerWidget {
     final account = ref.watch(
       callParticipantAccountProvider(live.participant.identity),
     );
+    ref.watch(callProvider.select((state) => state.participantSyncVersion));
+    final callNotifier = ref.read(callProvider.notifier);
+    final isMicMuted = live.isMuted;
+    final isLocallyMuted = callNotifier.isParticipantLocallyMuted(live);
 
     return CallParticipantRegion(
       participant: live,
@@ -109,7 +113,7 @@ class SpeakingRippleAvatar extends HookConsumerWidget {
                 ),
               ),
             ),
-            if (live.remoteParticipant.isMuted)
+            if (isMicMuted)
               Positioned(
                 bottom: 0,
                 right: 0,
@@ -128,6 +132,31 @@ class SpeakingRippleAvatar extends HookConsumerWidget {
                     Symbols.mic_off,
                     size: 14,
                     color: Theme.of(context).colorScheme.onError,
+                  ),
+                ),
+              ),
+            if (isLocallyMuted)
+              Positioned(
+                bottom: 0,
+                left: 0,
+                child: Tooltip(
+                  message: 'Muted by you',
+                  child: Container(
+                    width: 24,
+                    height: 24,
+                    decoration: BoxDecoration(
+                      color: Theme.of(context).colorScheme.errorContainer,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: Theme.of(context).colorScheme.surface,
+                        width: 2,
+                      ),
+                    ),
+                    child: Icon(
+                      Symbols.volume_off,
+                      size: 14,
+                      color: Theme.of(context).colorScheme.onErrorContainer,
+                    ),
                   ),
                 ),
               ),
@@ -161,17 +190,11 @@ class CallParticipantTile extends HookConsumerWidget {
     final account = ref.watch(
       callParticipantAccountProvider(live.participant.identity),
     );
+    ref.watch(callProvider.select((state) => state.participantSyncVersion));
+    final callNotifier = ref.read(callProvider.notifier);
 
-    final hasVideoTrack =
-        live.hasVideo &&
-        live.remoteParticipant.trackPublications.values
-            .where(
-              (pub) =>
-                  pub.track != null &&
-                  pub.kind == TrackType.VIDEO &&
-                  !pub.isDisposed,
-            )
-            .isNotEmpty;
+    final activeVideoTrack = live.activeVideoTrack;
+    final hasVideoTrack = activeVideoTrack != null;
 
     if (!hasVideoTrack && !allTiles) {
       return SpeakingRippleAvatar(size: 84, live: live);
@@ -179,6 +202,11 @@ class CallParticipantTile extends HookConsumerWidget {
 
     final colorScheme = Theme.of(context).colorScheme;
     final isSpeaking = live.remoteParticipant.isSpeaking;
+    final isMicMuted = live.isMuted;
+    final isLocallyMuted = callNotifier.isParticipantLocallyMuted(live);
+    final videoQuarterTurns = callNotifier.getParticipantVideoQuarterTurns(
+      live,
+    );
     final audioLevel = live.remoteParticipant.audioLevel.clamp(0.0, 1.0);
     final tileRadius = forceLarge ? 18.0 : 14.0;
     final participantName =
@@ -216,13 +244,16 @@ class CallParticipantTile extends HookConsumerWidget {
                 CallParticipantRegion(
                   participant: live,
                   child: RepaintBoundary(
-                    child: VideoTrackRenderer(
-                      live.remoteParticipant.trackPublications.values
-                              .where((track) => track.kind == TrackType.VIDEO)
-                              .first
-                              .track
-                          as VideoTrack,
-                      renderMode: VideoRenderMode.auto,
+                    child: RotatedBox(
+                      quarterTurns: videoQuarterTurns,
+                      child: VideoTrackRenderer(
+                        key: ValueKey(
+                          activeVideoTrack.sid ??
+                              activeVideoTrack.mediaStreamTrack.id,
+                        ),
+                        activeVideoTrack,
+                        renderMode: VideoRenderMode.auto,
+                      ),
                     ),
                   ),
                 )
@@ -250,9 +281,35 @@ class CallParticipantTile extends HookConsumerWidget {
                     ),
                   ),
                 ),
-              // The caption is a scrim over video, not a themed surface: it has
-              // to stay legible whatever frame is playing behind it, so it
-              // keeps a translucent ink while its text takes onInverseSurface.
+              if (hasVideoTrack)
+                Positioned(
+                  top: SolSpace.sm,
+                  right: SolSpace.sm,
+                  child: Material(
+                    color: Colors.black.withValues(alpha: 0.58),
+                    shape: const CircleBorder(),
+                    clipBehavior: Clip.antiAlias,
+                    child: Tooltip(
+                      message: videoQuarterTurns == 0
+                          ? 'Rotate video'
+                          : 'Rotate video (${videoQuarterTurns * 90}°)',
+                      child: InkWell(
+                        onTap: () => callNotifier.rotateParticipantVideo(live),
+                        child: const Padding(
+                          padding: EdgeInsets.all(6),
+                          child: Icon(
+                            Symbols.rotate_right,
+                            size: 16,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              // The caption sits on a fixed dark scrim over video, so its text
+              // and icons stay light in both light and dark modes (instead of
+              // onInverseSurface, which turns dark in dark mode).
               Positioned(
                 left: SolSpace.sm,
                 right: SolSpace.sm,
@@ -263,7 +320,7 @@ class CallParticipantTile extends HookConsumerWidget {
                     vertical: SolSpace.xs,
                   ),
                   decoration: BoxDecoration(
-                    color: colorScheme.scrim.withValues(alpha: 0.55),
+                    color: Colors.black.withValues(alpha: 0.62),
                     borderRadius: BorderRadius.circular(SolRadius.sm),
                   ),
                   child: Row(
@@ -272,27 +329,49 @@ class CallParticipantTile extends HookConsumerWidget {
                         child: account.value == null
                             ? Text(
                                 participantName,
-                                style: TextStyle(
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
                                   fontSize: 12,
-                                  color: colorScheme.onInverseSurface,
+                                  color: Colors.white,
                                   fontWeight: FontWeight.w600,
                                 ),
                               )
-                            : AccountName(
-                                account: account.value!,
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  color: colorScheme.onInverseSurface,
-                                  fontWeight: FontWeight.w600,
+                            : Align(
+                                alignment: Alignment.centerLeft,
+                                child: AccountName(
+                                  account: account.value!,
+                                  hideOverlay: true,
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.w600,
+                                  ),
                                 ),
                               ),
                       ),
-                      if (live.remoteParticipant.isMuted)
-                        Icon(
-                          Symbols.mic_off,
-                          size: 14,
-                          color: colorScheme.error,
+                      if (isLocallyMuted) ...[
+                        const SizedBox(width: SolSpace.xs),
+                        const Tooltip(
+                          message: 'Muted by you',
+                          child: Icon(
+                            Symbols.volume_off,
+                            size: 14,
+                            color: Color(0xFFFFD180),
+                          ),
                         ),
+                      ],
+                      if (isMicMuted) ...[
+                        const SizedBox(width: SolSpace.xs),
+                        const Tooltip(
+                          message: 'Microphone muted',
+                          child: Icon(
+                            Symbols.mic_off,
+                            size: 14,
+                            color: Color(0xFFFF8A80),
+                          ),
+                        ),
+                      ],
                     ],
                   ),
                 ),

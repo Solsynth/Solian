@@ -76,6 +76,13 @@ class CallParticipantCard extends HookConsumerWidget {
     }
 
     final volumeSliderValue = useState(callNotifier.getParticipantVolume(live));
+    final lastNonZeroVolume = useRef(
+      volumeSliderValue.value > 0.001 ? volumeSliderValue.value : 1.0,
+    );
+    final videoQuarterTurns = callNotifier.getParticipantVideoQuarterTurns(
+      live,
+    );
+    final hasActiveVideo = live.hasActiveVideo;
     final colorScheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
 
@@ -180,16 +187,43 @@ class CallParticipantCard extends HookConsumerWidget {
                       const Gap(4),
                       Row(
                         children: [
-                          Icon(
-                            Symbols.volume_up,
-                            size: 20,
-                            color: colorScheme.onSurfaceVariant,
+                          IconButton(
+                            onPressed: () {
+                              final isMuted = volumeSliderValue.value <= 0.001;
+                              final next = isMuted
+                                  ? lastNonZeroVolume.value
+                                  : 0.0;
+                              if (!isMuted) {
+                                lastNonZeroVolume.value =
+                                    volumeSliderValue.value;
+                              }
+                              volumeSliderValue.value = next;
+                              callNotifier.setParticipantVolume(live, next);
+                            },
+                            tooltip: volumeSliderValue.value <= 0.001
+                                ? 'Unmute track'
+                                : 'Mute track',
+                            visualDensity: VisualDensity.compact,
+                            icon: Icon(
+                              volumeSliderValue.value <= 0.001
+                                  ? Symbols.volume_off
+                                  : Symbols.volume_up,
+                              size: 20,
+                              color: volumeSliderValue.value <= 0.001
+                                  ? colorScheme.error
+                                  : colorScheme.onSurfaceVariant,
+                            ),
                           ),
                           Expanded(
                             child: Slider(
                               max: 2,
                               value: volumeSliderValue.value,
-                              onChanged: (v) => volumeSliderValue.value = v,
+                              onChanged: (v) {
+                                volumeSliderValue.value = v;
+                                if (v > 0.001) {
+                                  lastNonZeroVolume.value = v;
+                                }
+                              },
                               onChangeEnd: (v) =>
                                   callNotifier.setParticipantVolume(live, v),
                               year2023: true,
@@ -213,6 +247,39 @@ class CallParticipantCard extends HookConsumerWidget {
                           ),
                         ],
                       ),
+                      if (hasActiveVideo) ...[
+                        const Gap(8),
+                        Text(
+                          'Video',
+                          style: textTheme.labelMedium?.copyWith(
+                            color: colorScheme.primary,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        const Gap(6),
+                        Row(
+                          children: [
+                            FilledButton.tonalIcon(
+                              onPressed: () =>
+                                  callNotifier.rotateParticipantVideo(live),
+                              icon: const Icon(Symbols.rotate_right, size: 18),
+                              label: Text(
+                                videoQuarterTurns == 0
+                                    ? 'Rotate 90°'
+                                    : 'Rotate (${videoQuarterTurns * 90}°)',
+                              ),
+                            ),
+                            if (videoQuarterTurns != 0) ...[
+                              const Gap(8),
+                              TextButton(
+                                onPressed: () => callNotifier
+                                    .resetParticipantVideoRotation(live),
+                                child: const Text('Reset'),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ],
                       const Gap(8),
                       // Connection
                       Row(

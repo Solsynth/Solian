@@ -64,7 +64,12 @@ class ThoughtsScreen extends HookConsumerWidget {
     final composerHeight = useState(0.0);
 
     final agentId = chat.agentId ?? (agents.isEmpty ? null : agents.first.id);
+    final activeAgent = _findAgent(agents, agentId);
     final agentName = _agentLabel(agents, agentId);
+    final conversations =
+        ref.watch(personalityConversationsProvider).value ??
+        const <SnPersonalityConversation>[];
+    final activeTitle = _conversationTitle(conversations, chat.conversationId);
 
     void send() {
       if (chat.busy || chat.attachmentsUploading) return;
@@ -130,14 +135,14 @@ class ThoughtsScreen extends HookConsumerWidget {
     final thread = chat.bubbles.isEmpty
         ? Padding(
             padding: EdgeInsets.only(
-              bottom: composerHeight.value > 0 ? composerHeight.value : 80.0,
+              bottom: composerHeight.value > 0 ? composerHeight.value : 96.0,
             ),
-            child: EmptyState(
-              icon: Symbols.robot_2_rounded,
-              title: 'thoughtsStartTitle'.tr(),
-              description: 'thoughtsStartHint'.tr(
-                namedArgs: {'name': agentName},
-              ),
+            child: _ThoughtsEmptyState(
+              agentName: agentName,
+              activeAgent: activeAgent,
+              agents: agents,
+              busy: chat.busy,
+              onSelectAgent: controller.selectAgent,
             ),
           )
         : _ThoughtThread(
@@ -202,32 +207,48 @@ class ThoughtsScreen extends HookConsumerWidget {
               sidebarBackgroundColor: Colors.transparent,
               sidebarElevation: 0,
               showSidebar: showThreads,
-              sidebarWidth: 320,
-              minWideSidebarWidth: 260,
-              maxWideSidebarWidth: 400,
+              sidebarWidth: 300,
+              minWideSidebarWidth: 250,
+              maxWideSidebarWidth: 380,
               minMainContentWidth: 360,
               mainContent: mainContent,
-              sidebarContent: _ThreadList(
+              sidebarContent: _SidebarPanel(
                 activeId: chat.conversationId,
+                busy: chat.busy,
                 onSelect: controller.openConversation,
+                onNewConversation: controller.newConversation,
               ),
             )
           : mainContent,
       appBar: PillAppBar(
         statusTop: MediaQuery.paddingOf(context).top,
+        loading: chat.busy,
         child: Row(
           children: [
             const SolDrawerButton(),
             const Gap(SolSpace.sm),
             Expanded(
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  'thoughts',
-                  style: theme.appBarTheme.titleTextStyle,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ).tr(),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    activeTitle ?? 'thoughts'.tr(),
+                    style: theme.appBarTheme.titleTextStyle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  if (activeTitle != null && agentName != 'thoughts'.tr())
+                    Text(
+                      agentName,
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                        height: 1.15,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                ],
               ),
             ),
             if (token != null) ...[
@@ -258,6 +279,30 @@ class ThoughtsScreen extends HookConsumerWidget {
   }
 }
 
+SnPersonalityAgent? _findAgent(
+  List<SnPersonalityAgent> agents,
+  String? agentId,
+) {
+  if (agentId == null) return null;
+  for (final agent in agents) {
+    if (agent.id == agentId) return agent;
+  }
+  return null;
+}
+
+String? _conversationTitle(
+  List<SnPersonalityConversation> conversations,
+  String? conversationId,
+) {
+  if (conversationId == null) return null;
+  for (final conversation in conversations) {
+    if (conversation.id != conversationId) continue;
+    final title = conversation.title.trim();
+    return title.isEmpty ? null : title;
+  }
+  return null;
+}
+
 String _agentLabel(List<SnPersonalityAgent> agents, String? agentId) {
   if (agentId == null) return 'thoughts'.tr();
   for (final agent in agents) {
@@ -266,6 +311,214 @@ String _agentLabel(List<SnPersonalityAgent> agents, String? agentId) {
     return name.isEmpty ? 'thoughts'.tr() : name;
   }
   return 'thoughts'.tr();
+}
+
+/// Welcome canvas for a fresh conversation, with an optional agent switcher
+/// when the account has more than one enabled agent.
+class _ThoughtsEmptyState extends StatelessWidget {
+  const _ThoughtsEmptyState({
+    required this.agentName,
+    required this.activeAgent,
+    required this.agents,
+    required this.busy,
+    required this.onSelectAgent,
+  });
+
+  final String agentName;
+  final SnPersonalityAgent? activeAgent;
+  final List<SnPersonalityAgent> agents;
+  final bool busy;
+  final ValueChanged<String> onSelectAgent;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final enabledAgents = [
+      for (final agent in agents)
+        if (agent.enabled) agent,
+    ];
+    final canSwitch = !busy && enabledAgents.length > 1;
+    final modelLabel = activeAgent?.model?.trim() ?? '';
+
+    return Center(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.symmetric(
+          horizontal: SolSpace.xxl,
+          vertical: SolSpace.xl,
+        ),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 440),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 64,
+                height: 64,
+                decoration: BoxDecoration(
+                  color: scheme.primaryContainer.withValues(alpha: 0.55),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  Symbols.auto_awesome_rounded,
+                  size: 30,
+                  color: scheme.primary,
+                ),
+              ),
+              const Gap(SolSpace.lg),
+              Text(
+                'thoughtsStartTitle'.tr(),
+                textAlign: TextAlign.center,
+                style: theme.textTheme.headlineSmall?.copyWith(
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: -0.3,
+                ),
+              ),
+              const Gap(SolSpace.xs),
+              Text(
+                'thoughtsStartHint'.tr(namedArgs: {'name': agentName}),
+                textAlign: TextAlign.center,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                  height: 1.45,
+                ),
+              ),
+              if (activeAgent != null) ...[
+                const Gap(SolSpace.lg),
+                _AgentChip(
+                  agentName: agentName,
+                  modelLabel: modelLabel,
+                  canSwitch: canSwitch,
+                  enabledAgents: enabledAgents,
+                  activeAgentId: activeAgent!.id,
+                  onSelectAgent: onSelectAgent,
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _AgentChip extends StatelessWidget {
+  const _AgentChip({
+    required this.agentName,
+    required this.modelLabel,
+    required this.canSwitch,
+    required this.enabledAgents,
+    required this.activeAgentId,
+    required this.onSelectAgent,
+  });
+
+  final String agentName;
+  final String modelLabel;
+  final bool canSwitch;
+  final List<SnPersonalityAgent> enabledAgents;
+  final String activeAgentId;
+  final ValueChanged<String> onSelectAgent;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final pill = Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: SolSpace.md,
+        vertical: SolSpace.xs + 2,
+      ),
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainer,
+        borderRadius: SolRadius.pillRadius,
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            Symbols.psychology_rounded,
+            size: 16,
+            color: scheme.primary,
+          ),
+          const Gap(SolSpace.xs + 2),
+          Flexible(
+            child: Text(
+              modelLabel.isEmpty ? agentName : '$agentName · $modelLabel',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.labelMedium?.copyWith(
+                color: scheme.onSurface,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+          if (canSwitch) ...[
+            const Gap(SolSpace.xs),
+            Icon(
+              Symbols.unfold_more_rounded,
+              size: 16,
+              color: scheme.onSurfaceVariant,
+            ),
+          ],
+        ],
+      ),
+    );
+
+    if (!canSwitch) return pill;
+
+    return PopupMenuButton<String>(
+      tooltip: 'thoughtsConsoleAgents'.tr(),
+      onSelected: onSelectAgent,
+      itemBuilder: (context) => [
+        for (final agent in enabledAgents)
+          PopupMenuItem<String>(
+            value: agent.id,
+            child: Row(
+              children: [
+                Icon(
+                  agent.id == activeAgentId
+                      ? Symbols.check_rounded
+                      : Symbols.psychology_rounded,
+                  size: 18,
+                  color: agent.id == activeAgentId
+                      ? scheme.primary
+                      : scheme.onSurfaceVariant,
+                ),
+                const Gap(SolSpace.sm),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        agent.name.trim().isEmpty ? agent.id : agent.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          fontWeight: agent.id == activeAgentId
+                              ? FontWeight.w700
+                              : null,
+                        ),
+                      ),
+                      if ((agent.model ?? '').trim().isNotEmpty)
+                        Text(
+                          agent.model!.trim(),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+      ],
+      child: pill,
+    );
+  }
 }
 
 /// What stands in the page's place with no session: the sign-in, and nothing
@@ -343,42 +596,52 @@ class _ErrorBanner extends StatelessWidget {
         SolSpace.md,
         0,
       ),
-      child: Material(
-        color: scheme.errorContainer,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(SolRadius.sm),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.only(left: SolSpace.md, right: SolSpace.xs),
-          child: Row(
-            children: [
-              Icon(
-                Symbols.error_rounded,
-                size: 18,
-                color: scheme.onErrorContainer,
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 760),
+          child: Material(
+            color: scheme.errorContainer,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(SolRadius.md),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.only(
+                left: SolSpace.md,
+                right: SolSpace.xs,
               ),
-              const Gap(SolSpace.sm),
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: SolSpace.sm),
-                  child: Text(
-                    message,
-                    style: theme.textTheme.bodySmall?.copyWith(
+              child: Row(
+                children: [
+                  Icon(
+                    Symbols.error_rounded,
+                    size: 18,
+                    color: scheme.onErrorContainer,
+                  ),
+                  const Gap(SolSpace.sm),
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        vertical: SolSpace.sm,
+                      ),
+                      child: Text(
+                        message,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: scheme.onErrorContainer,
+                        ),
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: 'close'.tr(),
+                    iconSize: 16,
+                    onPressed: onDismiss,
+                    icon: Icon(
+                      Symbols.close_rounded,
                       color: scheme.onErrorContainer,
                     ),
                   ),
-                ),
+                ],
               ),
-              IconButton(
-                tooltip: 'close'.tr(),
-                iconSize: 16,
-                onPressed: onDismiss,
-                icon: Icon(
-                  Symbols.close_rounded,
-                  color: scheme.onErrorContainer,
-                ),
-              ),
-            ],
+            ),
           ),
         ),
       ),
@@ -409,7 +672,7 @@ class _ThoughtThread extends StatelessWidget {
         SolSpace.md,
         SolSpace.lg,
         SolSpace.md,
-        bottomInset > 0 ? bottomInset + SolSpace.xs : SolSpace.sm,
+        bottomInset > 0 ? bottomInset + SolSpace.sm : SolSpace.md,
       ),
       itemCount: bubbles.length + (busy ? 1 : 0),
       itemBuilder: (context, index) {
@@ -418,8 +681,12 @@ class _ThoughtThread extends StatelessWidget {
           row = const _TurnIndicator();
         } else {
           final bubbleIndex = bubbles.length - 1 - (busy ? index - 1 : index);
+          final bubble = bubbles[bubbleIndex];
+          final previousKind =
+              bubbleIndex > 0 ? bubbles[bubbleIndex - 1].kind : null;
           row = _BubbleRow(
-            bubble: bubbles[bubbleIndex],
+            bubble: bubble,
+            previousKind: previousKind,
             onToggleTrace: () => onToggleTrace(bubbleIndex),
           );
         }
@@ -436,30 +703,56 @@ class _ThoughtThread extends StatelessWidget {
 }
 
 class _BubbleRow extends StatelessWidget {
-  const _BubbleRow({required this.bubble, required this.onToggleTrace});
+  const _BubbleRow({
+    required this.bubble,
+    required this.previousKind,
+    required this.onToggleTrace,
+  });
 
   final ThoughtBubble bubble;
+  final ThoughtBubbleKind? previousKind;
   final VoidCallback onToggleTrace;
 
   @override
   Widget build(BuildContext context) {
-    switch (bubble.kind) {
-      case ThoughtBubbleKind.user:
-        return _UserBubble(bubble: bubble);
-      case ThoughtBubbleKind.assistant:
-        return _AssistantBubble(bubble: bubble);
-      case ThoughtBubbleKind.thinking:
-        return _TraceRow(bubble: bubble, onToggle: onToggleTrace);
-      case ThoughtBubbleKind.tool:
-        return _ToolTraceRow(bubble: bubble, onToggle: onToggleTrace);
-    }
+    // Give each new user turn extra breathing room above it while keeping
+    // traces and assistant replies tightly coupled within the same turn.
+    final topGap = switch (bubble.kind) {
+      ThoughtBubbleKind.user =>
+        previousKind == null ? SolSpace.xs : SolSpace.lg,
+      ThoughtBubbleKind.assistant =>
+        previousKind == ThoughtBubbleKind.thinking ||
+                previousKind == ThoughtBubbleKind.tool
+            ? SolSpace.xs
+            : SolSpace.sm,
+      ThoughtBubbleKind.thinking || ThoughtBubbleKind.tool =>
+        previousKind == ThoughtBubbleKind.user ? SolSpace.sm : SolSpace.xxs,
+    };
+
+    final child = switch (bubble.kind) {
+      ThoughtBubbleKind.user => _UserBubble(bubble: bubble),
+      ThoughtBubbleKind.assistant => _AssistantBubble(bubble: bubble),
+      ThoughtBubbleKind.thinking => _TraceRow(
+        bubble: bubble,
+        onToggle: onToggleTrace,
+      ),
+      ThoughtBubbleKind.tool => _ToolTraceRow(
+        bubble: bubble,
+        onToggle: onToggleTrace,
+      ),
+    };
+
+    return Padding(
+      padding: EdgeInsets.only(top: topGap, bottom: SolSpace.xxs),
+      child: child,
+    );
   }
 }
 
 class _UserBubble extends StatelessWidget {
   const _UserBubble({required this.bubble});
 
-  static const double _imageSize = 96;
+  static const double _imageSize = 104;
 
   final ThoughtBubble bubble;
 
@@ -469,63 +762,66 @@ class _UserBubble extends StatelessWidget {
     final scheme = theme.colorScheme;
     final bodyStyle = theme.textTheme.bodyMedium?.copyWith(
       color: scheme.onPrimaryContainer,
+      height: 1.45,
     );
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: SolSpace.xs),
-      child: Align(
-        alignment: Alignment.centerRight,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 560),
-          child: Material(
-            color: scheme.primaryContainer.withValues(alpha: 0.5),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(SolRadius.md),
+    return Align(
+      alignment: Alignment.centerRight,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 560),
+        child: Material(
+          color: scheme.primaryContainer.withValues(alpha: 0.72),
+          shape: const RoundedRectangleBorder(
+            borderRadius: BorderRadius.only(
+              topLeft: Radius.circular(SolRadius.lg),
+              topRight: Radius.circular(SolRadius.lg),
+              bottomLeft: Radius.circular(SolRadius.lg),
+              bottomRight: Radius.circular(SolRadius.xs),
             ),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: SolSpace.md,
-                vertical: SolSpace.sm,
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (bubble.attachments.isNotEmpty)
-                    Wrap(
-                      spacing: SolSpace.sm,
-                      runSpacing: SolSpace.sm,
-                      children: [
-                        for (final attachment in bubble.attachments)
-                          SizedBox.square(
-                            dimension: _imageSize,
-                            child: ClipRRect(
-                              borderRadius: BorderRadius.circular(SolRadius.sm),
-                              child: _AttachmentPicture(attachment: attachment),
-                            ),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: SolSpace.lg,
+              vertical: SolSpace.md,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (bubble.attachments.isNotEmpty)
+                  Wrap(
+                    spacing: SolSpace.sm,
+                    runSpacing: SolSpace.sm,
+                    children: [
+                      for (final attachment in bubble.attachments)
+                        SizedBox.square(
+                          dimension: _imageSize,
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(SolRadius.sm),
+                            child: _AttachmentPicture(attachment: attachment),
                           ),
-                      ],
-                    ),
-                  if (bubble.text.isNotEmpty)
-                    Padding(
-                      padding: EdgeInsets.only(
-                        top: bubble.attachments.isEmpty ? 0 : SolSpace.sm,
-                      ),
-                      // What was typed is markdown too: a pasted link, inline
-                      // code or a mention reads the way it would in the reply
-                      // it earns, in the app's own type.
-                      child: MarkdownTextContent(
-                        content: bubble.text,
-                        isSelectable: true,
-                        noMentionChip: false,
-                        textStyle: bodyStyle,
-                        linkStyle: bodyStyle?.copyWith(
-                          decoration: TextDecoration.underline,
-                          decorationColor: scheme.onPrimaryContainer,
                         ),
+                    ],
+                  ),
+                if (bubble.text.isNotEmpty)
+                  Padding(
+                    padding: EdgeInsets.only(
+                      top: bubble.attachments.isEmpty ? 0 : SolSpace.sm,
+                    ),
+                    // What was typed is markdown too: a pasted link, inline
+                    // code or a mention reads the way it would in the reply
+                    // it earns, in the app's own type.
+                    child: MarkdownTextContent(
+                      content: bubble.text,
+                      isSelectable: true,
+                      noMentionChip: false,
+                      textStyle: bodyStyle,
+                      linkStyle: bodyStyle?.copyWith(
+                        decoration: TextDecoration.underline,
+                        decorationColor: scheme.onPrimaryContainer,
                       ),
                     ),
-                ],
-              ),
+                  ),
+              ],
             ),
           ),
         ),
@@ -536,37 +832,119 @@ class _UserBubble extends StatelessWidget {
 
 /// Assistant reply, on the app's own surface. [MarkdownTextContent] renders it
 /// with the same markdown the rest of the app does.
-class _AssistantBubble extends StatelessWidget {
+class _AssistantBubble extends HookWidget {
   const _AssistantBubble({required this.bubble});
 
   final ThoughtBubble bubble;
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: SolSpace.xs),
-      child: Align(
-        alignment: Alignment.centerLeft,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 600),
-          child: Material(
-            color: scheme.surfaceContainer,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(SolRadius.md),
-            ),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: SolSpace.lg,
-                vertical: SolSpace.md,
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final copied = useState(false);
+    final showFooter = !bubble.streaming && bubble.text.trim().isNotEmpty;
+    final turnTokens = bubble.usage?.totalTokens ?? 0;
+
+    Future<void> copyReply() async {
+      await Clipboard.setData(ClipboardData(text: bubble.text));
+      copied.value = true;
+      await Future<void>.delayed(const Duration(milliseconds: 1400));
+      if (context.mounted) copied.value = false;
+    }
+
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 680),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Material(
+              color: scheme.surfaceContainer,
+              shape: const RoundedRectangleBorder(
+                borderRadius: BorderRadius.only(
+                  topLeft: Radius.circular(SolRadius.lg),
+                  topRight: Radius.circular(SolRadius.lg),
+                  bottomRight: Radius.circular(SolRadius.lg),
+                  bottomLeft: Radius.circular(SolRadius.xs),
+                ),
               ),
-              child: MarkdownTextContent(
-                content: bubble.text,
-                isSelectable: true,
-                noMentionChip: false,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: SolSpace.lg,
+                  vertical: SolSpace.md + 2,
+                ),
+                child: MarkdownTextContent(
+                  content: bubble.text,
+                  isSelectable: true,
+                  noMentionChip: false,
+                ),
               ),
             ),
-          ),
+            if (showFooter)
+              Padding(
+                padding: const EdgeInsets.only(
+                  left: SolSpace.xs,
+                  top: SolSpace.xxs,
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Tooltip(
+                      message: copied.value ? 'copied'.tr() : 'copy'.tr(),
+                      child: InkWell(
+                        onTap: copyReply,
+                        borderRadius: SolRadius.pillRadius,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: SolSpace.sm,
+                            vertical: SolSpace.xs,
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                copied.value
+                                    ? Symbols.check_rounded
+                                    : Symbols.content_copy_rounded,
+                                size: 13,
+                                color: copied.value
+                                    ? scheme.primary
+                                    : scheme.onSurfaceVariant,
+                              ),
+                              const Gap(SolSpace.xs),
+                              Text(
+                                copied.value ? 'copied'.tr() : 'copy'.tr(),
+                                style: theme.textTheme.labelSmall?.copyWith(
+                                  fontSize: 11,
+                                  color: copied.value
+                                      ? scheme.primary
+                                      : scheme.onSurfaceVariant,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                    if (turnTokens > 0) ...[
+                      const Gap(SolSpace.sm),
+                      Text(
+                        thoughtTokensSpent(turnTokens),
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          fontSize: 11,
+                          color: scheme.onSurfaceVariant.withValues(
+                            alpha: 0.72,
+                          ),
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+          ],
         ),
       ),
     );
@@ -583,65 +961,82 @@ class _TraceRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final detailStyle = theme.textTheme.labelSmall?.copyWith(
-      fontSize: 11.5,
-      height: 1.5,
+    final detailStyle = theme.textTheme.bodySmall?.copyWith(
+      fontSize: 12,
+      height: 1.55,
       color: scheme.onSurfaceVariant,
     );
     final snippet = bubble.text.trim().split('\n').first;
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 2),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: onToggle,
-          borderRadius: BorderRadius.circular(SolRadius.sm),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: SolSpace.sm,
-              vertical: 6,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    _TraceChevron(collapsed: bubble.collapsed),
-                    const Gap(6),
-                    Icon(
-                      Symbols.auto_awesome_rounded,
-                      size: 14,
-                      color: scheme.onSurfaceVariant,
-                    ),
-                    const Gap(SolSpace.xs),
-                    Text(
-                      bubble.streaming
-                          ? 'thoughtThinking'.tr()
-                          : 'thoughtThought'.tr(),
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        fontWeight: FontWeight.w600,
-                        color: scheme.onSurfaceVariant,
-                      ),
-                    ),
-                    if (bubble.collapsed && snippet.isNotEmpty) ...[
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 680),
+        child: Material(
+          color: bubble.streaming
+              ? scheme.primaryContainer.withValues(alpha: 0.3)
+              : scheme.surfaceContainerLow,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(SolRadius.md),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onToggle,
+            borderRadius: BorderRadius.circular(SolRadius.md),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: SolSpace.md,
+                vertical: SolSpace.sm,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      _TraceChevron(collapsed: bubble.collapsed),
                       const Gap(6),
-                      Expanded(
-                        child: Text(
-                          snippet,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: detailStyle,
+                      Icon(
+                        Symbols.auto_awesome_rounded,
+                        size: 14,
+                        color: bubble.streaming
+                            ? scheme.primary
+                            : scheme.onSurfaceVariant,
+                      ),
+                      const Gap(SolSpace.xs + 2),
+                      Text(
+                        bubble.streaming
+                            ? 'thoughtThinking'.tr()
+                            : 'thoughtThought'.tr(),
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          fontWeight: FontWeight.w600,
+                          color: bubble.streaming
+                              ? scheme.primary
+                              : scheme.onSurfaceVariant,
                         ),
                       ),
+                      if (bubble.collapsed && snippet.isNotEmpty) ...[
+                        const Gap(SolSpace.sm),
+                        Expanded(
+                          child: Text(
+                            snippet,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: detailStyle?.copyWith(
+                              color: scheme.onSurfaceVariant.withValues(
+                                alpha: 0.78,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
                     ],
-                  ],
-                ),
-                _TraceDetail(
-                  collapsed: bubble.collapsed,
-                  child: SelectableText(bubble.text, style: detailStyle),
-                ),
-              ],
+                  ),
+                  _TraceDetail(
+                    collapsed: bubble.collapsed,
+                    child: SelectableText(bubble.text, style: detailStyle),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -660,93 +1055,136 @@ class _ToolTraceRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final detailStyle = theme.textTheme.labelSmall?.copyWith(
+    final monoStyle = theme.textTheme.bodySmall?.copyWith(
+      fontFamily: 'monospace',
       fontSize: 11.5,
       height: 1.5,
       color: scheme.onSurfaceVariant,
     );
     final labelStyle = theme.textTheme.labelSmall?.copyWith(
       color: scheme.onSurfaceVariant,
-      letterSpacing: 0.5,
+      fontWeight: FontWeight.w700,
+      letterSpacing: 0.4,
     );
     final args = bubble.toolArgs;
     final resultLabel = bubble.toolResult == null
         ? ''
         : _toolResultLabel(bubble.toolResult!);
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 2),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: onToggle,
-          borderRadius: BorderRadius.circular(SolRadius.sm),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: SolSpace.sm,
-              vertical: 6,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    _TraceChevron(collapsed: bubble.collapsed),
-                    const Gap(6),
-                    if (bubble.toolRunning)
-                      const SizedBox.square(
-                        dimension: 12,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    else
-                      Icon(
-                        Symbols.build_rounded,
-                        size: 14,
-                        color: scheme.onSurfaceVariant,
-                      ),
-                    const Gap(6),
-                    Text(
-                      bubble.text,
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    if (bubble.collapsed && resultLabel.isNotEmpty) ...[
-                      const Gap(6),
-                      Expanded(
-                        child: Text(
-                          resultLabel.replaceAll(RegExp(r'\s+'), ' ').trim(),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: detailStyle,
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-                _TraceDetail(
-                  collapsed: bubble.collapsed,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 680),
+        child: Material(
+          color: bubble.toolRunning
+              ? scheme.primaryContainer.withValues(alpha: 0.3)
+              : scheme.surfaceContainerLow,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(SolRadius.md),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onToggle,
+            borderRadius: BorderRadius.circular(SolRadius.md),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: SolSpace.md,
+                vertical: SolSpace.sm,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
                     children: [
-                      if (args != null && args.isNotEmpty) ...[
-                        Text('thoughtArguments'.tr(), style: labelStyle),
-                        const Gap(2),
-                        SelectableText(
-                          _formatToolArgs(args),
-                          style: detailStyle,
+                      _TraceChevron(collapsed: bubble.collapsed),
+                      const Gap(6),
+                      if (bubble.toolRunning)
+                        const SizedBox.square(
+                          dimension: 13,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      else
+                        Icon(
+                          Symbols.build_rounded,
+                          size: 14,
+                          color: scheme.onSurfaceVariant,
                         ),
-                      ],
-                      if (resultLabel.isNotEmpty) ...[
+                      const Gap(6),
+                      Text(
+                        bubble.text,
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          fontWeight: FontWeight.w600,
+                          color: bubble.toolRunning
+                              ? scheme.primary
+                              : scheme.onSurface,
+                        ),
+                      ),
+                      if (bubble.collapsed && resultLabel.isNotEmpty) ...[
                         const Gap(SolSpace.sm),
-                        Text('thoughtResult'.tr(), style: labelStyle),
-                        const Gap(2),
-                        SelectableText(resultLabel, style: detailStyle),
+                        Expanded(
+                          child: Text(
+                            resultLabel.replaceAll(RegExp(r'\s+'), ' ').trim(),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              fontSize: 11.5,
+                              color: scheme.onSurfaceVariant.withValues(
+                                alpha: 0.78,
+                              ),
+                            ),
+                          ),
+                        ),
                       ],
                     ],
                   ),
-                ),
-              ],
+                  _TraceDetail(
+                    collapsed: bubble.collapsed,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (args != null && args.isNotEmpty) ...[
+                          Text('thoughtArguments'.tr(), style: labelStyle),
+                          const Gap(SolSpace.xs),
+                          Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.all(SolSpace.sm),
+                            decoration: BoxDecoration(
+                              color: scheme.surfaceContainerHighest.withValues(
+                                alpha: 0.55,
+                              ),
+                              borderRadius: BorderRadius.circular(SolRadius.xs),
+                            ),
+                            child: SelectableText(
+                              _formatToolArgs(args),
+                              style: monoStyle,
+                            ),
+                          ),
+                        ],
+                        if (resultLabel.isNotEmpty) ...[
+                          if (args != null && args.isNotEmpty)
+                            const Gap(SolSpace.sm),
+                          Text('thoughtResult'.tr(), style: labelStyle),
+                          const Gap(SolSpace.xs),
+                          Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.all(SolSpace.sm),
+                            decoration: BoxDecoration(
+                              color: scheme.surfaceContainerHighest.withValues(
+                                alpha: 0.55,
+                              ),
+                              borderRadius: BorderRadius.circular(SolRadius.xs),
+                            ),
+                            child: SelectableText(
+                              resultLabel,
+                              style: monoStyle,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -786,7 +1224,12 @@ class _TraceDetail extends StatelessWidget {
       duration: const Duration(milliseconds: 180),
       firstChild: const SizedBox(width: double.infinity, height: 0),
       secondChild: Padding(
-        padding: const EdgeInsets.only(left: 22, top: 6, right: SolSpace.sm),
+        padding: const EdgeInsets.only(
+          left: 22,
+          top: SolSpace.sm,
+          right: SolSpace.xs,
+          bottom: SolSpace.xxs,
+        ),
         child: child,
       ),
       crossFadeState: collapsed
@@ -855,16 +1298,22 @@ class _TurnIndicatorState extends State<_TurnIndicator>
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final dot = scheme.onSurfaceVariant;
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: SolSpace.xs),
+      padding: const EdgeInsets.only(top: SolSpace.xs, bottom: SolSpace.xs),
       child: Align(
         alignment: Alignment.centerLeft,
         child: Semantics(
           label: 'thoughtThinking'.tr(),
           child: Material(
             color: scheme.surfaceContainer,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(SolRadius.md),
+            shape: const RoundedRectangleBorder(
+              borderRadius: BorderRadius.only(
+                topLeft: Radius.circular(SolRadius.lg),
+                topRight: Radius.circular(SolRadius.lg),
+                bottomRight: Radius.circular(SolRadius.lg),
+                bottomLeft: Radius.circular(SolRadius.xs),
+              ),
             ),
             child: Padding(
               padding: const EdgeInsets.symmetric(
@@ -872,34 +1321,52 @@ class _TurnIndicatorState extends State<_TurnIndicator>
                 vertical: SolSpace.md,
               ),
               child: SizedBox(
-                width: 28,
-                height: 12,
-                child: AnimatedBuilder(
-                  animation: _controller,
-                  builder: (context, _) => Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: List.generate(_dotCount, (index) {
-                      final progress = _progress(index);
-                      final size = 3.4 + progress * 1.8;
-                      return Transform.translate(
-                        offset: Offset(0, -_lift(index)),
-                        child: Container(
-                          margin: const EdgeInsets.symmetric(horizontal: 1.5),
-                          width: size,
-                          height: size,
-                          decoration: BoxDecoration(
-                            color: Color.lerp(
-                              dot.withValues(alpha: 0.32),
-                              dot,
-                              progress,
+                width: 30,
+                height: 14,
+                child: reduceMotion
+                    ? Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: List.generate(
+                          _dotCount,
+                          (_) => Container(
+                            margin: const EdgeInsets.symmetric(horizontal: 2),
+                            width: 4.5,
+                            height: 4.5,
+                            decoration: BoxDecoration(
+                              color: dot.withValues(alpha: 0.65),
+                              shape: BoxShape.circle,
                             ),
-                            shape: BoxShape.circle,
                           ),
                         ),
-                      );
-                    }),
-                  ),
-                ),
+                      )
+                    : AnimatedBuilder(
+                        animation: _controller,
+                        builder: (context, _) => Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: List.generate(_dotCount, (index) {
+                            final progress = _progress(index);
+                            final size = 3.6 + progress * 1.8;
+                            return Transform.translate(
+                              offset: Offset(0, -_lift(index) * 1.5),
+                              child: Container(
+                                margin: const EdgeInsets.symmetric(
+                                  horizontal: 1.8,
+                                ),
+                                width: size,
+                                height: size,
+                                decoration: BoxDecoration(
+                                  color: Color.lerp(
+                                    dot.withValues(alpha: 0.32),
+                                    dot,
+                                    progress,
+                                  ),
+                                  shape: BoxShape.circle,
+                                ),
+                              ),
+                            );
+                          }),
+                        ),
+                      ),
               ),
             ),
           ),
@@ -958,7 +1425,9 @@ class _Composer extends HookConsumerWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final settings = ref.watch(appSettingsProvider);
+    final reasoningEffort = ref.watch(thoughtReasoningEffortProvider);
     final isDraggingOver = useState(false);
+    final isExpanded = useState(false);
 
     Future<void> handlePaste() async {
       try {
@@ -1072,8 +1541,14 @@ class _Composer extends HookConsumerWidget {
       return null;
     }, [focusNode, settings.enterToSend, busy, controller, onSend]);
 
+    final double horizontalMargin = isWideScreen(context)
+        ? SolSpace.sm
+        : SolSpace.lg;
     final double bottomMargin =
-        SolSpace.md + MediaQuery.paddingOf(context).bottom;
+        SolSpace.lg + MediaQuery.paddingOf(context).bottom;
+    final hasUsage = usage != null && usage!.totalTokens > 0;
+    final showCompactStatus =
+        !isExpanded.value && (reasoningEffort != null || hasUsage);
 
     return DropTarget(
       onDragEntered: (_) => isDraggingOver.value = true,
@@ -1084,16 +1559,16 @@ class _Composer extends HookConsumerWidget {
       },
       child: Padding(
         padding: EdgeInsets.fromLTRB(
-          SolSpace.md,
-          SolSpace.xs,
-          SolSpace.md,
+          horizontalMargin,
+          10,
+          horizontalMargin,
           bottomMargin,
         ),
         child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 760),
             child: PillSurface(
-              radius: BorderRadius.circular(SolRadius.xl),
+              radius: BorderRadius.circular(32),
               highlight: isDraggingOver.value,
               contentPadding: const EdgeInsets.symmetric(
                 vertical: 6,
@@ -1103,6 +1578,95 @@ class _Composer extends HookConsumerWidget {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 180),
+                    switchInCurve: Curves.fastEaseInToSlowEaseOut,
+                    switchOutCurve: Curves.fastEaseInToSlowEaseOut,
+                    transitionBuilder: (child, animation) => SlideTransition(
+                      position: Tween<Offset>(
+                        begin: const Offset(0, -0.25),
+                        end: Offset.zero,
+                      ).animate(animation),
+                      child: SizeTransition(
+                        sizeFactor: animation,
+                        axisAlignment: -1.0,
+                        child: FadeTransition(opacity: animation, child: child),
+                      ),
+                    ),
+                    child: showCompactStatus
+                        ? Padding(
+                            key: ValueKey(
+                              'status-$reasoningEffort-${usage?.totalTokens ?? 0}',
+                            ),
+                            padding: const EdgeInsets.fromLTRB(
+                              SolSpace.md,
+                              SolSpace.xs,
+                              SolSpace.md,
+                              SolSpace.xs,
+                            ),
+                            child: Row(
+                              children: [
+                                if (reasoningEffort != null)
+                                  InkWell(
+                                    onTap: () => isExpanded.value = true,
+                                    borderRadius: SolRadius.pillRadius,
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: SolSpace.sm,
+                                        vertical: 3,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: scheme.primaryContainer
+                                            .withValues(alpha: 0.7),
+                                        borderRadius: SolRadius.pillRadius,
+                                      ),
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Icon(
+                                            Symbols.psychology_rounded,
+                                            size: 13,
+                                            color: scheme.onPrimaryContainer,
+                                          ),
+                                          const Gap(SolSpace.xs),
+                                          Text(
+                                            _reasoningLabel(reasoningEffort),
+                                            style: theme.textTheme.labelSmall
+                                                ?.copyWith(
+                                                  fontSize: 11,
+                                                  fontWeight: FontWeight.w600,
+                                                  color:
+                                                      scheme.onPrimaryContainer,
+                                                ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                const Spacer(),
+                                if (hasUsage)
+                                  Tooltip(
+                                    message: _usageTooltip(usage!),
+                                    child: Text(
+                                      thoughtTokensSpent(usage!.totalTokens),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: theme.textTheme.labelSmall
+                                          ?.copyWith(
+                                            fontSize: 11,
+                                            color: scheme.onSurfaceVariant,
+                                            fontWeight: FontWeight.w500,
+                                            fontFeatures: const [
+                                              FontFeature.tabularFigures(),
+                                            ],
+                                          ),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          )
+                        : const SizedBox.shrink(key: ValueKey('status-none')),
+                  ),
                   AnimatedSwitcher(
                     duration: const Duration(milliseconds: 250),
                     switchInCurve: Curves.easeOutCubic,
@@ -1125,10 +1689,10 @@ class _Composer extends HookConsumerWidget {
                         ? Padding(
                             key: ValueKey('attachments-${attachments.length}'),
                             padding: const EdgeInsets.only(
-                              left: 4,
-                              right: 4,
-                              top: 4,
-                              bottom: 6,
+                              left: SolSpace.xs,
+                              right: SolSpace.xs,
+                              top: SolSpace.xs,
+                              bottom: SolSpace.sm,
                             ),
                             child: SizedBox(
                               height: 64,
@@ -1157,19 +1721,25 @@ class _Composer extends HookConsumerWidget {
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
-                      Padding(
-                        padding: const EdgeInsets.only(left: 2, bottom: 2),
-                        child: GestureDetector(
-                          onSecondaryTap: busy ? null : onLinkCloudFile,
-                          child: Tooltip(
-                            message: 'attach'.tr(),
-                            child: IconButton(
-                              onPressed: busy ? null : onAttach,
-                              onLongPress: busy ? null : onLinkCloudFile,
-                              icon: const Icon(Symbols.attach_file_rounded),
-                            ),
-                          ),
+                      IconButton(
+                        tooltip: isExpanded.value
+                            ? 'collapse'.tr()
+                            : 'more'.tr(),
+                        icon: AnimatedSwitcher(
+                          duration: const Duration(milliseconds: 200),
+                          transitionBuilder: (child, animation) =>
+                              FadeTransition(opacity: animation, child: child),
+                          child: isExpanded.value
+                              ? const Icon(
+                                  Symbols.close,
+                                  key: ValueKey('composer-close'),
+                                )
+                              : const Icon(
+                                  Symbols.add,
+                                  key: ValueKey('composer-add'),
+                                ),
                         ),
+                        onPressed: () => isExpanded.value = !isExpanded.value,
                       ),
                       Expanded(
                         child: TextField(
@@ -1185,121 +1755,178 @@ class _Composer extends HookConsumerWidget {
                           onTapOutside: (_) =>
                               FocusManager.instance.primaryFocus?.unfocus(),
                           decoration: InputDecoration(
+                            hintMaxLines: 1,
                             hintText: 'thoughtsHint'.tr(),
                             border: InputBorder.none,
                             focusedBorder: InputBorder.none,
                             isDense: true,
                             filled: false,
                             contentPadding: const EdgeInsets.symmetric(
-                              horizontal: SolSpace.sm,
-                              vertical: 10,
+                              horizontal: 12,
+                              vertical: 12,
                             ),
                           ),
                         ),
                       ),
-                      Padding(
-                        padding: const EdgeInsets.only(right: 2, bottom: 2),
-                        child: ValueListenableBuilder<TextEditingValue>(
-                          valueListenable: controller,
-                          builder: (context, value, _) {
-                            final uploading = attachments
-                                .where((attachment) => attachment.isUploading)
-                                .length;
-                            final canSend =
-                                uploading == 0 &&
-                                (value.text.trim().isNotEmpty ||
-                                    attachments.any(
-                                      (attachment) => attachment.isSendable,
-                                    ));
+                      ValueListenableBuilder<TextEditingValue>(
+                        valueListenable: controller,
+                        builder: (context, value, _) {
+                          final uploading = attachments
+                              .where((attachment) => attachment.isUploading)
+                              .length;
+                          final canSend =
+                              uploading == 0 &&
+                              (value.text.trim().isNotEmpty ||
+                                  attachments.any(
+                                    (attachment) => attachment.isSendable,
+                                  ));
 
-                            return AnimatedSwitcher(
-                              duration: const Duration(milliseconds: 180),
-                              transitionBuilder: (child, animation) =>
-                                  ScaleTransition(
-                                    scale: animation,
-                                    child: child,
-                                  ),
-                              child: busy
-                                  ? IconButton.filled(
-                                      key: const ValueKey('composer-stop-btn'),
-                                      tooltip: 'stop'.tr(),
-                                      style: IconButton.styleFrom(
-                                        backgroundColor: scheme.errorContainer,
-                                        foregroundColor:
-                                            scheme.onErrorContainer,
-                                      ),
-                                      onPressed: onStop,
-                                      icon: const Icon(Symbols.stop_rounded),
-                                    )
-                                  : IconButton.filled(
-                                      key: const ValueKey('composer-send-btn'),
-                                      tooltip: uploading > 0
-                                          ? 'thoughtUploading'.tr()
-                                          : 'send'.tr(),
-                                      onPressed: canSend ? onSend : null,
-                                      icon: const Icon(Symbols.send_rounded),
+                          return AnimatedSwitcher(
+                            duration: const Duration(milliseconds: 180),
+                            transitionBuilder: (child, animation) =>
+                                ScaleTransition(
+                                  scale: animation,
+                                  child: child,
+                                ),
+                            child: busy
+                                ? IconButton(
+                                    key: const ValueKey('composer-stop-btn'),
+                                    tooltip: 'stop'.tr(),
+                                    color: scheme.error,
+                                    onPressed: onStop,
+                                    icon: const Icon(
+                                      Symbols.stop_circle_rounded,
                                     ),
-                            );
-                          },
-                        ),
+                                  )
+                                : IconButton(
+                                    key: const ValueKey('composer-send-btn'),
+                                    tooltip: uploading > 0
+                                        ? 'thoughtsUploading'.tr()
+                                        : 'send'.tr(),
+                                    color: scheme.primary,
+                                    onPressed: canSend ? onSend : null,
+                                    icon: const Icon(Symbols.send_rounded),
+                                  ),
+                          );
+                        },
                       ),
                     ],
                   ),
-                  const Gap(4),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(
-                      SolSpace.xs,
-                      0,
-                      SolSpace.xs,
-                      SolSpace.xs,
+                  AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 200),
+                    switchInCurve: Curves.easeOutCubic,
+                    switchOutCurve: Curves.easeInCubic,
+                    transitionBuilder: (child, animation) => SlideTransition(
+                      position: Tween<Offset>(
+                        begin: const Offset(0, 0.1),
+                        end: Offset.zero,
+                      ).animate(animation),
+                      child: FadeTransition(
+                        opacity: animation,
+                        child: SizeTransition(
+                          sizeFactor: animation,
+                          axisAlignment: -1.0,
+                          child: child,
+                        ),
+                      ),
                     ),
-                    child: Row(
-                      children: [
-                        const _ReasoningControl(),
-                        const Gap(SolSpace.md),
-                        Expanded(
-                          child: Align(
-                            alignment: Alignment.centerRight,
-                            child: usage == null || usage!.totalTokens <= 0
-                                ? const SizedBox.shrink()
-                                : Tooltip(
-                                    message: _usageTooltip(usage!),
-                                    child: Container(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 8,
-                                        vertical: 3,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        color: scheme.surfaceContainerHigh
-                                            .withValues(
-                                              alpha: 0.6,
-                                            ),
-                                        borderRadius: BorderRadius.circular(
-                                          SolRadius.pill,
-                                        ),
-                                        border: Border.all(
-                                          color: scheme.outlineVariant
-                                              .withValues(alpha: 0.2),
-                                          width: 0.5,
-                                        ),
-                                      ),
-                                      child: Text(
-                                        thoughtTokensSpent(usage!.totalTokens),
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: theme.textTheme.labelSmall
-                                            ?.copyWith(
-                                              fontSize: 11,
-                                              color: scheme.onSurfaceVariant,
-                                              fontWeight: FontWeight.w500,
-                                            ),
+                    child: isExpanded.value
+                        ? Padding(
+                            key: const ValueKey('composer-expanded'),
+                            padding: const EdgeInsets.fromLTRB(
+                              SolSpace.sm,
+                              SolSpace.sm,
+                              SolSpace.sm,
+                              SolSpace.sm,
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: _ComposerActionTile(
+                                        icon: Symbols
+                                            .add_photo_alternate_rounded,
+                                        label: 'attach'.tr(),
+                                        onTap: busy
+                                            ? null
+                                            : () {
+                                                isExpanded.value = false;
+                                                onAttach();
+                                              },
                                       ),
                                     ),
-                                  ),
+                                    const Gap(SolSpace.sm),
+                                    Expanded(
+                                      child: _ComposerActionTile(
+                                        icon: Symbols.cloud_upload_rounded,
+                                        label: 'linkAttachment'.tr(),
+                                        onTap: busy
+                                            ? null
+                                            : () {
+                                                isExpanded.value = false;
+                                                onLinkCloudFile();
+                                              },
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const Gap(SolSpace.sm),
+                                Row(
+                                  children: [
+                                    const Expanded(
+                                      child: Align(
+                                        alignment: Alignment.centerLeft,
+                                        child: SingleChildScrollView(
+                                          scrollDirection: Axis.horizontal,
+                                          child: _ReasoningControl(),
+                                        ),
+                                      ),
+                                    ),
+                                    if (hasUsage) ...[
+                                      const Gap(SolSpace.sm),
+                                      Tooltip(
+                                        message: _usageTooltip(usage!),
+                                        child: Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: SolSpace.sm,
+                                            vertical: SolSpace.xs,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: scheme.surfaceContainerHigh
+                                                .withValues(alpha: 0.7),
+                                            borderRadius: SolRadius.pillRadius,
+                                          ),
+                                          child: Text(
+                                            thoughtTokensSpent(
+                                              usage!.totalTokens,
+                                            ),
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: theme.textTheme.labelSmall
+                                                ?.copyWith(
+                                                  fontSize: 11,
+                                                  color:
+                                                      scheme.onSurfaceVariant,
+                                                  fontWeight: FontWeight.w500,
+                                                  fontFeatures: const [
+                                                    FontFeature.tabularFigures(),
+                                                  ],
+                                                ),
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ],
+                                ),
+                              ],
+                            ),
+                          )
+                        : const SizedBox.shrink(
+                            key: ValueKey('composer-collapsed'),
                           ),
-                        ),
-                      ],
-                    ),
                   ),
                 ],
               ),
@@ -1310,6 +1937,68 @@ class _Composer extends HookConsumerWidget {
     );
   }
 }
+
+class _ComposerActionTile extends StatelessWidget {
+  const _ComposerActionTile({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final disabled = onTap == null;
+    final foreground = disabled
+        ? scheme.onSurface.withValues(alpha: 0.38)
+        : scheme.onSurface;
+    return Material(
+      color: scheme.surfaceContainerHigh.withValues(alpha: 0.7),
+      borderRadius: BorderRadius.circular(SolRadius.md),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(SolRadius.md),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: SolSpace.md,
+            vertical: SolSpace.sm + 2,
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(icon, size: 18, color: foreground),
+              const Gap(SolSpace.sm),
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    color: foreground,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+String _reasoningLabel(String level) => switch (level) {
+  'low' => 'thoughtReasoningLow'.tr(),
+  'medium' => 'thoughtReasoningMedium'.tr(),
+  'high' => 'thoughtReasoningHigh'.tr(),
+  _ => level,
+};
 
 /// The reasoning-effort dial, living where the message is written: the level is
 /// a property of the turn about to be sent, not a global setting.
@@ -1352,10 +2041,6 @@ class _ReasoningControl extends ConsumerWidget {
         decoration: BoxDecoration(
           color: scheme.surfaceContainerHigh.withValues(alpha: 0.75),
           borderRadius: BorderRadius.circular(SolRadius.pill),
-          border: Border.all(
-            color: scheme.outlineVariant.withValues(alpha: 0.2),
-            width: 0.5,
-          ),
         ),
         child: Padding(
           padding: const EdgeInsets.all(2),
@@ -1666,6 +2351,63 @@ class _DriveAttachmentPicture extends HookConsumerWidget {
   }
 }
 
+/// Docked thread panel on wide screens: adds a quiet header and hairline edge
+/// so the conversation list feels grounded beside the thread canvas.
+class _SidebarPanel extends StatelessWidget {
+  const _SidebarPanel({
+    required this.activeId,
+    required this.busy,
+    required this.onSelect,
+    required this.onNewConversation,
+  });
+
+  final String? activeId;
+  final bool busy;
+  final ValueChanged<String> onSelect;
+  final VoidCallback onNewConversation;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(
+            SolSpace.lg,
+            SolSpace.md,
+            SolSpace.sm,
+            SolSpace.xs,
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'conversations'.tr(),
+                  style: theme.textTheme.labelLarge?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+              IconButton(
+                tooltip: 'newConversation'.tr(),
+                visualDensity: VisualDensity.compact,
+                onPressed: busy ? null : onNewConversation,
+                icon: const Icon(Symbols.edit_square_rounded, size: 18),
+              ),
+            ],
+          ),
+        ),
+        Expanded(
+          child: _ThreadList(activeId: activeId, onSelect: onSelect),
+        ),
+      ],
+    );
+  }
+}
+
 /// The account's threads: newest first, the open one highlighted.
 class _ThreadList extends ConsumerWidget {
   const _ThreadList({required this.activeId, required this.onSelect});
@@ -1704,35 +2446,97 @@ class _ThreadList extends ConsumerWidget {
       );
     }
 
-    return ListView.builder(
-      padding: const EdgeInsets.symmetric(vertical: SolSpace.sm),
+    return ListView.separated(
+      padding: const EdgeInsets.symmetric(
+        horizontal: SolSpace.sm,
+        vertical: SolSpace.sm,
+      ),
       itemCount: conversations.length,
+      separatorBuilder: (_, _) => const Gap(SolSpace.xs),
       itemBuilder: (context, index) {
         final conversation = conversations[index];
         final selected = conversation.id == activeId;
-        return ListTile(
-          selected: selected,
-          leading: Icon(
-            Symbols.chat_bubble_outline_rounded,
-            fill: selected ? 1 : null,
-            color: selected ? scheme.primary : scheme.onSurfaceVariant,
+        final title = conversation.title.trim().isEmpty
+            ? 'thoughts'.tr()
+            : conversation.title;
+        return Material(
+          color: selected
+              ? scheme.primaryContainer.withValues(alpha: 0.65)
+              : Colors.transparent,
+          borderRadius: BorderRadius.circular(SolRadius.md),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: () => onSelect(conversation.id),
+            borderRadius: BorderRadius.circular(SolRadius.md),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(
+                SolSpace.md,
+                SolSpace.sm,
+                SolSpace.xs,
+                SolSpace.sm,
+              ),
+              child: Row(
+                children: [
+                  Icon(
+                    Symbols.chat_bubble_outline_rounded,
+                    size: 18,
+                    fill: selected ? 1 : null,
+                    color: selected
+                        ? scheme.onPrimaryContainer
+                        : scheme.onSurfaceVariant,
+                  ),
+                  const Gap(SolSpace.md),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            fontWeight: selected
+                                ? FontWeight.w700
+                                : FontWeight.w500,
+                            color: selected
+                                ? scheme.onPrimaryContainer
+                                : scheme.onSurface,
+                          ),
+                        ),
+                        if (conversation.lastMessageAt != null)
+                          Text(
+                            conversation.lastMessageAt!.formatRelative(context),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              color: selected
+                                  ? scheme.onPrimaryContainer.withValues(
+                                      alpha: 0.78,
+                                    )
+                                  : scheme.onSurfaceVariant,
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: 'delete'.tr(),
+                    visualDensity: VisualDensity.compact,
+                    icon: Icon(
+                      Symbols.delete_outline_rounded,
+                      size: 18,
+                      color: selected
+                          ? scheme.onPrimaryContainer.withValues(alpha: 0.78)
+                          : scheme.onSurfaceVariant.withValues(alpha: 0.7),
+                    ),
+                    onPressed: () =>
+                        deleteThoughtConversation(ref, conversation.id),
+                  ),
+                ],
+              ),
+            ),
           ),
-          title: Text(
-            conversation.title.trim().isEmpty
-                ? 'thoughts'.tr()
-                : conversation.title,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-          subtitle: conversation.lastMessageAt == null
-              ? null
-              : Text(conversation.lastMessageAt!.formatRelative(context)),
-          trailing: IconButton(
-            tooltip: 'delete'.tr(),
-            icon: const Icon(Symbols.delete_outline_rounded, size: 20),
-            onPressed: () => deleteThoughtConversation(ref, conversation.id),
-          ),
-          onTap: () => onSelect(conversation.id),
         );
       },
     );
@@ -1746,6 +2550,8 @@ class _CloudFilePickerSheet extends HookConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     final files = ref.watch(_driveImagesProvider);
     return SheetScaffold(
       titleText: 'linkAttachment'.tr(),
@@ -1756,24 +2562,64 @@ class _CloudFilePickerSheet extends HookConsumerWidget {
                 title: 'thoughtsNoCloudFiles'.tr(),
                 compact: true,
               )
-            : ListView.builder(
+            : GridView.builder(
+                padding: const EdgeInsets.all(SolSpace.lg),
+                gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+                  maxCrossAxisExtent: 140,
+                  mainAxisSpacing: SolSpace.sm,
+                  crossAxisSpacing: SolSpace.sm,
+                  childAspectRatio: 1,
+                ),
                 itemCount: items.length,
                 itemBuilder: (context, index) {
                   final file = items[index];
-                  return ListTile(
-                    leading: SizedBox.square(
-                      dimension: 44,
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(SolRadius.xs),
-                        child: _DriveAttachmentPicture(fileId: file.id),
+                  return Material(
+                    color: scheme.surfaceContainerHighest,
+                    borderRadius: BorderRadius.circular(SolRadius.sm),
+                    clipBehavior: Clip.antiAlias,
+                    child: InkWell(
+                      onTap: () => Navigator.of(context).pop(file),
+                      child: Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          _DriveAttachmentPicture(fileId: file.id),
+                          Positioned(
+                            left: 0,
+                            right: 0,
+                            bottom: 0,
+                            child: DecoratedBox(
+                              decoration: BoxDecoration(
+                                gradient: LinearGradient(
+                                  begin: Alignment.topCenter,
+                                  end: Alignment.bottomCenter,
+                                  colors: [
+                                    Colors.transparent,
+                                    Colors.black.withValues(alpha: 0.65),
+                                  ],
+                                ),
+                              ),
+                              child: Padding(
+                                padding: const EdgeInsets.fromLTRB(
+                                  SolSpace.xs + 2,
+                                  SolSpace.md,
+                                  SolSpace.xs + 2,
+                                  SolSpace.xs + 2,
+                                ),
+                                child: Text(
+                                  file.name,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: theme.textTheme.labelSmall?.copyWith(
+                                    color: Colors.white,
+                                    fontSize: 10.5,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                    title: Text(
-                      file.name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    onTap: () => Navigator.of(context).pop(file),
                   );
                 },
               ),

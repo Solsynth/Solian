@@ -5,6 +5,7 @@ import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:gap/gap.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:island/core/theme.dart';
+import 'package:island/discovery/widgets/pill_app_bar.dart';
 import 'package:island/shared/widgets/alert.dart';
 import 'package:island/shared/widgets/app_scaffold.dart';
 import 'package:island/shared/widgets/empty_state.dart';
@@ -12,7 +13,6 @@ import 'package:island/shared/widgets/layouts/sheet_scaffold.dart';
 import 'package:island/thoughts/ai_console_api.dart';
 import 'package:island/thoughts/personality_api.dart';
 import 'package:island/thoughts/plugins/plugin_registry.dart';
-import 'package:island/thoughts/plugins/web_tools_plugin.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -30,49 +30,91 @@ class AiConsoleScreen extends HookConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final canPop = Navigator.of(context).canPop();
+
     return AppScaffold(
       isNoBackground: false,
-      appBar: AppBar(
-        title: Text('thoughtsConsoleTitle'.tr()),
-        actions: [
-          IconButton(
-            tooltip: 'thoughtsConsoleCredentials'.tr(),
-            onPressed: () => showModalBottomSheet(
-              context: context,
-              isScrollControlled: true,
-              useSafeArea: true,
-              builder: (_) => const AiConsoleCredentialsSheet(),
+      appBar: PillAppBar(
+        statusTop: MediaQuery.paddingOf(context).top,
+        child: Row(
+          children: [
+            if (canPop) ...[
+              const BackButton(),
+              const Gap(SolSpace.xs),
+            ] else
+              const Gap(SolSpace.sm),
+            Expanded(
+              child: Text(
+                'thoughtsConsoleTitle'.tr(),
+                style: theme.appBarTheme.titleTextStyle,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
             ),
-            icon: const Icon(Symbols.key_rounded),
-          ),
-          const Gap(SolSpace.sm),
-        ],
+            IconButton(
+              tooltip: 'thoughtsConsoleCredentials'.tr(),
+              onPressed: () => showModalBottomSheet(
+                context: context,
+                isScrollControlled: true,
+                useSafeArea: true,
+                builder: (_) => const AiConsoleCredentialsSheet(),
+              ),
+              icon: const Icon(Symbols.key_rounded),
+            ),
+            const Gap(SolSpace.xs),
+          ],
+        ),
       ),
       body: DefaultTabController(
         length: 4,
         child: Column(
           children: [
-            TabBar(
-              isScrollable: true,
-              tabAlignment: TabAlignment.start,
-              tabs: [
-                Tab(
-                  icon: const Icon(Symbols.extension),
-                  text: 'thoughtsConsoleCatalog'.tr(),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                SolSpace.lg,
+                SolSpace.sm,
+                SolSpace.lg,
+                SolSpace.xs,
+              ),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 600),
+                  child: Material(
+                    color: scheme.surfaceContainerHighest.withValues(
+                      alpha: 0.55,
+                    ),
+                    borderRadius: BorderRadius.circular(SolRadius.md),
+                    child: TabBar(
+                      isScrollable: false,
+                      tabAlignment: TabAlignment.fill,
+                      dividerColor: Colors.transparent,
+                      indicatorSize: TabBarIndicatorSize.tab,
+                      indicator: BoxDecoration(
+                        color: scheme.primaryContainer,
+                        borderRadius: BorderRadius.circular(SolRadius.sm),
+                      ),
+                      labelColor: scheme.onPrimaryContainer,
+                      unselectedLabelColor: scheme.onSurfaceVariant,
+                      labelPadding: const EdgeInsets.symmetric(
+                        horizontal: SolSpace.xs,
+                      ),
+                      labelStyle: theme.textTheme.labelMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                      unselectedLabelStyle: theme.textTheme.labelMedium,
+                      padding: const EdgeInsets.all(SolSpace.xs),
+                      tabs: [
+                        Tab(height: 36, text: 'thoughtsConsoleCatalog'.tr()),
+                        Tab(height: 36, text: 'thoughtsConsoleBilling'.tr()),
+                        Tab(height: 36, text: 'thoughtsConsoleUsage'.tr()),
+                        Tab(height: 36, text: 'thoughtsConsoleSkills'.tr()),
+                      ],
+                    ),
+                  ),
                 ),
-                Tab(
-                  icon: const Icon(Symbols.receipt_long),
-                  text: 'thoughtsConsoleBilling'.tr(),
-                ),
-                Tab(
-                  icon: const Icon(Symbols.query_stats),
-                  text: 'thoughtsConsoleUsage'.tr(),
-                ),
-                Tab(
-                  icon: const Icon(Symbols.handyman),
-                  text: 'thoughtsConsoleSkills'.tr(),
-                ),
-              ],
+              ),
             ),
             const Expanded(
               child: TabBarView(
@@ -128,38 +170,53 @@ class _KeyValue extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.baseline,
-      textBaseline: TextBaseline.alphabetic,
-      children: [
-        SizedBox(
-          width: 104,
-          child: Text(
-            label,
-            style: theme.textTheme.labelSmall?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
+    return Padding(
+      padding: const EdgeInsets.only(top: SolSpace.xxs),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.baseline,
+        textBaseline: TextBaseline.alphabetic,
+        children: [
+          SizedBox(
+            width: 104,
+            child: Text(
+              label,
+              style: theme.textTheme.labelSmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
             ),
           ),
-        ),
-        Expanded(child: Text(value, style: theme.textTheme.bodySmall)),
-      ],
+          Expanded(
+            child: Text(
+              value,
+              style: theme.textTheme.bodySmall?.copyWith(
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
 
 /// A card with this page's inset and radius, so a tab's blocks line up.
 class _ConsoleCard extends StatelessWidget {
-  const _ConsoleCard({required this.child, this.padding = true});
+  const _ConsoleCard({
+    required this.child,
+    this.padding = true,
+    this.color,
+  });
 
   final Widget child;
   final bool padding;
+  final Color? color;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return Material(
-      color: scheme.surfaceContainerLow,
-      shape: RoundedRectangleBorder(borderRadius: SolRadius.cardRadius),
+      color: color ?? scheme.surfaceContainerLow,
+      shape: const RoundedRectangleBorder(borderRadius: SolRadius.cardRadius),
       clipBehavior: Clip.antiAlias,
       child: Padding(
         padding: padding ? const EdgeInsets.all(SolSpace.lg) : EdgeInsets.zero,
@@ -373,51 +430,99 @@ class _AgentCard extends ConsumerWidget {
         children: [
           Row(
             children: [
-              Icon(
-                agent.enabled
-                    ? Symbols.check_circle_rounded
-                    : Symbols.block_rounded,
-                size: 18,
-                color: agent.enabled ? scheme.primary : scheme.onSurfaceVariant,
+              Container(
+                width: 34,
+                height: 34,
+                decoration: BoxDecoration(
+                  color: agent.enabled
+                      ? scheme.primaryContainer.withValues(alpha: 0.7)
+                      : scheme.surfaceContainerHighest,
+                  borderRadius: BorderRadius.circular(SolRadius.sm),
+                ),
+                child: Icon(
+                  agent.enabled
+                      ? Symbols.psychology_rounded
+                      : Symbols.block_rounded,
+                  size: 18,
+                  color: agent.enabled
+                      ? scheme.onPrimaryContainer
+                      : scheme.onSurfaceVariant,
+                ),
               ),
-              const Gap(SolSpace.sm),
+              const Gap(SolSpace.md),
               Expanded(
                 child: Text(
                   agent.name.trim().isEmpty ? agent.id : agent.name,
-                  style: theme.textTheme.titleSmall,
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
-              Text(
-                agent.enabled
-                    ? 'thoughtsConsoleAgentEnabled'.tr()
-                    : 'thoughtsConsoleAgentDisabled'.tr(),
-                style: theme.textTheme.labelSmall?.copyWith(
-                  color: scheme.onSurfaceVariant,
+              const Gap(SolSpace.sm),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: SolSpace.sm,
+                  vertical: SolSpace.xs - 1,
+                ),
+                decoration: BoxDecoration(
+                  color: agent.enabled
+                      ? scheme.primaryContainer.withValues(alpha: 0.6)
+                      : scheme.surfaceContainerHighest,
+                  borderRadius: SolRadius.pillRadius,
+                ),
+                child: Text(
+                  agent.enabled
+                      ? 'thoughtsConsoleAgentEnabled'.tr()
+                      : 'thoughtsConsoleAgentDisabled'.tr(),
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: agent.enabled
+                        ? scheme.onPrimaryContainer
+                        : scheme.onSurfaceVariant,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ),
             ],
           ),
           if (description.isNotEmpty) ...[
             const Gap(SolSpace.sm),
-            Text(description, style: theme.textTheme.bodySmall),
+            Text(
+              description,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: scheme.onSurfaceVariant,
+                height: 1.4,
+              ),
+            ),
           ],
           if ((agent.model ?? '').isNotEmpty) ...[
             const Gap(SolSpace.sm),
             _KeyValue('thoughtsConsoleModel'.tr(), agent.model!),
           ],
           if (agent.abilities.isNotEmpty) ...[
-            const Gap(SolSpace.sm),
+            const Gap(SolSpace.md),
             Wrap(
-              spacing: SolSpace.xs,
-              runSpacing: SolSpace.xs,
+              spacing: SolSpace.xs + 2,
+              runSpacing: SolSpace.xs + 2,
               children: [
                 for (final ability in agent.abilities)
-                  Chip(
-                    visualDensity: VisualDensity.compact,
-                    labelStyle: theme.textTheme.labelSmall,
-                    label: Text(ability),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: SolSpace.sm,
+                      vertical: SolSpace.xs,
+                    ),
+                    decoration: BoxDecoration(
+                      color: scheme.surfaceContainerHigh,
+                      borderRadius: BorderRadius.circular(SolRadius.xs),
+                    ),
+                    child: Text(
+                      ability,
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
                   ),
               ],
             ),
@@ -436,6 +541,7 @@ class _ModelCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     final pricing = model.pricing;
     final price = pricing == null
         ? ''
@@ -452,21 +558,51 @@ class _ModelCard extends StatelessWidget {
               Expanded(
                 child: Text(
                   model.name.trim().isEmpty ? model.id : model.name,
-                  style: theme.textTheme.titleSmall,
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
-              if (model.readsImages)
-                Icon(
-                  Symbols.image_rounded,
-                  size: 16,
-                  color: theme.colorScheme.onSurfaceVariant,
+              if (model.readsImages) ...[
+                const Gap(SolSpace.sm),
+                Container(
+                  padding: const EdgeInsets.all(SolSpace.xs + 1),
+                  decoration: BoxDecoration(
+                    color: scheme.surfaceContainerHigh,
+                    borderRadius: BorderRadius.circular(SolRadius.xs),
+                  ),
+                  child: Icon(
+                    Symbols.image_rounded,
+                    size: 14,
+                    color: scheme.onSurfaceVariant,
+                  ),
                 ),
+              ],
+              if (model.provider.isNotEmpty) ...[
+                const Gap(SolSpace.xs + 2),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: SolSpace.sm,
+                    vertical: SolSpace.xs - 1,
+                  ),
+                  decoration: BoxDecoration(
+                    color: scheme.surfaceContainerHigh,
+                    borderRadius: SolRadius.pillRadius,
+                  ),
+                  child: Text(
+                    model.provider,
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ],
             ],
           ),
-          const Gap(SolSpace.xs),
-          _KeyValue('thoughtsConsoleProvider'.tr(), model.provider),
+          const Gap(SolSpace.sm),
           if ((model.type ?? '').isNotEmpty)
             _KeyValue('thoughtsConsoleModelType'.tr(), model.type!),
           if (model.modalities.isNotEmpty)
@@ -607,19 +743,30 @@ class _StandingCard extends StatelessWidget {
     final scheme = theme.colorScheme;
     final accent = blacklisted ? scheme.error : scheme.primary;
     return _ConsoleCard(
+      color: blacklisted ? scheme.errorContainer.withValues(alpha: 0.4) : null,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Icon(
-                blacklisted
-                    ? Symbols.block_rounded
-                    : Symbols.check_circle_rounded,
-                color: accent,
-                size: 20,
+              Container(
+                width: 38,
+                height: 38,
+                decoration: BoxDecoration(
+                  color: blacklisted
+                      ? scheme.errorContainer
+                      : scheme.primaryContainer.withValues(alpha: 0.7),
+                  borderRadius: BorderRadius.circular(SolRadius.sm),
+                ),
+                child: Icon(
+                  blacklisted
+                      ? Symbols.block_rounded
+                      : Symbols.check_circle_rounded,
+                  color: accent,
+                  size: 20,
+                ),
               ),
-              const Gap(SolSpace.sm),
+              const Gap(SolSpace.md),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -629,9 +776,11 @@ class _StandingCard extends StatelessWidget {
                           ? 'thoughtsConsoleBillingSuspended'.tr()
                           : 'thoughtsConsoleBillingActive'.tr(),
                       style: theme.textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w700,
                         color: blacklisted ? scheme.error : null,
                       ),
                     ),
+                    const Gap(SolSpace.xxs),
                     Text(
                       blacklisted
                           ? 'thoughtsConsoleBillingSuspendedHint'.tr()
@@ -672,6 +821,7 @@ class _MeteredUsageCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     final empty = usage.hourly.isEmpty && usage.daily.isEmpty;
     return _ConsoleCard(
       child: Column(
@@ -679,20 +829,24 @@ class _MeteredUsageCard extends StatelessWidget {
         children: [
           Text(
             'thoughtsConsoleMeteredUsage'.tr(),
-            style: theme.textTheme.titleSmall,
+            style: theme.textTheme.titleSmall?.copyWith(
+              fontWeight: FontWeight.w700,
+            ),
           ),
           const Gap(SolSpace.md),
           if (empty)
             Text(
               'thoughtsConsoleNothingMetered'.tr(),
-              style: theme.textTheme.bodySmall,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: scheme.onSurfaceVariant,
+              ),
             )
           else ...[
             _UsageInterval(
               label: 'thoughtsConsoleThisHour'.tr(),
               usage: usage.hourly,
             ),
-            const Gap(SolSpace.md),
+            const Gap(SolSpace.lg),
             _UsageInterval(
               label: 'thoughtsConsoleToday'.tr(),
               usage: usage.daily,
@@ -723,11 +877,13 @@ class _UsageInterval extends StatelessWidget {
             fontWeight: FontWeight.w700,
           ),
         ),
-        const Gap(SolSpace.xs),
+        const Gap(SolSpace.sm),
         if (usage.isEmpty)
           Text(
             'thoughtsConsoleNothingMetered'.tr(),
-            style: theme.textTheme.bodySmall,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
           )
         else
           for (final entry in usage.entries)
@@ -746,8 +902,11 @@ class _UsageRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     final max = usage.max == null ? null : double.tryParse(usage.max!.trim());
     final used = double.tryParse(usage.used.trim()) ?? 0;
+    final ratio = max != null && max > 0 ? (used / max).clamp(0.0, 1.0) : null;
+    final nearLimit = ratio != null && ratio >= 0.9;
     return Padding(
       padding: const EdgeInsets.only(bottom: SolSpace.sm),
       child: Column(
@@ -765,18 +924,21 @@ class _UsageRow extends StatelessWidget {
                     : '${formatLedgerAmount(usage.used)} / '
                           '${formatLedgerAmount(usage.max!)}',
                 style: theme.textTheme.labelSmall?.copyWith(
-                  color: theme.colorScheme.onSurface,
+                  color: nearLimit ? scheme.error : scheme.onSurface,
                   fontWeight: FontWeight.w600,
+                  fontFeatures: const [FontFeature.tabularFigures()],
                 ),
               ),
             ],
           ),
-          if (max != null && max > 0) ...[
-            const Gap(SolSpace.xs),
+          if (ratio != null) ...[
+            const Gap(SolSpace.xs + 2),
             LinearProgressIndicator(
-              value: (used / max).clamp(0.0, 1.0),
-              minHeight: 4,
-              backgroundColor: theme.colorScheme.surfaceContainerHighest,
+              value: ratio,
+              minHeight: 6,
+              borderRadius: SolRadius.pillRadius,
+              backgroundColor: scheme.surfaceContainerHighest,
+              color: nearLimit ? scheme.error : scheme.primary,
             ),
           ],
         ],
@@ -879,11 +1041,6 @@ class _UsageTab extends HookConsumerWidget {
 }
 
 /// Where a search runs, and what each choice costs.
-///
-/// The choice only means anything while the server runs the search: with the
-/// on-device search switch on, the call leaves from this machine and the server
-/// never sees it, so the card says so rather than offering a setting that would
-/// do nothing.
 class _SearchProviderCard extends ConsumerWidget {
   const _SearchProviderCard();
 
@@ -891,9 +1048,6 @@ class _SearchProviderCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final choice = ref.watch(personaSearchChoiceProvider);
-    final onDevice = ref
-        .watch(pluginEnablementProvider)
-        .contains(const WebSearchPlugin().id);
 
     return _ConsoleCard(
       child: Column(
@@ -905,9 +1059,7 @@ class _SearchProviderCard extends ConsumerWidget {
           ),
           const Gap(SolSpace.xs),
           Text(
-            onDevice
-                ? 'thoughtsConsoleSearchesOnDevice'.tr()
-                : 'thoughtsConsoleOnlyChosenEngine'.tr(),
+            'thoughtsConsoleOnlyChosenEngine'.tr(),
             style: theme.textTheme.bodySmall?.copyWith(
               color: theme.colorScheme.onSurfaceVariant,
             ),
@@ -995,42 +1147,56 @@ class _EngineRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(SolRadius.sm),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: SolSpace.xxs,
-          vertical: SolSpace.sm,
-        ),
-        child: Row(
-          children: [
-            Icon(
-              selected
-                  ? Symbols.radio_button_checked
-                  : Symbols.radio_button_unchecked,
-              size: 18,
-              color: selected
-                  ? theme.colorScheme.primary
-                  : theme.colorScheme.onSurfaceVariant,
+    final scheme = theme.colorScheme;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: SolSpace.xs),
+      child: Material(
+        color: selected
+            ? scheme.primaryContainer.withValues(alpha: 0.4)
+            : Colors.transparent,
+        borderRadius: BorderRadius.circular(SolRadius.sm),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(SolRadius.sm),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: SolSpace.sm,
+              vertical: SolSpace.sm,
             ),
-            const Gap(SolSpace.sm),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(label, style: theme.textTheme.bodyMedium),
-                  if (detail.isNotEmpty)
-                    Text(
-                      detail,
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
+            child: Row(
+              children: [
+                Icon(
+                  selected
+                      ? Symbols.radio_button_checked
+                      : Symbols.radio_button_unchecked,
+                  size: 18,
+                  color: selected ? scheme.primary : scheme.onSurfaceVariant,
+                ),
+                const Gap(SolSpace.md),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        label,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          fontWeight: selected ? FontWeight.w600 : null,
+                        ),
                       ),
-                    ),
-                ],
-              ),
+                      if (detail.isNotEmpty)
+                        Text(
+                          detail,
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );
@@ -1126,16 +1292,34 @@ class _SpendBreakdown extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
-            crossAxisAlignment: CrossAxisAlignment.baseline,
-            textBaseline: TextBaseline.alphabetic,
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               Expanded(
-                child: Text(total, style: theme.textTheme.titleMedium),
+                child: Text(
+                  total,
+                  style: theme.textTheme.headlineSmall?.copyWith(
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: -0.3,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
               ),
-              Text(
-                'thoughtsConsoleChargeCount'.plural(summary.entries),
-                style: theme.textTheme.labelSmall?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: SolSpace.sm,
+                  vertical: SolSpace.xs,
+                ),
+                decoration: BoxDecoration(
+                  color: theme.colorScheme.surfaceContainerHigh,
+                  borderRadius: SolRadius.pillRadius,
+                ),
+                child: Text(
+                  'thoughtsConsoleChargeCount'.plural(summary.entries),
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                    fontWeight: FontWeight.w600,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
                 ),
               ),
             ],
@@ -1144,7 +1328,9 @@ class _SpendBreakdown extends StatelessWidget {
             const Gap(SolSpace.sm),
             Text(
               'thoughtsConsoleNothingInWindow'.tr(),
-              style: theme.textTheme.bodySmall,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
             ),
           ] else
             for (final (title, dimension, buckets) in groups)
@@ -1179,8 +1365,13 @@ class _BucketGroup extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     final shown = buckets.take(_kBreakdownRows).toList();
     final hidden = buckets.length - shown.length;
+    final maxAmount = shown.fold<double>(0, (prev, bucket) {
+      final parsed = double.tryParse(bucket.amount.trim()) ?? 0;
+      return parsed > prev ? parsed : prev;
+    });
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1188,38 +1379,65 @@ class _BucketGroup extends StatelessWidget {
         Text(
           title,
           style: theme.textTheme.labelSmall?.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
+            color: scheme.onSurfaceVariant,
             fontWeight: FontWeight.w700,
           ),
         ),
+        const Gap(SolSpace.xs),
         for (final bucket in shown)
           InkWell(
             onTap: () => onFilter(dimension, bucket.key),
             borderRadius: BorderRadius.circular(SolRadius.xs),
             child: Padding(
               padding: const EdgeInsets.symmetric(
-                horizontal: SolSpace.xxs,
-                vertical: SolSpace.xs + 1,
+                horizontal: SolSpace.xs,
+                vertical: SolSpace.xs + 2,
               ),
-              child: Row(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Expanded(
-                    child: Text(
-                      bucket.key.isEmpty
-                          ? 'thoughtsConsoleNone'.tr()
-                          : ledgerActionLabel(bucket.key),
-                      style: theme.textTheme.bodySmall,
-                      overflow: TextOverflow.ellipsis,
-                    ),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          bucket.key.isEmpty
+                              ? 'thoughtsConsoleNone'.tr()
+                              : ledgerActionLabel(bucket.key),
+                          style: theme.textTheme.bodySmall,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      const Gap(SolSpace.sm),
+                      Text(
+                        '${formatLedgerAmount(bucket.amount)} '
+                        '${_currencyLabel(bucket.currency)}',
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: scheme.onSurface,
+                          fontWeight: FontWeight.w600,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
+                      ),
+                      const Gap(SolSpace.xxs),
+                      Icon(
+                        Symbols.chevron_right_rounded,
+                        size: 14,
+                        color: scheme.onSurfaceVariant.withValues(alpha: 0.6),
+                      ),
+                    ],
                   ),
-                  Text(
-                    '${formatLedgerAmount(bucket.amount)} '
-                    '${_currencyLabel(bucket.currency)}',
-                    style: theme.textTheme.labelSmall?.copyWith(
-                      color: theme.colorScheme.onSurface,
-                      fontWeight: FontWeight.w600,
+                  if (maxAmount > 0) ...[
+                    const Gap(SolSpace.xs),
+                    LinearProgressIndicator(
+                      value: ((double.tryParse(bucket.amount.trim()) ?? 0) /
+                              maxAmount)
+                          .clamp(0.0, 1.0),
+                      minHeight: 3,
+                      borderRadius: SolRadius.pillRadius,
+                      backgroundColor: scheme.surfaceContainerHighest
+                          .withValues(alpha: 0.6),
+                      color: scheme.primary.withValues(alpha: 0.55),
                     ),
-                  ),
+                  ],
                 ],
               ),
             ),
@@ -1227,7 +1445,7 @@ class _BucketGroup extends StatelessWidget {
         if (hidden > 0)
           Padding(
             padding: const EdgeInsets.only(
-              left: SolSpace.xxs,
+              left: SolSpace.xs,
               top: SolSpace.xxs,
             ),
             child: Text(
@@ -1235,7 +1453,7 @@ class _BucketGroup extends StatelessWidget {
                 namedArgs: {'count': '$hidden'},
               ),
               style: theme.textTheme.labelSmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
+                color: scheme.onSurfaceVariant,
               ),
             ),
           ),
@@ -1261,13 +1479,13 @@ class _LedgerCard extends StatelessWidget {
     }
     return _ConsoleCard(
       padding: false,
-      child: Column(
-        children: [
-          for (final (index, entry) in entries.indexed) ...[
-            if (index > 0) const Divider(height: 1),
-            _LedgerRow(entry: entry),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: SolSpace.xs),
+        child: Column(
+          children: [
+            for (final entry in entries) _LedgerRow(entry: entry),
           ],
-        ],
+        ),
       ),
     );
   }
@@ -1282,7 +1500,9 @@ class _LedgerRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     final model = entry.model == entry.action ? '' : entry.model;
+    final isSearch = entry.action.startsWith('web_search');
     final where = [
       if (entry.surface.isNotEmpty) entry.surface,
       if (entry.deviceId.isNotEmpty) entry.deviceId,
@@ -1293,49 +1513,82 @@ class _LedgerRow extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(
         horizontal: SolSpace.lg,
-        vertical: SolSpace.sm + 2,
+        vertical: SolSpace.md,
       ),
-      child: Column(
+      child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.baseline,
-            textBaseline: TextBaseline.alphabetic,
-            children: [
-              Expanded(
-                child: Text(
-                  ledgerActionLabel(entry.action),
-                  style: theme.textTheme.bodyMedium,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-              const Gap(SolSpace.md),
-              Text(
-                '${formatLedgerAmount(entry.originalAmount)} '
-                '${_currencyLabel(entry.currency)}',
-                style: theme.textTheme.labelSmall?.copyWith(
-                  color: theme.colorScheme.onSurface,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ],
+          Container(
+            width: 32,
+            height: 32,
+            margin: const EdgeInsets.only(top: SolSpace.xxs),
+            decoration: BoxDecoration(
+              color: scheme.surfaceContainerHigh,
+              borderRadius: BorderRadius.circular(SolRadius.xs),
+            ),
+            child: Icon(
+              isSearch
+                  ? Symbols.travel_explore_rounded
+                  : Symbols.auto_awesome_rounded,
+              size: 16,
+              color: scheme.onSurfaceVariant,
+            ),
           ),
-          if (model.isNotEmpty)
-            Text(
-              model,
-              style: theme.textTheme.labelSmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-              overflow: TextOverflow.ellipsis,
+          const Gap(SolSpace.md),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.baseline,
+                  textBaseline: TextBaseline.alphabetic,
+                  children: [
+                    Expanded(
+                      child: Text(
+                        ledgerActionLabel(entry.action),
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          fontWeight: FontWeight.w600,
+                        ),
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    const Gap(SolSpace.md),
+                    Text(
+                      '${formatLedgerAmount(entry.originalAmount)} '
+                      '${_currencyLabel(entry.currency)}',
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: scheme.onSurface,
+                        fontWeight: FontWeight.w700,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
+                    ),
+                  ],
+                ),
+                if (model.isNotEmpty) ...[
+                  const Gap(SolSpace.xxs),
+                  Text(
+                    model,
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                      fontWeight: FontWeight.w500,
+                    ),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
+                if (where.isNotEmpty) ...[
+                  const Gap(SolSpace.xxs),
+                  Text(
+                    where.join(' · '),
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: scheme.onSurfaceVariant.withValues(alpha: 0.78),
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
+              ],
             ),
-          if (where.isNotEmpty)
-            Text(
-              where.join(' · '),
-              style: theme.textTheme.labelSmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-              overflow: TextOverflow.ellipsis,
-            ),
+          ),
         ],
       ),
     );
@@ -1357,6 +1610,7 @@ class _SkillsTab extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     final plugins = ref.watch(pluginRegistryProvider);
     final enabled = ref.watch(pluginEnablementProvider);
     final notifier = ref.read(pluginEnablementProvider.notifier);
@@ -1366,65 +1620,86 @@ class _SkillsTab extends ConsumerWidget {
         Text(
           'thoughtsConsoleSkillsHint'.tr(),
           style: theme.textTheme.bodySmall?.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
+            color: scheme.onSurfaceVariant,
           ),
         ),
         const Gap(SolSpace.md),
         for (final plugin in plugins)
-          Padding(
-            padding: const EdgeInsets.only(bottom: SolSpace.sm),
-            child: _ConsoleCard(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
+          Builder(
+            builder: (context) {
+              final isEnabled = enabled.contains(plugin.id);
+              return Padding(
+                padding: const EdgeInsets.only(bottom: SolSpace.sm),
+                child: _ConsoleCard(
+                  color: isEnabled ? scheme.surfaceContainer : null,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Expanded(
-                        child: Text(
-                          plugin.label,
-                          style: theme.textTheme.titleSmall,
-                        ),
-                      ),
-                      Switch(
-                        value: enabled.contains(plugin.id),
-                        onChanged: (value) =>
-                            notifier.setEnabled(plugin.id, value),
-                      ),
-                    ],
-                  ),
-                  Text(
-                    plugin.description,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                  const Gap(SolSpace.xs),
-                  Row(
-                    children: [
-                      Icon(
-                        plugin.onDemand
-                            ? Symbols.bolt_rounded
-                            : Symbols.all_inclusive_rounded,
-                        size: 14,
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                      const Gap(SolSpace.xs),
-                      Expanded(
-                        child: Text(
-                          plugin.onDemand
-                              ? 'thoughtsConsoleSkillOnDemand'.tr()
-                              : 'thoughtsConsoleSkillEager'.tr(),
-                          style: theme.textTheme.labelSmall?.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant,
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              plugin.label,
+                              style: theme.textTheme.titleSmall?.copyWith(
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
                           ),
+                          Switch(
+                            value: isEnabled,
+                            onChanged: (value) =>
+                                notifier.setEnabled(plugin.id, value),
+                          ),
+                        ],
+                      ),
+                      Text(
+                        plugin.description,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: scheme.onSurfaceVariant,
+                          height: 1.4,
                         ),
                       ),
+                      const Gap(SolSpace.sm),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: SolSpace.sm,
+                          vertical: SolSpace.xs,
+                        ),
+                        decoration: BoxDecoration(
+                          color: scheme.surfaceContainerHigh,
+                          borderRadius: BorderRadius.circular(SolRadius.xs),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              plugin.onDemand
+                                  ? Symbols.bolt_rounded
+                                  : Symbols.all_inclusive_rounded,
+                              size: 13,
+                              color: scheme.onSurfaceVariant,
+                            ),
+                            const Gap(SolSpace.xs),
+                            Flexible(
+                              child: Text(
+                                plugin.onDemand
+                                    ? 'thoughtsConsoleSkillOnDemand'.tr()
+                                    : 'thoughtsConsoleSkillEager'.tr(),
+                                style: theme.textTheme.labelSmall?.copyWith(
+                                  color: scheme.onSurfaceVariant,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      ...plugin.settingsRows(ref),
                     ],
                   ),
-                  ...plugin.settingsRows(ref),
-                ],
-              ),
-            ),
+                ),
+              );
+            },
           ),
       ],
     );
@@ -1510,15 +1785,25 @@ class _CredentialCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final used = double.tryParse(credential.usageUsed.trim()) ?? 0;
+    final limit = double.tryParse(credential.usageLimit.trim()) ?? 0;
+    final ratio = limit > 0 ? (used / limit).clamp(0.0, 1.0) : null;
     return _ConsoleCard(
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          CircleAvatar(
-            backgroundColor: theme.colorScheme.primaryContainer,
+          Container(
+            width: 38,
+            height: 38,
+            decoration: BoxDecoration(
+              color: scheme.primaryContainer.withValues(alpha: 0.7),
+              borderRadius: BorderRadius.circular(SolRadius.sm),
+            ),
             child: Icon(
               Symbols.key_rounded,
-              color: theme.colorScheme.onPrimaryContainer,
-              size: 20,
+              color: scheme.onPrimaryContainer,
+              size: 19,
             ),
           ),
           const Gap(SolSpace.md),
@@ -1526,33 +1811,71 @@ class _CredentialCard extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(credential.name, style: theme.textTheme.titleSmall),
                 Text(
-                  '${credential.tokenPrefix}…',
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
+                  credential.name,
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
-                Text(
-                  '${credential.usageUsed} / ${credential.usageLimit} '
-                  '${_currencyLabel(credential.usageCurrency)}',
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
+                const Gap(SolSpace.xs),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: SolSpace.sm,
+                    vertical: SolSpace.xxs,
+                  ),
+                  decoration: BoxDecoration(
+                    color: scheme.surfaceContainerHigh,
+                    borderRadius: BorderRadius.circular(SolRadius.xs),
+                  ),
+                  child: Text(
+                    '${credential.tokenPrefix}…',
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      fontFamily: 'monospace',
+                      color: scheme.onSurfaceVariant,
+                    ),
                   ),
                 ),
-                Text(
-                  _formatTimestamp(credential.createdAt),
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
+                const Gap(SolSpace.sm),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        '${credential.usageUsed} / ${credential.usageLimit} '
+                        '${_currencyLabel(credential.usageCurrency)}',
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: scheme.onSurfaceVariant,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
+                      ),
+                    ),
+                    Text(
+                      _formatTimestamp(credential.createdAt),
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: scheme.onSurfaceVariant.withValues(alpha: 0.78),
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
+                    ),
+                  ],
                 ),
+                if (ratio != null) ...[
+                  const Gap(SolSpace.xs),
+                  LinearProgressIndicator(
+                    value: ratio,
+                    minHeight: 4,
+                    borderRadius: SolRadius.pillRadius,
+                    backgroundColor: scheme.surfaceContainerHighest,
+                  ),
+                ],
               ],
             ),
           ),
           IconButton(
             tooltip: 'thoughtsConsoleRevoke'.tr(),
             onPressed: () => _revoke(context, ref),
-            icon: Icon(Symbols.delete_forever_rounded, color: theme.colorScheme.error),
+            icon: Icon(
+              Symbols.delete_forever_rounded,
+              color: scheme.error,
+            ),
           ),
         ],
       ),
@@ -1700,15 +2023,23 @@ class _TokenReveal extends StatelessWidget {
             color: theme.colorScheme.surfaceContainerHighest,
             borderRadius: BorderRadius.circular(SolRadius.sm),
           ),
-          child: SelectableText(token, style: theme.textTheme.bodySmall),
+          child: SelectableText(
+            token,
+            style: theme.textTheme.bodySmall?.copyWith(
+              fontFamily: 'monospace',
+              height: 1.4,
+            ),
+          ),
         ),
         const Gap(SolSpace.md),
         Row(
           children: [
             Expanded(
               child: OutlinedButton.icon(
-                onPressed: () =>
-                    Clipboard.setData(ClipboardData(text: token)),
+                onPressed: () async {
+                  await Clipboard.setData(ClipboardData(text: token));
+                  showSnackBar('copiedToClipboard'.tr());
+                },
                 icon: const Icon(Symbols.content_copy_rounded, size: 18),
                 label: Text('copyToClipboard'.tr()),
               ),

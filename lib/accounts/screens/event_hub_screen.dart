@@ -505,7 +505,7 @@ class EventHubScreen extends HookConsumerWidget {
             isLeft: true,
             mainContent: ResponsiveSidebar(
               sidebarElevation: 0,
-              sidebarBackgroundColor: Theme.of(context).colorScheme.surface,
+              sidebarBackgroundColor: Colors.transparent,
               showSidebar: inspectorNotifier,
               sidebarContent: inspectorSidebarContent,
               sidebarWidth: 320,

@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:easy_localization/easy_localization.dart';
+import 'package:auto_route/auto_route.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:island/accounts/widgets/friend_status_toast.dart';
@@ -8,6 +10,7 @@ import 'package:island/core/notification.dart';
 import 'package:island/core/services/deeplink_service.dart';
 import 'package:island/drive/widgets/cloud_files.dart';
 import 'package:island/route.dart';
+import 'package:island/route.gr.dart';
 import 'package:island/shared/widgets/unfold_reveal.dart';
 import 'package:material_symbols_icons/material_symbols_icons.dart';
 import 'package:material_ui/material_ui.dart';
@@ -43,6 +46,41 @@ class NotificationItemWidget extends HookConsumerWidget {
           event: event,
           onDismiss: onDismiss,
           dismissed: item.dismissed,
+        ),
+      );
+    }
+
+    if (item.type == NotificationItemType.progression) {
+      final event = item.progressionEvent!;
+      // Same capsule family as the other top-lane toasts: drops in as a bare
+      // medallion, unfolds the sentence and the reward chips beside it.
+      return GestureDetector(
+        onHorizontalDragEnd: (details) {
+          final velocity = details.primaryVelocity ?? 0;
+          if (velocity.abs() > 100) onDismiss();
+        },
+        onVerticalDragEnd: !isDesktop
+            ? (details) {
+                final velocity = details.primaryVelocity ?? 0;
+                if (velocity < -100) onDismiss();
+              }
+            : null,
+        child: ProgressionCompletionCapsule(
+          event: event,
+          progress: progress,
+          isDesktop: isDesktop,
+          dismissed: item.dismissed,
+          onOpen: () {
+            unawaited(
+              context.router.push(
+                ProgressRoute(
+                  initialTab: event.isAchievement ? 0 : 1,
+                ),
+              ),
+            );
+            onDismiss();
+          },
+          onDismiss: onDismiss,
         ),
       );
     }
@@ -329,6 +367,351 @@ class _SystemNotificationCapsule extends HookWidget {
               waitDuration: const Duration(milliseconds: 500),
               child: labelled,
             ),
+    );
+  }
+}
+
+/// Island-styled capsule for a quest or achievement completion.
+///
+/// Flies with the same silhouette as the system notification and the task
+/// pill: drops in from above the lane as a bare medallion (a tone-tinted ring
+/// with the kind's glyph in its hole and the countdown on its stroke), then
+/// unfolds the eyebrow, the title and the reward chips. An achievement is
+/// amber, a quest is blue — the pair of accents the progression screens
+/// already use. Retracts to the medallion on dismiss.
+class ProgressionCompletionCapsule extends HookWidget {
+  final ProgressionCompletionEvent event;
+  final Animation<double> progress;
+  final bool isDesktop;
+  final bool dismissed;
+  final VoidCallback onOpen;
+  final VoidCallback onDismiss;
+
+  const ProgressionCompletionCapsule({
+    super.key,
+    required this.event,
+    required this.progress,
+    required this.isDesktop,
+    required this.dismissed,
+    required this.onOpen,
+    required this.onDismiss,
+  });
+
+  /// Same beat as the system capsule so both read as one family when they
+  /// land together.
+  static const Duration _expandDelay = Duration(milliseconds: 280);
+  static const Duration _expandDuration = Duration(milliseconds: 320);
+  static const Duration _collapseDuration = Duration(milliseconds: 160);
+
+  static const double _leadingSize = 36;
+
+  Color _tone(ThemeData theme) {
+    final dark = theme.brightness == Brightness.dark;
+    return event.isAchievement
+        ? (dark ? Colors.amber.shade300 : Colors.amber.shade700)
+        : (dark ? Colors.lightBlue.shade300 : Colors.blue.shade700);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final dark = theme.brightness == Brightness.dark;
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    final tone = _tone(theme);
+    final isAchievement = event.isAchievement;
+
+    final fill = Color.alphaBlend(
+      tone.withValues(alpha: dark ? 0.18 : 0.11),
+      colorScheme.surfaceContainerHigh,
+    );
+
+    final unfold = useAnimationController(
+      duration: reduceMotion ? Duration.zero : _expandDuration,
+      reverseDuration: reduceMotion ? Duration.zero : _collapseDuration,
+      initialValue: reduceMotion ? 1 : 0,
+    );
+    final unfoldCurve = useMemoized(
+      () => CurvedAnimation(
+        parent: unfold,
+        curve: Curves.easeOutCubic,
+        reverseCurve: Curves.easeInCubic,
+      ),
+      [unfold],
+    );
+    useEffect(() {
+      if (reduceMotion) return null;
+      var alive = true;
+      final timer = Timer(_expandDelay, () {
+        if (alive) unfold.forward();
+      });
+      return () {
+        alive = false;
+        timer.cancel();
+      };
+    }, [unfold, reduceMotion]);
+    useEffect(() {
+      if (dismissed) unfold.reverse();
+      return null;
+    }, [dismissed, unfold]);
+
+    final title = event.localizedTitle();
+    final reward = event.reward;
+    final hasRewards =
+        reward != null &&
+        (reward.experience > 0 || reward.sourcePoints > 0 || reward.badge != null);
+
+    final textMaxWidth = math.max(
+      140.0,
+      math.min(
+        isDesktop ? 320.0 : 250.0,
+        MediaQuery.sizeOf(context).width - 148,
+      ),
+    );
+
+    final semanticLabel = [
+      isAchievement
+          ? 'achievementUnlocked'.tr()
+          : 'questCompleted'.tr(),
+      title,
+      if (reward != null) ...[
+        if (reward.experience > 0)
+          'experience ${reward.experience}',
+        if (reward.sourcePoints > 0)
+          'sourcePoints ${reward.sourcePoints}',
+      ],
+    ].join('. ');
+
+    final capsule = Material(
+      color: fill,
+      elevation: 3,
+      shadowColor: colorScheme.shadow.withValues(alpha: 0.2),
+      surfaceTintColor: Colors.transparent,
+      shape: const StadiumBorder(),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onOpen,
+        customBorder: const StadiumBorder(),
+        child: Padding(
+          padding: const EdgeInsets.all(6),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _CompletionMedallion(
+                size: _leadingSize,
+                icon: isAchievement
+                    ? Symbols.military_tech
+                    : Symbols.assignment,
+                tone: tone,
+                progress: progress,
+              ),
+              UnfoldReveal(
+                animation: unfoldCurve,
+                inset: 10,
+                child: Padding(
+                  padding: const EdgeInsets.only(right: 4),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      ConstrainedBox(
+                        constraints: BoxConstraints(maxWidth: textMaxWidth),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              isAchievement
+                                  ? 'achievementUnlocked'.tr()
+                                  : 'questCompleted'.tr(),
+                              maxLines: 1,
+                              softWrap: false,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                color: tone,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: 0.1,
+                                height: 1.2,
+                              ),
+                            ),
+                            Text(
+                              title,
+                              maxLines: 1,
+                              softWrap: false,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.labelLarge?.copyWith(
+                                color: colorScheme.onSurface,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: 0,
+                                height: 1.2,
+                              ),
+                            ),
+                            if (hasRewards) ...[
+                              const SizedBox(height: 2),
+                              _RewardChipRow(reward: reward),
+                            ],
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      SizedBox(
+                        width: 24,
+                        height: 24,
+                        child: IconButton(
+                          icon: Icon(
+                            Symbols.close,
+                            size: 15,
+                            color: colorScheme.onSurfaceVariant.withValues(
+                              alpha: 0.75,
+                            ),
+                          ),
+                          onPressed: onDismiss,
+                          padding: EdgeInsets.zero,
+                          constraints: const BoxConstraints(),
+                          splashRadius: 14,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    final labelled = Semantics(
+      container: true,
+      button: true,
+      label: semanticLabel,
+      child: ExcludeSemantics(child: capsule),
+    );
+
+    return Align(
+      alignment: Alignment.topCenter,
+      child: labelled,
+    );
+  }
+}
+
+/// The completion's anchor: a tone ring carrying the countdown, with the
+/// kind's glyph in its hole. Mirrors the notification capsule's leading.
+class _CompletionMedallion extends StatelessWidget {
+  final double size;
+  final IconData icon;
+  final Color tone;
+  final Animation<double> progress;
+
+  const _CompletionMedallion({
+    required this.size,
+    required this.icon,
+    required this.tone,
+    required this.progress,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+
+    return SizedBox(
+      width: size,
+      height: size,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          SizedBox.expand(
+            child: AnimatedBuilder(
+              animation: progress,
+              builder: (context, _) {
+                return CircularProgressIndicator(
+                  value: progress.value.clamp(0.0, 1.0),
+                  strokeWidth: 2.4,
+                  strokeCap: StrokeCap.round,
+                  backgroundColor: tone.withValues(alpha: dark ? 0.16 : 0.12),
+                  valueColor: AlwaysStoppedAnimation<Color>(
+                    tone.withValues(alpha: 0.72),
+                  ),
+                );
+              },
+            ),
+          ),
+          Container(
+            width: size - 10,
+            height: size - 10,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: tone.withValues(alpha: dark ? 0.22 : 0.16),
+            ),
+            child: Icon(icon, size: size * 0.42, color: tone),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Compact reward chips: experience, source points and a badge.
+///
+/// Each reward is one small icon-and-figure pair so the row stays a single
+/// line inside the capsule; the badge chip carries the badge's label.
+class _RewardChipRow extends StatelessWidget {
+  final SnProgressRewardDefinition reward;
+
+  const _RewardChipRow({required this.reward});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final badge = reward.badge;
+
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (reward.experience > 0) ...[
+          Icon(Symbols.star, size: 13, color: colorScheme.primary),
+          const SizedBox(width: 2),
+          Text(
+            '+${reward.experience}',
+            style: theme.textTheme.labelSmall?.copyWith(
+              color: colorScheme.onSurfaceVariant,
+              fontWeight: FontWeight.w700,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
+          ),
+        ],
+        if (reward.sourcePoints > 0) ...[
+          if (reward.experience > 0) const SizedBox(width: 8),
+          Icon(Symbols.toll, size: 13, color: colorScheme.secondary),
+          const SizedBox(width: 2),
+          Text(
+            '+${reward.sourcePoints}',
+            style: theme.textTheme.labelSmall?.copyWith(
+              color: colorScheme.onSurfaceVariant,
+              fontWeight: FontWeight.w700,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
+          ),
+        ],
+        if (badge != null) ...[
+          if (reward.experience > 0 || reward.sourcePoints > 0)
+            const SizedBox(width: 8),
+          Icon(Symbols.military_tech, size: 13, color: Colors.amber.shade700),
+          const SizedBox(width: 2),
+          Flexible(
+            child: Text(
+              badge.label ?? 'badge'.tr(),
+              maxLines: 1,
+              softWrap: false,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.labelSmall?.copyWith(
+                color: colorScheme.onSurfaceVariant,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+        ],
+      ],
     );
   }
 }
