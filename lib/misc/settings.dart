@@ -29,7 +29,6 @@ import 'package:solsynth_express/solsynth_express.dart';
 import 'package:island/activity/activity_rpc.dart';
 import 'package:island/discovery/widgets/discovery_profile_sheet.dart';
 import 'package:island/misc/connectivity_self_check_screen.dart';
-import 'package:island/misc/about_content.dart';
 import 'package:island/misc/widgets/relay_route_sheet.dart';
 import 'package:island/shared/widgets/alert.dart';
 import 'package:island/shared/widgets/app_scaffold.dart' hide PageBackButton;
@@ -2275,26 +2274,6 @@ class SettingsScreen extends HookConsumerWidget {
             },
           ),
         ],
-      ),
-    );
-
-    categories.add(
-      _SettingCategory(
-        icon: Symbols.info,
-        title: 'About',
-        localizedTitleKey: 'about',
-        searchTerms: [
-          'version',
-          'license',
-          'developer',
-          'privacy',
-          'terms',
-          'open source',
-          'credits',
-        ],
-        embedInWide: isWide,
-        wideContent: (context) => const AboutContent(),
-        children: const [],
       ),
     );
 

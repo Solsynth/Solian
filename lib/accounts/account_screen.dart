@@ -311,6 +311,14 @@ class AccountFeatureWidget extends HookConsumerWidget {
                           context.router.push(const AccountSettingsRoute());
                         },
                       ),
+                      ListTile(
+                        leading: const Icon(Symbols.info, size: 22),
+                        title: Text('about').tr(),
+                        trailing: const Icon(Symbols.chevron_right),
+                        onTap: () {
+                          context.router.push(const AboutRoute());
+                        },
+                      ),
                     ],
                   ).padding(horizontal: 12),
                   SegmentedListSection(
