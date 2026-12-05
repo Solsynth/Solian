@@ -153,6 +153,10 @@ sealed class SnRedirectData with _$SnRedirectData {
     },
   );
 
+  /// Snapshot entries for a history-segment redirect, in chronological order.
+  List<Map<String, dynamic>> get historyMessages =>
+      map(singleMessage: (_) => const [], historySegment: (d) => d.messages);
+
   // ---------------------------------------------------------------
   // Redirected-by accessors
   // ---------------------------------------------------------------
@@ -256,6 +260,29 @@ sealed class SnRedirectData with _$SnRedirectData {
     },
   );
 
+  /// One-line preview for a message at [index].
+  ///
+  /// Newlines and repeated whitespace are collapsed so the redirect card can
+  /// show it as a single ellipsized line. Messages whose body was empty at
+  /// redirect time fall back to their attachment count, then to a localized
+  /// "No content" marker.
+  String? historyMessagePreviewText(int index) => map(
+    singleMessage: (_) => null,
+    historySegment: (d) {
+      if (index < 0 || index >= d.messages.length) return null;
+      final content = d.messages[index]['content']?.toString();
+      final normalized = content?.replaceAll(RegExp(r'\s+'), ' ').trim();
+      if (normalized != null && normalized.isNotEmpty) return normalized;
+
+      final rawAttachments = d.messages[index]['attachments'];
+      final attachmentCount = rawAttachments is List
+          ? rawAttachments.length
+          : 0;
+      if (attachmentCount > 0) return 'attachments'.tr();
+      return 'chatNoContent'.tr();
+    },
+  );
+
   /// Number of attachments for a message at [index].
   int historyMessageAttachmentCount(int index) => map(
     singleMessage: (_) => 0,
@@ -324,17 +351,23 @@ String _resolveRoomName(Map<String, dynamic> room) {
 
 /// Resolve display name with precedence:
 /// 1. Top-level name hint (e.g. source_sender_name)
-/// 2. sender_map entry's nick or account.nick
-/// 3. Inline sender nick or account.nick
+/// 2. sender_map entry's nick / realm nick
+/// 3. sender_map entry's account nick
+/// 4. sender_map entry's account name
+///
+/// Every candidate is trimmed and empty strings are treated as absent. Chat
+/// member nicks are nullable and account nicks can legitimately be empty, so
+/// stopping at the first non-null value would render a blank name in the
+/// redirect sheet even though a usable account name exists further down.
 String? _resolveSenderDisplayName({
   String? topLevelName,
   required Map<String, dynamic> senderMap,
   String? senderId,
   required Map<String, dynamic> message,
 }) {
-  if (topLevelName != null && topLevelName.trim().isNotEmpty) {
-    return topLevelName;
-  }
+  final topLevel = _cleanName(topLevelName);
+  if (topLevel != null) return topLevel;
+
   return _resolveSenderNick(
         senderMap: senderMap,
         senderId: senderId,
@@ -344,7 +377,19 @@ String? _resolveSenderDisplayName({
         senderMap: senderMap,
         senderId: senderId,
         message: message,
+      ) ??
+      _resolveSenderField(
+        senderMap: senderMap,
+        senderId: senderId,
+        message: message,
+        field: 'name',
+        accountField: 'name',
       );
+}
+
+String? _cleanName(String? value) {
+  final trimmed = value?.trim();
+  return trimmed == null || trimmed.isEmpty ? null : trimmed;
 }
 
 /// Resolve a generic sender field with fallback chain:
@@ -368,14 +413,14 @@ String? _resolveSenderField({
       : null;
   if (sender == null) return null;
 
-  final value = sender[field]?.toString();
-  if (value != null && value.trim().isNotEmpty) return value;
+  final value = _cleanName(sender[field]?.toString());
+  if (value != null) return value;
 
   if (accountField != null) {
     final account = sender['account'] is Map
         ? Map<String, dynamic>.from(sender['account'])
         : null;
-    return account?[accountField]?.toString();
+    return _cleanName(account?[accountField]?.toString());
   }
   return null;
 }
@@ -416,7 +461,8 @@ String? _resolveSenderNick({
       : null;
   if (sender == null) return null;
 
-  return (sender['nick']?.toString()) ?? (sender['realm_nick']?.toString());
+  return _cleanName(sender['nick']?.toString()) ??
+      _cleanName(sender['realm_nick']?.toString());
 }
 
 String? _resolveSenderAccountNick({
@@ -439,7 +485,7 @@ String? _resolveSenderAccountNick({
   final account = sender['account'] is Map
       ? Map<String, dynamic>.from(sender['account'])
       : null;
-  return account?['nick']?.toString();
+  return _cleanName(account?['nick']?.toString());
 }
 
 String? _resolveSenderPictureId({
@@ -611,11 +657,29 @@ SnAccount? _resolveSnAccount({
   if (accountRaw is! Map) return null;
   final accountJson = Map<String, dynamic>.from(accountRaw);
 
-  // Null out picture/background that may be incomplete in redirect snapshots
-  // to avoid SnCloudFile.fromJson failures.
+  // Redirect snapshots store timestamps as Unix milliseconds, while the SDK
+  // models parse ISO-8601 strings. Without normalization SnAccount.fromJson
+  // throws, the whole account is dropped, and the sheet falls back to a plain
+  // text row (which used to be blank when the member nick was empty).
+  _normalizeTimestampFields(accountJson, const [
+    'activated_at',
+    'created_at',
+    'updated_at',
+    'deleted_at',
+  ]);
+
+  // Drop picture/background entries that cannot be represented at all; the
+  // snapshots omit created_at/updated_at, which is fine for a file reference.
   final profileRaw = accountJson['profile'];
-  if (profileRaw is Map<String, dynamic>) {
+  if (profileRaw is Map) {
     final profile = Map<String, dynamic>.from(profileRaw);
+    _normalizeTimestampFields(profile, const [
+      'birthday',
+      'last_seen_at',
+      'created_at',
+      'updated_at',
+      'deleted_at',
+    ]);
     if (profile['picture'] is Map) {
       final pic = Map<String, dynamic>.from(profile['picture'] as Map);
       if (!_isValidSnCloudFile(pic)) {
@@ -638,6 +702,24 @@ SnAccount? _resolveSnAccount({
   }
 }
 
+void _normalizeTimestampFields(
+  Map<String, dynamic> json,
+  Iterable<String> keys,
+) {
+  for (final key in keys) {
+    final value = json[key];
+    if (value is num) {
+      json[key] = DateTime.fromMillisecondsSinceEpoch(
+        value.toInt(),
+        isUtc: true,
+      ).toIso8601String();
+    } else if (value is DateTime) {
+      json[key] = value.toIso8601String();
+    }
+  }
+}
+
 bool _isValidSnCloudFile(Map<String, dynamic> json) {
-  return json['created_at'] != null && json['updated_at'] != null;
+  final id = json['id']?.toString().trim();
+  return id != null && id.isNotEmpty;
 }

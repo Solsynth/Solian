@@ -2853,11 +2853,6 @@ class _BlogPostDetailLayout extends HookConsumerWidget {
   final VoidCallback onRefresh;
   final ValueChanged<SnPost> onUpdate;
 
-  /// Band reserved for the scaffold's floating pill, applied inside the
-  /// summary's own scroll view so it starts below the capsule and then scrolls
-  /// under it. The webview behind the sheet keeps the full height.
-  final double topInset;
-
   final ValueChanged<bool>? onWebLoadingChanged;
 
   const _BlogPostDetailLayout({
@@ -2869,7 +2864,6 @@ class _BlogPostDetailLayout extends HookConsumerWidget {
     required this.onTranslate,
     required this.onRefresh,
     required this.onUpdate,
-    this.topInset = 0,
     this.onWebLoadingChanged,
   });
 
@@ -2922,10 +2916,9 @@ class _BlogPostDetailLayout extends HookConsumerWidget {
                   length: 4,
                   child: CustomScrollView(
                     slivers: [
-                      // The pill floats over the summary sheet, so its band is
-                      // the scroll view's first gap: the post's header starts
-                      // below the capsule and slides under it.
-                      if (topInset > 0) SliverGap(topInset),
+                      // The sheet sits below the floating pill (even at its
+                      // tallest snap point), so its content starts right under
+                      // the drag handle instead of reserving the pill band.
                       SliverToBoxAdapter(
                         child: Center(
                           child: ConstrainedBox(
@@ -3396,7 +3389,6 @@ class PostDetailBody extends HookConsumerWidget {
                         isTranslating: translating.value,
                         onTranslate: translatePost,
                         onRefresh: refreshPost,
-                        topInset: topInset,
                         onWebLoadingChanged: (loading) {
                           if (context.mounted && blogLoading.value != loading) {
                             blogLoading.value = loading;

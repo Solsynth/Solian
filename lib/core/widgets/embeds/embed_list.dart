@@ -7,6 +7,7 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:auto_route/auto_route.dart';
 import 'package:island/accounts/widgets/account/pulsar_shelf.dart';
 import 'package:island/activity/pulsar_models.dart';
+import 'package:island/activity/work_detail_screen.dart';
 import 'package:island/core/config.dart';
 import 'package:island/core/network.dart';
 import 'package:island/core/theme.dart';
@@ -1134,6 +1135,9 @@ class _WorkStatusEmbedCard extends StatelessWidget {
     final progress = _asInt(embedData['progress']);
     final volumeProgress = _asInt(embedData['volume_progress']);
     final note = embedData['note']?.toString().trim();
+    final catalogId = embedData['catalog_id']?.toString().trim();
+    final hasWorkLink = catalogId != null && catalogId.isNotEmpty;
+    final hasNote = note != null && note.isNotEmpty;
     final artwork = _artworkUrls();
     final statusColor = PulsarWorkStatus.color(context, status);
 
@@ -1148,18 +1152,20 @@ class _WorkStatusEmbedCard extends StatelessWidget {
       color: colorScheme.surfaceContainerLowest,
       child: InkWell(
         borderRadius: BorderRadius.circular(12),
-        onTap: note != null && note.isNotEmpty
-            ? () => _showNoteSheet(
-                context,
-                title: title ?? 'Unknown',
-                metaParts: metaParts,
-                domain: domain,
-                artwork: artwork,
-                status: status,
-                rating: rating,
-                note: note,
-              )
-            : null,
+        onTap: hasWorkLink
+            ? () => WorkDetailScreen.show(context, catalogId: catalogId)
+            : (hasNote
+                  ? () => _showNoteSheet(
+                      context,
+                      title: title ?? 'Unknown',
+                      metaParts: metaParts,
+                      domain: domain,
+                      artwork: artwork,
+                      status: status,
+                      rating: rating,
+                      note: note,
+                    )
+                  : null),
         child: Padding(
           padding: const EdgeInsets.all(14),
           child: Column(
@@ -1200,6 +1206,38 @@ class _WorkStatusEmbedCard extends StatelessWidget {
                                 overflow: TextOverflow.ellipsis,
                               ),
                             ),
+                            if (hasWorkLink && hasNote)
+                              InkWell(
+                                borderRadius: BorderRadius.circular(
+                                  SolRadius.xs,
+                                ),
+                                onTap: () => _showNoteSheet(
+                                  context,
+                                  title: title ?? 'Unknown',
+                                  metaParts: metaParts,
+                                  domain: domain,
+                                  artwork: artwork,
+                                  status: status,
+                                  rating: rating,
+                                  note: note,
+                                ),
+                                child: Padding(
+                                  padding: const EdgeInsets.all(2),
+                                  child: Icon(
+                                    Symbols.sticky_note_2,
+                                    size: 15,
+                                    color: colorScheme.primary,
+                                  ),
+                                ),
+                              ),
+                            if (hasWorkLink) ...[
+                              const SizedBox(width: 2),
+                              Icon(
+                                Symbols.chevron_right,
+                                size: 16,
+                                color: colorScheme.onSurfaceVariant,
+                              ),
+                            ],
                           ],
                         ),
                         const SizedBox(height: 4),
