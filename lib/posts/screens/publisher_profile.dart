@@ -17,6 +17,7 @@ import 'package:island/drive/widgets/cloud_files.dart';
 import 'package:island/posts/pods/post_list.dart';
 import 'package:island/creators/screens/stickers/stickers.dart';
 import 'package:island/creators/screens/survey/survey_list.dart';
+import 'package:island/surveys/widgets/survey_submit.dart';
 import 'package:island/stickers/models/sticker.dart';
 import 'package:island/core/config.dart';
 import 'package:island/core/network.dart';
@@ -1563,7 +1564,7 @@ class _PublisherSurveysTab extends HookConsumerWidget {
                 ),
                 trailing: const Icon(Symbols.chevron_right),
                 onTap: () =>
-                    context.router.push(SurveySubmitRoute(surveyId: survey.id)),
+                    showSurveySubmitSheet(context, surveyId: survey.id),
               ),
             );
           },

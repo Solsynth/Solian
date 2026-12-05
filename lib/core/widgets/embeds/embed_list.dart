@@ -13,6 +13,7 @@ import 'package:island/core/theme.dart';
 
 import 'package:island/route.gr.dart';
 import 'package:island/creators/screens/survey/survey_list.dart';
+import 'package:island/surveys/widgets/survey_submit.dart';
 import 'package:island/core/widgets/embeds/link.dart';
 import 'package:island/drive/widgets/cloud_files.dart';
 import 'package:island/wallets/widgets/fund_envelope.dart';
@@ -720,84 +721,130 @@ class _SurveyEmbedCard extends ConsumerWidget {
 
     final surveyAsync = ref.watch(surveyWithStatsProvider(surveyId!));
 
-    return Card(
+    return Card.filled(
       margin: margin,
-      elevation: 0,
-      color: Theme.of(context).colorScheme.surfaceContainerLow,
+      color: Theme.of(context).colorScheme.surfaceContainerLowest,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       clipBehavior: Clip.antiAlias,
-      child: surveyAsync.when(
-        loading: () => const Padding(
-          padding: EdgeInsets.all(16),
-          child: Center(child: CircularProgressIndicator()),
-        ),
-        error: (error, _) => Padding(
-          padding: const EdgeInsets.all(16),
-          child: Text('Failed to load survey: $error'),
-        ),
-        data: (survey) => InkWell(
-          onTap: isInteractive
-              ? () =>
-                    context.router.push(SurveySubmitRoute(surveyId: surveyId!))
-              : null,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (survey.title != null)
-                  Text(
-                    survey.title!,
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w600,
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+      child: AnimatedSize(
+        duration: const Duration(milliseconds: 280),
+        curve: Curves.easeOutCubic,
+        alignment: Alignment.topCenter,
+        child: AnimatedSwitcher(
+          duration: const Duration(milliseconds: 240),
+          switchInCurve: Curves.easeOutCubic,
+          switchOutCurve: Curves.easeInCubic,
+          layoutBuilder: (currentChild, previousChildren) => Stack(
+            alignment: Alignment.topCenter,
+            children: [
+              ...previousChildren,
+              ?currentChild,
+            ],
+          ),
+          child: surveyAsync.when(
+            loading: () => const Padding(
+              key: ValueKey('survey_loading'),
+              padding: EdgeInsets.all(20),
+              child: Center(child: CircularProgressIndicator()),
+            ),
+            error: (error, _) => Padding(
+              key: const ValueKey('survey_error'),
+              padding: const EdgeInsets.all(16),
+              child: Text('Failed to load survey: $error'),
+            ),
+            data: (survey) {
+              if (survey.questions.length == 1) {
+                return Padding(
+                  key: ValueKey('survey_inline_${survey.id}'),
+                  padding: const EdgeInsets.all(16),
+                  child: SurveySubmit(
+                    surveyId: survey.id,
+                    visualStyle: SurveySubmitVisualStyle.compact,
+                    disableCollapse: true,
+                    isInitiallyExpanded: true,
+                    showProgress: false,
+                    isReadonly: !isInteractive,
+                    onSubmit: (_) {},
                   ),
-                if (survey.description != null &&
-                    survey.description!.isNotEmpty)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 4),
-                    child: Text(
-                      survey.description!,
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: Theme.of(
-                          context,
-                        ).textTheme.bodySmall?.color?.withOpacity(0.7),
-                      ),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                Padding(
-                  padding: const EdgeInsets.only(top: 6),
-                  child: Row(
+                );
+              }
+
+              return InkWell(
+                key: ValueKey('survey_summary_${survey.id}'),
+                onTap: isInteractive
+                    ? () => showSurveySubmitSheet(context, surveyId: surveyId!)
+                    : null,
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        '${survey.questions.length} question${survey.questions.length == 1 ? '' : 's'}',
-                        style: Theme.of(context).textTheme.bodySmall,
-                      ),
-                      const Spacer(),
-                      if (survey.userAnswer != null &&
-                          survey.userAnswer!.answer.isNotEmpty)
+                      if (survey.title != null)
+                        Text(
+                          survey.title!,
+                          style: Theme.of(context).textTheme.titleMedium
+                              ?.copyWith(fontWeight: FontWeight.w700),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      if (survey.description != null &&
+                          survey.description!.isNotEmpty)
                         Padding(
-                          padding: const EdgeInsets.only(right: 4),
-                          child: Icon(
-                            Icons.check_circle,
-                            size: 18,
-                            color: Theme.of(context).colorScheme.primary,
+                          padding: const EdgeInsets.only(top: 4),
+                          child: Text(
+                            survey.description!,
+                            style: Theme.of(context).textTheme.bodySmall
+                                ?.copyWith(
+                                  color: Theme.of(
+                                    context,
+                                  ).colorScheme.onSurfaceVariant,
+                                ),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
                           ),
                         ),
-                      if (isInteractive)
-                        Icon(
-                          Icons.chevron_right,
-                          size: 20,
-                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      Padding(
+                        padding: const EdgeInsets.only(top: 10),
+                        child: Row(
+                          children: [
+                            Text(
+                              'surveyEditorQuestionsConfigured'.tr(
+                                args: ['${survey.questions.length}'],
+                              ),
+                              style: Theme.of(context).textTheme.bodySmall
+                                  ?.copyWith(
+                                    color: Theme.of(
+                                      context,
+                                    ).colorScheme.onSurfaceVariant,
+                                  ),
+                            ),
+                            const Spacer(),
+                            if (survey.userAnswer != null &&
+                                survey.userAnswer!.answer.isNotEmpty)
+                              Padding(
+                                padding: const EdgeInsets.only(right: 6),
+                                child: Icon(
+                                  Icons.check_circle,
+                                  size: 18,
+                                  color: Theme.of(context).colorScheme.primary,
+                                ),
+                              ),
+                            if (isInteractive)
+                              Icon(
+                                Icons.chevron_right,
+                                size: 20,
+                                color: Theme.of(
+                                  context,
+                                ).colorScheme.onSurfaceVariant,
+                              ),
+                          ],
                         ),
+                      ),
                     ],
                   ),
                 ),
-              ],
-            ),
+              );
+            },
           ),
         ),
       ),

@@ -6,12 +6,15 @@ import 'package:flutter/services.dart';
 import 'package:gap/gap.dart';
 import 'package:uuid/uuid.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:island_ui_foundation/island_ui_foundation.dart';
 import 'package:island/core/network.dart';
 import 'package:island/shared/widgets/alert.dart';
 import 'package:island/shared/widgets/app_scaffold.dart';
+import 'package:island/shared/widgets/empty_state.dart';
 import 'package:solar_network_sdk/solar_network_sdk.dart';
 
 const _emptyGuid = '00000000-0000-0000-0000-000000000000';
+const _uuid = Uuid();
 
 class CreatorSurveyEditorScreen extends ConsumerStatefulWidget {
   const CreatorSurveyEditorScreen({
@@ -32,9 +35,14 @@ class _CreatorSurveyEditorScreenState
     extends ConsumerState<CreatorSurveyEditorScreen> {
   final _formKey = GlobalKey<FormState>();
   final _scrollController = ScrollController();
+  final Set<String> _collapsedQuestionIds = {};
+
   late SurveyEditorDraft _draft;
   bool _loading = true;
   bool _saving = false;
+  bool _isDirty = false;
+  bool _allowPop = false;
+  int _loadEpoch = 0;
 
   bool get _isEditing =>
       widget.surveyId != null && widget.surveyId!.trim().isNotEmpty;
@@ -70,9 +78,12 @@ class _CreatorSurveyEditorScreenState
         publisherName: widget.publisherName,
         hideResults: json['hide_results'] as bool? ?? false,
       );
+      if (!mounted) return;
       setState(() {
         _draft = draft;
+        _loadEpoch++;
         _loading = false;
+        _isDirty = false;
       });
     } catch (e) {
       if (!mounted) return;
@@ -92,7 +103,9 @@ class _CreatorSurveyEditorScreenState
 
   Future<void> _pickEndAt() async {
     final now = DateTime.now();
-    final initial = _draft.endedAt ?? now.add(const Duration(days: 1));
+    final initial = _draft.endedAt != null && _draft.endedAt!.isAfter(now)
+        ? _draft.endedAt!
+        : now.add(const Duration(days: 1));
     final pickedDate = await showDatePicker(
       context: context,
       initialDate: initial,
@@ -111,23 +124,30 @@ class _CreatorSurveyEditorScreenState
         );
       },
     );
+    if (!mounted) return;
 
-    setState(() {
-      _draft = _draft.copyWith(
+    _setDraft(
+      _draft.copyWith(
         endedAt: DateTime(
           pickedDate.year,
           pickedDate.month,
           pickedDate.day,
-          pickedTime?.hour ?? 0,
-          pickedTime?.minute ?? 0,
+          pickedTime?.hour ?? 23,
+          pickedTime?.minute ?? 59,
         ),
-      );
-    });
+      ),
+    );
+  }
+
+  void _setEndAtPreset(Duration offset) {
+    final target = DateTime.now().add(offset);
+    _setDraft(_draft.copyWith(endedAt: target));
   }
 
   void _setDraft(SurveyEditorDraft value) {
     setState(() {
       _draft = value;
+      _isDirty = true;
     });
   }
 
@@ -139,23 +159,78 @@ class _CreatorSurveyEditorScreenState
 
   void _addQuestion(SnSurveyQuestionType type) {
     final questions = [..._draft.questions];
-    questions.add(
-      SurveyQuestionDraft.create(type: type, order: questions.length),
+    final created = SurveyQuestionDraft.create(
+      type: type,
+      order: questions.length,
     );
+    questions.add(created);
+    _collapsedQuestionIds.remove(created.id);
     _setDraft(_draft.copyWith(questions: questions));
+    HapticFeedback.selectionClick();
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_scrollController.hasClients) {
+        _scrollController.animateTo(
+          _scrollController.position.maxScrollExtent,
+          duration: const Duration(milliseconds: 280),
+          curve: Curves.easeOutCubic,
+        );
+      }
+    });
+  }
+
+  void _duplicateQuestion(int index) {
+    final source = _draft.questions[index];
+    final duplicated = source.duplicate(order: index + 1);
+    final questions = [..._draft.questions]..insert(index + 1, duplicated);
+    _collapsedQuestionIds.remove(duplicated.id);
+    _setDraft(_draft.copyWith(questions: _normalizeQuestions(questions)));
+    HapticFeedback.selectionClick();
   }
 
   void _removeQuestion(int index) {
+    final removed = _draft.questions[index];
     final questions = [..._draft.questions]..removeAt(index);
+    _collapsedQuestionIds.remove(removed.id);
     _setDraft(_draft.copyWith(questions: _normalizeQuestions(questions)));
   }
 
   void _moveQuestion(int oldIndex, int newIndex) {
     final questions = [..._draft.questions];
     if (newIndex > oldIndex) newIndex -= 1;
+    if (oldIndex == newIndex ||
+        oldIndex < 0 ||
+        newIndex < 0 ||
+        oldIndex >= questions.length ||
+        newIndex >= questions.length) {
+      return;
+    }
     final item = questions.removeAt(oldIndex);
     questions.insert(newIndex, item);
     _setDraft(_draft.copyWith(questions: _normalizeQuestions(questions)));
+  }
+
+  void _toggleQuestionCollapsed(String id) {
+    setState(() {
+      if (!_collapsedQuestionIds.remove(id)) {
+        _collapsedQuestionIds.add(id);
+      }
+    });
+  }
+
+  void _toggleAllCollapsed() {
+    final allCollapsed =
+        _draft.questions.isNotEmpty &&
+        _draft.questions.every((q) => _collapsedQuestionIds.contains(q.id));
+    setState(() {
+      if (allCollapsed) {
+        _collapsedQuestionIds.clear();
+      } else {
+        _collapsedQuestionIds
+          ..clear()
+          ..addAll(_draft.questions.map((q) => q.id));
+      }
+    });
   }
 
   List<SurveyQuestionDraft> _normalizeQuestions(
@@ -167,50 +242,95 @@ class _CreatorSurveyEditorScreenState
     ];
   }
 
+  Future<bool> _confirmDiscard() async {
+    if (!_isDirty || _saving) return true;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text('cancel'.tr()),
+        content: Text('surveyConfirmDiscard'.tr()),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text('cancel'.tr()),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: Theme.of(context).colorScheme.error,
+              foregroundColor: Theme.of(context).colorScheme.onError,
+            ),
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text('confirm'.tr()),
+          ),
+        ],
+      ),
+    );
+    return confirmed == true;
+  }
+
+  Future<void> _handleCancel() async {
+    final shouldLeave = await _confirmDiscard();
+    if (!shouldLeave || !mounted) return;
+    setState(() {
+      _allowPop = true;
+    });
+    Navigator.of(context).pop();
+  }
+
   String? _validateDraft() {
     if ((_draft.title ?? '').trim().isEmpty) {
       return 'surveyTitleRequired'.tr();
     }
     if (_draft.questions.isEmpty) {
-      return 'Add at least one question.';
+      return 'surveyValidationMinOneQuestion'.tr();
     }
 
     for (var i = 0; i < _draft.questions.length; i++) {
       final q = _draft.questions[i];
       final label = q.title.trim().isEmpty
-          ? 'Question ${i + 1}'
-          : 'Question ${i + 1}: ${q.title.trim()}';
+          ? 'surveyQuestionN'.tr(args: ['${i + 1}'])
+          : '${'surveyQuestionN'.tr(args: ['${i + 1}'])}: ${q.title.trim()}';
       if (q.title.trim().isEmpty) {
-        return '$label needs a title.';
+        _collapsedQuestionIds.remove(q.id);
+        return 'surveyValidationQuestionTitleRequired'.tr(args: [label]);
       }
       if (q.isChoice) {
         if (q.options.length < 2) {
-          return '$label needs at least two options.';
+          _collapsedQuestionIds.remove(q.id);
+          return 'surveyValidationMinTwoOptions'.tr(args: [label]);
         }
         if (q.options.any((option) => option.label.trim().isEmpty)) {
-          return '$label has an empty option label.';
+          _collapsedQuestionIds.remove(q.id);
+          return 'surveyValidationEmptyOptionLabel'.tr(args: [label]);
         }
         if (q.type == SnSurveyQuestionType.multipleChoice &&
             q.maxSelections != null) {
           if (q.maxSelections! <= 0) {
-            return '$label has an invalid max selections value.';
+            _collapsedQuestionIds.remove(q.id);
+            return 'surveyValidationInvalidMaxSelections'.tr(args: [label]);
           }
           if (q.maxSelections! > q.options.length) {
-            return '$label cannot allow more selections than options.';
+            _collapsedQuestionIds.remove(q.id);
+            return 'surveyValidationMoreSelectionsThanOptions'.tr(
+              args: [label],
+            );
           }
         }
       }
       if (q.type == SnSurveyQuestionType.freeText &&
           q.maxLength != null &&
           q.maxLength! <= 0) {
-        return '$label has an invalid text limit.';
+        _collapsedQuestionIds.remove(q.id);
+        return 'surveyValidationInvalidTextLimit'.tr(args: [label]);
       }
       if (q.type == SnSurveyQuestionType.rating) {
         if (q.minValue == null || q.maxValue == null) {
-          return '$label needs both minimum and maximum rating values.';
+          _collapsedQuestionIds.remove(q.id);
+          return 'surveyValidationRatingMinMax'.tr(args: [label]);
         }
         if (q.minValue! >= q.maxValue!) {
-          return '$label must have a minimum smaller than the maximum.';
+          _collapsedQuestionIds.remove(q.id);
+          return 'surveyValidationMinMaxOrder'.tr(args: [label]);
         }
       }
     }
@@ -220,13 +340,15 @@ class _CreatorSurveyEditorScreenState
 
   Future<void> _submit() async {
     FocusScope.of(context).unfocus();
-    if (!_formKey.currentState!.validate()) return;
 
     final validationError = _validateDraft();
     if (validationError != null) {
+      setState(() {}); // Ensure any uncollapsed invalid question renders open
       showSnackBar(validationError);
       return;
     }
+
+    if (!_formKey.currentState!.validate()) return;
 
     setState(() {
       _saving = true;
@@ -249,7 +371,10 @@ class _CreatorSurveyEditorScreenState
             );
 
       if (!mounted) return;
+      _allowPop = true;
+      _isDirty = false;
       showSnackBar(_isEditing ? 'surveyUpdated'.tr() : 'surveyCreated'.tr());
+      HapticFeedback.mediumImpact();
       Navigator.of(
         context,
       ).pop(SnSurvey.fromJson(_extractPayloadMap(res.data)));
@@ -269,139 +394,223 @@ class _CreatorSurveyEditorScreenState
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final allCollapsed =
+        _draft.questions.isNotEmpty &&
+        _draft.questions.every((q) => _collapsedQuestionIds.contains(q.id));
 
-    return AppScaffold(
-      appBar: AppBar(
-        leading: const AutoLeadingButton(),
-        title: Text(_isEditing ? 'surveyEdit'.tr() : 'surveyCreate'.tr()),
-      ),
-      body: _loading
-          ? const Center(child: CircularProgressIndicator())
-          : Column(
-              children: [
-                Expanded(
-                  child: Form(
-                    key: _formKey,
-                    child: ListView(
-                      controller: _scrollController,
-                      padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
-                      children: [
-                        ConstrainedBox(
-                          constraints: const BoxConstraints(maxWidth: 920),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              _OverviewCard(
-                                draft: _draft,
-                                onTitleChanged: (value) => _setDraft(
-                                  _draft.copyWith(
-                                    title: value.trim().isEmpty ? null : value,
-                                  ),
-                                ),
-                                onDescriptionChanged: (value) => _setDraft(
-                                  _draft.copyWith(
-                                    description: value.trim().isEmpty
-                                        ? null
-                                        : value,
-                                  ),
-                                ),
-                                onPickEndedAt: _pickEndAt,
-                                onClearEndedAt: () =>
-                                    _setDraft(_draft.copyWith(endedAt: null)),
-                                onNotifySubscribersChanged: (value) =>
-                                    _setDraft(
-                                      _draft.copyWith(notifySubscribers: value),
+    return PopScope(
+      canPop: _allowPop || !_isDirty,
+      onPopInvokedWithResult: (didPop, _) async {
+        if (didPop) return;
+        await _handleCancel();
+      },
+      child: AppScaffold(
+        appBar: AppBar(
+          leading: const AutoLeadingButton(),
+          title: Text(_isEditing ? 'surveyEdit'.tr() : 'surveyCreate'.tr()),
+        ),
+        body: _loading
+            ? const Center(child: CircularProgressIndicator())
+            : Column(
+                children: [
+                  Expanded(
+                    child: Form(
+                      key: _formKey,
+                      child: ListView(
+                        controller: _scrollController,
+                        padding: const EdgeInsets.fromLTRB(16, 16, 16, 48),
+                        children: [
+                          Center(
+                            child: ConstrainedBox(
+                              constraints: const BoxConstraints(maxWidth: 840),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  _OverviewCard(
+                                    key: ValueKey('overview_$_loadEpoch'),
+                                    draft: _draft,
+                                    onTitleChanged: (value) => _setDraft(
+                                      _draft.copyWith(
+                                        title: value,
+                                        clearTitle: value.trim().isEmpty,
+                                      ),
                                     ),
-                                onAnonymousChanged: (value) => _setDraft(
-                                  _draft.copyWith(isAnonymous: value),
-                                ),
-                                onHideResultsChanged: (value) => _setDraft(
-                                  _draft.copyWith(hideResults: value),
-                                ),
-                              ),
-                              const Gap(20),
-                              _QuestionToolbar(
-                                totalQuestions: _draft.questions.length,
-                                onAddQuestion: _addQuestion,
-                              ),
-                              const Gap(12),
-                              if (_draft.questions.isEmpty)
-                                _QuestionEmptyState(
-                                  onAddFirstQuestion: () => _addQuestion(
-                                    SnSurveyQuestionType.singleChoice,
+                                    onDescriptionChanged: (value) => _setDraft(
+                                      _draft.copyWith(
+                                        description: value,
+                                        clearDescription: value.trim().isEmpty,
+                                      ),
+                                    ),
+                                    onPickEndedAt: _pickEndAt,
+                                    onSelectEndPreset: _setEndAtPreset,
+                                    onClearEndedAt: () => _setDraft(
+                                      _draft.copyWith(clearEndedAt: true),
+                                    ),
+                                    onNotifySubscribersChanged: (value) =>
+                                        _setDraft(
+                                          _draft.copyWith(
+                                            notifySubscribers: value,
+                                          ),
+                                        ),
+                                    onAnonymousChanged: (value) => _setDraft(
+                                      _draft.copyWith(isAnonymous: value),
+                                    ),
+                                    onHideResultsChanged: (value) => _setDraft(
+                                      _draft.copyWith(hideResults: value),
+                                    ),
                                   ),
-                                )
-                              else
-                                ReorderableListView.builder(
-                                  shrinkWrap: true,
-                                  physics: const NeverScrollableScrollPhysics(),
-                                  buildDefaultDragHandles: false,
-                                  itemCount: _draft.questions.length,
-                                  onReorder: _moveQuestion,
-                                  itemBuilder: (context, index) {
-                                    final question = _draft.questions[index];
-                                    return Padding(
-                                      key: ValueKey(question.id),
-                                      padding: const EdgeInsets.only(
-                                        bottom: 12,
-                                      ),
-                                      child: _QuestionCard(
-                                        index: index,
-                                        question: question,
-                                        onChanged: (next) =>
-                                            _updateQuestion(index, next),
-                                        onDelete: () => _removeQuestion(index),
-                                      ),
-                                    );
-                                  },
-                                ),
-                            ],
+                                  const Gap(24),
+                                  _QuestionsHeader(
+                                    totalQuestions: _draft.questions.length,
+                                    allCollapsed: allCollapsed,
+                                    onToggleAllCollapsed:
+                                        _draft.questions.length >= 2
+                                        ? _toggleAllCollapsed
+                                        : null,
+                                  ),
+                                  const Gap(12),
+                                  if (_draft.questions.isEmpty)
+                                    _QuestionEmptyState(
+                                      onAddQuestion: _addQuestion,
+                                    )
+                                  else ...[
+                                    ReorderableListView.builder(
+                                      shrinkWrap: true,
+                                      physics:
+                                          const NeverScrollableScrollPhysics(),
+                                      buildDefaultDragHandles: false,
+                                      itemCount: _draft.questions.length,
+                                      onReorder: _moveQuestion,
+                                      itemBuilder: (context, index) {
+                                        final question =
+                                            _draft.questions[index];
+                                        final isCollapsed =
+                                            _collapsedQuestionIds.contains(
+                                              question.id,
+                                            );
+                                        return Padding(
+                                          key: ValueKey(question.id),
+                                          padding: const EdgeInsets.only(
+                                            bottom: 12,
+                                          ),
+                                          child: _QuestionCard(
+                                            index: index,
+                                            total: _draft.questions.length,
+                                            question: question,
+                                            isCollapsed: isCollapsed,
+                                            onToggleCollapse: () =>
+                                                _toggleQuestionCollapsed(
+                                                  question.id,
+                                                ),
+                                            onChanged: (next) =>
+                                                _updateQuestion(index, next),
+                                            onDuplicate: () =>
+                                                _duplicateQuestion(index),
+                                            onMoveUp: index > 0
+                                                ? () => _moveQuestion(
+                                                    index,
+                                                    index - 1,
+                                                  )
+                                                : null,
+                                            onMoveDown:
+                                                index <
+                                                    _draft.questions.length - 1
+                                                ? () => _moveQuestion(
+                                                    index,
+                                                    index + 2,
+                                                  )
+                                                : null,
+                                            onDelete: () =>
+                                                _removeQuestion(index),
+                                          ),
+                                        );
+                                      },
+                                    ),
+                                    const Gap(4),
+                                    _QuickAddQuestionBar(
+                                      onAddQuestion: _addQuestion,
+                                    ),
+                                  ],
+                                ],
+                              ),
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
-                ),
-                Material(
-                  color: theme.colorScheme.surfaceContainerHigh,
-                  elevation: 4,
-                  child: SafeArea(
-                    top: false,
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 920),
-                        child: Row(
-                          children: [
-                            Text(
-                              _draft.questions.isEmpty
-                                  ? 'No questions yet'
-                                  : '${_draft.questions.length} questions ready',
-                              style: theme.textTheme.bodyMedium,
+                  Material(
+                    color: colorScheme.surfaceContainer,
+                    elevation: 2,
+                    child: SafeArea(
+                      top: false,
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+                        child: Center(
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 840),
+                            child: Row(
+                              children: [
+                                Icon(
+                                  _draft.questions.isEmpty
+                                      ? Icons.info_outline
+                                      : Icons.check_circle_outline,
+                                  size: 18,
+                                  color: _draft.questions.isEmpty
+                                      ? colorScheme.onSurfaceVariant
+                                      : colorScheme.primary,
+                                ),
+                                const Gap(8),
+                                Expanded(
+                                  child: Text(
+                                    _draft.questions.isEmpty
+                                        ? 'surveyNoQuestionsYet'.tr()
+                                        : 'surveyEditorQuestionsReady'.tr(
+                                            args: [
+                                              '${_draft.questions.length}',
+                                            ],
+                                          ),
+                                    style: theme.textTheme.bodyMedium?.copyWith(
+                                      color: colorScheme.onSurfaceVariant,
+                                    ),
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                                const Gap(12),
+                                TextButton(
+                                  onPressed: _saving ? null : _handleCancel,
+                                  child: Text('cancel'.tr()),
+                                ),
+                                const Gap(8),
+                                FilledButton.icon(
+                                  onPressed: _saving ? null : _submit,
+                                  icon: _saving
+                                      ? const SizedBox(
+                                          width: 16,
+                                          height: 16,
+                                          child: CircularProgressIndicator(
+                                            strokeWidth: 2,
+                                          ),
+                                        )
+                                      : const Icon(
+                                          Icons.cloud_upload_outlined,
+                                          size: 18,
+                                        ),
+                                  label: Text(
+                                    _isEditing ? 'update'.tr() : 'create'.tr(),
+                                  ),
+                                ),
+                              ],
                             ),
-                            const Spacer(),
-                            OutlinedButton(
-                              onPressed: _saving
-                                  ? null
-                                  : () => Navigator.of(context).maybePop(),
-                              child: Text('cancel'.tr()),
-                            ),
-                            const Gap(12),
-                            FilledButton.icon(
-                              onPressed: _saving ? null : _submit,
-                              icon: const Icon(Icons.cloud_upload_outlined),
-                              label: Text(
-                                _isEditing ? 'update'.tr() : 'create'.tr(),
-                              ),
-                            ),
-                          ],
+                          ),
                         ),
                       ),
                     ),
                   ),
-                ),
-              ],
-            ),
+                ],
+              ),
+      ),
     );
   }
 }
@@ -445,6 +654,8 @@ class SurveyEditorDraft {
     required String publisherName,
     required bool hideResults,
   }) {
+    final sorted = [...survey.questions]
+      ..sort((a, b) => a.order.compareTo(b.order));
     return SurveyEditorDraft(
       publisherName: publisherName,
       id: survey.id,
@@ -455,7 +666,7 @@ class SurveyEditorDraft {
       isAnonymous: survey.isAnonymous,
       hideResults: hideResults,
       questions: [
-        for (final question in survey.questions)
+        for (final question in sorted)
           SurveyQuestionDraft.fromQuestion(question),
       ],
     );
@@ -464,7 +675,9 @@ class SurveyEditorDraft {
   SurveyEditorDraft copyWith({
     String? id,
     String? title,
+    bool clearTitle = false,
     String? description,
+    bool clearDescription = false,
     DateTime? endedAt,
     bool clearEndedAt = false,
     bool? notifySubscribers,
@@ -475,8 +688,8 @@ class SurveyEditorDraft {
     return SurveyEditorDraft(
       publisherName: publisherName,
       id: id ?? this.id,
-      title: title ?? this.title,
-      description: description ?? this.description,
+      title: clearTitle ? null : (title ?? this.title),
+      description: clearDescription ? null : (description ?? this.description),
       endedAt: clearEndedAt ? null : (endedAt ?? this.endedAt),
       notifySubscribers: notifySubscribers ?? this.notifySubscribers,
       isAnonymous: isAnonymous ?? this.isAnonymous,
@@ -487,8 +700,10 @@ class SurveyEditorDraft {
 
   Map<String, dynamic> toRequestBody({required bool includeClearEndedAt}) {
     return {
-      'title': title,
-      'description': description,
+      'title': title?.trim(),
+      'description': description?.trim().isEmpty == true
+          ? null
+          : description?.trim(),
       'ended_at': endedAt?.toUtc().toIso8601String(),
       if (includeClearEndedAt && endedAt == null) 'clear_ended_at': true,
       'notify_subscribers': notifySubscribers,
@@ -536,7 +751,7 @@ class SurveyQuestionDraft {
     required int order,
   }) {
     return SurveyQuestionDraft(
-      id: const Uuid().v4(),
+      id: _uuid.v4(),
       type: type,
       title: '',
       order: order,
@@ -545,8 +760,14 @@ class SurveyQuestionDraft {
           type == SnSurveyQuestionType.singleChoice ||
               type == SnSurveyQuestionType.multipleChoice
           ? [
-              SurveyOptionDraft.create(order: 0, label: 'Option 1'),
-              SurveyOptionDraft.create(order: 1, label: 'Option 2'),
+              SurveyOptionDraft.create(
+                order: 0,
+                label: 'surveyOptionDefault'.tr(args: ['1']),
+              ),
+              SurveyOptionDraft.create(
+                order: 1,
+                label: 'surveyOptionDefault'.tr(args: ['2']),
+              ),
             ]
           : const [],
       minValue: type == SnSurveyQuestionType.rating ? 1 : null,
@@ -555,6 +776,8 @@ class SurveyQuestionDraft {
   }
 
   factory SurveyQuestionDraft.fromQuestion(SnSurveyQuestion question) {
+    final sortedOptions = [...?question.options]
+      ..sort((a, b) => a.order.compareTo(b.order));
     return SurveyQuestionDraft(
       id: question.id,
       type: question.type,
@@ -563,13 +786,38 @@ class SurveyQuestionDraft {
       order: question.order,
       isRequired: question.isRequired,
       options: [
-        for (final option in question.options ?? const <SnSurveyOption>[])
+        for (final option in sortedOptions)
           SurveyOptionDraft.fromOption(option),
       ],
       maxSelections: question.maxSelections,
       maxLength: question.maxLength,
       minValue: question.minValue,
       maxValue: question.maxValue,
+    );
+  }
+
+  SurveyQuestionDraft duplicate({required int order}) {
+    return SurveyQuestionDraft(
+      id: _uuid.v4(),
+      type: type,
+      title: title,
+      description: description,
+      order: order,
+      isRequired: isRequired,
+      options: [
+        for (final opt in options)
+          SurveyOptionDraft(
+            clientKey: _uuid.v4(),
+            id: _emptyGuid,
+            label: opt.label,
+            description: opt.description,
+            order: opt.order,
+          ),
+      ],
+      maxSelections: maxSelections,
+      maxLength: maxLength,
+      minValue: minValue,
+      maxValue: maxValue,
     );
   }
 
@@ -616,7 +864,9 @@ class SurveyQuestionDraft {
           ? [for (final option in options) option.toRequestBody()]
           : null,
       'title': title.trim(),
-      'description': description?.trim().isEmpty == true ? null : description,
+      'description': description?.trim().isEmpty == true
+          ? null
+          : description?.trim(),
       'order': order,
       'is_required': isRequired,
       'max_selections': type == SnSurveyQuestionType.multipleChoice
@@ -632,12 +882,15 @@ class SurveyQuestionDraft {
 @immutable
 class SurveyOptionDraft {
   const SurveyOptionDraft({
+    required this.clientKey,
     required this.id,
     required this.label,
     this.description,
     required this.order,
   });
 
+  /// Stable local identity so reordering/deleting new options preserves text state.
+  final String clientKey;
   final String id;
   final String label;
   final String? description;
@@ -647,11 +900,19 @@ class SurveyOptionDraft {
     required int order,
     required String label,
   }) {
-    return SurveyOptionDraft(id: _emptyGuid, label: label, order: order);
+    return SurveyOptionDraft(
+      clientKey: _uuid.v4(),
+      id: _emptyGuid,
+      label: label,
+      order: order,
+    );
   }
 
   factory SurveyOptionDraft.fromOption(SnSurveyOption option) {
     return SurveyOptionDraft(
+      clientKey: option.id.isNotEmpty && option.id != _emptyGuid
+          ? option.id
+          : _uuid.v4(),
       id: option.id,
       label: option.label,
       description: option.description,
@@ -667,6 +928,7 @@ class SurveyOptionDraft {
     int? order,
   }) {
     return SurveyOptionDraft(
+      clientKey: clientKey,
       id: id ?? this.id,
       label: label ?? this.label,
       description: clearDescription ? null : (description ?? this.description),
@@ -678,7 +940,9 @@ class SurveyOptionDraft {
     return {
       'id': id.isEmpty ? _emptyGuid : id,
       'label': label.trim(),
-      'description': description?.trim().isEmpty == true ? null : description,
+      'description': description?.trim().isEmpty == true
+          ? null
+          : description?.trim(),
       'order': order,
     };
   }
@@ -686,10 +950,12 @@ class SurveyOptionDraft {
 
 class _OverviewCard extends StatelessWidget {
   const _OverviewCard({
+    super.key,
     required this.draft,
     required this.onTitleChanged,
     required this.onDescriptionChanged,
     required this.onPickEndedAt,
+    required this.onSelectEndPreset,
     required this.onClearEndedAt,
     required this.onNotifySubscribersChanged,
     required this.onAnonymousChanged,
@@ -700,6 +966,7 @@ class _OverviewCard extends StatelessWidget {
   final ValueChanged<String> onTitleChanged;
   final ValueChanged<String> onDescriptionChanged;
   final VoidCallback onPickEndedAt;
+  final ValueChanged<Duration> onSelectEndPreset;
   final VoidCallback onClearEndedAt;
   final ValueChanged<bool> onNotifySubscribersChanged;
   final ValueChanged<bool> onAnonymousChanged;
@@ -708,12 +975,15 @@ class _OverviewCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
     final endedAtLabel = draft.endedAt == null
-        ? 'No end date'
-        : '${MaterialLocalizations.of(context).formatFullDate(draft.endedAt!)} ${MaterialLocalizations.of(context).formatTimeOfDay(TimeOfDay.fromDateTime(draft.endedAt!), alwaysUse24HourFormat: true)}';
+        ? 'surveyEditorNoEndDate'.tr()
+        : '${MaterialLocalizations.of(context).formatMediumDate(draft.endedAt!)} · ${MaterialLocalizations.of(context).formatTimeOfDay(TimeOfDay.fromDateTime(draft.endedAt!), alwaysUse24HourFormat: true)}';
 
     return Card.filled(
-      color: theme.colorScheme.surfaceContainerLow,
+      margin: EdgeInsets.zero,
+      color: colorScheme.surfaceContainerLow,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       clipBehavior: Clip.antiAlias,
       child: Padding(
         padding: const EdgeInsets.all(20),
@@ -723,20 +993,24 @@ class _OverviewCard extends StatelessWidget {
             Text(
               draft.title?.trim().isNotEmpty == true
                   ? draft.title!.trim()
-                  : 'Untitled survey',
-              style: theme.textTheme.headlineSmall,
+                  : 'surveyUntitledSurvey'.tr(),
+              style: theme.textTheme.headlineSmall?.copyWith(
+                fontWeight: FontWeight.w700,
+              ),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
             ),
-            const Gap(6),
+            const Gap(4),
             Text(
-              'Draft a survey that is ready to publish without leaving this screen.',
+              'surveyEditorSubtitle'.tr(),
               style: theme.textTheme.bodyMedium?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
+                color: colorScheme.onSurfaceVariant,
               ),
             ),
             const Gap(20),
             TextFormField(
               initialValue: draft.title ?? '',
-              decoration: const InputDecoration(labelText: 'Title'),
+              decoration: InputDecoration(labelText: 'surveyFieldTitle'.tr()),
               maxLength: 256,
               textInputAction: TextInputAction.next,
               validator: (value) {
@@ -750,196 +1024,205 @@ class _OverviewCard extends StatelessWidget {
             const Gap(12),
             TextFormField(
               initialValue: draft.description ?? '',
-              decoration: const InputDecoration(
-                labelText: 'Description',
+              decoration: InputDecoration(
+                labelText: 'surveyFieldDescription'.tr(),
                 alignLabelWithHint: true,
               ),
               maxLength: 4096,
+              minLines: 2,
               maxLines: 4,
               onChanged: onDescriptionChanged,
             ),
             const Gap(16),
+            Text(
+              'surveyEndDateOptional'.tr(),
+              style: theme.textTheme.labelLarge?.copyWith(
+                color: colorScheme.onSurfaceVariant,
+              ),
+            ),
+            const Gap(8),
             Wrap(
-              spacing: 12,
-              runSpacing: 12,
+              spacing: 8,
+              runSpacing: 8,
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 FilledButton.tonalIcon(
                   onPressed: onPickEndedAt,
-                  icon: const Icon(Icons.event_outlined),
+                  icon: const Icon(Icons.event_outlined, size: 18),
                   label: Text(endedAtLabel),
                 ),
+                ActionChip(
+                  label: const Text('+1d'),
+                  side: BorderSide.none,
+                  backgroundColor: colorScheme.surfaceContainerHighest,
+                  onPressed: () => onSelectEndPreset(const Duration(days: 1)),
+                  visualDensity: VisualDensity.compact,
+                ),
+                ActionChip(
+                  label: const Text('+7d'),
+                  side: BorderSide.none,
+                  backgroundColor: colorScheme.surfaceContainerHighest,
+                  onPressed: () => onSelectEndPreset(const Duration(days: 7)),
+                  visualDensity: VisualDensity.compact,
+                ),
+                ActionChip(
+                  label: const Text('+30d'),
+                  side: BorderSide.none,
+                  backgroundColor: colorScheme.surfaceContainerHighest,
+                  onPressed: () => onSelectEndPreset(const Duration(days: 30)),
+                  visualDensity: VisualDensity.compact,
+                ),
                 if (draft.endedAt != null)
-                  TextButton.icon(
+                  IconButton(
+                    tooltip: 'clear'.tr(),
                     onPressed: onClearEndedAt,
-                    icon: const Icon(Icons.close),
-                    label: Text('clear'.tr()),
+                    icon: const Icon(Icons.close, size: 18),
+                    visualDensity: VisualDensity.compact,
                   ),
               ],
             ),
             const Gap(16),
-            _SettingTile(
-              icon: Icons.notifications_active_outlined,
-              title: 'surveyNotifySubscribers'.tr(),
-              subtitle: 'surveyNotifySubscribersHint'.tr(),
-              value: draft.notifySubscribers,
-              onChanged: onNotifySubscribersChanged,
-            ),
-            const Gap(12),
-            _SettingTile(
-              icon: Icons.shield_outlined,
-              title: 'surveyAnonymousAnswers'.tr(),
-              subtitle: 'surveyAnonymousAnswersHint'.tr(),
-              value: draft.isAnonymous,
-              onChanged: onAnonymousChanged,
-            ),
-            const Gap(12),
-            _SettingTile(
-              icon: Icons.bar_chart_outlined,
-              title: 'Hide results',
-              subtitle: 'Only publisher members can see aggregate statistics.',
-              value: draft.hideResults,
-              onChanged: onHideResultsChanged,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _SettingTile extends StatelessWidget {
-  const _SettingTile({
-    required this.icon,
-    required this.title,
-    required this.subtitle,
-    required this.value,
-    required this.onChanged,
-  });
-
-  final IconData icon;
-  final String title;
-  final String subtitle;
-  final bool value;
-  final ValueChanged<bool> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: Theme.of(context).colorScheme.surface,
-      borderRadius: BorderRadius.circular(20),
-      child: SwitchListTile(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        secondary: Icon(icon),
-        title: Text(title),
-        subtitle: Text(subtitle),
-        value: value,
-        onChanged: onChanged,
-      ),
-    );
-  }
-}
-
-class _QuestionToolbar extends StatelessWidget {
-  const _QuestionToolbar({
-    required this.totalQuestions,
-    required this.onAddQuestion,
-  });
-
-  final int totalQuestions;
-  final ValueChanged<SnSurveyQuestionType> onAddQuestion;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'surveyQuestions'.tr(),
-                    style: theme.textTheme.titleMedium,
-                  ),
-                  const Gap(4),
-                  Text(
-                    totalQuestions == 0
-                        ? 'Add structured questions, limits, and answer rules.'
-                        : '$totalQuestions question${totalQuestions == 1 ? '' : 's'} configured',
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const Gap(12),
-            MenuAnchor(
-              builder: (context, controller, _) {
-                return FilledButton.icon(
-                  onPressed: () {
-                    if (controller.isOpen) {
-                      controller.close();
-                    } else {
-                      controller.open();
-                    }
-                  },
-                  icon: const Icon(Icons.add),
-                  label: Text('surveyAddQuestion'.tr()),
-                );
-              },
-              menuChildren: [
-                for (final type in SnSurveyQuestionType.values)
-                  MenuItemButton(
-                    leadingIcon: Icon(_iconForType(type)),
-                    onPressed: () => onAddQuestion(type),
-                    child: Text(_labelForType(type)),
-                  ),
+            SegmentedListSection(
+              color: colorScheme.surface,
+              children: [
+                SwitchListTile(
+                  secondary: const Icon(Icons.notifications_active_outlined),
+                  title: Text('surveyNotifySubscribers'.tr()),
+                  subtitle: Text('surveyNotifySubscribersHint'.tr()),
+                  value: draft.notifySubscribers,
+                  onChanged: onNotifySubscribersChanged,
+                ),
+                SwitchListTile(
+                  secondary: const Icon(Icons.shield_outlined),
+                  title: Text('surveyAnonymousAnswers'.tr()),
+                  subtitle: Text('surveyAnonymousAnswersHint'.tr()),
+                  value: draft.isAnonymous,
+                  onChanged: onAnonymousChanged,
+                ),
+                SwitchListTile(
+                  secondary: const Icon(Icons.bar_chart_outlined),
+                  title: Text('surveyHideResults'.tr()),
+                  subtitle: Text('surveyHideResultsSubtitle'.tr()),
+                  value: draft.hideResults,
+                  onChanged: onHideResultsChanged,
+                ),
               ],
             ),
           ],
         ),
       ),
+    );
+  }
+}
+
+class _QuestionsHeader extends StatelessWidget {
+  const _QuestionsHeader({
+    required this.totalQuestions,
+    required this.allCollapsed,
+    required this.onToggleAllCollapsed,
+  });
+
+  final int totalQuestions;
+  final bool allCollapsed;
+  final VoidCallback? onToggleAllCollapsed;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+
+    return Row(
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Text(
+                    'surveyQuestions'.tr(),
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  if (totalQuestions > 0) ...[
+                    const Gap(8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 2,
+                      ),
+                      decoration: BoxDecoration(
+                        color: colorScheme.secondaryContainer,
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Text(
+                        '$totalQuestions',
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: colorScheme.onSecondaryContainer,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+              const Gap(2),
+              Text(
+                totalQuestions == 0
+                    ? 'surveyEditorQuestionsSubtitle'.tr()
+                    : 'surveyEditorQuestionsConfigured'.tr(
+                        args: ['$totalQuestions'],
+                      ),
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ),
+        ),
+        if (onToggleAllCollapsed != null)
+          TextButton.icon(
+            onPressed: onToggleAllCollapsed,
+            icon: Icon(
+              allCollapsed ? Icons.unfold_more : Icons.unfold_less,
+              size: 18,
+            ),
+            label: Text(allCollapsed ? 'expand'.tr() : 'collapse'.tr()),
+          ),
+      ],
     );
   }
 }
 
 class _QuestionEmptyState extends StatelessWidget {
-  const _QuestionEmptyState({required this.onAddFirstQuestion});
+  const _QuestionEmptyState({required this.onAddQuestion});
 
-  final VoidCallback onAddFirstQuestion;
+  final ValueChanged<SnSurveyQuestionType> onAddQuestion;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final colorScheme = Theme.of(context).colorScheme;
     return Card.filled(
-      color: theme.colorScheme.secondaryContainer.withOpacity(0.45),
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+      margin: EdgeInsets.zero,
+      color: colorScheme.surfaceContainerLow,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      child: EmptyState(
+        compact: true,
+        icon: Icons.quiz_outlined,
+        title: 'surveyNoQuestionsYet'.tr(),
+        description: 'surveyNoQuestionsHint'.tr(),
+        action: Wrap(
+          alignment: WrapAlignment.center,
+          spacing: 8,
+          runSpacing: 8,
           children: [
-            Icon(Icons.quiz_outlined, color: theme.colorScheme.primary),
-            const Gap(12),
-            Text(
-              'surveyNoQuestionsYet'.tr(),
-              style: theme.textTheme.titleSmall,
-            ),
-            const Gap(6),
-            Text(
-              'surveyNoQuestionsHint'.tr(),
-              style: theme.textTheme.bodyMedium,
-            ),
-            const Gap(16),
-            FilledButton.icon(
-              onPressed: onAddFirstQuestion,
-              icon: const Icon(Icons.add),
-              label: const Text('Add first question'),
-            ),
+            for (final type in SnSurveyQuestionType.values)
+              FilledButton.tonalIcon(
+                onPressed: () => onAddQuestion(type),
+                icon: Icon(_iconForType(type), size: 18),
+                label: Text(_labelForType(type)),
+              ),
           ],
         ),
       ),
@@ -947,25 +1230,19 @@ class _QuestionEmptyState extends StatelessWidget {
   }
 }
 
-class _QuestionCard extends StatelessWidget {
-  const _QuestionCard({
-    required this.index,
-    required this.question,
-    required this.onChanged,
-    required this.onDelete,
-  });
+class _QuickAddQuestionBar extends StatelessWidget {
+  const _QuickAddQuestionBar({required this.onAddQuestion});
 
-  final int index;
-  final SurveyQuestionDraft question;
-  final ValueChanged<SurveyQuestionDraft> onChanged;
-  final VoidCallback onDelete;
+  final ValueChanged<SnSurveyQuestionType> onAddQuestion;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-
-    return Card(
-      clipBehavior: Clip.antiAlias,
+    final colorScheme = theme.colorScheme;
+    return Card.filled(
+      margin: EdgeInsets.zero,
+      color: colorScheme.surfaceContainerLow,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -973,112 +1250,380 @@ class _QuestionCard extends StatelessWidget {
           children: [
             Row(
               children: [
-                ReorderableDragStartListener(
-                  index: index,
-                  child: const Padding(
-                    padding: EdgeInsets.only(right: 12),
-                    child: Icon(Icons.drag_handle),
-                  ),
+                Icon(
+                  Icons.add_circle_outline,
+                  size: 18,
+                  color: colorScheme.primary,
                 ),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        question.title.trim().isEmpty
-                            ? 'surveyUntitledQuestion'.tr()
-                            : question.title.trim(),
-                        style: theme.textTheme.titleSmall,
-                      ),
-                      const Gap(4),
-                      Text(
-                        _labelForType(question.type),
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ],
+                const Gap(8),
+                Text(
+                  'surveyAddQuestion'.tr(),
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w700,
                   ),
-                ),
-                IconButton(
-                  tooltip: 'delete'.tr(),
-                  onPressed: onDelete,
-                  icon: const Icon(Icons.delete_outline),
                 ),
               ],
             ),
-            const Gap(20),
-            SizedBox(
-              width: 260,
-              child: DropdownButtonFormField<SnSurveyQuestionType>(
-                value: question.type,
-                decoration: const InputDecoration(labelText: 'Type'),
-                items: [
-                  for (final type in SnSurveyQuestionType.values)
-                    DropdownMenuItem(
-                      value: type,
-                      child: Row(
-                        children: [
-                          Icon(_iconForType(type), size: 18),
-                          const Gap(8),
-                          Text(_labelForType(type)),
-                        ],
-                      ),
-                    ),
-                ],
-                onChanged: (type) {
-                  if (type == null) return;
-                  onChanged(_switchQuestionType(question, type));
-                },
-              ),
-            ),
             const Gap(12),
-            TextFormField(
-              initialValue: question.title,
-              decoration: InputDecoration(
-                labelText: 'surveyQuestionTitle'.tr(),
-                helperText: 'Shown to respondents',
-              ),
-              maxLength: 1024,
-              validator: (value) {
-                if (value == null || value.trim().isEmpty) {
-                  return 'surveyQuestionTitleRequired'.tr();
-                }
-                return null;
-              },
-              onChanged: (value) => onChanged(question.copyWith(title: value)),
-            ),
-            const Gap(12),
-            TextFormField(
-              initialValue: question.description ?? '',
-              decoration: InputDecoration(
-                alignLabelWithHint: true,
-                labelText: 'surveyQuestionDescriptionOptional'.tr(),
-              ),
-              maxLines: 3,
-              maxLength: 4096,
-              onChanged: (value) => onChanged(
-                question.copyWith(
-                  description: value,
-                  clearDescription: value.trim().isEmpty,
-                ),
-              ),
-            ),
-            const Gap(16),
-            _QuestionCapabilitySection(
-              question: question,
-              onChanged: onChanged,
-            ),
-            const Gap(16),
-            _SettingTile(
-              icon: Icons.check_circle_outlined,
-              title: 'required'.tr(),
-              subtitle: 'Respondents must answer this question.',
-              value: question.isRequired,
-              onChanged: (value) => onChanged(question.copyWith(isRequired: value)),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final type in SnSurveyQuestionType.values)
+                  ActionChip(
+                    avatar: Icon(_iconForType(type), size: 16),
+                    label: Text(_labelForType(type)),
+                    side: BorderSide.none,
+                    backgroundColor: colorScheme.surfaceContainerHighest,
+                    onPressed: () => onAddQuestion(type),
+                  ),
+              ],
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _QuestionCard extends StatefulWidget {
+  const _QuestionCard({
+    required this.index,
+    required this.total,
+    required this.question,
+    required this.isCollapsed,
+    required this.onToggleCollapse,
+    required this.onChanged,
+    required this.onDuplicate,
+    required this.onMoveUp,
+    required this.onMoveDown,
+    required this.onDelete,
+  });
+
+  final int index;
+  final int total;
+  final SurveyQuestionDraft question;
+  final bool isCollapsed;
+  final VoidCallback onToggleCollapse;
+  final ValueChanged<SurveyQuestionDraft> onChanged;
+  final VoidCallback onDuplicate;
+  final VoidCallback? onMoveUp;
+  final VoidCallback? onMoveDown;
+  final VoidCallback onDelete;
+
+  @override
+  State<_QuestionCard> createState() => _QuestionCardState();
+}
+
+class _QuestionCardState extends State<_QuestionCard> {
+  late bool _showDescription;
+
+  @override
+  void initState() {
+    super.initState();
+    _showDescription = (widget.question.description ?? '').trim().isNotEmpty;
+  }
+
+  @override
+  void didUpdateWidget(covariant _QuestionCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if ((widget.question.description ?? '').trim().isNotEmpty &&
+        !_showDescription) {
+      _showDescription = true;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final question = widget.question;
+
+    return Card.filled(
+      margin: EdgeInsets.zero,
+      color: colorScheme.surfaceContainerLow,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          InkWell(
+            onTap: widget.onToggleCollapse,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
+              child: Row(
+                children: [
+                  ReorderableDragStartListener(
+                    index: widget.index,
+                    child: Padding(
+                      padding: const EdgeInsets.all(6),
+                      child: Icon(
+                        Icons.drag_indicator,
+                        size: 20,
+                        color: colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                  const Gap(4),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 3,
+                    ),
+                    decoration: BoxDecoration(
+                      color: colorScheme.primaryContainer,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Text(
+                      'Q${widget.index + 1}',
+                      style: theme.textTheme.labelMedium?.copyWith(
+                        color: colorScheme.onPrimaryContainer,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                  const Gap(10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Flexible(
+                              child: Text(
+                                question.title.trim().isEmpty
+                                    ? 'surveyUntitledQuestion'.tr()
+                                    : question.title.trim(),
+                                style: theme.textTheme.titleSmall?.copyWith(
+                                  fontWeight: FontWeight.w700,
+                                  color: question.title.trim().isEmpty
+                                      ? colorScheme.onSurfaceVariant
+                                      : null,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                            if (question.isRequired)
+                              Padding(
+                                padding: const EdgeInsets.only(left: 4),
+                                child: Text(
+                                  '*',
+                                  style: theme.textTheme.titleSmall?.copyWith(
+                                    color: colorScheme.error,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                        const Gap(2),
+                        Row(
+                          children: [
+                            Icon(
+                              _iconForType(question.type),
+                              size: 13,
+                              color: colorScheme.onSurfaceVariant,
+                            ),
+                            const Gap(4),
+                            Text(
+                              _labelForType(question.type),
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: colorScheme.onSurfaceVariant,
+                              ),
+                            ),
+                            if (question.isChoice) ...[
+                              Text(
+                                ' · ${question.options.length}',
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: colorScheme.onSurfaceVariant,
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (widget.total > 1) ...[
+                    IconButton(
+                      tooltip: 'Move up',
+                      onPressed: widget.onMoveUp,
+                      icon: const Icon(Icons.keyboard_arrow_up, size: 20),
+                      visualDensity: VisualDensity.compact,
+                    ),
+                    IconButton(
+                      tooltip: 'Move down',
+                      onPressed: widget.onMoveDown,
+                      icon: const Icon(Icons.keyboard_arrow_down, size: 20),
+                      visualDensity: VisualDensity.compact,
+                    ),
+                  ],
+                  IconButton(
+                    tooltip: 'surveyClone'.tr(),
+                    onPressed: widget.onDuplicate,
+                    icon: const Icon(Icons.content_copy_outlined, size: 18),
+                    visualDensity: VisualDensity.compact,
+                  ),
+                  IconButton(
+                    tooltip: 'delete'.tr(),
+                    onPressed: widget.onDelete,
+                    icon: Icon(
+                      Icons.delete_outline,
+                      size: 20,
+                      color: colorScheme.error,
+                    ),
+                    visualDensity: VisualDensity.compact,
+                  ),
+                  Icon(
+                    widget.isCollapsed ? Icons.expand_more : Icons.expand_less,
+                    color: colorScheme.onSurfaceVariant,
+                  ),
+                  const Gap(4),
+                ],
+              ),
+            ),
+          ),
+          AnimatedCrossFade(
+            duration: const Duration(milliseconds: 200),
+            crossFadeState: widget.isCollapsed
+                ? CrossFadeState.showFirst
+                : CrossFadeState.showSecond,
+            firstChild: const SizedBox.shrink(),
+            secondChild: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: [
+                      for (final type in SnSurveyQuestionType.values)
+                        ChoiceChip(
+                          avatar: Icon(_iconForType(type), size: 16),
+                          label: Text(_labelForType(type)),
+                          selected: question.type == type,
+                          showCheckmark: false,
+                          side: BorderSide.none,
+                          backgroundColor: colorScheme.surfaceContainerHighest,
+                          visualDensity: VisualDensity.compact,
+                          onSelected: (selected) {
+                            if (!selected) return;
+                            widget.onChanged(
+                              _switchQuestionType(question, type),
+                            );
+                          },
+                        ),
+                    ],
+                  ),
+                  const Gap(16),
+                  TextFormField(
+                    initialValue: question.title,
+                    decoration: InputDecoration(
+                      labelText: 'surveyQuestionTitle'.tr(),
+                    ),
+                    maxLength: 1024,
+                    buildCounter:
+                        (
+                          context, {
+                          required currentLength,
+                          required isFocused,
+                          required maxLength,
+                        }) => isFocused
+                        ? Text(
+                            '$currentLength / $maxLength',
+                            style: theme.textTheme.labelSmall,
+                          )
+                        : null,
+                    validator: (value) {
+                      if (value == null || value.trim().isEmpty) {
+                        return 'surveyQuestionTitleRequired'.tr();
+                      }
+                      return null;
+                    },
+                    onChanged: (value) =>
+                        widget.onChanged(question.copyWith(title: value)),
+                  ),
+                  const Gap(12),
+                  if (_showDescription)
+                    TextFormField(
+                      initialValue: question.description ?? '',
+                      decoration: InputDecoration(
+                        alignLabelWithHint: true,
+                        labelText: 'surveyQuestionDescriptionOptional'.tr(),
+                      ),
+                      minLines: 2,
+                      maxLines: 3,
+                      maxLength: 4096,
+                      buildCounter:
+                          (
+                            context, {
+                            required currentLength,
+                            required isFocused,
+                            required maxLength,
+                          }) => isFocused
+                          ? Text(
+                              '$currentLength / $maxLength',
+                              style: theme.textTheme.labelSmall,
+                            )
+                          : null,
+                      onChanged: (value) => widget.onChanged(
+                        question.copyWith(
+                          description: value,
+                          clearDescription: value.trim().isEmpty,
+                        ),
+                      ),
+                    )
+                  else
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: TextButton.icon(
+                        onPressed: () {
+                          setState(() {
+                            _showDescription = true;
+                          });
+                        },
+                        icon: const Icon(Icons.notes_outlined, size: 16),
+                        label: Text('surveyQuestionDescriptionOptional'.tr()),
+                        style: TextButton.styleFrom(
+                          visualDensity: VisualDensity.compact,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 4,
+                          ),
+                        ),
+                      ),
+                    ),
+                  const Gap(16),
+                  _QuestionCapabilitySection(
+                    question: question,
+                    onChanged: widget.onChanged,
+                  ),
+                  const Gap(16),
+                  Material(
+                    color: colorScheme.surface,
+                    borderRadius: BorderRadius.circular(12),
+                    clipBehavior: Clip.antiAlias,
+                    child: SwitchListTile(
+                      dense: true,
+                      secondary: Icon(
+                        Icons.check_circle_outlined,
+                        size: 20,
+                        color: colorScheme.onSurfaceVariant,
+                      ),
+                      title: Text('required'.tr()),
+                      value: question.isRequired,
+                      onChanged: (value) => widget.onChanged(
+                        question.copyWith(isRequired: value),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -1100,8 +1645,14 @@ class _QuestionCard extends StatelessWidget {
                       question.options[i].copyWith(order: i),
                   ]
                 : [
-                    SurveyOptionDraft.create(order: 0, label: 'Option 1'),
-                    SurveyOptionDraft.create(order: 1, label: 'Option 2'),
+                    SurveyOptionDraft.create(
+                      order: 0,
+                      label: 'surveyOptionDefault'.tr(args: ['1']),
+                    ),
+                    SurveyOptionDraft.create(
+                      order: 1,
+                      label: 'surveyOptionDefault'.tr(args: ['2']),
+                    ),
                   ])
           : const [],
       clearMaxSelections: type != SnSurveyQuestionType.multipleChoice,
@@ -1134,13 +1685,12 @@ class _QuestionCapabilitySection extends StatelessWidget {
       children: [
         if (question.isChoice) ...[
           _OptionsSection(question: question, onChanged: onChanged),
-          const Gap(16),
         ],
         if (question.type == SnSurveyQuestionType.multipleChoice) ...[
           const Gap(12),
           _NumericField(
-            label: 'Maximum selections',
-            helperText: 'Leave empty to allow choosing any number of options.',
+            label: 'surveyMultipleChoiceMaxSelections'.tr(),
+            helperText: 'surveyMultipleChoiceMaxSelectionsHelper'.tr(),
             value: question.maxSelections,
             onChanged: (value) => onChanged(
               question.copyWith(
@@ -1152,8 +1702,8 @@ class _QuestionCapabilitySection extends StatelessWidget {
         ],
         if (question.type == SnSurveyQuestionType.freeText) ...[
           _NumericField(
-            label: 'Maximum text length',
-            helperText: 'Optional response length limit.',
+            label: 'surveyFreeTextMaxLength'.tr(),
+            helperText: 'surveyFreeTextMaxLengthHelper'.tr(),
             value: question.maxLength,
             onChanged: (value) => onChanged(
               question.copyWith(
@@ -1163,57 +1713,128 @@ class _QuestionCapabilitySection extends StatelessWidget {
             ),
           ),
         ],
-        if (question.type == SnSurveyQuestionType.rating)
-          Row(
-            children: [
-              Expanded(
-                child: _DecimalField(
-                  label: 'Minimum rating',
-                  value: question.minValue,
-                  onChanged: (value) => onChanged(
-                    question.copyWith(
-                      minValue: value,
-                      clearMinValue: value == null,
-                    ),
-                  ),
-                ),
-              ),
-              const Gap(12),
-              Expanded(
-                child: _DecimalField(
-                  label: 'Maximum rating',
-                  value: question.maxValue,
-                  onChanged: (value) => onChanged(
-                    question.copyWith(
-                      maxValue: value,
-                      clearMaxValue: value == null,
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        if (question.type == SnSurveyQuestionType.yesNo)
-          const _PreviewTile(
-            icon: Icons.toggle_on_outlined,
-            title: 'Yes / No response',
-            subtitle: 'Respondents will answer with a boolean value.',
-          ),
-        if (question.type == SnSurveyQuestionType.freeText) ...[
-          const Gap(12),
-          const _PreviewTile(
-            icon: Icons.short_text,
-            title: 'Free text response',
-            subtitle: 'Supports optional text length constraints.',
-          ),
-        ],
         if (question.type == SnSurveyQuestionType.rating) ...[
+          _RatingConfigSection(question: question, onChanged: onChanged),
+        ],
+      ],
+    );
+  }
+}
+
+class _RatingConfigSection extends StatelessWidget {
+  const _RatingConfigSection({required this.question, required this.onChanged});
+
+  final SurveyQuestionDraft question;
+  final ValueChanged<SurveyQuestionDraft> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final minVal = (question.minValue ?? 1).round();
+    final maxVal = (question.maxValue ?? 5).round();
+    final count = (maxVal - minVal + 1).clamp(0, 12);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            ChoiceChip(
+              label: const Text('1 – 5'),
+              selected: minVal == 1 && maxVal == 5,
+              side: BorderSide.none,
+              backgroundColor: colorScheme.surfaceContainerHighest,
+              visualDensity: VisualDensity.compact,
+              onSelected: (_) => onChanged(
+                question.copyWith(minValue: 1, maxValue: 5),
+              ),
+            ),
+            ChoiceChip(
+              label: const Text('1 – 10'),
+              selected: minVal == 1 && maxVal == 10,
+              side: BorderSide.none,
+              backgroundColor: colorScheme.surfaceContainerHighest,
+              visualDensity: VisualDensity.compact,
+              onSelected: (_) => onChanged(
+                question.copyWith(minValue: 1, maxValue: 10),
+              ),
+            ),
+          ],
+        ),
+        const Gap(12),
+        Row(
+          children: [
+            Expanded(
+              child: _NumericField(
+                key: ValueKey('min_${question.id}_$minVal'),
+                label: 'surveyRatingMinLabel'.tr(),
+                value: question.minValue?.round(),
+                onChanged: (value) => onChanged(
+                  question.copyWith(
+                    minValue: value?.toDouble(),
+                    clearMinValue: value == null,
+                  ),
+                ),
+              ),
+            ),
+            const Gap(12),
+            Expanded(
+              child: _NumericField(
+                key: ValueKey('max_${question.id}_$maxVal'),
+                label: 'surveyRatingMaxLabel'.tr(),
+                value: question.maxValue?.round(),
+                onChanged: (value) => onChanged(
+                  question.copyWith(
+                    maxValue: value?.toDouble(),
+                    clearMaxValue: value == null,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+        if (count > 0 && minVal < maxVal) ...[
           const Gap(12),
-          const _PreviewTile(
-            icon: Icons.star_outline,
-            title: 'Rating response',
-            subtitle:
-                'Collected as a numeric value within your configured range.',
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            decoration: BoxDecoration(
+              color: colorScheme.surface,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Wrap(
+              alignment: WrapAlignment.center,
+              spacing: 6,
+              runSpacing: 6,
+              children: count <= 5
+                  ? [
+                      for (var v = minVal; v <= maxVal; v++)
+                        Icon(
+                          Icons.star_outline,
+                          color: Colors.amber.shade700,
+                          size: 24,
+                        ),
+                    ]
+                  : [
+                      for (var v = minVal; v <= maxVal; v++)
+                        Container(
+                          width: 30,
+                          height: 30,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: colorScheme.surfaceContainerHighest,
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Text(
+                            '$v',
+                            style: theme.textTheme.labelMedium,
+                          ),
+                        ),
+                    ],
+            ),
           ),
         ],
       ],
@@ -1230,40 +1851,26 @@ class _OptionsSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final options = question.options;
+    final isMultiple = question.type == SnSurveyQuestionType.multipleChoice;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          children: [
-            Text(
-              'options'.tr(),
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
-            const Spacer(),
-            OutlinedButton.icon(
-              onPressed: () {
-                final next = [...options];
-                next.add(
-                  SurveyOptionDraft.create(
-                    order: next.length,
-                    label: 'Option ${next.length + 1}',
-                  ),
-                );
-                onChanged(question.copyWith(options: _normalizeOptions(next)));
-              },
-              icon: const Icon(Icons.add),
-              label: Text('surveyAddOption'.tr()),
-            ),
-          ],
+        Text(
+          'options'.tr(),
+          style: Theme.of(context).textTheme.labelLarge?.copyWith(
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+          ),
         ),
         const Gap(8),
         for (final entry in options.asMap().entries)
           Padding(
-            padding: const EdgeInsets.only(bottom: 12),
+            key: ValueKey(entry.value.clientKey),
+            padding: const EdgeInsets.only(bottom: 8),
             child: _OptionEditor(
               option: entry.value,
               index: entry.key,
-              total: options.length,
+              isMultiple: isMultiple,
               onChanged: (option) {
                 final next = [...options];
                 next[entry.key] = option.copyWith(order: entry.key);
@@ -1299,6 +1906,21 @@ class _OptionsSection extends StatelessWidget {
                     },
             ),
           ),
+        const Gap(4),
+        FilledButton.tonalIcon(
+          onPressed: () {
+            final next = [...options];
+            next.add(
+              SurveyOptionDraft.create(
+                order: next.length,
+                label: 'surveyOptionDefault'.tr(args: ['${next.length + 1}']),
+              ),
+            );
+            onChanged(question.copyWith(options: _normalizeOptions(next)));
+          },
+          icon: const Icon(Icons.add, size: 18),
+          label: Text('surveyAddOption'.tr()),
+        ),
       ],
     );
   }
@@ -1310,11 +1932,11 @@ class _OptionsSection extends StatelessWidget {
   }
 }
 
-class _OptionEditor extends StatelessWidget {
+class _OptionEditor extends StatefulWidget {
   const _OptionEditor({
     required this.option,
     required this.index,
-    required this.total,
+    required this.isMultiple,
     required this.onChanged,
     required this.onMoveUp,
     required this.onMoveDown,
@@ -1323,69 +1945,131 @@ class _OptionEditor extends StatelessWidget {
 
   final SurveyOptionDraft option;
   final int index;
-  final int total;
+  final bool isMultiple;
   final ValueChanged<SurveyOptionDraft> onChanged;
   final VoidCallback? onMoveUp;
   final VoidCallback? onMoveDown;
   final VoidCallback? onDelete;
 
   @override
+  State<_OptionEditor> createState() => _OptionEditorState();
+}
+
+class _OptionEditorState extends State<_OptionEditor> {
+  late bool _showDescription;
+
+  @override
+  void initState() {
+    super.initState();
+    _showDescription = (widget.option.description ?? '').trim().isNotEmpty;
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final option = widget.option;
+
     return Material(
-      color: Theme.of(context).colorScheme.surfaceContainerLowest,
-      borderRadius: BorderRadius.circular(18),
+      color: colorScheme.surface,
+      borderRadius: BorderRadius.circular(12),
+      clipBehavior: Clip.antiAlias,
       child: Padding(
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
         child: Column(
           children: [
             Row(
               children: [
-                CircleAvatar(radius: 14, child: Text('${index + 1}')),
-                const Gap(12),
+                Icon(
+                  widget.isMultiple
+                      ? Icons.check_box_outline_blank
+                      : Icons.radio_button_unchecked,
+                  size: 18,
+                  color: colorScheme.onSurfaceVariant,
+                ),
+                const Gap(10),
                 Expanded(
-                  child: Text(
-                    'Option ${index + 1}${total > 2 ? '' : ' (minimum set)'}',
+                  child: TextFormField(
+                    initialValue: option.label,
+                    decoration: InputDecoration(
+                      hintText: 'surveyOptionLabel'.tr(),
+                      isDense: true,
+                      filled: false,
+                      border: InputBorder.none,
+                      enabledBorder: InputBorder.none,
+                      focusedBorder: InputBorder.none,
+                      contentPadding: const EdgeInsets.symmetric(vertical: 8),
+                    ),
+                    inputFormatters: [LengthLimitingTextInputFormatter(1024)],
+                    validator: (value) {
+                      if (value == null || value.trim().isEmpty) {
+                        return 'surveyOptionLabelRequired'.tr();
+                      }
+                      return null;
+                    },
+                    onChanged: (value) =>
+                        widget.onChanged(option.copyWith(label: value)),
                   ),
                 ),
                 IconButton(
-                  onPressed: onMoveUp,
-                  icon: const Icon(Icons.arrow_upward),
+                  tooltip: 'surveyOptionDescriptionLabel'.tr(),
+                  onPressed: () {
+                    setState(() {
+                      _showDescription = !_showDescription;
+                    });
+                  },
+                  icon: Icon(
+                    Icons.notes_outlined,
+                    size: 18,
+                    color: _showDescription
+                        ? colorScheme.primary
+                        : colorScheme.onSurfaceVariant,
+                  ),
+                  visualDensity: VisualDensity.compact,
                 ),
                 IconButton(
-                  onPressed: onMoveDown,
-                  icon: const Icon(Icons.arrow_downward),
+                  onPressed: widget.onMoveUp,
+                  icon: const Icon(Icons.arrow_upward, size: 18),
+                  visualDensity: VisualDensity.compact,
                 ),
-                IconButton(onPressed: onDelete, icon: const Icon(Icons.close)),
+                IconButton(
+                  onPressed: widget.onMoveDown,
+                  icon: const Icon(Icons.arrow_downward, size: 18),
+                  visualDensity: VisualDensity.compact,
+                ),
+                IconButton(
+                  onPressed: widget.onDelete,
+                  icon: const Icon(Icons.close, size: 18),
+                  visualDensity: VisualDensity.compact,
+                ),
               ],
             ),
-            const Gap(8),
-            TextFormField(
-              initialValue: option.label,
-              decoration: InputDecoration(labelText: 'surveyOptionLabel'.tr()),
-              inputFormatters: [LengthLimitingTextInputFormatter(1024)],
-              validator: (value) {
-                if (value == null || value.trim().isEmpty) {
-                  return 'Option label is required.';
-                }
-                return null;
-              },
-              onChanged: (value) => onChanged(option.copyWith(label: value)),
-            ),
-            const Gap(10),
-            TextFormField(
-              initialValue: option.description ?? '',
-              decoration: const InputDecoration(
-                labelText: 'Option description',
-              ),
-              maxLines: 2,
-              inputFormatters: [LengthLimitingTextInputFormatter(4096)],
-              onChanged: (value) => onChanged(
-                option.copyWith(
-                  description: value,
-                  clearDescription: value.trim().isEmpty,
+            if (_showDescription)
+              Padding(
+                padding: const EdgeInsets.only(left: 28, right: 8, top: 2),
+                child: TextFormField(
+                  initialValue: option.description ?? '',
+                  decoration: InputDecoration(
+                    hintText: 'surveyOptionDescriptionLabel'.tr(),
+                    isDense: true,
+                    filled: false,
+                    border: InputBorder.none,
+                    enabledBorder: InputBorder.none,
+                    focusedBorder: InputBorder.none,
+                    contentPadding: const EdgeInsets.symmetric(vertical: 6),
+                  ),
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: colorScheme.onSurfaceVariant,
+                  ),
+                  maxLines: 2,
+                  inputFormatters: [LengthLimitingTextInputFormatter(4096)],
+                  onChanged: (value) => widget.onChanged(
+                    option.copyWith(
+                      description: value,
+                      clearDescription: value.trim().isEmpty,
+                    ),
+                  ),
                 ),
               ),
-            ),
           ],
         ),
       ),
@@ -1395,14 +2079,15 @@ class _OptionEditor extends StatelessWidget {
 
 class _NumericField extends StatelessWidget {
   const _NumericField({
+    super.key,
     required this.label,
-    required this.helperText,
+    this.helperText,
     required this.value,
     required this.onChanged,
   });
 
   final String label;
-  final String helperText;
+  final String? helperText;
   final int? value;
   final ValueChanged<int?> onChanged;
 
@@ -1410,61 +2095,15 @@ class _NumericField extends StatelessWidget {
   Widget build(BuildContext context) {
     return TextFormField(
       initialValue: value?.toString() ?? '',
-      decoration: InputDecoration(labelText: label, helperText: helperText),
+      decoration: InputDecoration(
+        labelText: label,
+        helperText: helperText,
+        isDense: true,
+      ),
       keyboardType: TextInputType.number,
       inputFormatters: [FilteringTextInputFormatter.digitsOnly],
       onChanged: (value) =>
           onChanged(value.trim().isEmpty ? null : int.tryParse(value.trim())),
-    );
-  }
-}
-
-class _DecimalField extends StatelessWidget {
-  const _DecimalField({
-    required this.label,
-    required this.value,
-    required this.onChanged,
-  });
-
-  final String label;
-  final double? value;
-  final ValueChanged<double?> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    return TextFormField(
-      initialValue: value?.toString() ?? '',
-      decoration: InputDecoration(labelText: label),
-      keyboardType: const TextInputType.numberWithOptions(decimal: true),
-      inputFormatters: [
-        FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d*')),
-      ],
-      onChanged: (value) => onChanged(
-        value.trim().isEmpty ? null : double.tryParse(value.trim()),
-      ),
-    );
-  }
-}
-
-class _PreviewTile extends StatelessWidget {
-  const _PreviewTile({
-    required this.icon,
-    required this.title,
-    required this.subtitle,
-  });
-
-  final IconData icon;
-  final String title;
-  final String subtitle;
-
-  @override
-  Widget build(BuildContext context) {
-    return ListTile(
-      tileColor: Theme.of(context).colorScheme.surfaceContainerLowest,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      leading: Icon(icon),
-      title: Text(title),
-      subtitle: Text(subtitle),
     );
   }
 }
