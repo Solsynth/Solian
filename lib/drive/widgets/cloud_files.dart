@@ -1,5 +1,6 @@
 import 'package:auto_route/auto_route.dart';
 import 'package:easy_localization/easy_localization.dart';
+import 'package:island/core/theme.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:gap/gap.dart';
@@ -106,40 +107,18 @@ class CloudFileWidget extends HookConsumerWidget {
       // Stacked sheets behind the icon: contents peeking out of a folder.
       // The badge encodes "contains things", not just "is a folder".
       final count = item.childrenCount;
-      final backSheet = Container(
-        width: 38,
-        height: 38,
+      final badge = Container(
+        width: 40,
+        height: 40,
         decoration: BoxDecoration(
-          color: colorScheme.primaryContainer.withOpacity(0.6),
-          borderRadius: BorderRadius.circular(12),
+          color: colorScheme.primaryContainer,
+          borderRadius: BorderRadius.circular(SolRadius.sm),
         ),
-      );
-      final badge = SizedBox(
-        width: 52,
-        height: 52,
-        child: Stack(
-          clipBehavior: Clip.none,
-          children: [
-            Positioned(top: 8, right: -2, child: backSheet),
-            Positioned(
-              top: 0,
-              left: 0,
-              child: Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  color: colorScheme.primaryContainer,
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: Icon(
-                  Symbols.folder,
-                  fill: 1,
-                  size: 26,
-                  color: colorScheme.primary,
-                ),
-              ),
-            ),
-          ],
+        child: Icon(
+          Symbols.folder,
+          fill: 1,
+          size: 26,
+          color: colorScheme.primary,
         ),
       );
       return Container(
@@ -1207,7 +1186,7 @@ class CloudFileTile extends ConsumerWidget {
               color: theme.colorScheme.surfaceContainerHighest,
               borderRadius: BorderRadius.circular(10),
             ),
-            child: getFileIcon(file, size: 22),
+            child: getFileIcon(file, size: 22).clipRRect(all: SolRadius.sm),
           ),
         ),
         title: Text(
