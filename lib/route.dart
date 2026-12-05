@@ -77,7 +77,6 @@ class AppRouter extends RootStackRouter {
       page: ChatRoomStorageRoute.page,
       path: '/settings/chat-room-storage',
     ),
-    AutoRoute(page: AboutRoute.page, path: '/about'),
     AutoRoute(page: CfIpSpeedTestRoute.page, path: '/cf-ip-speed-test'),
     AutoRoute(page: FileDetailRoute.page, path: '/files/:id'),
     AutoRoute(page: PostShuffleRoute.page, path: '/posts/shuffle'),
@@ -182,6 +181,10 @@ class AppRouter extends RootStackRouter {
             AutoRoute(page: LevelingRoute.page, path: 'me/leveling'),
             AutoRoute(page: StoreRoute.page, path: 'me/store'),
             AutoRoute(page: AccountSettingsRoute.page, path: 'me/settings'),
+            // About lives inside the account tab so it opens in the tab's
+            // nested router (and in its wide split pane) instead of replacing
+            // the whole shell.
+            AutoRoute(page: AboutRoute.page, path: 'about'),
             AutoRoute(page: PulsarManageRoute.page, path: 'me/pulsar'),
             AutoRoute(page: AccountQrRoute.page, path: 'me/qr'),
             AutoRoute(page: ProgressRoute.page, path: 'me/progress'),

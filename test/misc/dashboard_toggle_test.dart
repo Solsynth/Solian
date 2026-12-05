@@ -10,6 +10,7 @@ import 'package:island/accounts/account_screen.dart';
 import 'package:island/accounts/screens/me/account_qr.dart';
 import 'package:island/core/config.dart';
 import 'package:island/discovery/explore.dart';
+import 'package:island/misc/about.dart';
 import 'package:island/misc/dashboard/dash.dart';
 import 'package:island/misc/tabs_screen.dart';
 import 'package:island/route.dart';
@@ -479,6 +480,38 @@ void main() {
     // the shared scaffold key.
     expect(find.byType(TabsScreen), findsOneWidget);
     expect(find.byType(WalletScreen), findsOneWidget);
+
+    await _teardown(tester);
+    debugDefaultTargetPlatformOverride = null;
+  });
+
+  testWidgets('the about page opens inside the account tab', (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
+    tester.view.physicalSize = const Size(420, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    await _pumpApp(tester, const {});
+    await tester.tap(find.byIcon(Symbols.account_circle_rounded).first);
+    await tester.pumpAndSettle();
+    expect(_router.currentPath, '/account');
+
+    await tester.tap(find.byTooltip('About'));
+    // The about page shows a spinner while it reads package/device info, so
+    // this screen never settles; advance past the push transition instead.
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    expect(tester.takeException(), isNull);
+    // About is a child of the account tab, not a standalone page above the
+    // shell, so the tab keeps its shell and the route stays under /account.
+    expect(_router.currentPath, '/account/about');
+    expect(find.byType(AboutScreen), findsOneWidget);
+    expect(
+      find.byType(AccountScreen, skipOffstage: false),
+      findsOneWidget,
+      reason: 'the account shell stays mounted under the nested page',
+    );
 
     await _teardown(tester);
     debugDefaultTargetPlatformOverride = null;

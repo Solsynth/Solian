@@ -42,35 +42,51 @@ const double _kAccountBannerHeight = 220;
 /// Radius of the avatar that straddles the banner's dissolving edge.
 const double _kAccountAvatarRadius = 32;
 
-/// The account tab's content page.
-///
-/// Reached through [AccountRoute]'s nested router in every layout, so the page
-/// and the detail routes pushed from it share one stack inside the tab.
 @RoutePage()
 class AccountListScreen extends StatelessWidget {
   const AccountListScreen({super.key});
 
   @override
-  Widget build(BuildContext context) => const AccountFeatureWidget();
+  Widget build(BuildContext context) {
+    if (isWideScreen(context)) return const SizedBox.shrink();
+    return const AccountFeatureWidget();
+  }
 }
 
-/// The account tab's shell.
-///
-/// The shell only owns the tab's nested router: the content page itself is
-/// [AccountListScreen], a child route. Rendering the content beside the router
-/// (as the old wide layout did) left it outside the tab's navigation stack.
 @RoutePage()
-class AccountScreen extends StatelessWidget {
+class AccountScreen extends HookConsumerWidget {
   const AccountScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    return const AppBackground(isRoot: true, child: AutoRouter());
+  Widget build(BuildContext context, WidgetRef ref) {
+    final isWide = isWideScreen(context);
+
+    return AppBackground(
+      isRoot: true,
+      child: isWide
+          ? SafeArea(
+              child: Row(
+                children: [
+                  Flexible(
+                    flex: 2,
+                    child: ClipRRect(
+                      borderRadius: const BorderRadius.all(Radius.circular(8)),
+                      child: const AccountFeatureWidget(isAside: true),
+                    ),
+                  ),
+                  const VerticalDivider(width: 1),
+                  Flexible(flex: 3, child: const AutoRouter()),
+                ],
+              ),
+            )
+          : const AutoRouter(),
+    );
   }
 }
 
 class AccountFeatureWidget extends HookConsumerWidget {
-  const AccountFeatureWidget({super.key});
+  final bool isAside;
+  const AccountFeatureWidget({super.key, this.isAside = false});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -80,7 +96,7 @@ class AccountFeatureWidget extends HookConsumerWidget {
     final user = ref.watch(userInfoProvider);
     final notificationUnreadCount = ref.watch(notificationUnreadCountProvider);
 
-    if (user.value == null) {
+    if (user.value == null || user.value == null) {
       return _UnauthorizedAccountScreen();
     }
 
