@@ -77,7 +77,8 @@ void main() {
   testWidgets('re-entrant showCallOverlay keeps a single panel', (
     tester,
   ) async {
-    setCallScreenActive(false);
+    // Defensive reset: the dock/overlay gate must start inactive.
+    callScreenActiveNotifier.value = false;
     final overlayKey = GlobalKey<OverlayState>();
     globalOverlay = overlayKey;
     final room = _room('room-1');

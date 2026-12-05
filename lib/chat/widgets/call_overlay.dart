@@ -35,14 +35,37 @@ final ValueNotifier<bool> callScreenActiveNotifier = ValueNotifier<bool>(false);
 bool get _isCallScreenActive => callScreenActiveNotifier.value;
 String? _pendingCallScreenRoomId;
 
-/// Set whether the full-screen CallScreen is currently active.
-/// When active, the docked call bar and floating overlay will not be shown.
-void setCallScreenActive(bool active) {
-  if (callScreenActiveNotifier.value != active) {
-    callScreenActiveNotifier.value = active;
+/// Which call screen instance currently owns the active state.
+///
+/// Each owner gets a token and only its own clear is honored, so a screen
+/// that is popping cannot cancel a newer one that already mounted (and the
+/// other way around). A plain boolean here once got stuck `true` when push
+/// and pop overlapped, which kept the docked bar hidden forever.
+int _callScreenOwnerSeq = 0;
+int? _callScreenOwnerToken;
+
+/// Marks the full-screen call UI active and hides the floating overlay.
+///
+/// Returns a token the caller must pass to [clearCallScreenActive] when the
+/// screen goes away.
+int markCallScreenActive() {
+  final token = ++_callScreenOwnerSeq;
+  _callScreenOwnerToken = token;
+  if (!callScreenActiveNotifier.value) {
+    callScreenActiveNotifier.value = true;
   }
-  if (active) {
-    hideCallOverlay();
+  hideCallOverlay();
+  return token;
+}
+
+/// Releases the active state previously claimed by [markCallScreenActive].
+///
+/// Ignored when a newer call screen has already taken ownership.
+void clearCallScreenActive(int token) {
+  if (_callScreenOwnerToken != token) return;
+  _callScreenOwnerToken = null;
+  if (callScreenActiveNotifier.value) {
+    callScreenActiveNotifier.value = false;
   }
 }
 
@@ -69,6 +92,13 @@ Future<bool> pushCallScreenOnce(
     _pendingCallScreenRoomId = null;
     return true;
   }
+  // Pre-mark so the dock starts collapsing while the route transition runs:
+  // the dock lives in the shell below the pushed page, so waiting for the
+  // screen's own effect would leave the docked bar visible underneath the
+  // expanding call screen. The screen replaces this owner with its own token
+  // when it mounts; if the push never produces a screen, the whenComplete
+  // below releases the pre-mark so the dock is not stuck hidden.
+  final pendingToken = markCallScreenActive();
   unawaited(
     router
         .push(
@@ -82,6 +112,7 @@ Future<bool> pushCallScreenOnce(
           if (_pendingCallScreenRoomId == room.id) {
             _pendingCallScreenRoomId = null;
           }
+          clearCallScreenActive(pendingToken);
         }),
   );
   return true;

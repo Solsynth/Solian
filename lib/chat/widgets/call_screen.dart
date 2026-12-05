@@ -69,11 +69,6 @@ class CallScreen extends HookConsumerWidget {
     final currentUserId = ref.watch(userInfoProvider).value?.id;
     ref.watch(callProvider.select((state) => state.participantSyncVersion));
     final callNotifier = ref.read(callProvider.notifier);
-    void restoreCallOverlay() {
-      // Setting callScreenActive=false lets [CallDock] slide back in when the
-      // user minimizes CallScreen to another page.
-      setCallScreenActive(false);
-    }
 
     final controlsVisible = useState(true);
     final unreadMessages = useState<List<SnChatMessage>>(const []);
@@ -97,9 +92,10 @@ class CallScreen extends HookConsumerWidget {
         .toList();
 
     useEffect(() {
-      // Mark CallScreen as active and hide overlay
-      setCallScreenActive(true);
-      hideCallOverlay();
+      // Mark CallScreen as active and hide the floating overlay. The token
+      // makes the minimize/restore pairing instance-safe: a screen that is
+      // popping cannot cancel a newer one that already mounted.
+      final screenToken = markCallScreenActive();
 
       // Re-entering from the floating overlay: a session for this room may
       // already be live (connected, connecting or reconnecting). Attach to it
@@ -115,7 +111,7 @@ class CallScreen extends HookConsumerWidget {
         Logger.root.info(
           '[Call] Session for ${room.id} is already active, attaching',
         );
-        return restoreCallOverlay;
+        return () => clearCallScreenActive(screenToken);
       }
 
       Logger.root.info('[Call] Joining the call...');
@@ -140,7 +136,7 @@ class CallScreen extends HookConsumerWidget {
               );
             });
           });
-      return restoreCallOverlay;
+      return () => clearCallScreenActive(screenToken);
     }, []);
 
     useEffect(() {
