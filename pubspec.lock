@@ -774,13 +774,6 @@ packages:
     description: flutter
     source: sdk
     version: "0.0.0"
-  flutter_app_update:
-    dependency: transitive
-    description:
-      path: "socommon/packages/flutter_app_update"
-      relative: true
-    source: path
-    version: "3.2.4"
   flutter_blurhash:
     dependency: "direct main"
     description:
