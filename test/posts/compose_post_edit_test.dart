@@ -20,6 +20,7 @@ import 'package:island/posts/widgets/compose/block_content_editor.dart';
 import 'package:island/posts/widgets/compose/compose_card.dart';
 import 'package:island/posts/widgets/compose/compose_shared.dart';
 import 'package:island/posts/widgets/compose/compose_state_utils.dart';
+import 'package:material_symbols_icons/material_symbols_icons.dart';
 import 'package:material_ui/material_ui.dart' as mui;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:solar_network_foundation/solar_network_foundation.dart';
@@ -148,9 +149,7 @@ void main() {
                     seedColor: Colors.indigo,
                   ),
                 ),
-                home: mui.Material(
-                  child: SizedBox(height: 800, child: child),
-                ),
+                home: mui.Material(child: SizedBox(height: 800, child: child)),
               ),
             ),
           ),
@@ -279,5 +278,39 @@ void main() {
     await tester.runAsync(() => Future<void>.delayed(Duration.zero));
     await frames(tester);
     expect(attempts, greaterThan(1));
+  });
+
+  testWidgets('embeds and the sticker picker share the dock without overflow', (
+    tester,
+  ) async {
+    final state = ComposeLogic.createState();
+    addTearDown(() => ComposeLogic.dispose(state));
+
+    // A dock-sized composer, the size where the separate sections used to
+    // overflow once the sticker picker expanded.
+    await pump(
+      tester,
+      SizedBox(height: 548, child: PostComposeForm(providedState: state)),
+    );
+    await frames(tester);
+
+    // Nothing attached yet: the dock does not render at all, so no empty
+    // band is left between the tags row and the toolbar.
+    expect(find.byType(CustomScrollView), findsNothing);
+
+    state.embeds.value = [
+      {'type': 'survey', 'title': 'A survey'},
+    ];
+    await frames(tester);
+    expect(find.text('A survey'), findsOneWidget);
+
+    await tester.tap(find.byIcon(Symbols.sticky_note_2));
+    await frames(tester);
+
+    // The bottom dock is one scroll view now: embeds, attachments and the
+    // picker scroll together and the form never paints an overflow stripe.
+    expect(tester.takeException(), isNull);
+    expect(find.text('A survey'), findsOneWidget);
+    expect(find.byType(CustomScrollView), findsWidgets);
   });
 }

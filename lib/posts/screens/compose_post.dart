@@ -6,6 +6,7 @@ import 'package:gap/gap.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:island/discovery/widgets/pill_app_bar.dart';
 import 'package:island/core/database.dart';
+import 'package:island/core/services/responsive.dart';
 import 'package:island/core/theme.dart';
 import 'package:island/posts/compose.dart';
 import 'package:island/posts/compose_storage_db.dart';
@@ -14,6 +15,7 @@ import 'package:island/posts/widgets/compose/compose_card.dart';
 import 'package:island/posts/widgets/compose/compose_settings_sheet.dart';
 import 'package:island/posts/widgets/compose/compose_shared.dart';
 import 'package:island/posts/widgets/compose/compose_state_utils.dart';
+import 'package:island/posts/widgets/compose/quick_compose_overlay.dart';
 import 'package:island/route.gr.dart';
 import 'package:island/shared/widgets/app_scaffold.dart' hide PageBackButton;
 import 'package:island/shared/widgets/content/markdown.dart';
@@ -61,6 +63,9 @@ enum PostComposeChrome {
   /// A pane inside another page: a pill header over the content, inside the
   /// card the host draws around the pane.
   pane,
+
+  /// Gmail-style floating dock anchored in the bottom-right corner.
+  dock,
 }
 
 /// The post composer, as a page.
@@ -122,6 +127,17 @@ class PostComposeScreen extends HookConsumerWidget {
       );
     }
 
+    if (isWideScreen(context)) {
+      return QuickComposeController.instance.show(
+        context,
+        originalPost: originalPost,
+        initialState: initialState,
+        replyingTo: replyingTo,
+        forwardingTo: forwardingTo,
+        chainingTo: chainingTo,
+      );
+    }
+
     return context.router.push<bool?>(
       PostComposeRoute(
         originalPost: originalPost,
@@ -162,6 +178,10 @@ class PostComposePane extends StatelessWidget {
   final SnPost? forwardingTo;
   final SnPost? chainingTo;
   final PostComposeChrome chrome;
+  final bool isMinimized;
+  final bool isExpanded;
+  final VoidCallback? onToggleMinimize;
+  final VoidCallback? onToggleExpand;
 
   /// Told when the host's own dismiss affordance was used. `true` reports a
   /// submission; `false` a plain close.
@@ -175,6 +195,10 @@ class PostComposePane extends StatelessWidget {
     this.forwardingTo,
     this.chainingTo,
     this.chrome = PostComposeChrome.page,
+    this.isMinimized = false,
+    this.isExpanded = false,
+    this.onToggleMinimize,
+    this.onToggleExpand,
     required this.onFinished,
   });
 
@@ -198,6 +222,10 @@ class PostComposePane extends StatelessWidget {
         forwardingTo: forwardingTo,
         chainingTo: chainingTo,
         chrome: chrome,
+        isMinimized: isMinimized,
+        isExpanded: isExpanded,
+        onToggleMinimize: onToggleMinimize,
+        onToggleExpand: onToggleExpand,
         onFinished: onFinished,
       );
     }
@@ -234,6 +262,10 @@ class PostComposePane extends StatelessWidget {
           forwardingTo: forwardingTo,
           chainingTo: chainingTo,
           chrome: chrome,
+          isMinimized: isMinimized,
+          isExpanded: isExpanded,
+          onToggleMinimize: onToggleMinimize,
+          onToggleExpand: onToggleExpand,
           onFinished: onFinished,
         );
       },
@@ -312,6 +344,10 @@ class _PostComposeEditor extends HookConsumerWidget {
   final SnPost? forwardingTo;
   final SnPost? chainingTo;
   final PostComposeChrome chrome;
+  final bool isMinimized;
+  final bool isExpanded;
+  final VoidCallback? onToggleMinimize;
+  final VoidCallback? onToggleExpand;
   final ValueChanged<bool> onFinished;
 
   const _PostComposeEditor({
@@ -321,6 +357,10 @@ class _PostComposeEditor extends HookConsumerWidget {
     this.forwardingTo,
     this.chainingTo,
     this.chrome = PostComposeChrome.page,
+    this.isMinimized = false,
+    this.isExpanded = false,
+    this.onToggleMinimize,
+    this.onToggleExpand,
     required this.onFinished,
   });
 
@@ -448,24 +488,64 @@ class _PostComposeEditor extends HookConsumerWidget {
       );
     }
 
-    // The pane's title is the composer's name, not the session's mode: it
-    // sits in a card beside the feed as a place, not as a page announcing
-    // that an existing post is being edited (the page chrome still says so).
+    // Contextual title for the header bar.
+    String buildDockTitle() {
+      if (isMinimized) {
+        final typedTitle = state.titleController.text.trim();
+        if (typedTitle.isNotEmpty) return typedTitle;
+        final typedContent = state.contentController.text.trim();
+        if (typedContent.isNotEmpty) {
+          return typedContent.replaceAll('\n', ' ');
+        }
+      }
+      if (originalPost != null) return 'postEditing'.tr();
+      if (repliedPost != null) {
+        final target = repliedPost.publisher?.effectiveName;
+        return target != null
+            ? '${'postReplyingTo'.tr()} $target'
+            : 'postReplyingTo'.tr();
+      }
+      if (forwardedPost != null) {
+        final target = forwardedPost.publisher?.effectiveName;
+        return target != null
+            ? '${'postForwardingTo'.tr()} $target'
+            : 'postForwardingTo'.tr();
+      }
+      if (chainedPost != null) return 'postChainingTo'.tr();
+      return 'postCompose'.tr();
+    }
+
+    IconData buildDockIcon() {
+      if (originalPost != null) return Symbols.edit;
+      if (repliedPost != null) return Symbols.reply;
+      if (forwardedPost != null) return Symbols.forward;
+      if (chainedPost != null) return Symbols.link;
+      return Symbols.edit_note;
+    }
+
     final title = originalPost != null && chrome == PostComposeChrome.page
         ? 'postEditing'.tr()
         : 'postCompose'.tr();
 
+    final isDock = chrome == PostComposeChrome.dock;
+    final colorScheme = Theme.of(context).colorScheme;
+
     final previewToggle = IconButton(
-      icon: Icon(showPreview.value ? Symbols.preview_off : Symbols.preview),
+      icon: Icon(
+        showPreview.value ? Symbols.preview_off : Symbols.preview,
+        size: isDock ? 18 : null,
+      ),
+      visualDensity: isDock ? VisualDensity.compact : null,
       onPressed: () => showPreview.value = !showPreview.value,
       tooltip: 'togglePreview'.tr(),
     );
     final settingsButton = IconButton(
-      icon: const Icon(Symbols.settings),
+      icon: Icon(Symbols.tune, size: isDock ? 18 : null),
+      visualDensity: isDock ? VisualDensity.compact : null,
       onPressed: () => showComposeSettingsSheet(context, state),
       tooltip: 'postSettings'.tr(),
     );
-    final submitButton = ValueListenableBuilder<bool>(
+    final submitIconButton = ValueListenableBuilder<bool>(
       valueListenable: state.submitting,
       builder: (context, submitting, _) {
         return IconButton(
@@ -479,9 +559,7 @@ class _PostComposeEditor extends HookConsumerWidget {
                   child: CircularProgressIndicator(strokeWidth: 2),
                 )
               : Icon(
-                  originalPost != null
-                      ? Symbols.edit
-                      : Symbols.upload,
+                  originalPost != null ? Symbols.edit : Symbols.upload,
                 ),
           tooltip: originalPost != null
               ? 'postUpdate'.tr()
@@ -489,8 +567,39 @@ class _PostComposeEditor extends HookConsumerWidget {
         );
       },
     );
+    final publishCtaButton = ValueListenableBuilder<bool>(
+      valueListenable: state.submitting,
+      builder: (context, submitting, _) {
+        final disabled = submitting || state.currentPublisher.value == null;
+        return FilledButton.icon(
+          onPressed: disabled ? null : performSubmit,
+          style: FilledButton.styleFrom(
+            visualDensity: VisualDensity.compact,
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+            minimumSize: const Size(0, 40),
+          ),
+          icon: submitting
+              ? SizedBox(
+                  width: 14,
+                  height: 14,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: colorScheme.onPrimary,
+                  ),
+                )
+              : Icon(
+                  originalPost != null ? Symbols.check : Symbols.send,
+                  size: 16,
+                ),
+          label: Text(
+            originalPost != null ? 'postUpdate'.tr() : 'postPublish'.tr(),
+          ),
+        );
+      },
+    );
     final closeButton = IconButton(
-      icon: const Icon(Symbols.close),
+      icon: Icon(Symbols.close, size: isDock ? 18 : null),
+      visualDensity: isDock ? VisualDensity.compact : null,
       onPressed: () => onFinished(false),
       tooltip: 'close'.tr(),
     );
@@ -510,6 +619,8 @@ class _PostComposeEditor extends HookConsumerWidget {
                     originalPost: originalPost,
                     initialState: initialState,
                     providedState: state,
+                    isDock: isDock,
+                    toolbarTrailing: isDock ? publishCtaButton : null,
                     onSubmitRequest: performSubmit,
                   ),
           ),
@@ -539,7 +650,10 @@ class _PostComposeEditor extends HookConsumerWidget {
                   actions: [
                     previewToggle,
                     settingsButton,
-                    submitButton,
+                    Padding(
+                      padding: const EdgeInsets.only(right: SolSpace.sm),
+                      child: publishCtaButton,
+                    ),
                   ],
                 ),
                 body: form,
@@ -574,9 +688,98 @@ class _PostComposeEditor extends HookConsumerWidget {
                           ),
                           previewToggle,
                           settingsButton,
-                          submitButton,
+                          submitIconButton,
                           closeButton,
                         ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              // Gmail-style bottom-right floating dock: compact header bar
+              // that toggles minimize on tap, keeping the editor state alive
+              // while collapsed.
+              PostComposeChrome.dock => Column(
+                children: [
+                  GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: onToggleMinimize,
+                    child: Container(
+                      height: 52,
+                      padding: const EdgeInsets.only(
+                        left: SolSpace.xl,
+                        right: SolSpace.sm,
+                      ),
+                      color: colorScheme.surfaceContainerHigh,
+                      child: Row(
+                        children: [
+                          Icon(
+                            buildDockIcon(),
+                            size: 18,
+                            color: colorScheme.primary,
+                          ),
+                          const Gap(SolSpace.md),
+                          Expanded(
+                            child: Text(
+                              buildDockTitle(),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: Theme.of(context).textTheme.titleSmall
+                                  ?.copyWith(fontWeight: FontWeight.w600),
+                            ),
+                          ),
+                          if (!isMinimized) ...[
+                            previewToggle,
+                            settingsButton,
+                          ],
+                          if (onToggleMinimize != null)
+                            IconButton(
+                              icon: Icon(
+                                isMinimized
+                                    ? Symbols.expand_less
+                                    : Symbols.remove,
+                                size: 18,
+                              ),
+                              visualDensity: VisualDensity.compact,
+                              onPressed: onToggleMinimize,
+                              tooltip: isMinimized ? 'expand'.tr() : 'minimize',
+                            ),
+                          if (!isMinimized && onToggleExpand != null)
+                            IconButton(
+                              icon: Icon(
+                                isExpanded
+                                    ? Symbols.close_fullscreen
+                                    : Symbols.open_in_full,
+                                size: 16,
+                              ),
+                              visualDensity: VisualDensity.compact,
+                              onPressed: onToggleExpand,
+                              tooltip: 'fullscreen'.tr(),
+                            ),
+                          closeButton,
+                        ],
+                      ),
+                    ),
+                  ),
+                  Expanded(
+                    child: Offstage(
+                      offstage: isMinimized,
+                      child: LayoutBuilder(
+                        builder: (context, constraints) {
+                          if (constraints.maxHeight < 240) {
+                            return ClipRect(
+                              child: OverflowBox(
+                                alignment: Alignment.topCenter,
+                                minWidth: constraints.maxWidth,
+                                maxWidth: constraints.maxWidth,
+                                minHeight: 480,
+                                maxHeight: 480,
+                                child: form,
+                              ),
+                            );
+                          }
+                          return form;
+                        },
                       ),
                     ),
                   ),

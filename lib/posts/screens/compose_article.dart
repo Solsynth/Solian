@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:desktop_drop/desktop_drop.dart';
 import 'package:easy_localization/easy_localization.dart';
@@ -14,18 +15,19 @@ import 'package:island/posts/compose_storage_db.dart';
 import 'package:island/core/theme.dart';
 import 'package:island/core/services/responsive.dart';
 import 'package:island/posts/widgets/compose/compose_attachments.dart';
+import 'package:island/posts/widgets/compose/compose_embed_previews.dart';
 import 'package:island/posts/widgets/compose/compose_form_fields.dart';
+import 'package:island/posts/widgets/compose/compose_metadata_bar.dart';
 import 'package:island/posts/widgets/compose/compose_settings_sheet.dart';
 import 'package:island/posts/widgets/compose/compose_shared.dart';
 import 'package:island/posts/widgets/compose/compose_state_utils.dart';
 import 'package:island/posts/widgets/compose/compose_toolbar.dart';
 import 'package:island/posts/widgets/compose/publishers_modal.dart';
 import 'package:island/shared/widgets/app_scaffold.dart' hide PageBackButton;
-import 'package:island/drive/widgets/cloud_files.dart';
 import 'package:island/shared/widgets/content/markdown.dart';
 import 'package:island/posts/widgets/compose/article_responsive_sidebar.dart';
+import 'package:island/stickers/widgets/stickers/sticker_picker.dart';
 import 'package:material_symbols_icons/symbols.dart';
-import 'package:styled_widget/styled_widget.dart';
 import 'package:solar_network_sdk/solar_network_sdk.dart';
 
 @RoutePage()
@@ -187,6 +189,9 @@ class ArticleComposeScreen extends HookConsumerWidget {
 
     final showPreview = useState(false);
     final showSidebar = useState(false);
+    // Owned here so the expanded picker can live in the unified bottom dock,
+    // beside the embeds and attachments.
+    final stickersExpanded = useState(false);
 
     // Initialize publisher once when data is available; never overrides an
     // existing publisher (e.g. the one loaded from the original post).
@@ -291,15 +296,31 @@ class ArticleComposeScreen extends HookConsumerWidget {
 
     // Helper methods
     Widget buildEditorPane() {
+      final hasPublisher = state.currentPublisher.value != null;
       final editorContent = Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 560),
+          constraints: const BoxConstraints(maxWidth: 680),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              // Lifted audience controls: Publisher, Visibility, Realm, Schedule
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  SolSpace.xxl,
+                  SolSpace.lg,
+                  SolSpace.xxl,
+                  SolSpace.sm,
+                ),
+                child: ComposeAudienceBar(state: state),
+              ),
               Expanded(
                 child: SingleChildScrollView(
-                  padding: const EdgeInsets.all(24),
+                  padding: const EdgeInsets.fromLTRB(
+                    SolSpace.xxl,
+                    SolSpace.md,
+                    SolSpace.xxl,
+                    SolSpace.xxl,
+                  ),
                   child: ComposeFormFields(
                     state: state,
                     showPublisherAvatar: false,
@@ -317,19 +338,33 @@ class ArticleComposeScreen extends HookConsumerWidget {
                   ),
                 ),
               ),
+              // Lifted inline Tags & Categories (tags take main space,
+              // categories pinned right)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  SolSpace.xxl,
+                  SolSpace.sm,
+                  SolSpace.xxl,
+                  SolSpace.md,
+                ),
+                child: ComposeInlineMetadataFields(
+                  state: state,
+                  enabled: hasPublisher,
+                ),
+              ),
             ],
           ),
         ),
       );
 
-      // Add background color for mobile editor pane
+      // Add soft tonal card surface for mobile editor pane (no borders)
       if (!isWideScreen(context)) {
         return Container(
           decoration: BoxDecoration(
-            color: colorScheme.surface,
-            borderRadius: BorderRadius.circular(8),
+            color: colorScheme.surfaceContainerLow,
+            borderRadius: SolRadius.cardRadius,
           ),
-          margin: const EdgeInsets.symmetric(vertical: 8),
+          margin: const EdgeInsets.symmetric(vertical: SolSpace.sm),
           child: editorContent,
         );
       }
@@ -379,33 +414,6 @@ class ArticleComposeScreen extends HookConsumerWidget {
                   },
                 ),
                 actions: [
-                  const SizedBox.shrink(),
-                  ValueListenableBuilder<SnPublisher?>(
-                    valueListenable: state.currentPublisher,
-                    builder: (context, publisher, _) {
-                      return IconButton(
-                        icon: ProfilePictureWidget(
-                          file: publisher?.picture,
-                          fallbackName: publisher?.nick,
-                          radius: 12,
-                          fallbackIcon: publisher == null
-                              ? Symbols.question_mark
-                              : null,
-                        ),
-                        onPressed: () {
-                          showModalBottomSheet(
-                            isScrollControlled: true,
-                            context: context,
-                            builder: (context) => const PublisherModal(),
-                          ).then((value) {
-                            if (value != null) {
-                              state.currentPublisher.value = value;
-                            }
-                          });
-                        },
-                      );
-                    },
-                  ),
                   IconButton(
                     icon: const Icon(Symbols.tune),
                     onPressed: () => showSidebar.value = !showSidebar.value,
@@ -422,142 +430,287 @@ class ArticleComposeScreen extends HookConsumerWidget {
                       onPressed: () => showPreview.value = !showPreview.value,
                     ),
                   ),
-                  ValueListenableBuilder<bool>(
-                    valueListenable: state.submitting,
-                    builder: (context, submitting, _) {
-                      return AnimatedSwitcher(
-                        duration: const Duration(milliseconds: 200),
-                        switchInCurve: Curves.easeOut,
-                        switchOutCurve: Curves.easeIn,
-                        transitionBuilder:
-                            (Widget child, Animation<double> animation) {
-                              return FadeTransition(
-                                opacity: animation,
-                                child: ScaleTransition(
-                                  scale: Tween<double>(
-                                    begin: 0.8,
-                                    end: 1.0,
-                                  ).animate(animation),
-                                  child: child,
-                                ),
-                              );
-                            },
-                        child: submitting
-                            ? SizedBox(
-                                key: const ValueKey('submitting'),
-                                width: 28,
-                                height: 28,
-                                child: const CircularProgressIndicator(
-                                  color: Colors.white,
-                                  strokeWidth: 2.5,
-                                ),
-                              ).center()
-                            : IconButton(
-                                key: const ValueKey('icon'),
-                                onPressed: () => ComposeLogic.performAction(
+                  Padding(
+                    padding: const EdgeInsets.only(
+                      left: SolSpace.xs,
+                      right: SolSpace.md,
+                    ),
+                    child: ValueListenableBuilder<bool>(
+                      valueListenable: state.submitting,
+                      builder: (context, submitting, _) {
+                        final disabled =
+                            submitting || state.currentPublisher.value == null;
+                        return FilledButton.icon(
+                          onPressed: disabled
+                              ? null
+                              : () => ComposeLogic.performAction(
                                   ref,
                                   state,
                                   context,
                                   originalPost: originalPost,
                                 ),
-                                icon: Icon(
-                                  originalPost != null
-                                      ? Symbols.edit
-                                      : Symbols.upload,
-                                ),
-                              ),
-                      );
-                    },
-                  ),
-                  const Gap(8),
-                ],
-              ),
-              body: Column(
-                children: [
-                  Expanded(
-                    child: ArticleResponsiveSidebar(
-                      sidebarWidth: 480,
-                      attachmentsContent: ArticleComposeAttachments(
-                        state: state,
-                        onAttachmentAdded: () => showSidebar.value = true,
-                      ),
-                      settingsContent: ComposeSettingsSheet(state: state),
-                      showSidebar: showSidebar,
-                      mainContent: Padding(
-                        padding: const EdgeInsets.only(left: 16, right: 16),
-                        child: AnimatedSwitcher(
-                          duration: const Duration(milliseconds: 250),
-                          switchInCurve: Curves.easeOutCubic,
-                          switchOutCurve: Curves.easeOutCubic,
-                          transitionBuilder:
-                              (Widget child, Animation<double> animation) {
-                                final isWide = isWideScreen(context);
-                                if (isWide) {
-                                  // Desktop: scale animation
-                                  return ScaleTransition(
-                                    scale: Tween<double>(begin: 0.95, end: 1.0)
-                                        .animate(
-                                          CurvedAnimation(
-                                            parent: animation,
-                                            curve: Curves.easeOutCubic,
-                                          ),
-                                        ),
-                                    child: child,
-                                  );
-                                } else {
-                                  // Mobile: horizontal slide animation
-                                  return SlideTransition(
-                                    position:
-                                        Tween<Offset>(
-                                          begin: const Offset(0.05, 0),
-                                          end: Offset.zero,
-                                        ).animate(
-                                          CurvedAnimation(
-                                            parent: animation,
-                                            curve: Curves.easeOutCubic,
-                                          ),
-                                        ),
-                                    child: child,
-                                  );
-                                }
-                              },
-                          child: isWideScreen(context)
-                              ? Row(
-                                  spacing: 16,
-                                  children: [
-                                    Expanded(child: buildEditorPane()),
-                                    if (showPreview.value)
-                                      Expanded(
-                                        child: _ArticlePreviewPane(
-                                          state: state,
-                                          theme: theme,
-                                          colorScheme: colorScheme,
-                                        ),
-                                      ),
-                                  ],
+                          style: FilledButton.styleFrom(
+                            visualDensity: VisualDensity.compact,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 8,
+                            ),
+                            minimumSize: const Size(0, 40),
+                          ),
+                          icon: submitting
+                              ? SizedBox(
+                                  width: 14,
+                                  height: 14,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: colorScheme.onPrimary,
+                                  ),
                                 )
-                              : Container(
-                                  key: ValueKey('narrow-${showPreview.value}'),
-                                  child: showPreview.value
-                                      ? _ArticlePreviewPane(
-                                          state: state,
-                                          theme: theme,
-                                          colorScheme: colorScheme,
-                                        )
-                                      : buildEditorPane(),
+                              : Icon(
+                                  originalPost != null
+                                      ? Symbols.check
+                                      : Symbols.send,
+                                  size: 16,
                                 ),
-                        ),
-                      ),
+                          label: Text(
+                            originalPost != null
+                                ? 'postUpdate'.tr()
+                                : 'postPublish'.tr(),
+                          ),
+                        );
+                      },
                     ),
                   ),
-
-                  // Bottom toolbar
-                  ComposeToolbar(
-                    state: state,
-                    originalPost: originalPost,
-                    onAttachmentAdded: () => showSidebar.value = true,
-                  ),
                 ],
+              ),
+              body: LayoutBuilder(
+                builder: (context, constraints) {
+                  // Unified bottom dock: embeds, attachments and the expanded
+                  // sticker picker share one scroll view on the toolbar's
+                  // surface, capped to what the editor and toolbar leave
+                  // behind so the screen never overflows.
+                  const chromeReserve = 360.0;
+                  const bandPadding = SolSpace.sm;
+                  const embedTileHeight = 48.0;
+                  const stickerSectionHeight = 280.0;
+                  final attachments = state.attachments.value;
+                  final embedCount =
+                      state.embeds.value.length +
+                      (state.embedView.value != null ? 1 : 0);
+                  final embedsHeight = embedCount == 0
+                      ? 0.0
+                      : embedCount * embedTileHeight +
+                            (embedCount - 1) * SolSpace.xs;
+                  final attachmentsHeight = attachments.isEmpty ? 0.0 : 160.0;
+                  final hasCollapsedContent =
+                      embedsHeight > 0 || attachmentsHeight > 0;
+                  // No empty band when nothing is attached: the dock only
+                  // exists for content (or the expanded picker).
+                  final collapsedHeight = hasCollapsedContent
+                      ? bandPadding * 2 +
+                            embedsHeight +
+                            (embedsHeight > 0 && attachmentsHeight > 0
+                                ? SolSpace.sm
+                                : 0.0) +
+                            attachmentsHeight
+                      : 0.0;
+                  final desiredHeight =
+                      collapsedHeight +
+                      (stickersExpanded.value ? stickerSectionHeight : 0.0);
+                  final maxBottomHeight = constraints.hasBoundedHeight
+                      ? (constraints.maxHeight - chromeReserve).clamp(
+                          0.0,
+                          double.infinity,
+                        )
+                      : double.infinity;
+                  final bottomHeight = math.min(desiredHeight, maxBottomHeight);
+                  // Keep the picker aligned with the 680px editor column on
+                  // wide windows instead of spreading across the whole dock.
+                  final dockInset = math.max(
+                    0.0,
+                    (constraints.maxWidth - 680) / 2,
+                  );
+
+                  return Column(
+                    children: [
+                      Expanded(
+                        child: ArticleResponsiveSidebar(
+                          sidebarWidth: 480,
+                          attachmentsContent: ArticleComposeAttachments(
+                            state: state,
+                            onAttachmentAdded: () => showSidebar.value = true,
+                          ),
+                          settingsContent: ComposeSettingsSheet(state: state),
+                          showSidebar: showSidebar,
+                          mainContent: Padding(
+                            padding: const EdgeInsets.only(left: 16, right: 16),
+                            child: AnimatedSwitcher(
+                              duration: const Duration(milliseconds: 250),
+                              switchInCurve: Curves.easeOutCubic,
+                              switchOutCurve: Curves.easeOutCubic,
+                              transitionBuilder:
+                                  (Widget child, Animation<double> animation) {
+                                    final isWide = isWideScreen(context);
+                                    if (isWide) {
+                                      // Desktop: scale animation
+                                      return ScaleTransition(
+                                        scale:
+                                            Tween<double>(
+                                              begin: 0.95,
+                                              end: 1.0,
+                                            ).animate(
+                                              CurvedAnimation(
+                                                parent: animation,
+                                                curve: Curves.easeOutCubic,
+                                              ),
+                                            ),
+                                        child: child,
+                                      );
+                                    } else {
+                                      // Mobile: horizontal slide animation
+                                      return SlideTransition(
+                                        position:
+                                            Tween<Offset>(
+                                              begin: const Offset(0.05, 0),
+                                              end: Offset.zero,
+                                            ).animate(
+                                              CurvedAnimation(
+                                                parent: animation,
+                                                curve: Curves.easeOutCubic,
+                                              ),
+                                            ),
+                                        child: child,
+                                      );
+                                    }
+                                  },
+                              child: isWideScreen(context)
+                                  ? Row(
+                                      spacing: 16,
+                                      children: [
+                                        Expanded(child: buildEditorPane()),
+                                        if (showPreview.value)
+                                          Expanded(
+                                            child: _ArticlePreviewPane(
+                                              state: state,
+                                              theme: theme,
+                                              colorScheme: colorScheme,
+                                            ),
+                                          ),
+                                      ],
+                                    )
+                                  : Container(
+                                      key: ValueKey(
+                                        'narrow-${showPreview.value}',
+                                      ),
+                                      child: showPreview.value
+                                          ? _ArticlePreviewPane(
+                                              state: state,
+                                              theme: theme,
+                                              colorScheme: colorScheme,
+                                            )
+                                          : buildEditorPane(),
+                                    ),
+                            ),
+                          ),
+                        ),
+                      ),
+
+                      // Unified bottom dock (embeds + attachments + stickers)
+                      if (bottomHeight > 0)
+                        AnimatedSize(
+                          duration: const Duration(milliseconds: 220),
+                          curve: Curves.easeOutCubic,
+                          alignment: Alignment.bottomCenter,
+                          child: SizedBox(
+                            height: bottomHeight,
+                            child: Material(
+                              elevation: 0,
+                              color: colorScheme.surfaceContainer,
+                              child: CustomScrollView(
+                                physics: const ClampingScrollPhysics(),
+                                slivers: [
+                                  if (embedCount > 0)
+                                    SliverPadding(
+                                      padding: EdgeInsets.fromLTRB(
+                                        SolSpace.xxl,
+                                        bandPadding,
+                                        SolSpace.xxl,
+                                        0,
+                                      ),
+                                      sliver: SliverToBoxAdapter(
+                                        child: Center(
+                                          child: ConstrainedBox(
+                                            constraints: const BoxConstraints(
+                                              maxWidth: 680,
+                                            ),
+                                            child: ComposeEmbedPreviews(
+                                              state: state,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  if (attachments.isNotEmpty)
+                                    SliverPadding(
+                                      padding: EdgeInsets.fromLTRB(
+                                        SolSpace.xxl,
+                                        embedCount > 0
+                                            ? SolSpace.sm
+                                            : bandPadding,
+                                        SolSpace.xxl,
+                                        bandPadding,
+                                      ),
+                                      sliver: SliverToBoxAdapter(
+                                        child: Center(
+                                          child: ConstrainedBox(
+                                            constraints: const BoxConstraints(
+                                              maxWidth: 680,
+                                            ),
+                                            child: ComposeAttachments(
+                                              state: state,
+                                              isCompact: true,
+                                              horizontalStrip: true,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  if (stickersExpanded.value)
+                                    SliverPadding(
+                                      padding: EdgeInsets.symmetric(
+                                        horizontal: dockInset,
+                                      ),
+                                      sliver: StickerPickerEmbeddedSliver(
+                                        onPick: (pack, sticker) {
+                                          state.insertContent(
+                                            ':${pack.prefix}+${sticker.slug}:',
+                                          );
+                                        },
+                                        onLongPress: (pack, sticker) {
+                                          state.insertContent(
+                                            ':${pack.prefix}+${sticker.slug}:',
+                                          );
+                                        },
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+
+                      // Bottom toolbar
+                      ComposeToolbar(
+                        state: state,
+                        originalPost: originalPost,
+                        onAttachmentAdded: () => showSidebar.value = true,
+                        stickersExpanded: stickersExpanded.value,
+                        onToggleStickers: () =>
+                            stickersExpanded.value = !stickersExpanded.value,
+                      ),
+                    ],
+                  );
+                },
               ),
             ),
             if (isDragging.value)

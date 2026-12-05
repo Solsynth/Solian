@@ -7,15 +7,14 @@ import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:gap/gap.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:island/core/database.dart';
-import 'package:island/drive/widgets/cloud_files.dart';
 import 'package:island/posts/compose.dart';
 import 'package:island/core/theme.dart';
 import 'package:island/posts/compose_storage_db.dart';
 import 'package:island/posts/screens/post_detail.dart';
+import 'package:island/posts/widgets/compose/compose_metadata_bar.dart';
 import 'package:island/posts/widgets/compose/compose_settings_sheet.dart';
 import 'package:island/posts/widgets/compose/compose_shared.dart';
 import 'package:island/posts/widgets/compose/compose_state_utils.dart';
-import 'package:island/posts/widgets/compose/publishers_modal.dart';
 import 'package:island/shared/widgets/attention_modal.dart';
 import 'package:island/shared/widgets/alert.dart';
 import 'package:island/shared/widgets/app_scaffold.dart' hide PageBackButton;
@@ -286,31 +285,6 @@ class BlogComposeDialog extends HookConsumerWidget {
         titleText: originalPost != null ? 'editBlog'.tr() : 'newBlog'.tr(),
         onDismiss: onCancel,
         actions: [
-          ValueListenableBuilder<SnPublisher?>(
-            valueListenable: state.currentPublisher,
-            builder: (context, publisher, _) {
-              return IconButton(
-                icon: ProfilePictureWidget(
-                  file: publisher?.picture,
-                  fallbackName: publisher?.nick,
-                  radius: 12,
-                  fallbackIcon: publisher == null
-                      ? Symbols.question_mark
-                      : null,
-                ),
-                onPressed: () {
-                  showModalBottomSheet(
-                    isScrollControlled: true,
-                    context: context,
-                    builder: (context) => const PublisherModal(),
-                  ).then((value) {
-                    if (value != null) state.currentPublisher.value = value;
-                  });
-                },
-                tooltip: 'changePublisher'.tr(),
-              );
-            },
-          ),
           IconButton(
             icon: const Icon(Symbols.tune),
             onPressed: showSettingsSheet,
@@ -319,21 +293,38 @@ class BlogComposeDialog extends HookConsumerWidget {
           ValueListenableBuilder<bool>(
             valueListenable: state.submitting,
             builder: (context, submitting, _) {
-              return submitting
-                  ? const SizedBox(
-                      width: 28,
-                      height: 28,
-                      child: Padding(
-                        padding: EdgeInsets.all(4),
-                        child: CircularProgressIndicator(strokeWidth: 2.5),
+              final disabled =
+                  submitting || state.currentPublisher.value == null;
+              final colorScheme = Theme.of(context).colorScheme;
+              return FilledButton.icon(
+                onPressed: disabled ? null : performSubmit,
+                style: FilledButton.styleFrom(
+                  visualDensity: VisualDensity.compact,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 8,
+                  ),
+                  minimumSize: const Size(0, 36),
+                ),
+                icon: submitting
+                    ? SizedBox(
+                        width: 14,
+                        height: 14,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: colorScheme.onPrimary,
+                        ),
+                      )
+                    : Icon(
+                        originalPost != null ? Symbols.check : Symbols.send,
+                        size: 16,
                       ),
-                    )
-                  : IconButton(
-                      onPressed: performSubmit,
-                      icon: Icon(
-                        originalPost != null ? Symbols.edit : Symbols.upload,
-                      ),
-                    );
+                label: Text(
+                  originalPost != null
+                      ? 'postUpdate'.tr()
+                      : 'postPublish'.tr(),
+                ),
+              );
             },
           ),
         ],
@@ -386,61 +377,60 @@ class _BlogComposeForm extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final hasPublisher = state.currentPublisher.value != null;
+
+    InputDecoration tonalFieldDecoration({String? hintText}) {
+      return InputDecoration(
+        hintText: hintText,
+        filled: true,
+        fillColor: colorScheme.surfaceContainerHigh,
+        border: const OutlineInputBorder(
+          borderRadius: SolRadius.inputRadius,
+          borderSide: BorderSide.none,
+        ),
+        enabledBorder: const OutlineInputBorder(
+          borderRadius: SolRadius.inputRadius,
+          borderSide: BorderSide.none,
+        ),
+        focusedBorder: const OutlineInputBorder(
+          borderRadius: SolRadius.inputRadius,
+          borderSide: BorderSide.none,
+        ),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: SolSpace.lg,
+          vertical: SolSpace.md,
+        ),
+      );
+    }
+
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(SolSpace.xxl),
       decoration: BoxDecoration(
-        color: theme.colorScheme.surfaceContainerLow,
+        color: colorScheme.surfaceContainerLow,
         borderRadius: SolRadius.cardRadius,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (state.currentPublisher.value != null)
-            Row(
-              children: [
-                ProfilePictureWidget(
-                  file: state.currentPublisher.value?.picture,
-                  fallbackName: state.currentPublisher.value?.nick,
-                  radius: 16,
-                ),
-                const Gap(8),
-                Expanded(
-                  child: Text(
-                    '@${state.currentPublisher.value?.name ?? ''}',
-                    style: theme.textTheme.bodyMedium,
-                  ),
-                ),
-                TextButton(
-                  onPressed: () {
-                    showModalBottomSheet(
-                      isScrollControlled: true,
-                      context: context,
-                      builder: (context) => const PublisherModal(),
-                    ).then((value) {
-                      if (value != null) {
-                        state.currentPublisher.value = value;
-                      }
-                    });
-                  },
-                  child: Text('changePublisher'.tr()),
-                ),
-              ],
-            )
-          else
+          // Lifted audience controls: Publisher, Visibility, Realm, Schedule
+          ComposeAudienceBar(state: state),
+          if (!hasPublisher) ...[
+            const Gap(SolSpace.md),
             Container(
-              padding: const EdgeInsets.all(12),
+              padding: const EdgeInsets.all(SolSpace.md),
               decoration: BoxDecoration(
-                color: theme.colorScheme.surfaceContainerHigh,
-                borderRadius: BorderRadius.circular(12),
+                color: colorScheme.surfaceContainerHigh,
+                borderRadius: BorderRadius.circular(SolRadius.sm),
               ),
               child: Row(
                 children: [
                   Icon(
                     Symbols.info,
                     size: 18,
-                    color: theme.colorScheme.primary,
+                    color: colorScheme.primary,
                   ),
-                  const Gap(8),
+                  const Gap(SolSpace.sm),
                   Expanded(
                     child: Text(
                       'blogComposePublisherHint'.tr(),
@@ -450,34 +440,48 @@ class _BlogComposeForm extends StatelessWidget {
                 ],
               ),
             ),
-          const Gap(20),
+          ],
+          const Gap(SolSpace.xl),
           Text('blogUrl'.tr(), style: theme.textTheme.labelLarge),
-          const Gap(6),
+          const Gap(SolSpace.xs),
           Text(
             'blogComposeVerifiedDomainHint'.tr(),
             style: theme.textTheme.bodySmall?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
+              color: colorScheme.onSurfaceVariant,
               height: 1.35,
             ),
           ),
-          const Gap(8),
+          const Gap(SolSpace.sm),
           TextField(
             controller: state.contentController,
+            enabled: hasPublisher,
             keyboardType: TextInputType.url,
             maxLines: 1,
+            decoration: tonalFieldDecoration(hintText: 'https://'),
           ),
-          const Gap(16),
+          const Gap(SolSpace.lg),
           Text('postTitle'.tr(), style: theme.textTheme.labelLarge),
-          const Gap(6),
-          TextField(controller: state.titleController, maxLength: 1024),
-          const Gap(8),
+          const Gap(SolSpace.sm),
+          TextField(
+            controller: state.titleController,
+            enabled: hasPublisher,
+            maxLength: 1024,
+            decoration: tonalFieldDecoration(hintText: 'postTitle'.tr()),
+          ),
+          const Gap(SolSpace.md),
           Text('postDescription'.tr(), style: theme.textTheme.labelLarge),
-          const Gap(6),
+          const Gap(SolSpace.sm),
           TextField(
             controller: state.descriptionController,
+            enabled: hasPublisher,
             maxLines: 3,
             maxLength: 4096,
+            decoration: tonalFieldDecoration(hintText: 'postDescription'.tr()),
           ),
+          const Gap(SolSpace.lg),
+          // Lifted inline Tags & Categories (tags take main space, categories
+          // pinned right)
+          ComposeInlineMetadataFields(state: state, enabled: hasPublisher),
         ],
       ),
     );

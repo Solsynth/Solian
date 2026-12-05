@@ -32,6 +32,7 @@ import 'package:island/core/theme.dart';
 import 'package:island/accounts/account_pod.dart';
 import 'package:island/core/websocket.dart';
 import 'package:island/posts/pods/realtime_posts.dart';
+import 'package:island/posts/widgets/compose/quick_compose_overlay.dart';
 import 'package:island/route.dart';
 import 'package:island/core/services/deeplink_service.dart';
 import 'package:island/chat/pods/native_call_bridge.dart';
@@ -596,6 +597,7 @@ class IslandApp extends HookConsumerWidget {
       routerConfig: router.config(
         navigatorObservers: () {
           return [
+            QuickComposeNavigatorObserver(),
             if (_firebaseIsReady &&
                 (kIsWeb ||
                     Platform.isAndroid ||

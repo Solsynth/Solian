@@ -16,10 +16,15 @@ class ComposeAttachments extends ConsumerWidget {
   final ComposeState state;
   final bool isCompact;
 
+  /// When true, renders attachments as a fixed-height horizontal strip suited
+  /// to sit pinned above the compose toolbar.
+  final bool horizontalStrip;
+
   const ComposeAttachments({
     super.key,
     required this.state,
     this.isCompact = false,
+    this.horizontalStrip = false,
   });
 
   @override
@@ -28,11 +33,33 @@ class ComposeAttachments extends ConsumerWidget {
       return const SizedBox.shrink();
     }
 
+    if (horizontalStrip) {
+      return _buildHorizontalStrip(ref);
+    }
+
     return LayoutBuilder(
       builder: (context, constraints) {
         final isWide = isWideScreen(context);
         return isWide ? _buildWideGrid(ref) : _buildNarrowList(ref);
       },
+    );
+  }
+
+  Widget _buildHorizontalStrip(WidgetRef ref) {
+    return SizedBox(
+      height: 160,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        itemCount: state.attachments.value.length,
+        separatorBuilder: (_, _) => const SizedBox(width: 12),
+        itemBuilder: (context, idx) {
+          return SizedBox(
+            width: 160,
+            height: 160,
+            child: _buildAttachmentItem(ref, idx, isCompact: true),
+          );
+        },
+      ),
     );
   }
 
@@ -73,6 +100,10 @@ class ComposeAttachments extends ConsumerWidget {
     final progressMap = state.attachmentProgress.value;
     return AttachmentPreview(
       isCompact: isCompact,
+      // The composer's attachment band is painted on the toolbar's
+      // `surfaceContainer`; the tile steps up to `surfaceContainerHigh` so it
+      // reads as a card instead of blending into the band.
+      bordered: true,
       item: state.attachments.value[idx],
       progress: progressMap[idx],
       isUploading: progressMap.containsKey(idx),

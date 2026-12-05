@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:easy_localization/easy_localization.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
@@ -20,14 +22,33 @@ class ComposeToolbar extends HookConsumerWidget {
   final ComposeState state;
   final SnPost? originalPost;
   final bool useSafeArea;
+  final bool isDock;
+  final Widget? trailing;
   final VoidCallback? onAttachmentAdded;
+
+  /// Upper bound for the expanded sticker picker's height. The host passes the
+  /// space the composer actually has so a short dock never lets the panel eat
+  /// the writing area (or overflow it).
+  final double? maxExpandedHeight;
+
+  /// When [onToggleStickers] is provided the host owns the expanded picker —
+  /// it renders the panel in its own scroll view and only reads/flips this
+  /// state here. Without it the toolbar keeps the panel inline (article and
+  /// other hosts).
+  final bool? stickersExpanded;
+  final VoidCallback? onToggleStickers;
 
   const ComposeToolbar({
     super.key,
     required this.state,
     this.originalPost,
-    this.useSafeArea = false,
+    this.useSafeArea = true,
+    this.isDock = false,
+    this.trailing,
     this.onAttachmentAdded,
+    this.maxExpandedHeight,
+    this.stickersExpanded,
+    this.onToggleStickers,
   });
 
   @override
@@ -133,8 +154,26 @@ class ComposeToolbar extends HookConsumerWidget {
       UploadMenuItemData(Symbols.attach_file, 'linkAttachment', linkAttachment),
     ];
 
-    final isStickerExpanded = useState(false);
+    final internalStickersExpanded = useState(false);
+    final isStickerExpanded =
+        stickersExpanded ?? internalStickersExpanded.value;
+    final hostOwnsStickerPanel = onToggleStickers != null;
     final colorScheme = Theme.of(context).colorScheme;
+
+    void toggleStickers() {
+      if (onToggleStickers != null) {
+        onToggleStickers!();
+      } else {
+        internalStickersExpanded.value = !internalStickersExpanded.value;
+      }
+    }
+
+    // Never taller than the panel's natural size, never taller than the host
+    // allows, and never so short the picker becomes unusable.
+    final stickerHeight = math.min(
+      _kStickerExpandHeight,
+      (maxExpandedHeight ?? _kStickerExpandHeight).clamp(80.0, double.infinity),
+    );
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -159,235 +198,286 @@ class ComposeToolbar extends HookConsumerWidget {
               ),
             );
           },
-          child: isStickerExpanded.value
+          child: !hostOwnsStickerPanel && isStickerExpanded
               ? Container(
                   key: const ValueKey('sticker-picker'),
-                  height: _kStickerExpandHeight,
-                  margin: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+                  height: stickerHeight,
+                  // Edge to edge: the picker's surface has to fill the whole
+                  // band, otherwise the composer's base tone shows through the
+                  // margins and rounded corners as an incomplete fill.
                   decoration: BoxDecoration(
-                    color: Theme.of(context).colorScheme.surfaceContainerLow,
-                    borderRadius: SolRadius.cardRadius,
+                    color: Theme.of(context).colorScheme.surfaceContainer,
                   ),
-                  child: ClipRRect(
-                    borderRadius: SolRadius.cardRadius,
-                    child: StickerPickerEmbedded(
-                      height: _kStickerExpandHeight,
-                      onPick: (pack, sticker) {
-                        insertPlaceholder(':${pack.prefix}+${sticker.slug}:');
-                      },
-                      onLongPress: (pack, sticker) {
-                        insertPlaceholder(':${pack.prefix}+${sticker.slug}:');
-                      },
-                    ),
+                  child: StickerPickerEmbedded(
+                    height: stickerHeight,
+                    onPick: (pack, sticker) {
+                      insertPlaceholder(':${pack.prefix}+${sticker.slug}:');
+                    },
+                    onLongPress: (pack, sticker) {
+                      insertPlaceholder(':${pack.prefix}+${sticker.slug}:');
+                    },
                   ),
                 )
               : const SizedBox.shrink(key: ValueKey('sticker-collapsed')),
         ),
         Material(
-          elevation: 8,
+          elevation: 0,
           color: Theme.of(context).colorScheme.surfaceContainer,
           child: Center(
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 560),
+              constraints: BoxConstraints(
+                maxWidth: isDock ? double.infinity : 680,
+              ),
               child:
                   Row(
                     children: [
-                      Expanded(
-                        child: SingleChildScrollView(
-                          scrollDirection: Axis.horizontal,
-                          child: Row(
-                            children: [
-                              UploadMenu(items: uploadMenuItems),
-                              // Import local markdown (article posts only)
-                              if (state.postType == 1)
-                                IconButton(
-                                  onPressed: () async {
-                                    final added =
-                                        await ComposeLogic.importMarkdownFile(
-                                          ref,
-                                          state,
-                                        );
-                                    if (added > 0) {
-                                      onAttachmentAdded?.call();
-                                    }
-                                  },
-                                  icon: const Icon(Symbols.markdown),
-                                  color: colorScheme.primary,
-                                  tooltip: 'importMarkdown'.tr(),
+                      // Primary media upload menu
+                      UploadMenu(items: uploadMenuItems),
+
+                      // Stickers toggle
+                      IconButton(
+                        onPressed: toggleStickers,
+                        icon: const Icon(Symbols.sticky_note_2),
+                        color: isStickerExpanded
+                            ? colorScheme.primary
+                            : colorScheme.onSurfaceVariant,
+                        style: isStickerExpanded
+                            ? ButtonStyle(
+                                backgroundColor: WidgetStatePropertyAll(
+                                  colorScheme.primary.withValues(alpha: 0.14),
                                 ),
-                              IconButton(
-                                onPressed: () {
-                                  isStickerExpanded.value =
-                                      !isStickerExpanded.value;
-                                },
-                                icon: const Icon(Symbols.sticky_note_2),
-                                color: colorScheme.primary,
-                                tooltip: 'stickers'.tr(),
-                              ),
-                              // Survey
-                              ListenableBuilder(
-                                listenable: state.embeds,
-                                builder: (context, _) {
-                                  return IconButton(
-                                    onPressed: pickSurvey,
-                                    icon: const Icon(Symbols.how_to_vote),
-                                    tooltip: 'survey'.tr(),
-                                    color: colorScheme.primary,
-                                    style: ButtonStyle(
-                                      backgroundColor: WidgetStatePropertyAll(
-                                        state.embeds.value.any(
-                                              (e) => e['type'] == 'survey',
-                                            )
-                                            ? colorScheme.primary.withOpacity(
-                                                0.15,
-                                              )
+                              )
+                            : null,
+                        tooltip: 'stickers'.tr(),
+                      ),
+
+                      // Grouped rich embeds / insert menu
+                      ListenableBuilder(
+                        listenable: Listenable.merge([
+                          state.embeds,
+                          state.embedView,
+                        ]),
+                        builder: (context, _) {
+                          final embeds = state.embeds.value;
+                          final hasSurvey = embeds.any(
+                            (e) => e['type'] == 'survey',
+                          );
+                          final hasLocation = embeds.any(
+                            (e) => e['type'] == 'location',
+                          );
+                          final hasFund = embeds.any(
+                            (e) => e['type'] == 'fund',
+                          );
+                          final hasCalendar = embeds.any(
+                            (e) => e['type'] == 'calendar_event',
+                          );
+                          final hasWorkStatus = embeds.any(
+                            (e) => e['type'] == 'work_status',
+                          );
+                          final hasEmbedView = state.embedView.value != null;
+                          final activeCount =
+                              (hasSurvey ? 1 : 0) +
+                              (hasLocation ? 1 : 0) +
+                              (hasFund ? 1 : 0) +
+                              (hasCalendar ? 1 : 0) +
+                              (hasWorkStatus ? 1 : 0) +
+                              (hasEmbedView ? 1 : 0);
+
+                          PopupMenuItem<String> buildInsertItem({
+                            required String value,
+                            required IconData icon,
+                            required String label,
+                            bool active = false,
+                          }) {
+                            return PopupMenuItem<String>(
+                              value: value,
+                              child: Row(
+                                children: [
+                                  Icon(
+                                    icon,
+                                    size: 20,
+                                    color: active
+                                        ? colorScheme.primary
+                                        : colorScheme.onSurfaceVariant,
+                                  ),
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    child: Text(
+                                      label,
+                                      style: TextStyle(
+                                        fontWeight: active
+                                            ? FontWeight.w600
+                                            : null,
+                                        color: active
+                                            ? colorScheme.primary
                                             : null,
                                       ),
                                     ),
-                                  );
-                                },
-                              ),
-                              // Location
-                              ListenableBuilder(
-                                listenable: state.embeds,
-                                builder: (context, _) {
-                                  final hasLocation = state.embeds.value.any(
-                                    (e) => e['type'] == 'location',
-                                  );
-                                  return IconButton(
-                                    onPressed: pickLocation,
-                                    icon: const Icon(Symbols.location_on),
-                                    tooltip: 'location'.tr(),
-                                    color: colorScheme.primary,
-                                    style: ButtonStyle(
-                                      backgroundColor: WidgetStatePropertyAll(
-                                        hasLocation
-                                            ? colorScheme.primary.withOpacity(
-                                                0.15,
-                                              )
-                                            : null,
-                                      ),
+                                  ),
+                                  if (active)
+                                    Icon(
+                                      Symbols.check,
+                                      size: 16,
+                                      color: colorScheme.primary,
                                     ),
-                                  );
-                                },
+                                ],
                               ),
-                              // Fund
-                              ListenableBuilder(
-                                listenable: state.embeds,
-                                builder: (context, _) {
-                                  return IconButton(
-                                    onPressed: pickFund,
-                                    icon: const Icon(
-                                      Symbols.account_balance_wallet,
-                                    ),
-                                    tooltip: 'fund'.tr(),
-                                    color: colorScheme.primary,
-                                    style: ButtonStyle(
-                                      backgroundColor: WidgetStatePropertyAll(
-                                        state.embeds.value.any(
-                                              (e) => e['type'] == 'fund',
-                                            )
-                                            ? colorScheme.primary.withOpacity(
-                                                0.15,
-                                              )
-                                            : null,
-                                      ),
-                                    ),
-                                  );
-                                },
+                            );
+                          }
+
+                          return PopupMenuButton<String>(
+                            tooltip: 'insert'.tr(),
+                            onSelected: (value) async {
+                              switch (value) {
+                                case 'survey':
+                                  pickSurvey();
+                                case 'location':
+                                  pickLocation();
+                                case 'fund':
+                                  pickFund();
+                                case 'calendar':
+                                  pickCalendarEvent();
+                                case 'work_status':
+                                  pickWorkStatus();
+                                case 'embed':
+                                  showEmbedSheet();
+                                case 'markdown':
+                                  final added =
+                                      await ComposeLogic.importMarkdownFile(
+                                        ref,
+                                        state,
+                                      );
+                                  if (added > 0) {
+                                    onAttachmentAdded?.call();
+                                  }
+                              }
+                            },
+                            itemBuilder: (context) => [
+                              buildInsertItem(
+                                value: 'survey',
+                                icon: Symbols.how_to_vote,
+                                label: 'survey'.tr(),
+                                active: hasSurvey,
                               ),
-                              // Calendar event
-                              ListenableBuilder(
-                                listenable: state.embeds,
-                                builder: (context, _) {
-                                  return IconButton(
-                                    onPressed: pickCalendarEvent,
-                                    icon: const Icon(Symbols.calendar_month),
-                                    tooltip: 'calendarEvent'.tr(),
-                                    color: colorScheme.primary,
-                                    style: ButtonStyle(
-                                      backgroundColor: WidgetStatePropertyAll(
-                                        state.embeds.value.any(
-                                              (e) =>
-                                                  e['type'] == 'calendar_event',
-                                            )
-                                            ? colorScheme.primary.withOpacity(
-                                                0.15,
-                                              )
-                                            : null,
-                                      ),
-                                    ),
-                                  );
-                                },
+                              buildInsertItem(
+                                value: 'location',
+                                icon: Symbols.location_on,
+                                label: 'location'.tr(),
+                                active: hasLocation,
                               ),
-                              // Work status
-                              ListenableBuilder(
-                                listenable: state.embeds,
-                                builder: (context, _) {
-                                  return IconButton(
-                                    onPressed: pickWorkStatus,
-                                    icon: const Icon(Symbols.checklist),
-                                    tooltip: 'pulsarWorkStatuses'.tr(),
-                                    color: colorScheme.primary,
-                                    style: ButtonStyle(
-                                      backgroundColor: WidgetStatePropertyAll(
-                                        state.embeds.value.any(
-                                              (e) => e['type'] == 'work_status',
-                                            )
-                                            ? colorScheme.primary.withOpacity(
-                                                0.15,
-                                              )
-                                            : null,
-                                      ),
-                                    ),
-                                  );
-                                },
+                              buildInsertItem(
+                                value: 'fund',
+                                icon: Symbols.account_balance_wallet,
+                                label: 'fund'.tr(),
+                                active: hasFund,
                               ),
-                              // Embed
-                              ListenableBuilder(
-                                listenable: state.embedView,
-                                builder: (context, _) {
-                                  return IconButton(
-                                    onPressed: showEmbedSheet,
-                                    icon: const Icon(Symbols.iframe),
-                                    tooltip: 'embedView'.tr(),
-                                    color: colorScheme.primary,
-                                    style: ButtonStyle(
-                                      backgroundColor: WidgetStatePropertyAll(
-                                        state.embedView.value != null
-                                            ? colorScheme.primary.withOpacity(
-                                                0.15,
-                                              )
-                                            : null,
-                                      ),
-                                    ),
-                                  );
-                                },
+                              buildInsertItem(
+                                value: 'calendar',
+                                icon: Symbols.calendar_month,
+                                label: 'calendarEvent'.tr(),
+                                active: hasCalendar,
                               ),
+                              buildInsertItem(
+                                value: 'work_status',
+                                icon: Symbols.checklist,
+                                label: 'pulsarWorkStatuses'.tr(),
+                                active: hasWorkStatus,
+                              ),
+                              buildInsertItem(
+                                value: 'embed',
+                                icon: Symbols.iframe,
+                                label: 'embedView'.tr(),
+                                active: hasEmbedView,
+                              ),
+                              if (state.postType == 1)
+                                buildInsertItem(
+                                  value: 'markdown',
+                                  icon: Symbols.markdown,
+                                  label: 'importMarkdown'.tr(),
+                                ),
                             ],
+                            child: Padding(
+                              padding: const EdgeInsets.all(8),
+                              child: Badge(
+                                isLabelVisible: activeCount > 0,
+                                label: Text('$activeCount'),
+                                child: Icon(
+                                  Symbols.add_circle,
+                                  color: activeCount > 0
+                                      ? colorScheme.primary
+                                      : colorScheme.onSurfaceVariant,
+                                ),
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+
+                      // Grouped drafts menu (Save / Open drafts)
+                      if (originalPost == null)
+                        PopupMenuButton<String>(
+                          tooltip: 'drafts'.tr(),
+                          onSelected: (value) {
+                            if (value == 'save') {
+                              saveDraft();
+                            } else if (value == 'open') {
+                              showDraftManager();
+                            }
+                          },
+                          itemBuilder: (context) => [
+                            PopupMenuItem<String>(
+                              value: 'save',
+                              enabled: !state.isEmpty,
+                              child: Row(
+                                children: [
+                                  Icon(
+                                    Symbols.save,
+                                    size: 20,
+                                    color: state.isEmpty
+                                        ? Theme.of(context).disabledColor
+                                        : colorScheme.onSurfaceVariant,
+                                  ),
+                                  const SizedBox(width: 12),
+                                  Text('saveDraft'.tr()),
+                                ],
+                              ),
+                            ),
+                            PopupMenuItem<String>(
+                              value: 'open',
+                              child: Row(
+                                children: [
+                                  Icon(
+                                    Symbols.draft,
+                                    size: 20,
+                                    color: colorScheme.onSurfaceVariant,
+                                  ),
+                                  const SizedBox(width: 12),
+                                  Text('drafts'.tr()),
+                                ],
+                              ),
+                            ),
+                          ],
+                          child: Padding(
+                            padding: const EdgeInsets.all(8),
+                            child: Icon(
+                              Symbols.draft,
+                              color: colorScheme.onSurfaceVariant,
+                            ),
                           ),
                         ),
-                      ),
-                      if (originalPost == null) ...[
-                        IconButton(
-                          icon: const Icon(Symbols.save),
-                          color: colorScheme.primary,
-                          onPressed: state.isEmpty ? null : saveDraft,
-                          onLongPress: showDraftManager,
-                          tooltip: 'saveDraft'.tr(),
-                        ),
-                        IconButton(
-                          icon: const Icon(Symbols.draft),
-                          color: colorScheme.primary,
-                          onPressed: showDraftManager,
-                          tooltip: 'drafts'.tr(),
-                        ),
-                      ],
+
+                      const Spacer(),
+
+                      ?trailing,
                     ],
                   ).padding(
-                    bottom: MediaQuery.of(context).padding.bottom + 16,
-                    horizontal: 16,
-                    top: 8,
+                    bottom:
+                        (useSafeArea
+                            ? MediaQuery.of(context).padding.bottom
+                            : 0) +
+                        SolSpace.md,
+                    horizontal: isDock ? SolSpace.lg : SolSpace.xl,
+                    top: SolSpace.md,
                   ),
             ),
           ),

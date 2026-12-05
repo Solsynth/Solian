@@ -86,11 +86,18 @@ class PostState extends Notifier<AsyncValue<SnPost?>> {
 
   @override
   AsyncValue<SnPost?> build() {
+    // ref.listen only fires on *later* changes — it does not replay the
+    // provider's current state. postProvider is autoDispose but kept alive by
+    // a PostLinkEmbed on the same screen (inline solian.app link previews) or
+    // by this very notifier after an earlier visit, so it often holds a
+    // resolved post already; seeding with `loading` alone would then never
+    // resolve and the detail view spins forever.
+    final initial = ref.read(postProvider(arg));
     ref.listen<AsyncValue<SnPost?>>(
       postProvider(arg),
       (_, next) => state = next,
     );
-    return const AsyncValue.loading();
+    return initial;
   }
 
   void updatePost(SnPost? newPost) {
