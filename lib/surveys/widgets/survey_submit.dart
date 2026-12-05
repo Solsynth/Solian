@@ -98,8 +98,8 @@ class SurveySubmitSheet extends ConsumerWidget {
                         ),
                         _MetaPill(
                           icon: Icons.quiz_outlined,
-                          label: 'surveyEditorQuestionsConfigured'.tr(
-                            args: ['${survey.questions.length}'],
+                          label: 'surveyEditorQuestionsConfigured'.plural(
+                            survey.questions.length,
                           ),
                           backgroundColor: colorScheme.surfaceContainerHighest,
                           foregroundColor: colorScheme.onSurfaceVariant,
@@ -1008,8 +1008,8 @@ class _SurveySubmitState extends ConsumerState<SurveySubmit> {
                 ] else if (showQuestionCount) ...[
                   if (showTitle) const Gap(2),
                   Text(
-                    'surveyEditorQuestionsConfigured'.tr(
-                      args: ['${_questions!.length}'],
+                    'surveyEditorQuestionsConfigured'.plural(
+                      _questions!.length,
                     ),
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: colorScheme.onSurfaceVariant,

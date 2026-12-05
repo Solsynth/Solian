@@ -519,8 +519,8 @@ class _CreatorSurveyItem extends HookConsumerWidget {
                       children: [
                         _MetaItem(
                           icon: Symbols.quiz,
-                          label: 'surveyEditorQuestionsConfigured'.tr(
-                            args: ['${surveyWithStats.questions.length}'],
+                          label: 'surveyEditorQuestionsConfigured'.plural(
+                            surveyWithStats.questions.length,
                           ),
                         ),
                         _MetaItem(

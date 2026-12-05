@@ -808,8 +808,8 @@ class _SurveyEmbedCard extends ConsumerWidget {
                         child: Row(
                           children: [
                             Text(
-                              'surveyEditorQuestionsConfigured'.tr(
-                                args: ['${survey.questions.length}'],
+                              'surveyEditorQuestionsConfigured'.plural(
+                                survey.questions.length,
                               ),
                               style: Theme.of(context).textTheme.bodySmall
                                   ?.copyWith(

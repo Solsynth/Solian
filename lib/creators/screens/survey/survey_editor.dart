@@ -566,10 +566,8 @@ class _CreatorSurveyEditorScreenState
                                   child: Text(
                                     _draft.questions.isEmpty
                                         ? 'surveyNoQuestionsYet'.tr()
-                                        : 'surveyEditorQuestionsReady'.tr(
-                                            args: [
-                                              '${_draft.questions.length}',
-                                            ],
+                                        : 'surveyEditorQuestionsReady'.plural(
+                                            _draft.questions.length,
                                           ),
                                     style: theme.textTheme.bodyMedium?.copyWith(
                                       color: colorScheme.onSurfaceVariant,
@@ -1171,9 +1169,7 @@ class _QuestionsHeader extends StatelessWidget {
               Text(
                 totalQuestions == 0
                     ? 'surveyEditorQuestionsSubtitle'.tr()
-                    : 'surveyEditorQuestionsConfigured'.tr(
-                        args: ['$totalQuestions'],
-                      ),
+                    : 'surveyEditorQuestionsConfigured'.plural(totalQuestions),
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: colorScheme.onSurfaceVariant,
                 ),
