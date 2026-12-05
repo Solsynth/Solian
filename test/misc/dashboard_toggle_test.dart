@@ -513,6 +513,14 @@ void main() {
       reason: 'the account shell stays mounted under the nested page',
     );
 
+    // A nested page has to offer a way back to the page beneath it.
+    final back = find.byTooltip('Back');
+    expect(back, findsOneWidget);
+    await tester.tap(back);
+    await tester.pumpAndSettle();
+    expect(_router.currentPath, '/account');
+    expect(find.byType(AboutScreen), findsNothing);
+
     await _teardown(tester);
     debugDefaultTargetPlatformOverride = null;
   });
