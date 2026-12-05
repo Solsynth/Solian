@@ -130,7 +130,7 @@ class DashboardRenderer {
       case 'postFeatured':
         return ConstrainedBox(
           constraints: const BoxConstraints(maxHeight: 400),
-          child: PostFeaturedList(),
+          child: const PostFeaturedList(collapsable: false),
         );
       case 'friendsOverview':
         return FriendsOverviewWidget();
