@@ -278,13 +278,11 @@ class _StickersGrid extends StatelessWidget {
   final SnStickerPack pack;
   final void Function(SnSticker sticker) onPick;
   final void Function(SnSticker sticker)? onLongPress;
-  final double maxCrossAxisExtent;
 
   const _StickersGrid({
     required this.pack,
     required this.onPick,
     this.onLongPress,
-    this.maxCrossAxisExtent = 56,
   });
 
   @override
@@ -298,88 +296,101 @@ class _StickersGrid extends StatelessWidget {
     return GridView.builder(
       physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-      gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
-        maxCrossAxisExtent: maxCrossAxisExtent,
+      gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+        maxCrossAxisExtent: 56,
         mainAxisSpacing: 8,
         crossAxisSpacing: 8,
       ),
       itemCount: stickers.length,
-      itemBuilder: (context, index) {
-        final sticker = stickers[index];
-        final placeholder = ':${pack.prefix}+${sticker.slug}:';
-        final isEmote = sticker.mode == 1;
-        return Tooltip(
-          message: sticker.name?.trim().isNotEmpty == true
-              ? '${sticker.name} ($placeholder)'
-              : placeholder,
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: () => onPick(sticker),
-            onLongPress: onLongPress == null
-                ? null
-                : () => onLongPress!(sticker),
-            child: ClipRRect(
-              borderRadius: const BorderRadius.all(Radius.circular(8)),
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  color: Theme.of(context).colorScheme.surfaceContainer,
-                  borderRadius: const BorderRadius.all(Radius.circular(8)),
-                ),
-                child: AspectRatio(
-                  aspectRatio: 1,
-                  child: Stack(
-                    children: [
-                      Positioned.fill(
-                        child: CloudImageWidget(
-                          file: sticker.image,
-                          fit: BoxFit.contain,
-                          noBlurhash: true,
-                        ),
-                      ),
-                      Positioned(
-                        top: 4,
-                        right: 4,
-                        child: Container(
-                          padding: const EdgeInsets.all(3),
-                          decoration: BoxDecoration(
-                            color:
-                                (isEmote
-                                        ? Theme.of(context).colorScheme.tertiary
-                                        : Theme.of(context).colorScheme.primary)
-                                    .withOpacity(0.9),
-                            borderRadius: BorderRadius.circular(999),
-                          ),
-                          child: Icon(
-                            isEmote ? Symbols.mood : Symbols.sticky_note_2,
-                            size: 8,
-                            color: Theme.of(context).colorScheme.onPrimary,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-        );
-      },
+      itemBuilder: (context, index) => _stickerTile(
+        context,
+        pack,
+        stickers[index],
+        onPick: onPick,
+        onLongPress: onLongPress,
+      ),
     );
   }
 }
 
+/// One sticker cell: the image with its emote/sticker badge, tap-to-pick.
+Widget _stickerTile(
+  BuildContext context,
+  SnStickerPack pack,
+  SnSticker sticker, {
+  required void Function(SnSticker sticker) onPick,
+  void Function(SnSticker sticker)? onLongPress,
+}) {
+  final placeholder = ':${pack.prefix}+${sticker.slug}:';
+  final isEmote = sticker.mode == 1;
+  return Tooltip(
+    message: sticker.name?.trim().isNotEmpty == true
+        ? '${sticker.name} ($placeholder)'
+        : placeholder,
+    child: GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () => onPick(sticker),
+      onLongPress: onLongPress == null ? null : () => onLongPress(sticker),
+      child: ClipRRect(
+        borderRadius: const BorderRadius.all(Radius.circular(8)),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: Theme.of(context).colorScheme.surfaceContainer,
+            borderRadius: const BorderRadius.all(Radius.circular(8)),
+          ),
+          child: AspectRatio(
+            aspectRatio: 1,
+            child: Stack(
+              children: [
+                Positioned.fill(
+                  child: CloudImageWidget(
+                    file: sticker.image,
+                    fit: BoxFit.contain,
+                    noBlurhash: true,
+                  ),
+                ),
+                Positioned(
+                  top: 4,
+                  right: 4,
+                  child: Container(
+                    padding: const EdgeInsets.all(3),
+                    decoration: BoxDecoration(
+                      color:
+                          (isEmote
+                                  ? Theme.of(context).colorScheme.tertiary
+                                  : Theme.of(context).colorScheme.primary)
+                              .withOpacity(0.9),
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Icon(
+                      isEmote ? Symbols.mood : Symbols.sticky_note_2,
+                      size: 8,
+                      color: Theme.of(context).colorScheme.onPrimary,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
 /// Embedded Sticker Picker variant
 /// No background card, no title header, suitable for embedding in other UI
-class StickerPickerEmbedded extends HookConsumerWidget {
-  final double? height;
+/// The embedded picker as a sliver, for hosts that own the scroll view — e.g.
+/// the composer's unified bottom dock where embeds, attachments and stickers
+/// scroll together.
+class StickerPickerEmbeddedSliver extends HookConsumerWidget {
   final void Function(SnStickerPack pack, SnSticker sticker) onPick;
   final void Function(SnStickerPack pack, SnSticker sticker)? onLongPress;
 
-  const StickerPickerEmbedded({
+  const StickerPickerEmbeddedSliver({
     super.key,
     required this.onPick,
     this.onLongPress,
-    this.height,
   });
 
   @override
@@ -389,10 +400,13 @@ class StickerPickerEmbedded extends HookConsumerWidget {
     return packsAsync.when(
       data: (packs) {
         if (packs.isEmpty) {
-          return _EmptyState(
-            onRefresh: () async {
-              ref.invalidate(myStickerPacksProvider);
-            },
+          return SliverFillRemaining(
+            hasScrollBody: false,
+            child: _EmptyState(
+              onRefresh: () async {
+                ref.invalidate(myStickerPacksProvider);
+              },
+            ),
           );
         }
 
@@ -403,19 +417,14 @@ class StickerPickerEmbedded extends HookConsumerWidget {
             onPick(pack, sticker);
           },
           onLongPress: onLongPress,
-          onRefresh: () async {
-            ref.invalidate(myStickerPacksProvider);
-          },
         );
       },
-      loading: () => SizedBox(
-        width: double.infinity,
-        height: height ?? 320,
-        child: const Center(child: CircularProgressIndicator()),
+      loading: () => const SliverFillRemaining(
+        hasScrollBody: false,
+        child: Center(child: CircularProgressIndicator()),
       ),
-      error: (err, _) => SizedBox(
-        width: double.infinity,
-        height: height ?? 200,
+      error: (err, _) => SliverFillRemaining(
+        hasScrollBody: false,
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
@@ -435,17 +444,44 @@ class StickerPickerEmbedded extends HookConsumerWidget {
   }
 }
 
+class StickerPickerEmbedded extends HookConsumerWidget {
+  final double? height;
+  final void Function(SnStickerPack pack, SnSticker sticker) onPick;
+  final void Function(SnStickerPack pack, SnSticker sticker)? onLongPress;
+
+  const StickerPickerEmbedded({
+    super.key,
+    required this.onPick,
+    this.onLongPress,
+    this.height,
+  });
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final picker = ExtendedRefreshIndicator(
+      onRefresh: () async {
+        ref.invalidate(myStickerPacksProvider);
+      },
+      child: CustomScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        slivers: [
+          StickerPickerEmbeddedSliver(onPick: onPick, onLongPress: onLongPress),
+        ],
+      ),
+    );
+    return height == null ? picker : SizedBox(height: height, child: picker);
+  }
+}
+
 class _EmbeddedPackSwitcher extends StatefulWidget {
   final List<SnStickerPack> packs;
   final void Function(SnStickerPack pack, SnSticker sticker) onPick;
   final void Function(SnStickerPack pack, SnSticker sticker)? onLongPress;
-  final Future<void> Function() onRefresh;
 
   const _EmbeddedPackSwitcher({
     required this.packs,
     required this.onPick,
     this.onLongPress,
-    required this.onRefresh,
   });
 
   @override
@@ -485,50 +521,64 @@ class _EmbeddedPackSwitcherState extends State<_EmbeddedPackSwitcher> {
 
     final selectedPack = packs[_index];
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        const Gap(8),
-        SizedBox(
-          height: 40,
-          child: ListView.separated(
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            scrollDirection: Axis.horizontal,
-            itemCount: packs.length,
-            separatorBuilder: (_, _) => const Gap(4),
-            itemBuilder: (context, i) {
-              final selected = _index == i;
-              return Tooltip(
-                message: packs[i].name,
-                child: FilterChip(
-                  avatar: _packAvatar(packs[i]),
-                  label: Text(_packLabel(packs[i].name)),
-                  selected: selected,
-                  showCheckmark: false,
-                  onSelected: (_) {
-                    setState(() => _index = i);
-                    HapticFeedback.selectionClick();
-                  },
-                ),
-              );
-            },
+    // Pack chips and grid as one sliver group: hosts that own the scroll view
+    // (the composer's unified bottom dock) can drop the whole picker in, and
+    // the chips scroll away with the grid instead of eating its viewport.
+    return SliverMainAxisGroup(
+      slivers: [
+        SliverToBoxAdapter(
+          child: SizedBox(
+            height: 44,
+            child: ListView.separated(
+              padding: const EdgeInsets.fromLTRB(12, 6, 12, 0),
+              scrollDirection: Axis.horizontal,
+              itemCount: packs.length,
+              separatorBuilder: (_, _) => const Gap(4),
+              itemBuilder: (context, i) {
+                final selected = _index == i;
+                return Tooltip(
+                  message: packs[i].name,
+                  child: FilterChip(
+                    avatar: _packAvatar(packs[i]),
+                    label: Text(_packLabel(packs[i].name)),
+                    selected: selected,
+                    showCheckmark: false,
+                    onSelected: (_) {
+                      setState(() => _index = i);
+                      HapticFeedback.selectionClick();
+                    },
+                  ),
+                );
+              },
+            ),
           ),
         ),
-
-        // Content
-        Expanded(
-          child: ExtendedRefreshIndicator(
-            onRefresh: widget.onRefresh,
-            child: _StickersGrid(
-              pack: selectedPack,
-              onPick: (sticker) => widget.onPick(selectedPack, sticker),
-              onLongPress: widget.onLongPress == null
-                  ? null
-                  : (sticker) => widget.onLongPress!(selectedPack, sticker),
-              maxCrossAxisExtent: 96,
-            ).padding(horizontal: 2, top: 4),
+        if (selectedPack.stickers.isEmpty)
+          SliverFillRemaining(
+            hasScrollBody: false,
+            child: Center(child: Text('noStickersInPack'.tr())),
+          )
+        else
+          SliverPadding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+            sliver: SliverGrid.builder(
+              gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+                maxCrossAxisExtent: 96,
+                mainAxisSpacing: 8,
+                crossAxisSpacing: 8,
+              ),
+              itemCount: selectedPack.stickers.length,
+              itemBuilder: (context, index) => _stickerTile(
+                context,
+                selectedPack,
+                selectedPack.stickers[index],
+                onPick: (sticker) => widget.onPick(selectedPack, sticker),
+                onLongPress: widget.onLongPress == null
+                    ? null
+                    : (sticker) => widget.onLongPress!(selectedPack, sticker),
+              ),
+            ),
           ),
-        ),
       ],
     );
   }
