@@ -80,7 +80,7 @@ begin
       '',
       SW_HIDE,
       ewWaitUntilTerminated,
-      ResultCode,
+      ResultCode
     ) and (ResultCode = 0);
 end;
 
