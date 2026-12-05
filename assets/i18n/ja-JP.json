@@ -5355,5 +5355,9 @@
   "workDetailFriendBadge": "フレンド",
   "workDetailReviewHint": "感想を入力（任意）",
   "workDetailRatingLabel": "評価",
-  "workDetailDeleteReview": "レビューを削除"
+  "workDetailDeleteReview": "レビューを削除",
+  "pulsar": "ソリンク",
+  "pulsarBangumiConflictLocal": "ソリンクを優先",
+  "pulsarBangumiUnlinkConfirm": "Bangumi の連携を解除しますか？ソリンクにミラーリング済みのコレクションは残ります。",
+  "pulsarSearchMetadata": "ソリンクのメタデータを検索"
 }

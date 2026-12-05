@@ -5323,5 +5323,9 @@
   "workDetailFriendBadge": "好友",
   "workDetailReviewHint": "写下你的想法（可选）",
   "workDetailRatingLabel": "评分",
-  "workDetailDeleteReview": "删除评价"
+  "workDetailDeleteReview": "删除评价",
+  "pulsar": "索尔之连",
+  "pulsarBangumiConflictLocal": "以索尔之连为准",
+  "pulsarBangumiUnlinkConfirm": "取消关联 Bangumi？已经镜像到索尔之连的收藏会保留。",
+  "pulsarSearchMetadata": "搜索索尔之连元数据"
 }

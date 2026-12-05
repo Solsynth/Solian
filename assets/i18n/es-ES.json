@@ -5356,5 +5356,9 @@
   "workDetailFriendBadge": "Amigo",
   "workDetailReviewHint": "Comparte tu opinión (opcional)",
   "workDetailRatingLabel": "Puntuación",
-  "workDetailDeleteReview": "Eliminar reseña"
+  "workDetailDeleteReview": "Eliminar reseña",
+  "pulsar": "Solink",
+  "pulsarBangumiConflictLocal": "Priorizar Solink",
+  "pulsarBangumiUnlinkConfirm": "¿Desvincular Bangumi? Las colecciones ya reflejadas en Solink se conservarán.",
+  "pulsarSearchMetadata": "Buscar metadatos de Solink"
 }

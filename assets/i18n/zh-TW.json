@@ -5617,5 +5617,9 @@
   "workDetailFriendBadge": "好友",
   "workDetailReviewHint": "寫下你的想法（選填）",
   "workDetailRatingLabel": "評分",
-  "workDetailDeleteReview": "刪除評價"
+  "workDetailDeleteReview": "刪除評價",
+  "pulsar": "索爾之連",
+  "pulsarBangumiConflictLocal": "以索爾之連為準",
+  "pulsarBangumiUnlinkConfirm": "取消關聯 Bangumi？已經鏡像到索爾之連的收藏將會保留。",
+  "pulsarSearchMetadata": "搜尋索爾之連中繼資料"
 }

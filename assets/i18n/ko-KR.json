@@ -5348,5 +5348,9 @@
   "workDetailFriendBadge": "친구",
   "workDetailReviewHint": "생각을 공유해보세요 (선택)",
   "workDetailRatingLabel": "평점",
-  "workDetailDeleteReview": "리뷰 삭제"
+  "workDetailDeleteReview": "리뷰 삭제",
+  "pulsar": "솔링크",
+  "pulsarBangumiConflictLocal": "솔링크 우선",
+  "pulsarBangumiUnlinkConfirm": "Bangumi 연동을 해제할까요? 솔링크에 이미 미러링된 컬렉션은 유지됩니다.",
+  "pulsarSearchMetadata": "솔링크 메타데이터 검색"
 }
