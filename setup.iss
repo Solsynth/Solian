@@ -114,7 +114,7 @@ begin
     '',
     SW_HIDE,
     ewWaitUntilTerminated,
-    ResultCode,
+    ResultCode
   );
 end;
 
