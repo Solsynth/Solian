@@ -21,7 +21,6 @@ import 'package:island/shared/widgets/alert.dart';
 import 'package:island/shared/widgets/app_scaffold.dart';
 import 'package:island/shared/widgets/empty_state.dart';
 import 'package:island/shared/widgets/extended_refresh_indicator.dart';
-import 'package:island/shared/widgets/layouts/sheet_scaffold.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:solar_network_sdk/solar_network_sdk.dart';
@@ -65,6 +64,7 @@ class WorkDetailScreen extends HookConsumerWidget {
       pulsarWorkFriendReviewsProvider(catalogId),
     );
     final myReviewAsync = ref.watch(pulsarMyReviewProvider(catalogId));
+    final myCollectionsAsync = ref.watch(pulsarMyCollectionsProvider);
     final currentUser = ref.watch(userInfoProvider).value;
     final friendMap = ref.watch(friendAccountMapProvider);
 
@@ -74,6 +74,19 @@ class WorkDetailScreen extends HookConsumerWidget {
     final serverFriendReviews =
         friendReviewsAsync.value ?? const <PulsarReview>[];
     final myReview = myReviewAsync.value;
+    final myCollections = myCollectionsAsync.value ?? const <PulsarCollection>[];
+
+    // Find whether this work is already tracked in one of the user's collections.
+    ({PulsarCollection collection, PulsarCollectionItem item})? trackedEntry;
+    for (final col in myCollections) {
+      for (final item in col.items) {
+        if (item.catalogId == catalogId || item.catalogItem?.id == catalogId) {
+          trackedEntry = (collection: col, item: item);
+          break;
+        }
+      }
+      if (trackedEntry != null) break;
+    }
 
     // Combine server-returned friend reviews with any locally known friends in
     // the site-wide list so friends are always featured even without gRPC sync.
@@ -99,24 +112,12 @@ class WorkDetailScreen extends HookConsumerWidget {
       ref.invalidate(pulsarWorkReviewsProvider(catalogId));
       ref.invalidate(pulsarWorkFriendReviewsProvider(catalogId));
       ref.invalidate(pulsarMyReviewProvider(catalogId));
+      ref.invalidate(pulsarMyCollectionsProvider);
       await Future.wait([
         ref.read(pulsarCatalogItemProvider(catalogId).future),
         ref.read(pulsarWorkStatsProvider(catalogId).future),
         ref.read(pulsarWorkReviewsProvider(catalogId).future),
       ]);
-    }
-
-    Future<void> openReviewEditor() async {
-      final changed = await showModalBottomSheet<bool>(
-        context: context,
-        isScrollControlled: true,
-        useRootNavigator: true,
-        builder: (_) =>
-            _WorkReviewEditorSheet(catalogId: catalogId, existing: myReview),
-      );
-      if (changed == true) {
-        await refreshAll();
-      }
     }
 
     final appBarBand = kPillAppBarHeight + SolSpace.md;
@@ -136,12 +137,26 @@ class WorkDetailScreen extends HookConsumerWidget {
                 child: _WorkHeroCard(
                   work: work,
                   isLoading: work == null && workAsync.isLoading,
-                  canReview: currentUser != null && catalogId.isNotEmpty,
-                  hasMyReview: myReview != null,
-                  onReviewTap: openReviewEditor,
                 ),
               ),
             ),
+            if (currentUser != null && catalogId.isNotEmpty) ...[
+              const SliverGap(kExploreCardGap),
+              SliverPadding(
+                padding: gutter,
+                sliver: SliverToBoxAdapter(
+                  child: _QuickTrackAndReviewCard(
+                    catalogId: catalogId,
+                    work: work,
+                    existingReview: myReview,
+                    trackedCollection: trackedEntry?.collection,
+                    trackedItem: trackedEntry?.item,
+                    myCollections: myCollections,
+                    onChanged: refreshAll,
+                  ),
+                ),
+              ),
+            ],
             const SliverGap(kExploreCardGap),
             SliverPadding(
               padding: gutter,
@@ -236,7 +251,11 @@ class WorkDetailScreen extends HookConsumerWidget {
       ),
     );
 
+    // The screen is pushed as a plain route, so on wide layouts the scaffold's
+    // default transparent background would expose the shell's gradient behind
+    // it; paint the page ground explicitly like the other full-page screens.
     return AppScaffold(
+      isNoBackground: false,
       body: Stack(
         fit: StackFit.expand,
         children: [
@@ -292,17 +311,8 @@ class WorkDetailScreen extends HookConsumerWidget {
 class _WorkHeroCard extends ConsumerWidget {
   final PulsarCatalogItem? work;
   final bool isLoading;
-  final bool canReview;
-  final bool hasMyReview;
-  final VoidCallback onReviewTap;
 
-  const _WorkHeroCard({
-    required this.work,
-    required this.isLoading,
-    required this.canReview,
-    required this.hasMyReview,
-    required this.onReviewTap,
-  });
+  const _WorkHeroCard({required this.work, required this.isLoading});
 
   String? _formatDuration(int seconds) {
     if (seconds <= 0) return null;
@@ -463,19 +473,353 @@ class _WorkHeroCard extends ConsumerWidget {
               ),
             ),
           ],
-          if (canReview) ...[
-            const Gap(SolSpace.md),
-            FilledButton.tonalIcon(
-              onPressed: onReviewTap,
-              icon: Icon(
-                hasMyReview ? Symbols.edit : Symbols.rate_review,
-                size: 18,
+        ],
+      ),
+    );
+  }
+}
+
+/// Inline quick-action card on [WorkDetailScreen]: 1-tap status pills plus an
+/// inline 1–10 rating & review composer so users can track and review a work
+/// directly without opening a modal.
+class _QuickTrackAndReviewCard extends HookConsumerWidget {
+  final String catalogId;
+  final PulsarCatalogItem? work;
+  final PulsarReview? existingReview;
+  final PulsarCollection? trackedCollection;
+  final PulsarCollectionItem? trackedItem;
+  final List<PulsarCollection> myCollections;
+  final Future<void> Function() onChanged;
+
+  const _QuickTrackAndReviewCard({
+    required this.catalogId,
+    required this.work,
+    required this.existingReview,
+    required this.trackedCollection,
+    required this.trackedItem,
+    required this.myCollections,
+    required this.onChanged,
+  });
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final starColor = Colors.amber.shade700;
+
+    final activeStatus = useState<String?>(trackedItem?.status);
+    final savingStatus = useState<String?>(null);
+
+    final selectedRating = useState<int?>(existingReview?.rating);
+    final bodyController = useTextEditingController(
+      text: existingReview?.body ?? '',
+    );
+    final bodyText = useValueListenable(bodyController).text;
+    final savingReview = useState(false);
+
+    useEffect(() {
+      activeStatus.value = trackedItem?.status;
+      return null;
+    }, [trackedItem?.id, trackedItem?.status]);
+
+    useEffect(() {
+      selectedRating.value = existingReview?.rating;
+      final incoming = existingReview?.body ?? '';
+      if (bodyController.text != incoming) {
+        bodyController.text = incoming;
+      }
+      return null;
+    }, [existingReview?.id, existingReview?.rating, existingReview?.body]);
+
+    Future<void> markStatus(String status) async {
+      if (savingStatus.value != null) return;
+      final previous = activeStatus.value;
+      activeStatus.value = status;
+      savingStatus.value = status;
+      try {
+        final client = ref.read(pulsarClientProvider);
+        if (trackedCollection != null && trackedItem != null) {
+          await client.updateCollectionItem(
+            trackedCollection!.id,
+            trackedItem!.id,
+            status: status,
+          );
+        } else {
+          final domain = work?.domain ?? PulsarDomain.custom;
+          final matching = myCollections.where((c) => c.domain == domain);
+          String collectionId;
+          if (matching.isNotEmpty) {
+            collectionId = matching.first.id;
+          } else {
+            final created = await client.createCollection(
+              name: '${PulsarDomain.label(domain)} Watchlist',
+              domain: domain,
+              kind: PulsarCollectionKind.watchlist,
+            );
+            collectionId = created.id;
+          }
+          await client.addCollectionItem(
+            collectionId,
+            catalogId: catalogId,
+            title: work?.title,
+            subtitle: work?.subtitle,
+            artworkUrl: work?.artworkUrl,
+            status: status,
+          );
+        }
+        await onChanged();
+      } catch (err) {
+        activeStatus.value = previous;
+        showErrorAlert(err);
+      } finally {
+        savingStatus.value = null;
+      }
+    }
+
+    Future<void> saveReview() async {
+      final trimmed = bodyController.text.trim();
+      if (selectedRating.value == null && trimmed.isEmpty) return;
+      savingReview.value = true;
+      try {
+        await ref
+            .read(pulsarClientProvider)
+            .setReview(
+              catalogId,
+              rating: selectedRating.value,
+              body: trimmed.isNotEmpty ? trimmed : null,
+            );
+        await onChanged();
+      } catch (err) {
+        showErrorAlert(err);
+      } finally {
+        savingReview.value = false;
+      }
+    }
+
+    Future<void> deleteReview() async {
+      if (existingReview == null) return;
+      savingReview.value = true;
+      try {
+        await ref.read(pulsarClientProvider).deleteReview(existingReview!.id);
+        selectedRating.value = null;
+        bodyController.clear();
+        await onChanged();
+      } catch (err) {
+        showErrorAlert(err);
+      } finally {
+        savingReview.value = false;
+      }
+    }
+
+    final hasReviewInput =
+        selectedRating.value != null || bodyText.trim().isNotEmpty;
+    final hasReviewChanged =
+        selectedRating.value != existingReview?.rating ||
+        bodyText.trim() != (existingReview?.body?.trim() ?? '');
+
+    return ExploreCard(
+      padding: const EdgeInsets.all(SolSpace.lg),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          // Quick status pills
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              for (final status in PulsarWorkStatus.all)
+                () {
+                  final isSelected = activeStatus.value == status;
+                  final isBusy = savingStatus.value == status;
+                  final statusColor = PulsarWorkStatus.color(context, status);
+                  return InkWell(
+                    onTap: savingStatus.value != null
+                        ? null
+                        : () => markStatus(status),
+                    borderRadius: BorderRadius.circular(SolRadius.chip),
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 160),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: SolSpace.sm + 2,
+                        vertical: 6,
+                      ),
+                      decoration: BoxDecoration(
+                        color: isSelected
+                            ? statusColor.withValues(alpha: 0.18)
+                            : colorScheme.surfaceContainerHigh,
+                        borderRadius: BorderRadius.circular(SolRadius.chip),
+                        border: Border.all(
+                          color: isSelected
+                              ? statusColor.withValues(alpha: 0.55)
+                              : Colors.transparent,
+                        ),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        spacing: 5,
+                        children: [
+                          if (isBusy)
+                            SizedBox(
+                              width: 13,
+                              height: 13,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 1.8,
+                                color: statusColor,
+                              ),
+                            )
+                          else
+                            Icon(
+                              PulsarWorkStatus.icon(status),
+                              size: 14,
+                              fill: isSelected ? 1 : 0,
+                              color: isSelected
+                                  ? statusColor
+                                  : colorScheme.onSurfaceVariant,
+                            ),
+                          Text(
+                            PulsarWorkStatus.label(status),
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              color: isSelected
+                                  ? statusColor
+                                  : colorScheme.onSurfaceVariant,
+                              fontWeight: isSelected
+                                  ? FontWeight.w700
+                                  : FontWeight.w500,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+                }(),
+            ],
+          ),
+          const Gap(SolSpace.md),
+          // Quick 1-10 rating bar
+          Row(
+            children: [
+              Icon(Symbols.star_rounded, size: 15, fill: 1, color: starColor),
+              const Gap(4),
+              Text(
+                'workDetailRatingLabel'.tr(),
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: colorScheme.onSurfaceVariant,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
-              label: Text(
-                hasMyReview
-                    ? 'workDetailEditReview'.tr()
-                    : 'workDetailWriteReview'.tr(),
+              if (selectedRating.value != null) ...[
+                const Gap(6),
+                Text(
+                  '${selectedRating.value}/10',
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: starColor,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
+            ],
+          ),
+          const Gap(6),
+          Row(
+            spacing: 4,
+            children: [
+              for (var score = 1; score <= 10; score++)
+                Expanded(
+                  child: InkWell(
+                    onTap: savingReview.value
+                        ? null
+                        : () {
+                            selectedRating.value =
+                                selectedRating.value == score ? null : score;
+                          },
+                    borderRadius: BorderRadius.circular(SolRadius.xs),
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 140),
+                      height: 30,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: selectedRating.value == score
+                            ? starColor.withValues(alpha: 0.2)
+                            : colorScheme.surfaceContainerHigh,
+                        borderRadius: BorderRadius.circular(SolRadius.xs),
+                        border: Border.all(
+                          color: selectedRating.value == score
+                              ? starColor.withValues(alpha: 0.6)
+                              : Colors.transparent,
+                        ),
+                      ),
+                      child: Text(
+                        '$score',
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: selectedRating.value == score
+                              ? starColor
+                              : colorScheme.onSurfaceVariant,
+                          fontWeight: selectedRating.value == score
+                              ? FontWeight.w700
+                              : FontWeight.w500,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          const Gap(SolSpace.sm + 2),
+          // Inline review composer
+          TextField(
+            controller: bodyController,
+            minLines: 1,
+            maxLines: 4,
+            textInputAction: TextInputAction.newline,
+            style: theme.textTheme.bodyMedium,
+            decoration: InputDecoration(
+              hintText: 'workDetailReviewHint'.tr(),
+              isDense: true,
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: SolSpace.md,
+                vertical: 10,
               ),
+              filled: true,
+              fillColor: colorScheme.surfaceContainerHigh,
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(SolRadius.sm),
+                borderSide: BorderSide.none,
+              ),
+            ),
+          ),
+          if (hasReviewInput || existingReview != null) ...[
+            const Gap(SolSpace.sm),
+            Row(
+              children: [
+                if (existingReview != null)
+                  TextButton.icon(
+                    onPressed: savingReview.value ? null : deleteReview,
+                    style: TextButton.styleFrom(
+                      foregroundColor: colorScheme.error,
+                      visualDensity: VisualDensity.compact,
+                    ),
+                    icon: const Icon(Symbols.delete, size: 16),
+                    label: Text('workDetailDeleteReview'.tr()),
+                  ),
+                const Spacer(),
+                FilledButton.tonal(
+                  onPressed:
+                      savingReview.value || !hasReviewInput || !hasReviewChanged
+                      ? null
+                      : saveReview,
+                  style: FilledButton.styleFrom(
+                    visualDensity: VisualDensity.compact,
+                  ),
+                  child: savingReview.value
+                      ? const SizedBox(
+                          width: 14,
+                          height: 14,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : Text('save'.tr()),
+                ),
+              ],
             ),
           ],
         ],
@@ -1005,134 +1349,6 @@ class _WorkCoverImage extends StatelessWidget {
           width: width,
           height: height,
           index: index + 1,
-        ),
-      ),
-    );
-  }
-}
-
-class _WorkReviewEditorSheet extends HookConsumerWidget {
-  final String catalogId;
-  final PulsarReview? existing;
-
-  const _WorkReviewEditorSheet({required this.catalogId, this.existing});
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-    final rating = useState<int?>(existing?.rating);
-    final bodyController = useTextEditingController(text: existing?.body ?? '');
-    final submitting = useState(false);
-
-    Future<void> save() async {
-      final body = bodyController.text.trim();
-      if (rating.value == null && body.isEmpty) return;
-      submitting.value = true;
-      try {
-        await ref
-            .read(pulsarClientProvider)
-            .setReview(
-              catalogId,
-              rating: rating.value,
-              body: body.isNotEmpty ? body : null,
-            );
-        if (context.mounted) Navigator.of(context).pop(true);
-      } catch (err) {
-        showErrorAlert(err);
-      } finally {
-        submitting.value = false;
-      }
-    }
-
-    Future<void> delete() async {
-      if (existing == null) return;
-      submitting.value = true;
-      try {
-        await ref.read(pulsarClientProvider).deleteReview(existing!.id);
-        if (context.mounted) Navigator.of(context).pop(true);
-      } catch (err) {
-        showErrorAlert(err);
-      } finally {
-        submitting.value = false;
-      }
-    }
-
-    return Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
-      child: SheetScaffold(
-        titleText: existing != null
-            ? 'workDetailEditReview'.tr()
-            : 'workDetailWriteReview'.tr(),
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(
-            SolSpace.lg,
-            SolSpace.sm,
-            SolSpace.lg,
-            SolSpace.xl,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                'workDetailRatingLabel'.tr(),
-                style: theme.textTheme.labelMedium?.copyWith(
-                  color: colorScheme.onSurfaceVariant,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              const Gap(SolSpace.sm),
-              Wrap(
-                spacing: 6,
-                runSpacing: 6,
-                children: [
-                  for (var score = 1; score <= 10; score++)
-                    ChoiceChip(
-                      label: Text('$score'),
-                      selected: rating.value == score,
-                      onSelected: (selected) {
-                        rating.value = selected ? score : null;
-                      },
-                    ),
-                ],
-              ),
-              const Gap(SolSpace.lg),
-              TextField(
-                controller: bodyController,
-                maxLines: 4,
-                minLines: 3,
-                decoration: InputDecoration(
-                  hintText: 'workDetailReviewHint'.tr(),
-                  filled: true,
-                  fillColor: colorScheme.surfaceContainerHigh,
-                  border: OutlineInputBorder(
-                    borderRadius: SolRadius.inputRadius,
-                    borderSide: BorderSide.none,
-                  ),
-                ),
-              ),
-              const Gap(SolSpace.lg),
-              Row(
-                children: [
-                  if (existing != null)
-                    TextButton.icon(
-                      onPressed: submitting.value ? null : delete,
-                      style: TextButton.styleFrom(
-                        foregroundColor: colorScheme.error,
-                      ),
-                      icon: const Icon(Symbols.delete, size: 18),
-                      label: Text('workDetailDeleteReview'.tr()),
-                    ),
-                  const Spacer(),
-                  FilledButton(
-                    onPressed: submitting.value ? null : save,
-                    child: Text('save'.tr()),
-                  ),
-                ],
-              ),
-            ],
-          ),
         ),
       ),
     );

@@ -8,6 +8,7 @@ import 'package:island/accounts/widgets/account/pulsar_shelf.dart';
 import 'package:island/activity/pulsar_artwork.dart';
 import 'package:island/activity/pulsar_models.dart';
 import 'package:island/activity/pulsar_pod.dart';
+import 'package:island/activity/work_detail_screen.dart';
 import 'package:island/core/config.dart';
 import 'package:island/core/theme.dart';
 import 'package:island/discovery/widgets/explore_card.dart';
@@ -1171,25 +1172,35 @@ class _FavoritesManageCard extends HookConsumerWidget {
                 onSeeAll: openFullFavorites,
                 entries: [
                   for (final item in items)
-                    PulsarShelfEntry(
-                      title: item.displayTitle,
-                      subtitle: item.displaySubtitle,
-                      artwork: PulsarArtwork.collectionUrls(
-                        item,
-                        serverUrl: serverUrl,
-                      ),
-                      fallbackIcon: PulsarDomain.icon(
-                        item.displayDomain == PulsarDomain.custom
-                            ? domain.value
-                            : item.displayDomain,
-                      ),
-                      cornerLabel: item.kind.isEmpty
-                          ? null
-                          : PulsarFavoriteKind.label(item.kind),
-                      actionIcon: Symbols.favorite,
-                      actionTooltip: 'pulsarRemoveFavorite'.tr(),
-                      onAction: () => removeFavorite(item),
-                    ),
+                    () {
+                      final catalogId = item.catalogId ?? item.catalogItem?.id;
+                      return PulsarShelfEntry(
+                        title: item.displayTitle,
+                        subtitle: item.displaySubtitle,
+                        artwork: PulsarArtwork.collectionUrls(
+                          item,
+                          serverUrl: serverUrl,
+                        ),
+                        fallbackIcon: PulsarDomain.icon(
+                          item.displayDomain == PulsarDomain.custom
+                              ? domain.value
+                              : item.displayDomain,
+                        ),
+                        cornerLabel: item.kind.isEmpty
+                            ? null
+                            : PulsarFavoriteKind.label(item.kind),
+                        actionIcon: Symbols.favorite,
+                        actionTooltip: 'pulsarRemoveFavorite'.tr(),
+                        onAction: () => removeFavorite(item),
+                        onTap: (catalogId != null && catalogId.isNotEmpty)
+                            ? () => WorkDetailScreen.show(
+                                context,
+                                catalogId: catalogId,
+                                initialWork: item.catalogItem,
+                              )
+                            : null,
+                      );
+                    }(),
                 ],
               );
             },
@@ -2659,9 +2670,24 @@ class _WorkStatusEditorSheet extends HookConsumerWidget {
       }
     }
 
+    final itemCatalogId = item.catalogId ?? item.catalogItem?.id;
+
     return SheetScaffold(
       titleText: item.displayTitle,
       actions: [
+        if (itemCatalogId != null && itemCatalogId.isNotEmpty)
+          IconButton(
+            icon: const Icon(Symbols.open_in_new),
+            tooltip: 'workDetailTitle'.tr(),
+            onPressed: () {
+              Navigator.of(context).pop();
+              WorkDetailScreen.show(
+                context,
+                catalogId: itemCatalogId,
+                initialWork: item.catalogItem,
+              );
+            },
+          ),
         IconButton(
           icon: const Icon(Symbols.favorite_border),
           tooltip: 'pulsarAddFavorite'.tr(),

@@ -23,6 +23,9 @@ import 'package:solar_network_sdk/solar_network_sdk.dart';
 
 part 'friends_overview.g.dart';
 
+/// Shared duration for all friend presence transitions in this file.
+const Duration _kPresenceAnimationDuration = Duration(milliseconds: 300);
+
 /// Replaces the activities embedded in Stargate's friend overview with the
 /// caller's current Pulsar sessions. The friend/status part still comes from
 /// Stargate because Pulsar has no social graph; presence itself is read from
@@ -104,7 +107,11 @@ class FriendsOverviewWidget extends HookConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final friendsOverviewAsync = ref.watch(friendsOverviewExpandedProvider);
 
+    // skipLoadingOnReload keeps the previous friend list mounted while a
+    // presence update refetches, so the strip can diff and animate instead of
+    // flashing back to the skeleton.
     return friendsOverviewAsync.when(
+      skipLoadingOnReload: true,
       data: (friends) {
         final onlineFriends = friends
             .where((friend) => showsOnlinePresence(friend.status))
@@ -192,11 +199,26 @@ class FriendsOverviewWidget extends HookConsumerWidget {
                           ),
                           borderRadius: SolRadius.pillRadius,
                         ),
-                        child: Text(
-                          '${friends.length}',
-                          style: theme.textTheme.labelSmall?.copyWith(
-                            color: colorScheme.onPrimaryContainer,
-                            fontWeight: FontWeight.w700,
+                        child: AnimatedSwitcher(
+                          duration: _kPresenceAnimationDuration,
+                          transitionBuilder: (child, animation) =>
+                              FadeTransition(
+                                opacity: animation,
+                                child: SlideTransition(
+                                  position: Tween<Offset>(
+                                    begin: const Offset(0, 0.5),
+                                    end: Offset.zero,
+                                  ).animate(animation),
+                                  child: child,
+                                ),
+                              ),
+                          child: Text(
+                            '${friends.length}',
+                            key: ValueKey(friends.length),
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              color: colorScheme.onPrimaryContainer,
+                              fontWeight: FontWeight.w700,
+                            ),
                           ),
                         ),
                       ),
@@ -209,45 +231,37 @@ class FriendsOverviewWidget extends HookConsumerWidget {
                     ],
                   ),
                 ),
-                if (displayFriends.isEmpty)
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(
-                      SolSpace.card,
-                      SolSpace.sm,
-                      SolSpace.card,
-                      SolSpace.card,
-                    ),
-                    child: Align(
-                      alignment: Alignment.centerLeft,
-                      child: Text(
-                        'friendsNoOnline'.tr(),
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          color: colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ),
-                  )
-                else
-                  SizedBox(
-                    height: 100,
-                    child: ListView.builder(
-                      padding: const EdgeInsets.fromLTRB(
-                        SolSpace.card,
-                        0,
-                        SolSpace.card,
-                        SolSpace.md,
-                      ),
-                      scrollDirection: Axis.horizontal,
-                      itemCount: displayFriends.length,
-                      itemBuilder: (context, index) {
-                        final friend = displayFriends[index];
-                        return AccountPfcRegion(
-                          uname: friend.account.name,
-                          child: _FriendTile(friend: friend),
-                        );
-                      },
-                    ),
-                  ),
+                AnimatedSize(
+                  duration: _kPresenceAnimationDuration,
+                  curve: Curves.easeInOut,
+                  child:
+                      displayFriends.isEmpty
+                          ? Padding(
+                            key: const ValueKey('friends-empty'),
+                            padding: const EdgeInsets.fromLTRB(
+                              SolSpace.card,
+                              SolSpace.sm,
+                              SolSpace.card,
+                              SolSpace.card,
+                            ),
+                            child: Align(
+                              alignment: Alignment.centerLeft,
+                              child: Text(
+                                'friendsNoOnline'.tr(),
+                                style: theme.textTheme.bodyMedium?.copyWith(
+                                  color: colorScheme.onSurfaceVariant,
+                                ),
+                              ),
+                            ),
+                          )
+                          : SizedBox(
+                            key: const ValueKey('friends-list'),
+                            height: 100,
+                            child: _AnimatedFriendsList(
+                              friends: displayFriends,
+                            ),
+                          ),
+                ),
               ],
             ),
           ),
@@ -428,6 +442,7 @@ class _FriendsOverviewSheet extends HookConsumerWidget {
       titleText: 'friends'.tr(),
       heightFactor: 0.85,
       child: friendsAsync.when(
+        skipLoadingOnReload: true,
         data: (friends) {
           final onlineCount = friends
               .where((friend) => showsOnlinePresence(friend.status))
@@ -591,35 +606,142 @@ class FriendPresenceBadge extends StatelessWidget {
     // Activities get a rounded square; presence is always a dot.
     final squared = hasActivities;
 
-    return Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        color: statusColor,
-        shape: squared ? BoxShape.rectangle : BoxShape.circle,
-        borderRadius: squared ? BorderRadius.circular(4) : null,
-        border: Border.all(color: theme.colorScheme.surface, width: 2),
+    // The badge pops whenever its presence signature changes (coming online,
+    // going idle, gaining an activity) so the change reads as intentional.
+    return TweenAnimationBuilder<double>(
+      key: ValueKey(
+        '$hasActivities-${friend.status.type}-${showsOnlinePresence(friend.status)}',
       ),
-      child: Icon(
-        statusIcon,
-        size: size * 0.625,
-        color: hasActivities ? Colors.white : statusColor,
-        fill: hasActivities ? 1 : getStatusIndicatorFill(friend.status),
+      tween: Tween(begin: 0.4, end: 1),
+      duration: _kPresenceAnimationDuration,
+      curve: Curves.easeOutBack,
+      builder: (context, scale, child) =>
+          Transform.scale(scale: scale, child: child),
+      child: TweenAnimationBuilder<Color?>(
+        tween: ColorTween(begin: null, end: statusColor),
+        duration: _kPresenceAnimationDuration,
+        curve: Curves.easeInOut,
+        builder: (context, color, child) => Container(
+          width: size,
+          height: size,
+          decoration: BoxDecoration(
+            color: color,
+            // Keep the shape interpolable: circle == full corner radius.
+            borderRadius: BorderRadius.circular(squared ? 4 : size / 2),
+            border: Border.all(color: theme.colorScheme.surface, width: 2),
+          ),
+          child: AnimatedSwitcher(
+            duration: _kPresenceAnimationDuration,
+            switchInCurve: Curves.easeOutBack,
+            switchOutCurve: Curves.easeIn,
+            transitionBuilder: (child, animation) => FadeTransition(
+              opacity: animation,
+              child: ScaleTransition(scale: animation, child: child),
+            ),
+            child: Icon(
+              statusIcon,
+              key: ValueKey(statusIcon),
+              size: size * 0.625,
+              color: hasActivities ? Colors.white : color,
+              fill: hasActivities ? 1 : getStatusIndicatorFill(friend.status),
+            ),
+          ),
+        ),
       ),
+    );
+  }
+}
+
+/// Horizontal strip of friend tiles that animates tiles in and out as their
+/// online presence changes. Friends coming online slide in from the end of
+/// the strip, friends going offline collapse away, and the remaining tiles
+/// reflow smoothly because every tile keeps a stable place in the list.
+class _AnimatedFriendsList extends StatefulWidget {
+  final List<SnFriendOverviewItem> friends;
+
+  const _AnimatedFriendsList({required this.friends});
+
+  @override
+  State<_AnimatedFriendsList> createState() => _AnimatedFriendsListState();
+}
+
+class _AnimatedFriendsListState extends State<_AnimatedFriendsList> {
+  final GlobalKey<AnimatedListState> _listKey = GlobalKey<AnimatedListState>();
+  late final List<SnFriendOverviewItem> _items = List.of(widget.friends);
+
+  @override
+  void didUpdateWidget(covariant _AnimatedFriendsList oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final newIds = widget.friends.map((f) => f.account.id).toSet();
+
+    // Drop tiles that are no longer displayed (usually went offline).
+    // Iterating backwards keeps the indices stable while removing.
+    for (var i = _items.length - 1; i >= 0; i--) {
+      final friend = _items[i];
+      if (!newIds.contains(friend.account.id)) {
+        _items.removeAt(i);
+        _listKey.currentState?.removeItem(
+          i,
+          (context, animation) => _buildPresenceTile(friend, animation),
+        );
+      }
+    }
+
+    // Add tiles that just appeared (usually came online), aligned with the
+    // incoming order. Remaining items only move if their order changed, which
+    // the AnimatedList picks up on the next rebuild.
+    var cursor = 0;
+    for (final friend in widget.friends) {
+      if (cursor < _items.length &&
+          _items[cursor].account.id == friend.account.id) {
+        cursor++;
+      } else if (!_items.any((f) => f.account.id == friend.account.id)) {
+        _items.insert(cursor, friend);
+        _listKey.currentState?.insertItem(cursor);
+        cursor++;
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedList(
+      key: _listKey,
+      scrollDirection: Axis.horizontal,
+      padding: const EdgeInsets.fromLTRB(
+        SolSpace.card,
+        0,
+        SolSpace.card,
+        SolSpace.md,
+      ),
+      initialItemCount: _items.length,
+      itemBuilder: (context, index, animation) =>
+          _buildPresenceTile(_items[index], animation),
+    );
+  }
+
+  Widget _buildPresenceTile(
+    SnFriendOverviewItem friend,
+    Animation<double> animation,
+  ) {
+    return AccountPfcRegion(
+      uname: friend.account.name,
+      child: _FriendTile(friend: friend, animation: animation),
     );
   }
 }
 
 class _FriendTile extends ConsumerWidget {
   final SnFriendOverviewItem friend;
+  final Animation<double>? animation;
 
-  const _FriendTile({required this.friend});
+  const _FriendTile({required this.friend, this.animation});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
 
-    return Container(
+    Widget content = Container(
       width: 72,
       margin: const EdgeInsets.only(right: 12),
       child: Column(
@@ -657,5 +779,23 @@ class _FriendTile extends ConsumerWidget {
         ],
       ),
     ).center();
+
+    // Entrance/exit transition driven by the surrounding AnimatedList: the
+    // tile collapses width-wise so neighbors reflow smoothly.
+    final tileAnimation = animation;
+    if (tileAnimation != null) {
+      final curved = CurvedAnimation(
+        parent: tileAnimation,
+        curve: Curves.easeOutCubic,
+        reverseCurve: Curves.easeInCubic,
+      );
+      content = SizeTransition(
+        axis: Axis.horizontal,
+        axisAlignment: -1,
+        sizeFactor: curved,
+        child: FadeTransition(opacity: curved, child: content),
+      );
+    }
+    return content;
   }
 }

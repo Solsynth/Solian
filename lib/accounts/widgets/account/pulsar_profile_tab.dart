@@ -7,6 +7,7 @@ import 'package:island/accounts/widgets/account/pulsar_shelf.dart';
 import 'package:island/activity/pulsar_artwork.dart';
 import 'package:island/activity/pulsar_models.dart';
 import 'package:island/activity/pulsar_pod.dart';
+import 'package:island/activity/work_detail_screen.dart';
 import 'package:island/core/config.dart';
 import 'package:island/core/theme.dart';
 import 'package:island/discovery/widgets/explore_card.dart';
@@ -236,6 +237,12 @@ class _NowPlayingCard extends ConsumerWidget {
                       : s.caption,
                   artwork: PulsarArtwork.presenceUrls(s, serverUrl: serverUrl),
                   fallbackIcon: PulsarDomain.icon(_presenceDomain(s)),
+                  onTap: (s.catalogId != null && s.catalogId!.isNotEmpty)
+                      ? () => WorkDetailScreen.show(
+                          context,
+                          catalogId: s.catalogId!,
+                        )
+                      : null,
                 ),
             ],
           ),
@@ -373,6 +380,13 @@ class _StatsCard extends ConsumerWidget {
                           ? PulsarDomain.icon(domain)
                           : Symbols.equalizer,
                       cornerLabel: '${item.count}×',
+                      onTap: (item.catalogItem?.id.isNotEmpty ?? false)
+                          ? () => WorkDetailScreen.show(
+                              context,
+                              catalogId: item.catalogItem!.id,
+                              initialWork: item.catalogItem,
+                            )
+                          : null,
                     );
                   }(),
               ],
@@ -519,6 +533,10 @@ class _WorkStatusesCard extends HookConsumerWidget {
                             final hasNote =
                                 item.note != null &&
                                 item.note!.trim().isNotEmpty;
+                            final catalogId =
+                                item.catalogId ?? item.catalogItem?.id;
+                            final hasCatalog =
+                                catalogId != null && catalogId.isNotEmpty;
                             return PulsarShelfEntry(
                               title: item.displayTitle,
                               subtitle: item.displaySubtitle,
@@ -555,15 +573,21 @@ class _WorkStatusesCard extends HookConsumerWidget {
                                       uname: uname,
                                     )
                                   : null,
-                              onTap: hasNote
-                                  ? () => _showWorkNoteSheet(
+                              onTap: hasCatalog
+                                  ? () => WorkDetailScreen.show(
                                       context,
-                                      item,
-                                      shelf.col,
-                                      serverUrl,
-                                      uname: uname,
+                                      catalogId: catalogId,
+                                      initialWork: item.catalogItem,
                                     )
-                                  : null,
+                                  : (hasNote
+                                        ? () => _showWorkNoteSheet(
+                                            context,
+                                            item,
+                                            shelf.col,
+                                            serverUrl,
+                                            uname: uname,
+                                          )
+                                        : null),
                             );
                           }(),
                       ],
@@ -814,6 +838,13 @@ class _HistoryCard extends HookConsumerWidget {
                         serverUrl: serverUrl,
                       ),
                       fallbackIcon: PulsarDomain.icon(s.domain),
+                      onTap: (s.catalogId != null && s.catalogId!.isNotEmpty)
+                          ? () => WorkDetailScreen.show(
+                              context,
+                              catalogId: s.catalogId!,
+                              initialWork: s.catalogItem,
+                            )
+                          : null,
                     ),
                 ],
               );
@@ -926,51 +957,63 @@ class _FullHistorySheetBody extends HookConsumerWidget {
                       );
                     }
                     final s = items.value[index];
-                    return Row(
-                      spacing: SolSpace.md,
-                      children: [
-                        SizedBox(
-                          width: 44,
-                          height: 44,
-                          child: PulsarCover(
-                            artwork: PulsarArtwork.scrobbleUrls(
-                              s,
-                              serverUrl: serverUrl,
+                    final hasCatalog =
+                        s.catalogId != null && s.catalogId!.isNotEmpty;
+                    return InkWell(
+                      borderRadius: BorderRadius.circular(SolRadius.sm),
+                      onTap: hasCatalog
+                          ? () => WorkDetailScreen.show(
+                              context,
+                              catalogId: s.catalogId!,
+                              initialWork: s.catalogItem,
+                            )
+                          : null,
+                      child: Row(
+                        spacing: SolSpace.md,
+                        children: [
+                          SizedBox(
+                            width: 44,
+                            height: 44,
+                            child: PulsarCover(
+                              artwork: PulsarArtwork.scrobbleUrls(
+                                s,
+                                serverUrl: serverUrl,
+                              ),
+                              fallbackIcon: PulsarDomain.icon(s.domain),
                             ),
-                            fallbackIcon: PulsarDomain.icon(s.domain),
                           ),
-                        ),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                s.title,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: theme.textTheme.bodyMedium?.copyWith(
-                                  fontWeight: FontWeight.w500,
-                                ),
-                              ),
-                              Text(
-                                [
-                                  if (s.subtitle != null &&
-                                      s.subtitle!.isNotEmpty)
-                                    s.subtitle!,
-                                  DateFormat.MMMd().add_Hm().format(
-                                    s.playedAt.toLocal(),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  s.title,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: theme.textTheme.bodyMedium?.copyWith(
+                                    fontWeight: FontWeight.w500,
                                   ),
-                                ].join(' · '),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: theme.textTheme.bodySmall?.copyWith(
-                                  color: theme.colorScheme.onSurfaceVariant,
                                 ),
-                              ),
-                            ],
+                                Text(
+                                  [
+                                    if (s.subtitle != null &&
+                                        s.subtitle!.isNotEmpty)
+                                      s.subtitle!,
+                                    DateFormat.MMMd().add_Hm().format(
+                                      s.playedAt.toLocal(),
+                                    ),
+                                  ].join(' · '),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                    color: theme.colorScheme.onSurfaceVariant,
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     );
                   },
                 ),
