@@ -5868,5 +5868,15 @@
   "workDetailFriendBadge": "好友",
   "workDetailReviewHint": "写下你的想法（可选）",
   "workDetailRatingLabel": "评分",
-  "workDetailDeleteReview": "删除评价"
+  "workDetailDeleteReview": "删除评价",
+  "hasEmbeds": {
+    "one": "{} 个嵌入内容",
+    "other": "{} 个嵌入内容"
+  },
+  "zenMode": "专注模式",
+  "exitZenMode": "退出专注模式",
+  "characterCount": {
+    "one": "{} 字",
+    "other": "{} 字"
+  }
 }

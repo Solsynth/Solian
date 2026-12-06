@@ -5413,5 +5413,15 @@
   "pulsar": "ソリンク",
   "pulsarBangumiConflictLocal": "ソリンクを優先",
   "pulsarBangumiUnlinkConfirm": "Bangumi の連携を解除しますか？ソリンクにミラーリング済みのコレクションは残ります。",
-  "pulsarSearchMetadata": "ソリンクのメタデータを検索"
+  "pulsarSearchMetadata": "ソリンクのメタデータを検索",
+  "hasEmbeds": {
+    "one": "{} 件の埋め込み",
+    "other": "{} 件の埋め込み"
+  },
+  "zenMode": "集中モード",
+  "exitZenMode": "集中モードを終了",
+  "characterCount": {
+    "one": "{} 文字",
+    "other": "{} 文字"
+  }
 }

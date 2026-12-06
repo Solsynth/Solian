@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:island_editor/island_editor.dart';
 import 'package:solar_network_foundation/solar_network_foundation.dart';
 
 import 'package:island/discovery/discovery_service.dart';
@@ -23,6 +24,7 @@ class BlockContentEditor extends ConsumerStatefulWidget {
     required this.enabled,
     this.padding = const EdgeInsets.symmetric(vertical: 8, horizontal: 8),
     this.shrinkWrap = true,
+    this.textStyle,
   });
 
   final ComposeState state;
@@ -32,6 +34,9 @@ class BlockContentEditor extends ConsumerStatefulWidget {
   /// Render inside the host scrollable (compose cards). Article pages that
   /// want editor-internal scrolling can pass false.
   final bool shrinkWrap;
+
+  /// Optional base text style for the editor body and placeholder.
+  final TextStyle? textStyle;
 
   @override
   ConsumerState<BlockContentEditor> createState() => _BlockContentEditorState();
@@ -45,6 +50,7 @@ const double _maxEditorHeight = 320;
 class _BlockContentEditorState extends ConsumerState<BlockContentEditor> {
   BlockMentionAutocomplete? _autocomplete;
   StreamSubscription? _transactionSub;
+  Listenable? _selectionNotifier;
 
   @override
   void initState() {
@@ -52,6 +58,10 @@ class _BlockContentEditorState extends ConsumerState<BlockContentEditor> {
     widget.state.editorLoaded.addListener(_onEditorLoaded);
     // The composer may have built its editor before this widget mounted.
     _onEditorLoaded();
+  }
+
+  void _onSelectionChanged() {
+    _autocomplete?.onSelectionChanged();
   }
 
   void _onEditorLoaded() {
@@ -65,12 +75,19 @@ class _BlockContentEditorState extends ConsumerState<BlockContentEditor> {
           ref.read(autocompleteServiceProvider).getGeneralSuggestions(query),
       isEnabled: () => widget.enabled,
     );
-    _transactionSub = controller.editorState.transactionStream.listen(
-      (_) => _autocomplete!.onTransaction(),
-    );
+    _transactionSub = controller.editorState.transactionStream.listen((value) {
+      final (time, _, _) = value;
+      if (time == TransactionTime.after) {
+        _autocomplete?.onTransaction();
+      }
+    });
+    _selectionNotifier = controller.editorState.selectionNotifier;
+    _selectionNotifier?.addListener(_onSelectionChanged);
   }
 
   void _releaseAutocomplete() {
+    _selectionNotifier?.removeListener(_onSelectionChanged);
+    _selectionNotifier = null;
     _transactionSub?.cancel();
     _transactionSub = null;
     _autocomplete?.dispose();
@@ -121,6 +138,7 @@ class _BlockContentEditorState extends ConsumerState<BlockContentEditor> {
           controller: controller,
           editable: widget.enabled,
           shrinkWrap: widget.shrinkWrap,
+          textStyle: widget.textStyle,
           // Route keys through the mention popup first: while it is open,
           // arrows/enter/escape navigate it instead of the document.
           onKeyEvent: (event) => _autocomplete?.handleKey(event),

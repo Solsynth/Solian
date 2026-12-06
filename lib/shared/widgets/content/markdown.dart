@@ -293,10 +293,13 @@ class MarkdownTextContent extends HookConsumerWidget {
     final baseStyle = MarkdownStyleSheet.fromTheme(theme);
     final bodyStyle = textStyle ?? baseStyle.p;
     final codeStyle = GoogleFonts.robotoMono(
-      fontSize: 14,
-      color: bodyStyle?.color,
+      fontSize: ((bodyStyle?.fontSize ?? 14) - 1).clamp(12, 16).toDouble(),
+      color: scheme.primary,
+      backgroundColor: scheme.surfaceContainerHighest.withValues(
+        alpha: isDark ? 0.9 : 0.75,
+      ),
     );
-    final blockSpacing = linesMargin?.vertical ?? 4;
+    final blockSpacing = linesMargin?.vertical ?? 12;
 
     final onMentionTap = useCallback((String type, String id) {
       if (type == 'accounts') {
@@ -313,6 +316,13 @@ class MarkdownTextContent extends HookConsumerWidget {
     final spoilerRevealed = useState(false);
     final builders = <String, MarkdownElementBuilder>{
       'markdown-line-break': _MarkdownLineBreakBuilder(),
+      'pre': _SolarCodeBlockMarkdownBuilder(
+        baseCodeStyle: GoogleFonts.robotoMono(
+          fontSize: 13.5,
+          height: 1.55,
+          color: scheme.onSurface,
+        ),
+      ),
       if (!noMentionChip)
         'mention-chip': MentionChipGenerator(
           backgroundColor: scheme.secondary,
@@ -354,23 +364,38 @@ class MarkdownTextContent extends HookConsumerWidget {
         a: linkStyle ?? baseStyle.a?.copyWith(color: scheme.primary),
         p: bodyStyle,
         pPadding: EdgeInsets.zero,
-        h1Padding: EdgeInsets.zero,
-        h2Padding: EdgeInsets.zero,
-        h3Padding: EdgeInsets.zero,
-        h4Padding: EdgeInsets.zero,
+        h1Padding: const EdgeInsets.only(top: 8),
+        h2Padding: const EdgeInsets.only(top: 6),
+        h3Padding: const EdgeInsets.only(top: 4),
+        h4Padding: const EdgeInsets.only(top: 2),
         h5Padding: EdgeInsets.zero,
         h6Padding: EdgeInsets.zero,
         blockSpacing: blockSpacing,
         code: codeStyle,
         codeblockDecoration: BoxDecoration(
-          color: scheme.surfaceContainerHighest,
-          borderRadius: const BorderRadius.all(Radius.circular(8)),
+          color: isDark
+              ? scheme.surfaceContainerHigh
+              : scheme.surfaceContainerHighest.withValues(alpha: 0.65),
+          borderRadius: const BorderRadius.all(Radius.circular(10)),
+          border: Border.all(
+            color: scheme.outlineVariant.withValues(alpha: 0.45),
+          ),
         ),
-        codeblockPadding: const EdgeInsets.all(8),
+        codeblockPadding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
+        blockquote: bodyStyle?.copyWith(color: scheme.onSurfaceVariant),
+        blockquotePadding: const EdgeInsets.fromLTRB(12, 4, 8, 4),
+        blockquoteDecoration: BoxDecoration(
+          border: Border(
+            left: BorderSide(
+              color: scheme.primary.withValues(alpha: 0.55),
+              width: 3,
+            ),
+          ),
+        ),
         horizontalRuleDecoration: BoxDecoration(
           border: Border(
             bottom: BorderSide(
-              color: Theme.of(context).colorScheme.outline,
+              color: scheme.outlineVariant,
               width: 1 / MediaQuery.devicePixelRatioOf(context),
             ),
           ),
@@ -829,6 +854,155 @@ class _StickerLoadingPlaceholder extends StatelessWidget {
         Symbols.emoji_symbols,
         size: dimension * 0.45,
         color: foregroundColor,
+      ),
+    );
+  }
+}
+
+class _SolarCodeBlockMarkdownBuilder extends MarkdownElementBuilder {
+  final TextStyle baseCodeStyle;
+
+  _SolarCodeBlockMarkdownBuilder({required this.baseCodeStyle});
+
+  @override
+  bool isBlockElement() => true;
+
+  @override
+  Widget? visitElementAfterWithContext(
+    BuildContext context,
+    markdown.Element element,
+    TextStyle? preferredStyle,
+    TextStyle? parentStyle,
+  ) {
+    final children = element.children;
+    if (children == null || children.isEmpty) return null;
+    final first = children.first;
+    if (first is! markdown.Element || first.tag != 'code') return null;
+
+    var language = '';
+    final className = first.attributes['class'] ?? '';
+    if (className.startsWith('language-')) {
+      language = className.substring('language-'.length).trim();
+    }
+    var code = first.textContent;
+    if (code.endsWith('\n')) {
+      code = code.substring(0, code.length - 1);
+    }
+
+    return _MarkdownCodeBlockView(
+      code: code,
+      language: language,
+      baseCodeStyle: baseCodeStyle,
+    );
+  }
+}
+
+class _MarkdownCodeBlockView extends StatefulWidget {
+  final String code;
+  final String language;
+  final TextStyle baseCodeStyle;
+
+  const _MarkdownCodeBlockView({
+    required this.code,
+    required this.language,
+    required this.baseCodeStyle,
+  });
+
+  @override
+  State<_MarkdownCodeBlockView> createState() => _MarkdownCodeBlockViewState();
+}
+
+class _MarkdownCodeBlockViewState extends State<_MarkdownCodeBlockView> {
+  bool _copied = false;
+
+  Future<void> _copy() async {
+    await Clipboard.setData(ClipboardData(text: widget.code));
+    if (!mounted) return;
+    setState(() => _copied = true);
+    Future.delayed(const Duration(milliseconds: 1400), () {
+      if (mounted) setState(() => _copied = false);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = flutter.Theme.of(context);
+    final scheme = theme.colorScheme;
+    final isDark = theme.brightness == Brightness.dark;
+    final label = solarCodeLanguageLabel(widget.language);
+
+    return Container(
+      width: double.infinity,
+      decoration: BoxDecoration(
+        color: isDark
+            ? scheme.surfaceContainerHigh
+            : scheme.surfaceContainerHighest.withValues(alpha: 0.65),
+        borderRadius: const BorderRadius.all(Radius.circular(10)),
+        border: Border.all(
+          color: scheme.outlineVariant.withValues(alpha: 0.45),
+        ),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            decoration: BoxDecoration(
+              color: scheme.surfaceContainerHighest.withValues(
+                alpha: isDark ? 0.5 : 0.7,
+              ),
+              border: Border(
+                bottom: BorderSide(
+                  color: scheme.outlineVariant.withValues(alpha: 0.35),
+                ),
+              ),
+            ),
+            child: Row(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 4,
+                    vertical: 2,
+                  ),
+                  child: Text(
+                    label,
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ),
+                const Spacer(),
+                InkWell(
+                  borderRadius: BorderRadius.circular(6),
+                  onTap: _copy,
+                  child: Padding(
+                    padding: const EdgeInsets.all(4),
+                    child: Icon(
+                      _copied ? Symbols.check : Symbols.content_copy,
+                      size: 14,
+                      color: _copied ? scheme.primary : scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
+            child: Text.rich(
+              highlightSolarCode(
+                widget.code,
+                language: widget.language,
+                baseStyle: widget.baseCodeStyle,
+                brightness: theme.brightness,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

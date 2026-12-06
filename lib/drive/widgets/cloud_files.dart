@@ -736,6 +736,11 @@ class CloudImageWidget extends ConsumerWidget {
   /// provided. Prevents non-image files (video, audio, text, ...) from being
   /// rendered as their own widget instead of a picture.
   final bool imageOnly;
+
+  /// Optional callback invoked once [UniversalImage] decodes the image's
+  /// natural aspect ratio (`width / height`).
+  final ValueChanged<double>? onAspectRatioResolved;
+
   const CloudImageWidget({
     super.key,
     this.fileId,
@@ -746,6 +751,7 @@ class CloudImageWidget extends ConsumerWidget {
     this.noBlurhash = false,
     this.workspaceId,
     this.imageOnly = false,
+    this.onAspectRatioResolved,
   });
 
   @override
@@ -772,6 +778,7 @@ class CloudImageWidget extends ConsumerWidget {
               blurHash: noBlurhash ? null : (file?.blurhash ?? blurHash),
               fit: fit,
               loadingIndicatorBuilder: _buildCloudImageLoadingIndicator,
+              onAspectRatioResolved: onAspectRatioResolved,
             ),
     );
   }

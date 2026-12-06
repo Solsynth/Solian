@@ -5869,5 +5869,15 @@
   "workDetailFriendBadge": "Friend",
   "workDetailReviewHint": "Share your thoughts (optional)",
   "workDetailRatingLabel": "Rating",
-  "workDetailDeleteReview": "Delete review"
+  "workDetailDeleteReview": "Delete review",
+  "hasEmbeds": {
+    "one": "{} embed",
+    "other": "{} embeds"
+  },
+  "zenMode": "Zen Mode",
+  "exitZenMode": "Exit Zen Mode",
+  "characterCount": {
+    "one": "{} char",
+    "other": "{} chars"
+  }
 }

@@ -34,7 +34,7 @@ class ComposeAttachments extends ConsumerWidget {
     }
 
     if (horizontalStrip) {
-      return _buildHorizontalStrip(ref);
+      return _buildHorizontalStrip(context, ref);
     }
 
     return LayoutBuilder(
@@ -45,19 +45,71 @@ class ComposeAttachments extends ConsumerWidget {
     );
   }
 
-  Widget _buildHorizontalStrip(WidgetRef ref) {
+  Widget _buildHorizontalStrip(BuildContext context, WidgetRef ref) {
+    final attachments = state.attachments.value;
+    final platform = Theme.of(context).platform;
+    final isDesktop =
+        platform == TargetPlatform.macOS ||
+        platform == TargetPlatform.windows ||
+        platform == TargetPlatform.linux;
+
     return SizedBox(
       height: 160,
-      child: ListView.separated(
+      child: ReorderableListView.builder(
         scrollDirection: Axis.horizontal,
-        itemCount: state.attachments.value.length,
-        separatorBuilder: (_, _) => const SizedBox(width: 12),
-        itemBuilder: (context, idx) {
-          return SizedBox(
-            width: 160,
-            height: 160,
-            child: _buildAttachmentItem(ref, idx, isCompact: true),
+        buildDefaultDragHandles: false,
+        itemCount: attachments.length,
+        onReorder: (oldIndex, newIndex) =>
+            ComposeLogic.reorderAttachment(state, oldIndex, newIndex),
+        proxyDecorator: (child, index, animation) {
+          return AnimatedBuilder(
+            animation: animation,
+            builder: (context, child) {
+              final t = Curves.easeInOut.transform(animation.value);
+              final scale = 1.0 + 0.04 * t;
+              return Transform.scale(
+                scale: scale,
+                child: Material(
+                  elevation: 6 * t,
+                  color: Colors.transparent,
+                  borderRadius: BorderRadius.circular(12),
+                  child: child,
+                ),
+              );
+            },
+            child: child,
           );
+        },
+        itemBuilder: (context, idx) {
+          final tile = Padding(
+            padding: EdgeInsets.only(right: idx < attachments.length - 1 ? 12 : 0),
+            child: SizedBox(
+              width: 160,
+              height: 160,
+              child: _buildAttachmentItem(
+                ref,
+                idx,
+                isCompact: true,
+                enableMoveButtons: false,
+              ),
+            ),
+          );
+
+          final key = ObjectKey(attachments[idx]);
+          return isDesktop
+              ? ReorderableDragStartListener(
+                  key: key,
+                  index: idx,
+                  child: MouseRegion(
+                    cursor: SystemMouseCursors.grab,
+                    child: tile,
+                  ),
+                )
+              : ReorderableDelayedDragStartListener(
+                  key: key,
+                  index: idx,
+                  child: tile,
+                );
         },
       ),
     );
@@ -96,46 +148,69 @@ class ComposeAttachments extends ConsumerWidget {
     WidgetRef ref,
     int idx, {
     required bool isCompact,
+    bool enableMoveButtons = true,
   }) {
     final progressMap = state.attachmentProgress.value;
-    return AttachmentPreview(
-      isCompact: isCompact,
-      // The composer's attachment band is painted on the toolbar's
-      // `surfaceContainer`; the tile steps up to `surfaceContainerHigh` so it
-      // reads as a card instead of blending into the band.
-      bordered: true,
-      item: state.attachments.value[idx],
-      progress: progressMap[idx],
-      isUploading: progressMap.containsKey(idx),
-      onRequestUpload: () async {
-        final config = await showAttachmentUploaderModal(
-          ref: ref,
-          state: state,
-          index: idx,
-        );
-        if (config != null) {
-          await ComposeLogic.uploadAttachment(
-            ref,
-            state,
-            idx,
-            poolId: config.poolId,
-            imageCompressionEnabled: config.imageCompressionEnabled,
-            imageCompressionQuality: config.imageCompressionQuality,
+    final isArticle = state.postType == 1;
+
+    Widget buildPreview(String? thumbnailId) {
+      return AttachmentPreview(
+        isCompact: isCompact,
+        // The composer's attachment band is painted on the toolbar's
+        // `surfaceContainer`; the tile steps up to `surfaceContainerHigh` so it
+        // reads as a card instead of blending into the band.
+        bordered: true,
+        item: state.attachments.value[idx],
+        progress: progressMap[idx],
+        isUploading: progressMap.containsKey(idx),
+        thumbnailId: isArticle ? thumbnailId : null,
+        onSetThumbnail: isArticle
+            ? (id) => ComposeLogic.setThumbnail(state, id)
+            : null,
+        onInsert: isArticle
+            ? () => ComposeLogic.insertAttachment(ref, state, idx)
+            : null,
+        onRequestUpload: () async {
+          final config = await showAttachmentUploaderModal(
+            ref: ref,
+            state: state,
+            index: idx,
           );
-        }
-      },
-      onCancelUpload: () =>
-          ComposeLogic.cancelAttachmentUpload(ref, state, idx),
-      onDelete: () => ComposeLogic.deleteAttachment(ref, state, idx),
-      onUpdate: (value) =>
-          ComposeLogic.updateAttachment(ref, state, value, idx),
-      onMove: (delta) {
-        state.attachments.value = ComposeLogic.moveAttachment(
-          state.attachments.value,
-          idx,
-          delta,
-        );
-      },
+          if (config != null) {
+            await ComposeLogic.uploadAttachment(
+              ref,
+              state,
+              idx,
+              poolId: config.poolId,
+              imageCompressionEnabled: config.imageCompressionEnabled,
+              imageCompressionQuality: config.imageCompressionQuality,
+            );
+          }
+        },
+        onCancelUpload: () =>
+            ComposeLogic.cancelAttachmentUpload(ref, state, idx),
+        onDelete: () => ComposeLogic.deleteAttachment(ref, state, idx),
+        onUpdate: (value) =>
+            ComposeLogic.updateAttachment(ref, state, value, idx),
+        onMove: (!enableMoveButtons || isArticle)
+            ? null
+            : (delta) {
+                state.attachments.value = ComposeLogic.moveAttachment(
+                  state.attachments.value,
+                  idx,
+                  delta,
+                );
+              },
+      );
+    }
+
+    if (!isArticle) {
+      return buildPreview(null);
+    }
+
+    return ValueListenableBuilder<String?>(
+      valueListenable: state.thumbnailId,
+      builder: (context, thumbnailId, _) => buildPreview(thumbnailId),
     );
   }
 }

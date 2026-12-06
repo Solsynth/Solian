@@ -5381,5 +5381,15 @@
   "pulsar": "索尔之连",
   "pulsarBangumiConflictLocal": "以索尔之连为准",
   "pulsarBangumiUnlinkConfirm": "取消关联 Bangumi？已经镜像到索尔之连的收藏会保留。",
-  "pulsarSearchMetadata": "搜索索尔之连元数据"
+  "pulsarSearchMetadata": "搜索索尔之连元数据",
+  "hasEmbeds": {
+    "one": "{} 个嵌入内容",
+    "other": "{} 个嵌入内容"
+  },
+  "zenMode": "专注模式",
+  "exitZenMode": "退出专注模式",
+  "characterCount": {
+    "one": "{} 字",
+    "other": "{} 字"
+  }
 }

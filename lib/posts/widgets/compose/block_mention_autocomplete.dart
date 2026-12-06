@@ -47,11 +47,28 @@ class BlockMentionAutocomplete {
 
   List<AutocompleteSuggestion> _suggestions = const [];
   int _highlighted = 0;
+  bool _hardwareKeyRegistered = false;
+
+  bool _onHardwareKey(KeyEvent event) {
+    return handleKey(event) == KeyEventResult.handled;
+  }
+
+  void _ensureHardwareKeyHandler() {
+    if (_hardwareKeyRegistered) return;
+    HardwareKeyboard.instance.addHandler(_onHardwareKey);
+    _hardwareKeyRegistered = true;
+  }
+
+  void _removeHardwareKeyHandler() {
+    if (!_hardwareKeyRegistered) return;
+    HardwareKeyboard.instance.removeHandler(_onHardwareKey);
+    _hardwareKeyRegistered = false;
+  }
 
   /// The plain-text token under the caret, including the trigger char, or
   /// null when no trigger is active. Mirrors the old Quill
   /// `triggerAtCaret`: the nearest `@` or `:` before the caret with no
-  /// whitespace in between.
+  /// whitespace in between, preceded by start-of-line or whitespace.
   ({int index, String token})? _triggerAtCaret() {
     final selection = _editorState.selection;
     if (selection == null || !selection.isCollapsed) return null;
@@ -66,8 +83,11 @@ class BlockMentionAutocomplete {
     final colonIndex = before.lastIndexOf(':');
     final triggerIndex = math.max(atIndex, colonIndex);
     if (triggerIndex == -1) return null;
+    if (triggerIndex > 0 && !RegExp(r'\s').hasMatch(before[triggerIndex - 1])) {
+      return null;
+    }
     final token = before.substring(triggerIndex);
-    if (token.contains(' ')) return null;
+    if (RegExp(r'\s').hasMatch(token)) return null;
     return (index: triggerIndex, token: token);
   }
 
@@ -77,14 +97,15 @@ class BlockMentionAutocomplete {
     final selection = _editorState.selection!;
     final node = _editorState.getNodeAtPath(selection.start.path)!;
     final plain = node.delta!.toPlainText();
-    var end = selection.start.offset;
-    while (end < plain.length && plain[end] != ' ') {
+    var end = selection.start.offset.clamp(0, plain.length);
+    while (end < plain.length && !RegExp(r'\s').hasMatch(plain[end])) {
       end++;
     }
     return end;
   }
 
-  /// Replaces the active token with [suggestion.keyword] and closes.
+  /// Replaces the active token with [suggestion.keyword] plus a trailing space
+  /// and closes.
   void _select(AutocompleteSuggestion suggestion) {
     final trigger = _triggerAtCaret();
     if (trigger == null) {
@@ -94,10 +115,23 @@ class BlockMentionAutocomplete {
     final selection = _editorState.selection!;
     final node = _editorState.getNodeAtPath(selection.start.path)!;
     final end = _tokenEnd();
+    final inserted = '${suggestion.keyword} ';
     final transaction = _editorState.transaction
-      ..replaceText(node, trigger.index, end - trigger.index, suggestion.keyword);
+      ..replaceText(node, trigger.index, end - trigger.index, inserted)
+      ..afterSelection = Selection.collapsed(
+        Position(path: node.path, offset: trigger.index + inserted.length),
+      );
     _editorState.apply(transaction);
     close();
+  }
+
+  /// Call when the editor selection changes (e.g. clicking away or arrowing
+  /// out of the active token) so the popup closes cleanly.
+  void onSelectionChanged() {
+    if (_entry == null && _debounce == null) return;
+    if (!_isEnabled() || _triggerAtCaret() == null) {
+      close();
+    }
   }
 
   /// Call from the editor's transaction stream; schedules a debounced
@@ -115,7 +149,7 @@ class BlockMentionAutocomplete {
     }
     final generation = ++_generation;
     final query = trigger.token;
-    _debounce = Timer(const Duration(milliseconds: 600), () async {
+    _debounce = Timer(const Duration(milliseconds: 250), () async {
       List<AutocompleteSuggestion> result;
       try {
         result = await _fetch(query);
@@ -139,19 +173,26 @@ class BlockMentionAutocomplete {
   void _show() {
     final selection = _editorState.selection;
     if (selection == null) return;
-    final node = _editorState.getNodeAtPath(selection.start.path);
-    final selectable = node?.selectable;
-    final rect = selectable?.getCursorRectInPosition(
-      selection.start,
-      shiftWithBaseOffset: true,
-    );
-    final renderBox = node?.renderBox;
-    if (rect == null || renderBox == null || !renderBox.attached) return;
-    _caretRect = Rect.fromPoints(
-      renderBox.localToGlobal(rect.topLeft),
-      renderBox.localToGlobal(rect.bottomRight),
-    );
 
+    Rect? globalRect = _editorState.selectionRects().firstOrNull;
+    if (globalRect == null) {
+      final node = _editorState.getNodeAtPath(selection.start.path);
+      final selectable = node?.selectable;
+      final localRect = selectable?.getCursorRectInPosition(
+        selection.start,
+        shiftWithBaseOffset: true,
+      );
+      if (selectable != null && localRect != null) {
+        globalRect = selectable.transformRectToGlobal(
+          localRect,
+          shiftWithBaseOffset: true,
+        );
+      }
+    }
+    if (globalRect == null) return;
+    _caretRect = globalRect;
+
+    _ensureHardwareKeyHandler();
     if (_entry == null) {
       _entry = OverlayEntry(builder: _buildPopup);
       Overlay.of(_context, rootOverlay: true).insert(_entry!);
@@ -255,6 +296,7 @@ class BlockMentionAutocomplete {
   }
 
   void close() {
+    _removeHardwareKeyHandler();
     _debounce?.cancel();
     _debounce = null;
     _generation++;
@@ -281,60 +323,66 @@ class _MentionTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    String title = 'unknown'.tr();
+    String title = suggestion.keyword;
     Widget leading = const Icon(Icons.help);
-    switch (suggestion.type) {
-      case 'user':
-        final user = SnAccount.fromJson(suggestion.data);
-        title = user.nick;
-        leading = ProfilePictureWidget(
-          file: user.profile.picture,
-          fallbackName: user.nick,
-          radius: 18,
-        );
-        break;
-      case 'chatroom':
-        final chatRoom = SnChatRoom.fromJson(suggestion.data);
-        title = chatRoom.name ?? 'Chat Room';
-        leading = ProfilePictureWidget(
-          file: chatRoom.picture,
-          fallbackName: chatRoom.name,
-          radius: 18,
-        );
-        break;
-      case 'realm':
-        final realm = SnRealm.fromJson(suggestion.data);
-        title = realm.name;
-        leading = ProfilePictureWidget(
-          file: realm.picture,
-          fallbackName: realm.name,
-          radius: 18,
-        );
-        break;
-      case 'publisher':
-        final publisher = SnPublisher.fromJson(suggestion.data);
-        title = publisher.name;
-        leading = ProfilePictureWidget(
-          file: publisher.picture,
-          fallbackName: publisher.nick,
-          radius: 18,
-        );
-        break;
-      case 'sticker':
-        final sticker = SnSticker.fromJson(suggestion.data);
-        title = sticker.name?.trim().isNotEmpty == true
-            ? sticker.name!
-            : sticker.slug;
-        leading = ClipRRect(
-          borderRadius: BorderRadius.circular(8),
-          child: SizedBox(
-            width: 28,
-            height: 28,
-            child: CloudImageWidget(file: sticker.image),
-          ),
-        );
-        break;
-      default:
+    final normalizedData = _convertKeysToSnakeCase(suggestion.data);
+    try {
+      switch (suggestion.type) {
+        case 'user':
+          final user = SnAccount.fromJson(normalizedData);
+          title = user.nick;
+          leading = ProfilePictureWidget(
+            file: user.profile.picture,
+            fallbackName: user.nick,
+            radius: 18,
+          );
+          break;
+        case 'chatroom':
+          final chatRoom = SnChatRoom.fromJson(normalizedData);
+          title = chatRoom.name ?? 'Chat Room';
+          leading = ProfilePictureWidget(
+            file: chatRoom.picture,
+            fallbackName: chatRoom.name,
+            radius: 18,
+          );
+          break;
+        case 'realm':
+          final realm = SnRealm.fromJson(normalizedData);
+          title = realm.name;
+          leading = ProfilePictureWidget(
+            file: realm.picture,
+            fallbackName: realm.name,
+            radius: 18,
+          );
+          break;
+        case 'publisher':
+          final publisher = SnPublisher.fromJson(normalizedData);
+          title = publisher.nick.isNotEmpty ? publisher.nick : publisher.name;
+          leading = ProfilePictureWidget(
+            file: publisher.picture,
+            fallbackName: publisher.nick,
+            radius: 18,
+          );
+          break;
+        case 'sticker':
+          final sticker = SnSticker.fromJson(normalizedData);
+          title = sticker.name?.trim().isNotEmpty == true
+              ? sticker.name!
+              : sticker.slug;
+          leading = ClipRRect(
+            borderRadius: BorderRadius.circular(8),
+            child: SizedBox(
+              width: 28,
+              height: 28,
+              child: CloudImageWidget(file: sticker.image),
+            ),
+          );
+          break;
+        default:
+          title = 'unknown'.tr();
+      }
+    } catch (_) {
+      title = suggestion.keyword;
     }
     return ListTile(
       leading: leading,
@@ -345,4 +393,32 @@ class _MentionTile extends StatelessWidget {
       onTap: onTap,
     );
   }
+}
+
+Map<String, dynamic> _convertKeysToSnakeCase(Map map) {
+  final result = <String, dynamic>{};
+  map.forEach((key, value) {
+    final keyStr = key.toString();
+    var snakeKey = keyStr
+        .replaceAllMapped(
+          RegExp(r'(?<!^)([A-Z])'),
+          (match) => '_${match.group(0)!.toLowerCase()}',
+        )
+        .toLowerCase();
+    snakeKey = snakeKey.replaceAllMapped(
+      RegExp(r'([A-Z]+)([A-Z][a-z])'),
+      (match) =>
+          '${match.group(1)!.toLowerCase()}_${match.group(2)!.toLowerCase()}',
+    );
+    if (value is Map) {
+      result[snakeKey] = _convertKeysToSnakeCase(value);
+    } else if (value is List) {
+      result[snakeKey] = value
+          .map((item) => item is Map ? _convertKeysToSnakeCase(item) : item)
+          .toList();
+    } else {
+      result[snakeKey] = value;
+    }
+  });
+  return result;
 }

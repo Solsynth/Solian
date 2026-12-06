@@ -19,14 +19,14 @@ PODS:
   - Firebase/Messaging (12.19.0):
     - Firebase/CoreOnly
     - FirebaseMessaging (~> 12.19.0)
-  - firebase_analytics (13.0.1):
+  - firebase_analytics (13.1.0):
     - firebase_core
-    - FirebaseAnalytics (= 12.19.0)
+    - FirebaseAnalytics (~> 12.19.0)
     - Flutter
-  - firebase_core (5.1.0):
+  - firebase_core (5.2.0):
     - Firebase/CoreOnly (= 12.19.0)
     - Flutter
-  - firebase_messaging (17.0.1):
+  - firebase_messaging (17.1.0):
     - Firebase/Messaging (= 12.19.0)
     - firebase_core
     - Flutter
@@ -69,8 +69,6 @@ PODS:
     - GoogleUtilities/UserDefaults (~> 8.1)
     - nanopb (~> 3.30910.0)
   - Flutter (1.0.0)
-  - flutter_app_update (0.0.1):
-    - Flutter
   - flutter_callkit_incoming (3.1.6):
     - CryptoSwift
     - Flutter
@@ -101,7 +99,7 @@ PODS:
   - flutter_webrtc (1.6.3):
     - Flutter
     - WebRTC-SDK (= 150.7871.04)
-  - gal (1.0.0):
+  - gal (3.0.1):
     - Flutter
     - FlutterMacOS
   - geocoding_darwin (0.0.1):
@@ -197,7 +195,7 @@ PODS:
   - libwebp/sharpyuv (1.6.0)
   - libwebp/webp (1.6.0):
     - libwebp/sharpyuv
-  - livekit_client (2.13.2):
+  - livekit_client (2.14.0):
     - Flutter
     - flutter_webrtc
     - WebRTC-SDK (= 150.7871.04)
@@ -279,7 +277,6 @@ DEPENDENCIES:
   - firebase_core (from `.symlinks/plugins/firebase_core/ios`)
   - firebase_messaging (from `.symlinks/plugins/firebase_messaging/ios`)
   - Flutter (from `Flutter`)
-  - flutter_app_update (from `.symlinks/plugins/flutter_app_update/ios`)
   - flutter_callkit_incoming (from `.symlinks/plugins/flutter_callkit_incoming/ios`)
   - flutter_image_compress_common (from `.symlinks/plugins/flutter_image_compress_common/ios`)
   - flutter_inappwebview_ios (from `.symlinks/plugins/flutter_inappwebview_ios/ios`)
@@ -370,8 +367,6 @@ EXTERNAL SOURCES:
     :path: ".symlinks/plugins/firebase_messaging/ios"
   Flutter:
     :path: Flutter
-  flutter_app_update:
-    :path: ".symlinks/plugins/flutter_app_update/ios"
   flutter_callkit_incoming:
     :path: ".symlinks/plugins/flutter_callkit_incoming/ios"
   flutter_image_compress_common:
@@ -467,16 +462,15 @@ SPEC CHECKSUMS:
   file_picker_darwin: 4c2b9a50ea44cb3b071381ea0cf48591bdd80251
   file_saver: 65a61a4f67241c3b06cde53b564087ce898fa878
   Firebase: 7ca191e43724142f79fae653547b3382c45413cc
-  firebase_analytics: 4860472db1635ca7c553869e3f34050fb6fad86a
-  firebase_core: fd2437b29c440946186dff2a222ee28231e9d823
-  firebase_messaging: 22468ee6c1f999fe5f7479f7f4d0cc4e8033bc71
+  firebase_analytics: 265eecffd23abea7c79d2efb5f84094eb2767afa
+  firebase_core: 256316c0987b8743ab8a2169abcf42f83c16a810
+  firebase_messaging: 035c35b19cb2a4896aa61e48b3ef7144cae1cdd3
   FirebaseAnalytics: e9f8c369447e453da23f0455a06e4910bad10de0
   FirebaseCore: ab948de5d99e69aeed3cd6f5ace263ce795b2559
   FirebaseCoreInternal: 656b1c2fd5a1c5976183dc54b73deda78fb26ee3
   FirebaseInstallations: f70a49eed611f5602f373e40974b3b01556ac217
   FirebaseMessaging: c15f48126adbe8b4d3238a5e1fa24bab3ad3e472
   Flutter: 71a624a5bc0c04062bf19101d501e466baf2fb47
-  flutter_app_update: 816fdb2e30e4832a7c45e3f108d391c42ef040a9
   flutter_callkit_incoming: b2eaad1ac106ac4c78b4b9827f7e181767438dea
   flutter_image_compress_common: 11d5dcfb36f4ded92320bfa896261813a073240e
   flutter_inappwebview_ios: b89ba3482b96fb25e00c967aae065701b66e9b99
@@ -487,7 +481,7 @@ SPEC CHECKSUMS:
   flutter_sharing_intent: 0c1e53949f09fa8df8ac2268505687bde8ff264c
   flutter_timezone: 7c838e17ffd4645d261e87037e5bebf6d38fe544
   flutter_webrtc: 7948417965923736a584f9a1c5eeccaccf3372cf
-  gal: baecd024ebfd13c441269ca7404792a7152fde89
+  gal: 49b4e48d0ffca13a414561eff9716a990c6260b6
   geocoding_darwin: 968545604e6896deeef55517d53a81b3b9801971
   geolocator_apple: ab36aa0e8b7d7a2d7639b3b4e48308394e8cef5e
   GoogleAdsOnDeviceConversion: 41f168313b305040f4af27093d3c0af5ba46a9a3
@@ -499,11 +493,11 @@ SPEC CHECKSUMS:
   in_app_review: 7dd1ea365263f834b8464673f9df72c80c17c937
   irondash_engine_context: 8e58ca8e0212ee9d1c7dc6a42121849986c88486
   just_audio: 4e391f57b79cad2b0674030a00453ca5ce817eed
-  keyboard_height_plugin: ef70a8181b29f27670e9e2450814ca6b6dc05b05
+  keyboard_height_plugin: 3d9f368f16ac905a984fc9998347d972243928fa
   Kingfisher: b329a33a08cbdc616d53629d08b4eef8eacd865a
   KingfisherWebP: 064869d5f1201396ec121dcc4c9cfbdba6ecb900
   libwebp: af5937a13536ef73f3784d69cc342b98961acf33
-  livekit_client: 01ed81cfefe91ab3a55835250fa7ae353016817e
+  livekit_client: f3d9b15bf2131abeed4f0a26a4e837e3dd7d99aa
   local_auth_darwin: c3ee6cce0a8d56be34c8ccb66ba31f7f180aaebb
   map_launcher: 5b8cc9cf825f78c691f4eb9007dc289649115fcd
   media_kit_libs_ios_video: 5a18affdb97d1f5d466dc79988b13eff6c5e2854

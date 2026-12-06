@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
@@ -9,8 +7,7 @@ import 'package:island/core/network.dart';
 import 'package:island/core/theme.dart';
 import 'package:island/posts/compose.dart';
 import 'package:island/posts/widgets/compose/block_content_editor.dart';
-import 'package:island/posts/widgets/compose/compose_attachments.dart';
-import 'package:island/posts/widgets/compose/compose_embed_previews.dart';
+import 'package:island/posts/widgets/compose/compose_bottom_dock.dart';
 import 'package:island/posts/widgets/compose/compose_info_banner.dart';
 import 'package:island/posts/widgets/compose/compose_metadata_bar.dart';
 import 'package:island/posts/widgets/compose/compose_shared.dart';
@@ -18,7 +15,6 @@ import 'package:island/posts/widgets/compose/compose_state_utils.dart';
 import 'package:island/posts/widgets/compose/compose_toolbar.dart';
 import 'package:island/posts/widgets/compose/post_item.dart';
 import 'package:island/shared/widgets/layouts/sheet_scaffold.dart';
-import 'package:island/stickers/widgets/stickers/sticker_picker.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:solar_network_sdk/solar_network_sdk.dart';
@@ -165,9 +161,6 @@ class PostComposeForm extends HookConsumerWidget {
         // banner) and a floor for the writing area, so it never overflows.
         const baseChromeReserve = 190.0;
         const minEditorHeight = 32.0;
-        const bandPadding = SolSpace.sm;
-        const embedTileHeight = 48.0;
-        const stickerSectionHeight = 280.0;
         final hasContextBanner =
             originalPost != null ||
             repliedPost != null ||
@@ -175,36 +168,12 @@ class PostComposeForm extends HookConsumerWidget {
             chainedPost != null;
         final chromeReserve =
             baseChromeReserve + (hasContextBanner ? 60.0 : 0.0);
-        final attachments = composeState.attachments.value;
-        final embedCount =
-            composeState.embeds.value.length +
-            (composeState.embedView.value != null ? 1 : 0);
-        final embedsHeight = embedCount == 0
-            ? 0.0
-            : embedCount * embedTileHeight + (embedCount - 1) * SolSpace.xs;
-        final attachmentsHeight = attachments.isEmpty ? 0.0 : 160.0;
-        final hasCollapsedContent = embedsHeight > 0 || attachmentsHeight > 0;
-        // No empty band when nothing is attached: the dock only exists for
-        // content (or the expanded picker), not for its own padding.
-        final collapsedHeight = hasCollapsedContent
-            ? bandPadding * 2 +
-                  embedsHeight +
-                  (embedsHeight > 0 && attachmentsHeight > 0
-                      ? SolSpace.sm
-                      : 0.0) +
-                  attachmentsHeight
-            : 0.0;
-        final desiredHeight =
-            collapsedHeight +
-            (stickersExpanded.value ? stickerSectionHeight : 0.0);
         final maxBottomHeight = constraints.hasBoundedHeight
             ? (constraints.maxHeight - chromeReserve - minEditorHeight).clamp(
                 0.0,
                 double.infinity,
               )
             : double.infinity;
-        final bottomHeight = math.min(desiredHeight, maxBottomHeight);
-        final hasBottomSection = bottomHeight > 0;
 
         return Column(
           mainAxisSize: MainAxisSize.min,
@@ -296,7 +265,7 @@ class PostComposeForm extends HookConsumerWidget {
                     forwardedPost: forwardedPost,
                   );
                 },
-                child: SingleChildScrollView(
+                child: Padding(
                   padding: EdgeInsets.fromLTRB(
                     horizontalPad,
                     SolSpace.md,
@@ -431,11 +400,17 @@ class PostComposeForm extends HookConsumerWidget {
 
                           const Gap(SolSpace.xs),
 
-                          // Main block content editor
-                          BlockContentEditor(
-                            padding: const EdgeInsets.symmetric(vertical: 4),
-                            state: composeState,
-                            enabled: hasPublisher,
+                          // Main block content editor — expands to fill remaining height
+                          Expanded(
+                            child: BlockContentEditor(
+                              padding: const EdgeInsets.symmetric(
+                                vertical: 4,
+                                horizontal: 5,
+                              ),
+                              state: composeState,
+                              enabled: hasPublisher,
+                              shrinkWrap: false,
+                            ),
                           ),
                         ],
                       ),
@@ -468,85 +443,14 @@ class PostComposeForm extends HookConsumerWidget {
               ),
             ),
 
-            // Unified bottom dock: embeds, attachments and the expanded sticker
-            // picker share one scroll view on the toolbar's surface, so a
-            // crowded composer scrolls the whole block instead of clipping any
-            // single section.
-            if (hasBottomSection)
-              AnimatedSize(
-                duration: const Duration(milliseconds: 220),
-                curve: Curves.easeOutCubic,
-                alignment: Alignment.bottomCenter,
-                child: SizedBox(
-                  height: bottomHeight,
-                  child: Material(
-                    elevation: 0,
-                    color: colorScheme.surfaceContainer,
-                    child: CustomScrollView(
-                      physics: const ClampingScrollPhysics(),
-                      slivers: [
-                        if (embedCount > 0)
-                          SliverPadding(
-                            padding: EdgeInsets.fromLTRB(
-                              horizontalPad,
-                              bandPadding,
-                              horizontalPad,
-                              0,
-                            ),
-                            sliver: SliverToBoxAdapter(
-                              child: Center(
-                                child: ConstrainedBox(
-                                  constraints: BoxConstraints(
-                                    maxWidth: isDock ? double.infinity : 680,
-                                  ),
-                                  child: ComposeEmbedPreviews(
-                                    state: composeState,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                        if (attachments.isNotEmpty)
-                          SliverPadding(
-                            padding: EdgeInsets.fromLTRB(
-                              horizontalPad,
-                              embedCount > 0 ? SolSpace.sm : bandPadding,
-                              horizontalPad,
-                              bandPadding,
-                            ),
-                            sliver: SliverToBoxAdapter(
-                              child: Center(
-                                child: ConstrainedBox(
-                                  constraints: BoxConstraints(
-                                    maxWidth: isDock ? double.infinity : 680,
-                                  ),
-                                  child: ComposeAttachments(
-                                    state: composeState,
-                                    isCompact: true,
-                                    horizontalStrip: true,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                        if (stickersExpanded.value)
-                          StickerPickerEmbeddedSliver(
-                            onPick: (pack, sticker) {
-                              composeState.insertContent(
-                                ':${pack.prefix}+${sticker.slug}:',
-                              );
-                            },
-                            onLongPress: (pack, sticker) {
-                              composeState.insertContent(
-                                ':${pack.prefix}+${sticker.slug}:',
-                              );
-                            },
-                          ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
+            // Collapsible bottom dock (embeds + attachments + stickers)
+            ComposeBottomDock(
+              state: composeState,
+              stickersExpanded: stickersExpanded.value,
+              maxHeight: maxBottomHeight,
+              horizontalPadding: horizontalPad,
+              maxContentWidth: isDock ? null : 680,
+            ),
 
             // Bottom toolbar
             ComposeToolbar(

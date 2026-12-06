@@ -5414,5 +5414,15 @@
   "pulsar": "Solink",
   "pulsarBangumiConflictLocal": "Priorizar Solink",
   "pulsarBangumiUnlinkConfirm": "¿Desvincular Bangumi? Las colecciones ya reflejadas en Solink se conservarán.",
-  "pulsarSearchMetadata": "Buscar metadatos de Solink"
+  "pulsarSearchMetadata": "Buscar metadatos de Solink",
+  "hasEmbeds": {
+    "one": "{} incrustación",
+    "other": "{} incrustaciones"
+  },
+  "zenMode": "Modo Zen",
+  "exitZenMode": "Salir del Modo Zen",
+  "characterCount": {
+    "one": "{} car.",
+    "other": "{} cars."
+  }
 }

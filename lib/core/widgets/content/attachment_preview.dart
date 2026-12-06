@@ -720,59 +720,64 @@ class AttachmentPreview extends HookConsumerWidget {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   if (hasActionButtons)
-                    Container(
-                      decoration: BoxDecoration(
-                        color: colorScheme.surfaceContainerHighest.withValues(
-                          alpha: 0.92,
+                    Flexible(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Container(
+                          decoration: BoxDecoration(
+                            color: colorScheme.surfaceContainerHighest
+                                .withValues(alpha: 0.92),
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          padding: const EdgeInsets.all(2),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              if (onDelete != null)
+                                _buildActionIconButton(
+                                  context: context,
+                                  icon: item.isLink
+                                      ? Symbols.link_off_rounded
+                                      : Symbols.delete_rounded,
+                                  tooltip: 'delete'.tr(),
+                                  color: colorScheme.error,
+                                  hoverColor: colorScheme.errorContainer
+                                      .withValues(alpha: 0.4),
+                                  onTap: () => _handleDelete(context),
+                                ),
+                              if (onMove != null) ...[
+                                _buildActionIconButton(
+                                  context: context,
+                                  icon: Symbols.keyboard_arrow_up_rounded,
+                                  tooltip: 'moveUp'.tr(),
+                                  color: colorScheme.onSurfaceVariant,
+                                  onTap: () => onMove?.call(-1),
+                                ),
+                                _buildActionIconButton(
+                                  context: context,
+                                  icon: Symbols.keyboard_arrow_down_rounded,
+                                  tooltip: 'moveDown'.tr(),
+                                  color: colorScheme.onSurfaceVariant,
+                                  onTap: () => onMove?.call(1),
+                                ),
+                              ],
+                              if (onInsert != null)
+                                _buildActionIconButton(
+                                  context: context,
+                                  icon: Symbols.add_rounded,
+                                  tooltip: 'insert'.tr(),
+                                  color: colorScheme.onSurfaceVariant,
+                                  onTap: () => onInsert?.call(),
+                                ),
+                            ],
+                          ),
                         ),
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      padding: const EdgeInsets.all(2),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          if (onDelete != null)
-                            _buildActionIconButton(
-                              context: context,
-                              icon: item.isLink
-                                  ? Symbols.link_off_rounded
-                                  : Symbols.delete_rounded,
-                              tooltip: 'delete'.tr(),
-                              color: colorScheme.error,
-                              hoverColor: colorScheme.errorContainer.withValues(
-                                alpha: 0.4,
-                              ),
-                              onTap: () => _handleDelete(context),
-                            ),
-                          if (onMove != null) ...[
-                            _buildActionIconButton(
-                              context: context,
-                              icon: Symbols.keyboard_arrow_up_rounded,
-                              tooltip: 'moveUp'.tr(),
-                              color: colorScheme.onSurfaceVariant,
-                              onTap: () => onMove?.call(-1),
-                            ),
-                            _buildActionIconButton(
-                              context: context,
-                              icon: Symbols.keyboard_arrow_down_rounded,
-                              tooltip: 'moveDown'.tr(),
-                              color: colorScheme.onSurfaceVariant,
-                              onTap: () => onMove?.call(1),
-                            ),
-                          ],
-                          if (onInsert != null)
-                            _buildActionIconButton(
-                              context: context,
-                              icon: Symbols.add_rounded,
-                              tooltip: 'insert'.tr(),
-                              color: colorScheme.onSurfaceVariant,
-                              onTap: () => onInsert?.call(),
-                            ),
-                        ],
                       ),
                     )
                   else
                     const SizedBox.shrink(),
+                  const Gap(4),
                   _buildStatusChip(context),
                 ],
               ),

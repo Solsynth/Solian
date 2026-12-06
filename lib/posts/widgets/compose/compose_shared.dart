@@ -152,7 +152,10 @@ class ComposeState {
               uri.pathSegments.isEmpty) {
             return null;
           }
-          return CloudImageWidget(fileId: uri.pathSegments.first);
+          return _EditorCloudAttachment(
+            fileId: uri.pathSegments.first,
+            attachments: attachments,
+          );
         },
       ),
     );
@@ -1405,6 +1408,37 @@ class ComposeLogic {
     return clone;
   }
 
+  static void reorderAttachment(
+    ComposeState state,
+    int oldIndex,
+    int newIndex,
+  ) {
+    final oldList = state.attachments.value;
+    if (oldIndex < 0 || oldIndex >= oldList.length) return;
+    if (newIndex > oldIndex) newIndex -= 1;
+    if (newIndex < 0 || newIndex >= oldList.length || newIndex == oldIndex) {
+      return;
+    }
+
+    final newList = List.of(oldList);
+    final moved = newList.removeAt(oldIndex);
+    newList.insert(newIndex, moved);
+    state.attachments.value = newList;
+
+    final progress = state.attachmentProgress.value;
+    if (progress.isNotEmpty) {
+      final remapped = <int, double?>{};
+      for (final entry in progress.entries) {
+        if (entry.key < 0 || entry.key >= oldList.length) continue;
+        final mappedIdx = newList.indexOf(oldList[entry.key]);
+        if (mappedIdx != -1) {
+          remapped[mappedIdx] = entry.value;
+        }
+      }
+      state.attachmentProgress.value = remapped;
+    }
+  }
+
   static Future<void> deleteAttachment(
     WidgetRef ref,
     ComposeState state,
@@ -2410,5 +2444,79 @@ class ComposeLogic {
     state.collectionIds.dispose();
     state.cloudDraftId.dispose();
     state.scheduledAt.dispose();
+  }
+}
+
+/// Renders a `solian://files/<id>` block inside the compose editor at its
+/// actual aspect ratio so height resizes proportionally with width.
+class _EditorCloudAttachment extends StatefulWidget {
+  final String fileId;
+  final ValueNotifier<List<UniversalFile>> attachments;
+
+  const _EditorCloudAttachment({
+    required this.fileId,
+    required this.attachments,
+  });
+
+  @override
+  State<_EditorCloudAttachment> createState() => _EditorCloudAttachmentState();
+}
+
+class _EditorCloudAttachmentState extends State<_EditorCloudAttachment> {
+  double? _resolvedRatio;
+
+  @override
+  void didUpdateWidget(covariant _EditorCloudAttachment oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.fileId != widget.fileId) {
+      _resolvedRatio = null;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<List<UniversalFile>>(
+      valueListenable: widget.attachments,
+      builder: (context, items, _) {
+        IDisplayableCloudFile? matchedFile;
+        for (final item in items) {
+          if (item.isOnCloud && item.data is IDisplayableCloudFile) {
+            final cloud = item.data as IDisplayableCloudFile;
+            if (cloud.id == widget.fileId) {
+              matchedFile = cloud;
+              break;
+            }
+          }
+        }
+
+        final metaRatio = matchedFile?.ratio;
+        final knownRatio = (metaRatio != null && metaRatio > 0)
+            ? metaRatio
+            : null;
+        final effectiveRatio = (knownRatio ?? _resolvedRatio ?? (16 / 9)).clamp(
+          0.2,
+          5.0,
+        );
+
+        return ClipRRect(
+          borderRadius: BorderRadius.circular(8),
+          child: CloudImageWidget(
+            file: matchedFile,
+            fileId: widget.fileId,
+            aspectRatio: effectiveRatio,
+            fit: BoxFit.cover,
+            onAspectRatioResolved: knownRatio != null
+                ? null
+                : (ratio) {
+                    if (!mounted || ratio <= 0) return;
+                    if (_resolvedRatio == null ||
+                        (_resolvedRatio! - ratio).abs() > 0.01) {
+                      setState(() => _resolvedRatio = ratio);
+                    }
+                  },
+          ),
+        );
+      },
+    );
   }
 }

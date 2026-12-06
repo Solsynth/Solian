@@ -37,6 +37,7 @@ class ComposeToolbar extends HookConsumerWidget {
   /// other hosts).
   final bool? stickersExpanded;
   final VoidCallback? onToggleStickers;
+  final double maxContentWidth;
 
   const ComposeToolbar({
     super.key,
@@ -49,6 +50,7 @@ class ComposeToolbar extends HookConsumerWidget {
     this.maxExpandedHeight,
     this.stickersExpanded,
     this.onToggleStickers,
+    this.maxContentWidth = 680,
   });
 
   @override
@@ -226,7 +228,7 @@ class ComposeToolbar extends HookConsumerWidget {
           child: Center(
             child: ConstrainedBox(
               constraints: BoxConstraints(
-                maxWidth: isDock ? double.infinity : 680,
+                maxWidth: isDock ? double.infinity : maxContentWidth,
               ),
               child:
                   Row(

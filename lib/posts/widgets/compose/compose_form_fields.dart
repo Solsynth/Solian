@@ -40,12 +40,17 @@ class ComposeFormFields extends HookConsumerWidget {
   final bool showPublisherAvatar;
   final VoidCallback? onPublisherTap;
 
+  /// When true, the content editor expands to fill all remaining vertical
+  /// space and scrolls internally instead of shrinking to a fixed cap.
+  final bool expandContent;
+
   const ComposeFormFields({
     super.key,
     required this.state,
     this.enabled = true,
     this.showPublisherAvatar = true,
     this.onPublisherTap,
+    this.expandContent = true,
   });
 
   @override
@@ -112,12 +117,20 @@ class ComposeFormFields extends HookConsumerWidget {
                   enabled: enabled && state.currentPublisher.value != null,
                   decoration: InputDecoration(
                     hintText: 'postTitle'.tr(),
+                    hintStyle: theme.textTheme.headlineSmall?.copyWith(
+                      fontWeight: FontWeight.w600,
+                      color: theme.colorScheme.onSurfaceVariant.withValues(
+                        alpha: 0.55,
+                      ),
+                    ),
                     border: InputBorder.none,
                     filled: false,
                     isCollapsed: true,
                     contentPadding: _fieldPadding,
                   ),
-                  style: theme.textTheme.titleMedium,
+                  style: theme.textTheme.headlineSmall?.copyWith(
+                    fontWeight: FontWeight.w600,
+                  ),
                   onTapOutside: (_) =>
                       FocusManager.instance.primaryFocus?.unfocus(),
                 ),
@@ -131,6 +144,11 @@ class ComposeFormFields extends HookConsumerWidget {
                   enabled: enabled && state.currentPublisher.value != null,
                   decoration: InputDecoration(
                     hintText: 'postDescription'.tr(),
+                    hintStyle: theme.textTheme.bodyLarge?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant.withValues(
+                        alpha: 0.6,
+                      ),
+                    ),
                     border: InputBorder.none,
                     filled: false,
                     isCollapsed: true,
@@ -138,7 +156,9 @@ class ComposeFormFields extends HookConsumerWidget {
                     // the three fields read as one block of text.
                     contentPadding: _fieldPadding,
                   ),
-                  style: theme.textTheme.bodyMedium,
+                  style: theme.textTheme.bodyLarge?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
                   minLines: 1,
                   maxLines: 3,
                   onTapOutside: (_) =>
@@ -147,11 +167,35 @@ class ComposeFormFields extends HookConsumerWidget {
               ),
 
               // Content field
-              BlockContentEditor(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                state: state,
-                enabled: enabled && state.currentPublisher.value != null,
-              ),
+              if (expandContent)
+                Expanded(
+                  child: BlockContentEditor(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 8,
+                    ),
+                    state: state,
+                    enabled: enabled && state.currentPublisher.value != null,
+                    shrinkWrap: false,
+                    textStyle:
+                        (theme.textTheme.bodyLarge ??
+                                const TextStyle(fontSize: 16))
+                            .copyWith(fontSize: 16),
+                  ),
+                )
+              else
+                BlockContentEditor(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 8,
+                  ),
+                  state: state,
+                  enabled: enabled && state.currentPublisher.value != null,
+                  textStyle:
+                      (theme.textTheme.bodyLarge ??
+                              const TextStyle(fontSize: 16))
+                          .copyWith(fontSize: 16),
+                ),
             ],
           ),
         ),

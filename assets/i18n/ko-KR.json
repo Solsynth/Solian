@@ -5406,5 +5406,15 @@
   "pulsar": "솔링크",
   "pulsarBangumiConflictLocal": "솔링크 우선",
   "pulsarBangumiUnlinkConfirm": "Bangumi 연동을 해제할까요? 솔링크에 이미 미러링된 컬렉션은 유지됩니다.",
-  "pulsarSearchMetadata": "솔링크 메타데이터 검색"
+  "pulsarSearchMetadata": "솔링크 메타데이터 검색",
+  "hasEmbeds": {
+    "one": "임베드 {}개",
+    "other": "임베드 {}개"
+  },
+  "zenMode": "집중 모드",
+  "exitZenMode": "집중 모드 종료",
+  "characterCount": {
+    "one": "{}자",
+    "other": "{}자"
+  }
 }
