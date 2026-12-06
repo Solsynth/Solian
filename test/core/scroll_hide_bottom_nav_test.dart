@@ -351,8 +351,7 @@ void main() {
   testWidgets('the bar subtree survives a hide and show', (tester) async {
     // The filter node has to stay mounted while the blur animates: swapping
     // it for the bare child at sigma 0 rebuilds the bar's whole subtree on the
-    // first frame. For the native glass bar that is a `UiKitView` teardown
-    // mid-fade, which shows as a bar that pops out instead of dissolving.
+    // first frame, which shows as a bar that pops out instead of dissolving.
     await tester.pumpWidget(
       _app(_tallList(), hideDuration: const Duration(seconds: 1)),
     );

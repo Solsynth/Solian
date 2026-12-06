@@ -11,6 +11,9 @@ const double _kBarHeight = 72.0;
 const double _kSafeArea = 34.0;
 const Size _kScreen = Size(400, 800);
 
+Widget _homeIcon(bool selected) => const Icon(Icons.home);
+Widget _chatIcon(bool selected) => const Icon(Icons.chat);
+
 Future<ThemeData> _readTheme() async {
   SharedPreferences.setMockInitialValues({});
   final prefs = await SharedPreferences.getInstance();
@@ -40,13 +43,13 @@ Widget _shell(ThemeData theme) {
         },
       ),
       bottomNavigationBar: PillBottomNav(
-        child: NavigationBar(
+        child: PillNavigationBar(
           height: _kBarHeight,
-          labelBehavior: NavigationDestinationLabelBehavior.onlyShowSelected,
           selectedIndex: 0,
+          onDestinationSelected: (_) {},
           destinations: const [
-            NavigationDestination(icon: Icon(Icons.home), label: 'Home'),
-            NavigationDestination(icon: Icon(Icons.chat), label: 'Chats'),
+            PillNavigationDestination(label: 'Home', iconBuilder: _homeIcon),
+            PillNavigationDestination(label: 'Chats', iconBuilder: _chatIcon),
           ],
         ),
       ),
@@ -115,12 +118,43 @@ void main() {
     await pumpShell(tester);
 
     // The two bars read as one family: same capsule shape, same end caps.
-    expect(
-      _capsuleDecoration(tester).borderRadius,
-      SolRadius.pillRadius,
-    );
+    expect(_capsuleDecoration(tester).borderRadius, SolRadius.pillRadius);
     final capsule = _capsule(tester);
     expect(capsule.height, _kBarHeight);
+  });
+
+  testWidgets('the selected destination paints a full-height pill', (
+    tester,
+  ) async {
+    await pumpShell(tester);
+
+    final indicators = tester
+        .widgetList<AnimatedContainer>(
+          find.descendant(
+            of: find.byType(PillNavigationBar),
+            matching: find.byType(AnimatedContainer),
+          ),
+        )
+        .toList();
+    expect(indicators, hasLength(2));
+
+    final selected = indicators.first.decoration! as BoxDecoration;
+    final unselected = indicators.last.decoration! as BoxDecoration;
+    expect(selected.color, isNot(Colors.transparent));
+    expect(selected.borderRadius, SolRadius.pillRadius);
+    expect(unselected.color, Colors.transparent);
+
+    // Three pixels of vertical breathing room per side: the stadium fills the
+    // rest of the band instead of sitting as a small dot behind the icon.
+    final selectedRect = tester.getRect(
+      find
+          .descendant(
+            of: find.byType(PillNavigationBar),
+            matching: find.byType(AnimatedContainer),
+          )
+          .first,
+    );
+    expect(selectedRect.height, _kBarHeight - 6);
   });
 
   testWidgets('the controls keep a full gutter inside the capsule', (
@@ -129,7 +163,7 @@ void main() {
     await pumpShell(tester);
 
     final capsule = _capsule(tester);
-    final controls = tester.getRect(find.byType(NavigationBar));
+    final controls = tester.getRect(find.byType(PillNavigationBar));
 
     // The capsule's end caps bite into the bar, so the destinations never sit
     // flush against the rounded edge.

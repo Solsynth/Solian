@@ -389,9 +389,8 @@ class _BlurFade extends StatelessWidget {
           // The filter node stays mounted for the whole animation, disabled
           // while sigma is zero: a disabled filter costs no save layer, but
           // swapping it for the bare child would rebuild the bar's subtree at
-          // the first tick. For the native glass bar that means tearing down
-          // and recreating its `UiKitView` mid-fade, which reads as a bar
-          // that pops instead of dissolves.
+          // the first tick, which reads as a bar that pops instead of
+          // dissolves.
           return ImageFiltered(
             imageFilter: ImageFilter.blur(sigmaX: sigma, sigmaY: sigma),
             enabled: sigma > 0,

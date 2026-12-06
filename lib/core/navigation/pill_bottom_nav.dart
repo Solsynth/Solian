@@ -57,3 +57,109 @@ class PillBottomNav extends StatelessWidget {
     );
   }
 }
+
+/// One destination in a [PillNavigationBar].
+///
+/// The selected destination is painted by the bar rather than by the icon, so
+/// [iconBuilder] only has to draw the glyph and its badges.
+class PillNavigationDestination {
+  final String label;
+  final Widget Function(bool selected) iconBuilder;
+
+  const PillNavigationDestination({
+    required this.label,
+    required this.iconBuilder,
+  });
+}
+
+/// Icon-only destinations for [PillBottomNav].
+///
+/// The selected destination paints a full-height stadium that fills almost
+/// the whole slot, so the selection reads as a pill of its own rather than a
+/// small dot behind the icon.
+class PillNavigationBar extends StatelessWidget {
+  final int selectedIndex;
+  final ValueChanged<int> onDestinationSelected;
+  final List<PillNavigationDestination> destinations;
+  final double height;
+
+  const PillNavigationBar({
+    super.key,
+    required this.selectedIndex,
+    required this.onDestinationSelected,
+    required this.destinations,
+    this.height = 56.0,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: height,
+      child: Row(
+        children: [
+          for (var index = 0; index < destinations.length; index++)
+            Expanded(
+              child: _PillNavDestination(
+                destination: destinations[index],
+                selected: index == selectedIndex,
+                onTap: () => onDestinationSelected(index),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PillNavDestination extends StatelessWidget {
+  final PillNavigationDestination destination;
+  final bool selected;
+  final VoidCallback onTap;
+
+  const _PillNavDestination({
+    required this.destination,
+    required this.selected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: destination.label,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 3),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          curve: Curves.easeOutCubic,
+          decoration: BoxDecoration(
+            color: selected ? scheme.secondaryContainer : Colors.transparent,
+            borderRadius: SolRadius.pillRadius,
+          ),
+          child: Material(
+            type: MaterialType.transparency,
+            child: InkWell(
+              borderRadius: SolRadius.pillRadius,
+              onTap: onTap,
+              child: Center(
+                child: IconTheme.merge(
+                  data: IconThemeData(
+                    size: 22,
+                    fill: selected ? 1 : 0,
+                    color: selected
+                        ? scheme.onSecondaryContainer
+                        : scheme.onSurfaceVariant,
+                  ),
+                  child: destination.iconBuilder(selected),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

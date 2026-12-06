@@ -14,14 +14,13 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:solar_network_sdk/solar_network_sdk.dart';
 
 /// Height of the app's floating tab bar on a device with a home indicator:
-/// `NavigationBar(height: kBottomNavHeight)` inside a `PillBottomNav` capsule,
-/// so the pill's own vertical gutters plus the 34px bottom safe area. The tab
-/// shell runs `Scaffold(extendBody: true)` with the bar in
+/// `PillNavigationBar(height: kBottomNavHeight)` inside a `PillBottomNav`
+/// capsule, so the pill's own vertical gutters plus the 34px bottom safe area.
+/// The tab shell runs `Scaffold(extendBody: true)` with the bar in
 /// `bottomNavigationBar`, and Flutter injects exactly this value as the page's
 /// `MediaQuery.padding.bottom` (see `_BodyBuilder` in the framework's
 /// `scaffold.dart`).
-const double _tabBarHeight =
-    kBottomNavHeight + kBottomNavPillInset + 34;
+const double _tabBarHeight = kBottomNavHeight + kBottomNavPillInset + 34;
 
 Widget _wrap({required double bottomBarHeight}) {
   return EasyLocalization(
@@ -46,7 +45,7 @@ Widget _wrap({required double bottomBarHeight}) {
           // `MaterialUiCompatibilityBridge` in lib/main.dart.
           child: Scaffold(
             extendBody: true,
-            // Stand-in for `ConditionalBottomNav(child: NavigationBar(...))`:
+            // Stand-in for `ConditionalBottomNav(child: PillNavigationBar(...))`:
             // what matters is the height Flutter hands to the page body.
             bottomNavigationBar: SizedBox(height: bottomBarHeight),
             body: const CreatorHubContentWidget(),

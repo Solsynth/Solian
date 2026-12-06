@@ -220,8 +220,6 @@ PODS:
   - nanopb/encode (3.30910.0)
   - native_exif (0.8.0):
     - Flutter
-  - native_glass_navbar (1.2.0):
-    - Flutter
   - open_file_ios (1.0.3):
     - Flutter
   - OrderedSet (6.0.3)
@@ -310,7 +308,6 @@ DEPENDENCIES:
   - media_kit_video (from `.symlinks/plugins/media_kit_video/ios`)
   - mobile_scanner (from `.symlinks/plugins/mobile_scanner/darwin`)
   - native_exif (from `.symlinks/plugins/native_exif/ios`)
-  - native_glass_navbar (from `.symlinks/plugins/native_glass_navbar/ios`)
   - open_file_ios (from `.symlinks/plugins/open_file_ios/ios`)
   - package_info_plus (from `.symlinks/plugins/package_info_plus/ios`)
   - passkeys_darwin (from `.symlinks/plugins/passkeys_darwin/darwin`)
@@ -427,8 +424,6 @@ EXTERNAL SOURCES:
     :path: ".symlinks/plugins/mobile_scanner/darwin"
   native_exif:
     :path: ".symlinks/plugins/native_exif/ios"
-  native_glass_navbar:
-    :path: ".symlinks/plugins/native_glass_navbar/ios"
   open_file_ios:
     :path: ".symlinks/plugins/open_file_ios/ios"
   package_info_plus:
@@ -516,7 +511,6 @@ SPEC CHECKSUMS:
   mobile_scanner: 9157936403f5a0644ca3779a38ff8404c5434a93
   nanopb: fad817b59e0457d11a5dfbde799381cd727c1275
   native_exif: fe0a79e4115f2d7cd084ba206e4933d8a5ed7bde
-  native_glass_navbar: 67ecabc3f34b7e560f94077edeae381bb6cd6277
   open_file_ios: c1143c28b4c65f721cdd58d9fba2f7a1c55206cd
   OrderedSet: e539b66b644ff081c73a262d24ad552a69be3a94
   package_info_plus: af8e2ca6888548050f16fa2f1938db7b5a5df499

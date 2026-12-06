@@ -15,22 +15,13 @@ import 'package:island/drive/widgets/cloud_files.dart';
 import 'package:island/core/navigation/pill_bottom_nav.dart';
 import 'package:island/core/navigation/conditional_bottom_nav.dart';
 import 'package:island/core/navigation/navigation_rail_scope.dart';
-import 'package:island/notifications/notification.dart';
 import 'package:island/route.gr.dart';
 import 'package:island/shared/widgets/app_scaffold.dart';
 import 'package:island/shared/widgets/page_app_bar.dart';
 import 'package:island/core/navigation/tab_destinations.dart';
 import 'package:material_symbols_icons/symbols.dart';
-import 'package:island/chat/pods/chat_summary.dart';
-import 'package:native_glass_navbar/native_glass_navbar.dart';
 
 const double kBottomNavHeight = 56.0;
-
-/// The native glass bar's item limit. Without an action button taking the
-/// trailing slot, the plugin allows five tabs.
-///
-/// Wider user-customized layouts keep the Material pill bar.
-const int kNativeGlassMaxTabs = 5;
 
 /// Blur sigma the incoming tab page settles out of, at the start of the
 /// transition. Subtle: the page must stay readable while it resolves.
@@ -162,8 +153,6 @@ class _TabsScreenContentState extends ConsumerState<_TabsScreenContent> {
 
     final token = ref.watch(tokenProvider);
     final userInfo = ref.watch(userInfoProvider);
-    final notificationUnreadCount = ref.watch(notificationUnreadCountProvider);
-    final chatUnreadCount = ref.watch(chatUnreadCountProvider);
     final wideScreen = isWideScreen(context);
 
     final dashboardEnabled = ref.watch(
@@ -588,8 +577,8 @@ class _TabsScreenContentState extends ConsumerState<_TabsScreenContent> {
     }
 
     // `extendBody: true` makes Scaffold inject the floating bar's full slot
-    // height (`NavigationBar` + the `PillBottomNav` gutters + the bottom safe
-    // area) as `MediaQuery.padding.bottom` here, which is exactly the
+    // height (`PillNavigationBar` + the `PillBottomNav` gutters + the bottom
+    // safe area) as `MediaQuery.padding.bottom` here, which is exactly the
     // clearance a tab page needs. Do not add the device safe area on top of
     // it: that double counts the home indicator and leaves pages hovering
     // above the tab bar.
@@ -601,86 +590,26 @@ class _TabsScreenContentState extends ConsumerState<_TabsScreenContent> {
       child: widget.child,
     );
 
-    // The Material pill bar: every platform's baseline, and the glass bar's
-    // fallback on non-iOS and pre-Liquid-Glass devices.
+    // The Material pill bar is the shell's bottom navigation on every
+    // platform, iOS included.
     final pillBar = PillBottomNav(
-      child: NavigationBar(
-        // Icons only: the destinations are already distinguished by the
-        // selection indicator, and the band is 56px tall.
+      child: PillNavigationBar(
         height: kBottomNavHeight,
-        labelBehavior: NavigationDestinationLabelBehavior.alwaysHide,
-        // `NavigationBar` rejects a null selection. A route the bar does not
+        // `PillNavigationBar` accepts any index; a route the bar does not
         // carry (reached from the drawer) collapses the bar's slot instead, so
         // this fallback is never painted.
         selectedIndex: bottomNavCurrentIndex ?? 0,
-        onDestinationSelected: (index) {
-          onBottomNavDestinationSelected(index);
-        },
-        destinations: bottomNavDestinations.mapIndexed((idx, destination) {
-          return NavigationDestination(
-            // `label` still feeds semantics ("Home, Tab 1 of 3"), so only
-            // the paint is suppressed.
-            tooltip: '',
-            icon: destination.iconBuilder(bottomNavCurrentIndex == idx),
-            label: destination.label,
-          );
-        }).toList(),
+        onDestinationSelected: onBottomNavDestinationSelected,
+        destinations: [
+          for (final destination in bottomNavDestinations)
+            PillNavigationDestination(
+              label: destination.label,
+              iconBuilder: destination.iconBuilder,
+            ),
+        ],
       ),
     );
 
-    // On iOS the glass bar renders a real `UITabBar`; the widget swaps to
-    // [pillBar] itself when the async Liquid Glass support check comes back
-    // negative (older iOS), so an unsupported device just keeps the pill bar.
-    final glassDestinations = bottomNavDestinations;
-    final selectedGlassIndex = glassDestinations.indexWhere(
-      (d) => d.routeIndex == tabsRouter.activeIndex,
-    );
-    // A bar with no tab at all is not a navigation bar.
-    //
-    // The native bar is a real `UITabBarController`, and `currentIndex` is a
-    // command to it, not a paint hint: a selection it is handed is echoed back
-    // through `onTap`, which would route the shell there. A route the bar does
-    // not carry (Thoughts, Wallet, Creator Hub — reached from the drawer) has
-    // no index to report, and the fallback index 0 does not mean "nothing
-    // selected" to it: it means Dashboard, so opening such a tab sent the user
-    // to the dashboard first and needed a second tap to stick. Such a route
-    // builds no native bar at all; the shell collapses the bar's slot on it
-    // (see `ConditionalBottomNav`), so the pill fallback here is never painted.
-    final useGlassBar =
-        !kIsWeb &&
-        defaultTargetPlatform == TargetPlatform.iOS &&
-        glassDestinations.isNotEmpty &&
-        glassDestinations.length <= kNativeGlassMaxTabs &&
-        selectedGlassIndex >= 0;
-    final bottomBar = useGlassBar
-        ? NativeGlassNavBar(
-            currentIndex: selectedGlassIndex,
-            onTap: (index) {
-              if (index < 0 || index >= glassDestinations.length) return;
-              tabsRouter.setActiveIndex(glassDestinations[index].routeIndex);
-            },
-            tabs: [
-              for (final destination in glassDestinations)
-                NativeGlassNavBarItem(
-                  // A titleless `UITabBar` item paints icon-only, which
-                  // is the look we want; the plugin exposes no label
-                  // toggle. Trade-off: VoiceOver then reads the tab
-                  // position only.
-                  label: '',
-                  symbol: destination.nativeSymbol,
-                  selectedSymbol: destination.nativeSelectedSymbol,
-                  badgeValue: switch (destination.id) {
-                    'chat' when (chatUnreadCount.value ?? 0) > 0 =>
-                      '${chatUnreadCount.value}',
-                    'account' when (notificationUnreadCount.value ?? 0) > 0 =>
-                      '${notificationUnreadCount.value}',
-                    _ => null,
-                  },
-                ),
-            ],
-            fallback: pillBar,
-          )
-        : pillBar;
     final scaffold = Scaffold(
       key: rootScaffoldKey,
       backgroundColor: Colors.transparent,
@@ -695,7 +624,7 @@ class _TabsScreenContentState extends ConsumerState<_TabsScreenContent> {
         routes: bottomNavRoutes,
         // The drawer's only entry point is the app bar's leading slot, so the
         // tab bar no longer carries a leading menu destination.
-        child: bottomBar,
+        child: pillBar,
       ),
     );
 

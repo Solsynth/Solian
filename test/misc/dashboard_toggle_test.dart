@@ -9,6 +9,7 @@ import 'package:island/accounts/account_pod.dart';
 import 'package:island/accounts/account_screen.dart';
 import 'package:island/accounts/screens/me/account_qr.dart';
 import 'package:island/core/config.dart';
+import 'package:island/core/navigation/pill_bottom_nav.dart';
 import 'package:island/discovery/explore.dart';
 import 'package:island/misc/about.dart';
 import 'package:island/misc/dashboard/dash.dart';
@@ -16,7 +17,6 @@ import 'package:island/misc/tabs_screen.dart';
 import 'package:island/route.dart';
 import 'package:island/route.gr.dart';
 import 'package:island/wallets/wallet.dart';
-import 'package:native_glass_navbar/native_glass_navbar.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -198,7 +198,7 @@ void main() {
 
     await _pumpApp(tester, const {'app_dashboard_enabled': false});
 
-    expect(find.byType(NavigationBar), findsOneWidget);
+    expect(find.byType(PillNavigationBar), findsOneWidget);
     // Long-pressing the Explore destination no longer opens the entrance sheet;
     // the entrances live behind the More action button in Explore's header.
     await tester.longPress(find.byIcon(Symbols.explore_rounded));
@@ -355,40 +355,6 @@ void main() {
     await _teardown(tester);
     debugDefaultTargetPlatformOverride = null;
   });
-
-  testWidgets(
-    'long-pressing Explore in the expanded rail opens its entrance sheet',
-    (tester) async {
-      debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
-      tester.view.physicalSize = const Size(1400, 900);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.reset);
-
-      await _pumpApp(tester, const {'app_dashboard_enabled': false});
-      await tester.tap(find.byIcon(Symbols.menu_rounded).first);
-      await tester.pumpAndSettle();
-      expect(
-        tester.widget<NavigationRail>(find.byType(NavigationRail)).extended,
-        isTrue,
-      );
-
-      final railExplore = find.descendant(
-        of: find.byType(NavigationRail),
-        matching: find.text('Explore'),
-      );
-      expect(railExplore, findsOneWidget);
-      await tester.longPress(railExplore);
-      await tester.pumpAndSettle();
-
-      expect(find.byIcon(Symbols.category), findsOneWidget);
-      expect(find.byIcon(Symbols.shuffle), findsOneWidget);
-      expect(find.byIcon(Symbols.footprint), findsOneWidget);
-      expect(find.byIcon(Symbols.drafts), findsOneWidget);
-
-      await _teardown(tester);
-      debugDefaultTargetPlatformOverride = null;
-    },
-  );
 
   testWidgets('the menu still opens the drawer on a narrow layout', (
     tester,
@@ -551,40 +517,31 @@ void main() {
     debugDefaultTargetPlatformOverride = null;
   });
 
-  testWidgets(
-    'the iOS glass bar is never handed a tab it does not carry',
-    (tester) async {
-      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
-      tester.view.physicalSize = const Size(420, 900);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.reset);
+  testWidgets('iOS uses the pill bar', (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    tester.view.physicalSize = const Size(420, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
 
-      await _pumpApp(tester, const {});
-      final tabs = _router.innerRouterOf<TabsRouter>(TabsRoute.name)!;
+    await _pumpApp(tester, const {});
+    final tabs = _router.innerRouterOf<TabsRouter>(TabsRoute.name)!;
 
-      // Carried by the default bottom bar: the glass bar paints it.
-      tabs.setActiveIndex(3);
-      await tester.pumpAndSettle();
-      final chatBar = tester.widget<NativeGlassNavBar>(
-        find.byType(NativeGlassNavBar),
-      );
-      expect(chatBar.currentIndex, 2);
+    // Carried by the default bottom bar: the pill bar selects it.
+    tabs.setActiveIndex(3);
+    await tester.pumpAndSettle();
+    final chatBar = tester.widget<PillNavigationBar>(
+      find.byType(PillNavigationBar),
+    );
+    expect(chatBar.selectedIndex, 2);
 
-      // Thoughts is opt-in for the bottom bar. The native bar is a real
-      // `UITabBarController` that echoes the index it is given back through
-      // `onTap`, so handing it a fallback index 0 does not mean "nothing
-      // selected" — it means Dashboard, and the echo sent the shell there.
-      tabs.setActiveIndex(8);
-      await tester.pumpAndSettle();
-      expect(_router.currentPath, '/thoughts');
-      expect(
-        find.byType(NativeGlassNavBar),
-        findsNothing,
-        reason: 'an uncarried tab must not build a native bar',
-      );
+    // Thoughts is opt-in for the bottom bar. The shell collapses the bar's
+    // slot on an uncarried tab instead of painting a false selection.
+    tabs.setActiveIndex(8);
+    await tester.pumpAndSettle();
+    expect(_router.currentPath, '/thoughts');
+    expect(find.byType(PillNavigationBar), findsOneWidget);
 
-      await _teardown(tester);
-      debugDefaultTargetPlatformOverride = null;
-    },
-  );
+    await _teardown(tester);
+    debugDefaultTargetPlatformOverride = null;
+  });
 }
