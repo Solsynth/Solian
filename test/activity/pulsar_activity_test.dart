@@ -37,6 +37,7 @@ void main() {
     expect(pulsarDomainToType('video'), 'entertainment');
     expect(pulsarDomainToType('anime'), 'entertainment');
     expect(pulsarDomainToType('book'), 'reading');
+    expect(pulsarDomainToType('literature'), 'reading');
     expect(pulsarDomainToType('custom'), 'other');
     expect(pulsarDomainToType('gaming'), 'gaming');
   });

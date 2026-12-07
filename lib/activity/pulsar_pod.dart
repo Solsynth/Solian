@@ -153,6 +153,29 @@ class PulsarClient {
     return PulsarCollection.fromJson(Map<String, dynamic>.from(resp.data));
   }
 
+  /// Materialises the shelves a domain starts with. Literature gets a reading
+  /// list; other domains return an empty list, which the caller treats as
+  /// "create one yourself".
+  Future<List<PulsarCollection>> getDefaultCollections({
+    String domain = PulsarDomain.literature,
+  }) async {
+    try {
+      final resp = await _dio.get(
+        '/pulsar/collections/defaults',
+        queryParameters: {'domain': domain},
+      );
+      if (resp.data is! List) return const [];
+      return [
+        for (final item in resp.data as List)
+          if (item is Map)
+            PulsarCollection.fromJson(Map<String, dynamic>.from(item)),
+      ];
+    } on DioException catch (e) {
+      if (e.response?.statusCode == 404) return const [];
+      rethrow;
+    }
+  }
+
   Future<PulsarCollection> createCollection({
     required String name,
     required String domain,
@@ -577,6 +600,14 @@ final pulsarCollectionProvider = FutureProvider.autoDispose
 final pulsarMyCollectionsProvider =
     FutureProvider.autoDispose<List<PulsarCollection>>((ref) async {
       final client = ref.watch(pulsarClientProvider);
+      // Literature starts with a server-owned reading list. Ask for it before
+      // listing so a fresh account sees the shelf without having to create it.
+      // Older servers answer 404, which the client reads as "no defaults".
+      try {
+        await client.getDefaultCollections(domain: PulsarDomain.literature);
+      } catch (_) {
+        // The collection list is still useful without the default shelf.
+      }
       final summaries = await client.listMyCollections(take: 50);
       final nonFav = summaries
           .where((c) => c.kind != PulsarCollectionKind.favorites)

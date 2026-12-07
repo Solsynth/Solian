@@ -107,7 +107,7 @@ String pulsarDomainToType(String? domain) {
   return switch (domain) {
     null || '' || 'custom' => 'other',
     'video' || 'anime' => 'entertainment',
-    'book' => 'reading',
+    'book' || 'literature' => 'reading',
     final value => value,
   };
 }

@@ -551,12 +551,20 @@ class _QuickTrackAndReviewCard extends HookConsumerWidget {
           if (matching.isNotEmpty) {
             collectionId = matching.first.id;
           } else {
-            final created = await client.createCollection(
-              name: '${PulsarDomain.label(domain)} Watchlist',
-              domain: domain,
-              kind: PulsarCollectionKind.watchlist,
-            );
-            collectionId = created.id;
+            final defaults = await client.getDefaultCollections(domain: domain);
+            if (defaults.isNotEmpty) {
+              collectionId = defaults.first.id;
+            } else {
+              final kind = PulsarCollectionKind.trackingForDomain(domain);
+              final created = await client.createCollection(
+                name: kind == PulsarCollectionKind.reading
+                    ? 'Reading List'
+                    : '${PulsarDomain.label(domain)} Watchlist',
+                domain: domain,
+                kind: kind,
+              );
+              collectionId = created.id;
+            }
           }
           await client.addCollectionItem(
             collectionId,

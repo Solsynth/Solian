@@ -9,11 +9,33 @@ abstract final class PulsarDomain {
   static const video = 'video';
   static const anime = 'anime';
   static const book = 'book';
+  static const literature = 'literature';
   static const custom = 'custom';
 
-  static const List<String> mediaDomains = [music, gaming, video, anime, book];
+  static const List<String> mediaDomains = [
+    music,
+    gaming,
+    video,
+    anime,
+    book,
+    literature,
+  ];
 
-  static const List<String> all = [music, gaming, video, anime, book, custom];
+  static const List<String> all = [
+    music,
+    gaming,
+    video,
+    anime,
+    book,
+    literature,
+    custom,
+  ];
+
+  /// Domains whose works are read rather than watched or played. Pulsar keeps
+  /// literature apart from manga/comic books, but both track chapter and
+  /// volume progress.
+  static bool tracksReadingProgress(String? domain) =>
+      domain == book || domain == literature;
 
   static IconData icon(String? domain) {
     return switch (domain) {
@@ -22,6 +44,7 @@ abstract final class PulsarDomain {
       video => Symbols.movie,
       anime => Symbols.live_tv,
       book => Symbols.menu_book,
+      literature => Symbols.auto_stories,
       _ => Symbols.podcasts,
     };
   }
@@ -33,6 +56,7 @@ abstract final class PulsarDomain {
       video => 'pulsarDomainVideo'.tr(),
       anime => 'pulsarDomainAnime'.tr(),
       book => 'pulsarDomainBook'.tr(),
+      literature => 'pulsarDomainLiterature'.tr(),
       custom => 'pulsarDomainCustom'.tr(),
       _ => domain ?? 'pulsarDomainCustom'.tr(),
     };
@@ -95,18 +119,36 @@ abstract final class PulsarCollectionKind {
   static const playlist = 'playlist';
   static const watchlist = 'watchlist';
   static const backlog = 'backlog';
+  static const reading = 'reading';
   static const favorites = 'favorites';
   static const custom = 'custom';
 
   /// Kinds a user may choose when creating a collection. Favourites are
   /// created by the server on first heart, never picked by hand.
-  static const List<String> all = [playlist, watchlist, backlog, custom];
+  static const List<String> all = [
+    playlist,
+    watchlist,
+    backlog,
+    reading,
+    custom,
+  ];
+
+  /// The kind the server picks when a collection is created for [domain]
+  /// without an explicit kind. Literature gets its own reading shelf.
+  static String defaultForDomain(String domain) =>
+      domain == PulsarDomain.literature ? reading : playlist;
+
+  /// The kind a work-tracking shelf uses for [domain]. Literature reads, so it
+  /// belongs in a reading list; the other domains keep their watchlist.
+  static String trackingForDomain(String domain) =>
+      domain == PulsarDomain.literature ? reading : watchlist;
 
   static IconData icon(String? kind) {
     return switch (kind) {
       playlist => Symbols.queue_music,
       watchlist => Symbols.bookmark,
       backlog => Symbols.inventory_2,
+      reading => Symbols.auto_stories,
       favorites => Symbols.favorite,
       _ => Symbols.collections_bookmark,
     };
@@ -117,6 +159,7 @@ abstract final class PulsarCollectionKind {
       playlist => 'pulsarCollectionKindPlaylist'.tr(),
       watchlist => 'pulsarCollectionKindWatchlist'.tr(),
       backlog => 'pulsarCollectionKindBacklog'.tr(),
+      reading => 'pulsarCollectionKindReading'.tr(),
       favorites => 'pulsarCollectionKindFavorites'.tr(),
       _ => 'pulsarCollectionKindCustom'.tr(),
     };
