@@ -224,8 +224,10 @@ Future<bool> _showIosCommunicationNotification({
 }
 
 Future<void> initializeLocalNotifications(WidgetRef ref) async {
+  // Kept in res/raw/keep.xml: release builds shrink resources, and the
+  // plugin validates the default icon during initialization.
   const AndroidInitializationSettings initializationSettingsAndroid =
-      AndroidInitializationSettings('@mipmap/ic_launcher');
+      AndroidInitializationSettings('ic_notification');
 
   const DarwinInitializationSettings initializationSettingsIOS =
       DarwinInitializationSettings();
@@ -345,7 +347,7 @@ Future<void> ensureFcmNotificationPlugin({
   String? payload,
 }) async {
   final plugin = FlutterLocalNotificationsPlugin();
-  const androidSettings = AndroidInitializationSettings('@mipmap/ic_launcher');
+  const androidSettings = AndroidInitializationSettings('ic_notification');
   await plugin.initialize(
     settings: const InitializationSettings(android: androidSettings),
   );
