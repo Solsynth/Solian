@@ -5,7 +5,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:island/accounts/widgets/account/account_name.dart';
-import 'package:island/core/network.dart';
 import 'package:island/drive/widgets/cloud_files.dart';
 import 'package:island/plugins/models/marketplace_plugin.dart';
 import 'package:island/plugins/models/plugin_install_preview.dart';
@@ -34,8 +33,7 @@ class PluginMarketplaceNotifier
 
   @override
   Future<List<MarketplacePlugin>> fetch() async {
-    final client = ref.read(solarNetworkClientProvider);
-    final service = PluginMarketplaceService(client.dio);
+    final service = PluginMarketplaceService();
     final (items, total) = await service.listPlugins(
       take: PluginMarketplaceService.pageSize,
       offset: fetchedCount,
@@ -187,8 +185,7 @@ class _MarketplacePluginTile extends HookConsumerWidget {
 
       installing.value = true;
       try {
-        final client = ref.read(solarNetworkClientProvider);
-        final service = PluginMarketplaceService(client.dio);
+        final service = PluginMarketplaceService();
         final ok = await service.installPlugin(plugin, controller);
         if (!context.mounted) return;
         final message = !ok

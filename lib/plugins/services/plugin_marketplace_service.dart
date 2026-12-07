@@ -10,64 +10,96 @@ import 'package:island_plugin_foundation/island_plugin_foundation.dart';
 import 'package:logging/logging.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
+import 'package:solsynth_express/solsynth_express.dart'
+    show kDefaultDistributionApiBaseUrl;
 
-/// Client for the public plugin marketplace on the Develop service.
+/// Base URL of the DistributionCenter API, the same host the in-app update
+/// checks use (see `UpdateService`). Overridable with the
+/// `DISTRIBUTION_API_BASE_URL` dart-define.
+const String kPluginMarketplaceBaseUrl = String.fromEnvironment(
+  'DISTRIBUTION_API_BASE_URL',
+  defaultValue: kDefaultDistributionApiBaseUrl,
+);
+
+/// Client for the plugin marketplace on the DistributionCenter service.
 ///
-/// Host-only (Island). Endpoints:
-/// - `GET /develop/miniapps?take=&offset=&search=`
-/// - `GET /develop/miniapps/{slug}`
+/// Endpoints:
+/// - `GET /api/marketplace/apps?kind=plugin&parent=…&limit=&offset=&search=`
+/// - `GET /api/products/{productId}`
+/// - `GET /api/products/{productId}/package` (via the artifact download URL)
+///
+/// The marketplace routes are public, so requests are made with a plain
+/// client rather than the authenticated Solar Network client: the distribution
+/// host is a different origin and must not receive the session bearer token.
 class PluginMarketplaceService {
-  PluginMarketplaceService(this._dio);
+  PluginMarketplaceService({Dio? dio, String? baseUrl})
+    : _dio =
+          dio ??
+          Dio(
+            BaseOptions(
+              headers: {
+                'Accept': 'application/json',
+                'User-Agent': 'solian-plugin-marketplace',
+              },
+              connectTimeout: const Duration(seconds: 10),
+              receiveTimeout: const Duration(seconds: 30),
+            ),
+          ),
+      baseUrl = (baseUrl ?? kPluginMarketplaceBaseUrl).replaceFirst(
+        RegExp(r'/+$'),
+        '',
+      );
 
   final Dio _dio;
+  final String baseUrl;
   final _log = Logger('PluginMarketplaceService');
 
-  static const String basePath = '/develop/miniapps';
+  /// Marketplace parent product slug that plugin listings are scoped to.
+  static const String parentSlug = 'solian';
   static const int pageSize = 20;
 
-  /// Discover production plugins. Returns listings and `X-Total` count.
+  /// Discover plugins. Returns listings and the total count from the body.
   Future<(List<MarketplacePlugin> items, int total)> listPlugins({
     int take = pageSize,
     int offset = 0,
     String? search,
   }) async {
     final response = await _dio.get<dynamic>(
-      basePath,
+      '$baseUrl/marketplace/apps',
       queryParameters: {
-        'take': take,
+        'kind': 'plugin',
+        'parent': parentSlug,
+        'limit': take,
         'offset': offset,
         if (search != null && search.trim().isNotEmpty) 'search': search.trim(),
       },
     );
 
-    final total = int.tryParse(response.headers.value('X-Total') ?? '') ?? 0;
-    final data = response.data;
+    final data = _asStringKeyMap(response.data);
+    final total = (data?['total'] as num?)?.toInt() ?? 0;
+
     final items = <MarketplacePlugin>[];
-    if (data is List) {
-      for (final entry in data) {
-        if (entry is Map<String, dynamic>) {
-          items.add(MarketplacePlugin.fromJson(entry));
-        } else if (entry is Map) {
-          items.add(
-            MarketplacePlugin.fromJson(Map<String, dynamic>.from(entry)),
-          );
-        }
+    final rawItems = data?['data'];
+    if (rawItems is List) {
+      for (final entry in rawItems) {
+        final item = _asStringKeyMap(entry);
+        if (item == null) continue;
+        items.add(MarketplacePlugin.fromMarketplaceItem(item));
       }
     }
     return (items, total);
   }
 
-  /// Fetch a single production plugin by slug.
-  Future<MarketplacePlugin> getBySlug(String slug) async {
-    final response = await _dio.get<dynamic>('$basePath/$slug');
-    final data = response.data;
-    if (data is Map<String, dynamic>) {
-      return MarketplacePlugin.fromJson(data);
+  /// Fetch a single marketplace product by its id.
+  Future<MarketplacePlugin> getProduct(String productId) async {
+    final response = await _dio.get<dynamic>(
+      '$baseUrl/products/${Uri.encodeComponent(productId)}',
+    );
+    final data = _asStringKeyMap(response.data);
+    if (data != null && data.isNotEmpty) {
+      return MarketplacePlugin.fromMarketplaceItem(data);
     }
-    if (data is Map) {
-      return MarketplacePlugin.fromJson(Map<String, dynamic>.from(data));
-    }
-    throw StateError('Unexpected marketplace response for slug "$slug"');
+    throw StateError('Unexpected marketplace response for "$productId"');
   }
 
   /// Download the plugin ZIP, verify checksum, extract, and install via
@@ -140,10 +172,10 @@ class PluginMarketplaceService {
 
   Future<Uint8List> _downloadPackage(String url) async {
     final response = await _dio.get<List<int>>(
-      url,
+      _resolveUrl(url),
       options: Options(
         responseType: ResponseType.bytes,
-        // Package may be on CDN, not the API host.
+        // Package may be on a CDN, not the API host.
         followRedirects: true,
         validateStatus: (s) => s != null && s >= 200 && s < 400,
       ),
@@ -155,9 +187,18 @@ class PluginMarketplaceService {
     return Uint8List.fromList(data);
   }
 
+  /// Artifact download URLs may be absolute or relative to the API base.
+  String _resolveUrl(String url) {
+    final trimmed = url.trim();
+    final uri = Uri.tryParse(trimmed);
+    if (uri != null && uri.hasScheme) return trimmed;
+    if (trimmed.startsWith('/')) return '$baseUrl$trimmed';
+    return '$baseUrl/$trimmed';
+  }
+
   void _verifyChecksum(Uint8List bytes, String? expectedSha256) {
     if (expectedSha256 == null || expectedSha256.trim().isEmpty) {
-      _log.info('No package_sha256 provided; skipping checksum verification');
+      _log.info('No package sha256 provided; skipping checksum verification');
       return;
     }
     final digest = sha256.convert(bytes).toString().toLowerCase();
@@ -174,9 +215,7 @@ class PluginMarketplaceService {
     for (final file in archive) {
       // Reject absolute / traversal paths (mirrors backend safety rules).
       final name = file.name.replaceAll('\\', '/');
-      if (name.startsWith('/') ||
-          name.contains('..') ||
-          p.isAbsolute(name)) {
+      if (name.startsWith('/') || name.contains('..') || p.isAbsolute(name)) {
         _log.warning('Skipping unsafe archive path: ${file.name}');
         continue;
       }
@@ -212,6 +251,12 @@ class PluginMarketplaceService {
       final json = jsonDecode(await file.readAsString());
       if (json is Map && json['id'] != null) return json['id'].toString();
     } catch (_) {}
+    return null;
+  }
+
+  static Map<String, dynamic>? _asStringKeyMap(dynamic raw) {
+    if (raw is Map<String, dynamic>) return raw;
+    if (raw is Map) return Map<String, dynamic>.from(raw);
     return null;
   }
 }
