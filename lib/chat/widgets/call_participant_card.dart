@@ -1,18 +1,17 @@
 import 'dart:async';
-import 'dart:math' as math;
 
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
-import 'package:island/chat/pods/call.dart';
-import 'package:island/chat/pods/call_participants.dart';
-import 'package:flutter_popup_card/flutter_popup_card.dart';
 import 'package:gap/gap.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:island/accounts/widgets/account/account_nameplate.dart';
+import 'package:island/chat/pods/call.dart';
+import 'package:island/chat/pods/call_participants.dart';
+import 'package:island/core/theme.dart';
 import 'package:island/shared/widgets/alert.dart';
+import 'package:island/shared/widgets/layouts/sheet_scaffold.dart';
 import 'package:livekit_client/livekit_client.dart';
 import 'package:material_symbols_icons/material_symbols_icons.dart';
-import 'package:styled_widget/styled_widget.dart';
+import 'package:material_ui/material_ui.dart';
 
 class CallParticipantCard extends HookConsumerWidget {
   final CallParticipantLive live;
@@ -20,9 +19,7 @@ class CallParticipantCard extends HookConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final width = math
-        .min(MediaQuery.of(context).size.width - 80, 360)
-        .toDouble();
+    useListenable(live.remoteParticipant);
     ref.watch(callProvider);
     final callNotifier = ref.watch(callProvider.notifier);
     final participantAccount = ref.watch(
@@ -68,6 +65,9 @@ class CallParticipantCard extends HookConsumerWidget {
       try {
         await callNotifier.kickParticipantByAccountId(targetAccountId!);
         showSnackBar('Participant removed');
+        if (context.mounted) {
+          Navigator.of(context).pop();
+        }
       } catch (err) {
         showErrorAlert(err);
       } finally {
@@ -86,6 +86,12 @@ class CallParticipantCard extends HookConsumerWidget {
     final colorScheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
 
+    final displayName =
+        participantAccount.value?.nick ??
+        (live.participant.name.isNotEmpty
+            ? live.participant.name
+            : live.participant.identity);
+
     final qualityInfo = switch (live.remoteParticipant.connectionQuality) {
       ConnectionQuality.excellent => (
         Symbols.signal_cellular_alt,
@@ -99,7 +105,7 @@ class CallParticipantCard extends HookConsumerWidget {
       ),
       ConnectionQuality.poor => (
         Symbols.signal_cellular_alt_1_bar,
-        'Bad',
+        'Poor',
         colorScheme.error,
       ),
       ConnectionQuality.lost => (
@@ -114,202 +120,273 @@ class CallParticipantCard extends HookConsumerWidget {
       ),
     };
 
-    // The popup route lives on the Navigator Overlay, above any Material in
-    // the window itself, and flutter_popup_card only provides a legacy
-    // Material. The material_ui Slider / IconButtons below need a modern
-    // Material ancestor, so wrap one around the whole card.
-    return Material(
-      type: MaterialType.transparency,
-      child: PopupCard(
-        elevation: 8,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        child: SizedBox(
-          width: width,
-          child: ConstrainedBox(
-            constraints: BoxConstraints(
-              maxHeight: MediaQuery.of(context).size.height - 96,
-            ),
-            child: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      if (canModerate) ...[
-                        Text(
-                          'Moderation',
-                          style: textTheme.labelMedium?.copyWith(
-                            color: colorScheme.primary,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                        const Gap(8),
-                        Row(
-                          children: [
-                            IconButton.filledTonal(
-                              onPressed: moderationLoading.value
-                                  ? null
-                                  : handleMuteToggle,
-                              icon: Icon(
-                                live.remoteParticipant.isMuted
-                                    ? Symbols.mic
-                                    : Symbols.mic_off,
-                              ),
-                              tooltip: live.remoteParticipant.isMuted
-                                  ? 'Unmute'
-                                  : 'Mute',
-                            ),
-                            const Gap(8),
-                            IconButton.filledTonal(
-                              onPressed: moderationLoading.value
-                                  ? null
-                                  : handleKickParticipant,
-                              icon: const Icon(Symbols.person_remove),
-                              tooltip: 'Remove',
-                              style: IconButton.styleFrom(
-                                foregroundColor: colorScheme.error,
-                              ),
-                            ),
-                          ],
-                        ),
-                        const Gap(12),
-                      ],
-                      // Volume
-                      Text(
-                        'Volume',
-                        style: textTheme.labelMedium?.copyWith(
-                          color: colorScheme.primary,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      const Gap(4),
-                      Row(
-                        children: [
-                          IconButton(
-                            onPressed: () {
-                              final isMuted = volumeSliderValue.value <= 0.001;
-                              final next = isMuted
-                                  ? lastNonZeroVolume.value
-                                  : 0.0;
-                              if (!isMuted) {
-                                lastNonZeroVolume.value =
-                                    volumeSliderValue.value;
-                              }
-                              volumeSliderValue.value = next;
-                              callNotifier.setParticipantVolume(live, next);
-                            },
-                            tooltip: volumeSliderValue.value <= 0.001
-                                ? 'Unmute track'
-                                : 'Mute track',
-                            visualDensity: VisualDensity.compact,
-                            icon: Icon(
-                              volumeSliderValue.value <= 0.001
-                                  ? Symbols.volume_off
-                                  : Symbols.volume_up,
-                              size: 20,
-                              color: volumeSliderValue.value <= 0.001
-                                  ? colorScheme.error
-                                  : colorScheme.onSurfaceVariant,
-                            ),
-                          ),
-                          Expanded(
-                            child: Slider(
-                              max: 2,
-                              value: volumeSliderValue.value,
-                              onChanged: (v) {
-                                volumeSliderValue.value = v;
-                                if (v > 0.001) {
-                                  lastNonZeroVolume.value = v;
-                                }
-                              },
-                              onChangeEnd: (v) =>
-                                  callNotifier.setParticipantVolume(live, v),
-                              year2023: true,
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 8,
-                                vertical: 4,
-                              ),
-                            ),
-                          ),
-                          SizedBox(
-                            width: 44,
-                            child: Text(
-                              '${(volumeSliderValue.value * 100).toStringAsFixed(0)}%',
-                              textAlign: TextAlign.end,
-                              style: textTheme.labelLarge?.copyWith(
-                                fontFeatures: [
-                                  const FontFeature.tabularFigures(),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                      if (hasActiveVideo) ...[
-                        const Gap(8),
-                        Text(
-                          'Video',
-                          style: textTheme.labelMedium?.copyWith(
-                            color: colorScheme.primary,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                        const Gap(6),
-                        Row(
-                          children: [
-                            FilledButton.tonalIcon(
-                              onPressed: () =>
-                                  callNotifier.rotateParticipantVideo(live),
-                              icon: const Icon(Symbols.rotate_right, size: 18),
-                              label: Text(
-                                videoQuarterTurns == 0
-                                    ? 'Rotate 90°'
-                                    : 'Rotate (${videoQuarterTurns * 90}°)',
-                              ),
-                            ),
-                            if (videoQuarterTurns != 0) ...[
-                              const Gap(8),
-                              TextButton(
-                                onPressed: () => callNotifier
-                                    .resetParticipantVideoRotation(live),
-                                child: const Text('Reset'),
-                              ),
-                            ],
-                          ],
-                        ),
-                      ],
-                      const Gap(8),
-                      // Connection
-                      Row(
-                        children: [
-                          Icon(qualityInfo.$1, size: 20, color: qualityInfo.$3),
-                          const Gap(8),
-                          Text(
-                            qualityInfo.$2,
-                            style: textTheme.bodyMedium?.copyWith(
-                              color: qualityInfo.$3,
-                            ),
-                          ),
-                        ],
-                      ),
-                      const Gap(4),
-                      // Stats
-                      _CallParticipantStatsPanel(
-                        participant: live.remoteParticipant,
-                      ),
-                    ],
-                  ).padding(horizontal: 16, top: 16),
-                  AccountNameplate(
-                    name: live.participant.identity,
-                    isOutlined: false,
-                  ),
-                ],
+    return SheetScaffold(
+      titleText: displayName,
+      heightFactor: 0.72,
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(
+          SolSpace.lg,
+          SolSpace.xs,
+          SolSpace.lg,
+          SolSpace.xxl,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            ClipRRect(
+              borderRadius: SolRadius.cardRadius,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: colorScheme.surfaceContainerLow,
+                  borderRadius: SolRadius.cardRadius,
+                ),
+                child: AccountNameplate(
+                  name: live.participant.identity,
+                  isOutlined: false,
+                  padding: EdgeInsets.zero,
+                ),
               ),
             ),
-          ),
+            const Gap(SolSpace.md),
+            Wrap(
+              spacing: SolSpace.sm,
+              runSpacing: SolSpace.xs,
+              children: [
+                _StatusChip(
+                  icon: qualityInfo.$1,
+                  label: qualityInfo.$2,
+                  color: qualityInfo.$3,
+                ),
+                _StatusChip(
+                  icon: live.isMuted ? Symbols.mic_off : Symbols.mic,
+                  label: live.isMuted ? 'Mic muted' : 'Mic active',
+                  color: live.isMuted
+                      ? colorScheme.error
+                      : colorScheme.onSurfaceVariant,
+                ),
+                if (live.isScreenSharing)
+                  _StatusChip(
+                    icon: Symbols.screen_share,
+                    label: 'Sharing screen',
+                    color: colorScheme.primary,
+                  ),
+                if (isLocalParticipant)
+                  _StatusChip(
+                    icon: Symbols.person,
+                    label: 'You',
+                    color: colorScheme.secondary,
+                  ),
+              ],
+            ),
+            if (!isLocalParticipant) ...[
+              const Gap(SolSpace.lg),
+              _SectionCard(
+                title: 'Volume',
+                child: Row(
+                  children: [
+                    IconButton(
+                      onPressed: () {
+                        final isMuted = volumeSliderValue.value <= 0.001;
+                        final next = isMuted ? lastNonZeroVolume.value : 0.0;
+                        if (!isMuted) {
+                          lastNonZeroVolume.value = volumeSliderValue.value;
+                        }
+                        volumeSliderValue.value = next;
+                        callNotifier.setParticipantVolume(live, next);
+                      },
+                      tooltip: volumeSliderValue.value <= 0.001
+                          ? 'Unmute track'
+                          : 'Mute track',
+                      visualDensity: VisualDensity.compact,
+                      icon: Icon(
+                        volumeSliderValue.value <= 0.001
+                            ? Symbols.volume_off
+                            : Symbols.volume_up,
+                        size: 20,
+                        color: volumeSliderValue.value <= 0.001
+                            ? colorScheme.error
+                            : colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                    Expanded(
+                      child: Slider(
+                        max: 2,
+                        value: volumeSliderValue.value,
+                        onChanged: (v) {
+                          volumeSliderValue.value = v;
+                          if (v > 0.001) {
+                            lastNonZeroVolume.value = v;
+                          }
+                        },
+                        onChangeEnd: (v) =>
+                            callNotifier.setParticipantVolume(live, v),
+                        year2023: true,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 4,
+                        ),
+                      ),
+                    ),
+                    SizedBox(
+                      width: 48,
+                      child: Text(
+                        '${(volumeSliderValue.value * 100).toStringAsFixed(0)}%',
+                        textAlign: TextAlign.end,
+                        style: textTheme.labelLarge?.copyWith(
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+            if (hasActiveVideo) ...[
+              const Gap(SolSpace.md),
+              _SectionCard(
+                title: 'Video',
+                child: Row(
+                  children: [
+                    FilledButton.tonalIcon(
+                      onPressed: () =>
+                          callNotifier.rotateParticipantVideo(live),
+                      icon: const Icon(Symbols.rotate_right, size: 18),
+                      label: Text(
+                        videoQuarterTurns == 0
+                            ? 'Rotate 90°'
+                            : 'Rotate (${videoQuarterTurns * 90}°)',
+                      ),
+                    ),
+                    if (videoQuarterTurns != 0) ...[
+                      const Gap(SolSpace.sm),
+                      TextButton(
+                        onPressed: () =>
+                            callNotifier.resetParticipantVideoRotation(live),
+                        child: const Text('Reset'),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ],
+            if (canModerate) ...[
+              const Gap(SolSpace.md),
+              _SectionCard(
+                title: 'Moderation',
+                child: Wrap(
+                  spacing: SolSpace.sm,
+                  runSpacing: SolSpace.sm,
+                  children: [
+                    FilledButton.tonalIcon(
+                      onPressed: moderationLoading.value
+                          ? null
+                          : handleMuteToggle,
+                      icon: Icon(
+                        live.remoteParticipant.isMuted
+                            ? Symbols.mic
+                            : Symbols.mic_off,
+                        size: 18,
+                      ),
+                      label: Text(
+                        live.remoteParticipant.isMuted ? 'Unmute' : 'Mute',
+                      ),
+                    ),
+                    FilledButton.tonalIcon(
+                      onPressed: moderationLoading.value
+                          ? null
+                          : handleKickParticipant,
+                      icon: const Icon(Symbols.person_remove, size: 18),
+                      label: const Text('Remove'),
+                      style: FilledButton.styleFrom(
+                        foregroundColor: colorScheme.error,
+                        backgroundColor: colorScheme.errorContainer.withValues(
+                          alpha: 0.55,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+            const Gap(SolSpace.md),
+            _CallParticipantStatsPanel(participant: live.remoteParticipant),
+          ],
         ),
+      ),
+    );
+  }
+}
+
+class _StatusChip extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final Color color;
+
+  const _StatusChip({
+    required this.icon,
+    required this.label,
+    required this.color,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: SolSpace.md,
+        vertical: SolSpace.xs + 2,
+      ),
+      decoration: BoxDecoration(
+        color: colorScheme.surfaceContainerHigh,
+        borderRadius: BorderRadius.circular(SolRadius.chip),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 16, color: color),
+          const Gap(6),
+          Text(
+            label,
+            style: textTheme.labelMedium?.copyWith(color: color),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SectionCard extends StatelessWidget {
+  final String title;
+  final Widget child;
+
+  const _SectionCard({required this.title, required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+
+    return Container(
+      padding: const EdgeInsets.all(SolSpace.md),
+      decoration: BoxDecoration(
+        color: colorScheme.surfaceContainerLow,
+        borderRadius: SolRadius.cardRadius,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            title,
+            style: textTheme.labelMedium?.copyWith(
+              color: colorScheme.primary,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          const Gap(SolSpace.sm),
+          child,
+        ],
       ),
     );
   }
@@ -474,78 +551,103 @@ class _CallParticipantStatsPanelState
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
-    final labelStyle = textTheme.labelSmall;
+    final labelStyle = textTheme.labelMedium?.copyWith(
+      color: colorScheme.onSurfaceVariant,
+    );
     final valueStyle = textTheme.bodySmall?.copyWith(
       fontFamily: 'monospace',
-      fontFeatures: [const FontFeature.tabularFigures()],
+      fontFeatures: const [FontFeature.tabularFigures()],
     );
 
     final totalTx = _audioTxKbps + _videoTxKbps;
     final totalRx = _audioRxKbps + _videoRxKbps;
 
-    return Container(
-      margin: const EdgeInsets.only(top: 10),
-      padding: const EdgeInsets.all(10),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(10),
-        color: colorScheme.surfaceContainerHighest,
-      ),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxHeight: 180),
-        child: SingleChildScrollView(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+    return _SectionCard(
+      title: 'Stats',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
             children: [
-              Text(
-                'Stats',
-                style: textTheme.labelMedium?.copyWith(
-                  color: colorScheme.primary,
-                  fontWeight: FontWeight.w600,
-                ),
+              Icon(
+                Symbols.upload,
+                size: 16,
+                color: colorScheme.onSurfaceVariant,
               ),
-              const Gap(8),
-              Row(
-                children: [
-                  Icon(
-                    Symbols.upload,
-                    size: 16,
-                    color: colorScheme.onSurfaceVariant,
-                  ),
-                  const Gap(6),
-                  Text('Up ${_toKbps(totalTx)}', style: valueStyle),
-                  const Gap(16),
-                  Icon(
-                    Symbols.download,
-                    size: 16,
-                    color: colorScheme.onSurfaceVariant,
-                  ),
-                  const Gap(6),
-                  Text('Down ${_toKbps(totalRx)}', style: valueStyle),
-                ],
+              const Gap(6),
+              Text('Up ${_toKbps(totalTx)}', style: valueStyle),
+              const Gap(SolSpace.lg),
+              Icon(
+                Symbols.download,
+                size: 16,
+                color: colorScheme.onSurfaceVariant,
               ),
-              if (_audioStats.isNotEmpty) ...[
-                const Gap(10),
-                Text('Audio', style: labelStyle),
-                ..._audioStats.entries.map(
-                  (e) => Padding(
-                    padding: const EdgeInsets.only(top: 2),
-                    child: Text('${e.key}: ${e.value}', style: valueStyle),
-                  ),
-                ),
-              ],
-              if (_videoStats.isNotEmpty) ...[
-                const Gap(10),
-                Text('Video', style: labelStyle),
-                ..._videoStats.entries.map(
-                  (e) => Padding(
-                    padding: const EdgeInsets.only(top: 2),
-                    child: Text('${e.key}: ${e.value}', style: valueStyle),
-                  ),
-                ),
-              ],
+              const Gap(6),
+              Text('Down ${_toKbps(totalRx)}', style: valueStyle),
             ],
           ),
-        ),
+          if (_audioStats.isNotEmpty) ...[
+            const Gap(SolSpace.md),
+            Text('Audio', style: labelStyle),
+            const Gap(SolSpace.xs),
+            ..._audioStats.entries.map(
+              (e) => _StatRow(
+                label: e.key,
+                value: e.value,
+                valueStyle: valueStyle,
+              ),
+            ),
+          ],
+          if (_videoStats.isNotEmpty) ...[
+            const Gap(SolSpace.md),
+            Text('Video', style: labelStyle),
+            const Gap(SolSpace.xs),
+            ..._videoStats.entries.map(
+              (e) => _StatRow(
+                label: e.key,
+                value: e.value,
+                valueStyle: valueStyle,
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _StatRow extends StatelessWidget {
+  final String label;
+  final String value;
+  final TextStyle? valueStyle;
+
+  const _StatRow({required this.label, required this.value, this.valueStyle});
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 2),
+      child: Row(
+        children: [
+          Text(
+            label,
+            style: textTheme.bodySmall?.copyWith(
+              color: colorScheme.onSurfaceVariant,
+            ),
+          ),
+          const Gap(SolSpace.sm),
+          Expanded(
+            child: Text(
+              value,
+              textAlign: TextAlign.end,
+              style: valueStyle,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -563,14 +665,8 @@ class CallParticipantRegion extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return GestureDetector(
+      onTap: () => showCallParticipantCard(context, participant),
       child: child,
-      onTapDown: (details) {
-        showCallParticipantCard(
-          context,
-          participant,
-          offset: details.localPosition,
-        );
-      },
     );
   }
 }
@@ -580,11 +676,10 @@ Future<void> showCallParticipantCard(
   CallParticipantLive participant, {
   Offset? offset,
 }) async {
-  await showPopupCard<void>(
-    offset: offset ?? Offset.zero,
+  await showModalBottomSheet<void>(
     context: context,
-    builder: (popupContext) => CallParticipantCard(live: participant),
-    alignment: Alignment.center,
-    dimBackground: true,
+    isScrollControlled: true,
+    useSafeArea: true,
+    builder: (sheetContext) => CallParticipantCard(live: participant),
   );
 }
