@@ -54,19 +54,19 @@ Future<void> _setWakelock(bool enable) async {
 // --- Shared helpers ---
 
 IconData _taskStatusIcon(AppTask? task) {
-  if (task == null) return Symbols.sync;
+  if (task == null) return Symbols.sync_rounded;
   return switch (task.status) {
-    AppTaskStatus.pending => Symbols.schedule,
+    AppTaskStatus.pending => Symbols.schedule_rounded,
     AppTaskStatus.inProgress => switch (task.type) {
-      AppTaskType.driveDownload => Symbols.download,
-      AppTaskType.accountCheckIn => Symbols.local_fire_department,
-      _ => Symbols.upload,
+      AppTaskType.driveDownload => Symbols.download_rounded,
+      AppTaskType.accountCheckIn => Symbols.local_fire_department_rounded,
+      _ => Symbols.upload_rounded,
     },
-    AppTaskStatus.paused => Symbols.pause,
-    AppTaskStatus.completed => Symbols.check,
-    AppTaskStatus.failed => Symbols.error,
-    AppTaskStatus.cancelled => Symbols.cancel,
-    AppTaskStatus.expired => Symbols.timer_off,
+    AppTaskStatus.paused => Symbols.pause_rounded,
+    AppTaskStatus.completed => Symbols.check_rounded,
+    AppTaskStatus.failed => Symbols.error_rounded,
+    AppTaskStatus.cancelled => Symbols.cancel_rounded,
+    AppTaskStatus.expired => Symbols.timer_off_rounded,
   };
 }
 
@@ -476,7 +476,7 @@ class _TaskOverlayPill extends ConsumerWidget {
                           ],
                           const SizedBox(width: 2),
                           Icon(
-                            Symbols.expand_less,
+                            Symbols.expand_less_rounded,
                             size: 18,
                             color: colorScheme.onSurfaceVariant,
                           ),
@@ -650,12 +650,12 @@ class _TasksSheet extends ConsumerWidget {
                 IconButton(
                   tooltip: 'clearCompleted'.tr(),
                   onPressed: hasFinished ? notifier.clearCompleted : null,
-                  icon: const Icon(Symbols.done_all),
+                  icon: const Icon(Symbols.done_all_rounded),
                 ),
                 IconButton(
                   tooltip: 'clearAll'.tr(),
                   onPressed: sortedTasks.isEmpty ? null : notifier.clearAll,
-                  icon: const Icon(Symbols.delete_sweep),
+                  icon: const Icon(Symbols.delete_sweep_rounded),
                 ),
               ],
             ),
@@ -683,7 +683,7 @@ class _EmptyTasksState extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return EmptyState(
-      icon: Symbols.inbox,
+      icon: Symbols.inbox_rounded,
       title: 'taskNoTasks'.tr(),
       compact: true,
     );
@@ -747,7 +747,7 @@ class AppTaskTile extends StatelessWidget {
                 _TaskProgressIndicator(progress: progress, color: statusColor),
                 const SizedBox(width: 4),
                 Icon(
-                  Symbols.expand_more,
+                  Symbols.expand_more_rounded,
                   size: 20,
                   color: scheme.onSurfaceVariant,
                 ),
@@ -1188,7 +1188,7 @@ class _ErrorText extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(Symbols.error, size: 16, color: scheme.onErrorContainer),
+          Icon(Symbols.error_rounded, size: 16, color: scheme.onErrorContainer),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
