@@ -868,6 +868,7 @@ class _CloudFileListEntry extends HookConsumerWidget {
                   heroTag: heroTag,
                   fit: fit,
                   useInternalGate: false,
+                  handleVideoTap: false,
                   sourcePost: sourcePost,
                 ))
         : const SizedBox.shrink();

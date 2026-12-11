@@ -13,6 +13,7 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:island/core/config.dart';
 import 'package:island/core/widgets/content/cloud_file_actions_sheet.dart';
 import 'package:island/core/widgets/content/exif_info_overlay.dart';
+import 'package:island/core/widgets/content/file_action_button.dart';
 import 'package:island/core/widgets/content/image_quality_loading.dart';
 import 'package:island/drive/widgets/cloud_files.dart';
 import 'package:island/route.gr.dart';
@@ -231,7 +232,9 @@ class CloudFileLightbox extends HookConsumerWidget {
 
     return DismissiblePage(
       isFullScreen: true,
-      background: const DismissiblePageBackground.solid(Colors.black),
+      background: const DismissiblePageBackground.solid(
+        MediaChromeTokens.stageBackground,
+      ),
       direction: DismissiblePageDismissDirection.down,
       enabled: !isZoomed.value,
       onDismissed: () => Navigator.of(context).pop(),
@@ -242,15 +245,36 @@ class CloudFileLightbox extends HookConsumerWidget {
           autofocus: true,
           onKeyEvent: (node, event) {
             if (event is KeyDownEvent) {
-              if (event.logicalKey == LogicalKeyboardKey.arrowLeft) {
+              final key = event.logicalKey;
+              if (key == LogicalKeyboardKey.arrowLeft) {
                 goToPrevious();
                 return KeyEventResult.handled;
-              } else if (event.logicalKey == LogicalKeyboardKey.arrowRight) {
+              } else if (key == LogicalKeyboardKey.arrowRight) {
                 goToNext();
                 return KeyEventResult.handled;
-              } else if (event.logicalKey == LogicalKeyboardKey.escape) {
+              } else if (key == LogicalKeyboardKey.escape) {
                 Navigator.of(context).pop();
                 return KeyEventResult.handled;
+              } else if (!currentIsVideo) {
+                if (key == LogicalKeyboardKey.equal ||
+                    key == LogicalKeyboardKey.add ||
+                    key == LogicalKeyboardKey.numpadAdd) {
+                  zoomBy(0.15);
+                  return KeyEventResult.handled;
+                } else if (key == LogicalKeyboardKey.minus ||
+                    key == LogicalKeyboardKey.numpadSubtract) {
+                  zoomBy(-0.15);
+                  return KeyEventResult.handled;
+                } else if (key == LogicalKeyboardKey.keyR) {
+                  rotateBy(math.pi / 2);
+                  return KeyEventResult.handled;
+                } else if (key == LogicalKeyboardKey.digit0) {
+                  final controller = currentPhotoController();
+                  controller.scale = 1.0;
+                  controller.rotation = 0;
+                  revealControls();
+                  return KeyEventResult.handled;
+                }
               }
             }
             return KeyEventResult.ignored;
@@ -419,9 +443,8 @@ class _LightboxGallery extends StatelessWidget {
         final progress =
             event.cumulativeBytesLoaded / event.expectedTotalBytes!;
         return Center(
-          child: _LightboxPill(
+          child: MediaChromeSurface.pill(
             padding: const EdgeInsets.symmetric(horizontal: 16),
-            height: _kLightboxControlHeight,
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -441,6 +464,7 @@ class _LightboxGallery extends StatelessWidget {
                     color: Colors.white,
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
+                    fontFeatures: [FontFeature.tabularFigures()],
                   ),
                 ),
               ],
@@ -448,7 +472,9 @@ class _LightboxGallery extends StatelessWidget {
           ),
         );
       },
-      backgroundDecoration: const BoxDecoration(color: Colors.black),
+      backgroundDecoration: const BoxDecoration(
+        color: MediaChromeTokens.stageBackground,
+      ),
       gaplessPlayback: true,
       enableRotation: true,
     );
@@ -555,19 +581,8 @@ class _LightboxChrome extends HookConsumerWidget {
               top: 0,
               left: 0,
               right: 0,
-              height: mediaQuery.padding.top + 72,
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [
-                      Colors.black.withValues(alpha: 0.65),
-                      Colors.transparent,
-                    ],
-                  ),
-                ),
-              ),
+              height: mediaQuery.padding.top + 76,
+              child: const MediaScrimGradient(fromTop: true, opacity: 0.68),
             ),
             // Avoid overlapping the video player controls at bottom.
             if (!isVideo)
@@ -576,18 +591,7 @@ class _LightboxChrome extends HookConsumerWidget {
                 left: 0,
                 right: 0,
                 height: mediaQuery.padding.bottom + 96,
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.bottomCenter,
-                      end: Alignment.topCenter,
-                      colors: [
-                        Colors.black.withValues(alpha: 0.65),
-                        Colors.transparent,
-                      ],
-                    ),
-                  ),
-                ),
+                child: const MediaScrimGradient(fromTop: false, opacity: 0.68),
               ),
             _LightboxTopBar(
               items: items,
@@ -617,7 +621,7 @@ class _LightboxChrome extends HookConsumerWidget {
                   top: 0,
                   bottom: 0,
                   child: Center(
-                    child: _LightboxIconButton(
+                    child: MediaIconButton(
                       icon: Symbols.chevron_left,
                       size: 44,
                       iconSize: 28,
@@ -632,7 +636,7 @@ class _LightboxChrome extends HookConsumerWidget {
                   top: 0,
                   bottom: 0,
                   child: Center(
-                    child: _LightboxIconButton(
+                    child: MediaIconButton(
                       icon: Symbols.chevron_right,
                       size: 44,
                       iconSize: 28,
@@ -728,13 +732,14 @@ class _LightboxVideoPage extends StatelessWidget {
     }
 
     return ColoredBox(
-      color: Colors.black,
+      color: MediaChromeTokens.stageBackground,
       child: SafeArea(
         child: Center(
           child: AspectRatio(
             aspectRatio: _ratio,
             child: UniversalVideo(
               uri: _uri,
+              title: item.name,
               aspectRatio: _ratio,
               autoplay: true,
             ),
@@ -759,7 +764,7 @@ class _LightboxVideoPlaceholder extends StatelessWidget {
     final thumbUri = '$serverUrl/drive/files/${item.id}?thumbnail=true';
 
     return ColoredBox(
-      color: Colors.black,
+      color: MediaChromeTokens.stageBackground,
       child: Stack(
         fit: StackFit.expand,
         children: [
@@ -767,10 +772,10 @@ class _LightboxVideoPlaceholder extends StatelessWidget {
             thumbUri,
             fit: BoxFit.contain,
             errorBuilder: (context, error, stackTrace) =>
-                const ColoredBox(color: Colors.black),
+                const ColoredBox(color: MediaChromeTokens.stageBackground),
           ),
           const Center(
-            child: _LightboxIconButton(
+            child: MediaIconButton(
               icon: Icons.play_arrow_rounded,
               size: 56,
               iconSize: 36,
@@ -848,7 +853,7 @@ class _LightboxTopBar extends StatelessWidget {
       right: 12,
       child: Row(
         children: [
-          _LightboxIconButton(
+          MediaIconButton(
             icon: Icons.close,
             onPressed: onClose,
             tooltip: 'Close',
@@ -864,7 +869,7 @@ class _LightboxTopBar extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                    color: Colors.white,
+                    color: MediaChromeTokens.foreground,
                     fontSize: 15,
                     fontWeight: FontWeight.w600,
                   ),
@@ -878,16 +883,17 @@ class _LightboxTopBar extends StatelessWidget {
                     ].join(' · '),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      color: Colors.white.withValues(alpha: 0.7),
+                    style: const TextStyle(
+                      color: MediaChromeTokens.foregroundMuted,
                       fontSize: 12,
+                      fontFeatures: [FontFeature.tabularFigures()],
                     ),
                   ),
               ],
             ),
           ),
           const Gap(8),
-          _LightboxIconButton(
+          MediaIconButton(
             icon: Icons.more_horiz,
             onPressed: onShowActions,
             tooltip: 'More',
@@ -927,32 +933,6 @@ class _LightboxBottomBar extends StatelessWidget {
     required this.onOpenDetail,
   });
 
-  Widget _pillIconButton({
-    required IconData icon,
-    required VoidCallback? onPressed,
-    required String tooltip,
-    Widget? iconWidget,
-  }) {
-    return IconButton(
-      visualDensity: VisualDensity.compact,
-      constraints: const BoxConstraints(
-        minWidth: _kLightboxControlHeight,
-        minHeight: _kLightboxControlHeight,
-      ),
-      padding: EdgeInsets.zero,
-      tooltip: tooltip,
-      onPressed: onPressed,
-      icon: iconWidget ??
-          Icon(
-            icon,
-            color: onPressed == null
-                ? Colors.white.withValues(alpha: 0.38)
-                : Colors.white,
-            size: 22,
-          ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final isImage = isLightboxImage(item);
@@ -967,26 +947,26 @@ class _LightboxBottomBar extends StatelessWidget {
         children: [
           if (isImage) ...[
             if (showTransformControls) ...[
-              _LightboxPill(
+              MediaChromeSurface.pill(
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    _pillIconButton(
+                    MediaPillIconButton(
                       icon: Icons.remove,
                       tooltip: 'Zoom out',
                       onPressed: onZoomOut,
                     ),
-                    _pillIconButton(
+                    MediaPillIconButton(
                       icon: Icons.add,
                       tooltip: 'Zoom in',
                       onPressed: onZoomIn,
                     ),
-                    _pillIconButton(
+                    MediaPillIconButton(
                       icon: Icons.rotate_left,
                       tooltip: 'Rotate left',
                       onPressed: onRotateLeft,
                     ),
-                    _pillIconButton(
+                    MediaPillIconButton(
                       icon: Icons.rotate_right,
                       tooltip: 'Rotate right',
                       onPressed: onRotateRight,
@@ -997,13 +977,14 @@ class _LightboxBottomBar extends StatelessWidget {
               const Gap(8),
             ],
             if (item.hasCompression || hasExifData)
-              _LightboxPill(
+              MediaChromeSurface.pill(
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     if (item.hasCompression)
-                      _pillIconButton(
+                      MediaPillIconButton(
                         icon: showOriginal ? Symbols.hd : Symbols.sd,
+                        selected: showOriginal,
                         tooltip: isQualityLoading
                             ? 'Loading…'
                             : (showOriginal
@@ -1022,8 +1003,9 @@ class _LightboxBottomBar extends StatelessWidget {
                             : null,
                       ),
                     if (hasExifData)
-                      _pillIconButton(
+                      MediaPillIconButton(
                         icon: showExif ? Icons.info : Icons.info_outline,
+                        selected: showExif,
                         tooltip: showExif ? 'Hide EXIF' : 'Show EXIF',
                         onPressed: onToggleExif,
                       ),
@@ -1033,8 +1015,8 @@ class _LightboxBottomBar extends StatelessWidget {
           ] else
             const SizedBox(width: 48),
           const Spacer(),
-          _LightboxPill(
-            child: _pillIconButton(
+          MediaChromeSurface.pill(
+            child: MediaPillIconButton(
               icon: Symbols.open_in_new,
               tooltip: 'Open details',
               onPressed: onOpenDetail,
@@ -1042,94 +1024,6 @@ class _LightboxBottomBar extends StatelessWidget {
           ),
         ],
       ),
-    );
-  }
-}
-
-/// Standard height of lightbox control buttons and pills.
-const double _kLightboxControlHeight = 44.0;
-
-/// A circular button over the lightbox backdrop.
-class _LightboxIconButton extends StatelessWidget {
-  final IconData icon;
-  final VoidCallback? onPressed;
-  final String? tooltip;
-  final double size;
-  final double iconSize;
-
-  const _LightboxIconButton({
-    required this.icon,
-    this.onPressed,
-    this.tooltip,
-    this.size = _kLightboxControlHeight,
-    this.iconSize = 22,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final iconColor = onPressed == null
-        ? Colors.white.withValues(alpha: 0.38)
-        : Colors.white;
-
-    final content = SizedBox(
-      width: size,
-      height: size,
-      child: Center(
-        child: Icon(
-          icon,
-          color: iconColor,
-          size: iconSize,
-        ),
-      ),
-    );
-
-    final button = Material(
-      color: Colors.black.withValues(alpha: 0.55),
-      shape: const CircleBorder(),
-      child: InkWell(
-        customBorder: const CircleBorder(),
-        onTap: onPressed,
-        child: content,
-      ),
-    );
-
-    if (tooltip != null) {
-      return Tooltip(message: tooltip!, child: button);
-    }
-    return button;
-  }
-}
-
-/// A pill capsule surface over the lightbox backdrop.
-class _LightboxPill extends StatelessWidget {
-  final Widget child;
-  final EdgeInsetsGeometry padding;
-  final double height;
-
-  const _LightboxPill({
-    required this.child,
-    this.padding = const EdgeInsets.symmetric(horizontal: 6),
-    this.height = _kLightboxControlHeight,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final effectiveRadius = height / 2;
-
-    final content = SizedBox(
-      height: height,
-      child: Padding(
-        padding: padding,
-        child: child,
-      ),
-    );
-
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: Colors.black.withValues(alpha: 0.55),
-        borderRadius: BorderRadius.circular(effectiveRadius),
-      ),
-      child: content,
     );
   }
 }

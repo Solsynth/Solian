@@ -5,16 +5,21 @@ import 'package:media_kit_video/media_kit_video.dart';
 
 class UniversalVideo extends StatelessWidget {
   final String uri;
+  final String? title;
   final double? aspectRatio;
   final bool autoplay;
+  final VoidCallback? onRetry;
   final Player? externalPlayer;
   final bool persistent;
   final Widget Function(VideoState)? controls;
+
   const UniversalVideo({
     super.key,
     required this.uri,
+    this.title,
     this.aspectRatio,
     this.autoplay = false,
+    this.onRetry,
     this.externalPlayer,
     this.persistent = true,
     this.controls,

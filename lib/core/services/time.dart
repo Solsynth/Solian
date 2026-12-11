@@ -20,6 +20,20 @@ extension DurationFormatter on Duration {
     return '${isNegative ? '-' : ''}$hours:$minutes:$seconds';
   }
 
+  /// Human-friendly media timestamp without milliseconds: `m:ss` or `h:mm:ss`.
+  String formatCompactDuration() {
+    final isNegative = inMicroseconds < 0;
+    final positive = isNegative ? -this : this;
+    final hours = positive.inHours;
+    final minutes = positive.inMinutes % 60;
+    final seconds = (positive.inSeconds % 60).toString().padLeft(2, '0');
+    final sign = isNegative ? '-' : '';
+    if (hours > 0) {
+      return '$sign$hours:${minutes.toString().padLeft(2, '0')}:$seconds';
+    }
+    return '$sign$minutes:$seconds';
+  }
+
   String formatShortDuration() {
     final isNegative = inMicroseconds < 0;
     final positiveDuration = isNegative ? -this : this;

@@ -1,28 +1,32 @@
+import 'dart:math' as math;
 import 'dart:ui';
 
-import 'package:flutter/foundation.dart';
 import 'package:auto_route/auto_route.dart';
-import 'package:material_ui/material_ui.dart';
-import 'package:flutter_hooks/flutter_hooks.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:gap/gap.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
-import 'package:island_ui_foundation/island_ui_foundation.dart'
-    show DraggableOverlaySheet;
 import 'package:island/accounts/account_pod.dart';
 import 'package:island/accounts/widgets/account/account_name.dart';
 import 'package:island/core/config.dart';
 import 'package:island/core/network.dart';
 import 'package:island/core/services/responsive.dart';
+import 'package:island/core/theme.dart';
+import 'package:island/core/widgets/content/file_action_button.dart';
+import 'package:island/core/widgets/content/file_info_sheet.dart';
+import 'package:island/core/widgets/content/file_viewer_contents.dart';
 import 'package:island/drive/file_permissions.dart';
-import 'package:solar_network_foundation/solar_network_foundation.dart';
 import 'package:island/drive/widgets/cloud_files.dart';
 import 'package:island/posts/widgets/compose/post_item.dart';
 import 'package:island/route.gr.dart';
 import 'package:island/shared/widgets/app_scaffold.dart';
-import 'package:island/core/widgets/content/file_action_button.dart';
-import 'package:island/core/widgets/content/file_info_sheet.dart';
-import 'package:island/core/widgets/content/file_viewer_contents.dart';
+import 'package:island_ui_foundation/island_ui_foundation.dart'
+    show DraggableOverlaySheet;
+import 'package:material_symbols_icons/symbols.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:photo_view/photo_view.dart';
+import 'package:solar_network_foundation/solar_network_foundation.dart';
 import 'package:solar_network_sdk/solar_network_sdk.dart';
 
 final fileAuthorProvider = FutureProvider.family<SnAccount, String>((
@@ -53,27 +57,30 @@ class FileDetailScreen extends HookConsumerWidget {
     final currentUser = ref.watch(userInfoProvider).value;
     final fileAsync = ref.watch(driveFileInfoProvider(id));
     final currentItem = fileAsync.asData?.value;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
 
-    // Animation controller for the drawer
+    // Animation controller for the right-side info drawer on wide screens.
     final animationController = useAnimationController(
-      duration: const Duration(milliseconds: 300),
+      duration: const Duration(milliseconds: 280),
     );
     final animation = useMemoized(
       () => Tween<double>(begin: 0, end: 1).animate(
-        CurvedAnimation(parent: animationController, curve: Curves.easeInOut),
+        CurvedAnimation(parent: animationController, curve: Curves.easeOutCubic),
       ),
       [animationController],
     );
 
     final showDrawer = useState(false);
+    final chromeVisible = useState(true);
+    final imageController = useMemoized(() => PhotoViewController(), const []);
+    useEffect(() => imageController.dispose, [imageController]);
 
-    // Listen to drawer state changes
     useEffect(() {
       void listener() {
-        if (!animationController.isAnimating) {
-          if (animationController.value == 0) {
-            showDrawer.value = false;
-          }
+        if (!animationController.isAnimating &&
+            animationController.value == 0) {
+          showDrawer.value = false;
         }
       }
 
@@ -83,21 +90,40 @@ class FileDetailScreen extends HookConsumerWidget {
 
     if (fileAsync.hasError) {
       return AppScaffold(
-        isNoBackground: true,
-        body: Center(child: Text(fileAsync.error.toString())),
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  Symbols.error_outline,
+                  size: 36,
+                  color: scheme.onSurfaceVariant,
+                ),
+                const Gap(12),
+                Text(
+                  fileAsync.error.toString(),
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.bodyMedium,
+                ),
+              ],
+            ),
+          ),
+        ),
       );
     }
 
     if (fileAsync.isLoading || currentItem == null) {
       return const AppScaffold(
-        isNoBackground: true,
         body: Center(child: CircularProgressIndicator()),
       );
     }
 
     final file = currentItem;
-    final isMedia =
-        file.mimeType.startsWith('image') || file.mimeType.startsWith('video');
+    final isImage = file.mimeType.startsWith('image');
+    final isVideo = file.mimeType.startsWith('video');
+    final isDarkStage = isImage || isVideo;
     final showOwnerBar =
         file.accountId.isNotEmpty && file.accountId != currentUser?.id;
     final hasContextPanel = sourcePost != null || showOwnerBar;
@@ -134,7 +160,6 @@ class FileDetailScreen extends HookConsumerWidget {
 
     void showInfoSheet() {
       if (isWide) {
-        // Show as animated right panel on wide screens
         showDrawer.value = !showDrawer.value;
         if (showDrawer.value) {
           animationController.forward();
@@ -142,7 +167,6 @@ class FileDetailScreen extends HookConsumerWidget {
           animationController.reverse();
         }
       } else {
-        // Show as bottom sheet on narrow screens
         showModalBottomSheet(
           useRootNavigator: true,
           context: context,
@@ -152,102 +176,177 @@ class FileDetailScreen extends HookConsumerWidget {
       }
     }
 
-    return Stack(
-      children: [
-        _buildBackground(file, serverUrl),
-        AppScaffold(
-          isNoBackground: true,
-          appBar: AppBar(
-            elevation: 0,
-            toolbarHeight: isMedia ? 64 : kToolbarHeight,
-            backgroundColor: Colors.transparent,
-            foregroundColor: Colors.white,
-            systemOverlayStyle: SystemUiOverlayStyle.light,
-            flexibleSpace: isMedia
-                ? DecoratedBox(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: [
-                          Colors.black.withValues(alpha: 0.55),
-                          Colors.black.withValues(alpha: 0.0),
-                        ],
+    final showTopChrome = !isImage || chromeVisible.value;
+
+    final appBarForeground = isDarkStage
+        ? MediaChromeTokens.foreground
+        : scheme.onSurface;
+    final overlayStyle = isDarkStage
+        ? SystemUiOverlayStyle.light
+        : (theme.brightness == Brightness.dark
+              ? SystemUiOverlayStyle.light
+              : SystemUiOverlayStyle.dark);
+
+    return Focus(
+      autofocus: true,
+      onKeyEvent: (node, event) {
+        if (event is! KeyDownEvent) return KeyEventResult.ignored;
+        final key = event.logicalKey;
+        if (key == LogicalKeyboardKey.escape) {
+          if (isWide && showDrawer.value) {
+            showInfoSheet();
+          } else {
+            Navigator.of(context).pop();
+          }
+          return KeyEventResult.handled;
+        }
+        if (key == LogicalKeyboardKey.keyI) {
+          showInfoSheet();
+          return KeyEventResult.handled;
+        }
+        if (isImage) {
+          if (key == LogicalKeyboardKey.equal ||
+              key == LogicalKeyboardKey.add ||
+              key == LogicalKeyboardKey.numpadAdd) {
+            imageController.scale =
+                ((imageController.scale ?? 1.0) + 0.15).clamp(0.1, 10.0);
+            return KeyEventResult.handled;
+          }
+          if (key == LogicalKeyboardKey.minus ||
+              key == LogicalKeyboardKey.numpadSubtract) {
+            imageController.scale =
+                ((imageController.scale ?? 1.0) - 0.15).clamp(0.1, 10.0);
+            return KeyEventResult.handled;
+          }
+          if (key == LogicalKeyboardKey.keyR) {
+            imageController.rotation = imageController.rotation + math.pi / 2;
+            return KeyEventResult.handled;
+          }
+          if (key == LogicalKeyboardKey.digit0) {
+            imageController.scale = 1.0;
+            imageController.rotation = 0;
+            return KeyEventResult.handled;
+          }
+        }
+        return KeyEventResult.ignored;
+      },
+      child: Stack(
+        children: [
+          _buildBackground(context, file, serverUrl, isDarkStage: isDarkStage),
+          AppScaffold(
+            isNoBackground: true,
+            appBar: AppBar(
+              elevation: 0,
+              scrolledUnderElevation: 0,
+              toolbarHeight: isDarkStage ? 64 : kToolbarHeight,
+              backgroundColor: Colors.transparent,
+              foregroundColor: appBarForeground,
+              systemOverlayStyle: overlayStyle,
+              flexibleSpace: isDarkStage
+                  ? AnimatedOpacity(
+                      opacity: showTopChrome ? 1.0 : 0.0,
+                      duration: const Duration(milliseconds: 180),
+                      child: const MediaScrimGradient(
+                        fromTop: true,
+                        opacity: 0.65,
                       ),
-                    ),
-                  )
-                : null,
-            leading: Center(
-              child: MediaIconButton(
-                icon: Icons.close,
-                onPressed: () => Navigator.of(context).pop(),
-                tooltip: 'Close',
-              ),
-            ),
-            titleSpacing: 8,
-            title: _FileTitle(file: file, isMedia: isMedia),
-            actions: _buildAppBarActions(context, ref, file, showInfoSheet),
-          ),
-          body: LayoutBuilder(
-            builder: (context, constraints) {
-              return AnimatedBuilder(
-                animation: animation,
-                builder: (context, child) {
-                  return Stack(
-                    children: [
-                      // Main content area - resizes with animation
-                      Positioned(
-                        left: 0,
-                        top: 0,
-                        bottom: 0,
-                        width: constraints.maxWidth - animation.value * 400,
-                        child: _buildMainContent(
-                          context,
-                          ref,
-                          serverUrl,
-                          file,
-                          showOwnerBar: showOwnerBar,
-                          panelHeight: panelHeight.value,
-                          collapsedPanelHeight: collapsedPanelHeight,
-                          minPanelHeight: minPanelHeight,
-                          maxPanelHeight: maxPanelHeight,
-                          snapPoints: snapPoints,
-                          onPanelHeightChanged: (value) =>
-                              panelHeight.value = value,
+                    )
+                  : null,
+              leading: AnimatedOpacity(
+                opacity: showTopChrome ? 1.0 : 0.0,
+                duration: const Duration(milliseconds: 180),
+                child: Center(
+                  child: isDarkStage
+                      ? MediaIconButton(
+                          icon: Icons.close,
+                          onPressed: () => Navigator.of(context).pop(),
+                          tooltip: 'Close',
+                        )
+                      : IconButton(
+                          icon: const Icon(Icons.close),
+                          onPressed: () => Navigator.of(context).pop(),
+                          tooltip: 'Close',
                         ),
-                      ),
-                      // Animated drawer panel - overlays
-                      if (isWide)
+                ),
+              ),
+              titleSpacing: 8,
+              title: AnimatedOpacity(
+                opacity: showTopChrome ? 1.0 : 0.0,
+                duration: const Duration(milliseconds: 180),
+                child: _FileTitle(file: file, isDarkStage: isDarkStage),
+              ),
+              actions: [
+                ..._buildAppBarActions(
+                  context,
+                  ref,
+                  file,
+                  showInfoSheet,
+                  isDarkStage: isDarkStage,
+                  visible: showTopChrome,
+                ),
+              ],
+            ),
+            body: LayoutBuilder(
+              builder: (context, constraints) {
+                return AnimatedBuilder(
+                  animation: animation,
+                  builder: (context, child) {
+                    return Stack(
+                      children: [
                         Positioned(
-                          right: 0,
+                          left: 0,
                           top: 0,
                           bottom: 0,
-                          width: 400,
-                          child: Transform.translate(
-                            offset: Offset((1 - animation.value) * 400, 0),
-                            child: SizedBox(
-                              width: 400,
-                              child: Material(
-                                color: Theme.of(
-                                  context,
-                                ).colorScheme.surfaceContainer,
-                                elevation: 8,
-                                child: FileInfoSheet(
-                                  item: file,
-                                  onClose: showInfoSheet,
+                          width: constraints.maxWidth - animation.value * 400,
+                          child: _buildMainContent(
+                            context,
+                            ref,
+                            serverUrl,
+                            file,
+                            showOwnerBar: showOwnerBar,
+                            panelHeight: panelHeight.value,
+                            collapsedPanelHeight: collapsedPanelHeight,
+                            minPanelHeight: minPanelHeight,
+                            maxPanelHeight: maxPanelHeight,
+                            snapPoints: snapPoints,
+                            onPanelHeightChanged: (value) =>
+                                panelHeight.value = value,
+                            showChrome: chromeVisible.value,
+                            onTapImage: () =>
+                                chromeVisible.value = !chromeVisible.value,
+                            imageController: imageController,
+                          ),
+                        ),
+                        if (isWide)
+                          Positioned(
+                            right: 0,
+                            top: 0,
+                            bottom: 0,
+                            width: 400,
+                            child: Transform.translate(
+                              offset: Offset((1 - animation.value) * 400, 0),
+                              child: SizedBox(
+                                width: 400,
+                                child: Material(
+                                  color: scheme.surfaceContainer,
+                                  elevation: 8,
+                                  child: FileInfoSheet(
+                                    item: file,
+                                    onClose: showInfoSheet,
+                                  ),
                                 ),
                               ),
                             ),
                           ),
-                        ),
-                    ],
-                  );
-                },
-              );
-            },
+                      ],
+                    );
+                  },
+                );
+              },
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 
@@ -255,27 +354,53 @@ class FileDetailScreen extends HookConsumerWidget {
     BuildContext context,
     WidgetRef ref,
     SnCloudFile item,
-    VoidCallback showInfoSheet,
-  ) {
+    VoidCallback showInfoSheet, {
+    required bool isDarkStage,
+    required bool visible,
+  }) {
     final actions = <Widget>[];
 
-    // Add content-specific actions
+    Widget wrapButton({
+      required IconData icon,
+      required String tooltip,
+      required VoidCallback onPressed,
+    }) {
+      return AnimatedOpacity(
+        opacity: visible ? 1.0 : 0.0,
+        duration: const Duration(milliseconds: 180),
+        child: IgnorePointer(
+          ignoring: !visible,
+          child: Center(
+            child: isDarkStage
+                ? MediaIconButton(
+                    icon: icon,
+                    tooltip: tooltip,
+                    onPressed: onPressed,
+                  )
+                : IconButton(
+                    icon: Icon(icon),
+                    tooltip: tooltip,
+                    onPressed: onPressed,
+                  ),
+          ),
+        ),
+      );
+    }
+
     switch (item.mimeType.split('/').firstOrNull) {
       case 'image':
         if (!kIsWeb) {
           actions.add(
-            Center(
-              child: MediaIconButton(
-                icon: Icons.save_alt,
-                tooltip: 'Save',
-                onPressed: () => ref
-                    .read(driveFileDownloaderProvider)
-                    .saveToGallery(
-                      item,
-                      useDownloadsFolder:
-                          HardwareKeyboard.instance.isShiftPressed,
-                    ),
-              ),
+            wrapButton(
+              icon: Symbols.download,
+              tooltip: 'Save',
+              onPressed: () => ref
+                  .read(driveFileDownloaderProvider)
+                  .saveToGallery(
+                    item,
+                    useDownloadsFolder:
+                        HardwareKeyboard.instance.isShiftPressed,
+                  ),
             ),
           );
         }
@@ -283,18 +408,16 @@ class FileDetailScreen extends HookConsumerWidget {
       default:
         if (!kIsWeb) {
           actions.add(
-            Center(
-              child: MediaIconButton(
-                icon: Icons.save_alt,
-                tooltip: 'Download',
-                onPressed: () => ref
-                    .read(driveFileDownloaderProvider)
-                    .downloadWithProgress(
-                      item,
-                      useDownloadsFolder:
-                          HardwareKeyboard.instance.isShiftPressed,
-                    ),
-              ),
+            wrapButton(
+              icon: Symbols.download,
+              tooltip: 'Download',
+              onPressed: () => ref
+                  .read(driveFileDownloaderProvider)
+                  .downloadWithProgress(
+                    item,
+                    useDownloadsFolder:
+                        HardwareKeyboard.instance.isShiftPressed,
+                  ),
             ),
           );
         }
@@ -303,12 +426,10 @@ class FileDetailScreen extends HookConsumerWidget {
 
     actions.add(const Gap(6));
     actions.add(
-      Center(
-        child: MediaIconButton(
-          icon: Icons.info_outline,
-          tooltip: 'Info',
-          onPressed: showInfoSheet,
-        ),
+      wrapButton(
+        icon: Symbols.info,
+        tooltip: 'Info',
+        onPressed: showInfoSheet,
       ),
     );
     actions.add(const Gap(10));
@@ -322,6 +443,9 @@ class FileDetailScreen extends HookConsumerWidget {
     String serverUrl,
     SnCloudFile item, {
     double bottomInset = 0,
+    required bool showChrome,
+    required VoidCallback onTapImage,
+    required PhotoViewController imageController,
   }) {
     final uri = '$serverUrl/drive/files/${item.id}';
 
@@ -330,6 +454,9 @@ class FileDetailScreen extends HookConsumerWidget {
         item: item,
         uri: uri,
         bottomInset: bottomInset,
+        showChrome: showChrome,
+        onTapImage: onTapImage,
+        externalController: imageController,
       ),
       'video' => VideoFileContent(
         item: item,
@@ -337,9 +464,11 @@ class FileDetailScreen extends HookConsumerWidget {
         bottomInset: bottomInset,
       ),
       'audio' => AudioFileContent(item: item, uri: uri),
-      _ when item.mimeType.startsWith('text/') == true => TextFileContent(
-        uri: uri,
-      ),
+      _ when supportsFilePreview(
+        filename: item.name,
+        mimeType: item.mimeType,
+      ) =>
+        DocumentFileContent(item: item, uri: uri),
       _ => GenericFileContent(item: item),
     };
 
@@ -362,15 +491,20 @@ class FileDetailScreen extends HookConsumerWidget {
     required double maxPanelHeight,
     required List<double> snapPoints,
     required ValueChanged<double> onPanelHeightChanged,
+    required bool showChrome,
+    required VoidCallback onTapImage,
+    required PhotoViewController imageController,
   }) {
     final hasContextPanel = sourcePost != null || showOwnerBar;
-    // Sheet pads the body itself; media controls use the reduced height.
     final content = _buildContent(
       context,
       ref,
       serverUrl,
       item,
       bottomInset: 0,
+      showChrome: showChrome,
+      onTapImage: onTapImage,
+      imageController: imageController,
     );
     if (!hasContextPanel) return content;
 
@@ -384,10 +518,12 @@ class FileDetailScreen extends HookConsumerWidget {
       maxHeight: maxPanelHeight,
       snapHeights: snapPoints,
       backgroundColor: theme.colorScheme.surface.withValues(alpha: 0.98),
-      borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
+      borderRadius: const BorderRadius.vertical(
+        top: Radius.circular(SolRadius.xl),
+      ),
       border: Border(
         top: BorderSide(
-          color: theme.colorScheme.outline.withValues(alpha: 0.16),
+          color: theme.colorScheme.outlineVariant.withValues(alpha: 0.35),
         ),
       ),
       onHeightChanged: onPanelHeightChanged,
@@ -421,40 +557,49 @@ class FileDetailScreen extends HookConsumerWidget {
     );
   }
 
-  Widget _buildBackground(SnCloudFile item, String serverUrl) {
-    final uri = '$serverUrl/drive/files/${item.id}?thumbnail=true';
-    final isVideo = item.mimeType.startsWith('video') == true;
-    final isImage = item.mimeType.startsWith('image') == true;
-
-    if (isVideo || isImage) {
-      return ClipRect(
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            Positioned.fill(
-              child: isImage
-                  ? CloudImageWidget(
-                      file: item,
-                      fit: BoxFit.cover,
-                      noBlurhash: true,
-                    )
-                  : Image.network(
-                      uri,
-                      fit: BoxFit.cover,
-                      errorBuilder: (context, error, stackTrace) =>
-                          Container(color: Colors.black),
-                    ),
-            ),
-            BackdropFilter(
-              filter: ImageFilter.blur(sigmaX: 40, sigmaY: 40),
-              child: Container(color: Colors.black.withValues(alpha: 0.45)),
-            ),
-          ],
-        ),
-      );
+  Widget _buildBackground(
+    BuildContext context,
+    SnCloudFile item,
+    String serverUrl, {
+    required bool isDarkStage,
+  }) {
+    if (!isDarkStage) {
+      return ColoredBox(color: Theme.of(context).colorScheme.surface);
     }
 
-    return Container(color: Colors.black);
+    final uri = '$serverUrl/drive/files/${item.id}?thumbnail=true';
+    final isImage = item.mimeType.startsWith('image') == true;
+
+    return ClipRect(
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          const ColoredBox(color: MediaChromeTokens.stageBackground),
+          Positioned.fill(
+            child: isImage
+                ? CloudImageWidget(
+                    file: item,
+                    fit: BoxFit.cover,
+                    noBlurhash: true,
+                  )
+                : Image.network(
+                    uri,
+                    fit: BoxFit.cover,
+                    errorBuilder: (context, error, stackTrace) =>
+                        const ColoredBox(
+                          color: MediaChromeTokens.stageBackground,
+                        ),
+                  ),
+          ),
+          BackdropFilter(
+            filter: ImageFilter.blur(sigmaX: 44, sigmaY: 44),
+            child: Container(
+              color: MediaChromeTokens.stageBackground.withValues(alpha: 0.62),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   Widget _buildOwnerBar(BuildContext context, WidgetRef ref, String accountId) {
@@ -465,16 +610,16 @@ class FileDetailScreen extends HookConsumerWidget {
       data: (account) => Material(
         color: Colors.transparent,
         child: InkWell(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(SolRadius.sm),
           onTap: () =>
               context.router.push(AccountProfileRoute(name: account.name)),
           child: Ink(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
             decoration: BoxDecoration(
               color: theme.colorScheme.surfaceContainerHigh,
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(SolRadius.sm),
               border: Border.all(
-                color: theme.colorScheme.outline.withValues(alpha: 0.14),
+                color: theme.colorScheme.outlineVariant.withValues(alpha: 0.3),
               ),
             ),
             child: Row(
@@ -521,9 +666,9 @@ class FileDetailScreen extends HookConsumerWidget {
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
         decoration: BoxDecoration(
           color: theme.colorScheme.surfaceContainerHigh,
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(SolRadius.sm),
           border: Border.all(
-            color: theme.colorScheme.outline.withValues(alpha: 0.14),
+            color: theme.colorScheme.outlineVariant.withValues(alpha: 0.3),
           ),
         ),
         child: Row(
@@ -548,17 +693,25 @@ class FileDetailScreen extends HookConsumerWidget {
 
 class _FileTitle extends StatelessWidget {
   final SnCloudFile file;
-  final bool isMedia;
+  final bool isDarkStage;
 
-  const _FileTitle({required this.file, required this.isMedia});
+  const _FileTitle({required this.file, required this.isDarkStage});
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     final name = file.name.isEmpty ? 'File Details' : file.name;
     final meta = <String>[
-      if (file.mimeType.isNotEmpty) file.mimeType,
+      fileExtensionLabel(file.name, file.mimeType),
       if (file.size > 0) formatFileSize(file.size),
     ].join(' · ');
+
+    final primaryColor = isDarkStage
+        ? MediaChromeTokens.foreground
+        : theme.colorScheme.onSurface;
+    final secondaryColor = isDarkStage
+        ? MediaChromeTokens.foregroundMuted
+        : theme.colorScheme.onSurfaceVariant;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -569,8 +722,8 @@ class _FileTitle extends StatelessWidget {
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: TextStyle(
-            color: Colors.white,
-            fontSize: isMedia ? 16 : 18,
+            color: primaryColor,
+            fontSize: isDarkStage ? 15 : 16,
             fontWeight: FontWeight.w600,
           ),
         ),
@@ -580,9 +733,10 @@ class _FileTitle extends StatelessWidget {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
-              color: Colors.white.withValues(alpha: 0.72),
+              color: secondaryColor,
               fontSize: 12,
               fontWeight: FontWeight.w400,
+              fontFeatures: const [FontFeature.tabularFigures()],
             ),
           ),
       ],

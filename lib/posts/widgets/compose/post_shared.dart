@@ -1956,6 +1956,38 @@ class FullBleedSingleAttachment extends ConsumerWidget {
 
     final isImage = file.mimeType.startsWith('image');
     final isVideo = file.mimeType.startsWith('video');
+    final isVisualMedia = isImage || isVideo;
+
+    // Non-visual files (audio, text, PDF, archives, folders) should render at
+    // their natural card height instead of being trapped in a square black box.
+    if (!isVisualMedia) {
+      Widget card = InkWell(
+        borderRadius: borderRadius != null
+            ? BorderRadius.circular(borderRadius!)
+            : null,
+        onTap: onTap,
+        child: CloudFileWidget(
+          item: file,
+          useInternalGate: false,
+          sourcePost: sourcePost,
+        ),
+      );
+      if (borderRadius != null) {
+        card = ClipRRect(
+          borderRadius: BorderRadius.circular(borderRadius!),
+          child: card,
+        );
+      } else if (bottomRadius != null) {
+        card = ClipRRect(
+          borderRadius: BorderRadius.vertical(
+            bottom: Radius.circular(bottomRadius!),
+          ),
+          child: card,
+        );
+      }
+      return Padding(padding: padding, child: card);
+    }
+
     // Same source CloudFileWidget relies on: server-side width/height analysis
     // stored in file meta. Falls back to 1.0 (square) when not analyzed.
     final ratio = (file.ratio ?? 1.0).clamp(0.1, 10.0);
@@ -1980,7 +2012,7 @@ class FullBleedSingleAttachment extends ConsumerWidget {
           ),
         ],
       );
-    } else if (isVideo) {
+    } else {
       final thumbnailUri = cloudFileUrl(
         serverUrl: serverUrl,
         id: file.id,
@@ -1997,8 +2029,6 @@ class FullBleedSingleAttachment extends ConsumerWidget {
           ),
         ],
       );
-    } else {
-      backdrop = const ColoredBox(color: Colors.black);
     }
 
     final foreground = AspectRatio(
@@ -2008,6 +2038,7 @@ class FullBleedSingleAttachment extends ConsumerWidget {
         fit: BoxFit.contain,
         noBlurhash: isImage,
         useInternalGate: false,
+        handleVideoTap: false,
         sourcePost: sourcePost,
         heroTag: 'post-attachment-${file.id}',
       ),
