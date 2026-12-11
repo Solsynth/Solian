@@ -274,30 +274,14 @@ class UniversalSearchScreen extends HookConsumerWidget {
                   },
                   // The section picker takes the search icon's slot, so the
                   // result kind is chosen at the field itself rather than from
-                  // a second row of tabs under the bar. A hairline separates
-                  // the two jobs — which kind of result, and which words — so
-                  // the picker reads as a scope beside the query, not as the
-                  // start of the query.
-                  leading: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      _SearchSectionButton(
-                        tab: activeTab.value,
-                        compact: compactScope,
-                        onSelected: (tab) {
-                          activeTab.value = tab;
-                          ref.read(searchTabProvider.notifier).select(tab);
-                        },
-                      ),
-                      Container(
-                        width: 1,
-                        height: 18,
-                        margin: const EdgeInsets.only(right: SolSpace.sm),
-                        color: colorScheme.outlineVariant.withValues(
-                          alpha: 0.36,
-                        ),
-                      ),
-                    ],
+                  // a second row of tabs under the bar.
+                  leading: _SearchSectionButton(
+                    tab: activeTab.value,
+                    compact: compactScope,
+                    onSelected: (tab) {
+                      activeTab.value = tab;
+                      ref.read(searchTabProvider.notifier).select(tab);
+                    },
                   ),
                 ),
               ),
