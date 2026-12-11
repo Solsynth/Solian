@@ -1,6 +1,7 @@
 import 'package:auto_route/auto_route.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:easy_localization/easy_localization.dart';
+import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:gap/gap.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:island/accounts/account_pod.dart';
@@ -127,10 +128,194 @@ Widget? buildServiceEventDetailCard(
   return null;
 }
 
+/// Coalesced display row for the explore activity feed.
+///
+/// Non-`service.event` items keep their original [dataIndex] untouched.
+/// Repeated `service.event` items from the same `(account_id, event_type)`
+/// within [kServiceEventBurstWindow] fold into the newest row's [dataOverride]
+/// so bursts (e.g. many work reviews in a row, even across page boundaries or
+/// older servers) never flood the timeline.
+class CoalescedTimelineEntry {
+  final int dataIndex;
+  final Map<String, dynamic>? dataOverride;
+
+  const CoalescedTimelineEntry({
+    required this.dataIndex,
+    this.dataOverride,
+  });
+}
+
+/// Short-term window within which repeated service events of the same type by
+/// the same account collapse into a single expandable row.
+const Duration kServiceEventBurstWindow = Duration(hours: 2);
+
+const int _kMaxClientBundledEvents = 20;
+
+/// Folds bursts of `service.event` items in [data] (newest-first) by
+/// `(account_id, event_type)` within [window], deduplicating repeated updates
+/// to the same work (`catalog_id`) or realm (`slug`).
+List<CoalescedTimelineEntry> coalesceExploreTimelineEvents(
+  List<SnTimelineEvent> data, {
+  Duration window = kServiceEventBurstWindow,
+}) {
+  final entries = <CoalescedTimelineEntry>[];
+  final groups = <_ClientServiceEventGroup>[];
+
+  for (var i = 0; i < data.length; i++) {
+    final item = data[i];
+    if (item.type != 'service.event' || item.data == null) {
+      entries.add(CoalescedTimelineEntry(dataIndex: i));
+      continue;
+    }
+
+    final rawData = asStringKeyedMap(item.data);
+    final accountId = (rawData['account_id'] as String?)?.trim() ?? '';
+    final eventType = (rawData['event_type'] as String?)?.trim() ?? '';
+    if (accountId.isEmpty || eventType.isEmpty) {
+      entries.add(CoalescedTimelineEntry(dataIndex: i));
+      continue;
+    }
+
+    _ClientServiceEventGroup? match;
+    for (var j = groups.length - 1; j >= 0; j--) {
+      final candidate = groups[j];
+      if (candidate.accountId != accountId || candidate.eventType != eventType) {
+        continue;
+      }
+      if (candidate.leadCreatedAt.difference(item.createdAt).abs() <= window) {
+        match = candidate;
+        break;
+      }
+    }
+
+    if (match != null) {
+      match.absorb(item, rawData);
+      entries[match.entryIndex] = CoalescedTimelineEntry(
+        dataIndex: match.leadDataIndex,
+        dataOverride: match.toDataMap(),
+      );
+      continue;
+    }
+
+    final group = _ClientServiceEventGroup(
+      entryIndex: entries.length,
+      leadDataIndex: i,
+      leadCreatedAt: item.createdAt,
+      accountId: accountId,
+      eventType: eventType,
+      baseData: Map<String, dynamic>.from(rawData),
+    );
+    group.absorb(item, rawData);
+    groups.add(group);
+    entries.add(
+      CoalescedTimelineEntry(
+        dataIndex: i,
+        dataOverride: group.hasMerged ? group.toDataMap() : null,
+      ),
+    );
+  }
+
+  return entries;
+}
+
+class _ClientServiceEventGroup {
+  final int entryIndex;
+  final int leadDataIndex;
+  final DateTime leadCreatedAt;
+  final String accountId;
+  final String eventType;
+  final Map<String, dynamic> baseData;
+
+  final List<Map<String, dynamic>> bundled = <Map<String, dynamic>>[];
+  final Set<String> seenIds = <String>{};
+  final Set<String> seenTargets = <String>{};
+  int overflowCount = 0;
+  int absorbCalls = 0;
+
+  _ClientServiceEventGroup({
+    required this.entryIndex,
+    required this.leadDataIndex,
+    required this.leadCreatedAt,
+    required this.accountId,
+    required this.eventType,
+    required this.baseData,
+  });
+
+  bool get hasMerged => absorbCalls > 1;
+
+  void absorb(SnTimelineEvent item, Map<String, dynamic> rawData) {
+    absorbCalls++;
+    final rawBundled = (rawData['bundled_events'] as List?)
+        ?.whereType<Map>()
+        .map((e) => Map<String, dynamic>.from(e))
+        .toList();
+
+    final subEvents = (rawBundled != null && rawBundled.isNotEmpty)
+        ? rawBundled
+        : <Map<String, dynamic>>[
+            <String, dynamic>{
+              'id': item.id,
+              'source': rawData['source'],
+              'event_type': eventType,
+              'occurred_at': item.createdAt.toUtc().toIso8601String(),
+              'payload': asStringKeyedMap(rawData['payload']),
+            },
+          ];
+
+    final declaredCount = _asInt(rawData['bundled_count']) ?? subEvents.length;
+    if (declaredCount > subEvents.length) {
+      overflowCount += declaredCount - subEvents.length;
+    }
+
+    for (final sub in subEvents) {
+      final subId = (sub['id'] as String?)?.trim() ?? '';
+      if (subId.isNotEmpty && !seenIds.add(subId)) {
+        continue;
+      }
+      final subPayload = asStringKeyedMap(sub['payload']);
+      final targetKey = _serviceEventTargetKey(eventType, subPayload);
+      if (targetKey.isNotEmpty && !seenTargets.add(targetKey)) {
+        continue;
+      }
+      if (bundled.length < _kMaxClientBundledEvents) {
+        bundled.add(sub);
+      } else {
+        overflowCount++;
+      }
+    }
+  }
+
+  Map<String, dynamic> toDataMap() {
+    final totalCount = bundled.length + overflowCount;
+    if (totalCount <= 1) return baseData;
+    return <String, dynamic>{
+      ...baseData,
+      'bundled_count': totalCount,
+      'bundled_events': bundled,
+    };
+  }
+}
+
+String _serviceEventTargetKey(String eventType, Map<String, dynamic> payload) {
+  switch (eventType) {
+    case 'work.reviewed':
+    case 'work.review_deleted':
+    case 'work.status_updated':
+      return (payload['catalog_id'] as String?)?.trim() ?? '';
+    case 'realm.created':
+    case 'realm.joined':
+      return (payload['slug'] as String?)?.trim() ?? '';
+    default:
+      return '';
+  }
+}
+
 /// One excerpt from the fleet timeline event log, interleaved into the
 /// explorable feed by Sphere (`type: "service.event"`). [data] carries
-/// `{source, event_type, account_id, payload}`.
-class ServiceEventItem extends ConsumerWidget {
+/// `{source, event_type, account_id, payload}` and, when multiple events of
+/// the same type by the same user occurred in a short window, optional
+/// `{bundled_count, bundled_events}`.
+class ServiceEventItem extends HookConsumerWidget {
   final Map<String, dynamic> data;
   final DateTime createdAt;
 
@@ -144,9 +329,32 @@ class ServiceEventItem extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    final expanded = useState(false);
+
     final eventType = data['event_type'] as String? ?? '';
     final payload = asStringKeyedMap(data['payload']);
     final accountId = data['account_id'] as String? ?? '';
+
+    final rawBundled = (data['bundled_events'] as List?)
+        ?.whereType<Map>()
+        .map((e) => Map<String, dynamic>.from(e))
+        .toList() ??
+        const <Map<String, dynamic>>[];
+    final bundledCount = _asInt(data['bundled_count']) ??
+        (rawBundled.isNotEmpty ? rawBundled.length : 1);
+    final extraCount = bundledCount > 1 ? bundledCount - 1 : 0;
+
+    final extraCards = <Widget>[];
+    if (rawBundled.length > 1) {
+      for (final sub in rawBundled.skip(1)) {
+        final subType = (sub['event_type'] as String?) ?? eventType;
+        final subPayload = asStringKeyedMap(sub['payload']);
+        final card = buildServiceEventDetailCard(subType, subPayload);
+        if (card != null) {
+          extraCards.add(card);
+        }
+      }
+    }
 
     final currentUser = ref.watch(userInfoProvider).value;
     final friendMap = ref.watch(friendAccountMapProvider);
@@ -238,6 +446,24 @@ class ServiceEventItem extends ConsumerWidget {
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
+                  if (extraCount > 0)
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 6,
+                        vertical: 1,
+                      ),
+                      decoration: BoxDecoration(
+                        color: accentColor.withValues(alpha: 0.14),
+                        borderRadius: BorderRadius.circular(SolRadius.chip),
+                      ),
+                      child: Text(
+                        '+$extraCount',
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: accentColor,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
                   if (detailCard == null && statusLabel != null)
                     _WorkStatusPill(
                       status: workStatus,
@@ -269,6 +495,47 @@ class ServiceEventItem extends ConsumerWidget {
           if (detailCard != null) ...[
             const Gap(10),
             detailCard,
+          ],
+          if (extraCards.isNotEmpty) ...[
+            if (expanded.value) ...[
+              for (final card in extraCards) ...[
+                const Gap(SolSpace.sm),
+                card,
+              ],
+            ],
+            const Gap(SolSpace.xs),
+            InkWell(
+              borderRadius: BorderRadius.circular(SolRadius.sm),
+              onTap: () => expanded.value = !expanded.value,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: SolSpace.xs,
+                  vertical: SolSpace.xxs,
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  spacing: 4,
+                  children: [
+                    Icon(
+                      expanded.value
+                          ? Symbols.expand_less
+                          : Symbols.expand_more,
+                      size: 16,
+                      color: colorScheme.onSurfaceVariant,
+                    ),
+                    Text(
+                      expanded.value
+                          ? 'collapse'.tr()
+                          : '${'expand'.tr()} (+$extraCount)',
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: colorScheme.onSurfaceVariant,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
           ],
         ],
       ),

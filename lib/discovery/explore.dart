@@ -1290,25 +1290,31 @@ class _ActivityListView extends HookConsumerWidget {
     final upcomingEvents =
         ref.watch(upcomingTimelineEventsProvider).value ?? const [];
 
+    // Collapse bursts of same-user, same-type service events (e.g. multiple
+    // work reviews in a short span, including across pagination boundaries)
+    // before mixing in nearby calendar reminders.
+    final coalesced = coalesceExploreTimelineEvents(data);
+
     // Mix up to 3 nearby calendar event reminders into the timeline at
     // natural reading intervals (after the 2nd, 8th, and 15th feed rows).
-    final entries = <({int? dataIndex, SnEventCountdownItem? upcoming})>[];
+    final entries =
+        <({CoalescedTimelineEntry? row, SnEventCountdownItem? upcoming})>[];
     const reminderAnchors = [1, 7, 14];
     var nextReminder = 0;
-    for (var i = 0; i < data.length; i++) {
-      entries.add((dataIndex: i, upcoming: null));
+    for (var i = 0; i < coalesced.length; i++) {
+      entries.add((row: coalesced[i], upcoming: null));
       if (nextReminder < upcomingEvents.length &&
           nextReminder < reminderAnchors.length &&
           i == reminderAnchors[nextReminder]) {
-        entries.add((dataIndex: null, upcoming: upcomingEvents[nextReminder]));
+        entries.add((row: null, upcoming: upcomingEvents[nextReminder]));
         nextReminder++;
       }
     }
-    if (data.isNotEmpty &&
+    if (coalesced.isNotEmpty &&
         nextReminder == 0 &&
         upcomingEvents.isNotEmpty &&
-        data.length <= reminderAnchors.first) {
-      entries.add((dataIndex: null, upcoming: upcomingEvents.first));
+        coalesced.length <= reminderAnchors.first) {
+      entries.add((row: null, upcoming: upcomingEvents.first));
     }
 
     return SuperSliverList.separated(
@@ -1328,7 +1334,8 @@ class _ActivityListView extends HookConsumerWidget {
           );
         }
 
-        final index = entry.dataIndex!;
+        final row = entry.row!;
+        final index = row.dataIndex;
         final item = data[index];
         if (item.data == null) {
           return const SizedBox.shrink();
@@ -1401,7 +1408,7 @@ class _ActivityListView extends HookConsumerWidget {
           case 'service.event':
             itemWidget = PostRowSurface(
               child: ServiceEventItem(
-                data: asStringKeyedMap(item.data),
+                data: row.dataOverride ?? asStringKeyedMap(item.data),
                 createdAt: item.createdAt,
               ),
             );
