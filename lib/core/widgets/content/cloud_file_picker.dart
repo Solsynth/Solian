@@ -6,6 +6,7 @@ import 'package:gap/gap.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:island/core/services/image.dart';
+import 'package:island/core/theme.dart';
 import 'package:solar_network_foundation/solar_network_foundation.dart';
 import 'package:island/posts/widgets/compose/compose_link_attachments.dart';
 import 'package:island/shared/widgets/alert.dart';
@@ -248,129 +249,103 @@ class CloudFilePicker extends HookConsumerWidget {
       }
     }
 
-    return Container(
-      constraints: BoxConstraints(
-        maxHeight: MediaQuery.of(context).size.height * 0.5,
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Padding(
-            padding: EdgeInsets.only(top: 16, left: 20, right: 8, bottom: 12),
-            child: Row(
-              children: [
-                Text(
-                  'pickFile'.tr(),
-                  style: Theme.of(
-                    context,
-                  ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w600),
-                ),
-                const Spacer(),
-                IconButton(
-                  icon: const Icon(Symbols.close),
-                  onPressed: () => Navigator.pop(context),
-                  style: IconButton.styleFrom(
-                    minimumSize: const Size(36, 36),
-                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  ),
-                ),
-              ],
-            ),
+    return SheetScaffold(
+      heightFactor: 0.55,
+      titleText: 'pickFile'.tr(),
+      actions: [
+        if (files.value.isNotEmpty)
+          TextButton.icon(
+            onPressed: uploadOverallProgress != null ? null : startUpload,
+            icon: const Icon(Symbols.upload_rounded, size: 18),
+            label: Text('uploadAll'.tr()),
           ),
-          const Divider(),
-          Expanded(
-            child: SingleChildScrollView(
-              child: Column(
-                spacing: 16,
+      ],
+      child: SingleChildScrollView(
+        padding: EdgeInsets.fromLTRB(
+          SolSpace.xl,
+          SolSpace.sm,
+          SolSpace.xl,
+          MediaQuery.of(context).padding.bottom + SolSpace.xl,
+        ),
+        child: Column(
+          spacing: SolSpace.lg,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (uploadOverallProgress != null)
+              Column(
+                spacing: 6,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  if (uploadOverallProgress != null)
-                    Column(
-                      spacing: 6,
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Text('uploadingProgress')
-                            .tr(
-                              args: [
-                                ((uploadPosition.value ?? 0) + 1).toString(),
-                                files.value.length.toString(),
-                              ],
-                            )
-                            .opacity(0.85),
-                        const LinearProgressIndicator(),
-                      ],
-                    ),
-                  if (files.value.isNotEmpty)
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: FilledButton.icon(
-                        onPressed: startUpload,
-                        icon: const Icon(Symbols.play_arrow),
-                        label: Text('uploadAll'.tr()),
-                      ),
-                    ),
-                  if (files.value.isNotEmpty)
-                    SizedBox(
-                      height: 140,
-                      child: ListView.separated(
-                        scrollDirection: Axis.horizontal,
-                        itemCount: files.value.length,
-                        itemBuilder: (context, idx) {
-                          return AttachmentPreview(
-                            onUpdate: (updatedFile) {
-                              final updatedFiles = [...files.value];
-                              updatedFiles[idx] = updatedFile;
-                              files.value = updatedFiles;
-                            },
-                            onDelete: uploadOverallProgress != null
-                                ? null
-                                : () {
-                                    files.value = [
-                                      ...files.value.where(
-                                        (e) => e != files.value[idx],
-                                      ),
-                                    ];
-                                  },
-                            item: files.value[idx],
-                            progress: null,
-                          );
-                        },
-                        separatorBuilder: (_, _) => const Gap(8),
-                      ),
-                    ),
-                  SegmentedListSection(
-                    color: Theme.of(context).colorScheme.surfaceContainer,
-                    children: [
-                      ListTile(
-                        leading: const Icon(Symbols.link),
-                        title: Text('addLinkAttachment'.tr()),
-                        onTap: () => pickLinkAttachment(),
-                      ),
-                      if (allowedTypes.contains(UniversalFileType.image))
-                        ListTile(
-                          leading: const Icon(Symbols.photo),
-                          title: Text('addPhoto'.tr()),
-                          onTap: () => pickImage(),
-                        ),
-                      if (allowedTypes.contains(UniversalFileType.video))
-                        ListTile(
-                          leading: const Icon(Symbols.video_call),
-                          title: Text('addVideo'.tr()),
-                          onTap: () => pickVideo(),
-                        ),
-                      if (allowedTypes.contains(UniversalFileType.file))
-                        ListTile(
-                          leading: const Icon(Symbols.draft),
-                          title: Text('addFile'.tr()),
-                          onTap: () => pickFile(),
-                        ),
-                    ],
-                  ),
+                  Text('uploadingProgress')
+                      .tr(
+                        args: [
+                          ((uploadPosition.value ?? 0) + 1).toString(),
+                          files.value.length.toString(),
+                        ],
+                      )
+                      .opacity(0.85),
+                  const LinearProgressIndicator(),
                 ],
-              ).padding(all: 20),
+              ),
+            if (files.value.isNotEmpty)
+              SizedBox(
+                height: 140,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  itemCount: files.value.length,
+                  itemBuilder: (context, idx) {
+                    return AttachmentPreview(
+                      onUpdate: (updatedFile) {
+                        final updatedFiles = [...files.value];
+                        updatedFiles[idx] = updatedFile;
+                        files.value = updatedFiles;
+                      },
+                      onDelete: uploadOverallProgress != null
+                          ? null
+                          : () {
+                              files.value = [
+                                ...files.value.where(
+                                  (e) => e != files.value[idx],
+                                ),
+                              ];
+                            },
+                      item: files.value[idx],
+                      progress: null,
+                    );
+                  },
+                  separatorBuilder: (_, _) => const Gap(SolSpace.sm),
+                ),
+              ),
+            SegmentedListSection(
+              color: Theme.of(context).colorScheme.surfaceContainer,
+              children: [
+                ListTile(
+                  leading: const Icon(Symbols.link_rounded),
+                  title: Text('addLinkAttachment'.tr()),
+                  onTap: () => pickLinkAttachment(),
+                ),
+                if (allowedTypes.contains(UniversalFileType.image))
+                  ListTile(
+                    leading: const Icon(Symbols.photo_rounded),
+                    title: Text('addPhoto'.tr()),
+                    onTap: () => pickImage(),
+                  ),
+                if (allowedTypes.contains(UniversalFileType.video))
+                  ListTile(
+                    leading: const Icon(Symbols.video_call_rounded),
+                    title: Text('addVideo'.tr()),
+                    onTap: () => pickVideo(),
+                  ),
+                if (allowedTypes.contains(UniversalFileType.file))
+                  ListTile(
+                    leading: const Icon(Symbols.draft_rounded),
+                    title: Text('addFile'.tr()),
+                    onTap: () => pickFile(),
+                  ),
+              ],
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

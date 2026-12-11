@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:gap/gap.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:island/accounts/utils/account_status_utils.dart';
 import 'package:island/accounts/widgets/account/status.dart';
 import 'package:island/accounts/widgets/account/status_card.dart';
 import 'package:island/core/network.dart';
@@ -48,7 +49,7 @@ class AccountStatusCreationSheet extends HookConsumerWidget {
     final symbolController = useTextEditingController(
       text: initialStatus?.symbol ?? '',
     );
-    // Listening to the controllers is what makes the card below live; reading
+    // Listening to the controllers is what makes the preview live; reading
     // `.text` during build alone leaves it frozen at the initial value.
     final label = useValueListenable(labelController).text.trim();
     final symbol = useValueListenable(symbolController).text.trim();
@@ -120,7 +121,7 @@ class AccountStatusCreationSheet extends HookConsumerWidget {
       );
       // The pickers happily return "today, earlier". A clear time in the past
       // would publish a status that disappears instantly, so keep the nearest
-      // usable moment — the resolved time is shown right next to the chips.
+      // usable moment — the resolved time is shown right on the pill.
       customClearedAt.value = picked.isAfter(now)
           ? picked
           : now.add(const Duration(minutes: 5));
@@ -188,6 +189,7 @@ class AccountStatusCreationSheet extends HookConsumerWidget {
     }
 
     final previewClearedAt = resolveClearedAt(DateTime.now());
+    final indicatorColor = statusTypeIndicatorColor(statusType.value);
 
     final sectionStyle = theme.textTheme.labelMedium?.copyWith(
       color: colorScheme.onSurfaceVariant,
@@ -196,80 +198,8 @@ class AccountStatusCreationSheet extends HookConsumerWidget {
 
     Widget sectionHeader(String title) {
       return Padding(
-        padding: const EdgeInsets.only(bottom: SolSpace.md),
+        padding: const EdgeInsets.only(bottom: SolSpace.sm),
         child: Text(title, style: sectionStyle),
-      );
-    }
-
-    Widget optionTile({
-      required String label,
-      required bool selected,
-      required VoidCallback onTap,
-      IconData? icon,
-      double height = 48,
-    }) {
-      return Semantics(
-        button: true,
-        selected: selected,
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(SolRadius.sm),
-          child: Ink(
-            height: height,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(SolRadius.sm),
-              color: selected
-                  ? colorScheme.secondaryContainer.withValues(alpha: 0.55)
-                  : Colors.transparent,
-              border: Border.all(color: colorScheme.outlineVariant),
-            ),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: SolSpace.sm),
-              child: icon == null
-                  ? Align(
-                      alignment: Alignment.centerLeft,
-                      child: Text(
-                        label,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          color: colorScheme.onSurface,
-                          fontWeight: selected
-                              ? FontWeight.w600
-                              : FontWeight.w400,
-                        ),
-                      ),
-                    )
-                  : Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(
-                          icon,
-                          size: 20,
-                          fill: 1,
-                          color: selected
-                              ? colorScheme.primary
-                              : colorScheme.onSurfaceVariant,
-                        ),
-                        const Gap(SolSpace.xxs),
-                        Text(
-                          label,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.labelSmall?.copyWith(
-                            color: selected
-                                ? colorScheme.onSurface
-                                : colorScheme.onSurfaceVariant,
-                            fontWeight: selected
-                                ? FontWeight.w600
-                                : FontWeight.w400,
-                          ),
-                        ),
-                      ],
-                    ),
-            ),
-          ),
-        ),
       );
     }
 
@@ -316,88 +246,139 @@ class AccountStatusCreationSheet extends HookConsumerWidget {
       ),
     ];
 
+    final hasMedia = icon.value != null || background.value != null;
+
     return SheetScaffold(
-      heightFactor: 0.92,
+      heightFactor: 0.88,
       titleText: isEditing ? 'statusUpdate'.tr() : 'statusCreate'.tr(),
       actions: [
+        if (isEditing)
+          IconButton(
+            onPressed: submitting.value ? null : deleteStatus,
+            tooltip: 'delete'.tr(),
+            icon: Icon(
+              Symbols.delete_rounded,
+              size: 20,
+              color: colorScheme.error,
+            ),
+            style: IconButton.styleFrom(
+              minimumSize: const Size(36, 36),
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            ),
+          ),
         TextButton.icon(
           onPressed: submitting.value ? null : submitStatus,
           icon: submitting.value
               ? const SizedBox(
-                  width: 18,
-                  height: 18,
+                  width: 16,
+                  height: 16,
                   child: CircularProgressIndicator(strokeWidth: 2),
                 )
-              : const Icon(Symbols.upload_rounded, size: 18, fill: 1),
+              : const Icon(Symbols.check_rounded, size: 18),
           label: Text(isEditing ? 'update'.tr() : 'create'.tr()),
         ),
       ],
       child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(
+        padding: EdgeInsets.fromLTRB(
           SolSpace.xl,
           SolSpace.sm,
           SolSpace.xl,
-          0,
+          MediaQuery.of(context).padding.bottom + SolSpace.xl,
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             // Same widgets the profile renders, in the same order: a status
-            // without artwork is a compact line, and only artwork earns the
-            // full card. The preview can therefore never drift from reality.
-            if (icon.value == null && background.value == null)
-              AccountStatusInline(
-                indicatorIcon: Symbols.circle_rounded,
-                indicatorColor: colorScheme.primary,
-                title: label.isNotEmpty ? label : typeLabel(),
-                attitude: attitude.value,
-                meta: previewClearedAt == null
-                    ? null
-                    : DateFormat.MMMd().add_jm().format(previewClearedAt),
-                padding: EdgeInsets.zero,
-              )
-            else
-              AccountStatusCard(
-                title: label.isNotEmpty ? label : typeLabel(),
-                subtitle: symbol,
-                trailingText: previewClearedAt == null
-                    ? null
-                    : DateFormat.MMMd().add_jm().format(previewClearedAt),
-                trailingIcon: previewClearedAt == null
-                    ? null
-                    : Symbols.schedule_rounded,
-                icon: icon.value,
-                background: background.value,
-                indicatorIcon: Symbols.circle_rounded,
-                attitude: attitude.value,
-              ),
+            // without artwork is a compact line framed in a soft paper stage,
+            // and only artwork earns the full card.
+            AnimatedSize(
+              duration: const Duration(milliseconds: 200),
+              curve: Curves.easeOutCubic,
+              alignment: Alignment.topCenter,
+              child: !hasMedia
+                  ? DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: colorScheme.surfaceContainer,
+                        borderRadius: SolRadius.cardRadius,
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: SolSpace.lg,
+                          vertical: SolSpace.md + 2,
+                        ),
+                        child: AccountStatusInline(
+                          indicatorIcon: Symbols.circle_rounded,
+                          indicatorColor: indicatorColor,
+                          title: label.isNotEmpty ? label : typeLabel(),
+                          attitude: attitude.value,
+                          meta: previewClearedAt == null
+                              ? (symbol.isNotEmpty ? symbol : null)
+                              : DateFormat.MMMd().add_jm().format(
+                                  previewClearedAt,
+                                ),
+                          padding: EdgeInsets.zero,
+                        ),
+                      ),
+                    )
+                  : AccountStatusCard(
+                      title: label.isNotEmpty ? label : typeLabel(),
+                      subtitle: symbol,
+                      trailingText: previewClearedAt == null
+                          ? null
+                          : DateFormat.MMMd().add_jm().format(previewClearedAt),
+                      trailingIcon: previewClearedAt == null
+                          ? null
+                          : Symbols.schedule_rounded,
+                      icon: icon.value,
+                      background: background.value,
+                      indicatorIcon: Symbols.circle_rounded,
+                      indicatorColor: indicatorColor,
+                      attitude: attitude.value,
+                    ),
+            ),
+            const Gap(SolSpace.lg),
+
+            // Status & Symbol side-by-side so primary composition stays compact
+            // while preserving full input padding.
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: SolSpace.md,
+              children: [
+                Expanded(
+                  flex: 5,
+                  child: TextField(
+                    controller: labelController,
+                    decoration: InputDecoration(
+                      labelText: 'statusLabel'.tr(),
+                      hintText: 'statusCreateHint'.tr(),
+                    ),
+                    minLines: 1,
+                    maxLines: 2,
+                    textCapitalization: TextCapitalization.sentences,
+                    inputFormatters: [LengthLimitingTextInputFormatter(1024)],
+                    onTapOutside: (_) =>
+                        FocusManager.instance.primaryFocus?.unfocus(),
+                  ),
+                ),
+                Expanded(
+                  flex: 3,
+                  child: TextField(
+                    controller: symbolController,
+                    decoration: InputDecoration(labelText: 'statusSymbol'.tr()),
+                    maxLines: 1,
+                    textInputAction: TextInputAction.done,
+                    inputFormatters: [LengthLimitingTextInputFormatter(128)],
+                    onTapOutside: (_) =>
+                        FocusManager.instance.primaryFocus?.unfocus(),
+                  ),
+                ),
+              ],
+            ),
             const Gap(SolSpace.xl),
-            TextField(
-              controller: labelController,
-              decoration: InputDecoration(
-                labelText: 'statusLabel'.tr(),
-                hintText: 'statusCreateHint'.tr(),
-              ),
-              minLines: 1,
-              maxLines: 2,
-              textCapitalization: TextCapitalization.sentences,
-              inputFormatters: [LengthLimitingTextInputFormatter(1024)],
-              onTapOutside: (_) =>
-                  FocusManager.instance.primaryFocus?.unfocus(),
-            ),
-            const Gap(SolSpace.md),
-            TextField(
-              controller: symbolController,
-              decoration: InputDecoration(labelText: 'statusSymbol'.tr()),
-              textInputAction: TextInputAction.done,
-              inputFormatters: [LengthLimitingTextInputFormatter(128)],
-              onTapOutside: (_) =>
-                  FocusManager.instance.primaryFocus?.unfocus(),
-            ),
-            const Gap(SolSpace.xxl),
 
             sectionHeader('statusAppearance'.tr()),
             Row(
+              spacing: SolSpace.md,
               children: [
                 Expanded(
                   child: _StatusAssetTile(
@@ -410,7 +391,6 @@ class AccountStatusCreationSheet extends HookConsumerWidget {
                         : () => icon.value = null,
                   ),
                 ),
-                const Gap(SolSpace.md),
                 Expanded(
                   child: _StatusAssetTile(
                     label: 'statusBackground'.tr(),
@@ -424,63 +404,85 @@ class AccountStatusCreationSheet extends HookConsumerWidget {
                 ),
               ],
             ),
-            const Gap(SolSpace.xxl),
+            const Gap(SolSpace.xl),
 
             sectionHeader('statusAttitude'.tr()),
-            Row(
-              spacing: SolSpace.md,
-              children: [
-                for (final option in attitudeOptions)
-                  Expanded(
-                    child: optionTile(
-                      label: option.label,
-                      icon: option.icon,
-                      height: 64,
-                      selected: attitude.value == option.value,
-                      onTap: () => attitude.value = option.value,
+            Container(
+              padding: const EdgeInsets.all(SolSpace.xs),
+              decoration: BoxDecoration(
+                color: colorScheme.surfaceContainer,
+                borderRadius: BorderRadius.circular(SolRadius.md),
+              ),
+              child: Row(
+                spacing: SolSpace.xs,
+                children: [
+                  for (final option in attitudeOptions)
+                    Expanded(
+                      child: _AttitudeSegment(
+                        icon: option.icon,
+                        label: option.label,
+                        selected: attitude.value == option.value,
+                        onTap: () => attitude.value = option.value,
+                      ),
                     ),
-                  ),
-              ],
+                ],
+              ),
             ),
-            const Gap(SolSpace.xxl),
+            const Gap(SolSpace.xl),
 
             sectionHeader('statusVisibility'.tr()),
-            Row(
+            Column(
+              spacing: SolSpace.sm,
               children: [
-                Expanded(
-                  child: optionTile(
-                    label: presenceOptions[0].label,
-                    selected: statusType.value == presenceOptions[0].type,
-                    onTap: () => statusType.value = presenceOptions[0].type,
-                  ),
+                Row(
+                  spacing: SolSpace.sm,
+                  children: [
+                    Expanded(
+                      child: _VisibilityTile(
+                        label: presenceOptions[0].label,
+                        dotColor: statusTypeIndicatorColor(
+                          presenceOptions[0].type,
+                        ),
+                        selected: statusType.value == presenceOptions[0].type,
+                        onTap: () => statusType.value = presenceOptions[0].type,
+                      ),
+                    ),
+                    Expanded(
+                      child: _VisibilityTile(
+                        label: presenceOptions[1].label,
+                        dotColor: statusTypeIndicatorColor(
+                          presenceOptions[1].type,
+                        ),
+                        selected: statusType.value == presenceOptions[1].type,
+                        onTap: () => statusType.value = presenceOptions[1].type,
+                      ),
+                    ),
+                  ],
                 ),
-                const Gap(SolSpace.md),
-                Expanded(
-                  child: optionTile(
-                    label: presenceOptions[1].label,
-                    selected: statusType.value == presenceOptions[1].type,
-                    onTap: () => statusType.value = presenceOptions[1].type,
-                  ),
-                ),
-              ],
-            ),
-            const Gap(SolSpace.md),
-            Row(
-              children: [
-                Expanded(
-                  child: optionTile(
-                    label: presenceOptions[2].label,
-                    selected: statusType.value == presenceOptions[2].type,
-                    onTap: () => statusType.value = presenceOptions[2].type,
-                  ),
-                ),
-                const Gap(SolSpace.md),
-                Expanded(
-                  child: optionTile(
-                    label: presenceOptions[3].label,
-                    selected: statusType.value == presenceOptions[3].type,
-                    onTap: () => statusType.value = presenceOptions[3].type,
-                  ),
+                Row(
+                  spacing: SolSpace.sm,
+                  children: [
+                    Expanded(
+                      child: _VisibilityTile(
+                        label: presenceOptions[2].label,
+                        dotColor: statusTypeIndicatorColor(
+                          presenceOptions[2].type,
+                        ),
+                        selected: statusType.value == presenceOptions[2].type,
+                        onTap: () => statusType.value = presenceOptions[2].type,
+                      ),
+                    ),
+                    Expanded(
+                      child: _VisibilityTile(
+                        label: presenceOptions[3].label,
+                        dotColor: statusTypeIndicatorColor(
+                          presenceOptions[3].type,
+                        ),
+                        selected: statusType.value == presenceOptions[3].type,
+                        onTap: () => statusType.value = presenceOptions[3].type,
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),
@@ -498,42 +500,32 @@ class AccountStatusCreationSheet extends HookConsumerWidget {
                 color: colorScheme.onSurfaceVariant,
               ),
             ),
-            const Gap(SolSpace.xxl),
+            const Gap(SolSpace.xl),
 
             sectionHeader('statusClearTime'.tr()),
-            Wrap(
-              spacing: SolSpace.sm,
-              runSpacing: SolSpace.sm,
-              children: [
-                for (final option in clearOptions)
-                  ChoiceChip(
-                    label: Text(option.label),
-                    showCheckmark: false,
-                    selected: clearPreset.value == option.preset,
-                    onSelected: (_) {
-                      if (option.preset == _ClearPreset.custom) {
-                        pickCustomClearTime();
-                      } else {
-                        clearPreset.value = option.preset;
-                      }
-                    },
-                  ),
-              ],
-            ),
-            if (isEditing) ...[
-              const Gap(SolSpace.xl),
-              Center(
-                child: TextButton.icon(
-                  onPressed: submitting.value ? null : deleteStatus,
-                  icon: const Icon(Symbols.delete_rounded, size: 18, fill: 1),
-                  label: Text('delete'.tr()),
-                  style: TextButton.styleFrom(
-                    foregroundColor: colorScheme.error,
-                  ),
-                ),
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                spacing: SolSpace.sm,
+                children: [
+                  for (final option in clearOptions)
+                    _ClearTimePill(
+                      label: option.label,
+                      icon: option.preset == _ClearPreset.custom
+                          ? Symbols.schedule_rounded
+                          : null,
+                      selected: clearPreset.value == option.preset,
+                      onTap: () {
+                        if (option.preset == _ClearPreset.custom) {
+                          pickCustomClearTime();
+                        } else {
+                          clearPreset.value = option.preset;
+                        }
+                      },
+                    ),
+                ],
               ),
-            ],
-            Gap(MediaQuery.of(context).padding.bottom + SolSpace.xxl),
+            ),
           ],
         ),
       ),
@@ -549,6 +541,219 @@ SnAccountStatus? _tryParseStatus(Object? data) {
     // The server answers with the new status, but an empty 204 body or a
     // changed envelope must not fail a write that already succeeded.
     return null;
+  }
+}
+
+class _AttitudeSegment extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  const _AttitudeSegment({
+    required this.icon,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final radius = BorderRadius.circular(SolRadius.sm);
+
+    return Semantics(
+      button: true,
+      selected: selected,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: radius,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 160),
+            curve: Curves.easeOut,
+            height: 44,
+            padding: const EdgeInsets.symmetric(horizontal: SolSpace.sm),
+            decoration: BoxDecoration(
+              borderRadius: radius,
+              color: selected
+                  ? colorScheme.secondaryContainer
+                  : Colors.transparent,
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(
+                  icon,
+                  size: 18,
+                  fill: 1,
+                  color: selected
+                      ? colorScheme.primary
+                      : colorScheme.onSurfaceVariant,
+                ),
+                const Gap(SolSpace.xs + 2),
+                Flexible(
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.labelMedium?.copyWith(
+                      color: selected
+                          ? colorScheme.onSecondaryContainer
+                          : colorScheme.onSurfaceVariant,
+                      fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _VisibilityTile extends StatelessWidget {
+  final String label;
+  final Color dotColor;
+  final bool selected;
+  final VoidCallback onTap;
+
+  const _VisibilityTile({
+    required this.label,
+    required this.dotColor,
+    required this.selected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final radius = BorderRadius.circular(SolRadius.md);
+
+    return Semantics(
+      button: true,
+      selected: selected,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: radius,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 160),
+            curve: Curves.easeOut,
+            height: 44,
+            padding: const EdgeInsets.symmetric(horizontal: SolSpace.md),
+            decoration: BoxDecoration(
+              borderRadius: radius,
+              color: selected
+                  ? colorScheme.secondaryContainer
+                  : colorScheme.surfaceContainer,
+            ),
+            child: Row(
+              children: [
+                Container(
+                  width: 9,
+                  height: 9,
+                  decoration: BoxDecoration(
+                    color: dotColor,
+                    shape: BoxShape.circle,
+                  ),
+                ),
+                const Gap(SolSpace.sm),
+                Expanded(
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: selected
+                          ? colorScheme.onSecondaryContainer
+                          : colorScheme.onSurface,
+                      fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ClearTimePill extends StatelessWidget {
+  final String label;
+  final IconData? icon;
+  final bool selected;
+  final VoidCallback onTap;
+
+  const _ClearTimePill({
+    required this.label,
+    this.icon,
+    required this.selected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+
+    return Semantics(
+      button: true,
+      selected: selected,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: SolRadius.pillRadius,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 160),
+            curve: Curves.easeOut,
+            padding: const EdgeInsets.symmetric(
+              horizontal: SolSpace.md + 2,
+              vertical: SolSpace.sm + 2,
+            ),
+            decoration: BoxDecoration(
+              borderRadius: SolRadius.pillRadius,
+              color: selected
+                  ? colorScheme.secondaryContainer
+                  : colorScheme.surfaceContainer,
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (icon != null) ...[
+                  Icon(
+                    icon,
+                    size: 16,
+                    color: selected
+                        ? colorScheme.onSecondaryContainer
+                        : colorScheme.onSurfaceVariant,
+                  ),
+                  const Gap(SolSpace.xs + 2),
+                ],
+                Text(
+                  label,
+                  style: theme.textTheme.labelLarge?.copyWith(
+                    color: selected
+                        ? colorScheme.onSecondaryContainer
+                        : colorScheme.onSurface,
+                    fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }
 
@@ -571,102 +776,103 @@ class _StatusAssetTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
-    const radius = BorderRadius.all(Radius.circular(12));
+    final radius = BorderRadius.circular(SolRadius.md);
 
     return Semantics(
       button: true,
       label: label,
-      child: InkWell(
-        onTap: onTap,
+      child: Material(
+        color: colorScheme.surfaceContainer,
         borderRadius: radius,
-        child: Ink(
-          height: 104,
-          decoration: BoxDecoration(
-            borderRadius: radius,
-            border: Border.all(color: colorScheme.outlineVariant),
-            color: colorScheme.surfaceContainerLow,
-          ),
-          child: file == null
-              ? Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(icon, size: 22, color: colorScheme.primary, fill: 1),
-                    const Gap(SolSpace.xs),
-                    Text(label, style: theme.textTheme.titleSmall),
-                    const Gap(SolSpace.xxs),
-                    Text(
-                      'statusTapToUpload'.tr(),
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: colorScheme.onSurfaceVariant,
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: radius,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: SolSpace.md,
+              vertical: SolSpace.sm + 2,
+            ),
+            child: Row(
+              children: [
+                if (file == null)
+                  Container(
+                    width: 38,
+                    height: 38,
+                    decoration: BoxDecoration(
+                      color: colorScheme.primaryContainer.withValues(
+                        alpha: 0.65,
                       ),
+                      borderRadius: BorderRadius.circular(SolRadius.sm - 2),
                     ),
-                  ],
-                )
-              : ClipRRect(
-                  borderRadius: BorderRadius.circular(11),
-                  child: Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      CloudFileWidget(
+                    child: Icon(
+                      icon,
+                      size: 18,
+                      fill: 1,
+                      color: colorScheme.primary,
+                    ),
+                  )
+                else
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(SolRadius.sm - 2),
+                    child: SizedBox(
+                      width: 38,
+                      height: 38,
+                      child: CloudFileWidget(
                         item: file!,
                         fit: BoxFit.cover,
                         useInternalGate: false,
                       ),
-                      const DecoratedBox(
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            begin: Alignment.topCenter,
-                            end: Alignment.bottomCenter,
-                            colors: [Colors.transparent, Colors.black54],
-                          ),
+                    ),
+                  ),
+                const Gap(SolSpace.sm + 2),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
-                      Positioned(
-                        left: SolSpace.sm,
-                        right: SolSpace.sm,
-                        bottom: SolSpace.sm,
-                        child: Text(
-                          label,
+                      if (file == null)
+                        Text(
+                          'statusTapToUpload'.tr(),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.titleSmall?.copyWith(
-                            color: Colors.white,
-                            fontWeight: FontWeight.w600,
-                            shadows: const [
-                              Shadow(
-                                color: Colors.black54,
-                                blurRadius: 8,
-                                offset: Offset(0, 2),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                      if (onRemove != null)
-                        Positioned(
-                          top: SolSpace.xs,
-                          right: SolSpace.xs,
-                          child: Material(
-                            color: colorScheme.surface.withValues(alpha: 0.9),
-                            shape: const CircleBorder(),
-                            clipBehavior: Clip.antiAlias,
-                            child: InkWell(
-                              onTap: onRemove,
-                              child: Padding(
-                                padding: const EdgeInsets.all(SolSpace.xs),
-                                child: Icon(
-                                  Symbols.close_rounded,
-                                  size: 14,
-                                  fill: 1,
-                                  color: colorScheme.onSurface,
-                                ),
-                              ),
-                            ),
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: colorScheme.onSurfaceVariant,
                           ),
                         ),
                     ],
                   ),
                 ),
+                if (onRemove != null) ...[
+                  const Gap(SolSpace.xs),
+                  Material(
+                    color: colorScheme.surfaceContainerHighest,
+                    shape: const CircleBorder(),
+                    clipBehavior: Clip.antiAlias,
+                    child: InkWell(
+                      onTap: onRemove,
+                      child: Padding(
+                        padding: const EdgeInsets.all(SolSpace.xs + 1),
+                        child: Icon(
+                          Symbols.close_rounded,
+                          size: 14,
+                          color: colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
         ),
       ),
     );

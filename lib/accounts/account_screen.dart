@@ -11,6 +11,7 @@ import 'package:island/accounts/widgets/account/activity_presence.dart';
 import 'package:island/accounts/widgets/account/leveling_progress.dart';
 import 'package:island/accounts/widgets/account/status.dart';
 import 'package:island/accounts/check_in.dart';
+import 'package:island/accounts/event_calendar.dart';
 import 'package:island/core/websocket.dart';
 import 'package:island/core/database.dart';
 import 'package:island/core/network.dart';
@@ -29,6 +30,7 @@ import 'package:island/core/config.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:island/core/theme.dart';
 import 'package:island/discovery/widgets/pill_app_bar.dart';
+import 'package:slide_countdown/slide_countdown.dart';
 import 'package:styled_widget/styled_widget.dart';
 import 'package:solar_network_sdk/solar_network_sdk.dart';
 
@@ -92,6 +94,9 @@ class AccountFeatureWidget extends HookConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final isWide = isWideScreen(context);
     final isDeveloperMode = ref.watch(developerModeProvider);
+    final dashboardEnabled = ref.watch(
+      appSettingsProvider.select((settings) => settings.dashboardEnabled),
+    );
 
     final user = ref.watch(userInfoProvider);
     final notificationUnreadCount = ref.watch(notificationUnreadCountProvider);
@@ -206,6 +211,11 @@ class AccountFeatureWidget extends HookConsumerWidget {
                   CheckInWidget(
                     margin: EdgeInsets.zero,
                   ).padding(horizontal: 12, bottom: 4),
+                  if (!dashboardEnabled)
+                    const _AccountCountdownCard().padding(
+                      horizontal: 12,
+                      bottom: 4,
+                    ),
                   LevelingProgressCard(
                     isCompact: true,
                     level: user.value!.profile.level,
@@ -743,6 +753,182 @@ class _AccountIdentity extends StatelessWidget {
         ),
         Expanded(child: text),
       ],
+    );
+  }
+}
+
+/// Upcoming event countdown card shown on the account page when the dashboard
+/// is disabled, so users still have a glanceable entry into their calendar.
+class _AccountCountdownCard extends ConsumerWidget {
+  const _AccountCountdownCard();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final includeNotableDays = ref.watch(
+      appSettingsProvider.select(
+        (settings) =>
+            settings.dashboardConfig?.countdownIncludeNotableDays ?? true,
+      ),
+    );
+    final countdowns = ref.watch(
+      eventCountdownListProvider(
+        EventCountdownQuery(
+          username: 'me',
+          includeNotableDays: includeNotableDays,
+        ),
+      ),
+    );
+
+    Widget buildContent({
+      required IconData icon,
+      required String title,
+      String? subtitle,
+      Widget? trailing,
+    }) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: SolSpace.lg,
+          vertical: SolSpace.md,
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 36,
+              height: 36,
+              decoration: BoxDecoration(
+                color: colorScheme.primaryContainer.withValues(alpha: 0.6),
+                borderRadius: BorderRadius.circular(SolRadius.sm),
+              ),
+              child: Icon(icon, size: 18, color: colorScheme.primary),
+            ),
+            const Gap(SolSpace.md),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  if (subtitle != null) ...[
+                    const Gap(SolSpace.xxs),
+                    Text(
+                      subtitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            if (trailing != null) ...[
+              const Gap(SolSpace.sm),
+              trailing,
+            ],
+            const Gap(SolSpace.xs),
+            Icon(
+              Symbols.chevron_right,
+              size: 18,
+              color: colorScheme.onSurfaceVariant.withValues(alpha: 0.7),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return Card(
+      elevation: 0,
+      color: colorScheme.surfaceContainerLow,
+      margin: EdgeInsets.zero,
+      child: InkWell(
+        borderRadius: SolRadius.cardRadius,
+        onTap: () {
+          context.router.push(EventHubRoute(name: 'me'));
+        },
+        child: countdowns.when(
+          data: (state) {
+            if (state.items.isEmpty) {
+              return buildContent(
+                icon: Symbols.calendar_today,
+                title: 'eventCountdowns'.tr(),
+                subtitle: 'countdownEmpty'.tr(),
+              );
+            }
+            final item = state.items.first;
+            final isUserEvent = item.eventType == SnEventCountdownType.userEvent;
+            final remaining = item.startTime.difference(DateTime.now());
+            return buildContent(
+              icon: isUserEvent ? Symbols.event : Symbols.celebration,
+              title: item.title,
+              subtitle: DateFormat.MMMd().format(item.startTime.toLocal()),
+              trailing: item.isOngoing
+                  ? Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: SolSpace.sm,
+                        vertical: SolSpace.xs,
+                      ),
+                      decoration: BoxDecoration(
+                        color: colorScheme.primaryContainer,
+                        borderRadius: SolRadius.pillRadius,
+                      ),
+                      child: Text(
+                        'countdownOngoing'.tr(),
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: colorScheme.onPrimaryContainer,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    )
+                  : Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: SolSpace.sm,
+                        vertical: SolSpace.xs,
+                      ),
+                      decoration: BoxDecoration(
+                        color: colorScheme.surfaceContainerHigh,
+                        borderRadius: SolRadius.pillRadius,
+                      ),
+                      child: SlideCountdown(
+                        decoration: const BoxDecoration(),
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: colorScheme.primary,
+                          fontWeight: FontWeight.w700,
+                        ),
+                        separatorStyle: TextStyle(
+                          fontSize: 12,
+                          color: colorScheme.primary,
+                        ),
+                        padding: EdgeInsets.zero,
+                        duration: remaining.isNegative
+                            ? Duration.zero
+                            : remaining,
+                      ),
+                    ),
+            );
+          },
+          error: (_, _) => buildContent(
+            icon: Symbols.calendar_today,
+            title: 'eventCalendar'.tr(),
+            subtitle: 'countdownEmpty'.tr(),
+          ),
+          loading: () => buildContent(
+            icon: Symbols.calendar_today,
+            title: 'eventCountdowns'.tr(),
+            subtitle: 'loading'.tr(),
+          ),
+        ),
+      ),
     );
   }
 }
