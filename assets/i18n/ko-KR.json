@@ -5416,5 +5416,13 @@
   "characterCount": {
     "one": "{}자",
     "other": "{}자"
-  }
+  },
+  "exploreTimelineEvents": "타임라인 이벤트",
+  "exploreTimelineEventsDescription": "탐색 피드에서 게시물과 함께 표시할 활동 유형을 선택합니다.",
+  "exploreEventWorkReviews": "작품 리뷰",
+  "exploreEventWorkStatus": "작품 상태 업데이트",
+  "exploreEventRealmActivity": "렐름 활동",
+  "exploreEventFriendPresence": "친구 활동",
+  "exploreEventFriendStatus": "친구 상태",
+  "exploreEventDiscovery": "탐색 추천"
 }

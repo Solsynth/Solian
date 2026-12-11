@@ -131,6 +131,14 @@ class _ExploreConfigSheet extends ConsumerWidget {
         ),
         const Gap(SolSpace.lg),
         _ConfigGroup(
+          child: _ExploreTimelineEventsSection(
+            excludedEventTypes: exploreSettings.excludedEventTypes,
+            onChanged: (excluded) =>
+                apply(exploreSettings.copyWith(excludedEventTypes: excluded)),
+          ),
+        ),
+        const Gap(SolSpace.lg),
+        _ConfigGroup(
           child: PostSubscriptionFilterWidget(
             initialSelectedPublishers: selectedPublisherNames.value,
             initialSelectedCategories: exploreSettings.selectedCategoryIds,
@@ -147,6 +155,121 @@ class _ExploreConfigSheet extends ConsumerWidget {
       ],
     );
   }
+}
+
+/// Toggles for which non-post timeline event kinds appear in the explore feed.
+///
+/// Each option maps to one or more canonical event type identifiers sent to
+/// `GET /sphere/timeline?exclude_events=...` when turned off.
+class _ExploreTimelineEventsSection extends StatelessWidget {
+  final List<String> excludedEventTypes;
+  final ValueChanged<List<String>> onChanged;
+
+  const _ExploreTimelineEventsSection({
+    required this.excludedEventTypes,
+    required this.onChanged,
+  });
+
+  static const _options = <_TimelineEventToggleOption>[
+    _TimelineEventToggleOption(
+      labelKey: 'exploreEventWorkReviews',
+      icon: Symbols.star_rounded,
+      eventTypes: ['work.reviewed', 'work.review_deleted'],
+    ),
+    _TimelineEventToggleOption(
+      labelKey: 'exploreEventWorkStatus',
+      icon: Symbols.bookmark_added,
+      eventTypes: ['work.status_updated'],
+    ),
+    _TimelineEventToggleOption(
+      labelKey: 'exploreEventRealmActivity',
+      icon: Symbols.group_add,
+      eventTypes: ['realm.created', 'realm.joined'],
+    ),
+    _TimelineEventToggleOption(
+      labelKey: 'exploreEventFriendPresence',
+      icon: Symbols.sensors,
+      eventTypes: ['presence.friend'],
+    ),
+    _TimelineEventToggleOption(
+      labelKey: 'exploreEventFriendStatus',
+      icon: Symbols.mood,
+      eventTypes: ['status.friend'],
+    ),
+    _TimelineEventToggleOption(
+      labelKey: 'exploreEventDiscovery',
+      icon: Symbols.explore,
+      eventTypes: ['discovery'],
+    ),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final excludedSet = excludedEventTypes.toSet();
+
+    void toggleOption(_TimelineEventToggleOption option, bool enabled) {
+      final next = Set<String>.from(excludedSet);
+      if (enabled) {
+        next.removeAll(option.eventTypes);
+      } else {
+        next.addAll(option.eventTypes);
+      }
+      final sorted = next.toList()..sort();
+      onChanged(sorted);
+    }
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        SolSpace.lg,
+        SolSpace.md,
+        SolSpace.lg,
+        SolSpace.md,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            'exploreTimelineEvents'.tr(),
+            style: theme.textTheme.titleSmall,
+          ),
+          const Gap(2),
+          Text(
+            'exploreTimelineEventsDescription'.tr(),
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+          const Gap(SolSpace.sm),
+          Wrap(
+            spacing: SolSpace.sm,
+            runSpacing: SolSpace.xs,
+            children: [
+              for (final option in _options)
+                FilterChip(
+                  avatar: Icon(option.icon, size: 16),
+                  label: Text(option.labelKey.tr()),
+                  selected: !option.eventTypes.every(excludedSet.contains),
+                  onSelected: (selected) => toggleOption(option, selected),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _TimelineEventToggleOption {
+  final String labelKey;
+  final IconData icon;
+  final List<String> eventTypes;
+
+  const _TimelineEventToggleOption({
+    required this.labelKey,
+    required this.icon,
+    required this.eventTypes,
+  });
 }
 
 /// A tonal card grouping the sheet's rows, matching the page's own cards.

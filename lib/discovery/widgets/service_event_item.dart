@@ -131,10 +131,11 @@ Widget? buildServiceEventDetailCard(
 /// Coalesced display row for the explore activity feed.
 ///
 /// Non-`service.event` items keep their original [dataIndex] untouched.
-/// Repeated `service.event` items from the same `(account_id, event_type)`
-/// within [kServiceEventBurstWindow] fold into the newest row's [dataOverride]
-/// so bursts (e.g. many work reviews in a row, even across page boundaries or
-/// older servers) never flood the timeline.
+/// Consecutive runs of `service.event` items from the same `(account_id,
+/// event_group)` fold into the first row's [dataOverride] regardless of
+/// timestamp so back-to-back activity (e.g. interleaved work reviews and
+/// status updates, even hours apart or across page boundaries) never floods
+/// the timeline.
 class CoalescedTimelineEntry {
   final int dataIndex;
   final Map<String, dynamic>? dataOverride;
@@ -145,25 +146,46 @@ class CoalescedTimelineEntry {
   });
 }
 
-/// Short-term window within which repeated service events of the same type by
-/// the same account collapse into a single expandable row.
-const Duration kServiceEventBurstWindow = Duration(hours: 2);
-
 const int _kMaxClientBundledEvents = 20;
 
-/// Folds bursts of `service.event` items in [data] (newest-first) by
-/// `(account_id, event_type)` within [window], deduplicating repeated updates
-/// to the same work (`catalog_id`) or realm (`slug`).
+/// Returns whether [item] should be hidden given [excludedEventTypes].
+bool isTimelineEventExcluded(
+  SnTimelineEvent item,
+  Set<String> excludedEventTypes,
+) {
+  if (excludedEventTypes.isEmpty) return false;
+  if (excludedEventTypes.contains(item.type)) return true;
+  if (item.type == 'discovery.v2' && excludedEventTypes.contains('discovery')) {
+    return true;
+  }
+  if (item.type == 'service.event' && item.data != null) {
+    final rawData = asStringKeyedMap(item.data);
+    final eventType = (rawData['event_type'] as String?)?.trim() ?? '';
+    if (eventType.isNotEmpty && excludedEventTypes.contains(eventType)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/// Folds contiguous runs of `service.event` items in [data] (newest-first) by
+/// `(account_id, event_group)` without using time windows, deduplicating
+/// repeated updates to the same work (`catalog_id`) or realm (`slug`) and
+/// skipping any types in [excludedEventTypes].
 List<CoalescedTimelineEntry> coalesceExploreTimelineEvents(
   List<SnTimelineEvent> data, {
-  Duration window = kServiceEventBurstWindow,
+  Set<String> excludedEventTypes = const <String>{},
 }) {
   final entries = <CoalescedTimelineEntry>[];
-  final groups = <_ClientServiceEventGroup>[];
+  final activeRun = <String, _ClientServiceEventGroup>{};
 
   for (var i = 0; i < data.length; i++) {
     final item = data[i];
+    if (isTimelineEventExcluded(item, excludedEventTypes)) {
+      continue;
+    }
     if (item.type != 'service.event' || item.data == null) {
+      activeRun.clear();
       entries.add(CoalescedTimelineEntry(dataIndex: i));
       continue;
     }
@@ -176,20 +198,11 @@ List<CoalescedTimelineEntry> coalesceExploreTimelineEvents(
       continue;
     }
 
-    _ClientServiceEventGroup? match;
-    for (var j = groups.length - 1; j >= 0; j--) {
-      final candidate = groups[j];
-      if (candidate.accountId != accountId || candidate.eventType != eventType) {
-        continue;
-      }
-      if (candidate.leadCreatedAt.difference(item.createdAt).abs() <= window) {
-        match = candidate;
-        break;
-      }
-    }
+    final groupKey = '$accountId:${_serviceEventGroupKey(eventType)}';
+    final match = activeRun[groupKey];
 
     if (match != null) {
-      match.absorb(item, rawData);
+      match.absorb(item, rawData, excludedEventTypes);
       entries[match.entryIndex] = CoalescedTimelineEntry(
         dataIndex: match.leadDataIndex,
         dataOverride: match.toDataMap(),
@@ -200,13 +213,12 @@ List<CoalescedTimelineEntry> coalesceExploreTimelineEvents(
     final group = _ClientServiceEventGroup(
       entryIndex: entries.length,
       leadDataIndex: i,
-      leadCreatedAt: item.createdAt,
       accountId: accountId,
       eventType: eventType,
       baseData: Map<String, dynamic>.from(rawData),
     );
-    group.absorb(item, rawData);
-    groups.add(group);
+    group.absorb(item, rawData, excludedEventTypes);
+    activeRun[groupKey] = group;
     entries.add(
       CoalescedTimelineEntry(
         dataIndex: i,
@@ -218,24 +230,36 @@ List<CoalescedTimelineEntry> coalesceExploreTimelineEvents(
   return entries;
 }
 
+String _serviceEventGroupKey(String eventType) {
+  switch (eventType) {
+    case 'work.reviewed':
+    case 'work.review_deleted':
+    case 'work.status_updated':
+      return 'work';
+    case 'realm.created':
+    case 'realm.joined':
+      return 'realm';
+    default:
+      return eventType;
+  }
+}
+
 class _ClientServiceEventGroup {
   final int entryIndex;
   final int leadDataIndex;
-  final DateTime leadCreatedAt;
   final String accountId;
-  final String eventType;
-  final Map<String, dynamic> baseData;
+  String eventType;
+  Map<String, dynamic> baseData;
 
   final List<Map<String, dynamic>> bundled = <Map<String, dynamic>>[];
   final Set<String> seenIds = <String>{};
-  final Set<String> seenTargets = <String>{};
+  final Map<String, int> seenTargets = <String, int>{};
   int overflowCount = 0;
   int absorbCalls = 0;
 
   _ClientServiceEventGroup({
     required this.entryIndex,
     required this.leadDataIndex,
-    required this.leadCreatedAt,
     required this.accountId,
     required this.eventType,
     required this.baseData,
@@ -243,8 +267,14 @@ class _ClientServiceEventGroup {
 
   bool get hasMerged => absorbCalls > 1;
 
-  void absorb(SnTimelineEvent item, Map<String, dynamic> rawData) {
+  void absorb(
+    SnTimelineEvent item,
+    Map<String, dynamic> rawData,
+    Set<String> excludedEventTypes,
+  ) {
     absorbCalls++;
+    final itemEventType =
+        (rawData['event_type'] as String?)?.trim() ?? eventType;
     final rawBundled = (rawData['bundled_events'] as List?)
         ?.whereType<Map>()
         .map((e) => Map<String, dynamic>.from(e))
@@ -256,7 +286,7 @@ class _ClientServiceEventGroup {
             <String, dynamic>{
               'id': item.id,
               'source': rawData['source'],
-              'event_type': eventType,
+              'event_type': itemEventType,
               'occurred_at': item.createdAt.toUtc().toIso8601String(),
               'payload': asStringKeyedMap(rawData['payload']),
             },
@@ -268,18 +298,45 @@ class _ClientServiceEventGroup {
     }
 
     for (final sub in subEvents) {
+      final subType =
+          (sub['event_type'] as String?)?.trim() ?? itemEventType;
+      if (excludedEventTypes.contains(subType)) {
+        continue;
+      }
       final subId = (sub['id'] as String?)?.trim() ?? '';
       if (subId.isNotEmpty && !seenIds.add(subId)) {
         continue;
       }
       final subPayload = asStringKeyedMap(sub['payload']);
-      final targetKey = _serviceEventTargetKey(eventType, subPayload);
-      if (targetKey.isNotEmpty && !seenTargets.add(targetKey)) {
+      final targetKey = _serviceEventTargetKey(subType, subPayload);
+      if (targetKey.isNotEmpty && seenTargets.containsKey(targetKey)) {
+        final existingIdx = seenTargets[targetKey]!;
+        if (existingIdx >= 0 &&
+            existingIdx < bundled.length &&
+            bundled[existingIdx]['event_type'] == 'work.status_updated' &&
+            subType == 'work.reviewed') {
+          bundled[existingIdx] = sub;
+          if (existingIdx == 0) {
+            eventType = subType;
+            baseData = <String, dynamic>{
+              ...baseData,
+              'event_type': subType,
+              'payload': subPayload,
+            };
+          }
+        }
         continue;
       }
       if (bundled.length < _kMaxClientBundledEvents) {
+        final idx = bundled.length;
         bundled.add(sub);
+        if (targetKey.isNotEmpty) {
+          seenTargets[targetKey] = idx;
+        }
       } else {
+        if (targetKey.isNotEmpty) {
+          seenTargets[targetKey] = -1;
+        }
         overflowCount++;
       }
     }

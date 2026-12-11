@@ -5424,5 +5424,13 @@
   "characterCount": {
     "one": "{} car.",
     "other": "{} cars."
-  }
+  },
+  "exploreTimelineEvents": "Eventos de la cronología",
+  "exploreTimelineEventsDescription": "Elige qué eventos de actividad aparecen junto a las publicaciones en Explorar.",
+  "exploreEventWorkReviews": "Reseñas de obras",
+  "exploreEventWorkStatus": "Estados de obras",
+  "exploreEventRealmActivity": "Actividad de reinos",
+  "exploreEventFriendPresence": "Actividad de amigos",
+  "exploreEventFriendStatus": "Estados de amigos",
+  "exploreEventDiscovery": "Sugerencias"
 }

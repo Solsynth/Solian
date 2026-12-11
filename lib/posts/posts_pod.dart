@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:island/core/config.dart';
 import 'package:island/core/network.dart';
@@ -19,6 +20,7 @@ class ActivityListNotifier
 
   bool isAggressiveMode = true;
   String currentMode = 'personalized';
+  List<String> excludedEventTypes = const <String>[];
 
   StreamSubscription? _postCreatedSubscription;
   StreamSubscription? _postUpdateSubscription;
@@ -30,12 +32,14 @@ class ActivityListNotifier
     final exploreSettings = ref.read(appSettingsProvider).exploreSettings;
     isAggressiveMode = exploreSettings.aggressiveMode;
     currentMode = exploreSettings.mode;
+    excludedEventTypes = List<String>.from(exploreSettings.excludedEventTypes);
     // Restore the last explore section (Explore / Subscriptions / Friends) so
     // the first page is fetched for it instead of the default feed.
     currentFilter = exploreSettings.filter;
 
-    // The explore algorithm (section, ranking, aggressive mode) is configured
-    // in the app settings screen; reload the timeline when any of it changes.
+    // The explore algorithm (section, ranking, aggressive mode, excluded event
+    // types) is configured in the explore preferences sheet; reload the
+    // timeline when any of it changes.
     ref.listen(appSettingsProvider, (previous, next) {
       if (previous == null) return;
       final before = previous.exploreSettings;
@@ -48,6 +52,9 @@ class ActivityListNotifier
       }
       if (before.aggressiveMode != after.aggressiveMode) {
         applyAggressiveMode(after.aggressiveMode);
+      }
+      if (!listEquals(before.excludedEventTypes, after.excludedEventTypes)) {
+        applyExcludedEventTypes(after.excludedEventTypes);
       }
     });
 
@@ -265,6 +272,8 @@ class ActivityListNotifier
       'mode': currentMode,
       'aggressive': isAggressiveMode,
       if (currentFilter != null) 'filter': currentFilter,
+      if (excludedEventTypes.isNotEmpty)
+        'exclude_events': excludedEventTypes.join(','),
     };
 
     final response = await client.dio.get(
@@ -438,6 +447,38 @@ class ActivityListNotifier
     cursor = null;
     hasMore = true;
     currentMode = mode;
+
+    final newItems = await fetch();
+
+    if (!ref.mounted) return;
+    state = AsyncData(
+      PaginationState(
+        items: newItems,
+        isLoading: false,
+        isReloading: false,
+        totalCount: totalCount,
+        hasMore: hasMore,
+        cursor: cursor,
+      ),
+    );
+  }
+
+  Future<void> applyExcludedEventTypes(List<String> excluded) async {
+    if (listEquals(excludedEventTypes, excluded)) return;
+
+    state = AsyncData(
+      PaginationState(
+        items: [],
+        isLoading: true,
+        isReloading: true,
+        totalCount: null,
+        hasMore: true,
+        cursor: null,
+      ),
+    );
+    cursor = null;
+    hasMore = true;
+    excludedEventTypes = List<String>.from(excluded);
 
     final newItems = await fetch();
 

@@ -5881,5 +5881,13 @@
   "characterCount": {
     "one": "{} char",
     "other": "{} chars"
-  }
+  },
+  "exploreTimelineEvents": "Timeline Events",
+  "exploreTimelineEventsDescription": "Choose which activity events appear alongside posts in Explore.",
+  "exploreEventWorkReviews": "Work reviews",
+  "exploreEventWorkStatus": "Work status updates",
+  "exploreEventRealmActivity": "Realm activity",
+  "exploreEventFriendPresence": "Friend presence",
+  "exploreEventFriendStatus": "Friend statuses",
+  "exploreEventDiscovery": "Discovery suggestions"
 }

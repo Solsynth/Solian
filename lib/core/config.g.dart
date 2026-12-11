@@ -103,6 +103,11 @@ _ExploreSettings _$ExploreSettingsFromJson(Map<String, dynamic> json) =>
               ?.map((e) => e as String)
               .toList() ??
           const <String>[],
+      excludedEventTypes:
+          (json['excluded_event_types'] as List<dynamic>?)
+              ?.map((e) => e as String)
+              .toList() ??
+          const <String>[],
     );
 
 Map<String, dynamic> _$ExploreSettingsToJson(_ExploreSettings instance) =>
@@ -112,6 +117,7 @@ Map<String, dynamic> _$ExploreSettingsToJson(_ExploreSettings instance) =>
       'filter': instance.filter,
       'selected_category_ids': instance.selectedCategoryIds,
       'selected_tag_ids': instance.selectedTagIds,
+      'excluded_event_types': instance.excludedEventTypes,
     };
 
 // **************************************************************************

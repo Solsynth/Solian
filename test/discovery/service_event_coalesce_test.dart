@@ -44,65 +44,101 @@ SnTimelineEvent _postEvent(String id, DateTime createdAt) {
 void main() {
   final base = DateTime.utc(2026, 12, 11, 10, 0);
 
-  test('coalesces short-term bursts per user and event type', () {
+  test(
+    'groups contiguous service events by user and domain regardless of time gap',
+    () {
+      final feed = <SnTimelineEvent>[
+        _serviceEvent(
+          id: 'b1',
+          accountId: 'bluewhale',
+          eventType: 'work.status_updated',
+          createdAt: base,
+          payload: {'catalog_id': 'w-blue', 'status': 'plan_to_watch'},
+        ),
+        // ZhiH reviewed and updated status on the same game, plus reviewed
+        // another game 18 hours earlier — all with no posts in between.
+        _serviceEvent(
+          id: 'z1',
+          accountId: 'zhih',
+          eventType: 'work.status_updated',
+          createdAt: base.subtract(const Duration(minutes: 5)),
+          payload: {'catalog_id': 'ghostrunner', 'status': 'on_hold'},
+        ),
+        _serviceEvent(
+          id: 'z2',
+          accountId: 'zhih',
+          eventType: 'work.reviewed',
+          createdAt: base.subtract(const Duration(minutes: 6)),
+          payload: {'catalog_id': 'ghostrunner', 'rating': 6},
+        ),
+        _serviceEvent(
+          id: 'z3',
+          accountId: 'zhih',
+          eventType: 'work.reviewed',
+          createdAt: base.subtract(const Duration(hours: 18)),
+          payload: {'catalog_id': 'forza4', 'rating': 8},
+        ),
+        // A post separates the contiguous run.
+        _postEvent('p1', base.subtract(const Duration(hours: 19))),
+        // ZhiH event after a post starts a fresh row.
+        _serviceEvent(
+          id: 'z4',
+          accountId: 'zhih',
+          eventType: 'work.reviewed',
+          createdAt: base.subtract(const Duration(hours: 20)),
+          payload: {'catalog_id': 'other', 'rating': 9},
+        ),
+      ];
+
+      final rows = coalesceExploreTimelineEvents(feed);
+      expect(rows.length, 4);
+      expect(rows.map((r) => r.dataIndex).toList(), [0, 1, 4, 5]);
+
+      final zhihBurst = rows[1].dataOverride!;
+      // Upgraded lead from work.status_updated to work.reviewed for ghostrunner.
+      expect(zhihBurst['event_type'], 'work.reviewed');
+      expect(zhihBurst['bundled_count'], 2);
+      final bundled = zhihBurst['bundled_events'] as List;
+      expect(bundled.length, 2);
+      expect((bundled[0] as Map)['payload']['catalog_id'], 'ghostrunner');
+      expect((bundled[1] as Map)['payload']['catalog_id'], 'forza4');
+    },
+  );
+
+  test('filters excluded event types client-side as well', () {
     final feed = <SnTimelineEvent>[
       _postEvent('p1', base),
       _serviceEvent(
         id: 'e1',
         accountId: 'alice',
-        eventType: 'work.reviewed',
-        createdAt: base.subtract(const Duration(minutes: 5)),
-        payload: {'catalog_id': 'w3', 'rating': 9},
+        eventType: 'work.status_updated',
+        createdAt: base.subtract(const Duration(minutes: 1)),
+        payload: {'catalog_id': 'w1', 'status': 'watching'},
       ),
-      _postEvent('p2', base.subtract(const Duration(minutes: 10))),
       _serviceEvent(
         id: 'e2',
         accountId: 'alice',
         eventType: 'work.reviewed',
-        createdAt: base.subtract(const Duration(minutes: 15)),
+        createdAt: base.subtract(const Duration(minutes: 2)),
         payload: {'catalog_id': 'w2', 'rating': 8},
       ),
-      // Duplicate update to w2 should be dropped.
-      _serviceEvent(
-        id: 'e3',
-        accountId: 'alice',
-        eventType: 'work.reviewed',
-        createdAt: base.subtract(const Duration(minutes: 20)),
-        payload: {'catalog_id': 'w2', 'rating': 7},
-      ),
-      // Different user stays separate.
-      _serviceEvent(
-        id: 'e4',
-        accountId: 'bob',
-        eventType: 'work.reviewed',
-        createdAt: base.subtract(const Duration(minutes: 25)),
-        payload: {'catalog_id': 'w9', 'rating': 10},
-      ),
-      // Same user outside the 2h window starts a fresh row.
-      _serviceEvent(
-        id: 'e5',
-        accountId: 'alice',
-        eventType: 'work.reviewed',
-        createdAt: base.subtract(const Duration(hours: 3)),
-        payload: {'catalog_id': 'w0', 'rating': 6},
+      SnTimelineEvent(
+        id: 'd1',
+        type: 'discovery.v2',
+        resourceIdentifier: 'discovery:post',
+        data: const <String, dynamic>{'items': []},
+        createdAt: base.subtract(const Duration(minutes: 3)),
+        updatedAt: base.subtract(const Duration(minutes: 3)),
+        deletedAt: null,
       ),
     ];
 
-    final rows = coalesceExploreTimelineEvents(feed);
-    expect(rows.length, 5);
-    expect(rows.map((r) => r.dataIndex).toList(), [0, 1, 2, 5, 6]);
-
-    final aliceBurst = rows[1].dataOverride!;
-    expect(aliceBurst['bundled_count'], 2);
-    final bundled = aliceBurst['bundled_events'] as List;
-    expect(bundled.length, 2);
-    expect((bundled[0] as Map)['payload']['catalog_id'], 'w3');
-    expect((bundled[1] as Map)['payload']['catalog_id'], 'w2');
-
-    // Bob's single event is untouched.
-    expect(rows[3].dataOverride, isNull);
-    // Alice's older event outside the window is untouched.
-    expect(rows[4].dataOverride, isNull);
+    final rows = coalesceExploreTimelineEvents(
+      feed,
+      excludedEventTypes: const {'work.status_updated', 'discovery'},
+    );
+    expect(rows.length, 2);
+    expect(rows.map((r) => r.dataIndex).toList(), [0, 2]);
   });
 
   test('merges server-bundled events across pagination boundaries', () {
@@ -123,7 +159,7 @@ void main() {
         id: 'e3',
         accountId: 'alice',
         eventType: 'work.reviewed',
-        createdAt: base.subtract(const Duration(minutes: 30)),
+        createdAt: base.subtract(const Duration(hours: 10)),
         payload: {'catalog_id': 'w2'},
         bundledCount: 2,
         bundledEvents: [

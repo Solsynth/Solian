@@ -430,6 +430,9 @@ sealed class ExploreSettings with _$ExploreSettings {
     String? filter,
     @Default(<String>[]) List<String> selectedCategoryIds,
     @Default(<String>[]) List<String> selectedTagIds,
+    // Timeline event types excluded from the explore feed query (e.g.
+    // 'work.reviewed', 'work.status_updated', 'realm.joined', 'presence.friend').
+    @Default(<String>[]) List<String> excludedEventTypes,
   }) = _ExploreSettings;
 
   factory ExploreSettings.fromJson(Map<String, dynamic> json) =>

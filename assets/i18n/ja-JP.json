@@ -5423,5 +5423,13 @@
   "characterCount": {
     "one": "{} 文字",
     "other": "{} 文字"
-  }
+  },
+  "exploreTimelineEvents": "タイムラインイベント",
+  "exploreTimelineEventsDescription": "探索フィードで投稿と一緒に表示するアクティビティを選択します。",
+  "exploreEventWorkReviews": "作品レビュー",
+  "exploreEventWorkStatus": "作品ステータス更新",
+  "exploreEventRealmActivity": "レルム活動",
+  "exploreEventFriendPresence": "フレンドのアクティビティ",
+  "exploreEventFriendStatus": "フレンドのステータス",
+  "exploreEventDiscovery": "おすすめ"
 }

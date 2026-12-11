@@ -5685,5 +5685,13 @@
   "characterCount": {
     "one": "{} 字",
     "other": "{} 字"
-  }
+  },
+  "exploreTimelineEvents": "時間線動態",
+  "exploreTimelineEventsDescription": "選擇在探索中與貼文一同顯示的動態事件類型。",
+  "exploreEventWorkReviews": "作品評價",
+  "exploreEventWorkStatus": "作品狀態更新",
+  "exploreEventRealmActivity": "領域動態",
+  "exploreEventFriendPresence": "好友即時活動",
+  "exploreEventFriendStatus": "好友狀態",
+  "exploreEventDiscovery": "探索推薦"
 }

@@ -1290,10 +1290,19 @@ class _ActivityListView extends HookConsumerWidget {
     final upcomingEvents =
         ref.watch(upcomingTimelineEventsProvider).value ?? const [];
 
-    // Collapse bursts of same-user, same-type service events (e.g. multiple
-    // work reviews in a short span, including across pagination boundaries)
-    // before mixing in nearby calendar reminders.
-    final coalesced = coalesceExploreTimelineEvents(data);
+    final excludedEventTypes = ref
+        .watch(appSettingsProvider)
+        .exploreSettings
+        .excludedEventTypes
+        .toSet();
+
+    // Collapse contiguous runs of same-user, same-domain service events (e.g.
+    // interleaved work reviews and status updates, including across pagination
+    // boundaries) and hide excluded event types before mixing in reminders.
+    final coalesced = coalesceExploreTimelineEvents(
+      data,
+      excludedEventTypes: excludedEventTypes,
+    );
 
     // Mix up to 3 nearby calendar event reminders into the timeline at
     // natural reading intervals (after the 2nd, 8th, and 15th feed rows).
