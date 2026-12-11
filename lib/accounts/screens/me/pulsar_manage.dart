@@ -1238,12 +1238,18 @@ class _WorkStatusesManageCard extends HookConsumerWidget {
     final collectionsAsync = ref.watch(pulsarMyWorkCollectionsProvider);
     final statusFilter = useState<String?>(null);
 
-    Future<void> openAddWorkSheet(List<PulsarCollection> collections) async {
+    Future<void> openAddWorkSheet(
+      List<PulsarCollection> collections, {
+      PulsarCollection? targetCollection,
+    }) async {
       await showModalBottomSheet<void>(
         context: context,
         isScrollControlled: true,
         useRootNavigator: true,
-        builder: (_) => _AddWorkStatusSheet(collections: collections),
+        builder: (_) => _AddWorkStatusSheet(
+          collections: collections,
+          targetCollection: targetCollection,
+        ),
       );
     }
 
@@ -1260,22 +1266,27 @@ class _WorkStatusesManageCard extends HookConsumerWidget {
       );
     }
 
-    void openFullWorkStatuses() {
+    void openFullWorkStatuses({PulsarCollection? collection}) {
       showModalBottomSheet<void>(
         context: context,
         isScrollControlled: true,
         useRootNavigator: true,
         builder: (_) => SheetScaffold(
-          titleText: 'pulsarWorkStatuses'.tr(),
+          titleText: collection?.name ?? 'pulsarWorkStatuses'.tr(),
           actions: [
             IconButton(
               icon: const Icon(Symbols.add),
               tooltip: 'pulsarTrackWork'.tr(),
-              onPressed: () =>
-                  openAddWorkSheet(collectionsAsync.asData?.value ?? const []),
+              onPressed: () => openAddWorkSheet(
+                collectionsAsync.asData?.value ?? const [],
+                targetCollection: collection,
+              ),
             ),
           ],
-          child: _FullWorkStatusesSheetBody(initialStatus: statusFilter.value),
+          child: _FullWorkStatusesSheetBody(
+            initialStatus: statusFilter.value,
+            collectionId: collection?.id,
+          ),
         ),
       );
     }
@@ -1346,7 +1357,8 @@ class _WorkStatusesManageCard extends HookConsumerWidget {
                       tileWidth: shelf.col.domain == PulsarDomain.music
                           ? 132
                           : 112,
-                      onSeeAll: openFullWorkStatuses,
+                      onSeeAll: () =>
+                          openFullWorkStatuses(collection: shelf.col),
                       entries: [
                         for (final item in shelf.items)
                           PulsarShelfEntry(
@@ -2141,8 +2153,12 @@ class _FullFavoritesSheetBody extends HookConsumerWidget {
 
 class _FullWorkStatusesSheetBody extends HookConsumerWidget {
   final String? initialStatus;
+  final String? collectionId;
 
-  const _FullWorkStatusesSheetBody({required this.initialStatus});
+  const _FullWorkStatusesSheetBody({
+    required this.initialStatus,
+    this.collectionId,
+  });
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -2196,9 +2212,12 @@ class _FullWorkStatusesSheetBody extends HookConsumerWidget {
         Expanded(
           child: collectionsAsync.when(
             data: (collections) {
+              final scoped = collectionId == null
+                  ? collections
+                  : collections.where((c) => c.id == collectionId).toList();
               final entries =
                   <({PulsarCollection col, PulsarCollectionItem item})>[];
-              for (final col in collections) {
+              for (final col in scoped) {
                 for (final item in col.items) {
                   if (statusFilter.value != null &&
                       item.status != statusFilter.value) {
@@ -2217,7 +2236,10 @@ class _FullWorkStatusesSheetBody extends HookConsumerWidget {
               if (entries.isEmpty) {
                 return Center(
                   child: Text(
-                    'pulsarWorkStatusesEmpty'.tr(),
+                    (collectionId == null
+                            ? 'pulsarWorkStatusesEmpty'
+                            : 'pulsarCollectionEmpty')
+                        .tr(),
                     style: theme.textTheme.bodyMedium?.copyWith(
                       color: theme.colorScheme.onSurfaceVariant,
                     ),
