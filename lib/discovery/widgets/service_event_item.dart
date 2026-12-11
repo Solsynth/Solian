@@ -1,7 +1,6 @@
 import 'package:auto_route/auto_route.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:easy_localization/easy_localization.dart';
-import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:gap/gap.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:island/accounts/account_pod.dart';
@@ -18,6 +17,7 @@ import 'package:island/core/theme.dart';
 import 'package:island/discovery/widgets/friend_presence_widgets.dart';
 import 'package:island/drive/widgets/cloud_files.dart';
 import 'package:island/route.gr.dart';
+import 'package:island/shared/widgets/hover_horizontal_scroll_list.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:solar_network_sdk/solar_network_sdk.dart';
@@ -372,7 +372,7 @@ String _serviceEventTargetKey(String eventType, Map<String, dynamic> payload) {
 /// `{source, event_type, account_id, payload}` and, when multiple events of
 /// the same type by the same user occurred in a short window, optional
 /// `{bundled_count, bundled_events}`.
-class ServiceEventItem extends HookConsumerWidget {
+class ServiceEventItem extends ConsumerWidget {
   final Map<String, dynamic> data;
   final DateTime createdAt;
 
@@ -386,7 +386,6 @@ class ServiceEventItem extends HookConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
-    final expanded = useState(false);
 
     final eventType = data['event_type'] as String? ?? '';
     final payload = asStringKeyedMap(data['payload']);
@@ -433,6 +432,7 @@ class ServiceEventItem extends HookConsumerWidget {
     );
     final icon = serviceEventIcon(eventType, workStatus: workStatus);
     final detailCard = buildServiceEventDetailCard(eventType, payload);
+    final detailCards = <Widget>[?detailCard, ...extraCards];
 
     final actorHeader = Row(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -535,63 +535,44 @@ class ServiceEventItem extends HookConsumerWidget {
     );
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        SolSpace.lg,
-        SolSpace.md,
-        SolSpace.lg,
-        SolSpace.md,
-      ),
+      padding: const EdgeInsets.symmetric(vertical: SolSpace.md),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (account != null)
-            AccountPfcRegion(uname: account.name, child: actorHeader)
-          else
-            actorHeader,
-          if (detailCard != null) ...[
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: SolSpace.lg),
+            child: account != null
+                ? AccountPfcRegion(uname: account.name, child: actorHeader)
+                : actorHeader,
+          ),
+          if (detailCards.length == 1) ...[
             const Gap(10),
-            detailCard,
-          ],
-          if (extraCards.isNotEmpty) ...[
-            if (expanded.value) ...[
-              for (final card in extraCards) ...[
-                const Gap(SolSpace.sm),
-                card,
-              ],
-            ],
-            const Gap(SolSpace.xs),
-            InkWell(
-              borderRadius: BorderRadius.circular(SolRadius.sm),
-              onTap: () => expanded.value = !expanded.value,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: SolSpace.xs,
-                  vertical: SolSpace.xxs,
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  spacing: 4,
-                  children: [
-                    Icon(
-                      expanded.value
-                          ? Symbols.expand_less
-                          : Symbols.expand_more,
-                      size: 16,
-                      color: colorScheme.onSurfaceVariant,
-                    ),
-                    Text(
-                      expanded.value
-                          ? 'collapse'.tr()
-                          : '${'expand'.tr()} (+$extraCount)',
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        color: colorScheme.onSurfaceVariant,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: SolSpace.lg),
+              child: detailCards.single,
+            ),
+          ] else if (detailCards.length > 1) ...[
+            const Gap(10),
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final cardWidth =
+                    (constraints.maxWidth - SolSpace.lg * 2 - 28).clamp(
+                  220.0,
+                  300.0,
+                );
+                return HoverHorizontalScrollList(
+                  intrinsicHeight: true,
+                  padding: const EdgeInsets.symmetric(horizontal: SolSpace.lg),
+                  separatorWidth: SolSpace.sm,
+                  snapExtent: cardWidth + SolSpace.sm,
+                  itemCount: detailCards.length,
+                  itemBuilder: (context, index) => SizedBox(
+                    width: cardWidth,
+                    child: detailCards[index],
+                  ),
+                );
+              },
             ),
           ],
         ],
@@ -887,11 +868,15 @@ class _WorkStatusPill extends StatelessWidget {
             fill: 1,
             color: statusColor,
           ),
-          Text(
-            label,
-            style: theme.textTheme.labelSmall?.copyWith(
-              color: statusColor,
-              fontWeight: FontWeight.w600,
+          Flexible(
+            child: Text(
+              label,
+              style: theme.textTheme.labelSmall?.copyWith(
+                color: statusColor,
+                fontWeight: FontWeight.w600,
+              ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
             ),
           ),
         ],

@@ -22,6 +22,11 @@ class HoverHorizontalScrollList extends HookWidget {
   /// chevrons advance one item at a time.
   final double? snapExtent;
 
+  /// When true, lays out items eagerly in an intrinsic-height horizontal row
+  /// so the strip sizes itself to its tallest item instead of requiring a
+  /// bounded height from its parent.
+  final bool intrinsicHeight;
+
   const HoverHorizontalScrollList({
     super.key,
     required this.itemCount,
@@ -29,6 +34,7 @@ class HoverHorizontalScrollList extends HookWidget {
     this.padding = EdgeInsets.zero,
     this.separatorWidth = 2,
     this.snapExtent,
+    this.intrinsicHeight = false,
   });
 
   @override
@@ -78,6 +84,7 @@ class HoverHorizontalScrollList extends HookWidget {
       final extent = snapExtent;
       if (extent == null || !controller.hasClients) return;
       final position = controller.position;
+      if ((position.maxScrollExtent - position.pixels).abs() < 0.5) return;
       final target = (position.pixels / extent).round() * extent;
       final clamped = target.clamp(
         position.minScrollExtent,
@@ -95,30 +102,47 @@ class HoverHorizontalScrollList extends HookWidget {
       dragDevices: {PointerDeviceKind.touch, PointerDeviceKind.trackpad},
     );
 
+    final scrollable = ScrollConfiguration(
+      behavior: scrollBehavior,
+      child: NotificationListener<ScrollEndNotification>(
+        onNotification: (notification) {
+          snapToItemBoundary();
+          return false;
+        },
+        child: intrinsicHeight
+            ? SingleChildScrollView(
+                controller: controller,
+                scrollDirection: Axis.horizontal,
+                padding: padding,
+                child: IntrinsicHeight(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      for (var i = 0; i < itemCount; i++) ...[
+                        if (i > 0) SizedBox(width: separatorWidth),
+                        itemBuilder(context, i),
+                      ],
+                    ],
+                  ),
+                ),
+              )
+            : ListView.separated(
+                controller: controller,
+                scrollDirection: Axis.horizontal,
+                padding: padding,
+                itemCount: itemCount,
+                separatorBuilder: (_, _) => SizedBox(width: separatorWidth),
+                itemBuilder: itemBuilder,
+              ),
+      ),
+    );
+
     return MouseRegion(
       onEnter: (_) => isHovered.value = true,
       onExit: (_) => isHovered.value = false,
       child: Stack(
         children: [
-          Positioned.fill(
-            child: ScrollConfiguration(
-              behavior: scrollBehavior,
-              child: NotificationListener<ScrollEndNotification>(
-                onNotification: (notification) {
-                  snapToItemBoundary();
-                  return false;
-                },
-                child: ListView.separated(
-                  controller: controller,
-                  scrollDirection: Axis.horizontal,
-                  padding: padding,
-                  itemCount: itemCount,
-                  separatorBuilder: (_, _) => SizedBox(width: separatorWidth),
-                  itemBuilder: itemBuilder,
-                ),
-              ),
-            ),
-          ),
+          if (intrinsicHeight) scrollable else Positioned.fill(child: scrollable),
           Positioned(
             left: 6,
             top: 0,
