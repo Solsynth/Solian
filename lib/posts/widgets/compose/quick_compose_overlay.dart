@@ -165,6 +165,7 @@ class QuickComposeController extends ChangeNotifier {
     _isMinimized = false;
     _isExpanded = false;
     _isClosing = false;
+    _reassertScheduled = false;
     _clearCoveringRoutes();
     _removeOverlay();
     notifyListeners();
@@ -173,6 +174,11 @@ class QuickComposeController extends ChangeNotifier {
   void toggleMinimized() {
     if (!isOpen || _isClosing) return;
     _isMinimized = !_isMinimized;
+    if (_isMinimized) {
+      // Drop focus before hiding the editor with Offstage so the soft
+      // keyboard closes instead of staying attached to an invisible editor.
+      FocusManager.instance.primaryFocus?.unfocus();
+    }
     notifyListeners();
   }
 
