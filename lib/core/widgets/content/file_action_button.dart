@@ -136,18 +136,18 @@ class MediaChromeSurface extends StatelessWidget {
     this.padding = const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
     this.borderRadius,
     this.color,
-    this.showBorder = true,
+    this.showBorder = false,
     this.height,
   });
 
-  /// Fully rounded control pill with subtle 1px hairline border.
+  /// Fully rounded borderless tonal control pill.
   factory MediaChromeSurface.pill({
     Key? key,
     required Widget child,
     EdgeInsetsGeometry padding = const EdgeInsets.symmetric(horizontal: 6),
     Color? color,
     double? height = MediaChromeTokens.controlSize,
-    bool showBorder = true,
+    bool showBorder = false,
   }) {
     return MediaChromeSurface(
       key: key,
@@ -207,27 +207,20 @@ class MediaIconButton extends StatelessWidget {
         ? MediaChromeTokens.foreground
         : MediaChromeTokens.foregroundDisabled;
 
-    final button = DecoratedBox(
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        border: Border.all(color: MediaChromeTokens.surfaceBorder, width: 1),
-      ),
-      child: Material(
-        color: selected
-            ? MediaChromeTokens.surfaceFillSelected
-            : MediaChromeTokens.surfaceFill,
-        shape: const CircleBorder(),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          customBorder: const CircleBorder(),
-          onTap: onPressed,
-          child: SizedBox(
-            width: size,
-            height: size,
-            child: Center(
-              child:
-                  iconWidget ?? Icon(icon, color: foreground, size: iconSize),
-            ),
+    final button = Material(
+      color: selected
+          ? MediaChromeTokens.surfaceFillSelected
+          : MediaChromeTokens.surfaceFill,
+      shape: const CircleBorder(),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        customBorder: const CircleBorder(),
+        onTap: onPressed,
+        child: SizedBox(
+          width: size,
+          height: size,
+          child: Center(
+            child: iconWidget ?? Icon(icon, color: foreground, size: iconSize),
           ),
         ),
       ),

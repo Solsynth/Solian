@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
+import 'package:easy_localization/easy_localization.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:island/core/services/time.dart';
 import 'package:island/core/theme.dart';
@@ -105,10 +106,23 @@ final mediaPlaybackProvider =
 
 class MediaPlaybackController extends Notifier<MediaPlaybackState> {
   static const Duration _dockPauseGrace = Duration(milliseconds: 350);
+  static const Duration _firstPlaybackKickDelay = Duration(milliseconds: 1200);
+  static const Duration _firstPlaybackKickSeek = Duration(milliseconds: 100);
   static const List<double> playbackRates = [0.5, 0.75, 1.0, 1.25, 1.5, 2.0];
 
   Player? _player;
+  VideoController? _videoController;
+  Player? _firstPlaybackKickedPlayer;
+  Timer? _firstPlaybackKickTimer;
   DateTime? _dockedAt;
+  String? _activeInlineUri;
+  int _sessionId = 0;
+
+  /// URI of the video whose full viewer registered [_viewerRestore].
+  String? _viewerRestoreUri;
+
+  /// Reopens the full viewer (the lightbox) that produced the docked video.
+  VoidCallback? _viewerRestore;
   double _lastNonZeroVolume = 100.0;
   final List<StreamSubscription<dynamic>> _subscriptions = [];
 
@@ -122,6 +136,52 @@ class MediaPlaybackController extends Notifier<MediaPlaybackState> {
   /// startup does not allocate libmpv native memory and threads when no media
   /// is being played.
   Player get player => _ensurePlayer();
+
+  /// Lazily creates the single [VideoController] bound to the shared [player].
+  ///
+  /// libmpv forbids attaching multiple render contexts to the same mpv handle,
+  /// so inline viewers and the floating dock must reuse this controller instead
+  /// of constructing `VideoController(player)` per widget mount.
+  VideoController get videoController =>
+      _videoController ??= VideoController(player);
+
+  /// True when [candidate] is this controller's shared [Player] instance.
+  bool isSharedPlayer(Player candidate) => identical(_player, candidate);
+
+  /// URI of the media currently loaded in the shared player, if any.
+  ///
+  /// Widgets holding an inline player can compare this against their own URI to
+  /// detect that playback was taken over (or torn down) by another owner.
+  String? get activeUri => state.uri;
+
+  /// The very first playback on a freshly created libmpv instance can stall
+  /// before the decoder/render loop produces anything (the shared player
+  /// reports `playing` but position stays at zero and no audio is heard).
+  /// Seeking unblocks it, so nudge the player once per instance if the first
+  /// media has not started after a short grace period.
+  void _scheduleFirstPlaybackKick(Player player) {
+    if (identical(_firstPlaybackKickedPlayer, player)) return;
+    _firstPlaybackKickedPlayer = player;
+    _firstPlaybackKickTimer?.cancel();
+    _firstPlaybackKickTimer = Timer(_firstPlaybackKickDelay, () async {
+      if (!identical(_player, player)) return;
+      if (player.state.position > Duration.zero) return;
+      if (!player.state.playing) {
+        // Paused before it could stall; let the next play arm a fresh kick.
+        if (identical(_firstPlaybackKickedPlayer, player)) {
+          _firstPlaybackKickedPlayer = null;
+        }
+        return;
+      }
+      debugPrint('[media] First playback stalled; seeking to kick the decoder');
+      try {
+        await player.seek(_firstPlaybackKickSeek);
+      } catch (error) {
+        // The player may have been disposed while we were waiting.
+        debugPrint('[media] Stalled playback kick failed: $error');
+      }
+    });
+  }
 
   @visibleForTesting
   Player createPlayer() {
@@ -155,6 +215,8 @@ class MediaPlaybackController extends Notifier<MediaPlaybackState> {
           playing: value,
           completed: value ? false : state.completed,
         );
+        // Also covers the first manual play (media opened paused).
+        if (value) _scheduleFirstPlaybackKick(created);
       }),
       created.stream.completed.listen((value) {
         if (value && state.docked && !state.looping) {
@@ -199,6 +261,10 @@ class MediaPlaybackController extends Notifier<MediaPlaybackState> {
     }
     final existing = _player;
     _player = null;
+    _videoController = null;
+    _firstPlaybackKickedPlayer = null;
+    _firstPlaybackKickTimer?.cancel();
+    _firstPlaybackKickTimer = null;
     if (existing != null) {
       await existing.dispose();
     }
@@ -224,6 +290,7 @@ class MediaPlaybackController extends Notifier<MediaPlaybackState> {
     String? source,
     String? fileId,
   }) async {
+    _sessionId++;
     _dockedAt = null;
     final activePlayer = _ensurePlayer();
     if (state.uri == uri) {
@@ -233,7 +300,10 @@ class MediaPlaybackController extends Notifier<MediaPlaybackState> {
         completed: autoplay ? false : state.completed,
         fileId: fileId ?? state.fileId,
       );
-      if (autoplay) await activePlayer.play();
+      if (autoplay) {
+        await activePlayer.play();
+        _scheduleFirstPlaybackKick(activePlayer);
+      }
       return;
     }
 
@@ -250,6 +320,7 @@ class MediaPlaybackController extends Notifier<MediaPlaybackState> {
       fileId: fileId,
     );
     await activePlayer.open(Media(uri), play: autoplay);
+    if (autoplay) _scheduleFirstPlaybackKick(activePlayer);
   }
 
   Future<void> setVolume(double volume) async {
@@ -311,9 +382,20 @@ class MediaPlaybackController extends Notifier<MediaPlaybackState> {
     state = state.copyWith(docked: true);
   }
 
+  /// Synchronously claims the shared player for an inline viewer so a pending
+  /// [dockWhenReleased] microtask from a previous viewer cannot dispose the
+  /// player underneath the newly mounted one.
+  void claimInline(String uri) {
+    _activeInlineUri = uri;
+    _sessionId++;
+  }
+
   /// Only continue playback in the dock/PiP while the parent player is
   /// actively playing; a paused or finished media closes instead of docking.
   void dockWhenReleased(String uri) {
+    // Another inline viewer has already claimed the shared player.
+    if (_activeInlineUri != null && _activeInlineUri != uri) return;
+    if (_activeInlineUri == uri) _activeInlineUri = null;
     if (state.uri != uri) return;
     final activePlayer = _player;
     final isActivelyPlaying =
@@ -331,15 +413,45 @@ class MediaPlaybackController extends Notifier<MediaPlaybackState> {
   }
 
   void restoreInline(String uri) {
+    _activeInlineUri = uri;
     if (state.uri == uri) {
       _dockedAt = null;
       state = state.copyWith(docked: false);
     }
   }
 
+  /// Registers how to return [uri]'s docked video to its full viewer.
+  ///
+  /// The lightbox owns the gallery the video came from, so it is the only
+  /// place that can rebuild that route at the right page. The floating dock
+  /// calls [restoreViewer] when the PiP is tapped instead of leaving the user
+  /// with a mini player that can only be closed.
+  void setViewerRestore(String uri, VoidCallback restore) {
+    _viewerRestoreUri = uri;
+    _viewerRestore = restore;
+  }
+
+  /// True when the docked video can go back to the viewer that opened it.
+  bool get canRestoreViewer =>
+      _viewerRestore != null && _viewerRestoreUri == state.uri;
+
+  /// Reopens the full viewer for the docked video.
+  void restoreViewer() {
+    if (!canRestoreViewer) return;
+    _viewerRestore!();
+  }
+
   Future<void> close() async {
+    final closingSession = ++_sessionId;
     _dockedAt = null;
+    _activeInlineUri = null;
+    _viewerRestore = null;
+    _viewerRestoreUri = null;
     state = const MediaPlaybackState();
+    // Wait briefly so any mounted `Video` widget (e.g. FloatingVideoDock)
+    // unmounts before `Player.dispose()` disposes `PlatformVideoController.id`.
+    await Future<void>.delayed(const Duration(milliseconds: 60));
+    if (_sessionId != closingSession) return;
     await _disposePlayer();
   }
 }
@@ -762,6 +874,9 @@ class _FloatingVideoDockState extends ConsumerState<FloatingVideoDock>
     final top = position.dy.clamp(0.0, maxY).toDouble();
 
     final controller = ref.read(mediaPlaybackProvider.notifier);
+    // A video that docked out of the lightbox can be sent back; a video that
+    // came from somewhere without a full viewer just keeps its mini controls.
+    final canRestoreViewer = controller.canRestoreViewer;
     final primary = Theme.of(context).colorScheme.primary;
 
     final maxMs = playback.duration.inMilliseconds.toDouble();
@@ -811,11 +926,7 @@ class _FloatingVideoDockState extends ConsumerState<FloatingVideoDock>
                 height: cardHeight,
                 decoration: BoxDecoration(
                   color: const Color(0xFF09090B),
-                  borderRadius: BorderRadius.circular(SolRadius.md),
-                  border: Border.all(
-                    color: Colors.white.withValues(alpha: 0.14),
-                    width: 1,
-                  ),
+                  borderRadius: BorderRadius.circular(SolRadius.lg),
                   boxShadow: const [
                     BoxShadow(
                       color: Color(0x66000000),
@@ -832,7 +943,13 @@ class _FloatingVideoDockState extends ConsumerState<FloatingVideoDock>
                       Positioned.fill(
                         child: GestureDetector(
                           behavior: HitTestBehavior.opaque,
-                          onTap: _toggleControls,
+                          // Tapping the picture is the PiP's primary action: go
+                          // back to the lightbox the video came from. Only a
+                          // dock without a viewer falls back to revealing the
+                          // transport controls.
+                          onTap: canRestoreViewer
+                              ? controller.restoreViewer
+                              : _toggleControls,
                           child: visible && playback.hasMedia
                               ? UniversalVideo(
                                   uri: playback.uri!,
@@ -1091,6 +1208,18 @@ class _FloatingVideoDockState extends ConsumerState<FloatingVideoDock>
                                           ? 'Unmute'
                                           : 'Mute',
                                     ),
+                                    if (canRestoreViewer)
+                                      IconButton(
+                                        onPressed: controller.restoreViewer,
+                                        icon: const Icon(
+                                          Symbols.open_in_full,
+                                          size: 16,
+                                          fill: 1,
+                                          color: Colors.white70,
+                                        ),
+                                        visualDensity: VisualDensity.compact,
+                                        tooltip: 'openInFullscreenViewer'.tr(),
+                                      ),
                                     IconButton(
                                       onPressed: controller.close,
                                       icon: const Icon(

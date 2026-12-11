@@ -232,6 +232,8 @@ class CloudFileList extends HookConsumerWidget {
             disableZoomIn: disableZoomIn,
             sourcePost: sourcePost,
             embeddedInBubble: embeddedInBubble,
+            disableInlinePreview:
+                (!disableConstraint && maxHeight < 180) || maxWidth < 220,
             onTap: () {
               if (isMedia) {
                 openLightbox(i);
@@ -349,6 +351,8 @@ class CloudFileList extends HookConsumerWidget {
           disableZoomIn: disableZoomIn,
           sourcePost: sourcePost,
           embeddedInBubble: embeddedInBubble,
+          disableInlinePreview:
+              (!disableConstraint && maxHeight < 180) || maxWidth < 220,
           onTap: () {
             if (opensInLightbox) {
               openLightbox(0);
@@ -839,6 +843,7 @@ class _CloudFileListEntry extends HookConsumerWidget {
   final VoidCallback? onTap;
   final SnPost? sourcePost;
   final bool embeddedInBubble;
+  final bool disableInlinePreview;
 
   const _CloudFileListEntry({
     required this.file,
@@ -848,6 +853,7 @@ class _CloudFileListEntry extends HookConsumerWidget {
     this.onTap,
     this.sourcePost,
     this.embeddedInBubble = false,
+    this.disableInlinePreview = false,
   });
 
   @override
@@ -890,6 +896,7 @@ class _CloudFileListEntry extends HookConsumerWidget {
                   handleVideoTap: false,
                   sourcePost: sourcePost,
                   embeddedInBubble: embeddedInBubble,
+                  disableInlinePreview: disableInlinePreview,
                 ))
         : const SizedBox.shrink();
 

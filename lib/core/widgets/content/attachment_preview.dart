@@ -539,7 +539,10 @@ class AttachmentPreview extends HookConsumerWidget {
             final mimeType = FileUploader.getMimeType(item);
 
             if (item.isOnCloud) {
-              return CloudFileWidget(item: item.data);
+              return CloudFileWidget(
+                item: item.data,
+                disableInlinePreview: true,
+              );
             } else if (item.data is XFile) {
               final file = item.data as XFile;
               if (file.path.isEmpty) {

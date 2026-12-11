@@ -56,6 +56,10 @@ class CloudFileWidget extends HookConsumerWidget {
   /// outer card border or conflicting corner radius.
   final bool embeddedInBubble;
 
+  /// When true, skips inline text/markdown document previews and renders the
+  /// compact file tile instead (useful in small thumbnails or tight spaces).
+  final bool disableInlinePreview;
+
   const CloudFileWidget({
     super.key,
     required this.item,
@@ -67,6 +71,7 @@ class CloudFileWidget extends HookConsumerWidget {
     this.sourcePost,
     this.workspaceId,
     this.embeddedInBubble = false,
+    this.disableInlinePreview = false,
   });
 
   @override
@@ -183,8 +188,9 @@ class CloudFileWidget extends HookConsumerWidget {
       mimeType: item.mimeType,
     );
     final isInlineTextPreview =
-        item.mimeType.startsWith('text/') ||
-        previewKind == FilePreviewKind.markdown;
+        !disableInlinePreview &&
+        (item.mimeType.startsWith('text/') ||
+            previewKind == FilePreviewKind.markdown);
 
     if (isInlineTextPreview) {
       final theme = Theme.of(context);
@@ -689,18 +695,14 @@ class CloudVideoWidget extends HookConsumerWidget {
                 height: density == _VideoOverlayDensity.full ? 84 : 48,
                 child: const MediaScrimGradient(fromTop: false, opacity: 0.72),
               ),
-            // Centered frosted play badge
+            // Centered tonal play badge
             Center(
               child: Container(
                 width: playButtonSize,
                 height: playButtonSize,
-                decoration: BoxDecoration(
+                decoration: const BoxDecoration(
                   color: MediaChromeTokens.surfaceFill,
                   shape: BoxShape.circle,
-                  border: Border.all(
-                    color: MediaChromeTokens.surfaceBorder,
-                    width: 1,
-                  ),
                 ),
                 child: Icon(
                   Symbols.play_arrow,
@@ -781,8 +783,7 @@ class _VideoBadgePill extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
       decoration: BoxDecoration(
         color: MediaChromeTokens.surfaceFill,
-        borderRadius: BorderRadius.circular(SolRadius.xs),
-        border: Border.all(color: MediaChromeTokens.surfaceBorder, width: 0.75),
+        borderRadius: SolRadius.pillRadius,
       ),
       child: Text(
         label,

@@ -52,8 +52,7 @@ const _kWidePaneInset = 12.0;
 /// carries the status-bar inset, and the scaffold here draws it over the body
 /// (`extendBodyBehindAppBar`). A section that reserved only the constant would
 /// start its first result that many pixels *under* the capsule.
-double _pillBand(BuildContext context) =>
-    MediaQuery.paddingOf(context).top;
+double _pillBand(BuildContext context) => MediaQuery.paddingOf(context).top;
 
 enum SearchScope { local, remote }
 
@@ -79,6 +78,21 @@ class UniversalSearchScreen extends HookConsumerWidget {
     const debounce = Duration(milliseconds: 450);
     final fade = useValueNotifier(0.0);
     final statusTop = MediaQuery.paddingOf(context).top;
+
+    // The field borrows the body face rather than a bare `TextStyle`, so the
+    // input keeps the app's letterforms, height and colour roles while only
+    // tightening the size to sit inside the pill.
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final fieldTextStyle = theme.textTheme.bodyMedium?.copyWith(fontSize: 14);
+    final fieldHintStyle = theme.textTheme.bodyMedium?.copyWith(
+      fontSize: 14,
+      color: colorScheme.onSurfaceVariant.withValues(alpha: 0.72),
+    );
+    // Narrow bars drop the picker's caret instead of its label: the scope
+    // stays readable, while the field keeps the width the caret would have
+    // taken. Mirrors the way GroovyBox tightens its scope control on phones.
+    final compactScope = MediaQuery.sizeOf(context).width < 460;
 
     // A query handed over by an outside entry point (the command palette) lands
     // in the field and runs straight away.
@@ -169,6 +183,13 @@ class UniversalSearchScreen extends HookConsumerWidget {
                 child: SearchBar(
                   backgroundColor: WidgetStatePropertyAll(Colors.transparent),
                   overlayColor: WidgetStatePropertyAll(Colors.transparent),
+                  // The bar floats on the pill's glass, so it must contribute
+                  // no surface of its own — Material's default 6dp elevation
+                  // would otherwise paint a shadow inside the capsule.
+                  elevation: const WidgetStatePropertyAll(0.0),
+                  shadowColor: const WidgetStatePropertyAll(Colors.transparent),
+                  side: const WidgetStatePropertyAll(BorderSide.none),
+                  shape: const WidgetStatePropertyAll(StadiumBorder()),
                   controller: searchController,
                   focusNode: searchFocusNode,
                   // The same control height the explore pill's row uses, so the
@@ -183,31 +204,64 @@ class UniversalSearchScreen extends HookConsumerWidget {
                     EdgeInsets.only(right: SolSpace.sm),
                   ),
                   hintText: 'search'.tr(),
-                  hintStyle: const WidgetStatePropertyAll(
-                    TextStyle(fontSize: 14),
-                  ),
-                  textStyle: const WidgetStatePropertyAll(
-                    TextStyle(fontSize: 14),
-                  ),
+                  hintStyle: WidgetStatePropertyAll(fieldHintStyle),
+                  textStyle: WidgetStatePropertyAll(fieldTextStyle),
                   onTapOutside: (_) => searchFocusNode.unfocus(),
                   trailing: [
-                    if (searchController.text.isNotEmpty)
-                      IconButton(
-                        onPressed: () {
-                          debounceTimer.value?.cancel();
-                          searchController.clear();
-                          searchQuery.value = '';
-                          debouncedSearchQuery.value = '';
-                          searchFocusNode.unfocus();
-                        },
-                        icon: Icon(
-                          Symbols.close,
-                          color: Theme.of(context).colorScheme.onSurfaceVariant,
-                        ),
-                        padding: EdgeInsets.zero,
-                        constraints: const BoxConstraints(),
-                        visualDensity: VisualDensity.compact,
+                    // The clear action grows out of the field instead of
+                    // popping in on the first keystroke; the width animates
+                    // with it so the text does not jump sideways.
+                    AnimatedSize(
+                      duration: const Duration(milliseconds: 180),
+                      curve: Curves.easeOutCubic,
+                      alignment: Alignment.centerRight,
+                      child: AnimatedSwitcher(
+                        duration: const Duration(milliseconds: 160),
+                        switchInCurve: Curves.easeOutCubic,
+                        switchOutCurve: Curves.easeInCubic,
+                        transitionBuilder: (child, animation) =>
+                            ScaleTransition(
+                              scale: animation,
+                              child: FadeTransition(
+                                opacity: animation,
+                                child: child,
+                              ),
+                            ),
+                        child: searchQuery.value.isEmpty
+                            ? const SizedBox.shrink(
+                                key: ValueKey('search-clear-hidden'),
+                              )
+                            : IconButton(
+                                key: const ValueKey('search-clear-visible'),
+                                tooltip: 'clear'.tr(),
+                                onPressed: () {
+                                  debounceTimer.value?.cancel();
+                                  searchController.clear();
+                                  searchQuery.value = '';
+                                  debouncedSearchQuery.value = '';
+                                  // Clearing is preparation for the next query,
+                                  // not a dismissal: keep the caret and the
+                                  // keyboard where they are.
+                                  searchFocusNode.requestFocus();
+                                },
+                                icon: Icon(
+                                  Symbols.close,
+                                  size: 18,
+                                  color: colorScheme.onSurfaceVariant,
+                                ),
+                                padding: EdgeInsets.zero,
+                                constraints: const BoxConstraints.tightFor(
+                                  width: 32,
+                                  height: 32,
+                                ),
+                                style: IconButton.styleFrom(
+                                  tapTargetSize:
+                                      MaterialTapTargetSize.shrinkWrap,
+                                ),
+                                visualDensity: VisualDensity.compact,
+                              ),
                       ),
+                    ),
                   ],
                   onChanged: (value) {
                     searchQuery.value = value;
@@ -220,13 +274,30 @@ class UniversalSearchScreen extends HookConsumerWidget {
                   },
                   // The section picker takes the search icon's slot, so the
                   // result kind is chosen at the field itself rather than from
-                  // a second row of tabs under the bar.
-                  leading: _SearchSectionButton(
-                    tab: activeTab.value,
-                    onSelected: (tab) {
-                      activeTab.value = tab;
-                      ref.read(searchTabProvider.notifier).select(tab);
-                    },
+                  // a second row of tabs under the bar. A hairline separates
+                  // the two jobs — which kind of result, and which words — so
+                  // the picker reads as a scope beside the query, not as the
+                  // start of the query.
+                  leading: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      _SearchSectionButton(
+                        tab: activeTab.value,
+                        compact: compactScope,
+                        onSelected: (tab) {
+                          activeTab.value = tab;
+                          ref.read(searchTabProvider.notifier).select(tab);
+                        },
+                      ),
+                      Container(
+                        width: 1,
+                        height: 18,
+                        margin: const EdgeInsets.only(right: SolSpace.sm),
+                        color: colorScheme.outlineVariant.withValues(
+                          alpha: 0.36,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),
@@ -261,11 +332,20 @@ class UniversalSearchScreen extends HookConsumerWidget {
 /// sit, so the result kind is chosen at the field itself: the trigger paints
 /// no surface of its own and floats directly on the bar's pill. It reads the
 /// same `null`-free [SearchTab] vocabulary the rest of the page uses.
+///
+/// [compact] drops the caret on narrow bars, where the field needs the width
+/// for the query itself; the label stays, so the scope is still readable and
+/// the menu still opens under it.
 class _SearchSectionButton extends StatelessWidget {
   final SearchTab tab;
   final ValueChanged<SearchTab> onSelected;
+  final bool compact;
 
-  const _SearchSectionButton({required this.tab, required this.onSelected});
+  const _SearchSectionButton({
+    required this.tab,
+    required this.onSelected,
+    this.compact = false,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -275,6 +355,16 @@ class _SearchSectionButton extends StatelessWidget {
       (section) => section.tab == tab,
       orElse: () => _searchSections.first,
     );
+    final label = selected.label.tr();
+    // Set at the field's own size and weight: the scope belongs beside the
+    // query, not above it in hierarchy. A caret marks the trigger as a menu.
+    final labelStyle = theme.textTheme.bodyMedium?.copyWith(
+      fontSize: 14,
+      fontWeight: FontWeight.w600,
+      letterSpacing: -0.1,
+      color: colorScheme.onSurface,
+    );
+    final icon = Icon(selected.icon, size: 20, color: colorScheme.onSurface);
 
     return MenuAnchor(
       animated: true,
@@ -300,11 +390,14 @@ class _SearchSectionButton extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               spacing: SolSpace.sm,
               children: [
-                Icon(selected.icon, size: 20, color: colorScheme.onSurface),
-                Text(
-                  selected.label.tr(),
-                  style: theme.appBarTheme.titleTextStyle,
-                ),
+                icon,
+                Text(label, style: labelStyle),
+                if (!compact)
+                  Icon(
+                    Symbols.expand_more,
+                    size: 16,
+                    color: colorScheme.onSurfaceVariant,
+                  ),
               ],
             ),
           ),

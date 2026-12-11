@@ -1,6 +1,9 @@
+import 'dart:collection';
+import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:easy_localization/easy_localization.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
@@ -19,6 +22,7 @@ import 'package:island/shared/widgets/alert.dart';
 import 'package:island/shared/widgets/content/audio.dart';
 import 'package:island/shared/widgets/content/markdown.dart';
 import 'package:island/shared/widgets/content/video.dart';
+import 'package:island/shared/widgets/content/webview_loading_overlay.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:photo_view/photo_view.dart';
@@ -688,12 +692,14 @@ class DocumentFileContent extends ConsumerWidget {
   final String uri;
   final bool compact;
   final bool showFrame;
+  final bool allowWebFallback;
 
   const DocumentFileContent({
     required this.item,
     required this.uri,
     this.compact = false,
     this.showFrame = false,
+    this.allowWebFallback = true,
     super.key,
   });
 
@@ -712,7 +718,245 @@ class DocumentFileContent extends ConsumerWidget {
           solianFilePreviewMarkdownBuilder(ctx, source, compact: compact),
       codeTextStyle: solianFilePreviewCodeStyle(context),
       onCopied: () => showSnackBar('copiedToClipboard'.tr()),
-      fallbackBuilder: (_) => GenericFileContent(item: item),
+      fallbackBuilder: (_) => allowWebFallback
+          ? WebPreviewFileContent(item: item)
+          : GenericFileContent(item: item),
+    );
+  }
+}
+
+/// Discovers the server's bare `/preview/:id` URL via
+/// `GET /drive/files/:id/preview` and renders it in an authenticated
+/// [InAppWebView], injecting `Authorization` only on same-origin API calls so
+/// signed storage URLs stay credential-free. Falls back to [fallbackBuilder]
+/// (defaulting to [GenericFileContent]) when the file is not web-previewable
+/// or loading fails.
+class WebPreviewFileContent extends HookConsumerWidget {
+  final SnCloudFile item;
+  final WidgetBuilder? fallbackBuilder;
+
+  const WebPreviewFileContent({
+    required this.item,
+    this.fallbackBuilder,
+    super.key,
+  });
+
+  static String _buildAuthFetchShim(
+    String bearerToken, {
+    required List<String> allowedOrigins,
+    required bool isDark,
+  }) {
+    final encodedHeader = jsonEncode('Bearer $bearerToken');
+    final encodedOrigins = jsonEncode(allowedOrigins);
+    final themeValue = isDark ? 'dark' : 'light';
+    return '''
+(function() {
+  try { localStorage.setItem('snfs.theme', '$themeValue'); } catch (_) {}
+  var auth = $encodedHeader;
+  var allowedOrigins = $encodedOrigins;
+  function shouldAuthorize(input) {
+    try {
+      var raw = typeof input === 'string' ? input : (input && input.url ? input.url : '');
+      var u = new URL(raw, window.location.origin);
+      if (u.origin === window.location.origin) return true;
+      for (var i = 0; i < allowedOrigins.length; i++) {
+        if (u.origin === allowedOrigins[i]) return true;
+      }
+      return false;
+    } catch (_) {
+      return false;
+    }
+  }
+  if (window.fetch) {
+    var origFetch = window.fetch;
+    window.fetch = function(input, init) {
+      if (shouldAuthorize(input)) {
+        var nextInit = Object.assign({}, init);
+        var h = new Headers(
+          nextInit.headers ||
+            (typeof input !== 'string' && input && input.headers ? input.headers : undefined)
+        );
+        if (!h.has('Authorization')) h.set('Authorization', auth);
+        nextInit.headers = h;
+        if (typeof Request !== 'undefined' && input instanceof Request) {
+          return origFetch.call(this, new Request(input, { headers: h }));
+        }
+        return origFetch.call(this, input, nextInit);
+      }
+      return origFetch.call(this, input, init);
+    };
+  }
+  if (window.XMLHttpRequest) {
+    var origOpen = XMLHttpRequest.prototype.open;
+    var origSetHeader = XMLHttpRequest.prototype.setRequestHeader;
+    var origSend = XMLHttpRequest.prototype.send;
+    XMLHttpRequest.prototype.open = function(method, url) {
+      this.__solianAuth = shouldAuthorize(url);
+      this.__solianHasAuth = false;
+      return origOpen.apply(this, arguments);
+    };
+    XMLHttpRequest.prototype.setRequestHeader = function(name, value) {
+      if (typeof name === 'string' && name.toLowerCase() === 'authorization') {
+        this.__solianHasAuth = true;
+      }
+      return origSetHeader.apply(this, arguments);
+    };
+    XMLHttpRequest.prototype.send = function() {
+      if (this.__solianAuth && !this.__solianHasAuth) {
+        try { origSetHeader.call(this, 'Authorization', auth); } catch (_) {}
+      }
+      return origSend.apply(this, arguments);
+    };
+  }
+})();
+''';
+  }
+
+  /// Resolves the Drive web frontend preview URL when the API gateway host
+  /// (`api.solian.app`) was reflected into `url` by the backend.
+  static String _normalizePreviewUrl(String rawUrl) {
+    final parsed = Uri.tryParse(rawUrl);
+    if (parsed == null) return rawUrl;
+    if (parsed.host == 'api.solian.app' &&
+        parsed.path.startsWith('/preview')) {
+      return parsed.replace(host: 'fs.solian.app').toString();
+    }
+    return rawUrl;
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    Widget buildFallback(BuildContext ctx) =>
+        fallbackBuilder?.call(ctx) ?? GenericFileContent(item: item);
+
+    if (kIsWeb) return buildFallback(context);
+
+    final dio = ref.watch(apiClientProvider);
+    final serverUrl = ref.watch(serverUrlProvider);
+    final webFailed = useState(false);
+    final isLoading = useState(true);
+    final progress = useState(0.0);
+    final fileInfo = describeFileCategory(item.name, item.mimeType);
+
+    final discoveryFuture = useMemoized(
+      () async {
+        try {
+          final resp = await dio.get('/drive/files/${item.id}/preview');
+          final data = resp.data;
+          if (data is Map) {
+            final previewable = data['previewable'] == true;
+            final rawUrl = data['url']?.toString().trim() ?? '';
+            if (previewable && rawUrl.isNotEmpty) {
+              final url = _normalizePreviewUrl(rawUrl);
+              // Read token after dio.get so any refresh interceptor has run.
+              final freshToken = ref.read(tokenProvider)?.token;
+              return (url: url, token: freshToken);
+            }
+          }
+        } catch (_) {
+          // Fall back when discovery fails.
+        }
+        return null;
+      },
+      [item.id],
+    );
+
+    if (webFailed.value) {
+      return buildFallback(context);
+    }
+
+    return FutureBuilder<({String url, String? token})?>(
+      future: discoveryFuture,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return WebViewLoadingOverlay(
+            visible: true,
+            icon: fileInfo.icon,
+            title: item.name,
+            statusLabel: 'filePreviewPreparing'.tr(),
+          );
+        }
+        final resolved = snapshot.data;
+        if (resolved == null || resolved.url.isEmpty) {
+          return buildFallback(context);
+        }
+
+        final previewUrl = resolved.url;
+        final token = resolved.token ?? ref.read(tokenProvider)?.token;
+        final hasToken = token != null && token.isNotEmpty;
+        final headers = <String, String>{
+          if (hasToken) 'Authorization': 'Bearer $token',
+        };
+        final previewOrigin = Uri.tryParse(previewUrl)?.origin;
+        final apiOrigin = Uri.tryParse(serverUrl)?.origin;
+        final allowedOrigins = <String>[
+          if (previewOrigin != null && previewOrigin.isNotEmpty) previewOrigin,
+          if (apiOrigin != null && apiOrigin.isNotEmpty) apiOrigin,
+        ];
+        final isDark = Theme.of(context).brightness == Brightness.dark;
+        final userScripts = hasToken
+            ? UnmodifiableListView<UserScript>([
+                UserScript(
+                  source: _buildAuthFetchShim(
+                    token,
+                    allowedOrigins: allowedOrigins,
+                    isDark: isDark,
+                  ),
+                  injectionTime: UserScriptInjectionTime.AT_DOCUMENT_START,
+                  forMainFrameOnly: false,
+                ),
+              ])
+            : null;
+
+        return Stack(
+          children: [
+            Positioned.fill(
+              child: InAppWebView(
+                initialUrlRequest: URLRequest(
+                  url: WebUri(previewUrl),
+                  headers: headers,
+                ),
+                initialUserScripts: userScripts,
+                initialSettings: InAppWebViewSettings(
+                  transparentBackground: true,
+                  mediaPlaybackRequiresUserGesture: false,
+                ),
+                onLoadStart: (_, _) {
+                  isLoading.value = true;
+                },
+                onProgressChanged: (_, p) {
+                  progress.value = p / 100.0;
+                },
+                onLoadStop: (_, _) {
+                  isLoading.value = false;
+                },
+                onReceivedError: (_, request, error) {
+                  if (request.isForMainFrame ?? true) {
+                    isLoading.value = false;
+                    webFailed.value = true;
+                  }
+                },
+                onReceivedHttpError: (_, request, errorResponse) {
+                  if ((request.isForMainFrame ?? true) &&
+                      (errorResponse.statusCode ?? 0) >= 400) {
+                    isLoading.value = false;
+                    webFailed.value = true;
+                  }
+                },
+              ),
+            ),
+            Positioned.fill(
+              child: WebViewLoadingOverlay(
+                visible: isLoading.value,
+                progress: progress.value,
+                icon: fileInfo.icon,
+                title: item.name,
+                statusLabel: 'filePreviewPreparing'.tr(),
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 }
@@ -723,7 +967,7 @@ class GenericFileContent extends HookConsumerWidget {
   const GenericFileContent({required this.item, super.key});
 
   void _openWebPreview(BuildContext context) {
-    final url = 'https://solian.app/files/${item.id}';
+    final url = buildFileShareUrl(item.id);
     InAppWebViewController? webController;
     showModalBottomSheet(
       context: context,

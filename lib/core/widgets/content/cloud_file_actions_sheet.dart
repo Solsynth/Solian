@@ -118,21 +118,22 @@ class CloudFileActionsSheet extends ConsumerWidget {
                 );
               },
             ),
-          _ActionTile(
-            icon: Symbols.share,
-            title: 'share'.tr(),
-            onTap: () => closeAndRun(() async {
-              final box = rootContext.findRenderObject() as RenderBox?;
-              await SharePlus.instance.share(
-                ShareParams(
-                  uri: Uri.parse(absoluteUrl(item.storageUrl)),
-                  sharePositionOrigin: box == null
-                      ? null
-                      : box.localToGlobal(Offset.zero) & box.size,
-                ),
-              );
-            }),
-          ),
+          if (!item.isFolder)
+            _ActionTile(
+              icon: Symbols.share,
+              title: 'share'.tr(),
+              onTap: () => closeAndRun(() async {
+                final box = rootContext.findRenderObject() as RenderBox?;
+                await SharePlus.instance.share(
+                  ShareParams(
+                    uri: Uri.parse(buildFileShareUrl(item.id)),
+                    sharePositionOrigin: box == null
+                        ? null
+                        : box.localToGlobal(Offset.zero) & box.size,
+                  ),
+                );
+              }),
+            ),
           _ActionTile(
             icon: Symbols.info,
             title: 'fileInfoTitle'.tr(),

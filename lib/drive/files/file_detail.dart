@@ -27,6 +27,7 @@ import 'package:island_ui_foundation/island_ui_foundation.dart'
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:photo_view/photo_view.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:solar_network_foundation/solar_network_foundation.dart';
 import 'package:solar_network_sdk/solar_network_sdk.dart';
 
@@ -136,22 +137,30 @@ class FileDetailScreen extends HookConsumerWidget {
         file.accountId.isNotEmpty && file.accountId != currentUser?.id;
     final hasContextPanel = sourcePost != null || showOwnerBar;
 
-    final mediaQuery = MediaQuery.of(context);
+    final screenSize = MediaQuery.sizeOf(context);
+    final screenPadding = MediaQuery.paddingOf(context);
     final availableHeight =
-        mediaQuery.size.height -
-        mediaQuery.padding.top -
-        mediaQuery.padding.bottom -
+        screenSize.height -
+        screenPadding.top -
+        screenPadding.bottom -
         kToolbarHeight;
-    final collapsedPanelHeight = hasContextPanel ? 24.0 : 0.0;
-    final maxPanelHeight = hasContextPanel
-        ? (availableHeight * 0.45).clamp(180.0, 420.0)
-        : 0.0;
-    final midPanelHeight = hasContextPanel
-        ? (availableHeight * 0.24).clamp(140.0, 240.0)
-        : 0.0;
-    final expandedPanelHeight = hasContextPanel
-        ? (availableHeight * 0.34).clamp(200.0, 320.0)
-        : 0.0;
+    final hasOnlyOwnerBar = sourcePost == null && showOwnerBar;
+    final collapsedPanelHeight = hasContextPanel ? 32.0 : 0.0;
+    final maxPanelHeight = !hasContextPanel
+        ? 0.0
+        : hasOnlyOwnerBar
+        ? 168.0
+        : (availableHeight * 0.45).clamp(180.0, 420.0);
+    final midPanelHeight = !hasContextPanel
+        ? 0.0
+        : hasOnlyOwnerBar
+        ? 108.0
+        : (availableHeight * 0.24).clamp(140.0, 240.0);
+    final expandedPanelHeight = !hasContextPanel
+        ? 0.0
+        : hasOnlyOwnerBar
+        ? 128.0
+        : (availableHeight * 0.34).clamp(200.0, 320.0);
     final snapPoints = hasContextPanel
         ? (<double>{
             collapsedPanelHeight,
@@ -251,9 +260,28 @@ class FileDetailScreen extends HookConsumerWidget {
       ),
       body: LayoutBuilder(
         builder: (context, constraints) {
+          final sideDrawerPanel = isWide
+              ? DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: scheme.surfaceContainerLow,
+                    border: Border(
+                      left: BorderSide(
+                        color: scheme.outlineVariant.withValues(alpha: 0.28),
+                      ),
+                    ),
+                  ),
+                  child: FileInfoSheet(
+                    item: file,
+                    isSidePanel: true,
+                    onClose: toggleInfoPanel,
+                  ),
+                )
+              : null;
+
           return AnimatedBuilder(
             animation: drawerAnimation,
-            builder: (context, _) {
+            child: sideDrawerPanel,
+            builder: (context, drawerChild) {
               final drawerOffset = isWide
                   ? drawerAnimation.value * _drawerWidth
                   : 0.0;
@@ -281,7 +309,7 @@ class FileDetailScreen extends HookConsumerWidget {
                       imageController: imageController,
                     ),
                   ),
-                  if (isWide && drawerAnimation.value > 0)
+                  if (isWide && drawerChild != null && drawerAnimation.value > 0)
                     Positioned(
                       right: 0,
                       top: 0,
@@ -292,22 +320,7 @@ class FileDetailScreen extends HookConsumerWidget {
                           (1 - drawerAnimation.value) * _drawerWidth,
                           0,
                         ),
-                        child: DecoratedBox(
-                          decoration: BoxDecoration(
-                            color: scheme.surfaceContainerLow,
-                            border: Border(
-                              left: BorderSide(
-                                color: scheme.outlineVariant.withValues(
-                                  alpha: 0.28,
-                                ),
-                              ),
-                            ),
-                          ),
-                          child: FileInfoSheet(
-                            item: file,
-                            onClose: toggleInfoPanel,
-                          ),
-                        ),
+                        child: drawerChild,
                       ),
                     ),
                 ],
@@ -437,6 +450,29 @@ class FileDetailScreen extends HookConsumerWidget {
       );
     }
 
+    if (!item.isFolder) {
+      actions.add(const Gap(4));
+      actions.add(
+        Builder(
+          builder: (btnContext) => wrapButton(
+            icon: Symbols.share,
+            tooltip: 'share'.tr(),
+            onPressed: () {
+              final box = btnContext.findRenderObject() as RenderBox?;
+              SharePlus.instance.share(
+                ShareParams(
+                  uri: Uri.parse(buildFileShareUrl(item.id)),
+                  sharePositionOrigin: box == null
+                      ? null
+                      : box.localToGlobal(Offset.zero) & box.size,
+                ),
+              );
+            },
+          ),
+        ),
+      );
+    }
+
     actions.add(const Gap(4));
     actions.add(
       wrapButton(
@@ -460,6 +496,13 @@ class FileDetailScreen extends HookConsumerWidget {
     required PhotoViewController imageController,
   }) {
     final uri = '$serverUrl/drive/files/${item.id}';
+    final previewKind = detectFilePreviewKind(
+      filename: item.name,
+      mimeType: item.mimeType,
+    );
+    final preferWebView =
+        previewKind == FilePreviewKind.presentation ||
+        previewKind == FilePreviewKind.spreadsheet;
 
     Widget content = switch (item.mimeType.split('/').firstOrNull) {
       'image' => ImageFileContent(
@@ -471,12 +514,18 @@ class FileDetailScreen extends HookConsumerWidget {
       ),
       'video' => VideoFileContent(item: item, uri: uri),
       'audio' => AudioFileContent(item: item, uri: uri),
-      _ when supportsFilePreview(
-        filename: item.name,
-        mimeType: item.mimeType,
-      ) =>
+      _ when preferWebView => WebPreviewFileContent(
+        item: item,
+        fallbackBuilder: (_) => DocumentFileContent(
+          item: item,
+          uri: uri,
+          showFrame: false,
+          allowWebFallback: false,
+        ),
+      ),
+      _ when previewKind != FilePreviewKind.unsupported =>
         DocumentFileContent(item: item, uri: uri, showFrame: false),
-      _ => GenericFileContent(item: item),
+      _ => WebPreviewFileContent(item: item),
     };
 
     if (heroTag != null && item.mimeType.startsWith('image')) {
@@ -521,10 +570,8 @@ class FileDetailScreen extends HookConsumerWidget {
       initialHeight: panelHeight,
       maxHeight: maxPanelHeight,
       snapHeights: snapPoints,
-      backgroundColor: scheme.surface.withValues(alpha: 0.96),
-      borderRadius: const BorderRadius.vertical(
-        top: Radius.circular(SolRadius.xl),
-      ),
+      backgroundColor: scheme.surfaceContainerLow.withValues(alpha: 0.96),
+      borderRadius: SolRadius.sheetRadius,
       border: Border(
         top: BorderSide(color: scheme.outlineVariant.withValues(alpha: 0.3)),
       ),

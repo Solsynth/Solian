@@ -17,6 +17,7 @@ import 'package:island/core/widgets/content/file_action_button.dart';
 import 'package:island/core/widgets/content/image_quality_loading.dart';
 import 'package:island/drive/widgets/cloud_files.dart';
 import 'package:island/route.gr.dart';
+import 'package:island/shared/widgets/content/media_playback.dart';
 import 'package:island/shared/widgets/content/video.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:photo_view/photo_view.dart';
@@ -115,6 +116,49 @@ class CloudFileLightbox extends HookConsumerWidget {
 
     final currentItem = items[currentIndex.value];
     final currentIsVideo = isLightboxVideo(currentItem);
+
+    // A docked video is still this gallery's video. Remember how to reopen the
+    // gallery on the page it was playing, so tapping the floating PiP returns
+    // here instead of leaving the user with a mini player that can only be
+    // closed. The navigator outlives this route, so the callback stays usable
+    // after the lightbox is popped and the video docks.
+    useEffect(
+      () {
+        if (!currentIsVideo) return null;
+        final uri = cloudFileUrl(
+          serverUrl: serverUrl,
+          id: currentItem.id,
+          storageUrl: currentItem.storageUrl,
+        );
+        final index = currentIndex.value;
+        final navigator = Navigator.of(context, rootNavigator: true);
+        ref.read(mediaPlaybackProvider.notifier).setViewerRestore(uri, () {
+          if (!navigator.mounted) return;
+          unawaited(
+            navigator.push<void>(
+              TransparentRoute<void>(
+                builder: (_) => CloudFileLightbox(
+                  items: items,
+                  initialIndex: index,
+                  heroTag: heroTag,
+                  sourcePost: sourcePost,
+                ),
+              ),
+            ),
+          );
+        });
+        return null;
+      },
+      [
+        currentIsVideo,
+        currentItem.id,
+        currentIndex.value,
+        items,
+        serverUrl,
+        heroTag,
+        sourcePost,
+      ],
+    );
 
     void revealControls() {
       showControls.value = true;

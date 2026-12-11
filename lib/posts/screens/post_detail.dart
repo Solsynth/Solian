@@ -50,6 +50,7 @@ import 'package:island/route.gr.dart';
 import 'package:island/shared/widgets/alert.dart';
 import 'package:island/shared/widgets/attention_modal.dart';
 import 'package:island/shared/widgets/app_scaffold.dart' hide PageBackButton;
+import 'package:island/shared/widgets/content/webview_loading_overlay.dart';
 import 'package:island/core/widgets/content/cloud_file_collection.dart';
 import 'package:island/shared/widgets/layouts/attention_modal_scaffold.dart';
 import 'package:island/shared/widgets/layouts/sheet_scaffold.dart';
@@ -3090,6 +3091,7 @@ class _BlogPostWebView extends HookWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isLoading = useState(url != null);
+    final progress = useState(0.0);
 
     useEffect(() {
       onLoadingChanged?.call(isLoading.value);
@@ -3108,39 +3110,64 @@ class _BlogPostWebView extends HookWidget {
       );
     }
 
-    return InAppWebView(
-      initialUrlRequest: URLRequest(url: WebUri(url!)),
-      initialSettings: InAppWebViewSettings(
-        javaScriptEnabled: true,
-        mediaPlaybackRequiresUserGesture: false,
-        allowsInlineMediaPlayback: true,
-        supportZoom: true,
-        useShouldOverrideUrlLoading: true,
-        preferredContentMode: UserPreferredContentMode.RECOMMENDED,
-      ),
-      onLoadStart: (_, _) {
-        isLoading.value = true;
-      },
-      onLoadStop: (_, _) {
-        isLoading.value = false;
-      },
-      onLoadError: (_, _, _, _) {
-        isLoading.value = false;
-      },
-      onLoadHttpError: (_, _, _, _) {
-        isLoading.value = false;
-      },
-      shouldOverrideUrlLoading: (_, navigationAction) async {
-        final target = navigationAction.request.url?.toString();
-        if (target != null && target != url) {
-          final uri = Uri.tryParse(target);
-          if (uri != null) {
-            launchUrl(uri, mode: LaunchMode.externalApplication);
-          }
-          return NavigationActionPolicy.CANCEL;
-        }
-        return NavigationActionPolicy.ALLOW;
-      },
+    final host = Uri.tryParse(url!)?.host;
+
+    return Stack(
+      children: [
+        Positioned.fill(
+          child: InAppWebView(
+            initialUrlRequest: URLRequest(url: WebUri(url!)),
+            initialSettings: InAppWebViewSettings(
+              transparentBackground: true,
+              javaScriptEnabled: true,
+              mediaPlaybackRequiresUserGesture: false,
+              allowsInlineMediaPlayback: true,
+              supportZoom: true,
+              useShouldOverrideUrlLoading: true,
+              preferredContentMode: UserPreferredContentMode.RECOMMENDED,
+            ),
+            onLoadStart: (_, _) {
+              isLoading.value = true;
+            },
+            onProgressChanged: (_, p) {
+              progress.value = p / 100.0;
+            },
+            onLoadStop: (_, _) {
+              isLoading.value = false;
+            },
+            onReceivedError: (_, request, _) {
+              if (request.isForMainFrame ?? true) {
+                isLoading.value = false;
+              }
+            },
+            onReceivedHttpError: (_, request, _) {
+              if (request.isForMainFrame ?? true) {
+                isLoading.value = false;
+              }
+            },
+            shouldOverrideUrlLoading: (_, navigationAction) async {
+              final target = navigationAction.request.url?.toString();
+              if (target != null && target != url) {
+                final uri = Uri.tryParse(target);
+                if (uri != null) {
+                  launchUrl(uri, mode: LaunchMode.externalApplication);
+                }
+                return NavigationActionPolicy.CANCEL;
+              }
+              return NavigationActionPolicy.ALLOW;
+            },
+          ),
+        ),
+        Positioned.fill(
+          child: WebViewLoadingOverlay(
+            visible: isLoading.value,
+            progress: progress.value,
+            icon: Symbols.article,
+            title: (host != null && host.isNotEmpty) ? host : null,
+            statusLabel: 'loading'.tr(),
+          ),
+        ),
+      ],
     );
   }
 }

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 import 'dart:math' as math;
+import 'dart:ui';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
@@ -58,17 +59,47 @@ class UniversalVideoState extends ConsumerState<UniversalVideo> {
   StreamSubscription<String>? _errorSubscription;
   Future<void> _playerLifecycle = Future.value();
   bool _isDisposed = false;
+  bool _forceAutoplay = false;
+  bool _recoverQueued = false;
   MediaPlaybackController? _playbackController;
 
   bool get isPlaying => _isPlaying;
 
   Player get player => _ownPlayer ?? widget.externalPlayer!;
 
+  /// Whether the cached player can still accept control commands.
+  ///
+  /// The shared [MediaPlaybackController] player is disposed whenever another
+  /// media owner closes it (e.g. a chat voice message ending playback), even
+  /// while this inline viewer is still mounted. Commands must not be sent to
+  /// that disposed instance, otherwise media_kit throws
+  /// `AssertionError('[Player] has been disposed')`.
+  bool get isPlayerActive {
+    final player = _ownPlayer;
+    if (_isDisposed || _videoController == null || player == null) return false;
+    if (widget.externalPlayer != null || !widget.persistent) return true;
+    final controller = _playbackController;
+    return controller != null &&
+        controller.isSharedPlayer(player) &&
+        controller.activeUri == widget.uri;
+  }
+
+  /// Rebuilds the player/controller after the cached one went away, so the
+  /// next user interaction plays this video instead of failing silently.
+  void _recoverPlayer({bool autoplay = false}) {
+    if (_isDisposed) return;
+    if (autoplay) _forceAutoplay = true;
+    if (_recoverQueued) return;
+    _recoverQueued = true;
+    _queuePlayerInitialization(replacePlayer: true);
+  }
+
   @override
   void initState() {
     super.initState();
     if (widget.persistent) {
       _playbackController ??= ref.read(mediaPlaybackProvider.notifier);
+      _playbackController?.claimInline(widget.uri);
       scheduleMicrotask(() {
         if (mounted) _playbackController?.restoreInline(widget.uri);
       });
@@ -82,19 +113,33 @@ class UniversalVideoState extends ConsumerState<UniversalVideo> {
     if (oldWidget.uri != widget.uri) {
       _hasError = false;
       _errorMessage = null;
+      if (widget.persistent) {
+        _playbackController ??= ref.read(mediaPlaybackProvider.notifier);
+        _playbackController?.claimInline(widget.uri);
+      }
       _queuePlayerInitialization(replacePlayer: true);
     }
   }
 
   void _queuePlayerInitialization({bool replacePlayer = false}) {
-    _playerLifecycle = _playerLifecycle.then((_) async {
-      if (replacePlayer) await _disposePlayer();
-      if (!_isDisposed) await _initPlayer();
-    });
+    _playerLifecycle = _playerLifecycle
+        // Keep the chain usable: one failed init must not wedge every later
+        // initialization (or leak the error as an unhandled exception).
+        .catchError((Object error, StackTrace stack) {
+          debugPrint('Video player lifecycle error: $error');
+        })
+        .then((_) async {
+          if (replacePlayer) await _disposePlayer();
+          if (!_isDisposed) await _initPlayer();
+        });
   }
 
   Future<void> _initPlayer() async {
     ensureMediaKitInitialized();
+
+    final autoplay = widget.autoplay || _forceAutoplay;
+    _forceAutoplay = false;
+    _recoverQueued = false;
 
     final controller = _playbackController ??= ref.read(
       mediaPlaybackProvider.notifier,
@@ -105,7 +150,12 @@ class UniversalVideoState extends ConsumerState<UniversalVideo> {
         widget.externalPlayer ??
         (usePersistentPlayer ? controller!.player : Player());
     _ownPlayer = player;
-    _videoController = VideoController(player);
+    final reuseSharedVideoController =
+        usePersistentPlayer ||
+        (controller != null && controller.isSharedPlayer(player));
+    _videoController = reuseSharedVideoController
+        ? controller!.videoController
+        : VideoController(player);
     if (mounted && !_isDisposed) setState(() {});
 
     _playingSubscription = player.stream.playing.listen((playing) {
@@ -139,11 +189,11 @@ class UniversalVideoState extends ConsumerState<UniversalVideo> {
         uri: widget.uri,
         title: resolvedTitle,
         kind: MediaPlaybackKind.video,
-        autoplay: widget.autoplay,
+        autoplay: autoplay,
         aspectRatio: widget.aspectRatio,
       );
     } else if (widget.externalPlayer == null) {
-      await player.open(Media(widget.uri), play: widget.autoplay);
+      await player.open(Media(widget.uri), play: autoplay);
     }
   }
 
@@ -163,7 +213,12 @@ class UniversalVideoState extends ConsumerState<UniversalVideo> {
     _videoController = null;
 
     if (player != null && widget.externalPlayer == null && !widget.persistent) {
-      await player.dispose();
+      try {
+        await player.dispose();
+      } on AssertionError catch (error) {
+        // Already disposed by another code path; nothing left to release.
+        debugPrint('Video player already disposed: $error');
+      }
     }
   }
 
@@ -186,7 +241,11 @@ class UniversalVideoState extends ConsumerState<UniversalVideo> {
         _playbackController?.dockWhenReleased(widget.uri);
       });
     }
-    _playerLifecycle = _playerLifecycle.then((_) => _disposePlayer());
+    _playerLifecycle = _playerLifecycle
+        .catchError((Object error, StackTrace stack) {
+          debugPrint('Video player lifecycle error: $error');
+        })
+        .then((_) => _disposePlayer());
     super.dispose();
   }
 
@@ -233,11 +292,12 @@ class UniversalVideoState extends ConsumerState<UniversalVideo> {
     }
 
     return Video(
+      key: ValueKey(_videoController),
       controller: _videoController!,
       aspectRatio: widget.aspectRatio != 1 ? widget.aspectRatio : null,
       fit: BoxFit.contain,
       controls: identical(widget.controls, _unsetControls)
-          ? (state) => _SolianVideoControls(state: state)
+          ? (state) => _SolianVideoControls(state: state, owner: this)
           : widget.controls,
       fill: const Color.fromARGB(0, 0, 0, 0),
       filterQuality: FilterQuality.high,
@@ -250,7 +310,11 @@ class UniversalVideoState extends ConsumerState<UniversalVideo> {
 class _SolianVideoControls extends StatefulWidget {
   final VideoState state;
 
-  const _SolianVideoControls({required this.state});
+  /// The inline viewer that owns this video, used to detect when the shared
+  /// player was disposed and to rebuild it on demand.
+  final UniversalVideoState? owner;
+
+  const _SolianVideoControls({required this.state, this.owner});
 
   @override
   State<_SolianVideoControls> createState() => _SolianVideoControlsState();
@@ -287,6 +351,38 @@ class _SolianVideoControlsState extends State<_SolianVideoControls> {
   bool get _isDesktop {
     if (kIsWeb) return true;
     return Platform.isMacOS || Platform.isWindows || Platform.isLinux;
+  }
+
+  /// The player to send commands to, or `null` when the cached instance has
+  /// been disposed (e.g. the shared player was closed by another media owner).
+  Player? get _activePlayer {
+    final owner = widget.owner;
+    if (owner != null && !owner.isPlayerActive) return null;
+    return _player;
+  }
+
+  /// Runs [command] against the live player, tolerating a player disposed
+  /// between the liveness check and the call. Returns `false` when no command
+  /// could be delivered.
+  Future<bool> _runPlayerCommand(
+    Future<void> Function(Player player) command,
+  ) async {
+    final player = _activePlayer;
+    if (player == null) return false;
+    try {
+      await command(player);
+      return true;
+    } on AssertionError catch (error) {
+      debugPrint('Video controls ignored a disposed player: $error');
+      return false;
+    }
+  }
+
+  /// Rebuilds the player so the viewer is usable again after its player was
+  /// disposed elsewhere (for example when a chat voice message took over the
+  /// shared player and then ended).
+  void _recoverPlayer({bool autoplay = false}) {
+    widget.owner?._recoverPlayer(autoplay: autoplay);
   }
 
   @override
@@ -415,42 +511,69 @@ class _SolianVideoControlsState extends State<_SolianVideoControls> {
     final next = Duration(milliseconds: clampedMs);
     setState(() => _position = next);
     _showSeekFeedback(delta);
-    await _player.seek(next);
+    await _seekTo(next);
     _revealControls();
   }
 
+  Future<void> _seekTo(Duration target) async {
+    final applied = await _runPlayerCommand((player) => player.seek(target));
+    if (!applied) _recoverPlayer();
+  }
+
   Future<void> _togglePlayPause() async {
-    if (_completed) {
-      await _player.seek(Duration.zero);
-      await _player.play();
-    } else {
-      await _player.playOrPause();
+    final applied = await _runPlayerCommand((player) async {
+      if (_completed) {
+        await player.seek(Duration.zero);
+        await player.play();
+      } else {
+        await player.playOrPause();
+      }
+    });
+    if (!applied) {
+      // The player went away while this viewer was still mounted; recreate it
+      // and resume playback instead of leaving a dead control surface.
+      _recoverPlayer(autoplay: true);
+      return;
     }
     _revealControls();
   }
 
   Future<void> _toggleMute() async {
-    if (_volume <= 0) {
-      final restored = _lastNonZeroVolume > 0 ? _lastNonZeroVolume : 100.0;
-      await _player.setVolume(restored);
-    } else {
-      _lastNonZeroVolume = _volume;
-      await _player.setVolume(0);
-    }
+    final applied = await _runPlayerCommand((player) async {
+      if (_volume <= 0) {
+        final restored = _lastNonZeroVolume > 0 ? _lastNonZeroVolume : 100.0;
+        await player.setVolume(restored);
+      } else {
+        _lastNonZeroVolume = _volume;
+        await player.setVolume(0);
+      }
+    });
+    if (!applied) _recoverPlayer();
     _revealControls();
   }
 
+  Future<void> _setVolume(double volume) async {
+    final applied = await _runPlayerCommand(
+      (player) => player.setVolume(volume.clamp(0, 100).toDouble()),
+    );
+    if (!applied) _recoverPlayer();
+  }
+
   Future<void> _setRate(double rate) async {
-    await _player.setRate(rate);
+    final applied = await _runPlayerCommand((player) => player.setRate(rate));
+    if (!applied) _recoverPlayer();
     _revealControls();
   }
 
   Future<void> _toggleLoop() async {
     final next = !_looping;
     setState(() => _looping = next);
-    await _player.setPlaylistMode(
-      next ? PlaylistMode.single : PlaylistMode.none,
+    final applied = await _runPlayerCommand(
+      (player) => player.setPlaylistMode(
+        next ? PlaylistMode.single : PlaylistMode.none,
+      ),
     );
+    if (!applied) _recoverPlayer();
     _revealControls();
   }
 
@@ -463,18 +586,14 @@ class _SolianVideoControlsState extends State<_SolianVideoControls> {
     }
     if (key == LogicalKeyboardKey.arrowLeft || key == LogicalKeyboardKey.keyJ) {
       unawaited(
-        _seekBy(
-          Duration(seconds: key == LogicalKeyboardKey.keyJ ? -10 : -5),
-        ),
+        _seekBy(Duration(seconds: key == LogicalKeyboardKey.keyJ ? -10 : -5)),
       );
       return KeyEventResult.handled;
     }
     if (key == LogicalKeyboardKey.arrowRight ||
         key == LogicalKeyboardKey.keyL) {
       unawaited(
-        _seekBy(
-          Duration(seconds: key == LogicalKeyboardKey.keyL ? 10 : 5),
-        ),
+        _seekBy(Duration(seconds: key == LogicalKeyboardKey.keyL ? 10 : 5)),
       );
       return KeyEventResult.handled;
     }
@@ -487,12 +606,12 @@ class _SolianVideoControlsState extends State<_SolianVideoControls> {
       return KeyEventResult.handled;
     }
     if (key == LogicalKeyboardKey.arrowUp) {
-      unawaited(_player.setVolume((_volume + 10).clamp(0, 100)));
+      unawaited(_setVolume(_volume + 10));
       _revealControls();
       return KeyEventResult.handled;
     }
     if (key == LogicalKeyboardKey.arrowDown) {
-      unawaited(_player.setVolume((_volume - 10).clamp(0, 100)));
+      unawaited(_setVolume(_volume - 10));
       _revealControls();
       return KeyEventResult.handled;
     }
@@ -504,7 +623,9 @@ class _SolianVideoControlsState extends State<_SolianVideoControls> {
     final theme = Theme.of(context);
     final primary = theme.colorScheme.primary;
     final isFullscreen = widget.state.isFullscreen();
-    final safeBottom = isFullscreen ? MediaQuery.paddingOf(context).bottom : 0.0;
+    final safeBottom = isFullscreen
+        ? MediaQuery.paddingOf(context).bottom
+        : 0.0;
     final showChrome = _controlsVisible || !_playing || _isScrubbing;
 
     final totalMs = _duration.inMilliseconds.toDouble();
@@ -541,7 +662,9 @@ class _SolianVideoControlsState extends State<_SolianVideoControls> {
                       Expanded(
                         child: GestureDetector(
                           behavior: HitTestBehavior.translucent,
-                          onTap: _isDesktop ? _togglePlayPause : _toggleControls,
+                          onTap: _isDesktop
+                              ? _togglePlayPause
+                              : _toggleControls,
                           onDoubleTap: () =>
                               _seekBy(const Duration(seconds: -10)),
                         ),
@@ -549,7 +672,9 @@ class _SolianVideoControlsState extends State<_SolianVideoControls> {
                       Expanded(
                         child: GestureDetector(
                           behavior: HitTestBehavior.translucent,
-                          onTap: _isDesktop ? _togglePlayPause : _toggleControls,
+                          onTap: _isDesktop
+                              ? _togglePlayPause
+                              : _toggleControls,
                           onDoubleTap: _isDesktop
                               ? widget.state.toggleFullscreen
                               : _togglePlayPause,
@@ -558,7 +683,9 @@ class _SolianVideoControlsState extends State<_SolianVideoControls> {
                       Expanded(
                         child: GestureDetector(
                           behavior: HitTestBehavior.translucent,
-                          onTap: _isDesktop ? _togglePlayPause : _toggleControls,
+                          onTap: _isDesktop
+                              ? _togglePlayPause
+                              : _toggleControls,
                           onDoubleTap: () =>
                               _seekBy(const Duration(seconds: 10)),
                         ),
@@ -567,8 +694,9 @@ class _SolianVideoControlsState extends State<_SolianVideoControls> {
                   ),
                 ),
 
-                // Buffering spinner
-                if (_buffering)
+                // Buffering spinner (only while playback is actually running,
+                // so it never hides the play button of a stalled/paused video)
+                if (_buffering && _playing && !_completed)
                   const Center(
                     child: IgnorePointer(
                       child: SizedBox(
@@ -622,8 +750,8 @@ class _SolianVideoControlsState extends State<_SolianVideoControls> {
                     ),
                   ),
 
-                // Center transport controls (fade with chrome)
-                if (!_buffering)
+                // Center play/replay button (only shown when paused or completed)
+                if (!_playing || _completed)
                   Center(
                     child: IgnorePointer(
                       ignoring: !showChrome,
@@ -631,265 +759,301 @@ class _SolianVideoControlsState extends State<_SolianVideoControls> {
                         opacity: showChrome ? 1.0 : 0.0,
                         duration: const Duration(milliseconds: 200),
                         curve: Curves.easeOut,
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            if (!isCompact) ...[
-                              MediaIconButton(
-                                icon: Symbols.replay_10,
-                                tooltip: 'Back 10s',
-                                size: 44,
-                                iconSize: 22,
-                                onPressed: () =>
-                                    _seekBy(const Duration(seconds: -10)),
-                              ),
-                              const SizedBox(width: 16),
-                            ],
-                            MediaIconButton(
-                              icon: _completed
-                                  ? Symbols.replay
-                                  : (_playing
-                                        ? Symbols.pause
-                                        : Symbols.play_arrow),
-                              tooltip: _completed
-                                  ? 'Replay'
-                                  : (_playing ? 'Pause' : 'Play'),
-                              size: isCompact ? 50 : 58,
-                              iconSize: isCompact ? 28 : 34,
-                              onPressed: _togglePlayPause,
-                            ),
-                            if (!isCompact) ...[
-                              const SizedBox(width: 16),
-                              MediaIconButton(
-                                icon: Symbols.forward_10,
-                                tooltip: 'Forward 10s',
-                                size: 44,
-                                iconSize: 22,
-                                onPressed: () =>
-                                    _seekBy(const Duration(seconds: 10)),
-                              ),
-                            ],
-                          ],
+                        child: MediaIconButton(
+                          icon: _completed
+                              ? Symbols.replay
+                              : Symbols.play_arrow,
+                          tooltip: _completed ? 'Replay' : 'Play',
+                          size: isCompact ? 50 : 60,
+                          iconSize: isCompact ? 28 : 34,
+                          onPressed: _togglePlayPause,
                         ),
                       ),
                     ),
                   ),
 
-                // Bottom scrim + scrubber + transport bar
+                // Floating frosted cinema control dock
                 Positioned(
                   left: 0,
                   right: 0,
-                  bottom: 0,
+                  bottom: safeBottom + (isCompact ? 10 : 16),
                   child: IgnorePointer(
                     ignoring: !showChrome,
-                    child: AnimatedOpacity(
-                      opacity: showChrome ? 1.0 : 0.0,
-                      duration: const Duration(milliseconds: 200),
-                      curve: Curves.easeOut,
-                      child: MouseRegion(
-                        onEnter: (_) {
-                          _hoveringBar = true;
-                          _hideTimer?.cancel();
-                        },
-                        onExit: (_) {
-                          _hoveringBar = false;
-                          _scheduleAutoHide();
-                        },
-                        child: Stack(
-                          children: [
-                            const Positioned.fill(
-                              child: MediaScrimGradient(
-                                fromTop: false,
-                                opacity: 0.78,
-                              ),
+                    child: AnimatedSlide(
+                      offset: showChrome ? Offset.zero : const Offset(0, 0.16),
+                      duration: const Duration(milliseconds: 220),
+                      curve: Curves.easeOutCubic,
+                      child: AnimatedOpacity(
+                        opacity: showChrome ? 1.0 : 0.0,
+                        duration: const Duration(milliseconds: 200),
+                        curve: Curves.easeOut,
+                        child: Center(
+                          child: Padding(
+                            padding: EdgeInsets.symmetric(
+                              horizontal: isCompact ? 10 : 20,
                             ),
-                            Padding(
-                              padding: EdgeInsets.fromLTRB(
-                                isCompact ? 10 : 16,
-                                28,
-                                isCompact ? 10 : 16,
-                                safeBottom + (isCompact ? 8 : 12),
-                              ),
-                              child: Column(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  _VideoScrubBar(
-                                    progress: progress,
-                                    buffered: buffered,
-                                    duration: _duration,
-                                    accentColor: primary,
-                                    isScrubbing: _isScrubbing,
-                                    scrubFraction: _scrubFraction,
-                                    onScrubStart: (fraction) {
-                                      _hideTimer?.cancel();
-                                      setState(() {
-                                        _isScrubbing = true;
-                                        _scrubFraction = fraction;
-                                      });
-                                    },
-                                    onScrubUpdate: (fraction) {
-                                      setState(() => _scrubFraction = fraction);
-                                    },
-                                    onScrubEnd: (fraction) {
-                                      final target = Duration(
-                                        milliseconds:
-                                            (totalMs * fraction).round(),
-                                      );
-                                      setState(() {
-                                        _isScrubbing = false;
-                                        _position = target;
-                                      });
-                                      unawaited(_player.seek(target));
-                                      _scheduleAutoHide();
-                                    },
+                            child: ConstrainedBox(
+                              constraints: const BoxConstraints(maxWidth: 680),
+                              child: MouseRegion(
+                                onEnter: (_) {
+                                  _hoveringBar = true;
+                                  _hideTimer?.cancel();
+                                },
+                                onExit: (_) {
+                                  _hoveringBar = false;
+                                  _scheduleAutoHide();
+                                },
+                                child: ClipRRect(
+                                  borderRadius: BorderRadius.circular(
+                                    SolRadius.lg,
                                   ),
-                                  const SizedBox(height: 6),
-                                  Row(
-                                    children: [
-                                      _BarIconButton(
-                                        icon: _completed
-                                            ? Symbols.replay
-                                            : (_playing
-                                                  ? Symbols.pause
-                                                  : Symbols.play_arrow),
-                                        fill: 1,
-                                        tooltip: _playing ? 'Pause' : 'Play',
-                                        onPressed: _togglePlayPause,
+                                  child: BackdropFilter(
+                                    filter: ImageFilter.blur(
+                                      sigmaX: 20,
+                                      sigmaY: 20,
+                                    ),
+                                    child: Container(
+                                      padding: EdgeInsets.fromLTRB(
+                                        isCompact ? 12 : 16,
+                                        isCompact ? 6 : 8,
+                                        isCompact ? 12 : 16,
+                                        isCompact ? 8 : 10,
                                       ),
-                                      _BarIconButton(
-                                        icon: _volume <= 0
-                                            ? Symbols.volume_off
-                                            : (_volume < 50
-                                                  ? Symbols.volume_down
-                                                  : Symbols.volume_up),
-                                        tooltip: _volume <= 0
-                                            ? 'Unmute'
-                                            : 'Mute',
-                                        onPressed: _toggleMute,
+                                      decoration: BoxDecoration(
+                                        color: Color.alphaBlend(
+                                          Theme.of(context)
+                                              .colorScheme
+                                              .surfaceContainerHighest
+                                              .withValues(alpha: 0.22),
+                                          const Color(0xFF121216),
+                                        ).withValues(alpha: 0.84),
+                                        borderRadius: BorderRadius.circular(
+                                          SolRadius.lg,
+                                        ),
                                       ),
-                                      if (showVolumeSlider)
-                                        SizedBox(
-                                          width: 78,
-                                          child: SliderTheme(
-                                            data: SliderTheme.of(context)
-                                                .copyWith(
-                                                  trackHeight: 3,
-                                                  activeTrackColor:
-                                                      Colors.white,
-                                                  inactiveTrackColor:
-                                                      Colors.white24,
-                                                  thumbColor: Colors.white,
-                                                  thumbShape:
-                                                      const RoundSliderThumbShape(
-                                                        enabledThumbRadius: 5,
-                                                      ),
-                                                  overlayShape:
-                                                      const RoundSliderOverlayShape(
-                                                        overlayRadius: 10,
-                                                      ),
-                                                ),
-                                            child: Slider(
-                                              value: _volume.clamp(0, 100),
-                                              max: 100,
-                                              onChanged: (v) {
-                                                setState(() => _volume = v);
-                                                unawaited(_player.setVolume(v));
-                                              },
-                                              year2023: true,
-                                            ),
+                                      child: Column(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          _VideoScrubBar(
+                                            progress: progress,
+                                            buffered: buffered,
+                                            duration: _duration,
+                                            accentColor: primary,
+                                            isScrubbing: _isScrubbing,
+                                            scrubFraction: _scrubFraction,
+                                            onScrubStart: (fraction) {
+                                              _hideTimer?.cancel();
+                                              setState(() {
+                                                _isScrubbing = true;
+                                                _scrubFraction = fraction;
+                                              });
+                                            },
+                                            onScrubUpdate: (fraction) {
+                                              setState(
+                                                () => _scrubFraction = fraction,
+                                              );
+                                            },
+                                            onScrubEnd: (fraction) {
+                                              final target = Duration(
+                                                milliseconds:
+                                                    (totalMs * fraction)
+                                                        .round(),
+                                              );
+                                              setState(() {
+                                                _isScrubbing = false;
+                                                _position = target;
+                                              });
+                                              unawaited(_seekTo(target));
+                                              _scheduleAutoHide();
+                                            },
                                           ),
-                                        ),
-                                      const SizedBox(width: 6),
-                                      Text(
-                                        '${displayPosition.formatCompactDuration()} / ${_duration.formatCompactDuration()}',
-                                        style: const TextStyle(
-                                          color: Colors.white,
-                                          fontSize: 12,
-                                          fontWeight: FontWeight.w600,
-                                          fontFeatures: [
-                                            FontFeature.tabularFigures(),
-                                          ],
-                                        ),
-                                      ),
-                                      const Spacer(),
-                                      if (!isCompact)
-                                        _BarIconButton(
-                                          icon: _looping
-                                              ? Symbols.repeat_one
-                                              : Symbols.repeat,
-                                          active: _looping,
-                                          accentColor: primary,
-                                          tooltip: _looping
-                                              ? 'Loop on'
-                                              : 'Loop off',
-                                          onPressed: _toggleLoop,
-                                        ),
-                                      PopupMenuButton<double>(
-                                        tooltip: 'Playback speed',
-                                        initialValue: _rate,
-                                        onSelected: _setRate,
-                                        itemBuilder: (context) => [
-                                          for (final r in _rates)
-                                            PopupMenuItem<double>(
-                                              value: r,
-                                              child: Row(
-                                                children: [
-                                                  SizedBox(
-                                                    width: 20,
-                                                    child:
-                                                        (r - _rate).abs() < 0.05
-                                                        ? Icon(
-                                                            Symbols.check,
-                                                            size: 16,
-                                                            color: primary,
-                                                          )
-                                                        : null,
-                                                  ),
-                                                  const SizedBox(width: 8),
-                                                  Text(
-                                                    r == 1.0
-                                                        ? '1× (Normal)'
-                                                        : formatPlaybackRate(r),
-                                                  ),
-                                                ],
+                                          const SizedBox(height: 2),
+                                          Row(
+                                            children: [
+                                              _BarIconButton(
+                                                icon: _completed
+                                                    ? Symbols.replay
+                                                    : (_playing
+                                                          ? Symbols.pause
+                                                          : Symbols.play_arrow),
+                                                fill: 1,
+                                                tooltip: _playing
+                                                    ? 'Pause'
+                                                    : 'Play',
+                                                onPressed: _togglePlayPause,
                                               ),
-                                            ),
-                                        ],
-                                        child: Padding(
-                                          padding: const EdgeInsets.symmetric(
-                                            horizontal: 8,
-                                            vertical: 6,
-                                          ),
-                                          child: Text(
-                                            formatPlaybackRate(_rate),
-                                            style: TextStyle(
-                                              color: (_rate - 1.0).abs() > 0.01
-                                                  ? primary
-                                                  : Colors.white,
-                                              fontSize: 12,
-                                              fontWeight: FontWeight.w700,
-                                              fontFeatures: const [
-                                                FontFeature.tabularFigures(),
+                                              const SizedBox(width: 2),
+                                              _BarIconButton(
+                                                icon: _volume <= 0
+                                                    ? Symbols.volume_off
+                                                    : (_volume < 50
+                                                          ? Symbols.volume_down
+                                                          : Symbols.volume_up),
+                                                tooltip: _volume <= 0
+                                                    ? 'Unmute'
+                                                    : 'Mute',
+                                                onPressed: _toggleMute,
+                                              ),
+                                              if (showVolumeSlider) ...[
+                                                const SizedBox(width: 4),
+                                                _CompactVolumeBar(
+                                                  volume: _volume.clamp(0, 100),
+                                                  accentColor: Colors.white,
+                                                  onChanged: (v) {
+                                                    setState(() => _volume = v);
+                                                    unawaited(_setVolume(v));
+                                                  },
+                                                ),
                                               ],
-                                            ),
+                                              const SizedBox(width: 10),
+                                              Text.rich(
+                                                TextSpan(
+                                                  children: [
+                                                    TextSpan(
+                                                      text: displayPosition
+                                                          .formatCompactDuration(),
+                                                      style: const TextStyle(
+                                                        color: Colors.white,
+                                                        fontWeight:
+                                                            FontWeight.w600,
+                                                      ),
+                                                    ),
+                                                    TextSpan(
+                                                      text:
+                                                          ' / ${_duration.formatCompactDuration()}',
+                                                      style: TextStyle(
+                                                        color: Colors.white
+                                                            .withValues(
+                                                              alpha: 0.55,
+                                                            ),
+                                                        fontWeight:
+                                                            FontWeight.w500,
+                                                      ),
+                                                    ),
+                                                  ],
+                                                ),
+                                                style: const TextStyle(
+                                                  fontSize: 12,
+                                                  fontFeatures: [
+                                                    FontFeature.tabularFigures(),
+                                                  ],
+                                                ),
+                                              ),
+                                              const Spacer(),
+                                              if (!isCompact)
+                                                _BarIconButton(
+                                                  icon: _looping
+                                                      ? Symbols.repeat_one
+                                                      : Symbols.repeat,
+                                                  active: _looping,
+                                                  accentColor: primary,
+                                                  tooltip: _looping
+                                                      ? 'Loop on'
+                                                      : 'Loop off',
+                                                  onPressed: _toggleLoop,
+                                                ),
+                                              PopupMenuButton<double>(
+                                                tooltip: 'Playback speed',
+                                                initialValue: _rate,
+                                                onSelected: _setRate,
+                                                itemBuilder: (context) => [
+                                                  for (final r in _rates)
+                                                    PopupMenuItem<double>(
+                                                      value: r,
+                                                      child: Row(
+                                                        children: [
+                                                          SizedBox(
+                                                            width: 20,
+                                                            child:
+                                                                (r - _rate)
+                                                                        .abs() <
+                                                                    0.05
+                                                                ? Icon(
+                                                                    Symbols
+                                                                        .check,
+                                                                    size: 16,
+                                                                    color:
+                                                                        primary,
+                                                                  )
+                                                                : null,
+                                                          ),
+                                                          const SizedBox(
+                                                            width: 8,
+                                                          ),
+                                                          Text(
+                                                            r == 1.0
+                                                                ? '1× (Normal)'
+                                                                : formatPlaybackRate(
+                                                                    r,
+                                                                  ),
+                                                          ),
+                                                        ],
+                                                      ),
+                                                    ),
+                                                ],
+                                                child: Container(
+                                                  margin:
+                                                      const EdgeInsets.symmetric(
+                                                        horizontal: 4,
+                                                      ),
+                                                  padding:
+                                                      const EdgeInsets.symmetric(
+                                                        horizontal: 8,
+                                                        vertical: 4,
+                                                      ),
+                                                  decoration: BoxDecoration(
+                                                    color:
+                                                        (_rate - 1.0).abs() >
+                                                            0.01
+                                                        ? primary.withValues(
+                                                            alpha: 0.22,
+                                                          )
+                                                        : Colors.white
+                                                              .withValues(
+                                                                alpha: 0.1,
+                                                              ),
+                                                    borderRadius:
+                                                        SolRadius.pillRadius,
+                                                  ),
+                                                  child: Text(
+                                                    formatPlaybackRate(_rate),
+                                                    style: TextStyle(
+                                                      color:
+                                                          (_rate - 1.0).abs() >
+                                                              0.01
+                                                          ? primary
+                                                          : Colors.white,
+                                                      fontSize: 11.5,
+                                                      fontWeight:
+                                                          FontWeight.w700,
+                                                      fontFeatures: const [
+                                                        FontFeature.tabularFigures(),
+                                                      ],
+                                                    ),
+                                                  ),
+                                                ),
+                                              ),
+                                              _BarIconButton(
+                                                icon: isFullscreen
+                                                    ? Symbols.fullscreen_exit
+                                                    : Symbols.fullscreen,
+                                                tooltip: isFullscreen
+                                                    ? 'Exit fullscreen'
+                                                    : 'Fullscreen',
+                                                onPressed: widget
+                                                    .state
+                                                    .toggleFullscreen,
+                                              ),
+                                            ],
                                           ),
-                                        ),
+                                        ],
                                       ),
-                                      _BarIconButton(
-                                        icon: isFullscreen
-                                            ? Symbols.fullscreen_exit
-                                            : Symbols.fullscreen,
-                                        tooltip: isFullscreen
-                                            ? 'Exit fullscreen'
-                                            : 'Fullscreen',
-                                        onPressed: widget.state.toggleFullscreen,
-                                      ),
-                                    ],
+                                    ),
                                   ),
-                                ],
+                                ),
                               ),
                             ),
-                          ],
+                          ),
                         ),
                       ),
                     ),
@@ -1058,6 +1222,95 @@ class _VideoScrubBarState extends State<_VideoScrubBar> {
   }
 }
 
+class _CompactVolumeBar extends StatefulWidget {
+  final double volume;
+  final Color accentColor;
+  final ValueChanged<double> onChanged;
+
+  const _CompactVolumeBar({
+    required this.volume,
+    required this.accentColor,
+    required this.onChanged,
+  });
+
+  @override
+  State<_CompactVolumeBar> createState() => _CompactVolumeBarState();
+}
+
+class _CompactVolumeBarState extends State<_CompactVolumeBar> {
+  static const double _width = 68;
+  bool _hovered = false;
+  bool _dragging = false;
+
+  void _updateFromDx(double dx) {
+    final next = ((dx / _width).clamp(0.0, 1.0) * 100.0).toDouble();
+    widget.onChanged(next);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final active = _hovered || _dragging;
+    final fraction = (widget.volume / 100.0).clamp(0.0, 1.0);
+    final thumbRadius = active ? 5.5 : 4.0;
+    final thumbX = (fraction * _width).clamp(0.0, _width);
+
+    return MouseRegion(
+      cursor: SystemMouseCursors.click,
+      onEnter: (_) => setState(() => _hovered = true),
+      onExit: (_) => setState(() => _hovered = false),
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTapDown: (d) => _updateFromDx(d.localPosition.dx),
+        onHorizontalDragStart: (d) {
+          setState(() => _dragging = true);
+          _updateFromDx(d.localPosition.dx);
+        },
+        onHorizontalDragUpdate: (d) => _updateFromDx(d.localPosition.dx),
+        onHorizontalDragEnd: (_) => setState(() => _dragging = false),
+        child: SizedBox(
+          width: _width,
+          height: 24,
+          child: Stack(
+            clipBehavior: Clip.none,
+            alignment: Alignment.centerLeft,
+            children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(999),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 120),
+                  width: _width,
+                  height: active ? 4.5 : 3.5,
+                  color: Colors.white.withValues(alpha: 0.24),
+                  child: FractionallySizedBox(
+                    alignment: Alignment.centerLeft,
+                    widthFactor: fraction,
+                    child: ColoredBox(color: widget.accentColor),
+                  ),
+                ),
+              ),
+              Positioned(
+                left: (thumbX - thumbRadius).clamp(
+                  0.0,
+                  _width - thumbRadius * 2,
+                ),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 120),
+                  width: thumbRadius * 2,
+                  height: thumbRadius * 2,
+                  decoration: const BoxDecoration(
+                    color: Colors.white,
+                    shape: BoxShape.circle,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _BarIconButton extends StatelessWidget {
   final IconData icon;
   final VoidCallback onPressed;
@@ -1077,10 +1330,18 @@ class _BarIconButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final activeBg = active
+        ? (accentColor ?? Colors.white).withValues(alpha: 0.2)
+        : Colors.transparent;
     return IconButton(
       tooltip: tooltip,
       onPressed: onPressed,
       visualDensity: VisualDensity.compact,
+      style: IconButton.styleFrom(
+        backgroundColor: activeBg,
+        hoverColor: Colors.white.withValues(alpha: 0.1),
+        highlightColor: Colors.white.withValues(alpha: 0.16),
+      ),
       padding: const EdgeInsets.all(6),
       constraints: const BoxConstraints(minWidth: 34, minHeight: 34),
       icon: Icon(
