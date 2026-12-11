@@ -5,7 +5,6 @@
 list(APPEND FLUTTER_PLUGIN_LIST
   connectivity_plus
   desktop_drop
-  desktop_multi_window
   disk_space_2
   file_saver
   file_selector_windows
@@ -23,6 +22,7 @@ list(APPEND FLUTTER_PLUGIN_LIST
   local_auth_windows
   media_kit_libs_windows_video
   media_kit_video
+  multiview_desktop
   passkeys_windows
   pasteboard
   permission_handler_windows

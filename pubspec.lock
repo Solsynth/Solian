@@ -417,14 +417,6 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "0.8.4"
-  desktop_multi_window:
-    dependency: "direct main"
-    description:
-      name: desktop_multi_window
-      sha256: "6a82209dfd29279258515157e5c08612542ebf7bfb3b55fb1dfcd32c076eea4d"
-      url: "https://pub.dev"
-    source: hosted
-    version: "0.3.1"
   device_info_plus:
     dependency: "direct main"
     description:
@@ -1968,6 +1960,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "3.18.0"
+  multiview_desktop:
+    dependency: "direct main"
+    description:
+      name: multiview_desktop
+      sha256: "283a793a3246714ab6592112b7a951de9c9008e8d7ee92c11172094150608449"
+      url: "https://pub.dev"
+    source: hosted
+    version: "2.1.0"
   nanoid:
     dependency: transitive
     description:

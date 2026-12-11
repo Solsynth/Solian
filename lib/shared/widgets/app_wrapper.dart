@@ -62,7 +62,7 @@ import 'package:island/core/services/event_bus.dart';
 import 'package:snow_fall_animation/snow_fall_animation.dart';
 import 'package:solar_network_sdk/solar_network_sdk.dart';
 import 'package:url_launcher/url_launcher_string.dart';
-import 'package:window_manager/window_manager.dart';
+import 'package:island/core/desktop_window.dart';
 
 const kForceShowStartupSplashForTesting = false;
 const kOnboardingCompletedKey = 'app_onboarding_completed';
@@ -203,11 +203,10 @@ class AppWrapper extends HookConsumerWidget {
       }
 
       final listener = _DesktopWindowFocusListener(ref);
-      windowManager.addListener(listener);
-      windowManager.isFocused().then(
-        (focused) =>
-            ref.read(desktopWindowFocusedProvider.notifier).set(focused),
-      );
+      addDesktopWindowListener(listener);
+      ref
+          .read(desktopWindowFocusedProvider.notifier)
+          .set(desktopIsMainWindowFocused());
 
       // Keep the window geometry persisted during the session and flush it
       // once more right before a real exit (the tray "Exit App" action tears
@@ -217,7 +216,8 @@ class AppWrapper extends HookConsumerWidget {
       WindowStateCloseHook(ref).install();
 
       return () {
-        windowManager.removeListener(listener);
+        removeDesktopWindowListener(listener);
+        windowStateListener.stop();
         WindowStateCloseHook.remove();
       };
     }, []);
@@ -227,11 +227,6 @@ class AppWrapper extends HookConsumerWidget {
         unawaited(
           ref.read(nativeCallBridgeProvider.notifier).ensureInitialized(),
         );
-      }
-      // ponytail: setup inter-window call channel on desktop
-      if (!kIsWeb &&
-          (Platform.isMacOS || Platform.isLinux || Platform.isWindows)) {
-        setupCallChannelHandler();
       }
       return null;
     }, []);
@@ -646,7 +641,7 @@ class AppWrapper extends HookConsumerWidget {
       final trayService = TrayService.instance;
       trayService.initialize(
         _TrayListenerImpl(
-          onTrayIconMouseDown: () => windowManager.show(),
+          onTrayIconMouseDown: desktopShowMainWindow,
           onTrayIconRightMouseUp: () => trayManager.popUpContextMenu(),
           onTrayMenuItemClick: (menuItem) => trayService.handleAction(menuItem),
         ),
@@ -1040,7 +1035,7 @@ class AppWrapper extends HookConsumerWidget {
 
       if (!kIsWeb &&
           (Platform.isWindows || Platform.isLinux || Platform.isMacOS)) {
-        windowManager.show();
+        desktopShowMainWindow();
       }
       return;
     }
@@ -1054,7 +1049,7 @@ class AppWrapper extends HookConsumerWidget {
 
       if (!kIsWeb &&
           (Platform.isWindows || Platform.isLinux || Platform.isMacOS)) {
-        windowManager.show();
+        desktopShowMainWindow();
       }
       return;
     }
@@ -1069,7 +1064,7 @@ class AppWrapper extends HookConsumerWidget {
 
       if (!kIsWeb &&
           (Platform.isWindows || Platform.isLinux || Platform.isMacOS)) {
-        windowManager.show();
+        desktopShowMainWindow();
       }
       return;
     }
@@ -1088,7 +1083,7 @@ class AppWrapper extends HookConsumerWidget {
       );
       if (!kIsWeb &&
           (Platform.isWindows || Platform.isLinux || Platform.isMacOS)) {
-        windowManager.show();
+        desktopShowMainWindow();
       }
       return;
     }
@@ -1115,7 +1110,7 @@ class AppWrapper extends HookConsumerWidget {
 
       if (!kIsWeb &&
           (Platform.isWindows || Platform.isLinux || Platform.isMacOS)) {
-        windowManager.show();
+        desktopShowMainWindow();
       }
       return;
     }
@@ -1123,7 +1118,7 @@ class AppWrapper extends HookConsumerWidget {
     if (path == '/share') {
       if (!kIsWeb &&
           (Platform.isWindows || Platform.isLinux || Platform.isMacOS)) {
-        windowManager.show();
+        desktopShowMainWindow();
       }
       return;
     }
@@ -1169,7 +1164,7 @@ class AppWrapper extends HookConsumerWidget {
 
       if (!kIsWeb &&
           (Platform.isWindows || Platform.isLinux || Platform.isMacOS)) {
-        windowManager.show();
+        desktopShowMainWindow();
       }
       return;
     }
@@ -1179,7 +1174,7 @@ class AppWrapper extends HookConsumerWidget {
       context.router.navigatePath(path);
       if (!kIsWeb &&
           (Platform.isWindows || Platform.isLinux || Platform.isMacOS)) {
-        windowManager.show();
+        desktopShowMainWindow();
       }
       return;
     }
@@ -1197,7 +1192,7 @@ class AppWrapper extends HookConsumerWidget {
     }
     if (!kIsWeb &&
         (Platform.isWindows || Platform.isLinux || Platform.isMacOS)) {
-      windowManager.show();
+      desktopShowMainWindow();
     }
   }
 
@@ -1617,7 +1612,7 @@ class _AppWrapperBackdrop extends StatelessWidget {
   }
 }
 
-class _DesktopWindowFocusListener with WindowListener {
+class _DesktopWindowFocusListener extends DesktopWindowListenerAdapter {
   _DesktopWindowFocusListener(this.ref);
 
   final WidgetRef ref;

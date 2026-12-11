@@ -1,0 +1,15 @@
+import 'package:island/chat/widgets/call_window.dart';
+import 'package:island/shared/widgets/content/mini_player_window.dart';
+import 'package:multiview_desktop/multiview_desktop.dart';
+
+/// Routes native window lifecycle events back to the features that own
+/// secondary windows.
+class SolianWindowObserver extends WindowObserver {
+  @override
+  void onWindowClosed(int viewId) {
+    handleCallWindowClosed(viewId);
+    MiniPlayerWindowController.instance.handleWindowClosed(viewId);
+  }
+}
+
+final List<WindowObserver> appWindowObservers = [SolianWindowObserver()];

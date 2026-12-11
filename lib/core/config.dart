@@ -8,7 +8,7 @@ import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:island/core/services/analytics_service.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:window_manager/window_manager.dart';
+import 'package:island/core/desktop_window.dart';
 
 part 'config.freezed.dart';
 part 'config.g.dart';
@@ -277,8 +277,8 @@ class DesktopUseSeparateCallWindowNotifier extends Notifier<bool> {
   @override
   bool build() {
     final prefs = ref.watch(sharedPreferencesProvider);
-    // Secondary Flutter engines on Windows have fragile window_manager/WebRTC
-    // lifecycle behavior; default to the in-window call view on Windows.
+    // Secondary windows now share the main engine; keep the Windows default
+    // for users who prefer the in-window call view.
     final defaultEnabled = kIsWeb || !Platform.isWindows;
     return prefs.getBool(kAppDesktopUseSeparateCallWindow) ?? defaultEnabled;
   }
@@ -308,12 +308,7 @@ class DesktopNativeWindowFrameNotifier extends Notifier<bool> {
     state = value;
     if (!kIsWeb &&
         (Platform.isMacOS || Platform.isWindows || Platform.isLinux)) {
-      Future(
-        () => windowManager.setTitleBarStyle(
-          value ? TitleBarStyle.normal : TitleBarStyle.hidden,
-          windowButtonVisibility: true,
-        ),
-      );
+      Future(() => desktopSetMainWindowTitleBarStyle(value));
     }
   }
 }
@@ -769,7 +764,7 @@ class AppSettingsNotifier extends _$AppSettingsNotifier {
     final prefs = ref.read(sharedPreferencesProvider);
     prefs.setDouble(kAppWindowOpacity, value);
     state = state.copyWith(windowOpacity: value);
-    Future(() => windowManager.setOpacity(value));
+    Future(() => desktopSetMainWindowOpacity(value));
   }
 
   void setThemeMode(String value) {

@@ -17,12 +17,13 @@ import 'package:island/notifications/notification_overlay.dart';
 import 'package:island/route.gr.dart';
 import 'package:island/shared/widgets/task_overlay.dart';
 import 'package:island/shared/widgets/content/media_playback.dart';
+import 'package:island/shared/widgets/content/mini_player_window.dart';
+import 'package:island/core/desktop_multiview.dart';
+import 'package:island/core/desktop_window.dart';
+import 'package:island/shared/widgets/desktop_window_frame.dart';
 import 'package:island/shared/widgets/window_state.dart';
-import 'package:island_ui_foundation/island_ui_foundation.dart'
-    hide isWideScreen, isWiderScreen, isWidestScreen;
 import 'package:material_symbols_icons/material_symbols_icons.dart';
 import 'package:path_provider/path_provider.dart';
-import 'package:window_manager/window_manager.dart';
 
 class AppScrollBehavior extends MaterialScrollBehavior {
   @override
@@ -38,8 +39,24 @@ class WindowScaffold extends HookConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final isDesktop = DesktopWindowFrame.isPlatformDesktop;
+    final isDesktop = isMultiViewDesktopSupported;
+    final useNativeMiniPlayer = isDesktop && multiViewDesktopEnabled;
     final useNativeFrame = ref.watch(desktopNativeWindowFrameProvider);
+
+    useEffect(() {
+      if (!useNativeMiniPlayer) return null;
+      final manager = MiniPlayerWindowController.instance;
+      manager.bind(ref.read(mediaPlaybackProvider.notifier));
+      final subscription = ref.listenManual(mediaPlaybackProvider, (_, next) {
+        manager.sync(next);
+      });
+      manager.sync(ref.read(mediaPlaybackProvider));
+      return () {
+        subscription.close();
+        manager.close();
+        manager.unbind();
+      };
+    }, [useNativeMiniPlayer]);
 
     useEffect(() {
       // Observes app lifecycle for both memory reclamation (on all platforms)
@@ -58,7 +75,7 @@ class WindowScaffold extends HookConsumerWidget {
       const PluginPaneLayer(),
     ];
 
-    return DesktopWindowFrame(
+    return MvdWindowFrame(
       isDesktopPlatform: isDesktop && !useNativeFrame,
       title: isDesktop && !useNativeFrame
           ? Platform.isMacOS
@@ -83,14 +100,14 @@ class WindowScaffold extends HookConsumerWidget {
                   )
           : null,
       overlays: overlays,
-      onClose: () => windowManager.hide(),
+      onClose: desktopHideMainWindow,
       child: Stack(
         children: [
           Column(
             children: [
               Expanded(child: child),
               const CallDock(),
-              const MediaPlaybackDock(),
+              if (!useNativeMiniPlayer) const MediaPlaybackDock(),
             ],
           ),
           // The task pill floats over the bottom edge like a Live
@@ -103,9 +120,9 @@ class WindowScaffold extends HookConsumerWidget {
             bottom: 0,
             child: TaskOverlayHost(),
           ),
-          // Video keeps playing in a floating picture-in-picture overlay;
-          // the audio dock stays in the column above.
-          const FloatingVideoDock(),
+          // Video keeps playing in a floating picture-in-picture window on
+          // desktop; the audio dock stays in the column above elsewhere.
+          if (!useNativeMiniPlayer) const FloatingVideoDock(),
         ],
       ),
     );

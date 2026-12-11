@@ -154,6 +154,10 @@ class MediaPlaybackController extends Notifier<MediaPlaybackState> {
   /// detect that playback was taken over (or torn down) by another owner.
   String? get activeUri => state.uri;
 
+  /// Snapshot of the current playback state for code that holds the notifier
+  /// rather than a `WidgetRef` (for example the mini-player window controller).
+  MediaPlaybackState get currentState => state;
+
   /// The very first playback on a freshly created libmpv instance can stall
   /// before the decoder/render loop produces anything (the shared player
   /// reports `playing` but position stays at zero and no audio is heard).
@@ -468,6 +472,10 @@ String formatPlaybackRate(double rate) {
   return '$trimmed×';
 }
 
+/// Height of the compact audio transport used by the in-app dock and the
+/// separate desktop mini-player window.
+const double kMediaPlaybackBarHeight = 72;
+
 class MediaPlaybackDock extends ConsumerStatefulWidget {
   const MediaPlaybackDock({super.key});
 
@@ -477,7 +485,7 @@ class MediaPlaybackDock extends ConsumerStatefulWidget {
 
 class _MediaPlaybackDockState extends ConsumerState<MediaPlaybackDock>
     with SingleTickerProviderStateMixin {
-  static const double _dockHeight = 72;
+  static const double _dockHeight = kMediaPlaybackBarHeight;
   static const double _verticalInset = 20; // top 8 + bottom 12 padding
   static const Duration _animationDuration = Duration(milliseconds: 300);
 
@@ -549,15 +557,15 @@ class _MediaPlaybackDockState extends ConsumerState<MediaPlaybackDock>
         ignoring: !visible,
         child: Padding(
           padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
-          child: _AudioDockBar(playback: playback),
+          child: MediaPlaybackBar(playback: playback),
         ),
       ),
     );
   }
 }
 
-class _AudioDockBar extends ConsumerWidget {
-  const _AudioDockBar({required this.playback});
+class MediaPlaybackBar extends ConsumerWidget {
+  const MediaPlaybackBar({super.key, required this.playback});
 
   final MediaPlaybackState playback;
 
@@ -579,7 +587,7 @@ class _AudioDockBar extends ConsumerWidget {
     final isWide = MediaQuery.sizeOf(context).width >= 520;
 
     return Container(
-      height: _MediaPlaybackDockState._dockHeight,
+      height: kMediaPlaybackBarHeight,
       decoration: BoxDecoration(
         color: scheme.surfaceContainerHigh,
         borderRadius: SolRadius.cardRadius,

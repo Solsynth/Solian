@@ -1,7 +1,7 @@
 import 'dart:io';
 import 'package:flutter/foundation.dart';
+import 'package:island/core/desktop_window.dart';
 import 'package:tray_manager/legacy.dart';
-import 'package:window_manager/window_manager.dart';
 
 export 'package:tray_manager/legacy.dart'
     show MenuItem, TrayListener, trayManager;
@@ -51,10 +51,9 @@ class TrayService {
   void handleAction(MenuItem item) {
     switch (item.key) {
       case 'show_window':
-        windowManager.show();
+        desktopShowMainWindow();
         break;
       case 'exit_app':
-        windowManager.destroy();
         exit(0);
     }
   }

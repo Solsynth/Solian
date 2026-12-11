@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io' show Platform;
-import 'package:desktop_multi_window/desktop_multi_window.dart';
+import 'package:island/core/desktop_multiview.dart';
 import 'package:material_ui/material_ui.dart' hide GlobalMaterialLocalizations;
 import 'package:material_ui/material_ui.dart'
     as material_ui
@@ -18,15 +18,12 @@ import 'package:island/chat/pods/call.dart';
 import 'package:island/chat/widgets/call_chrome.dart';
 import 'package:island/chat/widgets/call_content.dart';
 import 'package:island/chat/widgets/call_invite_sheet.dart';
-import 'package:island/chat/widgets/call_overlay.dart'
-    show CallControlsBar, hideCallOverlay;
+import 'package:island/chat/widgets/call_overlay.dart' show CallControlsBar;
 import 'package:island/core/config.dart';
 import 'package:island/core/network.dart';
 import 'package:island/core/theme.dart';
-import 'package:island/main.dart' show globalOverlay;
 import 'package:island/shared/widgets/alert.dart';
-import 'package:island_ui_foundation/island_ui_foundation.dart';
-import 'package:window_manager/window_manager.dart';
+import 'package:multiview_desktop/multiview_desktop.dart' as mvd;
 import 'package:logging/logging.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -84,53 +81,79 @@ class CallWindowArgs {
       CallWindowArgs.fromJson(jsonDecode(raw) as Map<String, dynamic>);
 }
 
-const _callChannel = WindowMethodChannel('island/call');
+/// Keeps a single native call window open at a time.
+int? _callWindowViewId;
 
-Future<void> notifyCallEnded(String roomId) async {
-  try {
-    await _callChannel.invokeMethod('callEnded', {'roomId': roomId});
-  } catch (_) {}
-}
-
-void setupCallChannelHandler() {
-  _callChannel.setMethodCallHandler((call) async {
-    switch (call.method) {
-      case 'callEnded':
-        hideCallOverlay();
-        break;
-    }
-    return null;
-  });
-}
-
-CallWindowArgs? parseCallWindowArgs(String raw) {
-  if (raw.isEmpty) return null;
-  try {
-    final json = jsonDecode(raw) as Map<String, dynamic>;
-    if (!json.containsKey('roomId')) return null;
-    return CallWindowArgs.fromJson(json);
-  } catch (_) {
-    return null;
-  }
-}
-
-Future<WindowController> createCallWindow(
+Future<int> createCallWindow(
   SnChatRoom room, {
   bool cameraEnabled = false,
   bool microphoneEnabled = true,
 }) async {
+  if (!multiViewDesktopEnabled) return -1;
+
+  final existingId = _callWindowViewId;
+  if (existingId != null) {
+    try {
+      final existing = mvd.MultiViewDesktop.fromId(existingId);
+      existing.show();
+      existing.focus();
+      return existingId;
+    } catch (_) {
+      _callWindowViewId = null;
+    }
+  }
+
   final args = CallWindowArgs(
     roomId: room.id,
     roomName: room.name,
     cameraEnabled: cameraEnabled,
     microphoneEnabled: microphoneEnabled,
   );
-  final controller = await WindowController.create(
-    WindowConfiguration(hiddenAtLaunch: true, arguments: args.encode()),
+
+  final prefs = await SharedPreferences.getInstance();
+  final savedSize = _readCallWindowSize(prefs);
+  final usesCustomFrame = Platform.isMacOS;
+  final id = await mvd.openWindow(
+    (context, viewId) => CallWindowApp(args: args),
+    options: mvd.WindowOptions(
+      size: savedSize,
+      minimumSize: const Size(720, 520),
+      maximumSize: const Size(1200, 900),
+      alwaysOnTop: true,
+      alignment: Alignment.center,
+      backgroundColor: usesCustomFrame
+          ? Colors.transparent
+          : const Color(0xFF111318),
+      title: 'Call - ${args.roomName ?? args.roomId}',
+      titleBarStyle: usesCustomFrame
+          ? mvd.TitleBarStyle.hidden
+          : mvd.TitleBarStyle.normal,
+      windowButtonVisibility: true,
+    ),
   );
-  await controller.show();
+  _callWindowViewId = id;
   Logger.root.info('[CallWindow] Created call window for room ${room.id}');
-  return controller;
+  return id;
+}
+
+/// Called by the app window observer when a native window is disposed.
+void handleCallWindowClosed(int viewId) {
+  if (_callWindowViewId == viewId) {
+    _callWindowViewId = null;
+  }
+}
+
+Size _readCallWindowSize(SharedPreferences prefs) {
+  const fallback = Size(1100, 760);
+  final saved = prefs.getString('callWindowSize');
+  if (saved == null) return fallback;
+  try {
+    final parts = saved.split(',');
+    if (parts.length == 2) {
+      return Size(double.parse(parts[0]), double.parse(parts[1]));
+    }
+  } catch (_) {}
+  return fallback;
 }
 
 // ── App ─────────────────────────────────────────────────────────────────────
@@ -156,16 +179,6 @@ class CallWindowApp extends HookConsumerWidget {
     }
 
     final overlayKey = useMemoized(() => GlobalKey<OverlayState>());
-
-    useEffect(() {
-      final previous = globalOverlay;
-      globalOverlay = overlayKey;
-      IslandUIFoundation.configureOverlay(overlayKey);
-      return () {
-        globalOverlay = previous;
-        IslandUIFoundation.configureOverlay(previous);
-      };
-    }, []);
 
     return EasyLocalization(
       supportedLocales: const [
@@ -233,7 +246,18 @@ class _CallWindowHome extends HookConsumerWidget {
 
     // Join the call immediately while fetching room metadata in parallel.
     useEffect(() {
-      unawaited(windowManager.setAlwaysOnTop(true).catchError((_) {}));
+      if (multiViewDesktopEnabled) {
+        try {
+          final win = mvd.MultiViewDesktop.of(context);
+          win.setAlwaysOnTop(true);
+          win.setPreventClose(true);
+          win.setResizable(true);
+          win.setMaximizable(false);
+        } catch (e) {
+          Logger.root.warning('[CallWindow] window setup failed: $e');
+        }
+      }
+
       final now = DateTime.now();
       final stubRoom = SnChatRoom(
         id: args.roomId,
@@ -251,18 +275,28 @@ class _CallWindowHome extends HookConsumerWidget {
         members: null,
       );
 
-      unawaited(() async {
-        try {
-          await callNotifier.joinRoom(
-            stubRoom,
-            cameraEnabled: args.cameraEnabled,
-            microphoneEnabled: args.microphoneEnabled,
-          );
-        } catch (e) {
-          Logger.root.severe('[CallWindow] Failed to join: $e');
-          joinError.value = e.toString();
-        }
-      }());
+      // The call state is shared with the main window now. Re-entering the
+      // window attaches to an already-live session instead of negotiating a
+      // second join.
+      final attachedRoom = callNotifier.room;
+      final alreadyAttached =
+          callNotifier.roomId == args.roomId &&
+          attachedRoom != null &&
+          !attachedRoom.isDisposed;
+      if (!alreadyAttached) {
+        unawaited(() async {
+          try {
+            await callNotifier.joinRoom(
+              stubRoom,
+              cameraEnabled: args.cameraEnabled,
+              microphoneEnabled: args.microphoneEnabled,
+            );
+          } catch (e) {
+            Logger.root.severe('[CallWindow] Failed to join: $e');
+            joinError.value = e.toString();
+          }
+        }());
+      }
 
       unawaited(() async {
         try {
@@ -286,14 +320,21 @@ class _CallWindowHome extends HookConsumerWidget {
         }
       }());
 
-      unawaited(windowManager.setPreventClose(true).catchError((_) {}));
-      final listener = _CallWindowListener(
-        notifier: callNotifier,
-        roomId: args.roomId,
-      );
-      windowManager.addListener(listener);
+      if (!multiViewDesktopEnabled) return null;
+
+      int? viewId;
+      _CallWindowListener? listener;
+      try {
+        viewId = mvd.MultiViewDesktop.getIdByContext(context);
+        listener = _CallWindowListener(notifier: callNotifier, viewId: viewId);
+        mvd.MultiViewDesktop.addListenerForView(viewId, listener);
+      } catch (e) {
+        Logger.root.warning('[CallWindow] listener setup failed: $e');
+      }
       return () {
-        windowManager.removeListener(listener);
+        if (viewId != null && listener != null) {
+          mvd.MultiViewDesktop.removeListenerForView(viewId, listener);
+        }
       };
     }, []);
 
@@ -309,8 +350,7 @@ class _CallWindowHome extends HookConsumerWidget {
             prev.isConnected &&
             !next.isConnected &&
             (prev.hasJoined || next.hasJoined)) {
-          notifyCallEnded(args.roomId);
-          _closeWindow();
+          _closeWindow(context);
         }
       });
       return sub.close;
@@ -388,7 +428,7 @@ class _CallWindowHome extends HookConsumerWidget {
                               ),
                               const SizedBox(width: 8),
                               OutlinedButton(
-                                onPressed: () => _closeWindow(),
+                                onPressed: () => _closeWindow(context),
                                 child: const Text('Close'),
                               ),
                             ],
@@ -418,21 +458,21 @@ class _TitleBar extends StatelessWidget {
     // affordance when the native frame is hidden.
     if (!Platform.isMacOS) return const SizedBox.shrink();
 
-    return DragToMoveArea(
-      child: Container(
-        height: 32,
-        color: Theme.of(context).colorScheme.surfaceContainer,
-        alignment: Alignment.center,
-        child: Text(
-          title,
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            color: Theme.of(context).colorScheme.onSurface,
-            fontSize: 12,
-          ),
+    final content = Container(
+      height: 32,
+      color: Theme.of(context).colorScheme.surfaceContainer,
+      alignment: Alignment.center,
+      child: Text(
+        title,
+        textAlign: TextAlign.center,
+        style: TextStyle(
+          color: Theme.of(context).colorScheme.onSurface,
+          fontSize: 12,
         ),
       ),
     );
+    if (!multiViewDesktopEnabled) return content;
+    return mvd.DragToMoveArea(child: content);
   }
 }
 
@@ -632,39 +672,85 @@ class _CallBody extends HookConsumerWidget {
 
 // ── Listener ────────────────────────────────────────────────────────────────
 
-Future<void> _closeWindow() async {
-  await windowManager.setPreventClose(false);
-  await windowManager.close();
+Future<void> _closeWindow(BuildContext context) async {
+  if (!multiViewDesktopEnabled) return;
+  try {
+    final win = mvd.MultiViewDesktop.of(context);
+    try {
+      final size = win.getSize();
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString('callWindowSize', '${size.width},${size.height}');
+    } catch (_) {}
+    win.setPreventClose(false);
+    await win.closeWindow();
+  } catch (e) {
+    Logger.root.warning('[CallWindow] Failed to close window: $e');
+  }
 }
 
-class _CallWindowListener with WindowListener {
+class _CallWindowListener implements mvd.WindowListenerCallbacks {
   final CallNotifier notifier;
-  final String roomId;
+  final int viewId;
   bool _closed = false;
 
-  _CallWindowListener({required this.notifier, required this.roomId});
+  _CallWindowListener({required this.notifier, required this.viewId});
 
   @override
-  void onWindowClose() async {
-    if (_closed) return;
+  FutureOr<bool> onWindowClose() async {
+    if (_closed) return true;
     _closed = true;
     try {
-      final bounds = await windowManager.getBounds();
-      SharedPreferences.getInstance()
-          .then((prefs) {
-            prefs.setString(
-              'callWindowSize',
-              '${bounds.size.width},${bounds.size.height}',
-            );
-          })
-          .catchError((_) {});
+      final size = mvd.MultiViewDesktop.fromId(viewId).getSize();
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString('callWindowSize', '${size.width},${size.height}');
     } catch (_) {}
-    // Each multi-window runs its own isolated Flutter engine & LiveKit room.
-    // Leaving before closing prevents ghost participants and locked Windows
-    // audio capture devices.
+    // The call state is shared with the main window, so leaving here also
+    // updates the main window's call dock.
     unawaited(notifier.leave());
-    unawaited(notifyCallEnded(roomId));
-    await windowManager.setPreventClose(false);
-    await windowManager.close();
+    try {
+      final win = mvd.MultiViewDesktop.fromId(viewId);
+      win.setPreventClose(false);
+      unawaited(win.closeWindow());
+    } catch (_) {}
+    return true;
   }
+
+  @override
+  void onWindowFocus() {}
+
+  @override
+  void onWindowBlur() {}
+
+  @override
+  void onWindowMaximize() {}
+
+  @override
+  void onWindowUnmaximize() {}
+
+  @override
+  void onWindowMinimize() {}
+
+  @override
+  void onWindowRestore() {}
+
+  @override
+  void onWindowResize() {}
+
+  @override
+  void onWindowResized() {}
+
+  @override
+  void onWindowMove() {}
+
+  @override
+  void onWindowMoved() {}
+
+  @override
+  void onWindowEnterFullScreen() {}
+
+  @override
+  void onWindowLeaveFullScreen() {}
+
+  @override
+  void onWindowEvent(String eventName) {}
 }

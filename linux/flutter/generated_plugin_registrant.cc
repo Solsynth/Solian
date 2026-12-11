@@ -7,7 +7,6 @@
 #include "generated_plugin_registrant.h"
 
 #include <desktop_drop/desktop_drop_plugin.h>
-#include <desktop_multi_window/desktop_multi_window_plugin.h>
 #include <disk_space_2/disk_space_2_plugin.h>
 #include <file_saver/file_saver_plugin.h>
 #include <file_selector_linux/file_selector_plugin.h>
@@ -20,6 +19,7 @@
 #include <livekit_client/live_kit_plugin.h>
 #include <media_kit_libs_linux/media_kit_libs_linux_plugin.h>
 #include <media_kit_video/media_kit_video_plugin.h>
+#include <multiview_desktop/multiview_desktop_plugin.h>
 #include <open_file_linux/open_file_linux_plugin.h>
 #include <pasteboard/pasteboard_plugin.h>
 #include <record_linux/record_linux_plugin.h>
@@ -32,9 +32,6 @@ void fl_register_plugins(FlPluginRegistry* registry) {
   g_autoptr(FlPluginRegistrar) desktop_drop_registrar =
       fl_plugin_registry_get_registrar_for_plugin(registry, "DesktopDropPlugin");
   desktop_drop_plugin_register_with_registrar(desktop_drop_registrar);
-  g_autoptr(FlPluginRegistrar) desktop_multi_window_registrar =
-      fl_plugin_registry_get_registrar_for_plugin(registry, "DesktopMultiWindowPlugin");
-  desktop_multi_window_plugin_register_with_registrar(desktop_multi_window_registrar);
   g_autoptr(FlPluginRegistrar) disk_space_2_registrar =
       fl_plugin_registry_get_registrar_for_plugin(registry, "DiskSpace_2Plugin");
   disk_space_2_plugin_register_with_registrar(disk_space_2_registrar);
@@ -71,6 +68,9 @@ void fl_register_plugins(FlPluginRegistry* registry) {
   g_autoptr(FlPluginRegistrar) media_kit_video_registrar =
       fl_plugin_registry_get_registrar_for_plugin(registry, "MediaKitVideoPlugin");
   media_kit_video_plugin_register_with_registrar(media_kit_video_registrar);
+  g_autoptr(FlPluginRegistrar) multiview_desktop_registrar =
+      fl_plugin_registry_get_registrar_for_plugin(registry, "MultiviewDesktopPlugin");
+  multiview_desktop_plugin_register_with_registrar(multiview_desktop_registrar);
   g_autoptr(FlPluginRegistrar) open_file_linux_registrar =
       fl_plugin_registry_get_registrar_for_plugin(registry, "OpenFileLinuxPlugin");
   open_file_linux_plugin_register_with_registrar(open_file_linux_registrar);

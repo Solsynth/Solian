@@ -1,5 +1,6 @@
 import Cocoa
 import FlutterMacOS
+import multiview_desktop
 
 @main
 class AppDelegate: FlutterAppDelegate {
@@ -77,25 +78,32 @@ class AppDelegate: FlutterAppDelegate {
   }
 
   override func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
-    return false
+    return MultiviewDesktopPlugin.applicationShouldTerminateAfterLastWindowClosed()
   }
 
   override func applicationSupportsSecureRestorableState(_ app: NSApplication) -> Bool {
     return true
   }
 
+  override func applicationShouldTerminate(_ sender: NSApplication)
+    -> NSApplication.TerminateReply
+  {
+    return MultiviewDesktopPlugin.applicationShouldTerminate(sender)
+  }
+
+  override func applicationDockMenu(_ sender: NSApplication) -> NSMenu? {
+    return MultiviewDesktopPlugin.applicationDockMenu(sender)
+  }
+
   override func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool)
     -> Bool
   {
-    if !flag {
-      for window in NSApp.windows {
-        if !window.isVisible {
-          window.setIsVisible(true)
-        }
-        window.makeKeyAndOrderFront(self)
-        NSApp.activate(ignoringOtherApps: true)
-      }
+    if MultiviewDesktopPlugin.applicationShouldHandleReopen(
+      sender,
+      hasVisibleWindows: flag
+    ) {
+      return true
     }
-    return true
+    return super.applicationShouldHandleReopen(sender, hasVisibleWindows: flag)
   }
 }
