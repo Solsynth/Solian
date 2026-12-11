@@ -766,19 +766,23 @@ class _PostComposeEditor extends HookConsumerWidget {
                       offstage: isMinimized,
                       child: LayoutBuilder(
                         builder: (context, constraints) {
-                          if (constraints.maxHeight < 240) {
-                            return ClipRect(
-                              child: OverflowBox(
-                                alignment: Alignment.topCenter,
-                                minWidth: constraints.maxWidth,
-                                maxWidth: constraints.maxWidth,
-                                minHeight: 480,
-                                maxHeight: 480,
-                                child: form,
-                              ),
-                            );
-                          }
-                          return form;
+                          // Always keep the same ClipRect -> OverflowBox -> form
+                          // tree structure so crossing the 240px height threshold
+                          // during minimize/expand animations never unmounts and
+                          // remounts the editor (which caused a visible flash).
+                          final height = constraints.maxHeight < 240
+                              ? 480.0
+                              : constraints.maxHeight;
+                          return ClipRect(
+                            child: OverflowBox(
+                              alignment: Alignment.topCenter,
+                              minWidth: constraints.maxWidth,
+                              maxWidth: constraints.maxWidth,
+                              minHeight: height,
+                              maxHeight: height,
+                              child: form,
+                            ),
+                          );
                         },
                       ),
                     ),

@@ -59,6 +59,7 @@ class QuickComposeController extends ChangeNotifier {
   bool _isMinimized = false;
   bool _isExpanded = false;
   bool _isClosing = false;
+  bool _reassertScheduled = false;
 
   /// Routes currently mounted that must paint above the dock: popup menus,
   /// modal bottom sheets, dialogs, and non-opaque page routes (the attention
@@ -245,26 +246,24 @@ class QuickComposeController extends ChangeNotifier {
   ///
   /// The Navigator flushes its route history the moment a transition completes
   /// ([TickerFuture.whenCompleteOrCancel]), and that flush re-appends the
-  /// dock on top of everything — including the just-opened modal. The flush
-  /// runs as a microtask queued when the transition's ticker completes, so the
-  /// re-assert is deferred to a microtask scheduled from a post-frame callback:
-  /// it then runs *after* the flush and the very next frame paints the dock
-  /// back in place, with no flash.
+  /// dock on top of everything — including the just-opened modal. That flush
+  /// runs in a microtask, so deferring via a nested microtask runs right after
+  /// the flush and *before* the next frame paints, avoiding a 1-frame flash
+  /// where the dock pops in front of the modal.
   void _onCoverAnimationChanged(AnimationStatus status) {
     if (status != AnimationStatus.completed &&
         status != AnimationStatus.dismissed) {
       return;
     }
     if (!isOpen || _isClosing) return;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      scheduleMicrotask(_reassertPosition);
-    });
+    _scheduleReassert(afterFlushMicrotask: true);
   }
 
   /// Puts the dock back where it belongs: below every mounted cover route,
   /// or — when none are left — on top, which the Navigator's own history
   /// flushes already guarantee for route-foreign entries.
   void _reassertPosition() {
+    _reassertScheduled = false;
     final overlay = _overlay;
     if (_entry == null || overlay == null || !overlay.mounted) return;
     if (!isOpen || _isClosing) return;
@@ -281,11 +280,16 @@ class QuickComposeController extends ChangeNotifier {
     overlay.insert(_entry!, below: anchor);
   }
 
-  /// Re-asserts the dock's position before the next frame builds. History
-  /// flushes on push/pop run synchronously ahead of the observer callbacks,
-  /// so a microtask lands after them and ahead of the next build.
-  void _scheduleReassert() {
-    scheduleMicrotask(_reassertPosition);
+  /// Re-asserts the dock's position before the next frame builds. Coalesced so
+  /// multiple route notifications in the same turn only move the entry once.
+  void _scheduleReassert({bool afterFlushMicrotask = false}) {
+    if (_reassertScheduled) return;
+    _reassertScheduled = true;
+    if (afterFlushMicrotask) {
+      scheduleMicrotask(() => scheduleMicrotask(_reassertPosition));
+    } else {
+      scheduleMicrotask(_reassertPosition);
+    }
   }
 
   void _ensureOverlayInserted(OverlayState overlay) {
@@ -365,6 +369,10 @@ class _QuickComposeDockState extends ConsumerState<_QuickComposeDock>
   late final Animation<double> _fadeAnimation;
   late final Animation<Offset> _slideAnimation;
   late final Animation<double> _scaleAnimation;
+
+  bool _lastIsMinimized = false;
+  bool _lastIsExpanded = false;
+  DateTime? _animateSizeUntil;
 
   @override
   void initState() {
@@ -446,6 +454,20 @@ class _QuickComposeDockState extends ConsumerState<_QuickComposeDock>
         ? math.min(_expandedHeight, maxAvailableHeight)
         : math.min(_normalHeight, maxAvailableHeight);
 
+    // Only animate size changes driven by minimize/expand toggles; follow
+    // viewport/keyboard resizes immediately so the dock doesn't lag or flash.
+    final now = DateTime.now();
+    final layoutModeChanged =
+        controller.isMinimized != _lastIsMinimized ||
+        controller.isExpanded != _lastIsExpanded;
+    if (layoutModeChanged) {
+      _lastIsMinimized = controller.isMinimized;
+      _lastIsExpanded = controller.isExpanded;
+      _animateSizeUntil = now.add(const Duration(milliseconds: 240));
+    }
+    final shouldAnimateSize =
+        _animateSizeUntil != null && now.isBefore(_animateSizeUntil!);
+
     const dockRadius = BorderRadius.vertical(
       top: Radius.circular(SolRadius.sheet),
     );
@@ -468,7 +490,9 @@ class _QuickComposeDockState extends ConsumerState<_QuickComposeDock>
               child: IgnorePointer(
                 ignoring: controller.isClosing,
                 child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 260),
+                  duration: shouldAnimateSize
+                      ? const Duration(milliseconds: 220)
+                      : Duration.zero,
                   curve: Curves.easeOutCubic,
                   width: targetWidth,
                   height: targetHeight,
