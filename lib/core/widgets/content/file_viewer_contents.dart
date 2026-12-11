@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 import 'package:gap/gap.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:island/core/config.dart';
 import 'package:island/core/network.dart';
@@ -16,6 +17,7 @@ import 'package:island/core/widgets/content/image_quality_loading.dart';
 import 'package:island/drive/widgets/cloud_files.dart';
 import 'package:island/shared/widgets/alert.dart';
 import 'package:island/shared/widgets/content/audio.dart';
+import 'package:island/shared/widgets/content/markdown.dart';
 import 'package:island/shared/widgets/content/video.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:material_ui/material_ui.dart';
@@ -205,8 +207,7 @@ class TextFileContent extends HookConsumerWidget {
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
             child: SelectableText(
               previewText,
-              style: TextStyle(
-                fontFamily: 'monospace',
+              style: GoogleFonts.robotoMono(
                 fontSize: 12.5,
                 height: 1.55,
                 color: scheme.onSurface,
@@ -374,8 +375,7 @@ class _TextLinesView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final textStyle = TextStyle(
-      fontFamily: 'monospace',
+    final textStyle = GoogleFonts.robotoMono(
       fontSize: 13,
       height: 1.55,
       color: scheme.onSurface,
@@ -659,13 +659,41 @@ class AudioFileContent extends HookConsumerWidget {
   }
 }
 
+/// App-themed Markdown renderer hook for [SolarRemoteFilePreview].
+Widget solianFilePreviewMarkdownBuilder(
+  BuildContext context,
+  String source, {
+  bool compact = false,
+}) {
+  final theme = Theme.of(context);
+  return MarkdownTextContent(
+    content: source,
+    isSelectable: false,
+    linesMargin: compact ? const EdgeInsets.symmetric(vertical: 4) : null,
+    textStyle: theme.textTheme.bodyMedium?.copyWith(
+      fontSize: compact ? 13 : null,
+      height: compact ? 1.55 : 1.65,
+      color: theme.colorScheme.onSurface,
+    ),
+  );
+}
+
+/// App-themed monospace code style for [SolarRemoteFilePreview].
+TextStyle solianFilePreviewCodeStyle(BuildContext context) {
+  return GoogleFonts.robotoMono(color: Theme.of(context).colorScheme.onSurface);
+}
+
 class DocumentFileContent extends ConsumerWidget {
   final SnCloudFile item;
   final String uri;
+  final bool compact;
+  final bool showFrame;
 
   const DocumentFileContent({
     required this.item,
     required this.uri,
+    this.compact = false,
+    this.showFrame = false,
     super.key,
   });
 
@@ -678,7 +706,12 @@ class DocumentFileContent extends ConsumerWidget {
       filename: item.name,
       mimeType: item.mimeType,
       fileSize: item.size > 0 ? item.size : null,
-      onCopied: () => showSnackBar('Copied to clipboard'),
+      compact: compact,
+      showFrame: showFrame,
+      markdownBuilder: (ctx, source) =>
+          solianFilePreviewMarkdownBuilder(ctx, source, compact: compact),
+      codeTextStyle: solianFilePreviewCodeStyle(context),
+      onCopied: () => showSnackBar('copiedToClipboard'.tr()),
       fallbackBuilder: (_) => GenericFileContent(item: item),
     );
   }
@@ -742,104 +775,94 @@ class GenericFileContent extends HookConsumerWidget {
 
     return Center(
       child: SingleChildScrollView(
-        padding: const EdgeInsets.all(24),
+        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 420),
-          child: Container(
-            padding: const EdgeInsets.all(28),
-            decoration: BoxDecoration(
-              color: scheme.surfaceContainerLow,
-              borderRadius: SolRadius.dialogRadius,
-              border: Border.all(
-                color: scheme.outlineVariant.withValues(alpha: 0.35),
+          constraints: const BoxConstraints(maxWidth: 400),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 76,
+                height: 76,
+                decoration: BoxDecoration(
+                  color: scheme.primaryContainer,
+                  borderRadius: BorderRadius.circular(SolRadius.lg),
+                ),
+                child: Icon(
+                  info.icon,
+                  size: 38,
+                  fill: 1,
+                  color: scheme.onPrimaryContainer,
+                ),
               ),
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  width: 76,
-                  height: 76,
-                  decoration: BoxDecoration(
-                    color: scheme.primaryContainer,
-                    borderRadius: BorderRadius.circular(SolRadius.lg),
-                  ),
-                  child: Icon(
-                    info.icon,
-                    size: 38,
-                    fill: 1,
-                    color: scheme.onPrimaryContainer,
-                  ),
+              const Gap(20),
+              Text(
+                item.name.isEmpty ? 'untitled'.tr() : item.name,
+                textAlign: TextAlign.center,
+                maxLines: 3,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.titleLarge?.copyWith(
+                  fontWeight: FontWeight.w700,
                 ),
-                const Gap(20),
-                Text(
-                  item.name.isEmpty ? 'untitled'.tr() : item.name,
-                  textAlign: TextAlign.center,
-                  maxLines: 3,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
+              ),
+              const Gap(10),
+              Wrap(
+                alignment: WrapAlignment.center,
+                spacing: 8,
+                runSpacing: 6,
+                children: [
+                  _FileMetaPill(label: ext, emphasized: true),
+                  _FileMetaPill(label: info.category),
+                  if (item.size > 0)
+                    _FileMetaPill(label: formatFileSize(item.size)),
+                ],
+              ),
+              const Gap(24),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton.icon(
+                  onPressed: () => ref
+                      .read(driveFileDownloaderProvider)
+                      .downloadFile(
+                        item,
+                        useDownloadsFolder:
+                            HardwareKeyboard.instance.isShiftPressed,
+                      ),
+                  icon: const Icon(Symbols.download),
+                  label: Text('download').tr(),
                 ),
-                const Gap(10),
-                Wrap(
-                  alignment: WrapAlignment.center,
-                  spacing: 8,
-                  runSpacing: 6,
-                  children: [
-                    _FileMetaPill(label: ext, emphasized: true),
-                    _FileMetaPill(label: info.category),
-                    if (item.size > 0)
-                      _FileMetaPill(label: formatFileSize(item.size)),
-                  ],
-                ),
-                const Gap(24),
-                SizedBox(
-                  width: double.infinity,
-                  child: FilledButton.icon(
-                    onPressed: () => ref
-                        .read(driveFileDownloaderProvider)
-                        .downloadFile(
-                          item,
-                          useDownloadsFolder:
-                              HardwareKeyboard.instance.isShiftPressed,
-                        ),
-                    icon: const Icon(Symbols.download),
-                    label: Text('download').tr(),
-                  ),
-                ),
-                const Gap(10),
-                Row(
-                  children: [
-                    Expanded(
-                      child: FilledButton.tonalIcon(
-                        onPressed: () => _openWebPreview(context),
-                        icon: const Icon(Symbols.open_in_browser, size: 18),
-                        label: Text(
-                          'previewInWeb'.tr(),
-                          overflow: TextOverflow.ellipsis,
-                        ),
+              ),
+              const Gap(10),
+              Row(
+                children: [
+                  Expanded(
+                    child: FilledButton.tonalIcon(
+                      onPressed: () => _openWebPreview(context),
+                      icon: const Icon(Symbols.open_in_browser, size: 18),
+                      label: Text(
+                        'previewInWeb'.tr(),
+                        overflow: TextOverflow.ellipsis,
                       ),
                     ),
-                    const Gap(10),
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        onPressed: () {
-                          showModalBottomSheet(
-                            useRootNavigator: true,
-                            context: context,
-                            isScrollControlled: true,
-                            builder: (context) => FileInfoSheet(item: item),
-                          );
-                        },
-                        icon: const Icon(Symbols.info, size: 18),
-                        label: Text('info').tr(),
-                      ),
+                  ),
+                  const Gap(10),
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: () {
+                        showModalBottomSheet(
+                          useRootNavigator: true,
+                          context: context,
+                          isScrollControlled: true,
+                          builder: (context) => FileInfoSheet(item: item),
+                        );
+                      },
+                      icon: const Icon(Symbols.info, size: 18),
+                      label: Text('info').tr(),
                     ),
-                  ],
-                ),
-              ],
-            ),
+                  ),
+                ],
+              ),
+            ],
           ),
         ),
       ),

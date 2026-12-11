@@ -51,6 +51,11 @@ class CloudFileWidget extends HookConsumerWidget {
   final bool handleVideoTap;
   final SnPost? sourcePost;
   final String? workspaceId;
+
+  /// When true, renders flush inside a chat message bubble without its own
+  /// outer card border or conflicting corner radius.
+  final bool embeddedInBubble;
+
   const CloudFileWidget({
     super.key,
     required this.item,
@@ -61,6 +66,7 @@ class CloudFileWidget extends HookConsumerWidget {
     this.handleVideoTap = true,
     this.sourcePost,
     this.workspaceId,
+    this.embeddedInBubble = false,
   });
 
   @override
@@ -172,19 +178,30 @@ class CloudFileWidget extends HookConsumerWidget {
       );
     }
 
-    if (item.mimeType.startsWith('text/') == true) {
+    final previewKind = detectFilePreviewKind(
+      filename: item.name,
+      mimeType: item.mimeType,
+    );
+    final isInlineTextPreview =
+        item.mimeType.startsWith('text/') ||
+        previewKind == FilePreviewKind.markdown;
+
+    if (isInlineTextPreview) {
       final theme = Theme.of(context);
       final scheme = theme.colorScheme;
       final ext = fileExtensionLabel(item.name, item.mimeType);
+      final bodySurface = scheme.surfaceContainerLow;
       return Container(
-        height: 280,
-        decoration: BoxDecoration(
-          color: scheme.surfaceContainerLow,
-          border: Border.all(
-            color: scheme.outlineVariant.withValues(alpha: 0.35),
-          ),
-          borderRadius: SolRadius.cardRadius,
-        ),
+        height: 260,
+        decoration: embeddedInBubble
+            ? BoxDecoration(color: bodySurface)
+            : BoxDecoration(
+                color: bodySurface,
+                border: Border.all(
+                  color: scheme.outlineVariant.withValues(alpha: 0.35),
+                ),
+                borderRadius: SolRadius.cardRadius,
+              ),
         clipBehavior: Clip.antiAlias,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -226,6 +243,7 @@ class CloudFileWidget extends HookConsumerWidget {
                       overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.labelMedium?.copyWith(
                         fontWeight: FontWeight.w600,
+                        color: scheme.onSurface,
                       ),
                     ),
                   ),
@@ -241,7 +259,7 @@ class CloudFileWidget extends HookConsumerWidget {
                   ],
                   const Gap(4),
                   IconButton(
-                    tooltip: 'Open file',
+                    tooltip: 'filePreviewOpenFile'.tr(),
                     icon: Icon(
                       Symbols.open_in_full,
                       color: scheme.onSurfaceVariant,
@@ -260,11 +278,46 @@ class CloudFileWidget extends HookConsumerWidget {
               ),
             ),
             Expanded(
-              child: TextFileContent(
-                uri: uri,
-                filename: item.name,
-                fileSize: item.size,
-                isInline: true,
+              child: Stack(
+                children: [
+                  Positioned.fill(
+                    child: SolarRemoteFilePreview(
+                      dio: ref.watch(apiClientProvider),
+                      uri: uri,
+                      filename: item.name,
+                      mimeType: item.mimeType,
+                      fileSize: item.size > 0 ? item.size : null,
+                      compact: true,
+                      markdownBuilder: (ctx, source) =>
+                          solianFilePreviewMarkdownBuilder(
+                            ctx,
+                            source,
+                            compact: true,
+                          ),
+                      codeTextStyle: solianFilePreviewCodeStyle(context),
+                    ),
+                  ),
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    bottom: 0,
+                    height: 28,
+                    child: IgnorePointer(
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            colors: [
+                              bodySurface.withValues(alpha: 0),
+                              bodySurface,
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
           ],
@@ -313,19 +366,25 @@ class CloudFileWidget extends HookConsumerWidget {
               ].join(' · ');
 
         return Container(
-          decoration: BoxDecoration(
-            color: scheme.surfaceContainerLow,
-            borderRadius: SolRadius.cardRadius,
-            border: Border.all(
-              color: scheme.outlineVariant.withValues(alpha: 0.32),
-            ),
+          decoration: embeddedInBubble
+              ? null
+              : BoxDecoration(
+                  color: scheme.surfaceContainerLow,
+                  borderRadius: SolRadius.cardRadius,
+                  border: Border.all(
+                    color: scheme.outlineVariant.withValues(alpha: 0.32),
+                  ),
+                ),
+          padding: EdgeInsets.symmetric(
+            horizontal: embeddedInBubble ? 12 : 14,
+            vertical: embeddedInBubble ? 10 : 12,
           ),
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
           child: Row(
+            mainAxisSize: MainAxisSize.min,
             children: [
               Container(
-                width: 44,
-                height: 44,
+                width: 42,
+                height: 42,
                 decoration: BoxDecoration(
                   color: isFolderItem
                       ? scheme.tertiaryContainer
@@ -342,7 +401,7 @@ class CloudFileWidget extends HookConsumerWidget {
                 ),
               ),
               const Gap(12),
-              Expanded(
+              Flexible(
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -368,6 +427,7 @@ class CloudFileWidget extends HookConsumerWidget {
                   ],
                 ),
               ),
+              const Gap(8),
               Icon(
                 Symbols.chevron_right,
                 size: 20,

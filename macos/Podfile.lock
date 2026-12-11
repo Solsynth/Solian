@@ -191,6 +191,9 @@ PODS:
     - FlutterMacOS
   - pasteboard (0.0.1):
     - FlutterMacOS
+  - pdfium_flutter (0.4.3):
+    - Flutter
+    - FlutterMacOS
   - PromisesObjC (2.4.1)
   - protocol_handler_macos (0.0.1):
     - FlutterMacOS
@@ -257,6 +260,7 @@ DEPENDENCIES:
   - package_info_plus (from `Flutter/ephemeral/.symlinks/plugins/package_info_plus/macos`)
   - passkeys_darwin (from `Flutter/ephemeral/.symlinks/plugins/passkeys_darwin/darwin`)
   - pasteboard (from `Flutter/ephemeral/.symlinks/plugins/pasteboard/macos`)
+  - pdfium_flutter (from `Flutter/ephemeral/.symlinks/plugins/pdfium_flutter/darwin`)
   - protocol_handler_macos (from `Flutter/ephemeral/.symlinks/plugins/protocol_handler_macos/macos`)
   - record_darwin (from `Flutter/ephemeral/.symlinks/plugins/record_darwin/darwin`)
   - screen_retriever_macos (from `Flutter/ephemeral/.symlinks/plugins/screen_retriever_macos/macos`)
@@ -358,6 +362,8 @@ EXTERNAL SOURCES:
     :path: Flutter/ephemeral/.symlinks/plugins/passkeys_darwin/darwin
   pasteboard:
     :path: Flutter/ephemeral/.symlinks/plugins/pasteboard/macos
+  pdfium_flutter:
+    :path: Flutter/ephemeral/.symlinks/plugins/pdfium_flutter/darwin
   protocol_handler_macos:
     :path: Flutter/ephemeral/.symlinks/plugins/protocol_handler_macos/macos
   record_darwin:
@@ -429,6 +435,7 @@ SPEC CHECKSUMS:
   package_info_plus: f0052d280d17aa382b932f399edf32507174e870
   passkeys_darwin: 2be7a22a6015e2581c19edfb8d8e8730abec9444
   pasteboard: b594eaf838d930b276d7a35a44a32b4f489170cb
+  pdfium_flutter: 1421e02734c9961cbdae55f61747a7364a27d73e
   PromisesObjC: 752c3227f599e3467650e47ea36f433eeb10c273
   protocol_handler_macos: f9cd7b13bcaf6b0425f7410cbe52376cb843a936
   record_darwin: 4af4f79edec94b4b8356a7a43b0def39d807d3ea

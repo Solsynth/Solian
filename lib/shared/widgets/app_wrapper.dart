@@ -1610,70 +1610,9 @@ class _AppWrapperBackdrop extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    final isDark = theme.brightness == Brightness.dark;
-
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        ColoredBox(color: Theme.of(context).colorScheme.surface),
-        const Positioned(
-          top: -120,
-          left: -80,
-          child: _BackdropOrb(size: 280, alignment: Alignment.topLeft),
-        ),
-        const Positioned(
-          right: -110,
-          top: 90,
-          child: _BackdropOrb(size: 240, alignment: Alignment.topRight),
-        ),
-        const Positioned(
-          left: 24,
-          bottom: -140,
-          child: _BackdropOrb(size: 320, alignment: Alignment.bottomLeft),
-        ),
-        Positioned.fill(
-          child: IgnorePointer(
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                color: scheme.surface.withOpacity(isDark ? 0.18 : 0.08),
-              ),
-            ),
-          ),
-        ),
-        child,
-      ],
-    );
-  }
-}
-
-class _BackdropOrb extends StatelessWidget {
-  final double size;
-  final Alignment alignment;
-
-  const _BackdropOrb({required this.size, required this.alignment});
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final primary = scheme.primary.withOpacity(0.14);
-    final tertiary = scheme.tertiary.withOpacity(0.08);
-
-    return IgnorePointer(
-      child: Container(
-        width: size,
-        height: size,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          gradient: RadialGradient(
-            center: alignment,
-            radius: 1,
-            colors: [primary, tertiary, Colors.transparent],
-            stops: const [0, 0.45, 1],
-          ),
-        ),
-      ),
+    return ColoredBox(
+      color: Theme.of(context).colorScheme.surface,
+      child: child,
     );
   }
 }

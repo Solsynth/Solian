@@ -34,6 +34,7 @@ import 'package:island/core/config.dart';
 import 'package:island/core/services/time.dart';
 import 'package:island/shared/widgets/alert.dart';
 import 'package:island/core/widgets/content/cloud_file_collection.dart';
+import 'package:island/core/widgets/content/cloud_file_lightbox.dart';
 import 'package:island/shared/widgets/content/markdown.dart';
 import 'package:island/shared/widgets/content/image.dart';
 import 'package:island/drive/widgets/cloud_files.dart';
@@ -43,6 +44,8 @@ import 'package:material_symbols_icons/material_symbols_icons.dart';
 import 'package:styled_widget/styled_widget.dart';
 import 'package:island/shared/widgets/layouts/sheet_scaffold.dart';
 import 'package:super_context_menu/super_context_menu.dart';
+import 'package:solar_network_foundation/solar_network_foundation.dart'
+    show FilePreviewKind, detectFilePreviewKind;
 import 'package:solar_network_sdk/solar_network_sdk.dart';
 
 /// Body type for a message in every display style.
@@ -97,6 +100,25 @@ double _messageAccessoryLeftPadding(String displayStyle) {
     'column' => 44,
     _ => 12 + MessageItemDisplayBubble.contentOffset,
   };
+}
+
+/// Caps the horizontal width of non-media attachments (documents, inline text
+/// previews, archives, audio) so they stay comfortable to scan on wide desktop
+/// windows instead of stretching across the entire chat viewport.
+double _chatAttachmentMaxWidth(
+  List<IDisplayableCloudFile> attachments, {
+  double availableWidth = double.infinity,
+}) {
+  if (attachments.isEmpty) return availableWidth;
+  if (attachments.every(isLightboxMedia)) return availableWidth;
+  final hasInlineText = attachments.any(
+    (f) =>
+        f.mimeType.startsWith('text/') ||
+        detectFilePreviewKind(filename: f.name, mimeType: f.mimeType) ==
+            FilePreviewKind.markdown,
+  );
+  final cap = hasInlineText ? 460.0 : 380.0;
+  return availableWidth.isFinite ? math.min(availableWidth, cap) : cap;
 }
 
 class MessageItem extends HookConsumerWidget {
@@ -1798,9 +1820,10 @@ class MessageItemDisplayBubble extends HookConsumerWidget {
                 child: CloudFileList(
                   files: remoteMessage.attachments,
                   maxHeight: attachmentMaxH,
-                  maxWidth: double.infinity,
+                  maxWidth: _chatAttachmentMaxWidth(remoteMessage.attachments),
                   padding: EdgeInsets.zero,
                   borderRadius: attachmentItemBorderRadius,
+                  embeddedInBubble: true,
                 ),
               ),
             if (hasBodyContent || hasProgress)
@@ -2234,7 +2257,10 @@ class MessageItemDisplayIRC extends HookConsumerWidget {
                                 return CloudFileList(
                                   files: remoteMessage.attachments,
                                   maxHeight: amaxH,
-                                  maxWidth: constraints.maxWidth,
+                                  maxWidth: _chatAttachmentMaxWidth(
+                                    remoteMessage.attachments,
+                                    availableWidth: constraints.maxWidth,
+                                  ),
                                   padding: EdgeInsets.symmetric(vertical: 4),
                                 );
                               },
@@ -2428,7 +2454,10 @@ class MessageItemDisplayDiscord extends HookConsumerWidget {
                                 return CloudFileList(
                                   files: remoteMessage.attachments,
                                   maxHeight: amaxH,
-                                  maxWidth: constraints.maxWidth,
+                                  maxWidth: _chatAttachmentMaxWidth(
+                                    remoteMessage.attachments,
+                                    availableWidth: constraints.maxWidth,
+                                  ),
                                   padding: EdgeInsets.symmetric(vertical: 4),
                                   isColumn: true,
                                 );
@@ -2544,7 +2573,10 @@ class MessageItemDisplayDiscord extends HookConsumerWidget {
                                   return CloudFileList(
                                     files: remoteMessage.attachments,
                                     maxHeight: amaxH,
-                                    maxWidth: constraints.maxWidth,
+                                    maxWidth: _chatAttachmentMaxWidth(
+                                      remoteMessage.attachments,
+                                      availableWidth: constraints.maxWidth,
+                                    ),
                                     padding: EdgeInsets.symmetric(vertical: 4),
                                     isColumn: true,
                                   );

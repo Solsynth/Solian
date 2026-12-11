@@ -42,6 +42,7 @@ class CloudFileList extends HookConsumerWidget {
   final bool initiallyCollapsed;
   final String heroTagPrefix;
   final double borderRadius;
+  final bool embeddedInBubble;
   const CloudFileList({
     super.key,
     required this.files,
@@ -60,6 +61,7 @@ class CloudFileList extends HookConsumerWidget {
     this.initiallyCollapsed = true,
     this.heroTagPrefix = 'cloud-file',
     this.borderRadius = 8,
+    this.embeddedInBubble = false,
   });
 
   String _heroTag(String fileId) => '$heroTagPrefix-$fileId';
@@ -220,6 +222,7 @@ class CloudFileList extends HookConsumerWidget {
         final file = filesToShow[i];
         final isImage = file.mimeType.startsWith('image');
         final isAudio = file.mimeType.startsWith('audio');
+        final isMedia = isLightboxMedia(file);
         final entry = ClipRRect(
           borderRadius: BorderRadius.all(Radius.circular(borderRadius)),
           child: _CloudFileListEntry(
@@ -228,8 +231,9 @@ class CloudFileList extends HookConsumerWidget {
             isImage: isImage,
             disableZoomIn: disableZoomIn,
             sourcePost: sourcePost,
+            embeddedInBubble: embeddedInBubble,
             onTap: () {
-              if (isLightboxMedia(file)) {
+              if (isMedia) {
                 openLightbox(i);
                 return;
               }
@@ -238,10 +242,22 @@ class CloudFileList extends HookConsumerWidget {
           ),
         );
         if (isAudio) {
-          return SizedBox(height: 120, child: entry);
+          return ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: math.min(maxWidth, 420)),
+            child: SizedBox(height: 120, child: entry),
+          );
         }
         if (file.isFolder) {
-          return SizedBox(height: 92, child: entry);
+          return ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: math.min(maxWidth, 420)),
+            child: SizedBox(height: 92, child: entry),
+          );
+        }
+        if (!isMedia) {
+          return ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: math.min(maxWidth, 460)),
+            child: IntrinsicHeight(child: entry),
+          );
         }
         final ratio = (file.ratio as num?)?.toDouble() ?? 1.0;
         return ConstrainedBox(
@@ -332,6 +348,7 @@ class CloudFileList extends HookConsumerWidget {
           isImage: isImage,
           disableZoomIn: disableZoomIn,
           sourcePost: sourcePost,
+          embeddedInBubble: embeddedInBubble,
           onTap: () {
             if (opensInLightbox) {
               openLightbox(0);
@@ -821,6 +838,7 @@ class _CloudFileListEntry extends HookConsumerWidget {
   final bool disableZoomIn;
   final VoidCallback? onTap;
   final SnPost? sourcePost;
+  final bool embeddedInBubble;
 
   const _CloudFileListEntry({
     required this.file,
@@ -829,6 +847,7 @@ class _CloudFileListEntry extends HookConsumerWidget {
     required this.disableZoomIn,
     this.onTap,
     this.sourcePost,
+    this.embeddedInBubble = false,
   });
 
   @override
@@ -870,6 +889,7 @@ class _CloudFileListEntry extends HookConsumerWidget {
                   useInternalGate: false,
                   handleVideoTap: false,
                   sourcePost: sourcePost,
+                  embeddedInBubble: embeddedInBubble,
                 ))
         : const SizedBox.shrink();
 
@@ -911,11 +931,12 @@ class _CloudFileListEntry extends HookConsumerWidget {
     }
 
     final content = Stack(
-      fit: StackFit.expand,
+      fit: isImage ? StackFit.expand : StackFit.passthrough,
       children: [
         if (isImage) Positioned.fill(child: bg),
         fg,
-        overlays,
+        if (lockedByDS || (file.sensitiveMarks.isNotEmpty && !showMature.value))
+          Positioned.fill(child: overlays),
         hideButton,
       ],
     );
