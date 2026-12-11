@@ -41,7 +41,7 @@ final class NotificationStateProvider
   }
 }
 
-String _$notificationStateHash() => r'aab9e628465c410e6b308be8f55712bedaed9cb6';
+String _$notificationStateHash() => r'8d3209c4b75aebbb88e4fca71250dc6f691f0efb';
 
 abstract class _$NotificationState extends $Notifier<List<NotificationItem>> {
   List<NotificationItem> build();
