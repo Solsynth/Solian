@@ -85,9 +85,9 @@ PODS:
     - FlutterMacOS
   - flutter_timezone (0.1.0):
     - FlutterMacOS
-  - flutter_webrtc (1.6.3):
+  - flutter_webrtc (1.7.0):
     - FlutterMacOS
-    - WebRTC-SDK (= 150.7871.04)
+    - WebRTC-SDK (= 150.7871.09)
   - FlutterMacOS (1.0.0)
   - gal (3.0.1):
     - Flutter
@@ -162,10 +162,10 @@ PODS:
   - just_audio (0.0.1):
     - Flutter
     - FlutterMacOS
-  - livekit_client (2.14.0):
+  - livekit_client (2.15.0):
     - flutter_webrtc
     - FlutterMacOS
-    - WebRTC-SDK (= 150.7871.04)
+    - WebRTC-SDK (= 150.7871.09)
   - local_auth_darwin (0.0.1):
     - Flutter
     - FlutterMacOS
@@ -216,7 +216,7 @@ PODS:
     - FlutterMacOS
   - wakelock_plus (0.0.1):
     - FlutterMacOS
-  - WebRTC-SDK (150.7871.04)
+  - WebRTC-SDK (150.7871.09)
   - window_manager (0.5.0):
     - FlutterMacOS
 
@@ -405,7 +405,7 @@ SPEC CHECKSUMS:
   flutter_local_notifications: 1fc7ffb10a83d6a2eeeeddb152d43f1944b0aad0
   flutter_secure_storage_darwin: 46e401699982ee74142909676535e0f6a7321e58
   flutter_timezone: d272288c69082ad571630e0d17140b3d6b93dc0c
-  flutter_webrtc: c7754800cea651bdfa9e8608fdb99b33a0880858
+  flutter_webrtc: e02a78eeadabfe8e907f317e725ef60397fb1e8f
   FlutterMacOS: c232990155153907050900a2e175c7773903ba4e
   gal: 49b4e48d0ffca13a414561eff9716a990c6260b6
   geocoding_darwin: 968545604e6896deeef55517d53a81b3b9801971
@@ -418,7 +418,7 @@ SPEC CHECKSUMS:
   irondash_engine_context: 893c7d96d20ce361d7e996f39d360c4c2f9869ba
   island_desktop_presence: 2360e0ca57129a334b22a67b4ba876861f680ba7
   just_audio: 4e391f57b79cad2b0674030a00453ca5ce817eed
-  livekit_client: 8ac004009f4c813a2999de1d0932b0faf45659fd
+  livekit_client: 69ca4c9e9e14257aa44f7c9647a6501ce968a3e7
   local_auth_darwin: c3ee6cce0a8d56be34c8ccb66ba31f7f180aaebb
   media_kit_libs_macos_video: 85a23e549b5f480e72cae3e5634b5514bc692f65
   media_kit_video: fa6564e3799a0a28bff39442334817088b7ca758
@@ -440,7 +440,7 @@ SPEC CHECKSUMS:
   super_native_extensions: c2795d6d9aedf4a79fae25cb6160b71b50549189
   url_launcher_macos: f87a979182d112f911de6820aefddaf56ee9fbfd
   wakelock_plus: 917609be14d812ddd9e9528876538b2263aaa03b
-  WebRTC-SDK: 71bce2be85c3082d24bbfd1a9930ea07d0c494c1
+  WebRTC-SDK: 53fc94fff62e3d9f523081b49476647bf185119b
   window_manager: b729e31d38fb04905235df9ea896128991cad99e
 
 PODFILE CHECKSUM: 07517eeb58c1193352b42139a3afa8fd28d18a25
