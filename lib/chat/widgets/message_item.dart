@@ -1813,19 +1813,37 @@ class MessageItemDisplayBubble extends HookConsumerWidget {
                 ),
               ),
             if (!isRedirect && remoteMessage.attachments.isNotEmpty)
-              ClipRRect(
-                borderRadius: (showsReply || showsForward || hasBodyContent)
-                    ? BorderRadius.zero
-                    : bubbleShape.borderRadius,
-                child: CloudFileList(
+              if (remoteMessage.attachments.length > 1)
+                CloudFileList(
                   files: remoteMessage.attachments,
                   maxHeight: attachmentMaxH,
-                  maxWidth: _chatAttachmentMaxWidth(remoteMessage.attachments),
-                  padding: EdgeInsets.zero,
-                  borderRadius: attachmentItemBorderRadius,
+                  maxWidth: double.infinity,
+                  padding: EdgeInsets.fromLTRB(
+                    8,
+                    8,
+                    8,
+                    (hasBodyContent || hasProgress) ? 4 : 8,
+                  ),
+                  borderRadius: 12,
                   embeddedInBubble: true,
+                  useStackedLayout: true,
+                )
+              else
+                ClipRRect(
+                  borderRadius: (showsReply || showsForward || hasBodyContent)
+                      ? BorderRadius.zero
+                      : bubbleShape.borderRadius,
+                  child: CloudFileList(
+                    files: remoteMessage.attachments,
+                    maxHeight: attachmentMaxH,
+                    maxWidth: _chatAttachmentMaxWidth(
+                      remoteMessage.attachments,
+                    ),
+                    padding: EdgeInsets.zero,
+                    borderRadius: attachmentItemBorderRadius,
+                    embeddedInBubble: true,
+                  ),
                 ),
-              ),
             if (hasBodyContent || hasProgress)
               Padding(
                 padding: _bodyPadding.copyWith(
@@ -2257,11 +2275,16 @@ class MessageItemDisplayIRC extends HookConsumerWidget {
                                 return CloudFileList(
                                   files: remoteMessage.attachments,
                                   maxHeight: amaxH,
-                                  maxWidth: _chatAttachmentMaxWidth(
-                                    remoteMessage.attachments,
-                                    availableWidth: constraints.maxWidth,
+                                  maxWidth: remoteMessage.attachments.length > 1
+                                      ? constraints.maxWidth
+                                      : _chatAttachmentMaxWidth(
+                                          remoteMessage.attachments,
+                                          availableWidth: constraints.maxWidth,
+                                        ),
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 4,
                                   ),
-                                  padding: EdgeInsets.symmetric(vertical: 4),
+                                  useStackedLayout: true,
                                 );
                               },
                             ),
@@ -2454,12 +2477,16 @@ class MessageItemDisplayDiscord extends HookConsumerWidget {
                                 return CloudFileList(
                                   files: remoteMessage.attachments,
                                   maxHeight: amaxH,
-                                  maxWidth: _chatAttachmentMaxWidth(
-                                    remoteMessage.attachments,
-                                    availableWidth: constraints.maxWidth,
+                                  maxWidth: remoteMessage.attachments.length > 1
+                                      ? constraints.maxWidth
+                                      : _chatAttachmentMaxWidth(
+                                          remoteMessage.attachments,
+                                          availableWidth: constraints.maxWidth,
+                                        ),
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 4,
                                   ),
-                                  padding: EdgeInsets.symmetric(vertical: 4),
-                                  isColumn: true,
+                                  useStackedLayout: true,
                                 );
                               },
                             ),
@@ -2573,12 +2600,18 @@ class MessageItemDisplayDiscord extends HookConsumerWidget {
                                   return CloudFileList(
                                     files: remoteMessage.attachments,
                                     maxHeight: amaxH,
-                                    maxWidth: _chatAttachmentMaxWidth(
-                                      remoteMessage.attachments,
-                                      availableWidth: constraints.maxWidth,
+                                    maxWidth:
+                                        remoteMessage.attachments.length > 1
+                                        ? constraints.maxWidth
+                                        : _chatAttachmentMaxWidth(
+                                            remoteMessage.attachments,
+                                            availableWidth:
+                                                constraints.maxWidth,
+                                          ),
+                                    padding: const EdgeInsets.symmetric(
+                                      vertical: 4,
                                     ),
-                                    padding: EdgeInsets.symmetric(vertical: 4),
-                                    isColumn: true,
+                                    useStackedLayout: true,
                                   );
                                 },
                               ),
@@ -2755,6 +2788,7 @@ class MessageQuoteWidget extends HookConsumerWidget {
               initiallyCollapsed: false,
               heroTagPrefix: 'cloud-file-quote-${message.id}',
               padding: const EdgeInsets.only(top: 6),
+              useStackedLayout: true,
             ),
           ),
       ],
@@ -3078,6 +3112,7 @@ class RedirectInlineContent extends StatelessWidget {
                 initiallyCollapsed: false,
                 heroTagPrefix: 'redirect-att',
                 padding: EdgeInsets.zero,
+                useStackedLayout: true,
               ),
             ),
         ],
@@ -3223,6 +3258,7 @@ class _RedirectHistorySheet extends StatelessWidget {
                                           initiallyCollapsed: false,
                                           heroTagPrefix: 'hist-att',
                                           padding: EdgeInsets.zero,
+                                          useStackedLayout: true,
                                         ),
                                       ),
                                   ],

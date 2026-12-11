@@ -43,6 +43,13 @@ class CloudFileList extends HookConsumerWidget {
   final String heroTagPrefix;
   final double borderRadius;
   final bool embeddedInBubble;
+
+  /// When true, multi-file collections render as a compact stacked card deck
+  /// with an "Expand N" pill that opens a horizontal scrollable strip instead
+  /// of a [CarouselView]. Intended for chat message bubbles while posts keep
+  /// the carousel.
+  final bool useStackedLayout;
+
   const CloudFileList({
     super.key,
     required this.files,
@@ -62,6 +69,7 @@ class CloudFileList extends HookConsumerWidget {
     this.heroTagPrefix = 'cloud-file',
     this.borderRadius = 8,
     this.embeddedInBubble = false,
+    this.useStackedLayout = false,
   });
 
   String _heroTag(String fileId) => '$heroTagPrefix-$fileId';
@@ -386,6 +394,23 @@ class CloudFileList extends HookConsumerWidget {
       );
     }
 
+    if (useStackedLayout && files.length > 1) {
+      return _StackedCloudFileGallery(
+        files: files,
+        sourcePost: sourcePost,
+        maxHeight: maxHeight,
+        maxWidth: maxWidth,
+        padding: padding,
+        borderRadius: borderRadius,
+        disableZoomIn: disableZoomIn,
+        disableConstraint: disableConstraint,
+        embeddedInBubble: embeddedInBubble,
+        heroTagPrefix: heroTagPrefix,
+        onOpenLightbox: openLightbox,
+        onOpenFileDetail: (fileId) => _openFileDetail(context, fileId),
+      );
+    }
+
     // Use the compact carousel when every attachment is lightbox-viewable
     // (images and/or videos). Mixed with other types falls back below.
     final allLightboxMedia = files.every(isLightboxMedia);
@@ -564,6 +589,388 @@ class CloudFileList extends HookConsumerWidget {
                     ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _StackedCloudFileGallery extends HookWidget {
+  final List<IDisplayableCloudFile> files;
+  final SnPost? sourcePost;
+  final double maxHeight;
+  final double maxWidth;
+  final EdgeInsets? padding;
+  final double borderRadius;
+  final bool disableZoomIn;
+  final bool disableConstraint;
+  final bool embeddedInBubble;
+  final String heroTagPrefix;
+  final ValueChanged<int> onOpenLightbox;
+  final ValueChanged<String> onOpenFileDetail;
+
+  const _StackedCloudFileGallery({
+    required this.files,
+    this.sourcePost,
+    required this.maxHeight,
+    required this.maxWidth,
+    this.padding,
+    required this.borderRadius,
+    required this.disableZoomIn,
+    required this.disableConstraint,
+    required this.embeddedInBubble,
+    required this.heroTagPrefix,
+    required this.onOpenLightbox,
+    required this.onOpenFileDetail,
+  });
+
+  String _heroTag(String fileId) => '$heroTagPrefix-$fileId';
+
+  double _expandedItemWidth(
+    IDisplayableCloudFile file, {
+    required double height,
+    required double maxItemWidth,
+    required bool isCompact,
+  }) {
+    if (file.isFolder) {
+      return math.min(maxItemWidth, isCompact ? 168.0 : 220.0);
+    }
+    if (!isLightboxMedia(file)) {
+      return math.min(maxItemWidth, isCompact ? 180.0 : 240.0);
+    }
+    final rawRatio = (file.ratio as num?)?.toDouble();
+    final ratio = (rawRatio != null && rawRatio > 0)
+        ? rawRatio.clamp(0.55, 2.0)
+        : 1.0;
+    final minW = math.min(maxItemWidth, isCompact ? 72.0 : 108.0);
+    return (height * ratio).clamp(minW, maxItemWidth);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isExpanded = useState(false);
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final isDark = theme.brightness == Brightness.dark;
+    final disableAnimations = MediaQuery.disableAnimationsOf(context);
+
+    Widget buildTogglePill({
+      required String label,
+      IconData? icon,
+      required VoidCallback onTap,
+      required bool isCompact,
+    }) {
+      final pillColor = colorScheme.onSurface.withValues(
+        alpha: embeddedInBubble ? 0.10 : 0.08,
+      );
+      final pillTextColor = colorScheme.onSurface.withValues(alpha: 0.78);
+      return Material(
+        color: pillColor,
+        shape: const StadiumBorder(),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          customBorder: const StadiumBorder(),
+          onTap: onTap,
+          child: Padding(
+            padding: isCompact
+                ? const EdgeInsets.symmetric(horizontal: 10, vertical: 5)
+                : const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (icon != null) ...[
+                  Icon(icon, size: isCompact ? 14 : 16, color: pillTextColor),
+                  const Gap(4),
+                ],
+                Text(
+                  label,
+                  maxLines: 1,
+                  style:
+                      (isCompact
+                              ? theme.textTheme.labelMedium
+                              : theme.textTheme.labelLarge)
+                          ?.copyWith(
+                            color: pillTextColor,
+                            fontWeight: FontWeight.w500,
+                          ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
+    Widget buildFileCard({
+      required int index,
+      required double cardRadius,
+      required double itemWidth,
+      required double itemHeight,
+      required bool isBackgroundPreview,
+      required int depth,
+    }) {
+      final file = files[index];
+      final isImage = file.mimeType.startsWith('image');
+      final isMedia = isLightboxMedia(file);
+      final borderColor = isDark
+          ? Colors.white.withValues(alpha: depth == 0 ? 0.34 : 0.24)
+          : colorScheme.outlineVariant.withValues(
+              alpha: depth == 0 ? 0.9 : 0.65,
+            );
+      final radius = BorderRadius.all(Radius.circular(cardRadius));
+
+      final entry = _CloudFileListEntry(
+        file: file,
+        heroTag: isBackgroundPreview
+            ? '$heroTagPrefix-stack-bg-$index-${file.id}'
+            : _heroTag(file.id),
+        isImage: isImage,
+        disableZoomIn: disableZoomIn,
+        sourcePost: sourcePost,
+        embeddedInBubble: embeddedInBubble,
+        disableInlinePreview:
+            (!disableConstraint && itemHeight < 180) || itemWidth < 220,
+        onTap: isBackgroundPreview
+            ? null
+            : () {
+                if (isMedia) {
+                  onOpenLightbox(index);
+                  return;
+                }
+                onOpenFileDetail(file.id);
+              },
+      );
+
+      final clipped = ClipRRect(
+        borderRadius: radius,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            if (!isImage)
+              ColoredBox(color: colorScheme.surfaceContainerLowest),
+            isBackgroundPreview ? IgnorePointer(child: entry) : entry,
+            if (isBackgroundPreview)
+              IgnorePointer(
+                child: ColoredBox(
+                  color: Colors.black.withValues(alpha: depth * 0.08),
+                ),
+              ),
+            Positioned.fill(
+              child: IgnorePointer(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    borderRadius: radius,
+                    border: Border.all(color: borderColor, width: 1.1),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+
+      final decorated = DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: radius,
+          boxShadow: depth == 0
+              ? [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: isDark ? 0.28 : 0.14),
+                    blurRadius: 8,
+                    offset: const Offset(2, 1),
+                  ),
+                ]
+              : [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: isDark ? 0.18 : 0.08),
+                    blurRadius: 4,
+                    offset: const Offset(1, 0),
+                  ),
+                ],
+        ),
+        child: clipped,
+      );
+
+      if (isBackgroundPreview) {
+        return GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () => isExpanded.value = true,
+          child: decorated,
+        );
+      }
+      return decorated;
+    }
+
+    return Padding(
+      padding: padding ?? EdgeInsets.zero,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final layoutMaxWidth = constraints.maxWidth.isFinite
+              ? constraints.maxWidth
+              : MediaQuery.sizeOf(context).width;
+          final effectiveMaxWidth = maxWidth.isFinite
+              ? math.min(layoutMaxWidth, maxWidth)
+              : layoutMaxWidth;
+          final isCompact = maxHeight < 140 || effectiveMaxWidth < 220;
+          final cardRadius = isCompact
+              ? 8.0
+              : math.max(borderRadius, 12.0).clamp(10.0, 16.0);
+
+          final Widget body;
+          if (!isExpanded.value) {
+            final visibleCount = math.min(files.length, 3);
+            final peekStep = isCompact ? 6.0 : 11.0;
+            final peekTotal = (visibleCount - 1) * peekStep;
+            final placePillBelow = effectiveMaxWidth < 235;
+            final pillReserve = placePillBelow ? 0.0 : 112.0;
+            final maxFrontWidth = math.max(
+              72.0,
+              math.min(
+                placePillBelow ? 220.0 : 210.0,
+                effectiveMaxWidth - peekTotal - pillReserve,
+              ),
+            );
+            final maxFrontHeight = isCompact
+                ? math.min(maxHeight, 104.0)
+                : math.min(maxHeight, 240.0);
+
+            final first = files.first;
+            final rawRatio = (first.ratio as num?)?.toDouble();
+            final double aspectRatio;
+            if (isLightboxMedia(first) && rawRatio != null && rawRatio > 0) {
+              aspectRatio = rawRatio.clamp(0.65, 1.5);
+            } else if (first.isFolder || !isLightboxMedia(first)) {
+              aspectRatio = 1.25;
+            } else {
+              aspectRatio = 1.0;
+            }
+
+            double frontWidth = maxFrontWidth;
+            double frontHeight = frontWidth / aspectRatio;
+            if (frontHeight > maxFrontHeight) {
+              frontHeight = maxFrontHeight;
+              frontWidth = frontHeight * aspectRatio;
+            }
+            final minW = math.min(88.0, maxFrontWidth);
+            final minH = math.min(72.0, maxFrontHeight);
+            frontWidth = frontWidth.clamp(minW, maxFrontWidth);
+            frontHeight = frontHeight.clamp(minH, maxFrontHeight);
+
+            final stackWidget = SizedBox(
+              width: frontWidth + peekTotal,
+              height: frontHeight,
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  for (var i = visibleCount - 1; i >= 0; i--)
+                    Positioned(
+                      left: i * peekStep,
+                      top: i * math.min(10.0, frontHeight * 0.085),
+                      width: frontWidth,
+                      height: math.max(
+                        24.0,
+                        frontHeight -
+                            i * math.min(10.0, frontHeight * 0.085) * 2,
+                      ),
+                      child: buildFileCard(
+                        index: i,
+                        cardRadius: cardRadius,
+                        itemWidth: frontWidth,
+                        itemHeight: math.max(
+                          24.0,
+                          frontHeight -
+                              i * math.min(10.0, frontHeight * 0.085) * 2,
+                        ),
+                        isBackgroundPreview: i > 0,
+                        depth: i,
+                      ),
+                    ),
+                ],
+              ),
+            );
+
+            final expandPill = buildTogglePill(
+              label: '${'expand'.tr()} ${files.length}',
+              onTap: () => isExpanded.value = true,
+              isCompact: isCompact,
+            );
+
+            body = Wrap(
+              key: const ValueKey('stacked-collapsed'),
+              spacing: 10,
+              runSpacing: 6,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [stackWidget, expandPill],
+            );
+          } else {
+            final expandedHeight = isCompact
+                ? math.min(maxHeight, 120.0)
+                : math.min(maxHeight, 260.0);
+            const itemSpacing = 8.0;
+            final maxItemWidth = math.max(
+              88.0,
+              math.min(effectiveMaxWidth * 0.85, 360.0),
+            );
+            final itemWidths = <double>[
+              for (final file in files)
+                _expandedItemWidth(
+                  file,
+                  height: expandedHeight,
+                  maxItemWidth: maxItemWidth,
+                  isCompact: isCompact,
+                ),
+            ];
+            final totalContentWidth =
+                itemWidths.fold<double>(0, (sum, w) => sum + w) +
+                math.max(0, files.length - 1) * itemSpacing;
+            final stripWidth = math.min(effectiveMaxWidth, totalContentWidth);
+
+            body = Column(
+              key: const ValueKey('stacked-expanded'),
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SizedBox(
+                  width: stripWidth,
+                  height: expandedHeight,
+                  child: _HoverScrollableGallery(
+                    padding: EdgeInsets.zero,
+                    children: [
+                      for (var i = 0; i < files.length; i++)
+                        SizedBox(
+                          width: itemWidths[i],
+                          height: expandedHeight,
+                          child: buildFileCard(
+                            index: i,
+                            cardRadius: cardRadius,
+                            itemWidth: itemWidths[i],
+                            itemHeight: expandedHeight,
+                            isBackgroundPreview: false,
+                            depth: 0,
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+                Gap(isCompact ? 6 : 8),
+                buildTogglePill(
+                  label: '${'collapse'.tr()} ${files.length}',
+                  icon: Symbols.unfold_less,
+                  onTap: () => isExpanded.value = false,
+                  isCompact: isCompact,
+                ),
+              ],
+            );
+          }
+
+          return AnimatedSize(
+            duration: disableAnimations
+                ? Duration.zero
+                : const Duration(milliseconds: 220),
+            curve: Curves.easeOutCubic,
+            alignment: Alignment.topLeft,
+            child: body,
+          );
+        },
       ),
     );
   }
