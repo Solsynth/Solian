@@ -125,6 +125,20 @@ const kDistributionProductId = String.fromEnvironment(
   defaultValue: kSolsynthExpressProductId,
 );
 
+/// True when this process runs from a Windows MSIX package, i.e. a Microsoft
+/// Store install (or a sideloaded package).
+///
+/// Those builds are updated by Windows — the Store, or App Installer for a
+/// sideloaded package — so the Solsynth Express in-app updater must stay out of
+/// the way: it would download a plain installer that fights the packaged
+/// install. MSIX always deploys under a `WindowsApps` directory, while the
+/// `flutter build windows` output lives in the build tree.
+bool get isWindowsPackagedBuild {
+  if (kIsWeb || !Platform.isWindows) return false;
+  final exe = Platform.resolvedExecutable.replaceAll(r'\', '/').toLowerCase();
+  return exe.contains('/windowsapps/');
+}
+
 // Will be overrided by the ProviderScope
 final sharedPreferencesProvider = Provider<SharedPreferences>((ref) {
   throw UnimplementedError();
@@ -133,11 +147,15 @@ final sharedPreferencesProvider = Provider<SharedPreferences>((ref) {
 class UpdateChecksEnabledNotifier extends Notifier<bool> {
   @override
   bool build() {
+    // A packaged Windows build is updated by the Store, never in-app, so the
+    // toggle cannot be switched back on there.
+    if (isWindowsPackagedBuild) return false;
     final prefs = ref.watch(sharedPreferencesProvider);
     return prefs.getBool(kAppUpdateChecksEnabled) ?? true;
   }
 
   void setEnabled(bool value) {
+    if (isWindowsPackagedBuild) return;
     final prefs = ref.read(sharedPreferencesProvider);
     prefs.setBool(kAppUpdateChecksEnabled, value);
     state = value;

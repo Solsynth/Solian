@@ -870,6 +870,11 @@ class AppWrapper extends HookConsumerWidget {
         startupTasksChecked.value = true;
 
         Future<void> checkForUpdatesWhenReady([int retry = 0]) async {
+          // Store/MSIX installs are updated by Windows, so there is nothing to
+          // check and nothing to offer: the updater would only try to install a
+          // plain build next to the packaged one.
+          if (isWindowsPackagedBuild) return;
+
           final ctx = ref.read(routerProvider).navigatorKey.currentContext;
           if (ctx != null && ctx.mounted) {
             final updateService = UpdateService(

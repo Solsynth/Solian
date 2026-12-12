@@ -49,7 +49,15 @@ flutter build web --wasm
 
 Release CI (`.github/workflows/build.yml`) builds Windows, Linux, Android, and
 uploads to Solsynth Express. It passes `--dart-define=DISTRIBUTION_API_BASE_URL`
-and `--dart-define=DISTRIBUTION_PRODUCT_ID`. The web deploy script uses
+and `--dart-define=DISTRIBUTION_PRODUCT_ID`. The Windows job also produces the
+Inno Setup installer and a Microsoft Store MSIX (`msix_config` in
+`pubspec.yaml`, store mode, unsigned for Partner Center). Both take their
+version from `pubspec.yaml`: `setup.iss` reads it at preprocess time, and the
+MSIX step passes `<version>.<build>` explicitly because the msix tool would
+otherwise drop the build number. A separate `publish-msstore` job uploads that
+MSIX to Partner Center on tag pushes; it is gated on the `MSSTORE_PRODUCT_ID`
+repository variable plus `MSSTORE_*` secrets, so it does nothing until the
+Store listing is set up. The web deploy script uses
 `flutter build web --base-href=/ --release` and Cloudflare Pages.
 
 ## Code generation
@@ -246,6 +254,12 @@ auto_route `RootStackRouter`).
 - Web has no local notifications, no Firebase Messaging, and no `dart:io`
   access. Check `kIsWeb` before platform APIs.
 - Linux skips Firebase initialization; guard Firebase calls in shared code.
+- A Windows MSIX/Store install updates through the Store (or App Installer for a
+  sideload), so `isWindowsPackagedBuild` in `lib/core/config.dart` turns off the
+  Solsynth Express updater there: no startup check, no settings toggle, no
+  release-channel/latest-version fetch. The Inno Setup install keeps the
+  updater. Both are cut from the same `flutter build windows` output, so the
+  decision is made at runtime from the executable path, not at build time.
 - E2EE (OpenMLS) operations are serialized. Do not start MLS setup from the
   global sync path for rooms the user has not opened; that is deliberate to
   avoid expensive native engine work on every message.

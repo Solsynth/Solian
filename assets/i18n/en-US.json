@@ -3545,6 +3545,8 @@
   "settingsStorageTotal": "Total",
   "settingsStorageUsed": "Storage Used",
   "settingsStorageUsedPercent": "{}% used",
+  "settingsStoreManagedUpdates": "Updates are managed by Microsoft Store",
+  "settingsStoreManagedUpdatesHelper": "This copy of Solian was installed from the Microsoft Store, so Windows keeps it up to date. In-app update checks are disabled.",
   "settingsThemeMode": "Theme Mode",
   "settingsThemeModeDark": "Dark",
   "settingsThemeModeLight": "Light",

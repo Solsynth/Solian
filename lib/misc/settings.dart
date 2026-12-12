@@ -111,7 +111,9 @@ class SettingsScreen extends HookConsumerWidget {
     );
     final remoteChannels = useFuture(
       useMemoized(
-        () => UpdateService(productId: kDistributionProductId).fetchChannels(),
+        () => isWindowsPackagedBuild
+            ? Future.value(const <DistributionChannel>[])
+            : UpdateService(productId: kDistributionProductId).fetchChannels(),
         const [],
       ),
     );
@@ -2340,124 +2342,139 @@ class SettingsScreen extends HookConsumerWidget {
           'settingsCleanPreviousUpdates',
         ],
         children: [
-          const _SettingsSubheader('settingsCheckForUpdatesSection'),
-          ListTile(
-            minLeadingWidth: 48,
-            title: Text('settingsCheckForUpdates').tr(),
-            subtitle: Text('settingsCheckForUpdatesHelper').tr(),
-            contentPadding: _kSettingsTilePadding,
-            leading: const Icon(Symbols.update),
-            trailing: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Switch(
-                  value: updateChecksEnabled,
-                  onChanged: (value) {
-                    ref
-                        .read(updateChecksEnabledProvider.notifier)
-                        .setEnabled(value);
-                  },
-                ),
-                IconButton(
-                  icon: const Icon(Symbols.refresh),
-                  tooltip: 'refresh'.tr(),
-                  onPressed: () {
-                    latestReleaseRefreshNonce.value++;
-                  },
-                ),
-              ],
+          if (isWindowsPackagedBuild)
+            ListTile(
+              minLeadingWidth: 48,
+              title: Text('settingsStoreManagedUpdates').tr(),
+              subtitle: Text('settingsStoreManagedUpdatesHelper').tr(),
+              contentPadding: _kSettingsTilePadding,
+              leading: const Icon(Symbols.storefront),
+            )
+          else ...[
+            const _SettingsSubheader('settingsCheckForUpdatesSection'),
+            ListTile(
+              minLeadingWidth: 48,
+              title: Text('settingsCheckForUpdates').tr(),
+              subtitle: Text('settingsCheckForUpdatesHelper').tr(),
+              contentPadding: _kSettingsTilePadding,
+              leading: const Icon(Symbols.update),
+              trailing: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Switch(
+                    value: updateChecksEnabled,
+                    onChanged: (value) {
+                      ref
+                          .read(updateChecksEnabledProvider.notifier)
+                          .setEnabled(value);
+                    },
+                  ),
+                  IconButton(
+                    icon: const Icon(Symbols.refresh),
+                    tooltip: 'refresh'.tr(),
+                    onPressed: () {
+                      latestReleaseRefreshNonce.value++;
+                    },
+                  ),
+                ],
+              ),
+              onTap: () async {
+                await UpdateService(
+                  channel: updateChannel,
+                  productId: kDistributionProductId,
+                  enabled: true,
+                ).checkForUpdates(context);
+              },
             ),
-            onTap: () async {
-              await UpdateService(
-                channel: updateChannel,
-                productId: kDistributionProductId,
-                enabled: true,
-              ).checkForUpdates(context);
-            },
-          ),
-          ListTile(
-            minLeadingWidth: 48,
-            title: Text('settingsReleaseChannel').tr(),
-            subtitle: remoteChannels.connectionState == ConnectionState.waiting
-                ? Text('settingsReleaseChannelFetching'.tr())
-                : remoteChannels.hasError
-                ? Text('settingsReleaseChannelFetchFailed'.tr())
-                : null,
-            contentPadding: _kSettingsTilePadding,
-            leading: const Icon(Symbols.tune),
-            trailing: DropdownButtonHideUnderline(
-              child: DropdownButton2<String>(
-                underline: const SizedBox.shrink(),
-                isExpanded: true,
-                items: updateChannelNames
-                    .map(
-                      (name) => DropdownItem<String>(
-                        value: name,
-                        child: Text(
-                          availableChannels
-                                  .firstWhereOrNull(
-                                    (channel) => channel.name == name,
-                                  )
-                                  ?.label() ??
-                              name,
-                        ).fontSize(14),
-                      ),
-                    )
-                    .toList(),
-                valueListenable: ValueNotifier<String>(updateChannel),
-                onChanged: (value) {
-                  if (value != null) {
-                    ref.read(updateChannelProvider.notifier).setChannel(value);
-                  }
-                },
-                buttonStyleData: const ButtonStyleData(
-                  padding: EdgeInsets.symmetric(horizontal: 16, vertical: 5),
-                  height: 40,
-                  width: 140,
+            ListTile(
+              minLeadingWidth: 48,
+              title: Text('settingsReleaseChannel').tr(),
+              subtitle:
+                  remoteChannels.connectionState == ConnectionState.waiting
+                  ? Text('settingsReleaseChannelFetching'.tr())
+                  : remoteChannels.hasError
+                  ? Text('settingsReleaseChannelFetchFailed'.tr())
+                  : null,
+              contentPadding: _kSettingsTilePadding,
+              leading: const Icon(Symbols.tune),
+              trailing: DropdownButtonHideUnderline(
+                child: DropdownButton2<String>(
+                  underline: const SizedBox.shrink(),
+                  isExpanded: true,
+                  items: updateChannelNames
+                      .map(
+                        (name) => DropdownItem<String>(
+                          value: name,
+                          child: Text(
+                            availableChannels
+                                    .firstWhereOrNull(
+                                      (channel) => channel.name == name,
+                                    )
+                                    ?.label() ??
+                                name,
+                          ).fontSize(14),
+                        ),
+                      )
+                      .toList(),
+                  valueListenable: ValueNotifier<String>(updateChannel),
+                  onChanged: (value) {
+                    if (value != null) {
+                      ref
+                          .read(updateChannelProvider.notifier)
+                          .setChannel(value);
+                    }
+                  },
+                  buttonStyleData: const ButtonStyleData(
+                    padding: EdgeInsets.symmetric(horizontal: 16, vertical: 5),
+                    height: 40,
+                    width: 140,
+                  ),
                 ),
               ),
             ),
-          ),
-          ListTile(
-            minLeadingWidth: 48,
-            title: Text('settingsGithubLatestVersion').tr(),
-            subtitle: latestRelease.connectionState == ConnectionState.waiting
-                ? Text('settingsGithubLatestVersionLoading').tr()
-                : latestRelease.hasError
-                ? Text('settingsGithubLatestVersionUnavailable').tr()
-                : Text(
-                    '${'settingsGithubLatestVersionValue'.tr()}: ${latestRelease.data?.tagName ?? '-'}',
-                  ),
-            contentPadding: _kSettingsTilePadding,
-            leading: const Icon(Symbols.cloud_download),
-            trailing: const Icon(Symbols.chevron_right),
-            onTap: latestRelease.data == null
-                ? null
-                : () async {
-                    await updateService.showUpdateSheet(
-                      context,
-                      latestRelease.data!,
-                    );
-                  },
-          ),
-          ListTile(
-            minLeadingWidth: 48,
-            title: Text('settingsCleanPreviousUpdates').tr(),
-            subtitle: Text('settingsCleanPreviousUpdatesHelper').tr(),
-            contentPadding: _kSettingsTilePadding,
-            leading: const Icon(Symbols.cleaning_services),
-            trailing: const Icon(Symbols.chevron_right),
-            onTap: () async {
-              final cleaned = await UpdateService()
-                  .cleanupPreviousUpdateArtifacts();
-              if (!context.mounted) return;
-              showSnackBar(
-                cleaned == 0
-                    ? 'settingsCleanPreviousUpdatesNone'.tr()
-                    : 'settingsCleanPreviousUpdatesDone'.tr(args: ['$cleaned']),
-              );
-            },
-          ),
+            ListTile(
+              minLeadingWidth: 48,
+              title: Text('settingsGithubLatestVersion').tr(),
+              subtitle: latestRelease.connectionState == ConnectionState.waiting
+                  ? Text('settingsGithubLatestVersionLoading').tr()
+                  : latestRelease.hasError
+                  ? Text('settingsGithubLatestVersionUnavailable').tr()
+                  : Text(
+                      '${'settingsGithubLatestVersionValue'.tr()}: ${latestRelease.data?.tagName ?? '-'}',
+                    ),
+              contentPadding: _kSettingsTilePadding,
+              leading: const Icon(Symbols.cloud_download),
+              trailing: const Icon(Symbols.chevron_right),
+              onTap: latestRelease.data == null
+                  ? null
+                  : () async {
+                      await updateService.showUpdateSheet(
+                        context,
+                        latestRelease.data!,
+                      );
+                    },
+            ),
+            ListTile(
+              minLeadingWidth: 48,
+              title: Text('settingsCleanPreviousUpdates').tr(),
+              subtitle: Text('settingsCleanPreviousUpdatesHelper').tr(),
+              contentPadding: _kSettingsTilePadding,
+              leading: const Icon(Symbols.cleaning_services),
+              trailing: const Icon(Symbols.chevron_right),
+              onTap: () async {
+                final cleaned = await UpdateService()
+                    .cleanupPreviousUpdateArtifacts();
+                if (!context.mounted) return;
+                showSnackBar(
+                  cleaned == 0
+                      ? 'settingsCleanPreviousUpdatesNone'.tr()
+                      : 'settingsCleanPreviousUpdatesDone'.tr(
+                          args: ['$cleaned'],
+                        ),
+                );
+              },
+            ),
+          ],
         ],
       ),
     );
