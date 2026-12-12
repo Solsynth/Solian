@@ -21,6 +21,7 @@ import 'package:island/chat/widgets/call_overlay.dart' show pushCallScreenOnce;
 import 'package:island/chat/widgets/call_window.dart' show createCallWindow;
 import 'package:island/core/config.dart';
 import 'package:island/core/desktop_multiview.dart';
+import 'package:island/core/desktop_window_scope.dart';
 import 'package:island/core/theme.dart';
 import 'package:island/drive/widgets/cloud_files.dart'
     show ProfilePictureWidget;
@@ -92,7 +93,10 @@ class CallOverlayWindowController {
       final prefs = await SharedPreferences.getInstance();
       final savedSize = _readSavedSize(prefs) ?? _kOverlayDefaultSize;
       final id = await mvd.openWindow(
-        (context, viewId) => CallOverlayWindowApp(viewId: viewId),
+        (context, viewId) => SecondaryWindowScope(
+          viewId: viewId,
+          child: CallOverlayWindowApp(viewId: viewId),
+        ),
         options: mvd.WindowOptions(
           size: savedSize,
           minimumSize: _kOverlayMinSize,

@@ -9,7 +9,10 @@ import 'package:island/accounts/account_pod.dart';
 import 'package:island/accounts/relationship_pod.dart';
 import 'package:island/core/config.dart';
 import 'package:island/core/desktop_multiview.dart';
+import 'package:island/core/desktop_window.dart';
+import 'package:island/core/desktop_window_scope.dart';
 import 'package:island/core/theme.dart';
+import 'package:island/route.dart';
 import 'package:island/route.gr.dart';
 import 'package:island/shared/widgets/desktop_window_frame.dart';
 import 'package:logging/logging.dart';
@@ -23,14 +26,85 @@ import 'package:solar_network_sdk/solar_network_sdk.dart';
 
 /// Router for a native chat window.
 ///
-/// The window gets its own navigator so it can push a room's detail page,
-/// search, a profile or a file without touching the main window's stack. The
-/// chat list stays available as the leading button's fallback, which keeps the
-/// window useful even after the room is left.
+/// The window gets its own navigator for the chat pages so it never touches the
+/// main window's stack. Anything outside the chat scope (profiles, posts,
+/// files, realms, settings) opens in the main window instead: a chat window is
+/// too narrow to replace, and navigating it away would hide the conversation
+/// the window exists for.
 class ChatWindowRouter extends RootStackRouter {
-  ChatWindowRouter({required this.roomId});
+  ChatWindowRouter({required this.roomId, required this.mainRouter});
 
   final String roomId;
+  final AppRouter mainRouter;
+
+  static const Set<String> chatScopeRouteNames = {
+    ChatListRoute.name,
+    ChatRoomRoute.name,
+    ChatDetailRoute.name,
+    SearchMessagesRoute.name,
+  };
+
+  static bool isChatScopedRoute(PageRouteInfo route) =>
+      chatScopeRouteNames.contains(route.routeName);
+
+  static void _ignoreNavigationFailure(NavigationFailure failure) {}
+
+  Future<T?> _openInMainWindow<T>(PageRouteInfo route) async {
+    desktopShowMainWindow();
+    await mainRouter.push(route, onFailure: _ignoreNavigationFailure);
+    return null;
+  }
+
+  @override
+  Future<T?> push<T extends Object?>(
+    PageRouteInfo route, {
+    OnNavigationFailure? onFailure,
+  }) {
+    if (!isChatScopedRoute(route)) return _openInMainWindow(route);
+    return super.push(route, onFailure: onFailure);
+  }
+
+  @override
+  Future<dynamic> navigate(
+    PageRouteInfo route, {
+    OnNavigationFailure? onFailure,
+  }) {
+    if (!isChatScopedRoute(route)) return _openInMainWindow(route);
+    return super.navigate(route, onFailure: onFailure);
+  }
+
+  @override
+  Future<T?> replace<T extends Object?>(
+    PageRouteInfo route, {
+    OnNavigationFailure? onFailure,
+  }) {
+    if (!isChatScopedRoute(route)) return _openInMainWindow(route);
+    return super.replace(route, onFailure: onFailure);
+  }
+
+  @override
+  Future<void> navigatePath(
+    String path, {
+    bool includePrefixMatches = false,
+    OnNavigationFailure? onFailure,
+  }) {
+    final matches = matcher.match(path, includePrefixMatches: false);
+    if (matches == null ||
+        matches.isEmpty ||
+        matches.any((match) => match.path == '*')) {
+      desktopShowMainWindow();
+      return mainRouter.navigatePath(
+        path,
+        includePrefixMatches: includePrefixMatches,
+        onFailure: onFailure ?? _ignoreNavigationFailure,
+      );
+    }
+    return super.navigatePath(
+      path,
+      includePrefixMatches: includePrefixMatches,
+      onFailure: onFailure,
+    );
+  }
 
   @override
   RouteType get defaultRouteType => RouteType.material();
@@ -41,10 +115,6 @@ class ChatWindowRouter extends RootStackRouter {
     AutoRoute(page: ChatRoomRoute.page, path: '/rooms/:id'),
     AutoRoute(page: ChatDetailRoute.page, path: '/rooms/:id/detail'),
     AutoRoute(page: SearchMessagesRoute.page, path: '/rooms/:id/search'),
-    AutoRoute(page: AccountProfileRoute.page, path: '/accounts/:name'),
-    AutoRoute(page: FileDetailRoute.page, path: '/files/:id'),
-    AutoRoute(page: PostDetailRoute.page, path: '/posts/:id'),
-    AutoRoute(page: RealmDetailRoute.page, path: '/realms/:slug'),
   ];
 
   RouteInformation get initialRouteInformation =>
@@ -73,10 +143,13 @@ Future<int> createChatWindow(SnChatRoom room) async {
   final prefs = await SharedPreferences.getInstance();
   final useNativeFrame = prefs.getBool(kAppDesktopNativeWindowFrame) ?? false;
   final id = await mvd.openWindow(
-    (context, viewId) => ChatWindowApp(
-      room: room,
+    (context, viewId) => SecondaryWindowScope(
       viewId: viewId,
-      useNativeFrame: useNativeFrame,
+      child: ChatWindowApp(
+        room: room,
+        viewId: viewId,
+        useNativeFrame: useNativeFrame,
+      ),
     ),
     options: mvd.WindowOptions(
       size: const Size(440, 760),
@@ -153,7 +226,10 @@ class ChatWindowApp extends HookConsumerWidget {
     final theme = ref.watch(themeProvider);
     final settings = ref.watch(appSettingsProvider);
     final router = useMemoized(() {
-      final router = ChatWindowRouter(roomId: room.id);
+      final router = ChatWindowRouter(
+        roomId: room.id,
+        mainRouter: ref.read(routerProvider),
+      );
       router.routeInfoProvider(
         initialRouteInformation: router.initialRouteInformation,
       );

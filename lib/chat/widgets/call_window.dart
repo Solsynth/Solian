@@ -21,6 +21,7 @@ import 'package:island/chat/widgets/call_invite_sheet.dart';
 import 'package:island/chat/widgets/call_overlay.dart' show CallControlsBar;
 import 'package:island/chat/widgets/call_overlay_window.dart';
 import 'package:island/core/config.dart';
+import 'package:island/core/desktop_window_scope.dart';
 import 'package:island/core/network.dart';
 import 'package:island/core/theme.dart';
 import 'package:island/shared/widgets/alert.dart';
@@ -119,7 +120,10 @@ Future<int> createCallWindow(
   final savedSize = _readCallWindowSize(prefs);
   final usesCustomFrame = Platform.isMacOS;
   final id = await mvd.openWindow(
-    (context, viewId) => CallWindowApp(args: args),
+    (context, viewId) => SecondaryWindowScope(
+      viewId: viewId,
+      child: CallWindowApp(args: args),
+    ),
     options: mvd.WindowOptions(
       size: savedSize,
       minimumSize: const Size(720, 520),

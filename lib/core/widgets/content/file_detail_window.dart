@@ -7,6 +7,7 @@ import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:island/core/config.dart';
 import 'package:island/core/desktop_multiview.dart';
+import 'package:island/core/desktop_window_scope.dart';
 import 'package:island/core/theme.dart';
 import 'package:island/drive/file_permissions.dart';
 import 'package:island/drive/files/file_detail.dart';
@@ -33,12 +34,15 @@ Future<int> openFileDetailWindow({
   final prefs = await SharedPreferences.getInstance();
   final useNativeFrame = prefs.getBool(kAppDesktopNativeWindowFrame) ?? false;
   final viewId = await mvd.openWindow(
-    (context, viewId) => FileDetailWindow(
-      fileId: id,
-      heroTag: heroTag,
-      sourcePost: sourcePost,
+    (context, viewId) => SecondaryWindowScope(
       viewId: viewId,
-      useNativeFrame: useNativeFrame,
+      child: FileDetailWindow(
+        fileId: id,
+        heroTag: heroTag,
+        sourcePost: sourcePost,
+        viewId: viewId,
+        useNativeFrame: useNativeFrame,
+      ),
     ),
     options: mvd.WindowOptions(
       size: const Size(920, 720),

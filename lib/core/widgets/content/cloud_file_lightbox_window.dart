@@ -4,6 +4,7 @@ import 'package:flutter_localizations/flutter_localizations.dart'
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:island/core/config.dart';
 import 'package:island/core/desktop_multiview.dart';
+import 'package:island/core/desktop_window_scope.dart';
 import 'package:island/core/theme.dart';
 import 'package:island/core/widgets/content/cloud_file_lightbox.dart';
 import 'package:island/core/widgets/content/file_action_button.dart';
@@ -30,11 +31,14 @@ Future<int> openCloudFileLightboxWindow({
   if (!multiViewDesktopEnabled || items.isEmpty) return -1;
   final title = items[initialIndex].name;
   return mvd.openWindow(
-    (context, viewId) => CloudFileLightboxWindow(
-      items: items,
-      initialIndex: initialIndex,
-      heroTag: heroTag,
-      sourcePost: sourcePost,
+    (context, viewId) => SecondaryWindowScope(
+      viewId: viewId,
+      child: CloudFileLightboxWindow(
+        items: items,
+        initialIndex: initialIndex,
+        heroTag: heroTag,
+        sourcePost: sourcePost,
+      ),
     ),
     options: mvd.WindowOptions(
       size: const Size(960, 720),

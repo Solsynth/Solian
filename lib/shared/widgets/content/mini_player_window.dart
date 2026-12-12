@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:island/core/desktop_multiview.dart';
+import 'package:island/core/desktop_window_scope.dart';
 import 'package:island/core/services/time.dart';
 import 'package:island/core/theme.dart';
 import 'package:island/shared/widgets/content/media_playback.dart';
@@ -59,7 +60,10 @@ class MiniPlayerWindowController {
     try {
       final kind = state.kind;
       final id = await openWindow(
-        (context, viewId) => MiniPlayerWindow(viewId: viewId),
+        (context, viewId) => SecondaryWindowScope(
+          viewId: viewId,
+          child: MiniPlayerWindow(viewId: viewId),
+        ),
         options: _optionsFor(state),
       );
       opened = true;
