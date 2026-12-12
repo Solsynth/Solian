@@ -5,6 +5,7 @@ import 'package:island/core/network.dart';
 import 'package:island/core/websocket.dart';
 import 'package:island/core/database.dart';
 import 'package:island/accounts/account_pod.dart';
+import 'package:island/chat/pods/chat_foreground_rooms.dart';
 import 'package:island/chat/pods/chat_subscribe.dart';
 import 'package:island/core/utils/bounded_id_set.dart';
 import 'package:solar_network_sdk/solar_network_sdk.dart';
@@ -135,8 +136,12 @@ class ChatUnreadCountNotifier extends _$ChatUnreadCountNotifier {
         // from the server on room open and by applySyncedSummaries.
         if (!_countedMessageIds.add(_arrivalMessageId(message))) return;
         final currentSubscribed = ref.read(currentSubscribedChatIdProvider);
-        // Only increment if the message is not from the currently subscribed chat
-        if (message.chatRoomId == currentSubscribed) return;
+        final openRooms = ref.read(foregroundChatRoomIdsProvider);
+        // Only increment if the message is not from a chat that is on screen.
+        if (openRooms.contains(message.chatRoomId) ||
+            message.chatRoomId == currentSubscribed) {
+          return;
+        }
         unawaited(_countIfNotifiable(message));
       }
     });
@@ -408,7 +413,9 @@ class ChatSummary extends _$ChatSummary {
       accountId: accountId,
       member: member,
     );
-    final isOpen = chatId == ref.read(currentSubscribedChatIdProvider);
+    final isOpen =
+        chatId == ref.read(currentSubscribedChatIdProvider) ||
+        ref.read(foregroundChatRoomIdsProvider).contains(chatId);
     final raisesUnread = !isOpen && effect.unread;
     final counts = !isOpen && effect.count;
 
@@ -475,6 +482,7 @@ class ChatSummary extends _$ChatSummary {
     if (latestByRoom.isEmpty) return;
 
     final currentSubscribed = ref.read(currentSubscribedChatIdProvider);
+    final openRooms = ref.read(foregroundChatRoomIdsProvider);
     final accountId = ref.read(userInfoProvider).value?.id;
     final db = ref.read(databaseProvider);
     final current = state.maybeWhen(
@@ -499,7 +507,7 @@ class ChatSummary extends _$ChatSummary {
 
       var unread = 0;
       var hasUnread = false;
-      if (chatId != currentSubscribed) {
+      if (chatId != currentSubscribed && !openRooms.contains(chatId)) {
         // One member read per room: it carries both the notify setting and the
         // read marker.
         final member = accountId == null

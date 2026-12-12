@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:solar_network_foundation/solar_network_foundation.dart';
 import 'package:auto_route/auto_route.dart';
 import 'package:dismissible_page/dismissible_page.dart';
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
@@ -11,7 +12,9 @@ import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:gap/gap.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:island/core/config.dart';
+import 'package:island/core/desktop_multiview.dart';
 import 'package:island/core/widgets/content/cloud_file_actions_sheet.dart';
+import 'package:island/core/widgets/content/cloud_file_lightbox_window.dart';
 import 'package:island/core/widgets/content/exif_info_overlay.dart';
 import 'package:island/core/widgets/content/file_action_button.dart';
 import 'package:island/core/widgets/content/image_quality_loading.dart';
@@ -56,12 +59,26 @@ class CloudFileLightbox extends HookConsumerWidget {
   final String? heroTag;
   final SnPost? sourcePost;
 
+  /// Host-provided close behavior. Defaults to popping the current route.
+  /// Native windows pass a callback that closes the window instead.
+  final VoidCallback? onClose;
+
+  /// Host-provided replacement for opening the file detail route.
+  final ValueChanged<IDisplayableCloudFile>? onOpenDetail;
+
+  /// Whether the gallery may spawn its own native window. The window host
+  /// passes false to avoid opening a second copy of itself.
+  final bool allowWindowAction;
+
   const CloudFileLightbox({
     super.key,
     required this.items,
     this.initialIndex = 0,
     this.heroTag,
     this.sourcePost,
+    this.onClose,
+    this.onOpenDetail,
+    this.allowWindowAction = true,
   });
 
   @override
@@ -142,6 +159,9 @@ class CloudFileLightbox extends HookConsumerWidget {
                   initialIndex: index,
                   heroTag: heroTag,
                   sourcePost: sourcePost,
+                  onClose: onClose,
+                  onOpenDetail: onOpenDetail,
+                  allowWindowAction: allowWindowAction,
                 ),
               ),
             ),
@@ -261,11 +281,35 @@ class CloudFileLightbox extends HookConsumerWidget {
       );
     }
 
-    Future<void> openDetail() async {
-      final router = context.router;
+    void closeViewer() {
+      final close = onClose;
+      if (close != null) {
+        close();
+        return;
+      }
       Navigator.of(context).pop();
+    }
+
+    Future<void> openDetail() async {
+      final item = items[currentIndex.value];
+      final open = onOpenDetail;
+      if (open != null) {
+        open(item);
+        return;
+      }
+      final router = StackRouterScope.of(context)?.controller;
+      closeViewer();
       await Future<void>.delayed(Duration.zero);
-      router.push(FileDetailRoute(id: currentItem.id, sourcePost: sourcePost));
+      router?.push(FileDetailRoute(id: item.id, sourcePost: sourcePost));
+    }
+
+    void openInWindow() {
+      openCloudFileLightboxWindow(
+        items: items,
+        initialIndex: currentIndex.value,
+        heroTag: heroTag,
+        sourcePost: sourcePost,
+      );
     }
 
     void onPageChanged(int index) {
@@ -281,7 +325,7 @@ class CloudFileLightbox extends HookConsumerWidget {
       ),
       direction: DismissiblePageDismissDirection.down,
       enabled: !isZoomed.value,
-      onDismissed: () => Navigator.of(context).pop(),
+      onDismissed: closeViewer,
       child: KeyedSubtree(
         key: contentKey,
         child: Focus(
@@ -297,7 +341,7 @@ class CloudFileLightbox extends HookConsumerWidget {
                 goToNext();
                 return KeyEventResult.handled;
               } else if (key == LogicalKeyboardKey.escape) {
-                Navigator.of(context).pop();
+                closeViewer();
                 return KeyEventResult.handled;
               } else if (!currentIsVideo) {
                 if (key == LogicalKeyboardKey.equal ||
@@ -355,7 +399,7 @@ class CloudFileLightbox extends HookConsumerWidget {
                     showControls: showControls,
                     controlsVisible: controlsVisible,
                     showExif: showExif,
-                    onClose: () => Navigator.of(context).pop(),
+                    onClose: closeViewer,
                     onShowActions: showActionsSheet,
                     onGoPrevious: goToPrevious,
                     onGoNext: goToNext,
@@ -368,6 +412,9 @@ class CloudFileLightbox extends HookConsumerWidget {
                       revealControls();
                     },
                     onOpenDetail: openDetail,
+                    showWindowAction:
+                        allowWindowAction && isMultiViewDesktopSupported,
+                    onOpenInWindow: openInWindow,
                   ),
                 ],
               ),
@@ -549,6 +596,8 @@ class _LightboxChrome extends HookConsumerWidget {
   final VoidCallback onRotateRight;
   final VoidCallback onToggleOriginal;
   final VoidCallback onOpenDetail;
+  final bool showWindowAction;
+  final VoidCallback onOpenInWindow;
 
   const _LightboxChrome({
     required this.items,
@@ -569,6 +618,8 @@ class _LightboxChrome extends HookConsumerWidget {
     required this.onRotateRight,
     required this.onToggleOriginal,
     required this.onOpenDetail,
+    this.showWindowAction = false,
+    required this.onOpenInWindow,
   });
 
   @override
@@ -657,6 +708,8 @@ class _LightboxChrome extends HookConsumerWidget {
                 onToggleOriginal: handleToggleOriginal,
                 onToggleExif: handleToggleExif,
                 onOpenDetail: onOpenDetail,
+                showWindowAction: showWindowAction,
+                onOpenInWindow: onOpenInWindow,
               ),
             if (items.length > 1) ...[
               if (currentIndex > 0)
@@ -961,6 +1014,8 @@ class _LightboxBottomBar extends StatelessWidget {
   final VoidCallback onToggleOriginal;
   final VoidCallback onToggleExif;
   final VoidCallback onOpenDetail;
+  final bool showWindowAction;
+  final VoidCallback onOpenInWindow;
 
   const _LightboxBottomBar({
     required this.item,
@@ -975,6 +1030,8 @@ class _LightboxBottomBar extends StatelessWidget {
     required this.onToggleOriginal,
     required this.onToggleExif,
     required this.onOpenDetail,
+    this.showWindowAction = false,
+    required this.onOpenInWindow,
   });
 
   @override
@@ -1059,6 +1116,16 @@ class _LightboxBottomBar extends StatelessWidget {
           ] else
             const SizedBox(width: 48),
           const Spacer(),
+          if (showWindowAction) ...[
+            MediaChromeSurface.pill(
+              child: MediaPillIconButton(
+                icon: Symbols.launch,
+                tooltip: 'openInNewWindow'.tr(),
+                onPressed: onOpenInWindow,
+              ),
+            ),
+            const Gap(8),
+          ],
           MediaChromeSurface.pill(
             child: MediaPillIconButton(
               icon: Symbols.open_in_new,

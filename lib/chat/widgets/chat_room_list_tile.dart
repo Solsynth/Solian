@@ -20,6 +20,7 @@ class ChatRoomListTile extends HookConsumerWidget {
   final Widget? subtitle;
   final Widget? trailing;
   final VoidCallback? onTap;
+  final VoidCallback? onDoubleTap;
   final VoidCallback? onLongPress;
   final GestureTapDownCallback? onSecondaryTapDown;
 
@@ -33,6 +34,7 @@ class ChatRoomListTile extends HookConsumerWidget {
     this.subtitle,
     this.trailing,
     this.onTap,
+    this.onDoubleTap,
     this.onLongPress,
     this.onSecondaryTapDown,
   });
@@ -124,6 +126,7 @@ class ChatRoomListTile extends HookConsumerWidget {
         child: InkWell(
           borderRadius: BorderRadius.all(Radius.circular(SolRadius.control)),
           onLongPress: onLongPress,
+          onDoubleTap: onDoubleTap,
           onTap: () async {
             ref.read(chatSummaryProvider.future).then((summaryMap) {
               if (summaryMap[room.id]?.hasUnread ?? false) {

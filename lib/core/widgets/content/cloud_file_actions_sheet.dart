@@ -12,6 +12,8 @@ import 'package:material_symbols_icons/symbols.dart';
 import 'package:solar_network_sdk/solar_network_sdk.dart';
 import 'package:url_launcher/url_launcher_string.dart';
 import 'package:island/core/config.dart';
+import 'package:island/core/desktop_multiview.dart';
+import 'package:island/core/widgets/content/cloud_file_lightbox_window.dart';
 import 'package:island/route.gr.dart';
 import 'package:share_plus/share_plus.dart';
 
@@ -179,14 +181,28 @@ class CloudFileActionsSheet extends ConsumerWidget {
               Navigator.pop(context);
             },
           ),
+          if (isMedia && isMultiViewDesktopSupported)
+            _ActionTile(
+              icon: Symbols.open_in_new,
+              title: 'openInNewWindow'.tr(),
+              onTap: () {
+                Navigator.pop(context);
+                openCloudFileLightboxWindow(
+                  items: [item],
+                  sourcePost: sourcePost,
+                );
+              },
+            ),
           _ActionTile(
             icon: Symbols.visibility,
             title: 'openInViewer'.tr(),
-            onTap: () => closeAndRun(
-              () => rootContext.router.push(
+            onTap: () => closeAndRun(() async {
+              final router = StackRouterScope.of(rootContext)?.controller;
+              if (router == null) return;
+              await router.push(
                 FileDetailRoute(id: item.id, sourcePost: sourcePost),
-              ),
-            ),
+              );
+            }),
           ),
           const Gap(16),
         ],

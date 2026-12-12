@@ -44,7 +44,9 @@ class WindowStateListener extends DesktopWindowListenerAdapter {
   /// Starts listening and records the current geometry as a baseline.
   Future<void> start() async {
     addDesktopWindowListener(this);
-    await saveWindowStateNow(_ref);
+    // Callers start this from a widget effect, which runs during the build
+    // phase here; persist after that phase instead of writing a provider.
+    await Future.microtask(() => saveWindowStateNow(_ref));
   }
 
   void stop() {

@@ -96,8 +96,14 @@ class AppWrapper extends HookConsumerWidget {
   final Widget child;
   const AppWrapper({super.key, required this.child});
 
+  static int _buildCount = 0;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    _buildCount += 1;
+    if (_buildCount < 5 || _buildCount % 100 == 0) {
+      debugPrint('[AppWrapper] build #$_buildCount');
+    }
     final networkStateShowing = useState(false);
     final websocketState = ref.watch(websocketStateProvider);
     final apiState = ref.watch(networkStatusProvider);
@@ -204,9 +210,14 @@ class AppWrapper extends HookConsumerWidget {
 
       final listener = _DesktopWindowFocusListener(ref);
       addDesktopWindowListener(listener);
-      ref
-          .read(desktopWindowFocusedProvider.notifier)
-          .set(desktopIsMainWindowFocused());
+      // `useEffect` runs inside the build phase in this hooks version, so the
+      // provider must not be written until the frame has finished.
+      final mainWindowFocused = desktopIsMainWindowFocused();
+      Future.microtask(() {
+        ref
+            .read(desktopWindowFocusedProvider.notifier)
+            .set(mainWindowFocused);
+      });
 
       // Keep the window geometry persisted during the session and flush it
       // once more right before a real exit (the tray "Exit App" action tears

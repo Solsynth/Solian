@@ -2446,6 +2446,8 @@
   "openInFullscreenViewer": "Open in fullscreen viewer",
   "openInMaps": "Open in Maps",
   "openInMapsUnavailableOnWeb": "Opening maps is not available on web",
+  "openInNewWindow": "Open in New Window",
+  "mediaViewer": "Media Viewer",
   "openInViewer": "Open in Viewer",
   "openLinkConfirm": "Leaving the Solar Network",
   "openLinkConfirmDescription": "You're going to leave the Solar Network and open the link ({}) in your browser. It is not related to Solar Network. Beware of phishing and scams.",

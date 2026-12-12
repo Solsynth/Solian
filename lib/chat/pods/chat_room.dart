@@ -303,6 +303,11 @@ class ChatGlobalSyncNotifier extends _$ChatGlobalSyncNotifier {
     required String? currentUserId,
   }) {
     if (!_isDesktop) return false;
+    // A room shown in a focused external chat window is being read right now,
+    // even though the main window may be blurred (or vice versa).
+    if (ref.read(focusedChatRoomIdsProvider).contains(message.chatRoomId)) {
+      return false;
+    }
     if (ref.read(desktopWindowFocusedProvider)) return false;
     if (!ref.read(foregroundChatRoomIdsProvider).contains(message.chatRoomId)) {
       return false;

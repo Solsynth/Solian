@@ -382,6 +382,10 @@ void main(List<String> args) async {
             // The main window hides to the tray; secondary windows should not
             // force the process to quit.
             closeAppAfterLastWindowClosed: false,
+            // multiview_desktop's default display-frame fade-in sets alpha to 0
+            // before showing and can stall at alpha=0 on macOS when no further
+            // display frames are driven.
+            animation: mvd.ViewAnimationConfig.disabled,
           ),
           macosParams: const mvd.MacosPlatformParams(
             saveLastWindowToReopen: true,
@@ -418,19 +422,27 @@ class IslandApp extends HookConsumerWidget {
         if (cancelled) return;
         final prefs = ref.read(sharedPreferencesProvider);
         final bounds = _getWindowBoundsFromPrefs(prefs);
+        final opacity = prefs.getDouble(kAppWindowOpacity) ?? 1.0;
         try {
           if (bounds != null && (bounds.left != 0 || bounds.top != 0)) {
             await mvd.MultiViewDesktop.main.setPosition(bounds.topLeft);
           }
-          final opacity = prefs.getDouble(kAppWindowOpacity) ?? 1.0;
-          desktopSetMainWindowOpacity(opacity);
           Logger.root.info('[SplashScreen] Desktop window is ready');
         } catch (error) {
           Logger.root.warning(
             '[SplashScreen] Desktop window bootstrap failed: $error',
           );
         } finally {
-          if (!cancelled) desktopCompleteShowMainWindow();
+          if (!cancelled) {
+            desktopCompleteShowMainWindow();
+            if (opacity < 1.0) {
+              // `completeShow` resets opacity to 1.0 when showing the window,
+              // so re-apply a custom translucent preference on the next frame.
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                if (!cancelled) desktopSetMainWindowOpacity(opacity);
+              });
+            }
+          }
         }
       });
       return () {
