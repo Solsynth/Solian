@@ -15,6 +15,7 @@ import 'package:island/core/network.dart';
 import 'package:island/core/services/responsive.dart';
 import 'package:island/core/theme.dart';
 import 'package:island/core/widgets/content/file_action_button.dart';
+import 'package:island/core/widgets/content/file_detail_window.dart';
 import 'package:island/core/widgets/content/file_info_sheet.dart';
 import 'package:island/core/widgets/content/file_viewer_contents.dart';
 import 'package:island/drive/file_permissions.dart';
@@ -23,6 +24,7 @@ import 'package:island/posts/widgets/compose/post_item.dart';
 import 'package:island/route.dart';
 import 'package:island/route.gr.dart';
 import 'package:island/shared/widgets/app_scaffold.dart';
+import 'package:island/shared/widgets/content/media_playback.dart';
 import 'package:island_ui_foundation/island_ui_foundation.dart'
     show DraggableOverlaySheet;
 import 'package:material_symbols_icons/symbols.dart';
@@ -79,14 +81,20 @@ class FileDetailScreen extends HookConsumerWidget {
       Navigator.of(context).pop();
     }
 
+    void openPictureInPicture(String uri) {
+      final docked = ref.read(mediaPlaybackProvider.notifier).dockNow(uri: uri);
+      if (!docked) return;
+      // Hand the video to the PiP dock before this viewer unmounts, then
+      // close it so the dock is the only player left on screen.
+      closeViewer();
+    }
+
     final drawerController = useAnimationController(
       duration: const Duration(milliseconds: 260),
     );
     final drawerAnimation = useMemoized(
-      () => CurvedAnimation(
-        parent: drawerController,
-        curve: Curves.easeOutCubic,
-      ),
+      () =>
+          CurvedAnimation(parent: drawerController, curve: Curves.easeOutCubic),
       [drawerController],
     );
 
@@ -148,6 +156,39 @@ class FileDetailScreen extends HookConsumerWidget {
     final isImage = file.mimeType.startsWith('image');
     final isVideo = file.mimeType.startsWith('video');
     final isDarkStage = isImage || isVideo;
+    final videoUri = isVideo ? '$serverUrl/drive/files/${file.id}' : null;
+    final canOpenPictureInPicture =
+        videoUri != null &&
+        ref.watch(
+          mediaPlaybackProvider.select(
+            (playback) =>
+                playback.kind == MediaPlaybackKind.video &&
+                playback.uri == videoUri,
+          ),
+        );
+
+    // The PiP replaces this viewer, so tapping it should bring the file back
+    // instead of leaving a player that can only be closed.
+    useEffect(() {
+      if (videoUri == null) return null;
+      final router = StackRouterScope.of(context)?.controller;
+      final inWindow = onClose != null;
+      ref.read(mediaPlaybackProvider.notifier).setViewerRestore(videoUri, () {
+        if (inWindow) {
+          openFileDetailWindow(
+            id: id,
+            heroTag: heroTag,
+            sourcePost: sourcePost,
+          );
+          return;
+        }
+        router?.push(
+          FileDetailRoute(id: id, heroTag: heroTag, sourcePost: sourcePost),
+        );
+      });
+      return null;
+    }, [videoUri]);
+
     final showOwnerBar =
         file.accountId.isNotEmpty && file.accountId != currentUser?.id;
     final hasContextPanel = sourcePost != null || showOwnerBar;
@@ -261,6 +302,9 @@ class FileDetailScreen extends HookConsumerWidget {
           isDarkStage: isDarkStage,
           isInfoOpen: isWide && isDrawerOpen.value,
           visible: showTopChrome,
+          onOpenPictureInPicture: canOpenPictureInPicture
+              ? () => openPictureInPicture(videoUri)
+              : null,
         ),
         bottom: !isDarkStage
             ? PreferredSize(
@@ -324,7 +368,9 @@ class FileDetailScreen extends HookConsumerWidget {
                       imageController: imageController,
                     ),
                   ),
-                  if (isWide && drawerChild != null && drawerAnimation.value > 0)
+                  if (isWide &&
+                      drawerChild != null &&
+                      drawerAnimation.value > 0)
                     Positioned(
                       right: 0,
                       top: 0,
@@ -391,10 +437,7 @@ class FileDetailScreen extends HookConsumerWidget {
       },
       child: isDarkStage
           ? Stack(
-              children: [
-                _buildMediaStageBackground(file, serverUrl),
-                scaffold,
-              ],
+              children: [_buildMediaStageBackground(file, serverUrl), scaffold],
             )
           : scaffold,
     );
@@ -408,6 +451,7 @@ class FileDetailScreen extends HookConsumerWidget {
     required bool isDarkStage,
     required bool isInfoOpen,
     required bool visible,
+    VoidCallback? onOpenPictureInPicture,
   }) {
     final scheme = Theme.of(context).colorScheme;
     final actions = <Widget>[];
@@ -431,10 +475,7 @@ class FileDetailScreen extends HookConsumerWidget {
                     onPressed: onPressed,
                   )
                 : IconButton(
-                    icon: Icon(
-                      icon,
-                      color: selected ? scheme.primary : null,
-                    ),
+                    icon: Icon(icon, color: selected ? scheme.primary : null),
                     tooltip: tooltip,
                     onPressed: onPressed,
                   ),
@@ -489,6 +530,16 @@ class FileDetailScreen extends HookConsumerWidget {
     }
 
     actions.add(const Gap(4));
+    if (onOpenPictureInPicture != null) {
+      actions.add(
+        wrapButton(
+          icon: Symbols.picture_in_picture_alt,
+          tooltip: 'pictureInPicture'.tr(),
+          onPressed: onOpenPictureInPicture,
+        ),
+      );
+      actions.add(const Gap(4));
+    }
     actions.add(
       wrapButton(
         icon: Symbols.info,
@@ -538,8 +589,11 @@ class FileDetailScreen extends HookConsumerWidget {
           allowWebFallback: false,
         ),
       ),
-      _ when previewKind != FilePreviewKind.unsupported =>
-        DocumentFileContent(item: item, uri: uri, showFrame: false),
+      _ when previewKind != FilePreviewKind.unsupported => DocumentFileContent(
+        item: item,
+        uri: uri,
+        showFrame: false,
+      ),
       _ => WebPreviewFileContent(item: item),
     };
 

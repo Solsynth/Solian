@@ -326,6 +326,21 @@ class CloudFileLightbox extends HookConsumerWidget {
       );
     }
 
+    void openPictureInPicture() {
+      final item = items[currentIndex.value];
+      if (!isLightboxVideo(item)) return;
+      final uri = cloudFileUrl(
+        serverUrl: serverUrl,
+        id: item.id,
+        storageUrl: item.storageUrl,
+      );
+      // Hand the playing video to the PiP dock before this viewer unmounts,
+      // then close it so the dock is the only player left on screen.
+      final docked = ref.read(mediaPlaybackProvider.notifier).dockNow(uri: uri);
+      if (!docked) return;
+      closeViewer();
+    }
+
     void onPageChanged(int index) {
       currentIndex.value = index;
       showExif.value = ExifInfoOverlay.precheck(items[index]);
@@ -426,6 +441,7 @@ class CloudFileLightbox extends HookConsumerWidget {
                       revealControls();
                     },
                     onOpenDetail: openDetail,
+                    onOpenPictureInPicture: openPictureInPicture,
                     showWindowAction:
                         allowWindowAction && isMultiViewDesktopSupported,
                     onOpenInWindow: openInWindow,
@@ -611,6 +627,7 @@ class _LightboxChrome extends HookConsumerWidget {
   final VoidCallback onRotateRight;
   final VoidCallback onToggleOriginal;
   final VoidCallback onOpenDetail;
+  final VoidCallback onOpenPictureInPicture;
   final bool showWindowAction;
   final VoidCallback onOpenInWindow;
   final bool windowChrome;
@@ -634,6 +651,7 @@ class _LightboxChrome extends HookConsumerWidget {
     required this.onRotateRight,
     required this.onToggleOriginal,
     required this.onOpenDetail,
+    required this.onOpenPictureInPicture,
     this.showWindowAction = false,
     required this.onOpenInWindow,
     this.windowChrome = false,
@@ -664,6 +682,23 @@ class _LightboxChrome extends HookConsumerWidget {
     final isVideo = isLightboxVideo(currentItem);
     final showDesktopImageTools = _isDesktopImageControlsPlatform() && isImage;
     final mediaQuery = MediaQuery.of(context);
+    final currentVideoUri = isVideo
+        ? cloudFileUrl(
+            serverUrl: serverUrl,
+            id: currentItem.id,
+            storageUrl: currentItem.storageUrl,
+          )
+        : null;
+    // PiP only makes sense once the shared player actually has this video.
+    final showPipAction =
+        currentVideoUri != null &&
+        ref.watch(
+          mediaPlaybackProvider.select(
+            (playback) =>
+                playback.kind == MediaPlaybackKind.video &&
+                playback.uri == currentVideoUri,
+          ),
+        );
 
     void revealControls() {
       showControls.value = true;
@@ -711,6 +746,8 @@ class _LightboxChrome extends HookConsumerWidget {
               onClose: onClose,
               onShowActions: onShowActions,
               draggable: windowChrome,
+              showPipAction: showPipAction,
+              onOpenPictureInPicture: onOpenPictureInPicture,
             ),
             if (!isVideo)
               _LightboxBottomBar(
@@ -942,6 +979,8 @@ class _LightboxTopBar extends StatelessWidget {
   final VoidCallback onClose;
   final VoidCallback onShowActions;
   final bool draggable;
+  final bool showPipAction;
+  final VoidCallback onOpenPictureInPicture;
 
   const _LightboxTopBar({
     required this.items,
@@ -949,6 +988,8 @@ class _LightboxTopBar extends StatelessWidget {
     required this.onClose,
     required this.onShowActions,
     this.draggable = false,
+    this.showPipAction = false,
+    required this.onOpenPictureInPicture,
   });
 
   @override
@@ -1019,6 +1060,14 @@ class _LightboxTopBar extends StatelessWidget {
                 : title,
           ),
           const Gap(8),
+          if (showPipAction) ...[
+            MediaIconButton(
+              icon: Symbols.picture_in_picture_alt,
+              onPressed: onOpenPictureInPicture,
+              tooltip: 'pictureInPicture'.tr(),
+            ),
+            const Gap(6),
+          ],
           MediaIconButton(
             icon: Icons.more_horiz,
             onPressed: onShowActions,

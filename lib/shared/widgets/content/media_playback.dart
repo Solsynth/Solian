@@ -380,10 +380,15 @@ class MediaPlaybackController extends Notifier<MediaPlaybackState> {
   }
 
   /// Explicitly docks the active playback into the mini-player / PiP dock.
-  void dockNow() {
-    if (!state.hasMedia) return;
+  ///
+  /// Pass [uri] to dock only the media the caller is showing. Returns true
+  /// when the dock now owns the playback.
+  bool dockNow({String? uri}) {
+    if (!state.hasMedia) return false;
+    if (uri != null && state.uri != uri) return false;
     _dockedAt = null;
     state = state.copyWith(docked: true);
+    return true;
   }
 
   /// Synchronously claims the shared player for an inline viewer so a pending
@@ -394,13 +399,18 @@ class MediaPlaybackController extends Notifier<MediaPlaybackState> {
     _sessionId++;
   }
 
-  /// Only continue playback in the dock/PiP while the parent player is
-  /// actively playing; a paused or finished media closes instead of docking.
+  /// Called when an inline viewer releases the shared player.
+  ///
+  /// Video never enters the dock on its own: closing the viewer stops the
+  /// video unless the viewer explicitly asked for picture-in-picture with
+  /// [dockNow]. Audio keeps its hands-off behavior and continues in the dock.
   void dockWhenReleased(String uri) {
     // Another inline viewer has already claimed the shared player.
     if (_activeInlineUri != null && _activeInlineUri != uri) return;
     if (_activeInlineUri == uri) _activeInlineUri = null;
     if (state.uri != uri) return;
+    // The viewer already handed playback to the dock; keep it there.
+    if (state.docked) return;
     final activePlayer = _player;
     final isActivelyPlaying =
         activePlayer != null &&
@@ -408,7 +418,7 @@ class MediaPlaybackController extends Notifier<MediaPlaybackState> {
         activePlayer.state.playing &&
         !state.completed &&
         !activePlayer.state.completed;
-    if (isActivelyPlaying) {
+    if (state.kind == MediaPlaybackKind.audio && isActivelyPlaying) {
       _dockedAt = DateTime.now();
       state = state.copyWith(docked: true);
     } else {
@@ -739,9 +749,9 @@ class MediaPlaybackBar extends ConsumerWidget {
   }
 }
 
-/// Floating picture-in-picture video shown while a released video keeps
-/// playing in the shared player. Draggable from its top bar and resizable
-/// from its bottom/right edges.
+/// Floating picture-in-picture video shown while a manually docked video
+/// keeps playing in the shared player. Draggable from its top bar and
+/// resizable from its bottom/right edges.
 class FloatingVideoDock extends ConsumerStatefulWidget {
   const FloatingVideoDock({super.key});
 
