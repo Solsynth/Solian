@@ -435,7 +435,6 @@ class _BotChip extends StatelessWidget {
       decoration: BoxDecoration(
         color: colorScheme.primary.withOpacity(0.18),
         borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: colorScheme.primary.withOpacity(0.35)),
       ),
       child: Text(
         'Bot',
