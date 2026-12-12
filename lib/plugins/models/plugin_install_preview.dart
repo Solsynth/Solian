@@ -1,5 +1,6 @@
-import 'package:island/plugins/models/marketplace_plugin.dart';
+import 'package:island/plugins/models/marketplace_plugin_install.dart';
 import 'package:island_plugin_foundation/island_plugin_foundation.dart';
+import 'package:solar_network_foundation/solar_network_foundation.dart';
 import 'package:solar_network_sdk/solar_network_sdk.dart';
 
 /// How an install relates to an already-installed plugin with the same id.
@@ -40,6 +41,7 @@ class PluginInstallPreview {
     this.downloadCount,
     this.packageSha256,
     this.icon,
+    this.iconIsSvg = false,
     this.slug,
     this.isInstalled = false,
     this.installedVersion,
@@ -80,6 +82,9 @@ class PluginInstallPreview {
 
   final String? packageSha256;
   final SnCloudFileReference? icon;
+
+  /// Whether [icon] is an SVG served by the drive.
+  final bool iconIsSvg;
   final String? slug;
   final bool isInstalled;
   final String? installedVersion;
@@ -106,7 +111,8 @@ class PluginInstallPreview {
     return '';
   }
 
-  bool get hasPublisher => publisher != null || publisherLabel.trim().isNotEmpty;
+  bool get hasPublisher =>
+      publisher != null || publisherLabel.trim().isNotEmpty;
 
   bool get hasConflict => conflict != PluginInstallConflict.none;
 
@@ -158,7 +164,7 @@ class PluginInstallPreview {
       installedVersion: installedVersion,
     );
     return PluginInstallPreview(
-      id: plugin.pluginId,
+      id: plugin.effectivePluginId,
       name: plugin.name,
       version: plugin.version,
       // Prefer manifest author for attribution; keep publisher for optional UI.
@@ -176,6 +182,7 @@ class PluginInstallPreview {
       downloadCount: plugin.downloadCount,
       packageSha256: plugin.packageSha256,
       icon: plugin.icon,
+      iconIsSvg: plugin.iconIsSvg,
       slug: plugin.slug,
       isInstalled: existing != null,
       installedVersion: installedVersion,
@@ -222,7 +229,7 @@ class PluginInstallPreview {
   ) {
     return PluginInstallPreview.fromMarketplace(
       plugin,
-      existing: controller.plugins[plugin.pluginId],
+      existing: plugin.installedCopy(controller.plugins.values),
     );
   }
 
@@ -240,10 +247,7 @@ class PluginInstallPreview {
 }
 
 class _ParsedPluginVersion implements Comparable<_ParsedPluginVersion> {
-  _ParsedPluginVersion({
-    required this.parts,
-    required this.preRelease,
-  });
+  _ParsedPluginVersion({required this.parts, required this.preRelease});
 
   final List<int> parts;
   final String? preRelease;
@@ -339,10 +343,7 @@ class PluginPermissionInfo {
       'pluginPermWebsocketSubscribe',
       'pluginPermWebsocketSubscribeDesc',
     ),
-    'websocketSend': (
-      'pluginPermWebsocketSend',
-      'pluginPermWebsocketSendDesc',
-    ),
+    'websocketSend': ('pluginPermWebsocketSend', 'pluginPermWebsocketSendDesc'),
     'sdkPostsRead': ('pluginPermSdkPostsRead', 'pluginPermSdkPostsReadDesc'),
     'sdkPostsCreate': (
       'pluginPermSdkPostsCreate',
@@ -351,15 +352,9 @@ class PluginPermissionInfo {
     'sdkChatRead': ('pluginPermSdkChatRead', 'pluginPermSdkChatReadDesc'),
     'sdkChatSend': ('pluginPermSdkChatSend', 'pluginPermSdkChatSendDesc'),
     'sdkDriveRead': ('pluginPermSdkDriveRead', 'pluginPermSdkDriveReadDesc'),
-    'sdkDriveWrite': (
-      'pluginPermSdkDriveWrite',
-      'pluginPermSdkDriveWriteDesc',
-    ),
+    'sdkDriveWrite': ('pluginPermSdkDriveWrite', 'pluginPermSdkDriveWriteDesc'),
     'sdkUserRead': ('pluginPermSdkUserRead', 'pluginPermSdkUserReadDesc'),
     'notify': ('pluginPermNotify', 'pluginPermNotifyDesc'),
-    'tasksSchedule': (
-      'pluginPermTasksSchedule',
-      'pluginPermTasksScheduleDesc',
-    ),
+    'tasksSchedule': ('pluginPermTasksSchedule', 'pluginPermTasksScheduleDesc'),
   };
 }

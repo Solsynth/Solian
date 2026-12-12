@@ -13,6 +13,7 @@ import 'package:gap/gap.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:island/core/config.dart';
 import 'package:island/core/desktop_multiview.dart';
+import 'package:island/core/desktop_window_scope.dart';
 import 'package:island/core/widgets/content/cloud_file_actions_sheet.dart';
 import 'package:island/core/widgets/content/cloud_file_lightbox_window.dart';
 import 'package:island/core/widgets/content/file_detail_window.dart';
@@ -137,6 +138,14 @@ class CloudFileLightbox extends HookConsumerWidget {
     }, [pageController, photoViewControllers, photoViewScaleStateControllers]);
     final focusNode = useFocusNode();
     final serverUrl = ref.watch(serverUrlProvider);
+
+    // A gallery that already lives in its own window must not launch another
+    // one, even when it was pushed as a route inside that window instead of
+    // being hosted by [CloudFileLightboxWindow] (which also passes false).
+    final canOpenInWindow =
+        allowWindowAction &&
+        isMultiViewDesktopSupported &&
+        !SecondaryWindowScope.isSecondary(context);
 
     final currentItem = items[currentIndex.value];
     final currentIsVideo = isLightboxVideo(currentItem);
@@ -286,6 +295,7 @@ class CloudFileLightbox extends HookConsumerWidget {
         context: context,
         item: items[currentIndex.value],
         sourcePost: sourcePost,
+        allowWindowAction: canOpenInWindow,
       );
     }
 
@@ -442,8 +452,7 @@ class CloudFileLightbox extends HookConsumerWidget {
                     },
                     onOpenDetail: openDetail,
                     onOpenPictureInPicture: openPictureInPicture,
-                    showWindowAction:
-                        allowWindowAction && isMultiViewDesktopSupported,
+                    showWindowAction: canOpenInWindow,
                     onOpenInWindow: openInWindow,
                     windowChrome: windowChrome,
                   ),

@@ -6,13 +6,16 @@ import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:island/accounts/widgets/account/account_name.dart';
 import 'package:island/drive/widgets/cloud_files.dart';
-import 'package:island/plugins/models/marketplace_plugin.dart';
+import 'package:island/plugins/models/marketplace_plugin_install.dart';
 import 'package:island/plugins/models/plugin_install_preview.dart';
 import 'package:island/plugins/services/plugin_marketplace_service.dart';
 import 'package:island/plugins/widgets/plugin_install_preview_sheet.dart';
+import 'package:island/plugins/widgets/plugin_marketplace_icon.dart';
 import 'package:island/shared/widgets/pagination_list.dart';
 import 'package:island_plugin_foundation/island_plugin_foundation.dart';
 import 'package:material_symbols_icons/symbols.dart';
+import 'package:solar_network_foundation/solar_network_foundation.dart'
+    hide PluginMarketplaceIcon;
 import 'package:solar_network_sdk/solar_network_sdk.dart';
 
 // ---------------------------------------------------------------------------
@@ -119,12 +122,14 @@ class PluginMarketplaceTab extends HookConsumerWidget {
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
             provider: pluginMarketplaceProvider,
             notifier: pluginMarketplaceProvider.notifier,
-            itemBuilder: (context, idx, plugin) => _MarketplacePluginTile(
-              plugin: plugin,
-              isInstalled: controller.plugins.containsKey(plugin.pluginId),
-              installedVersion:
-                  controller.plugins[plugin.pluginId]?.manifest.version,
-            ),
+            itemBuilder: (context, idx, plugin) {
+              final installed = plugin.installedCopy(controller.plugins.values);
+              return _MarketplacePluginTile(
+                plugin: plugin,
+                isInstalled: installed != null,
+                installedVersion: installed?.manifest.version,
+              );
+            },
           ),
         ),
       ],
@@ -345,37 +350,10 @@ class _PluginIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    final radius = BorderRadius.circular(size * 0.25);
-
-    if (plugin.icon != null) {
-      return ClipRRect(
-        borderRadius: radius,
-        child: SizedBox(
-          width: size,
-          height: size,
-          child: CloudImageWidget(
-            file: plugin.icon,
-            noBlurhash: true,
-            fit: BoxFit.cover,
-          ),
-        ),
-      );
-    }
-
-    return Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        color: cs.primaryContainer,
-        borderRadius: radius,
-      ),
-      alignment: Alignment.center,
-      child: Icon(
-        Symbols.extension,
-        size: size * 0.5,
-        color: cs.onPrimaryContainer,
-      ),
+    return PluginMarketplaceIcon(
+      file: plugin.icon,
+      isSvg: plugin.iconIsSvg,
+      size: size,
     );
   }
 }

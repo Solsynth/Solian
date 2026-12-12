@@ -1,4 +1,6 @@
 import 'package:flutter/widgets.dart';
+import 'package:island/core/desktop_multiview.dart';
+import 'package:island/core/multiview/multiview.dart' as mvd;
 
 /// Marks a widget subtree as living inside its own native window.
 ///
@@ -21,4 +23,18 @@ class SecondaryWindowScope extends InheritedWidget {
   @override
   bool updateShouldNotify(SecondaryWindowScope oldWidget) =>
       viewId != oldWidget.viewId;
+}
+
+/// Closes the native window [context] belongs to.
+///
+/// Called by window-level chrome that would otherwise navigate the window's
+/// own content. A no-op outside a secondary window, or when native multi-view
+/// is unavailable (web, widget tests).
+Future<void> closeSecondaryWindow(BuildContext context) async {
+  if (!multiViewDesktopEnabled) return;
+  try {
+    await mvd.MultiViewDesktop.of(context).closeWindow();
+  } catch (_) {
+    // The window may already be closing.
+  }
 }

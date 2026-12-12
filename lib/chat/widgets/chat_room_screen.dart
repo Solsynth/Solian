@@ -38,6 +38,7 @@ import 'package:gap/gap.dart';
 import 'package:island/core/config.dart';
 import 'package:island/core/desktop_multiview.dart';
 import 'package:island/core/desktop_window.dart';
+import 'package:island/core/desktop_window_scope.dart';
 import 'package:island/core/theme.dart';
 import 'package:island/core/lifecycle.dart';
 import 'package:island/core/network.dart';
@@ -1904,20 +1905,32 @@ class _RedirectRoomGroup extends StatelessWidget {
 /// AppBar leading for this room: the router's own [AutoLeadingButton] when it
 /// can pop (or has a drawer), falling back to a home button when there is
 /// nothing to pop — e.g. the room was opened directly from a deep link.
+///
+/// A chat window opens straight at the room, so its stack is a single page.
+/// There the fallback closes the window instead of navigating: sending the
+/// reader to the chat list would leave the conversation the window exists for,
+/// and from there the shell's drawer reaches the main window's tabs.
 class _ChatRoomLeading extends StatelessWidget {
   const _ChatRoomLeading();
 
   @override
   Widget build(BuildContext context) {
+    final isWindow = SecondaryWindowScope.isSecondary(context);
     return AutoLeadingButton.builder(
       builder: (context, leading) =>
           leading ??
-          IconButton(
-            onPressed: () {
-              context.router.navigate(const ChatListRoute());
-            },
-            icon: const Icon(Symbols.home),
-          ),
+          (isWindow
+              ? IconButton(
+                  tooltip: 'close'.tr(),
+                  onPressed: () => closeSecondaryWindow(context),
+                  icon: const Icon(Symbols.close),
+                )
+              : IconButton(
+                  onPressed: () {
+                    context.router.navigate(const ChatListRoute());
+                  },
+                  icon: const Icon(Symbols.home),
+                )),
     );
   }
 }

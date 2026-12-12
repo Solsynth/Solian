@@ -5,6 +5,7 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:island/accounts/widgets/account/account_name.dart';
 import 'package:island/drive/widgets/cloud_files.dart';
 import 'package:island/plugins/models/plugin_install_preview.dart';
+import 'package:island/plugins/widgets/plugin_marketplace_icon.dart';
 import 'package:island/shared/widgets/layouts/sheet_scaffold.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -46,9 +47,7 @@ class PluginInstallPreviewSheet extends HookConsumerWidget {
       PluginInstallConflict.upgrade => (
         'pluginMarketplaceUpdate'.tr(),
         Symbols.upgrade,
-        'pluginInstallPreviewUpdateTitle'.tr(
-          namedArgs: {'name': preview.name},
-        ),
+        'pluginInstallPreviewUpdateTitle'.tr(namedArgs: {'name': preview.name}),
       ),
       PluginInstallConflict.sameVersion => (
         'pluginInstallPreviewReplace'.tr(),
@@ -146,10 +145,12 @@ class PluginInstallPreviewSheet extends HookConsumerWidget {
                                   Flexible(
                                     child: AccountName(
                                       account: developerAccount,
-                                      textOverride: developerAccount.nick
+                                      textOverride:
+                                          developerAccount.nick
                                                   .trim()
                                                   .isEmpty &&
-                                              preview.displayAttribution
+                                              preview
+                                                  .displayAttribution
                                                   .isNotEmpty
                                           ? preview.displayAttribution
                                           : null,
@@ -174,9 +175,7 @@ class PluginInstallPreviewSheet extends HookConsumerWidget {
                           if (preview.isInstalled &&
                               preview.installedVersion != null)
                             'pluginInstallPreviewInstalledVersion'.tr(
-                              namedArgs: {
-                                'version': preview.installedVersion!,
-                              },
+                              namedArgs: {'version': preview.installedVersion!},
                             ),
                         ].where((s) => s.isNotEmpty).join(' · '),
                         style: tt.bodySmall?.copyWith(
@@ -443,37 +442,11 @@ class _PreviewIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    final radius = BorderRadius.circular(size * 0.22);
-
-    if (preview.icon != null) {
-      return ClipRRect(
-        borderRadius: radius,
-        child: SizedBox(
-          width: size,
-          height: size,
-          child: CloudImageWidget(
-            file: preview.icon,
-            noBlurhash: true,
-            fit: BoxFit.cover,
-          ),
-        ),
-      );
-    }
-
-    return Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        color: cs.primaryContainer,
-        borderRadius: radius,
-      ),
-      alignment: Alignment.center,
-      child: Icon(
-        Symbols.extension,
-        size: size * 0.48,
-        color: cs.onPrimaryContainer,
-      ),
+    return PluginMarketplaceIcon(
+      file: preview.icon,
+      isSvg: preview.iconIsSvg,
+      size: size,
+      radiusFactor: 0.22,
     );
   }
 }
@@ -508,9 +481,9 @@ class _InfoBanner extends StatelessWidget {
           Expanded(
             child: Text(
               text,
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: foreground,
-              ),
+              style: Theme.of(
+                context,
+              ).textTheme.bodySmall?.copyWith(color: foreground),
             ),
           ),
         ],
@@ -593,13 +566,12 @@ class _DeveloperCard extends StatelessWidget {
                 if (account != null)
                   AccountName(
                     account: account,
-                    textOverride: account.nick.trim().isEmpty &&
+                    textOverride:
+                        account.nick.trim().isEmpty &&
                             publisher.nick.trim().isNotEmpty
                         ? publisher.nick.trim()
                         : null,
-                    style: tt.bodyLarge?.copyWith(
-                      fontWeight: FontWeight.w600,
-                    ),
+                    style: tt.bodyLarge?.copyWith(fontWeight: FontWeight.w600),
                   )
                 else
                   Text(

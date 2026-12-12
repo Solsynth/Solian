@@ -12,6 +12,7 @@ import 'package:solar_network_sdk/solar_network_sdk.dart';
 import 'package:url_launcher/url_launcher_string.dart';
 import 'package:island/core/config.dart';
 import 'package:island/core/desktop_multiview.dart';
+import 'package:island/core/desktop_window_scope.dart';
 import 'package:island/core/widgets/content/cloud_file_lightbox_window.dart';
 import 'package:island/core/widgets/content/file_detail_window.dart';
 import 'package:share_plus/share_plus.dart';
@@ -23,6 +24,10 @@ class CloudFileActionsSheet extends ConsumerWidget {
   final SnPost? sourcePost;
   final VoidCallback? onRevealParentFolder;
 
+  /// Whether this sheet may spawn a native media window. A viewer that is
+  /// already hosted by a window passes false so it cannot open a duplicate.
+  final bool allowWindowAction;
+
   const CloudFileActionsSheet({
     super.key,
     required this.item,
@@ -30,6 +35,7 @@ class CloudFileActionsSheet extends ConsumerWidget {
     this.onRenamed,
     this.onRevealParentFolder,
     this.sourcePost,
+    this.allowWindowAction = true,
   });
 
   static Future<T?> show<T>({
@@ -38,6 +44,7 @@ class CloudFileActionsSheet extends ConsumerWidget {
     ValueChanged<SnCloudFile>? onRenamed,
     VoidCallback? onRevealParentFolder,
     SnPost? sourcePost,
+    bool allowWindowAction = true,
   }) {
     return showModalBottomSheet<T>(
       useRootNavigator: true,
@@ -48,6 +55,7 @@ class CloudFileActionsSheet extends ConsumerWidget {
         onRenamed: onRenamed,
         onRevealParentFolder: onRevealParentFolder,
         sourcePost: sourcePost,
+        allowWindowAction: allowWindowAction,
       ),
     );
   }
@@ -180,7 +188,10 @@ class CloudFileActionsSheet extends ConsumerWidget {
               Navigator.pop(context);
             },
           ),
-          if (isMedia && isMultiViewDesktopSupported)
+          if (isMedia &&
+              isMultiViewDesktopSupported &&
+              allowWindowAction &&
+              !SecondaryWindowScope.isSecondary(context))
             _ActionTile(
               icon: Symbols.open_in_new,
               title: 'openInNewWindow'.tr(),

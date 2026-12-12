@@ -3,6 +3,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:material_symbols_icons/symbols.dart';
+import 'package:island/core/desktop_window_scope.dart';
 import 'package:island/core/navigation/navigation_rail_scope.dart';
 import 'package:island/core/theme.dart';
 import 'package:island/shared/widgets/app_scaffold.dart';
@@ -44,6 +45,17 @@ class SolDrawerButton extends StatelessWidget {
         color ??
         Theme.of(context).appBarTheme.foregroundColor ??
         Theme.of(context).colorScheme.onSurface;
+    // A secondary window hosts one slice of the app, not the tab shell: it has
+    // no drawer or rail to toggle, so this slot closes the window instead of
+    // reaching for the main window's navigation.
+    if (SecondaryWindowScope.isSecondary(context)) {
+      return IconButton(
+        icon: const Icon(Symbols.close),
+        color: foreground,
+        tooltip: 'close'.tr(),
+        onPressed: () => closeSecondaryWindow(context),
+      );
+    }
     final rail = NavigationRailScope.maybeOf(context);
     if (rail != null && rail.available) {
       if (!pinnedToRail &&

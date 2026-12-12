@@ -3,13 +3,12 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:archive/archive.dart';
-import 'package:crypto/crypto.dart';
 import 'package:dio/dio.dart';
-import 'package:island/plugins/models/marketplace_plugin.dart';
 import 'package:island_plugin_foundation/island_plugin_foundation.dart';
 import 'package:logging/logging.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
+import 'package:solar_network_foundation/solar_network_foundation.dart';
 import 'package:solsynth_express/solsynth_express.dart'
     show kDefaultDistributionApiBaseUrl;
 
@@ -21,88 +20,46 @@ const String kPluginMarketplaceBaseUrl = String.fromEnvironment(
   defaultValue: kDefaultDistributionApiBaseUrl,
 );
 
-/// Client for the plugin marketplace on the DistributionCenter service.
+/// Marketplace parent product id that plugin listings are scoped to.
 ///
-/// Endpoints:
-/// - `GET /api/marketplace/apps?kind=plugin&parent=…&limit=&offset=&search=`
-/// - `GET /api/products/{productId}`
-/// - `GET /api/products/{productId}/package` (via the artifact download URL)
+/// DistributionCenter resolves `parent` by product id; its slug answers 404.
+/// `--dart-define=MARKETPLACE_PARENT_PRODUCT_ID` points a build at a staging
+/// product's children instead.
+const String kPluginMarketplaceParentProductId = String.fromEnvironment(
+  'MARKETPLACE_PARENT_PRODUCT_ID',
+  defaultValue: '5260a14a-97f3-431c-9c2a-b174a4de7d97',
+);
+
+/// Host-side installer for the shared DistributionCenter marketplace client.
 ///
-/// The marketplace routes are public, so requests are made with a plain
-/// client rather than the authenticated Solar Network client: the distribution
-/// host is a different origin and must not receive the session bearer token.
+/// The API client and listing model live in `solar_network_foundation` so
+/// every Solar Network client can read the same feed. Only the JavaScript
+/// install step stays here, because it needs [PluginController].
 class PluginMarketplaceService {
   PluginMarketplaceService({Dio? dio, String? baseUrl})
-    : _dio =
-          dio ??
-          Dio(
-            BaseOptions(
-              headers: {
-                'Accept': 'application/json',
-                'User-Agent': 'solian-plugin-marketplace',
-              },
-              connectTimeout: const Duration(seconds: 10),
-              receiveTimeout: const Duration(seconds: 30),
-            ),
-          ),
-      baseUrl = (baseUrl ?? kPluginMarketplaceBaseUrl).replaceFirst(
-        RegExp(r'/+$'),
-        '',
+    : _client = PluginMarketplaceClient(
+        parentProductId: kPluginMarketplaceParentProductId,
+        baseUrl: baseUrl ?? kPluginMarketplaceBaseUrl,
+        dio: dio,
       );
 
-  final Dio _dio;
-  final String baseUrl;
+  final PluginMarketplaceClient _client;
   final _log = Logger('PluginMarketplaceService');
 
-  /// Marketplace parent product slug that plugin listings are scoped to.
-  static const String parentSlug = 'solian';
-  static const int pageSize = 20;
+  static const int pageSize = PluginMarketplaceClient.pageSize;
 
   /// Discover plugins. Returns listings and the total count from the body.
   Future<(List<MarketplacePlugin> items, int total)> listPlugins({
     int take = pageSize,
     int offset = 0,
     String? search,
-  }) async {
-    final response = await _dio.get<dynamic>(
-      '$baseUrl/marketplace/apps',
-      queryParameters: {
-        'kind': 'plugin',
-        'parent': parentSlug,
-        'limit': take,
-        'offset': offset,
-        if (search != null && search.trim().isNotEmpty) 'search': search.trim(),
-      },
-    );
-
-    final data = _asStringKeyMap(response.data);
-    final total = (data?['total'] as num?)?.toInt() ?? 0;
-
-    final items = <MarketplacePlugin>[];
-    final rawItems = data?['data'];
-    if (rawItems is List) {
-      for (final entry in rawItems) {
-        final item = _asStringKeyMap(entry);
-        if (item == null) continue;
-        items.add(MarketplacePlugin.fromMarketplaceItem(item));
-      }
-    }
-    return (items, total);
-  }
+  }) => _client.listPlugins(take: take, offset: offset, search: search);
 
   /// Fetch a single marketplace product by its id.
-  Future<MarketplacePlugin> getProduct(String productId) async {
-    final response = await _dio.get<dynamic>(
-      '$baseUrl/products/${Uri.encodeComponent(productId)}',
-    );
-    final data = _asStringKeyMap(response.data);
-    if (data != null && data.isNotEmpty) {
-      return MarketplacePlugin.fromMarketplaceItem(data);
-    }
-    throw StateError('Unexpected marketplace response for "$productId"');
-  }
+  Future<MarketplacePlugin> getProduct(String productId) =>
+      _client.getProduct(productId);
 
-  /// Download the plugin ZIP, verify checksum, extract, and install via
+  /// Download the plugin ZIP, extract it, and install via
   /// [PluginController.installFromFolder].
   ///
   /// Returns `true` when the plugin was installed successfully.
@@ -117,8 +74,7 @@ class PluginMarketplaceService {
 
     Directory? workDir;
     try {
-      final bytes = await _downloadPackage(plugin.packageUrl!);
-      _verifyChecksum(bytes, plugin.packageSha256);
+      final bytes = await _client.downloadPluginPackage(plugin);
 
       final tempRoot = await getTemporaryDirectory();
       workDir = Directory(
@@ -145,14 +101,21 @@ class PluginMarketplaceService {
       final installed = await controller.installFromFolder(pluginRoot);
       if (!installed) return false;
 
-      // Prefer the package's manifest id; fall back to marketplace plugin_id.
-      final id = plugin.pluginId.isNotEmpty
-          ? plugin.pluginId
-          : (await _readManifestId(pluginRoot) ?? plugin.pluginId);
+      // The package's own manifest is authoritative: a feed's optional
+      // plugin_id can be stale or point at a renamed manifest. Fall back to
+      // the feed, then to a full registry reload when neither names the copy.
+      final manifestId = await _readManifestId(pluginRoot);
+      final id = (manifestId != null && manifestId.trim().isNotEmpty)
+          ? manifestId.trim()
+          : plugin.effectivePluginId;
 
       if (id.isNotEmpty && controller.plugins.containsKey(id)) {
         await controller.enablePlugin(id);
         await controller.loadPlugin(id);
+      } else {
+        // The install landed on disk but no id identified it; re-discover so
+        // the new plugin is loaded without asking the user to press Reload.
+        await controller.reload();
       }
 
       return true;
@@ -167,46 +130,6 @@ class PluginMarketplaceService {
           }
         } catch (_) {}
       }
-    }
-  }
-
-  Future<Uint8List> _downloadPackage(String url) async {
-    final response = await _dio.get<List<int>>(
-      _resolveUrl(url),
-      options: Options(
-        responseType: ResponseType.bytes,
-        // Package may be on a CDN, not the API host.
-        followRedirects: true,
-        validateStatus: (s) => s != null && s >= 200 && s < 400,
-      ),
-    );
-    final data = response.data;
-    if (data == null || data.isEmpty) {
-      throw StateError('Empty package download from $url');
-    }
-    return Uint8List.fromList(data);
-  }
-
-  /// Artifact download URLs may be absolute or relative to the API base.
-  String _resolveUrl(String url) {
-    final trimmed = url.trim();
-    final uri = Uri.tryParse(trimmed);
-    if (uri != null && uri.hasScheme) return trimmed;
-    if (trimmed.startsWith('/')) return '$baseUrl$trimmed';
-    return '$baseUrl/$trimmed';
-  }
-
-  void _verifyChecksum(Uint8List bytes, String? expectedSha256) {
-    if (expectedSha256 == null || expectedSha256.trim().isEmpty) {
-      _log.info('No package sha256 provided; skipping checksum verification');
-      return;
-    }
-    final digest = sha256.convert(bytes).toString().toLowerCase();
-    final expected = expectedSha256.trim().toLowerCase();
-    if (digest != expected) {
-      throw StateError(
-        'Package checksum mismatch (expected $expected, got $digest)',
-      );
     }
   }
 
@@ -251,12 +174,6 @@ class PluginMarketplaceService {
       final json = jsonDecode(await file.readAsString());
       if (json is Map && json['id'] != null) return json['id'].toString();
     } catch (_) {}
-    return null;
-  }
-
-  static Map<String, dynamic>? _asStringKeyMap(dynamic raw) {
-    if (raw is Map<String, dynamic>) return raw;
-    if (raw is Map) return Map<String, dynamic>.from(raw);
     return null;
   }
 }
