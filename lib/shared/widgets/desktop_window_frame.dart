@@ -6,7 +6,7 @@ import 'package:island/core/desktop_multiview.dart';
 import 'package:island/core/desktop_window.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:multiview_desktop/multiview_desktop.dart' as mvd;
+import 'package:island/core/multiview/multiview.dart' as mvd;
 
 /// Desktop window frame backed by `multiview_desktop` instead of
 /// `window_manager`, which cannot resolve a single view under multi-view.

@@ -25,7 +25,7 @@ import 'package:island/core/desktop_window_scope.dart';
 import 'package:island/core/network.dart';
 import 'package:island/core/theme.dart';
 import 'package:island/shared/widgets/alert.dart';
-import 'package:multiview_desktop/multiview_desktop.dart' as mvd;
+import 'package:island/core/multiview/multiview.dart' as mvd;
 import 'package:logging/logging.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:shared_preferences/shared_preferences.dart';

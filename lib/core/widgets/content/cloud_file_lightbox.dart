@@ -24,7 +24,7 @@ import 'package:island/route.gr.dart';
 import 'package:island/shared/widgets/content/media_playback.dart';
 import 'package:island/shared/widgets/content/video.dart';
 import 'package:material_symbols_icons/symbols.dart';
-import 'package:multiview_desktop/multiview_desktop.dart' as mvd;
+import 'package:island/core/multiview/multiview.dart' as mvd;
 import 'package:photo_view/photo_view.dart';
 import 'package:photo_view/photo_view_gallery.dart';
 import 'package:solar_network_sdk/solar_network_sdk.dart';

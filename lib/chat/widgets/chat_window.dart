@@ -20,7 +20,7 @@ import 'package:material_ui/material_ui.dart' hide GlobalMaterialLocalizations;
 import 'package:material_ui/material_ui.dart'
     as material_ui
     show GlobalMaterialLocalizations;
-import 'package:multiview_desktop/multiview_desktop.dart' as mvd;
+import 'package:island/core/multiview/multiview.dart' as mvd;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:solar_network_sdk/solar_network_sdk.dart';
 

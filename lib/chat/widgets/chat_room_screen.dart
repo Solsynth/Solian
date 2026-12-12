@@ -57,7 +57,7 @@ import 'package:island/shared/widgets/layouts/sheet_scaffold.dart';
 import 'package:island/shared/widgets/measure_height.dart';
 import 'package:island/shared/widgets/response.dart';
 import 'package:material_symbols_icons/material_symbols_icons.dart';
-import 'package:multiview_desktop/multiview_desktop.dart' as mvd;
+import 'package:island/core/multiview/multiview.dart' as mvd;
 import 'package:styled_widget/styled_widget.dart';
 import 'package:solar_network_sdk/solar_network_sdk.dart';
 

@@ -4,7 +4,7 @@ import 'package:island/chat/widgets/chat_window.dart';
 import 'package:island/notifications/notification_overlay_window.dart';
 import 'package:island/shared/widgets/content/mini_player_window.dart';
 import 'package:island/shared/widgets/task_overlay_window.dart';
-import 'package:multiview_desktop/multiview_desktop.dart';
+import 'package:island/core/multiview/multiview.dart';
 
 /// Routes native window lifecycle events back to the features that own
 /// secondary windows.

@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:ui' show Offset, Rect, Size;
 
 import 'package:island/core/desktop_multiview.dart';
-import 'package:multiview_desktop/multiview_desktop.dart' as mvd;
+import 'package:island/core/multiview/multiview.dart' as mvd;
 
 /// Thin app-level facade over the main native window.
 ///

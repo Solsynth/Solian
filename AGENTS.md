@@ -165,6 +165,11 @@ auto_route `RootStackRouter`).
   only after `main.dart` calls `runMultiApp`; check
   `multiViewDesktopEnabled` for runtime availability and
   `isMultiViewDesktopSupported` for platform support.
+- Always import `package:island/core/multiview/multiview.dart`, never
+  `package:multiview_desktop/...` directly. The package links `dart:ffi`, so web
+  builds resolve `lib/core/multiview/multiview_web.dart`, a no-op mirror of the
+  API Solian uses. A new window API used from shared code must be mirrored there
+  as well or `flutter build web` stops compiling.
 - All windows share one Flutter engine, one isolate, and one provider
   container. Do not create a second `ProviderScope`.
 - Open windows with `mvd.openWindow((context, id) => Widget, options: ...)`.

@@ -13,7 +13,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:material_ui/material_ui.dart'
     as material_ui
     show GlobalMaterialLocalizations;
-import 'package:multiview_desktop/multiview_desktop.dart' as mvd;
+import 'package:island/core/multiview/multiview.dart' as mvd;
 import 'package:solar_network_sdk/solar_network_sdk.dart';
 
 /// Opens the media gallery in its own native window.

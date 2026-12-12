@@ -11,7 +11,7 @@ import 'package:island/shared/widgets/content/video.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:media_kit_video/media_kit_video.dart' show NoVideoControls;
-import 'package:multiview_desktop/multiview_desktop.dart';
+import 'package:island/core/multiview/multiview.dart';
 
 /// Keeps a single native mini-player window in sync with the shared playback
 /// state. Playback lives in the main isolate, so the window is only a second

@@ -51,7 +51,7 @@ import 'package:image_picker_platform_interface/image_picker_platform_interface.
 import 'package:flutter_native_splash/flutter_native_splash.dart';
 import 'package:island/core/desktop_window.dart';
 import 'package:protocol_handler/protocol_handler.dart';
-import 'package:multiview_desktop/multiview_desktop.dart' as mvd;
+import 'package:island/core/multiview/multiview.dart' as mvd;
 import 'package:island/core/desktop_multiview.dart';
 import 'package:island/core/desktop_window_observer.dart';
 
