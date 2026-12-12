@@ -48,12 +48,15 @@ jobs:
         shell: pwsh
         run: |
           $pubspec = Get-Content pubspec.yaml -Raw
-          if ($pubspec -match '(?m)^version:\s*(\d+\.\d+\.\d+)\+(\d+)\s*$') {
-            Write-Host "app_version=$($matches[1])" >> $env:GITHUB_OUTPUT
-            Write-Host "build_number=$($matches[2])" >> $env:GITHUB_OUTPUT
-          } else {
+          # Write-Host goes to the information stream and does not land in
+          # $GITHUB_OUTPUT, so use Add-Content. [regex]::Match keeps the groups
+          # explicit instead of relying on the $matches automatic variable.
+          $m = [regex]::Match($pubspec, '(?m)^version:\s*(\d+\.\d+\.\d+)\+(\d+)\s*$')
+          if (-not $m.Success) {
             throw "Could not parse 'version: x.y.z+build' from pubspec.yaml"
           }
+          Add-Content -Path $env:GITHUB_OUTPUT -Value "app_version=$($m.Groups[1].Value)"
+          Add-Content -Path $env:GITHUB_OUTPUT -Value "build_number=$($m.Groups[2].Value)"
       - name: Archive production artifacts
         uses: actions/upload-artifact@v4
         with:
@@ -81,16 +84,22 @@ jobs:
         run: |
           $app = "${{ steps.extract_version.outputs.app_version }}"
           $full = "$app.${{ steps.extract_version.outputs.build_number }}"
+          if (-not $app -or $full -eq "$app.") {
+            throw 'Extract Version produced no outputs.'
+          }
           $vi = (Get-Item 'Installer/windows-x86_64-setup.exe').VersionInfo
-          # Inno maps AppVersion -> ProductVersion text and VersionInfoVersion ->
-          # FileVersion, so both are stamped straight from the pubspec parse.
-          if ($vi.ProductVersion -ne $app) {
-            throw "Installer ProductVersion '$($vi.ProductVersion)' != pubspec version '$app'; setup.iss failed to read the version."
+          # Inno stamps VersionInfoVersion into the binary version fields and
+          # AppVersion into the ProductVersion text. The text fields keep the
+          # trailing spaces of the fixed-width placeholder the compiler copies
+          # over, so only the binary parts can be compared verbatim.
+          $binary = "$($vi.FileMajorPart).$($vi.FileMinorPart).$($vi.FileBuildPart).$($vi.FilePrivatePart)"
+          if ($binary -ne $full) {
+            throw "Installer FileVersion '$binary' != pubspec build version '$full'; setup.iss failed to read the version."
           }
-          if ($vi.FileVersion -ne $full) {
-            throw "Installer FileVersion '$($vi.FileVersion)' != pubspec build version '$full'; setup.iss failed to read the version."
+          if ($vi.ProductVersion.Trim() -ne $app) {
+            throw "Installer ProductVersion '$($vi.ProductVersion.Trim())' != pubspec version '$app'; setup.iss failed to read the version."
           }
-          Write-Host "Installer version: $($vi.ProductVersion) ($($vi.FileVersion))"
+          Write-Host "Installer version: $($vi.ProductVersion.Trim()) ($binary)"
       - name: Archive installer artifacts
         uses: actions/upload-artifact@v4
         with:
@@ -110,7 +119,11 @@ jobs:
       - name: Verify MSIX version
         shell: pwsh
         run: |
-          $expected = "${{ steps.extract_version.outputs.app_version }}.${{ steps.extract_version.outputs.build_number }}"
+          $app = "${{ steps.extract_version.outputs.app_version }}"
+          $expected = "$app.${{ steps.extract_version.outputs.build_number }}"
+          if (-not $app -or $expected -eq "$app.") {
+            throw 'Extract Version produced no outputs.'
+          }
           Add-Type -AssemblyName System.IO.Compression.FileSystem
           $zip = [System.IO.Compression.ZipFile]::OpenRead((Resolve-Path 'build/Solian.msix'))
           try {
