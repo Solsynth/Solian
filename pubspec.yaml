@@ -304,9 +304,22 @@ msix_config:
   publisher_display_name: Solsynth
   publisher: CN=8B500F48-CBAA-4C83-83B2-7BB79FE401EE
   identity_name: LittleSheep.Solian
-  msix_version: 3.9.0.0
+  # No msix_version on purpose: the release workflow passes
+  # --version <pubspec x.y.z>.<build>, because on its own the tool drops the
+  # build number (4.2.0+325 -> 4.2.0.0) and Store uploads need a revision that
+  # moves with every release.
+  #
+  # output_path, not output_directory: the tool ignores the latter and would
+  # drop the package inside the Release folder the installer packages. It does
+  # not create the directory either, so target build\ which always exists.
+  output_path: build
+  # Otherwise the package is named after the Dart package ("island").
+  output_name: Solian
+  # Never let packaging run `flutter build windows` itself: the rebuild drops
+  # the --dart-define distribution settings and overwrites the release output
+  # the installer and portable zip are cut from.
+  build_windows: false
   logo_path: buildtools\icon-padded.png
-  output_directory: build\msix
   trim_logo: true
   protocol_activation: solian
   execution_alias: solian

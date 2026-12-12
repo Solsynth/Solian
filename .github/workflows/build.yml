@@ -16,6 +16,15 @@ on:
           - windows
           - linux
           - android
+      msstore:
+        description: "Submit the Windows build to Microsoft Store (draft = refresh the Partner Center draft only)"
+        required: true
+        default: "publish"
+        type: choice
+        options:
+          - publish
+          - draft
+          - skip
 
 jobs:
   build-exe:
@@ -36,13 +45,14 @@ jobs:
       - run: flutter build windows --dart-define=DISTRIBUTION_API_BASE_URL="${{ vars.DISTRIBUTION_API_BASE_URL }}" --dart-define=DISTRIBUTION_PRODUCT_ID="${{ vars.DISTRIBUTION_PRODUCT_ID }}"
       - name: Extract Version
         id: extract_version
+        shell: pwsh
         run: |
           $pubspec = Get-Content pubspec.yaml -Raw
-          if ($pubspec -match 'version:\s*(\d+\.\d+\.\d+)\+(\d+)') {
-            $appVersion = $matches[1]
-            $buildNumber = $matches[2]
-            Write-Host "app_version=$appVersion" >> $env:GITHUB_OUTPUT
-            Write-Host "build_number=$buildNumber" >> $env:GITHUB_OUTPUT
+          if ($pubspec -match '(?m)^version:\s*(\d+\.\d+\.\d+)\+(\d+)\s*$') {
+            Write-Host "app_version=$($matches[1])" >> $env:GITHUB_OUTPUT
+            Write-Host "build_number=$($matches[2])" >> $env:GITHUB_OUTPUT
+          } else {
+            throw "Could not parse 'version: x.y.z+build' from pubspec.yaml"
           }
       - name: Archive production artifacts
         uses: actions/upload-artifact@v4
@@ -58,15 +68,67 @@ jobs:
           name: build-output-windows-portable
           path: Solian-windows-x86_64-portable.zip
       - name: Compile Installer
-        uses: Minionguyjpro/Inno-Setup-Action@v1.2.2
-        with:
-          path: setup.iss
-          options: "/DAppVersion=${{ steps.extract_version.outputs.app_version }} /DBuildNumber=${{ steps.extract_version.outputs.build_number }}"
+        shell: pwsh
+        # Invoke ISCC directly (the runner image ships it in this path) so any
+        # preprocessor error from setup.iss, such as an unreadable pubspec.yaml,
+        # shows up in the log instead of failing with empty output.
+        run: |
+          $iscc = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'
+          & $iscc setup.iss
+          if ($LASTEXITCODE -ne 0) { throw "ISCC failed with exit code $LASTEXITCODE" }
+      - name: Verify installer version
+        shell: pwsh
+        run: |
+          $app = "${{ steps.extract_version.outputs.app_version }}"
+          $full = "$app.${{ steps.extract_version.outputs.build_number }}"
+          $vi = (Get-Item 'Installer/windows-x86_64-setup.exe').VersionInfo
+          # Inno maps AppVersion -> ProductVersion text and VersionInfoVersion ->
+          # FileVersion, so both are stamped straight from the pubspec parse.
+          if ($vi.ProductVersion -ne $app) {
+            throw "Installer ProductVersion '$($vi.ProductVersion)' != pubspec version '$app'; setup.iss failed to read the version."
+          }
+          if ($vi.FileVersion -ne $full) {
+            throw "Installer FileVersion '$($vi.FileVersion)' != pubspec build version '$full'; setup.iss failed to read the version."
+          }
+          Write-Host "Installer version: $($vi.ProductVersion) ($($vi.FileVersion))"
       - name: Archive installer artifacts
         uses: actions/upload-artifact@v4
         with:
           name: build-output-windows-installer
           path: Installer/windows-x86_64-setup.exe
+      # Microsoft Store package. msix_config has store: true, so the package is
+      # left unsigned for Partner Center to sign, and build_windows: false, so
+      # it packages the release output built above instead of rebuilding it.
+      # Keep this after the installer/portable steps: the msix tool strips the
+      # VC++ runtime DLLs from the Release folder (the package ships VCLibs
+      # instead), so anything packaged from that folder has to be cut first.
+      - name: Generate MSIX
+        shell: pwsh
+        run: |
+          $version = "${{ steps.extract_version.outputs.app_version }}.${{ steps.extract_version.outputs.build_number }}"
+          dart run msix:create --version $version
+      - name: Verify MSIX version
+        shell: pwsh
+        run: |
+          $expected = "${{ steps.extract_version.outputs.app_version }}.${{ steps.extract_version.outputs.build_number }}"
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $zip = [System.IO.Compression.ZipFile]::OpenRead((Resolve-Path 'build/Solian.msix'))
+          try {
+            $entry = $zip.GetEntry('AppxManifest.xml')
+            if ($null -eq $entry) { throw 'AppxManifest.xml is missing from the MSIX.' }
+            $reader = [System.IO.StreamReader]::new($entry.Open())
+            try { $manifest = $reader.ReadToEnd() } finally { $reader.Dispose() }
+          } finally { $zip.Dispose() }
+          $needle = 'Version="' + $expected + '"'
+          if (-not $manifest.Contains($needle)) {
+            throw "MSIX AppxManifest.xml does not declare $needle."
+          }
+          Write-Host "MSIX version: $expected"
+      - name: Archive MSIX artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-output-windows-msix
+          path: build/Solian.msix
   build-linux:
     if: github.event_name == 'push' || github.event.inputs.platform == 'all' || github.event.inputs.platform == 'linux'
     runs-on: ubuntu-latest
@@ -312,3 +374,63 @@ jobs:
       # draft release, a publisher can call:
       #
       # curl --fail-with-body --silent --show-error --request POST \
+
+  # Submit the Windows MSIX to Partner Center.
+  #
+  # Runs on tag pushes (a real release), or on a manual run whose `msstore`
+  # input is draft/publish. Gated on the repository variable
+  # MSSTORE_PRODUCT_ID (the Store product id, e.g. 9NBLGGH4XXXXXX), so it stays
+  # a no-op until the Store listing exists.
+  #
+  # The listing has to exist first: the CLI refuses to create a first submission
+  # from a loose .msix, so the initial package must be uploaded by hand in
+  # Partner Center. After that this swaps the package on the newest submission.
+  # It also deletes any pending draft, so stage metadata edits after it runs.
+  #
+  # Secrets: MSSTORE_TENANT_ID, MSSTORE_SELLER_ID, MSSTORE_CLIENT_ID,
+  # MSSTORE_CLIENT_SECRET — an Entra app registered under Partner Center >
+  # Account settings > User management > Azure AD applications with the Manager
+  # role.
+  publish-msstore:
+    needs: [build-exe]
+    if: |
+      always() && needs.build-exe.result == 'success' && vars.MSSTORE_PRODUCT_ID != '' && (
+        (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')) ||
+        (github.event_name == 'workflow_dispatch' && inputs.msstore != 'skip')
+      )
+    runs-on: windows-latest
+    steps:
+      - name: Download MSIX
+        uses: actions/download-artifact@v4
+        with:
+          name: build-output-windows-msix
+          path: ./msix
+      # Pinned on purpose: the action defaults to "latest" and the CLI's flags
+      # move between releases. These were checked against the v0.4.5 sources.
+      - name: Set up Microsoft Store Developer CLI
+        uses: microsoft/setup-msstore-cli@v1
+        with:
+          version: v0.4.5
+      - name: Submit to Partner Center
+        shell: pwsh
+        env:
+          TENANT_ID: ${{ secrets.MSSTORE_TENANT_ID }}
+          SELLER_ID: ${{ secrets.MSSTORE_SELLER_ID }}
+          CLIENT_ID: ${{ secrets.MSSTORE_CLIENT_ID }}
+          CLIENT_SECRET: ${{ secrets.MSSTORE_CLIENT_SECRET }}
+          PRODUCT_ID: ${{ vars.MSSTORE_PRODUCT_ID }}
+          NO_COMMIT: ${{ inputs.msstore == 'draft' }}
+        run: |
+          msstore reconfigure --tenantId $env:TENANT_ID --sellerId $env:SELLER_ID --clientId $env:CLIENT_ID --clientSecret $env:CLIENT_SECRET
+          if ($LASTEXITCODE -ne 0) { throw "msstore reconfigure failed ($LASTEXITCODE)" }
+
+          $msix = Get-ChildItem msix -Filter *.msix | Select-Object -First 1
+          if (-not $msix) { throw 'No MSIX in the downloaded artifact.' }
+
+          # publish swaps the package on the newest submission and commits it for
+          # certification; --noCommit only refreshes the draft. The default blob
+          # upload timeout is 100s, too tight for a Flutter bundle.
+          $publishArgs = @('publish', $msix.FullName, '--appId', $env:PRODUCT_ID, '--uploadTimeout', '1800')
+          if ($env:NO_COMMIT -eq 'true') { $publishArgs += '--noCommit' }
+          msstore @publishArgs
+          if ($LASTEXITCODE -ne 0) { throw "msstore publish failed ($LASTEXITCODE)" }

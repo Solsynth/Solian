@@ -1,6 +1,37 @@
 ; ==================================================
-#define AppVersion "3.3.0"
-#define BuildNumber "144"
+; Installer version, taken from pubspec.yaml -- the same file Flutter uses to
+; stamp the version into Solian.exe -- so the two can never drift and there is
+; nothing to bump by hand here.
+;
+; A build may still override it with
+;   ISCC /DAppVersion=<x.y.z> /DBuildNumber=<n> setup.iss
+; as an escape hatch when pubspec.yaml cannot be read. ISPP's #define deletes an
+; existing variable before assigning it, so a command-line define only survives
+; if the script's #defines stay inside #ifndef.
+;
+; ISPP cannot read a whole file at once (FileRead returns one line), hence the
+; loop. It walks to EOF and keeps the single top-level `version:` line.
+#ifndef AppVersion
+#define PubspecHandle FileOpen('pubspec.yaml')
+#if PubspecHandle == 0
+#error setup.iss could not open pubspec.yaml. Run ISCC from the repository root, or pass /DAppVersion=x.y.z /DBuildNumber=n.
+#endif
+#define LineText ''
+#define VersionLine ''
+#define LineIndex 0
+#for {LineIndex = 0; !FileEof(PubspecHandle); LineIndex = LineIndex + 1} LineText = Trim(FileRead(PubspecHandle)), VersionLine = VersionLine + (Pos('version:', LineText) == 1 ? LineText : '')
+#if VersionLine == ''
+#error No top-level 'version:' line found in pubspec.yaml.
+#endif
+#define VersionText Trim(Copy(VersionLine, Len('version:') + 1, Len(VersionLine)))
+#if Pos('+', VersionText) == 0
+#error The version in pubspec.yaml must be written as 'version: 1.2.3+4'.
+#endif
+#define AppVersion Copy(VersionText, 1, Pos('+', VersionText) - 1)
+#ifndef BuildNumber
+#define BuildNumber Copy(VersionText, Pos('+', VersionText) + 1, Len(VersionText))
+#endif
+#endif
 ; ==================================================
 
 #define FullVersion AppVersion + "." + BuildNumber
@@ -14,6 +45,13 @@ AppSupportURL=https://kb.solsynth.dev/zh/solar-network
 AppUpdatesURL=https://github.com/Solsynth/Solian/releases
 AppCopyright=Copyright © 2025 Solsynth
 VersionInfoVersion={#FullVersion}
+; Without this, Inno Setup leaves DefaultGroupName empty and drops the
+; shortcuts straight into the Programs folder, which Windows renders as an
+; unnamed "(Default)" group in the Start menu.
+DefaultGroupName=Solian
+; Keep the group name above but skip the extra wizard page so interactive
+; installs stay one click; /SILENT never shows it anyway.
+DisableProgramGroupPage=yes
 UninstallDisplayName=Solian
 UninstallDisplayIcon={app}\Solian.exe
 
@@ -43,6 +81,12 @@ PrivilegesRequired=admin
 
 [Files]
 Source: ".\build\windows\x64\runner\Release\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+
+[InstallDelete]
+; Builds from before DefaultGroupName existed left a loose Solian.lnk in the
+; Programs folder root. Drop it on upgrade so the Start menu only shows the
+; Solian group instead of both.
+Type: files; Name: "{commonprograms}\Solian.lnk"
 
 [Icons]
 Name: "{group}\Solian"; Filename: "{app}\Solian.exe";IconFilename: "{app}\Solian.exe"
