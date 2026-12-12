@@ -3416,6 +3416,8 @@
   "settingsDesktopCallOverlayAutoOpenHelper": "Automatically open an always-on-top call overlay showing who is speaking when you join a call",
   "settingsDesktopCallOverlayOpacity": "Call Overlay Opacity",
   "settingsDesktopCallOverlayScale": "Call Overlay Size",
+  "settingsMacosCallSoftwareVoiceProcessing": "Software Voice Processing",
+  "settingsMacosCallSoftwareVoiceProcessingHelper": "Use WebRTC software voice processing instead of macOS system voice processing to avoid microphone and ducking conflicts with OBS and screen capture apps (takes effect on next call)",
   "callOverlay": "Call Overlay",
   "callOverlayShow": "Show floating call overlay",
   "callOverlayHide": "Hide floating call overlay",

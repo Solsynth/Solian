@@ -83,6 +83,7 @@ class SettingsScreen extends HookConsumerWidget {
     final settings = ref.watch(appSettingsProvider);
     final isDesktop =
         !kIsWeb && (Platform.isWindows || Platform.isMacOS || Platform.isLinux);
+    final isMacos = !kIsWeb && Platform.isMacOS;
     final isIos = !kIsWeb && Platform.isIOS;
     final isWide = isWideScreen(context);
     // Shared tone for the whole top area (app bar + category tab strip) so the
@@ -932,6 +933,11 @@ class SettingsScreen extends HookConsumerWidget {
           'separate window',
           'desktop call window',
           'voice call',
+          'voice processing',
+          'software voice processing',
+          'microphone',
+          'obs',
+          'screen capture',
           'settingsMessageDisplayStyle',
           'settingsAttachmentsListStyle',
           'settingsAttachmentsStyle',
@@ -939,6 +945,7 @@ class SettingsScreen extends HookConsumerWidget {
           'settingsGroupedChatList',
           'settingsShowChatEventMessages',
           'settingsDesktopUseSeparateCallWindow',
+          'settingsMacosCallSoftwareVoiceProcessing',
           'settingsOutgoingCallKit',
           'settingsCalls',
         ],
@@ -1272,6 +1279,25 @@ class SettingsScreen extends HookConsumerWidget {
                 },
               ),
             ],
+            if (isMacos)
+              ListTile(
+                minLeadingWidth: 48,
+                title: Text('settingsMacosCallSoftwareVoiceProcessing').tr(),
+                subtitle: Text(
+                  'settingsMacosCallSoftwareVoiceProcessingHelper'.tr(),
+                ),
+                contentPadding: _kSettingsTilePadding,
+                leading: const Icon(Symbols.mic),
+                trailing: Switch(
+                  value: ref.watch(macosCallSoftwareVoiceProcessingProvider),
+                  onChanged: (value) {
+                    ref
+                        .read(macosCallSoftwareVoiceProcessingProvider.notifier)
+                        .setEnabled(value);
+                    showSnackBar('settingsApplied'.tr());
+                  },
+                ),
+              ),
             if (isIos)
               ListTile(
                 minLeadingWidth: 48,

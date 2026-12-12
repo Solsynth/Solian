@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:livekit_client/livekit_client.dart' as lk;
 import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:island/core/config.dart';
 import 'package:island/core/network.dart';
 import 'package:island/chat/pods/call_controller.dart';
 
@@ -140,7 +141,11 @@ class CallNotifier extends _$CallNotifier {
   CallController _ensureController() {
     if (_controller != null) return _controller!;
     final apiClient = ref.read(apiClientProvider);
-    _controller = CallController(apiClient: apiClient);
+    _controller = CallController(
+      apiClient: apiClient,
+      preferSoftwareVoiceProcessing: () =>
+          ref.read(macosCallSoftwareVoiceProcessingProvider),
+    );
     _controller!.stateNotifier.addListener(_syncState);
     return _controller!;
   }

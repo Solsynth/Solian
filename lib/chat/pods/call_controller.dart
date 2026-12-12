@@ -17,8 +17,17 @@ import 'package:island/chat/pods/call.dart';
 /// Accepts a [Dio] client via constructor so sub-windows can use it directly.
 class CallController {
   final Dio _apiClient;
+  final bool Function() _preferSoftwareVoiceProcessing;
 
-  CallController({required Dio apiClient}) : _apiClient = apiClient;
+  CallController({
+    required Dio apiClient,
+    bool Function()? preferSoftwareVoiceProcessing,
+  }) : _apiClient = apiClient,
+       _preferSoftwareVoiceProcessing =
+           preferSoftwareVoiceProcessing ??
+           _defaultPreferSoftwareVoiceProcessing;
+
+  static bool _defaultPreferSoftwareVoiceProcessing() => true;
 
   // --- LiveKit state ---
   lk.Room? _room;
@@ -98,9 +107,9 @@ class CallController {
     if (_wakelockActive == enabled) return;
     _wakelockActive = enabled;
     unawaited(
-      (enabled ? WakelockPlus.enable() : WakelockPlus.disable()).catchError((
-        _,
-      ) {}),
+      (enabled ? WakelockPlus.enable() : WakelockPlus.disable()).catchError(
+        (_) {},
+      ),
     );
   }
 
@@ -313,7 +322,9 @@ class CallController {
       );
     }
 
-    final nextSnapshots = next.map(_snapshotParticipant).toList(growable: false);
+    final nextSnapshots = next
+        .map(_snapshotParticipant)
+        .toList(growable: false);
     if (!_snapshotsChanged(nextSnapshots)) return;
     _participants = next;
     _participantsView = List.unmodifiable(next);
@@ -435,6 +446,26 @@ class CallController {
     }
   }
 
+  Future<void> _configureMacosVoiceProcessing() async {
+    if (kIsWeb || !Platform.isMacOS) return;
+    final useSoftwareVoiceProcessing = _preferSoftwareVoiceProcessing();
+    try {
+      await lk.LiveKitClient.initialize(
+        enableWARP: false,
+        zeroPlayoutDelay: false,
+      );
+      // ignore: experimental_member_use
+      await lk.AudioManager.instance.setPlatformVoiceProcessingAllowed(
+        !useSoftwareVoiceProcessing,
+      );
+    } catch (e) {
+      Logger.root.warning(
+        '[Call] Failed to configure macOS voice processing '
+        '(software=$useSoftwareVoiceProcessing): $e',
+      );
+    }
+  }
+
   Future<void> _connectLiveKitRoom({
     required String endpoint,
     required String token,
@@ -442,6 +473,7 @@ class CallController {
     required bool cameraEnabled,
     required bool microphoneEnabled,
   }) async {
+    await _configureMacosVoiceProcessing();
     final lkRoom = lk.Room();
 
     try {

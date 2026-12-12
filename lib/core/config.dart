@@ -102,6 +102,8 @@ const kAppDesktopUseSeparateCallWindow = 'app_desktop_use_separate_call_window';
 const kAppDesktopCallOverlayAutoOpen = 'app_desktop_call_overlay_auto_open';
 const kAppDesktopCallOverlayOpacity = 'app_desktop_call_overlay_opacity';
 const kAppDesktopCallOverlayScale = 'app_desktop_call_overlay_scale';
+const kAppMacosCallSoftwareVoiceProcessing =
+    'app_macos_call_software_voice_processing';
 const kAppOutgoingCallKitEnabled = 'app_outgoing_callkit_enabled';
 const kAppDesktopNativeWindowFrame = 'app_desktop_native_window_frame';
 const kAppLightboxOpenMode = 'app_lightbox_open_mode';
@@ -360,6 +362,25 @@ class DesktopCallOverlayScaleNotifier extends Notifier<double> {
 final desktopCallOverlayScaleProvider =
     NotifierProvider<DesktopCallOverlayScaleNotifier, double>(
       DesktopCallOverlayScaleNotifier.new,
+    );
+
+class MacosCallSoftwareVoiceProcessingNotifier extends Notifier<bool> {
+  @override
+  bool build() {
+    final prefs = ref.watch(sharedPreferencesProvider);
+    return prefs.getBool(kAppMacosCallSoftwareVoiceProcessing) ?? true;
+  }
+
+  void setEnabled(bool value) {
+    final prefs = ref.read(sharedPreferencesProvider);
+    prefs.setBool(kAppMacosCallSoftwareVoiceProcessing, value);
+    state = value;
+  }
+}
+
+final macosCallSoftwareVoiceProcessingProvider =
+    NotifierProvider<MacosCallSoftwareVoiceProcessingNotifier, bool>(
+      MacosCallSoftwareVoiceProcessingNotifier.new,
     );
 
 class DesktopNativeWindowFrameNotifier extends Notifier<bool> {
