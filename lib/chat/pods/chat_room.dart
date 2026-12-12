@@ -1143,9 +1143,9 @@ class ChatGlobalSyncNotifier extends _$ChatGlobalSyncNotifier {
               syncedLatestByRoom[msg.chatRoomId] = decryptedMsg;
             }
             if (newToStore && countedMessageIds.add(msg.id)) {
-              newMessagesByRoom.putIfAbsent(msg.chatRoomId, () => []).add(
-                decryptedMsg,
-              );
+              newMessagesByRoom
+                  .putIfAbsent(msg.chatRoomId, () => [])
+                  .add(decryptedMsg);
             }
           }
 
@@ -1380,10 +1380,10 @@ class ChatRoomJoinedNotifier extends _$ChatRoomJoinedNotifier {
           for (final entry in secretsToSave.entries) {
             await db.setSecret(entry.key, entry.value);
           }
+          await db.saveChatRooms(roomsById.values.toList(), override: true);
           if (membersToSave.isNotEmpty) {
             await db.saveMembers(membersToSave);
           }
-          await db.saveChatRooms(roomsById.values.toList(), override: true);
           if (userInfo.value != null) {
             final groups = rawGroups
                 .whereType<Map>()
@@ -1541,7 +1541,11 @@ class ChatRoomIdentityNotifier extends _$ChatRoomIdentityNotifier {
         }
       }
     } catch (e, stackTrace) {
-      Logger.root.info("[Chat] Unable to obtain the current chat identity...", e, stackTrace);
+      Logger.root.info(
+        "[Chat] Unable to obtain the current chat identity...",
+        e,
+        stackTrace,
+      );
     }
 
     // Fallback to API

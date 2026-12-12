@@ -92,15 +92,9 @@ class MessageMemberDirectory {
     return true;
   }
 
-  /// True when the member carries a server-fabricated profile shell (random
-  /// id, only account_id set) or an empty account name.
-  bool isBare(SnChatMember member) {
-    final account = member.account;
-    return account.id.trim().isEmpty ||
-        (account.name.trim().isEmpty &&
-            account.nick.trim().isEmpty &&
-            account.profile.picture == null);
-  }
+  /// True when the member carries a server-fabricated profile shell, an empty
+  /// account name, or a client-synthesized UUID fallback shell.
+  bool isBare(SnChatMember member) => LocalChatMessage.isDegradedMember(member);
 
   /// Replaces each message's embedded sender with the canonical member.
   List<LocalChatMessage> normalizeMessages(
@@ -116,13 +110,26 @@ class MessageMemberDirectory {
   LocalChatMessage normalizeMessage(LocalChatMessage message) {
     final incoming = message.sender;
     if (incoming != null) {
-      final existing = _membersById[incoming.id];
-      final canonical =
-          existing == null || incoming.updatedAt.isAfter(existing.updatedAt)
-          ? incoming
-          : existing;
-      _membersById[incoming.id] = canonical;
-      _membersById[incoming.accountId] = canonical;
+      final existing =
+          _membersById[incoming.id] ?? _membersById[incoming.accountId];
+      final incomingBare = isBare(incoming);
+      final existingBare = existing == null || isBare(existing);
+      final SnChatMember canonical;
+      if (existing == null) {
+        canonical = incoming;
+      } else if (incomingBare && !existingBare) {
+        canonical = existing;
+      } else if (!incomingBare && existingBare) {
+        canonical = incoming;
+      } else {
+        canonical = incoming.updatedAt.isAfter(existing.updatedAt)
+            ? incoming
+            : existing;
+      }
+      if (!LocalChatMessage.isFallbackSender(canonical)) {
+        _membersById[canonical.id] = canonical;
+        _membersById[canonical.accountId] = canonical;
+      }
       if (!identical(message.sender, canonical) ||
           message.data.containsKey('sender')) {
         return _copyWithSender(message, canonical);
@@ -325,35 +332,43 @@ class MessageMemberDirectory {
             _emitNow();
           } else {
             // No local member row to attach the account to (deleted member or
-            // cache evicted): rebuild the member from the message's own
-            // accountId, and let step 3's re-emit pick it up.
-            final fallbackMember = SnChatMember(
-              id: accountId,
-              chatRoomId: _roomId,
-              chatRoom: null,
-              accountId: accountId,
-              createdAt: DateTime.fromMillisecondsSinceEpoch(0),
-              updatedAt: DateTime.fromMillisecondsSinceEpoch(0),
-              deletedAt: null,
-              account: account,
-              nick: null,
-              notify: 0,
-              joinedAt: null,
-              breakUntil: null,
-              timeoutUntil: null,
-              chatGroupId: null,
-              chatGroup: null,
-              lastReadAt: null,
-              status: null,
-              realmNick: null,
-              realmBio: null,
-              realmExperience: null,
-              realmLevel: null,
-              realmLevelingProgress: null,
-              realmLabel: null,
-            );
-            upsert(fallbackMember, force: true);
-            await _database.saveMember(fallbackMember);
+            // cache evicted): rebuild the member under each unresolved message
+            // senderId that maps to this accountId so `_membersById[senderId]`
+            // and `chat_members` match the persisted message's `senderId`.
+            final targetMemberIds = accountIds.entries
+                .where((entry) => entry.value == accountId)
+                .map((entry) => entry.key)
+                .toSet();
+            if (targetMemberIds.isEmpty) targetMemberIds.add(accountId);
+            for (final targetMemberId in targetMemberIds) {
+              final repairedMember = SnChatMember(
+                id: targetMemberId,
+                chatRoomId: _roomId,
+                chatRoom: null,
+                accountId: accountId,
+                createdAt: account.createdAt,
+                updatedAt: account.updatedAt,
+                deletedAt: null,
+                account: account,
+                nick: null,
+                notify: 0,
+                joinedAt: null,
+                breakUntil: null,
+                timeoutUntil: null,
+                chatGroupId: null,
+                chatGroup: null,
+                lastReadAt: null,
+                status: null,
+                realmNick: null,
+                realmBio: null,
+                realmExperience: null,
+                realmLevel: null,
+                realmLevelingProgress: null,
+                realmLabel: null,
+              );
+              upsert(repairedMember, force: true);
+              await _database.saveMember(repairedMember);
+            }
             _repairedAccountIds.add(accountId);
             _emitNow();
           }

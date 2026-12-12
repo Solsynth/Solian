@@ -232,8 +232,23 @@ class AppDatabase {
 
   Future<int> saveMessage(LocalChatMessage message) async {
     await _ensureRoomMessagesLoaded(message.roomId);
+    final senderId = message.sender?.id;
+    final previousMemberPayload = senderId == null
+        ? null
+        : _memory.getMemberPayload(senderId);
     final result = await _memory.saveMessage(message);
     await _writeMessage(message.id);
+    if (senderId != null) {
+      final nextMemberPayload = _memory.getMemberPayload(senderId);
+      if (nextMemberPayload != null &&
+          !identical(previousMemberPayload, nextMemberPayload)) {
+        await (await _store).writeEntity(
+          'chat_members',
+          senderId,
+          nextMemberPayload,
+        );
+      }
+    }
     return result;
   }
 
@@ -317,11 +332,24 @@ class AppDatabase {
     await _ensureReady();
     final payloads = await (await _store).searchMessagePayloads(query);
     if (payloads.isEmpty) return const [];
-    final temp = memory.AppDatabase.web()..restoreMessagePayloads(payloads);
-    return temp.searchMessagesAcrossRooms(
-      query,
-      withAttachments: withAttachments,
-    );
+    final lower = query.toLowerCase();
+    final messages = <LocalChatMessage>[];
+    for (final raw in payloads.values) {
+      if (raw is! Map) continue;
+      final parsed = _memory.parseMessagePayload(
+        Map<String, dynamic>.from(raw),
+      );
+      if (parsed == null) continue;
+      if (withAttachments == true && parsed.attachments.isEmpty) continue;
+      if (query.isEmpty ||
+          (parsed.content ?? '').toLowerCase().contains(lower) ||
+          parsed.type.toLowerCase().contains(lower) ||
+          jsonEncode(parsed.meta).toLowerCase().contains(lower)) {
+        messages.add(parsed);
+      }
+    }
+    messages.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    return messages;
   }
 
   Future<int> saveMessageWithSender(LocalChatMessage message) =>
@@ -333,9 +361,26 @@ class AppDatabase {
     for (final roomId in roomIds) {
       await _ensureRoomMessagesLoaded(roomId);
     }
+    final previousMemberPayloads = <String, Map<String, dynamic>?>{};
+    for (final message in messages) {
+      final senderId = message.sender?.id;
+      if (senderId != null && !previousMemberPayloads.containsKey(senderId)) {
+        previousMemberPayloads[senderId] = _memory.getMemberPayload(senderId);
+      }
+    }
     final result = await _memory.saveMessagesWithSenders(messages);
     for (final message in messages) {
       await _writeMessage(message.id);
+    }
+    if (previousMemberPayloads.isNotEmpty) {
+      final store = await _store;
+      for (final entry in previousMemberPayloads.entries) {
+        final nextMemberPayload = _memory.getMemberPayload(entry.key);
+        if (nextMemberPayload != null &&
+            !identical(entry.value, nextMemberPayload)) {
+          await store.writeEntity('chat_members', entry.key, nextMemberPayload);
+        }
+      }
     }
     return result;
   }
@@ -387,7 +432,8 @@ class AppDatabase {
   /// name, bio, picture) are legitimate — a real account may simply carry no
   /// profile data — so only the missing id marks a shell.
   static bool _isBareProfile(SnAccount account) {
-    return account.profile.id.trim().isEmpty;
+    return account.profile.id.trim().isEmpty ||
+        LocalChatMessage.isFallbackAccount(account);
   }
 
   Future<void> saveAccount(

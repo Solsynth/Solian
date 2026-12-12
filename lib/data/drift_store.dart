@@ -141,14 +141,30 @@ class DriftStore {
     await _open();
     final decoded = jsonDecode(payload);
     if (decoded is! Map) return;
-    for (final table in _tables) {
-      final key = _stateKeyForTable(table);
-      final raw = decoded[key];
-      if (raw is! Map) continue;
-      await _connection.executor.runCustom('DELETE FROM $table');
-      for (final entry in raw.entries) {
-        await _writeEntity(table, entry.key.toString(), entry.value);
+    // Wrap the full table replacement in a single SQLite transaction so a
+    // process kill/crash mid-flush can never leave `chat_members` or other
+    // tables empty or half-written on disk.
+    final tx = _connection.executor.beginTransaction();
+    await tx.ensureOpen(_DriftStoreSchema());
+    try {
+      for (final table in _tables) {
+        final key = _stateKeyForTable(table);
+        final raw = decoded[key];
+        if (raw is! Map) continue;
+        await tx.runCustom('DELETE FROM $table');
+        for (final entry in raw.entries) {
+          await _writeEntity(
+            table,
+            entry.key.toString(),
+            entry.value,
+            executor: tx,
+          );
+        }
       }
+      await tx.send();
+    } catch (_) {
+      await tx.rollback();
+      rethrow;
     }
   }
 
@@ -162,21 +178,27 @@ class DriftStore {
     _ => table,
   };
 
-  Future<void> _writeEntity(String table, String id, Object value) async {
+  Future<void> _writeEntity(
+    String table,
+    String id,
+    Object value, {
+    QueryExecutor? executor,
+  }) async {
+    final target = executor ?? _connection.executor;
     if (table == 'chat_groups' && value is List) {
       for (final item in value) {
         if (item is! Map) continue;
         final map = Map<String, dynamic>.from(item);
         final groupId = map['id']?.toString();
         if (groupId == null) continue;
-        await _writeEntity(table, groupId, map);
+        await _writeEntity(table, groupId, map, executor: target);
       }
       return;
     }
     if (table == 'accounts' && value is Map) {
       final map = Map<String, dynamic>.from(value);
       final profile = map['profile'];
-      await _connection.executor.runCustom(
+      await target.runCustom(
         'INSERT INTO accounts(id, username, profile_json, payload) VALUES (?, ?, ?, ?) '
         'ON CONFLICT(id) DO UPDATE SET username = excluded.username, '
         'profile_json = excluded.profile_json, payload = excluded.payload',
@@ -189,21 +211,21 @@ class DriftStore {
       );
       return;
     }
-    await _connection.executor.runCustom(
+    await target.runCustom(
       'INSERT INTO $table(id, payload) VALUES (?, ?) '
       'ON CONFLICT(id) DO UPDATE SET payload = excluded.payload',
       [id, jsonEncode(value)],
     );
     if (table == 'chat_groups' && value is Map) {
       final map = Map<String, dynamic>.from(value);
-      await _connection.executor.runCustom(
+      await target.runCustom(
         'DELETE FROM chat_group_rooms WHERE group_id = ?',
         [id],
       );
       final rooms = map['room_ids'];
       if (rooms is List) {
         for (var index = 0; index < rooms.length; index++) {
-          await _connection.executor.runCustom(
+          await target.runCustom(
             'INSERT INTO chat_group_rooms(group_id, room_id, position) VALUES (?, ?, ?)',
             [id, rooms[index].toString(), index],
           );

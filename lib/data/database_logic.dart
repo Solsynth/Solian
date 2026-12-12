@@ -82,6 +82,37 @@ class AppDatabase {
   Map<String, dynamic>? getMessagePayload(String id) =>
       _webMessageJsonStore[id];
 
+  Map<String, dynamic>? getMemberPayload(String id) =>
+      _webChatMemberJsonStore[id];
+
+  /// Upserts [member] into the in-memory member cache without letting a
+  /// degraded (bare/fallback) shell overwrite an intact cached member.
+  /// Returns true if the cached entry was added or updated.
+  bool _upsertMember(SnChatMember member) {
+    if (LocalChatMessage.isFallbackSender(member)) {
+      return false;
+    }
+    final existing = _webChatMemberStore[member.id];
+    final incomingDegraded = LocalChatMessage.isDegradedMember(member);
+    if (existing != null) {
+      final existingDegraded = LocalChatMessage.isDegradedMember(existing);
+      if (incomingDegraded && !existingDegraded) {
+        return false;
+      }
+      if (!existingDegraded &&
+          !incomingDegraded &&
+          existing.updatedAt.isAfter(member.updatedAt)) {
+        return false;
+      }
+      if (existing == member) {
+        return false;
+      }
+    }
+    _webChatMemberStore[member.id] = member;
+    _webChatMemberJsonStore[member.id] = member.toJson();
+    return true;
+  }
+
   void restoreState(Map<String, dynamic> state) {
     reset();
     _restoreObjects<SnPost>(state['drafts'], _webDraftStore, SnPost.fromJson);
@@ -153,7 +184,12 @@ class AppDatabase {
       final id = entry.key.toString();
       final json = Map<String, dynamic>.from(entry.value as Map);
       try {
-        _webChatMemberStore[id] = SnChatMember.fromJson(json);
+        final member = SnChatMember.fromJson(json);
+        // Drop any previously persisted UUID fallback shell so the message
+        // sender stays null and triggers normal repair instead of being stuck
+        // on a UUID forever.
+        if (LocalChatMessage.isFallbackSender(member)) continue;
+        _webChatMemberStore[id] = member;
         _webChatMemberJsonStore[id] = json;
       } catch (_) {
         // A corrupt cache record should never prevent the app from syncing.
@@ -257,7 +293,17 @@ class AppDatabase {
         mergedMeta['e2ee_decrypted_content'] =
             existing.meta['e2ee_decrypted_content'];
       }
+      final incomingSender = message.sender;
+      final existingSender = existing.sender;
+      final preservedSender =
+          incomingSender == null ||
+              (LocalChatMessage.isDegradedMember(incomingSender) &&
+                  existingSender != null &&
+                  !LocalChatMessage.isDegradedMember(existingSender))
+          ? existingSender
+          : incomingSender;
       if (preservedContent != message.content ||
+          !identical(preservedSender, message.sender) ||
           (message.repliedMessageId == null &&
               existing.repliedMessageId != null) ||
           (message.forwardedMessageId == null &&
@@ -267,7 +313,7 @@ class AppDatabase {
           id: message.id,
           roomId: message.roomId,
           senderId: message.senderId,
-          sender: message.sender ?? existing.sender,
+          sender: preservedSender,
           data: message.data,
           createdAt: message.createdAt,
           clientMessageId: message.clientMessageId ?? existing.clientMessageId,
@@ -298,9 +344,8 @@ class AppDatabase {
     }
     _webMessageStore[toSave.id] = toSave;
     final sender = toSave.sender;
-    if (sender != null && !_webChatMemberStore.containsKey(sender.id)) {
-      _webChatMemberStore[sender.id] = sender;
-      _webChatMemberJsonStore[sender.id] = sender.toJson();
+    if (sender != null) {
+      _upsertMember(sender);
     }
     _webMessageJsonStore[toSave.id] = _messageToJson(toSave);
     return 1;
@@ -453,15 +498,20 @@ class AppDatabase {
         json[key] == null ? null : DateTime.tryParse(json[key].toString());
     final senderId = json['senderId'].toString();
     final senderJson = json['sender'];
+    SnChatMember? parsedEmbeddedSender;
+    if (senderJson is Map) {
+      final candidate = SnChatMember.fromJson(
+        Map<String, dynamic>.from(senderJson),
+      );
+      if (!LocalChatMessage.isFallbackSender(candidate)) {
+        parsedEmbeddedSender = candidate;
+      }
+    }
     return LocalChatMessage(
       id: json['id'].toString(),
       roomId: json['roomId'].toString(),
       senderId: senderId,
-      sender:
-          _webChatMemberStore[senderId] ??
-          (senderJson is Map
-              ? SnChatMember.fromJson(Map<String, dynamic>.from(senderJson))
-              : null),
+      sender: _webChatMemberStore[senderId] ?? parsedEmbeddedSender,
       data: Map<String, dynamic>.from(json['data'] as Map? ?? const {}),
       createdAt: DateTime.parse(json['createdAt'].toString()),
       clientMessageId: json['clientMessageId']?.toString(),
@@ -527,8 +577,12 @@ class AppDatabase {
 
     for (final room in rooms) {
       final existing = _webChatRoomStore[room.id];
+      // Members are stored separately in `_webChatMemberStore`; clear them on
+      // the stored room so later `getAllChatRooms()` -> `saveChatRooms()`
+      // roundtrips never replay a stale member snapshot.
       final roomToSave = room.copyWith(
         isPinned: existing?.isPinned ?? room.isPinned,
+        members: null,
       );
       _webChatRoomStore[room.id] = roomToSave;
 
@@ -539,18 +593,11 @@ class AppDatabase {
 
       final members = room.members;
       if (members != null) {
-        final currentMemberIds = members.map((member) => member.id).toSet();
-        _webChatMemberStore.removeWhere(
-          (_, member) =>
-              member.chatRoomId == room.id &&
-              !currentMemberIds.contains(member.id),
-        );
-        _webChatMemberJsonStore.removeWhere(
-          (id, _) => !_webChatMemberStore.containsKey(id),
-        );
+        // Merge rather than wipe: `room.members` from sync/detail endpoints can
+        // be empty, partial, or exclude former members whose historical
+        // messages still reference their member id in `chat_messages`.
         for (final member in members) {
-          _webChatMemberStore[member.id] = member;
-          _webChatMemberJsonStore[member.id] = member.toJson();
+          _upsertMember(member);
         }
       }
     }
@@ -640,14 +687,12 @@ class AppDatabase {
   Future<SnRealm?> getRealmById(String id) async => _webRealmStore[id];
 
   Future<void> saveMember(SnChatMember member) async {
-    _webChatMemberStore[member.id] = member;
-    _webChatMemberJsonStore[member.id] = member.toJson();
+    _upsertMember(member);
   }
 
   Future<void> saveMembers(List<SnChatMember> members) async {
     for (final member in members) {
-      _webChatMemberStore[member.id] = member;
-      _webChatMemberJsonStore[member.id] = member.toJson();
+      _upsertMember(member);
     }
   }
 

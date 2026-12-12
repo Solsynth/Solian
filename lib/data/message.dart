@@ -248,6 +248,46 @@ class LocalChatMessage {
     return raw.map((key, value) => MapEntry(key.toString(), value == true));
   }
 
+  /// True when [account] is a client-synthesized fallback shell produced by
+  /// [_fallbackSender] rather than a real server-backed account.
+  static bool isFallbackAccount(SnAccount account) {
+    final epoch = DateTime.fromMillisecondsSinceEpoch(0);
+    if (account.createdAt.isAtSameMomentAs(epoch) &&
+        account.updatedAt.isAtSameMomentAs(epoch) &&
+        account.profile.picture == null &&
+        account.name == account.id &&
+        (account.nick == account.id ||
+            (account.id == 'system' && account.nick == 'System'))) {
+      return true;
+    }
+    return false;
+  }
+
+  /// True when [member] is a client-synthesized fallback shell produced by
+  /// [_fallbackSender] (whether newly created or previously persisted).
+  static bool isFallbackSender(SnChatMember member) {
+    final epoch = DateTime.fromMillisecondsSinceEpoch(0);
+    return member.createdAt.isAtSameMomentAs(epoch) &&
+        member.updatedAt.isAtSameMomentAs(epoch) &&
+        member.id == member.accountId &&
+        isFallbackAccount(member.account);
+  }
+
+  /// True when [member] carries a degraded/incomplete account (empty id, bare
+  /// profile shell, empty display identity, or a synthesized UUID fallback)
+  /// that must never overwrite an intact cached member.
+  static bool isDegradedMember(SnChatMember member) {
+    final account = member.account;
+    if (account.id.trim().isEmpty) return true;
+    if (account.profile.id.trim().isEmpty) return true;
+    if (account.name.trim().isEmpty &&
+        account.nick.trim().isEmpty &&
+        account.profile.picture == null) {
+      return true;
+    }
+    return isFallbackSender(member);
+  }
+
   static SnChatMember _fallbackSender(String senderId, String roomId) {
     final now = DateTime.fromMillisecondsSinceEpoch(0);
     return SnChatMember(
@@ -266,7 +306,7 @@ class LocalChatMessage {
         isSuperuser: false,
         automatedId: null,
         profile: SnAccountProfile(
-          id: senderId,
+          id: '',
           experience: 0,
           level: 1,
           levelingProgress: 0,

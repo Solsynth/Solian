@@ -406,4 +406,147 @@ void main() {
       await reopened.close();
     },
   );
+
+  test(
+    'native saveMessage persists newly observed sender across Drift reopen',
+    () async {
+      final directory = await Directory.systemTemp.createTemp('island-drift-');
+      addTearDown(() => directory.delete(recursive: true));
+
+      final senderMember = member('room-1');
+      final msgWithSender = LocalChatMessage(
+        id: 'msg-with-sender',
+        roomId: 'room-1',
+        senderId: senderMember.id,
+        sender: senderMember,
+        data: const {},
+        createdAt: DateTime.utc(2026),
+        clientMessageId: null,
+        status: MessageStatus.sent,
+        type: 'text',
+        content: 'hello',
+        meta: const {},
+        membersMentioned: const [],
+        attachments: const [],
+        reactions: const [],
+      );
+
+      final first = native.AppDatabase.native(Future.value(directory.path));
+      await first.saveMessage(msgWithSender);
+      await first.close();
+
+      final reopened = native.AppDatabase.native(Future.value(directory.path));
+      final restored = await reopened.getMessageById('msg-with-sender');
+      expect(restored?.sender?.id, senderMember.id);
+      expect(restored?.sender?.account.nick, 'account-1');
+      await reopened.close();
+    },
+  );
+
+  test(
+    'saveChatRooms with empty or partial members does not wipe cached room members',
+    () async {
+      final database = AppDatabase.web();
+      final originalMember = member('room-1');
+      await database.saveMember(originalMember);
+
+      // Simulate a room sync payload that carries an empty members list.
+      await database.saveChatRooms([
+        room('room-1').copyWith(members: const []),
+      ]);
+
+      expect(await database.getMemberById(originalMember.id), isNotNull);
+      expect(
+        (await database.getMembersByRoomId('room-1')).map((m) => m.id),
+        contains(originalMember.id),
+      );
+    },
+  );
+
+  test(
+    'fallback or bare sender never poisons member cache or overwrites intact member',
+    () async {
+      final database = AppDatabase.web();
+      final intact = member('room-1');
+
+      // Synthesize a UUID fallback sender via toRemoteMessage() -> fromRemoteMessage().
+      final fallbackRemote = LocalChatMessage(
+        id: 'msg-1',
+        roomId: 'room-1',
+        senderId: intact.id,
+        sender: null,
+        data: const {},
+        createdAt: DateTime.utc(2026),
+        clientMessageId: null,
+        status: MessageStatus.sent,
+        type: 'text',
+        content: 'hi',
+        meta: const {},
+        membersMentioned: const [],
+        attachments: const [],
+        reactions: const [],
+      ).toRemoteMessage();
+
+      expect(LocalChatMessage.isFallbackSender(fallbackRemote.sender), isTrue);
+      expect(
+        LocalChatMessage.isFallbackAccount(fallbackRemote.sender.account),
+        isTrue,
+      );
+
+      // Saving a fallback sender must not populate the member cache.
+      await database.saveMessage(
+        LocalChatMessage.fromRemoteMessage(fallbackRemote, MessageStatus.sent),
+      );
+      expect(await database.getMemberById(intact.id), isNull);
+
+      // Saving the intact member populates the cache; a later bare member
+      // (empty profile id) must not overwrite it.
+      await database.saveMember(intact);
+      final bare = intact.copyWith(
+        updatedAt: DateTime.utc(2027),
+        account: intact.account.copyWith(
+          profile: intact.account.profile.copyWith(id: ''),
+        ),
+      );
+      await database.saveMember(bare);
+      final cached = await database.getMemberById(intact.id);
+      expect(cached?.account.profile.id, 'account-1');
+    },
+  );
+
+  test('native searchMessagesAcrossRooms resolves cached senders', () async {
+    final directory = await Directory.systemTemp.createTemp('island-drift-');
+    addTearDown(() => directory.delete(recursive: true));
+
+    final senderMember = member('room-1');
+    final msgWithSender = LocalChatMessage(
+      id: 'searchable-msg',
+      roomId: 'room-1',
+      senderId: senderMember.id,
+      sender: senderMember,
+      data: const {},
+      createdAt: DateTime.utc(2026),
+      clientMessageId: null,
+      status: MessageStatus.sent,
+      type: 'text',
+      content: 'unique-needle-text',
+      meta: const {},
+      membersMentioned: const [],
+      attachments: const [],
+      reactions: const [],
+    );
+
+    final first = native.AppDatabase.native(Future.value(directory.path));
+    await first.saveMessage(msgWithSender);
+    await first.close();
+
+    final reopened = native.AppDatabase.native(Future.value(directory.path));
+    final results = await reopened.searchMessagesAcrossRooms(
+      'unique-needle-text',
+    );
+    expect(results, hasLength(1));
+    expect(results.single.sender?.id, senderMember.id);
+    expect(results.single.sender?.account.nick, 'account-1');
+    await reopened.close();
+  });
 }
