@@ -391,23 +391,25 @@ jobs:
   # Submit the Windows MSIX to Partner Center.
   #
   # Runs on tag pushes (a real release), or on a manual run whose `msstore`
-  # input is draft/publish. Gated on the repository variable
-  # MSSTORE_PRODUCT_ID (the Store product id, e.g. 9NBLGGH4XXXXXX), so it stays
-  # a no-op until the Store listing exists.
+  # input is draft/publish.
   #
   # The listing has to exist first: the CLI refuses to create a first submission
   # from a loose .msix, so the initial package must be uploaded by hand in
   # Partner Center. After that this swaps the package on the newest submission.
   # It also deletes any pending draft, so stage metadata edits after it runs.
   #
-  # Secrets: MSSTORE_TENANT_ID, MSSTORE_SELLER_ID, MSSTORE_CLIENT_ID,
-  # MSSTORE_CLIENT_SECRET — an Entra app registered under Partner Center >
-  # Account settings > User management > Azure AD applications with the Manager
-  # role.
+  # Everything it needs lives in repository secrets — a variable cannot be read
+  # from a job's if:, and nothing here needs to be readable before the job runs:
+  #   MSSTORE_TENANT_ID / MSSTORE_SELLER_ID / MSSTORE_CLIENT_ID
+  #   MSSTORE_CLIENT_SECRET   (Entra app, Manager role in Partner Center)
+  #   MSSTORE_PRODUCT_ID      (Partner Center > Product identity > Store ID,
+  #                            e.g. 9NBLGGH4XXXXXX)
+  # A missing one fails the job with a named error instead of skipping it, so a
+  # half-configured Store never looks like a successful publish.
   publish-msstore:
     needs: [build-exe]
     if: |
-      always() && needs.build-exe.result == 'success' && vars.MSSTORE_PRODUCT_ID != '' && (
+      always() && needs.build-exe.result == 'success' && (
         (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')) ||
         (github.event_name == 'workflow_dispatch' && inputs.msstore != 'skip')
       )
@@ -431,9 +433,15 @@ jobs:
           SELLER_ID: ${{ secrets.MSSTORE_SELLER_ID }}
           CLIENT_ID: ${{ secrets.MSSTORE_CLIENT_ID }}
           CLIENT_SECRET: ${{ secrets.MSSTORE_CLIENT_SECRET }}
-          PRODUCT_ID: ${{ vars.MSSTORE_PRODUCT_ID }}
+          PRODUCT_ID: ${{ secrets.MSSTORE_PRODUCT_ID }}
           NO_COMMIT: ${{ inputs.msstore == 'draft' }}
         run: |
+          foreach ($name in 'TENANT_ID', 'SELLER_ID', 'CLIENT_ID', 'CLIENT_SECRET', 'PRODUCT_ID') {
+            if ([string]::IsNullOrWhiteSpace([Environment]::GetEnvironmentVariable($name))) {
+              throw "MSSTORE_$name is empty; set the MSSTORE_* repository secrets described at the top of this job."
+            }
+          }
+
           msstore reconfigure --tenantId $env:TENANT_ID --sellerId $env:SELLER_ID --clientId $env:CLIENT_ID --clientSecret $env:CLIENT_SECRET
           if ($LASTEXITCODE -ne 0) { throw "msstore reconfigure failed ($LASTEXITCODE)" }
 

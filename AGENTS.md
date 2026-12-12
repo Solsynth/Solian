@@ -55,9 +55,10 @@ Inno Setup installer and a Microsoft Store MSIX (`msix_config` in
 version from `pubspec.yaml`: `setup.iss` reads it at preprocess time, and the
 MSIX step passes `<version>.<build>` explicitly because the msix tool would
 otherwise drop the build number. A separate `publish-msstore` job uploads that
-MSIX to Partner Center on tag pushes; it is gated on the `MSSTORE_PRODUCT_ID`
-repository variable plus `MSSTORE_*` secrets, so it does nothing until the
-Store listing is set up. The web deploy script uses
+MSIX to Partner Center on tag pushes (or on a manual run with
+`msstore: draft`/`publish`); all five `MSSTORE_*` values are repository secrets
+and a missing one fails the job with a named error rather than skipping it.
+The web deploy script uses
 `flutter build web --base-href=/ --release` and Cloudflare Pages.
 
 ## Code generation
