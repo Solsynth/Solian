@@ -1,5 +1,4 @@
 import 'package:auto_route/auto_route.dart';
-import 'package:dismissible_page/dismissible_page.dart';
 import 'dart:developer' as developer;
 import 'dart:io';
 import 'package:easy_localization/easy_localization.dart' hide TextDirection;
@@ -30,6 +29,8 @@ import 'package:island/posts/widgets/compose/post_reaction_sheet.dart';
 import 'package:island/posts/widgets/compose/post_shared.dart';
 import 'package:island/core/widgets/content/cloud_file_collection.dart';
 import 'package:island/core/widgets/content/cloud_file_lightbox.dart';
+import 'package:island/core/widgets/content/file_detail_window.dart';
+import 'package:island/core/widgets/content/lightbox_launcher.dart';
 import 'package:island/tickets/widgets/ticket_fire.dart';
 import 'package:island/misc/tabs_screen.dart';
 import 'package:island/shared/widgets/alert.dart';
@@ -1114,24 +1115,19 @@ class _ForwardedReferenceCard extends HookConsumerWidget {
                             padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
                             onTap: () {
                               final file = referencePost.attachments.first;
-                              final isImage = file.mimeType.startsWith('image');
-                              final isVideo = file.mimeType.startsWith('video');
-                              if (isImage || isVideo) {
-                                context.pushTransparentRoute(
-                                  CloudFileLightbox(
-                                    items: [file],
-                                    initialIndex: 0,
-                                    heroTag: 'post-attachment-${file.id}',
-                                    sourcePost: referencePost,
-                                  ),
-                                  rootNavigator: true,
+                              if (isLightboxMedia(file)) {
+                                showCloudFileLightbox(
+                                  context,
+                                  items: [file],
+                                  initialIndex: 0,
+                                  heroTag: 'post-attachment-${file.id}',
+                                  sourcePost: referencePost,
                                 );
                               } else {
-                                context.router.push(
-                                  FileDetailRoute(
-                                    id: file.id,
-                                    sourcePost: referencePost,
-                                  ),
+                                openFileDetail(
+                                  context,
+                                  id: file.id,
+                                  sourcePost: referencePost,
                                 );
                               }
                             },

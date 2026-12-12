@@ -113,6 +113,9 @@ class MiniPlayerWindowController {
       title: isVideo ? 'Picture in Picture' : 'Now Playing',
       titleBarStyle: TitleBarStyle.hidden,
       windowButtonVisibility: false,
+      shellOverrides: const ViewShellOverrides(
+        appearance: AppShellPatch(debugShowCheckedModeBanner: false),
+      ),
     );
   }
 

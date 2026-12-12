@@ -1,7 +1,5 @@
 import 'dart:math' as math;
 import 'dart:ui';
-import 'package:auto_route/auto_route.dart';
-import 'package:dismissible_page/dismissible_page.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter_blurhash/flutter_blurhash.dart';
 import 'package:material_ui/material_ui.dart';
@@ -11,9 +9,10 @@ import 'package:gap/gap.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:island/core/config.dart';
 import 'package:island/core/widgets/content/cloud_file_lightbox.dart';
+import 'package:island/core/widgets/content/file_detail_window.dart';
+import 'package:island/core/widgets/content/lightbox_launcher.dart';
 import 'package:island/core/widgets/content/sensitive.dart';
 import 'package:island/drive/widgets/cloud_files.dart';
-import 'package:island/route.gr.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:solar_network_sdk/solar_network_sdk.dart';
 
@@ -170,19 +169,17 @@ class CloudFileList extends HookConsumerWidget {
         .toList();
     final viewableIndex = viewableFiles.indexWhere((e) => e.key == index);
     if (viewableIndex == -1) return;
-    context.pushTransparentRoute(
-      CloudFileLightbox(
-        items: viewableFiles.map((e) => e.value).toList(),
-        initialIndex: viewableIndex,
-        heroTag: _heroTag(files[index].id),
-        sourcePost: sourcePost,
-      ),
-      rootNavigator: true,
+    showCloudFileLightbox(
+      context,
+      items: viewableFiles.map((e) => e.value).toList(),
+      initialIndex: viewableIndex,
+      heroTag: _heroTag(files[index].id),
+      sourcePost: sourcePost,
     );
   }
 
   void _openFileDetail(BuildContext context, String fileId) {
-    context.router.push(FileDetailRoute(id: fileId, sourcePost: sourcePost));
+    openFileDetail(context, id: fileId, sourcePost: sourcePost);
   }
 
   Widget _buildCarouselEntry(int index) {

@@ -1,4 +1,3 @@
-import 'package:auto_route/auto_route.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
@@ -14,7 +13,7 @@ import 'package:url_launcher/url_launcher_string.dart';
 import 'package:island/core/config.dart';
 import 'package:island/core/desktop_multiview.dart';
 import 'package:island/core/widgets/content/cloud_file_lightbox_window.dart';
-import 'package:island/route.gr.dart';
+import 'package:island/core/widgets/content/file_detail_window.dart';
 import 'package:share_plus/share_plus.dart';
 
 class CloudFileActionsSheet extends ConsumerWidget {
@@ -197,11 +196,7 @@ class CloudFileActionsSheet extends ConsumerWidget {
             icon: Symbols.visibility,
             title: 'openInViewer'.tr(),
             onTap: () => closeAndRun(() async {
-              final router = StackRouterScope.of(rootContext)?.controller;
-              if (router == null) return;
-              await router.push(
-                FileDetailRoute(id: item.id, sourcePost: sourcePost),
-              );
+              openFileDetail(rootContext, id: item.id, sourcePost: sourcePost);
             }),
           ),
           const Gap(16),

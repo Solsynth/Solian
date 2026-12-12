@@ -17,6 +17,8 @@ import 'package:island/chat/widgets/call_chrome.dart';
 import 'package:island/chat/widgets/call_content.dart';
 import 'package:island/chat/widgets/call_invite_sheet.dart';
 import 'package:island/chat/widgets/call_overlay.dart';
+import 'package:island/chat/widgets/call_overlay_window.dart';
+import 'package:island/core/desktop_multiview.dart';
 import 'package:island/core/network.dart';
 import 'package:island/core/services/event_bus.dart';
 import 'package:island/core/theme.dart';
@@ -187,6 +189,30 @@ class CallScreen extends HookConsumerWidget {
           await callNotifier.disconnect();
           if (context.mounted) await context.router.maybePop();
         }());
+      });
+      return sub.close;
+    }, []);
+
+    // Auto-pop when an active call disconnects (e.g. left from the desktop
+    // overlay or another window). Keep the screen open when an error is shown
+    // so the user can retry.
+    useEffect(() {
+      final sub = ref.listenManual(callProvider, (previous, current) {
+        if (previous == null) return;
+        final wasActive = previous.isConnected || previous.isReconnecting;
+        final nowDisconnected = !current.isConnected && !current.isReconnecting;
+        final hadJoined = previous.hasJoined || current.hasJoined;
+        if (wasActive &&
+            nowDisconnected &&
+            hadJoined &&
+            current.error == null &&
+            context.mounted) {
+          Logger.root.info('[Call] Call disconnected, auto-popping CallScreen');
+          unawaited(
+            StackRouterScope.of(context)?.controller.maybePop() ??
+                Future<void>.value(),
+          );
+        }
       });
       return sub.close;
     }, []);
@@ -368,6 +394,27 @@ class CallScreen extends HookConsumerWidget {
                           child: const Icon(Symbols.terminal, size: 20),
                         ),
                         visualDensity: VisualDensity.compact,
+                      ),
+                    if (multiViewDesktopEnabled)
+                      ValueListenableBuilder<bool>(
+                        valueListenable:
+                            CallOverlayWindowController.instance.isOpenNotifier,
+                        builder: (context, isOpen, _) => IconButton(
+                          onPressed: () => unawaited(
+                            CallOverlayWindowController.instance.toggle(),
+                          ),
+                          tooltip: isOpen
+                              ? 'callOverlayHide'.tr()
+                              : 'callOverlayShow'.tr(),
+                          icon: Icon(
+                            Symbols.picture_in_picture_alt,
+                            size: 20,
+                            color: isOpen
+                                ? Theme.of(context).colorScheme.primary
+                                : null,
+                          ),
+                          visualDensity: VisualDensity.compact,
+                        ),
                       ),
                     IconButton(
                       onPressed: inviteToCall,

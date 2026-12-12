@@ -5,16 +5,20 @@ import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:flutter_localizations/flutter_localizations.dart'
     as flutter_localizations;
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:island/accounts/account_pod.dart';
+import 'package:island/accounts/relationship_pod.dart';
 import 'package:island/core/config.dart';
 import 'package:island/core/desktop_multiview.dart';
 import 'package:island/core/theme.dart';
 import 'package:island/route.gr.dart';
+import 'package:island/shared/widgets/desktop_window_frame.dart';
 import 'package:logging/logging.dart';
 import 'package:material_ui/material_ui.dart' hide GlobalMaterialLocalizations;
 import 'package:material_ui/material_ui.dart'
     as material_ui
     show GlobalMaterialLocalizations;
 import 'package:multiview_desktop/multiview_desktop.dart' as mvd;
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:solar_network_sdk/solar_network_sdk.dart';
 
 /// Router for a native chat window.
@@ -34,13 +38,13 @@ class ChatWindowRouter extends RootStackRouter {
   @override
   List<AutoRoute> get routes => [
     AutoRoute(page: ChatListRoute.page, path: '/', initial: true),
-    AutoRoute(page: ChatRoomRoute.page, path: 'rooms/:id'),
-    AutoRoute(page: ChatDetailRoute.page, path: 'rooms/:id/detail'),
-    AutoRoute(page: SearchMessagesRoute.page, path: 'rooms/:id/search'),
-    AutoRoute(page: AccountProfileRoute.page, path: 'accounts/:name'),
-    AutoRoute(page: FileDetailRoute.page, path: 'files/:id'),
-    AutoRoute(page: PostDetailRoute.page, path: 'posts/:id'),
-    AutoRoute(page: RealmDetailRoute.page, path: 'realms/:slug'),
+    AutoRoute(page: ChatRoomRoute.page, path: '/rooms/:id'),
+    AutoRoute(page: ChatDetailRoute.page, path: '/rooms/:id/detail'),
+    AutoRoute(page: SearchMessagesRoute.page, path: '/rooms/:id/search'),
+    AutoRoute(page: AccountProfileRoute.page, path: '/accounts/:name'),
+    AutoRoute(page: FileDetailRoute.page, path: '/files/:id'),
+    AutoRoute(page: PostDetailRoute.page, path: '/posts/:id'),
+    AutoRoute(page: RealmDetailRoute.page, path: '/realms/:slug'),
   ];
 
   RouteInformation get initialRouteInformation =>
@@ -66,15 +70,26 @@ Future<int> createChatWindow(SnChatRoom room) async {
   }
 
   final title = room.name ?? 'chat'.tr();
+  final prefs = await SharedPreferences.getInstance();
+  final useNativeFrame = prefs.getBool(kAppDesktopNativeWindowFrame) ?? false;
   final id = await mvd.openWindow(
-    (context, viewId) => ChatWindowApp(room: room),
+    (context, viewId) => ChatWindowApp(
+      room: room,
+      viewId: viewId,
+      useNativeFrame: useNativeFrame,
+    ),
     options: mvd.WindowOptions(
       size: const Size(440, 760),
       minimumSize: const Size(360, 480),
       title: title,
       backgroundColor: Colors.transparent,
-      titleBarStyle: mvd.TitleBarStyle.hidden,
+      titleBarStyle: useNativeFrame
+          ? mvd.TitleBarStyle.normal
+          : mvd.TitleBarStyle.hidden,
       windowButtonVisibility: true,
+      shellOverrides: const mvd.ViewShellOverrides(
+        appearance: mvd.AppShellPatch(debugShowCheckedModeBanner: false),
+      ),
     ),
   );
   _chatWindowViewIds[room.id] = id;
@@ -87,10 +102,51 @@ void handleChatWindowClosed(int viewId) {
   _chatWindowViewIds.removeWhere((_, id) => id == viewId);
 }
 
+/// Title a chat window shows for [room].
+///
+/// Titled rooms use their name. Direct messages have none, so - like the chat
+/// list - they show the other members' names, preferring relationship aliases
+/// over nicknames.
+String _chatWindowTitle(WidgetRef ref, SnChatRoom room) {
+  final name = room.name;
+  if (name != null && name.isNotEmpty) return name;
+  if (room.type != 1) return 'chat'.tr();
+
+  final currentUserId = ref.watch(
+    userInfoProvider.select((user) => user.value?.id),
+  );
+  final members = (room.members ?? const <SnChatMember>[])
+      .where((member) => member.accountId != currentUserId)
+      .toList(growable: false);
+  if (members.isEmpty) return 'directMessage'.tr();
+
+  final names = <String>[];
+  for (final member in members) {
+    final alias = ref.watch(relationshipAliasProvider(member.accountId)).value;
+    names.add(
+      (alias != null && alias.isNotEmpty) ? alias : member.account.nick,
+    );
+  }
+  return names.join(', ');
+}
+
 class ChatWindowApp extends HookConsumerWidget {
   final SnChatRoom room;
 
-  const ChatWindowApp({super.key, required this.room});
+  /// Native view id, used to keep the OS window title in sync with the room.
+  final int? viewId;
+
+  /// Whether the window kept the operating system title bar. When it did not,
+  /// the app draws its own band so content never runs under the window
+  /// controls.
+  final bool useNativeFrame;
+
+  const ChatWindowApp({
+    super.key,
+    required this.room,
+    this.viewId,
+    this.useNativeFrame = false,
+  });
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -116,6 +172,18 @@ class ChatWindowApp extends HookConsumerWidget {
     }
 
     final overlayKey = useMemoized(() => GlobalKey<OverlayState>());
+    final title = _chatWindowTitle(ref, room);
+
+    useEffect(() {
+      final id = viewId;
+      if (!multiViewDesktopEnabled || id == null) return null;
+      try {
+        mvd.MultiViewDesktop.fromId(id).setTitle(title);
+      } catch (_) {
+        // The window may already be closing; the title is cosmetic.
+      }
+      return null;
+    }, [title, viewId]);
 
     return EasyLocalization(
       supportedLocales: const [
@@ -132,7 +200,7 @@ class ChatWindowApp extends HookConsumerWidget {
       useFallbackTranslations: true,
       child: Builder(
         builder: (context) => MaterialApp.router(
-          title: room.name ?? 'chat'.tr(),
+          title: title,
           debugShowCheckedModeBanner: false,
           theme: theme.light,
           darkTheme: theme.dark,
@@ -149,19 +217,39 @@ class ChatWindowApp extends HookConsumerWidget {
             placeholder: (_) => const ColoredBox(color: Colors.transparent),
           ),
           builder: (context, child) {
+            final content = legacy_material.Material(
+              type: legacy_material.MaterialType.transparency,
+              child: Overlay(
+                key: overlayKey,
+                initialEntries: [
+                  OverlayEntry(
+                    builder: (_) => child ?? const SizedBox.shrink(),
+                  ),
+                ],
+              ),
+            );
+            final showTitleBar = !useNativeFrame && multiViewDesktopEnabled;
             // ignore: deprecated_member_use
             return MaterialUiCompatibilityBridge(
-              child: legacy_material.Material(
-                type: legacy_material.MaterialType.transparency,
-                child: Overlay(
-                  key: overlayKey,
-                  initialEntries: [
-                    OverlayEntry(
-                      builder: (_) => child ?? const SizedBox.shrink(),
-                    ),
-                  ],
-                ),
-              ),
+              child: showTitleBar
+                  ? Column(
+                      children: [
+                        SecondaryWindowTitleBar(
+                          title: Text(
+                            title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: Theme.of(context).colorScheme.onSurface,
+                              fontSize: 13,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ),
+                        Expanded(child: content),
+                      ],
+                    )
+                  : content,
             );
           },
         ),

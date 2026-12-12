@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:island/core/config.dart';
 import 'package:island/core/widgets/content/cloud_file_lightbox.dart';
+import 'package:multiview_desktop/multiview_desktop.dart' as mvd;
 import 'package:photo_view/photo_view_gallery.dart';
 import 'package:solar_network_sdk/solar_network_sdk.dart';
 
@@ -104,6 +105,61 @@ void main() {
       expect(find.byTooltip('Compressed quality (SD)'), findsNothing);
     });
 
+    testWidgets('window chrome makes the top bar drag the window', (
+      tester,
+    ) async {
+      final items = <IDisplayableCloudFile>[
+        SnCloudFileReference(
+          id: 'file-1',
+          name: 'clip.mp4',
+          mimeType: 'application/octet-stream',
+        ),
+      ];
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            serverUrlProvider.overrideWithValue('https://example.com'),
+          ],
+          child: MaterialApp(
+            home: CloudFileLightbox(items: items, windowChrome: true),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final dragArea = find.byType(mvd.DragToMoveArea);
+      expect(dragArea, findsOneWidget);
+      expect(
+        find.descendant(of: dragArea, matching: find.text('clip.mp4')),
+        findsOneWidget,
+        reason: 'the title should be the window drag handle',
+      );
+      // The window buttons are the gallery chrome, never a title bar band.
+      expect(find.byTooltip('Close'), findsOneWidget);
+    });
+
+    testWidgets('no drag area outside a frameless window', (tester) async {
+      final items = <IDisplayableCloudFile>[
+        SnCloudFileReference(
+          id: 'file-1',
+          name: 'clip.mp4',
+          mimeType: 'application/octet-stream',
+        ),
+      ];
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            serverUrlProvider.overrideWithValue('https://example.com'),
+          ],
+          child: MaterialApp(home: CloudFileLightbox(items: items)),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byType(mvd.DragToMoveArea), findsNothing);
+    });
   });
 
   group('DismissiblePage zoom flip', () {
@@ -205,7 +261,6 @@ class _ProbePageState extends State<_ProbePage> {
 }
 
 class _ToggleHost extends StatefulWidget {
-
   const _ToggleHost({required this.enabledBuilder});
 
   final Widget Function(bool enabled) enabledBuilder;

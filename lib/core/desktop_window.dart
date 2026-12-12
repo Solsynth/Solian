@@ -56,6 +56,14 @@ bool desktopIsMainWindowFocused() {
   }
 }
 
+bool desktopIsMainWindowVisible() {
+  try {
+    return _mainWindow?.isVisible() ?? false;
+  } catch (_) {
+    return false;
+  }
+}
+
 Rect? desktopMainWindowBounds() {
   try {
     return _mainWindow?.getBounds();

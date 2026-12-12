@@ -235,9 +235,10 @@ class AppScaffold extends HookConsumerWidget {
         // Check for escape key press
         if (event is KeyDownEvent &&
             event.logicalKey == LogicalKeyboardKey.escape) {
-          final router = context.router;
+          // Native content windows have no AutoRouter above them.
+          final router = StackRouterScope.of(context)?.controller;
           // Only pop if there are pages to pop
-          if (router.canPop()) {
+          if (router != null && router.canPop()) {
             router.pop();
           }
           return KeyEventResult.handled;

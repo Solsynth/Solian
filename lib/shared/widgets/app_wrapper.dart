@@ -26,7 +26,9 @@ import 'package:island/chat/pods/native_call_bridge.dart';
 import 'package:island/chat/pods/call.dart';
 import 'package:island/chat/widgets/incoming_call_invite_sheet.dart';
 import 'package:island/chat/widgets/call_overlay.dart';
+import 'package:island/chat/widgets/call_overlay_window.dart';
 import 'package:island/chat/widgets/call_window.dart';
+import 'package:island/core/desktop_multiview.dart';
 import 'package:island/chat/widgets/pending_join_sheet.dart';
 import 'package:island/notifications/notification.dart';
 import 'package:island/posts/screens/compose_post.dart';
@@ -196,6 +198,7 @@ class AppWrapper extends HookConsumerWidget {
           }
         }
       }
+
       unawaited(enforceDefaultIcon());
       return () {
         cancelled = true;
@@ -210,13 +213,15 @@ class AppWrapper extends HookConsumerWidget {
 
       final listener = _DesktopWindowFocusListener(ref);
       addDesktopWindowListener(listener);
-      // `useEffect` runs inside the build phase in this hooks version, so the
-      // provider must not be written until the frame has finished.
-      final mainWindowFocused = desktopIsMainWindowFocused();
-      Future.microtask(() {
+      // `useEffect` runs inside the build phase, and on initial launch the
+      // main window is still hidden (`showOnInit: false`) until
+      // `desktopCompleteShowMainWindow()` runs. Only sync focus once the
+      // window is actually visible so we don't latch a stale `false`.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!context.mounted || !desktopIsMainWindowVisible()) return;
         ref
             .read(desktopWindowFocusedProvider.notifier)
-            .set(mainWindowFocused);
+            .set(desktopIsMainWindowFocused());
       });
 
       // Keep the window geometry persisted during the session and flush it
@@ -399,11 +404,23 @@ class AppWrapper extends HookConsumerWidget {
     }, []);
 
     // Active calls are now rendered by [CallDock] in [WindowScaffold].
-    // Dismiss any lingering pre-join overlay prompt once a call becomes active.
+    // Dismiss any lingering pre-join overlay prompt once a call becomes active,
+    // and keep the native desktop call overlay window in sync with call state.
     useEffect(() {
       final subscription = ref.listenManual(callProvider, (previous, current) {
         if (current.isConnected || current.isReconnecting) {
           hideCallOverlay();
+        }
+        if (multiViewDesktopEnabled) {
+          final justConnected =
+              current.isConnected && !(previous?.isConnected ?? false);
+          if (justConnected && ref.read(desktopCallOverlayAutoOpenProvider)) {
+            unawaited(CallOverlayWindowController.instance.open());
+          } else if (!current.isConnected &&
+              !current.isReconnecting &&
+              CallOverlayWindowController.instance.isOpen) {
+            unawaited(CallOverlayWindowController.instance.close());
+          }
         }
       });
       return subscription.close;
@@ -896,63 +913,56 @@ class AppWrapper extends HookConsumerWidget {
       return null;
     }, [shouldShowStartupSplash, token]);
 
-    final isDesktop =
-        !kIsWeb && (Platform.isMacOS || Platform.isLinux || Platform.isWindows);
-    final tickersEnabled = !isDesktop || ref.watch(desktopWindowFocusedProvider);
-
-    return TickerMode(
-      enabled: tickersEnabled,
-      child: Container(
-        key: appWrapperKey,
-        child: TourTriggerWidget(
-          key: const Key("app_tour_trigger"),
-          child: AnimatedSwitcher(
-            duration: const Duration(milliseconds: 500),
-            reverseDuration: const Duration(milliseconds: 500),
-            switchInCurve: Curves.easeOut,
-            switchOutCurve: Curves.easeOut,
-            transitionBuilder: (widget, animation) {
-              return FadeTransition(opacity: animation, child: widget);
-            },
-            child: shouldShowStartupSplash
-                ? KeyedSubtree(
-                    key: ValueKey('bootstrap_splash'),
-                    child: StartupSplashScreen(
-                      runBootstrap: shouldRunBootstrap,
-                      showCompleted: ref
+    return Container(
+      key: appWrapperKey,
+      child: TourTriggerWidget(
+        key: const Key("app_tour_trigger"),
+        child: AnimatedSwitcher(
+          duration: const Duration(milliseconds: 500),
+          reverseDuration: const Duration(milliseconds: 500),
+          switchInCurve: Curves.easeOut,
+          switchOutCurve: Curves.easeOut,
+          transitionBuilder: (widget, animation) {
+            return FadeTransition(opacity: animation, child: widget);
+          },
+          child: shouldShowStartupSplash
+              ? KeyedSubtree(
+                  key: ValueKey('bootstrap_splash'),
+                  child: StartupSplashScreen(
+                    runBootstrap: shouldRunBootstrap,
+                    showCompleted: ref
+                        .read(forcedStartupSplashProvider.notifier)
+                        .showAfterDone,
+                    onCompleted: () {
+                      ref
                           .read(forcedStartupSplashProvider.notifier)
-                          .showAfterDone,
-                      onCompleted: () {
-                        ref
-                            .read(forcedStartupSplashProvider.notifier)
-                            .setVisible(false);
-                        bootstrapCompleted.value = true;
-                      },
-                    ),
-                  )
-                : KeyedSubtree(
-                    key: const ValueKey('main_content'),
-                    child: Stack(
-                      children: [
-                        _AppWrapperBackdrop(child: child),
-                        if (doesShowSnow && !isSnowGone.value)
-                          IgnorePointer(
-                            child: AnimatedOpacity(
-                              opacity: isShowSnow.value ? 1 : 00,
-                              duration: const Duration(seconds: 3),
-                              child: SnowFallAnimation(
-                                key: const Key("app_snow_animation"),
-                                config: SnowfallConfig(
-                                  numberOfSnowflakes: 50,
-                                  speed: 1.0,
-                                ),
+                          .setVisible(false);
+                      bootstrapCompleted.value = true;
+                    },
+                  ),
+                )
+              : KeyedSubtree(
+                  key: const ValueKey('main_content'),
+                  child: Stack(
+                    children: [
+                      _AppWrapperBackdrop(child: child),
+                      if (doesShowSnow && !isSnowGone.value)
+                        IgnorePointer(
+                          child: AnimatedOpacity(
+                            opacity: isShowSnow.value ? 1 : 00,
+                            duration: const Duration(seconds: 3),
+                            child: SnowFallAnimation(
+                              key: const Key("app_snow_animation"),
+                              config: SnowfallConfig(
+                                numberOfSnowflakes: 50,
+                                speed: 1.0,
                               ),
                             ),
                           ),
-                      ],
-                    ),
+                        ),
+                    ],
                   ),
-          ),
+                ),
         ),
       ),
     );

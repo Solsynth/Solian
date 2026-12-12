@@ -1,3 +1,4 @@
+import 'package:island/chat/widgets/call_overlay_window.dart';
 import 'package:island/chat/widgets/call_window.dart';
 import 'package:island/chat/widgets/chat_window.dart';
 import 'package:island/shared/widgets/content/mini_player_window.dart';
@@ -9,6 +10,7 @@ class SolianWindowObserver extends WindowObserver {
   @override
   void onWindowClosed(int viewId) {
     handleCallWindowClosed(viewId);
+    CallOverlayWindowController.instance.handleWindowClosed(viewId);
     handleChatWindowClosed(viewId);
     MiniPlayerWindowController.instance.handleWindowClosed(viewId);
   }

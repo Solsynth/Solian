@@ -2,7 +2,6 @@ import 'dart:math' as math;
 import 'dart:ui';
 
 import 'package:auto_route/auto_route.dart';
-import 'package:dismissible_page/dismissible_page.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_blurhash/flutter_blurhash.dart';
@@ -28,6 +27,8 @@ import 'package:island/route.gr.dart';
 import 'package:island/shared/widgets/alert.dart';
 import 'package:island/core/widgets/content/cloud_file_collection.dart';
 import 'package:island/core/widgets/content/cloud_file_lightbox.dart';
+import 'package:island/core/widgets/content/file_detail_window.dart';
+import 'package:island/core/widgets/content/lightbox_launcher.dart';
 import 'package:island/shared/widgets/content/image.dart';
 import 'package:island/drive/widgets/cloud_files.dart';
 import 'package:island/core/widgets/embeds/embed_list.dart';
@@ -2441,23 +2442,16 @@ class PostBody extends ConsumerWidget {
                   borderRadius: useContainedAttachments ? 16 : null,
                   onTap: () {
                     final file = item.attachments.first;
-                    final isImage = file.mimeType.startsWith('image');
-                    final isVideo = file.mimeType.startsWith('video');
-                    final opensInLightbox = isImage || isVideo;
-                    if (opensInLightbox) {
-                      context.pushTransparentRoute(
-                        CloudFileLightbox(
-                          items: [file],
-                          initialIndex: 0,
-                          heroTag: 'post-attachment-${file.id}',
-                          sourcePost: item,
-                        ),
-                        rootNavigator: true,
+                    if (isLightboxMedia(file)) {
+                      showCloudFileLightbox(
+                        context,
+                        items: [file],
+                        initialIndex: 0,
+                        heroTag: 'post-attachment-${file.id}',
+                        sourcePost: item,
                       );
                     } else {
-                      context.router.push(
-                        FileDetailRoute(id: file.id, sourcePost: item),
-                      );
+                      openFileDetail(context, id: file.id, sourcePost: item);
                     }
                   },
                 )

@@ -1148,7 +1148,7 @@ class SettingsScreen extends HookConsumerWidget {
           if (isDesktop || isIos) ...[
             const Divider(height: 24),
             const _SettingsSubheader('settingsCalls'),
-            if (isDesktop)
+            if (isDesktop) ...[
               ListTile(
                 minLeadingWidth: 48,
                 title: Text('settingsDesktopUseSeparateCallWindow').tr(),
@@ -1167,6 +1167,111 @@ class SettingsScreen extends HookConsumerWidget {
                   },
                 ),
               ),
+              ListTile(
+                minLeadingWidth: 48,
+                title: Text('settingsDesktopCallOverlayAutoOpen').tr(),
+                subtitle: Text('settingsDesktopCallOverlayAutoOpenHelper'.tr()),
+                contentPadding: _kSettingsTilePadding,
+                leading: const Icon(Symbols.picture_in_picture_alt),
+                trailing: Switch(
+                  value: ref.watch(desktopCallOverlayAutoOpenProvider),
+                  onChanged: (value) {
+                    ref
+                        .read(desktopCallOverlayAutoOpenProvider.notifier)
+                        .setEnabled(value);
+                    showSnackBar('settingsApplied'.tr());
+                  },
+                ),
+              ),
+              Builder(
+                builder: (context) {
+                  final overlayOpacity = ref.watch(
+                    desktopCallOverlayOpacityProvider,
+                  );
+                  return ListTile(
+                    minLeadingWidth: 48,
+                    title: Text('settingsDesktopCallOverlayOpacity').tr(),
+                    subtitle: Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: SliderTheme(
+                        data: SliderThemeData(
+                          trackHeight: 2,
+                          thumbShape: const RoundSliderThumbShape(
+                            enabledThumbRadius: 8,
+                          ),
+                          overlayShape: const RoundSliderOverlayShape(
+                            overlayRadius: 24,
+                          ),
+                          trackShape: RoundedRectSliderTrackShape(),
+                        ),
+                        child: Slider(
+                          value: overlayOpacity,
+                          min: 0.2,
+                          max: 1.0,
+                          divisions: 16,
+                          year2023: true,
+                          padding: const EdgeInsets.only(right: 24),
+                          label: '${(overlayOpacity * 100).round()}%',
+                          onChanged: (value) {
+                            ref
+                                .read(
+                                  desktopCallOverlayOpacityProvider.notifier,
+                                )
+                                .setOpacity(value);
+                          },
+                        ),
+                      ),
+                    ),
+                    trailing: Text('${(overlayOpacity * 100).round()}%'),
+                    contentPadding: _kSettingsTilePadding,
+                    leading: const Icon(Symbols.opacity),
+                  );
+                },
+              ),
+              Builder(
+                builder: (context) {
+                  final overlayScale = ref.watch(
+                    desktopCallOverlayScaleProvider,
+                  );
+                  return ListTile(
+                    minLeadingWidth: 48,
+                    title: Text('settingsDesktopCallOverlayScale').tr(),
+                    subtitle: Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: SliderTheme(
+                        data: SliderThemeData(
+                          trackHeight: 2,
+                          thumbShape: const RoundSliderThumbShape(
+                            enabledThumbRadius: 8,
+                          ),
+                          overlayShape: const RoundSliderOverlayShape(
+                            overlayRadius: 24,
+                          ),
+                          trackShape: RoundedRectSliderTrackShape(),
+                        ),
+                        child: Slider(
+                          value: overlayScale,
+                          min: 0.7,
+                          max: 1.6,
+                          divisions: 18,
+                          year2023: true,
+                          padding: const EdgeInsets.only(right: 24),
+                          label: '${(overlayScale * 100).round()}%',
+                          onChanged: (value) {
+                            ref
+                                .read(desktopCallOverlayScaleProvider.notifier)
+                                .setScale(value);
+                          },
+                        ),
+                      ),
+                    ),
+                    trailing: Text('${(overlayScale * 100).round()}%'),
+                    contentPadding: _kSettingsTilePadding,
+                    leading: const Icon(Symbols.photo_size_select_large),
+                  );
+                },
+              ),
+            ],
             if (isIos)
               ListTile(
                 minLeadingWidth: 48,
@@ -1290,6 +1395,16 @@ class SettingsScreen extends HookConsumerWidget {
             'settingsWindowFrame',
             'settingsDesktopNativeWindowFrame',
             'settingsDesktopNativeWindowFrameHelper',
+            'media viewer',
+            'lightbox',
+            'photo viewer',
+            'video viewer',
+            'separate window',
+            'media window',
+            'settingsMediaViewer',
+            'settingsLightboxOpenMode',
+            'settingsLightboxOpenModeInline',
+            'settingsLightboxOpenModeWindow',
           ],
           children: [
             const _SettingsSubheader('settingsWindowFrame'),
@@ -1307,6 +1422,48 @@ class SettingsScreen extends HookConsumerWidget {
                       .setEnabled(value);
                   showSnackBar('settingsApplied'.tr());
                 },
+              ),
+            ),
+            const Divider(height: 24),
+            const _SettingsSubheader('settingsMediaViewer'),
+            ListTile(
+              minLeadingWidth: 48,
+              title: Text('settingsLightboxOpenMode').tr(),
+              subtitle: Text('settingsLightboxOpenModeHelper').tr(),
+              contentPadding: _kSettingsTilePadding,
+              leading: const Icon(Symbols.photo_library),
+              trailing: DropdownButtonHideUnderline(
+                child: DropdownButton2<String>(
+                  underline: const SizedBox.shrink(),
+                  isExpanded: true,
+                  items: [
+                    DropdownItem<String>(
+                      value: kLightboxOpenModeInline,
+                      child: Text(
+                        'settingsLightboxOpenModeInline',
+                      ).tr().fontSize(14),
+                    ),
+                    DropdownItem<String>(
+                      value: kLightboxOpenModeWindow,
+                      child: Text(
+                        'settingsLightboxOpenModeWindow',
+                      ).tr().fontSize(14),
+                    ),
+                  ],
+                  valueListenable: ValueNotifier<String>(
+                    ref.watch(lightboxOpenModeProvider),
+                  ),
+                  onChanged: (value) {
+                    if (value == null) return;
+                    ref.read(lightboxOpenModeProvider.notifier).setMode(value);
+                    showSnackBar('settingsApplied'.tr());
+                  },
+                  buttonStyleData: const ButtonStyleData(
+                    padding: EdgeInsets.symmetric(horizontal: 16, vertical: 5),
+                    height: 40,
+                    width: 160,
+                  ),
+                ),
               ),
             ),
             const Divider(height: 24),

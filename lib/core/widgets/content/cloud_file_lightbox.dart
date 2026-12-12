@@ -15,6 +15,7 @@ import 'package:island/core/config.dart';
 import 'package:island/core/desktop_multiview.dart';
 import 'package:island/core/widgets/content/cloud_file_actions_sheet.dart';
 import 'package:island/core/widgets/content/cloud_file_lightbox_window.dart';
+import 'package:island/core/widgets/content/file_detail_window.dart';
 import 'package:island/core/widgets/content/exif_info_overlay.dart';
 import 'package:island/core/widgets/content/file_action_button.dart';
 import 'package:island/core/widgets/content/image_quality_loading.dart';
@@ -23,6 +24,7 @@ import 'package:island/route.gr.dart';
 import 'package:island/shared/widgets/content/media_playback.dart';
 import 'package:island/shared/widgets/content/video.dart';
 import 'package:material_symbols_icons/symbols.dart';
+import 'package:multiview_desktop/multiview_desktop.dart' as mvd;
 import 'package:photo_view/photo_view.dart';
 import 'package:photo_view/photo_view_gallery.dart';
 import 'package:solar_network_sdk/solar_network_sdk.dart';
@@ -70,6 +72,10 @@ class CloudFileLightbox extends HookConsumerWidget {
   /// passes false to avoid opening a second copy of itself.
   final bool allowWindowAction;
 
+  /// Whether the gallery runs inside a frameless native window. Its top bar
+  /// then doubles as the window drag handle.
+  final bool windowChrome;
+
   const CloudFileLightbox({
     super.key,
     required this.items,
@@ -79,6 +85,7 @@ class CloudFileLightbox extends HookConsumerWidget {
     this.onClose,
     this.onOpenDetail,
     this.allowWindowAction = true,
+    this.windowChrome = false,
   });
 
   @override
@@ -162,6 +169,7 @@ class CloudFileLightbox extends HookConsumerWidget {
                   onClose: onClose,
                   onOpenDetail: onOpenDetail,
                   allowWindowAction: allowWindowAction,
+                  windowChrome: windowChrome,
                 ),
               ),
             ),
@@ -297,6 +305,12 @@ class CloudFileLightbox extends HookConsumerWidget {
         open(item);
         return;
       }
+      if (multiViewDesktopEnabled && isMultiViewDesktopSupported) {
+        closeViewer();
+        await Future<void>.delayed(Duration.zero);
+        await openFileDetailWindow(id: item.id, sourcePost: sourcePost);
+        return;
+      }
       final router = StackRouterScope.of(context)?.controller;
       closeViewer();
       await Future<void>.delayed(Duration.zero);
@@ -415,6 +429,7 @@ class CloudFileLightbox extends HookConsumerWidget {
                     showWindowAction:
                         allowWindowAction && isMultiViewDesktopSupported,
                     onOpenInWindow: openInWindow,
+                    windowChrome: windowChrome,
                   ),
                 ],
               ),
@@ -598,6 +613,7 @@ class _LightboxChrome extends HookConsumerWidget {
   final VoidCallback onOpenDetail;
   final bool showWindowAction;
   final VoidCallback onOpenInWindow;
+  final bool windowChrome;
 
   const _LightboxChrome({
     required this.items,
@@ -620,6 +636,7 @@ class _LightboxChrome extends HookConsumerWidget {
     required this.onOpenDetail,
     this.showWindowAction = false,
     required this.onOpenInWindow,
+    this.windowChrome = false,
   });
 
   @override
@@ -693,6 +710,7 @@ class _LightboxChrome extends HookConsumerWidget {
               currentIndex: currentIndex,
               onClose: onClose,
               onShowActions: onShowActions,
+              draggable: windowChrome,
             ),
             if (!isVideo)
               _LightboxBottomBar(
@@ -923,12 +941,14 @@ class _LightboxTopBar extends StatelessWidget {
   final int currentIndex;
   final VoidCallback onClose;
   final VoidCallback onShowActions;
+  final bool draggable;
 
   const _LightboxTopBar({
     required this.items,
     required this.currentIndex,
     required this.onClose,
     required this.onShowActions,
+    this.draggable = false,
   });
 
   @override
@@ -944,6 +964,38 @@ class _LightboxTopBar extends StatelessWidget {
         ? 'Video'
         : (isLightboxImage(item) ? 'Image' : null);
 
+    final title = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          name,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(
+            color: MediaChromeTokens.foreground,
+            fontSize: 15,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        if (counter != null || item.size > 0 || kindLabel != null)
+          Text(
+            [
+              ?counter,
+              ?kindLabel,
+              if (item.size > 0) formatFileSize(item.size),
+            ].join(' · '),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              color: MediaChromeTokens.foregroundMuted,
+              fontSize: 12,
+              fontFeatures: [FontFeature.tabularFigures()],
+            ),
+          ),
+      ],
+    );
+
     return Positioned(
       top: paddingTop + 8,
       left: 12,
@@ -957,37 +1009,14 @@ class _LightboxTopBar extends StatelessWidget {
           ),
           const Gap(10),
           Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: MediaChromeTokens.foreground,
-                    fontSize: 15,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                if (counter != null || item.size > 0 || kindLabel != null)
-                  Text(
-                    [
-                      ?counter,
-                      ?kindLabel,
-                      if (item.size > 0) formatFileSize(item.size),
-                    ].join(' · '),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: MediaChromeTokens.foregroundMuted,
-                      fontSize: 12,
-                      fontFeatures: [FontFeature.tabularFigures()],
+            child: draggable
+                ? mvd.DragToMoveArea(
+                    child: MouseRegion(
+                      cursor: SystemMouseCursors.move,
+                      child: title,
                     ),
-                  ),
-              ],
-            ),
+                  )
+                : title,
           ),
           const Gap(8),
           MediaIconButton(

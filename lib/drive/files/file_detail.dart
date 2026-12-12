@@ -20,6 +20,7 @@ import 'package:island/core/widgets/content/file_viewer_contents.dart';
 import 'package:island/drive/file_permissions.dart';
 import 'package:island/drive/widgets/cloud_files.dart';
 import 'package:island/posts/widgets/compose/post_item.dart';
+import 'package:island/route.dart';
 import 'package:island/route.gr.dart';
 import 'package:island/shared/widgets/app_scaffold.dart';
 import 'package:island_ui_foundation/island_ui_foundation.dart'
@@ -45,11 +46,16 @@ class FileDetailScreen extends HookConsumerWidget {
   final String? heroTag;
   final SnPost? sourcePost;
 
+  /// Host-provided close behavior. Native windows pass a callback that closes
+  /// the window; the route host pops instead.
+  final VoidCallback? onClose;
+
   const FileDetailScreen({
     super.key,
     required this.id,
     this.heroTag,
     this.sourcePost,
+    this.onClose,
   });
 
   static const double _drawerWidth = 380;
@@ -63,6 +69,15 @@ class FileDetailScreen extends HookConsumerWidget {
     final currentItem = fileAsync.asData?.value;
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+
+    void closeViewer() {
+      final close = onClose;
+      if (close != null) {
+        close();
+        return;
+      }
+      Navigator.of(context).pop();
+    }
 
     final drawerController = useAnimationController(
       duration: const Duration(milliseconds: 260),
@@ -222,12 +237,12 @@ class FileDetailScreen extends HookConsumerWidget {
             child: isDarkStage
                 ? MediaIconButton(
                     icon: Icons.close,
-                    onPressed: () => Navigator.of(context).pop(),
+                    onPressed: closeViewer,
                     tooltip: 'close'.tr(),
                   )
                 : IconButton(
                     icon: const Icon(Icons.close),
-                    onPressed: () => Navigator.of(context).pop(),
+                    onPressed: closeViewer,
                     tooltip: 'close'.tr(),
                   ),
           ),
@@ -340,7 +355,7 @@ class FileDetailScreen extends HookConsumerWidget {
           if (isWide && isDrawerOpen.value) {
             toggleInfoPanel();
           } else {
-            Navigator.of(context).pop();
+            closeViewer();
           }
           return KeyEventResult.handled;
         }
@@ -651,8 +666,18 @@ class FileDetailScreen extends HookConsumerWidget {
         color: Colors.transparent,
         child: InkWell(
           borderRadius: BorderRadius.circular(SolRadius.sm),
-          onTap: () =>
-              context.router.push(AccountProfileRoute(name: account.name)),
+          onTap: () {
+            final route = AccountProfileRoute(name: account.name);
+            final router = StackRouterScope.of(context)?.controller;
+            if (router != null) {
+              router.push(route);
+            } else {
+              // A native window has its own navigator; send the profile to the
+              // main app and close this window.
+              ref.read(routerProvider).push(route);
+              onClose?.call();
+            }
+          },
           child: Ink(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
             decoration: BoxDecoration(

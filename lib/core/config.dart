@@ -99,8 +99,14 @@ const kAppIpOverrideMode = 'app_ip_override_mode';
 const kAppIpOverrideDomains = 'app_ip_override_domains';
 const kAppDesktopRpcServerEnabled = 'app_desktop_rpc_server_enabled';
 const kAppDesktopUseSeparateCallWindow = 'app_desktop_use_separate_call_window';
+const kAppDesktopCallOverlayAutoOpen = 'app_desktop_call_overlay_auto_open';
+const kAppDesktopCallOverlayOpacity = 'app_desktop_call_overlay_opacity';
+const kAppDesktopCallOverlayScale = 'app_desktop_call_overlay_scale';
 const kAppOutgoingCallKitEnabled = 'app_outgoing_callkit_enabled';
 const kAppDesktopNativeWindowFrame = 'app_desktop_native_window_frame';
+const kAppLightboxOpenMode = 'app_lightbox_open_mode';
+const kLightboxOpenModeInline = 'inline';
+const kLightboxOpenModeWindow = 'window';
 const kAppShakeDetectionEnabled = 'app_shake_detection_enabled';
 const kAppBottomNavMenuButtonVisible = 'app_bottom_nav_menu_button_visible';
 const kAppWeatherNoGeolocation = 'app_weather_no_geolocation';
@@ -295,6 +301,67 @@ final desktopUseSeparateCallWindowProvider =
       DesktopUseSeparateCallWindowNotifier.new,
     );
 
+class DesktopCallOverlayAutoOpenNotifier extends Notifier<bool> {
+  @override
+  bool build() {
+    final prefs = ref.watch(sharedPreferencesProvider);
+    return prefs.getBool(kAppDesktopCallOverlayAutoOpen) ?? false;
+  }
+
+  void setEnabled(bool value) {
+    final prefs = ref.read(sharedPreferencesProvider);
+    prefs.setBool(kAppDesktopCallOverlayAutoOpen, value);
+    state = value;
+  }
+}
+
+final desktopCallOverlayAutoOpenProvider =
+    NotifierProvider<DesktopCallOverlayAutoOpenNotifier, bool>(
+      DesktopCallOverlayAutoOpenNotifier.new,
+    );
+
+class DesktopCallOverlayOpacityNotifier extends Notifier<double> {
+  @override
+  double build() {
+    final prefs = ref.watch(sharedPreferencesProvider);
+    final raw = prefs.getDouble(kAppDesktopCallOverlayOpacity) ?? 1.0;
+    return raw.clamp(0.2, 1.0).toDouble();
+  }
+
+  void setOpacity(double value) {
+    final clamped = value.clamp(0.2, 1.0).toDouble();
+    final prefs = ref.read(sharedPreferencesProvider);
+    prefs.setDouble(kAppDesktopCallOverlayOpacity, clamped);
+    state = clamped;
+  }
+}
+
+final desktopCallOverlayOpacityProvider =
+    NotifierProvider<DesktopCallOverlayOpacityNotifier, double>(
+      DesktopCallOverlayOpacityNotifier.new,
+    );
+
+class DesktopCallOverlayScaleNotifier extends Notifier<double> {
+  @override
+  double build() {
+    final prefs = ref.watch(sharedPreferencesProvider);
+    final raw = prefs.getDouble(kAppDesktopCallOverlayScale) ?? 1.0;
+    return raw.clamp(0.7, 1.6).toDouble();
+  }
+
+  void setScale(double value) {
+    final clamped = value.clamp(0.7, 1.6).toDouble();
+    final prefs = ref.read(sharedPreferencesProvider);
+    prefs.setDouble(kAppDesktopCallOverlayScale, clamped);
+    state = clamped;
+  }
+}
+
+final desktopCallOverlayScaleProvider =
+    NotifierProvider<DesktopCallOverlayScaleNotifier, double>(
+      DesktopCallOverlayScaleNotifier.new,
+    );
+
 class DesktopNativeWindowFrameNotifier extends Notifier<bool> {
   @override
   bool build() {
@@ -316,6 +383,34 @@ class DesktopNativeWindowFrameNotifier extends Notifier<bool> {
 final desktopNativeWindowFrameProvider =
     NotifierProvider<DesktopNativeWindowFrameNotifier, bool>(
       DesktopNativeWindowFrameNotifier.new,
+    );
+
+class LightboxOpenModeNotifier extends Notifier<String> {
+  @override
+  String build() {
+    final prefs = ref.watch(sharedPreferencesProvider);
+    final mode = prefs.getString(kAppLightboxOpenMode);
+    return mode == kLightboxOpenModeWindow
+        ? kLightboxOpenModeWindow
+        : kLightboxOpenModeInline;
+  }
+
+  void setMode(String value) {
+    final normalized = value == kLightboxOpenModeWindow
+        ? kLightboxOpenModeWindow
+        : kLightboxOpenModeInline;
+    final prefs = ref.read(sharedPreferencesProvider);
+    prefs.setString(kAppLightboxOpenMode, normalized);
+    state = normalized;
+  }
+}
+
+/// Where tapping a photo or video opens the media viewer: in the app window
+/// ([kLightboxOpenModeInline]) or in its own native window
+/// ([kLightboxOpenModeWindow], desktop only).
+final lightboxOpenModeProvider =
+    NotifierProvider<LightboxOpenModeNotifier, String>(
+      LightboxOpenModeNotifier.new,
     );
 
 class DesktopRpcServerEnabledNotifier extends Notifier<bool> {

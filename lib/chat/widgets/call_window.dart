@@ -19,6 +19,7 @@ import 'package:island/chat/widgets/call_chrome.dart';
 import 'package:island/chat/widgets/call_content.dart';
 import 'package:island/chat/widgets/call_invite_sheet.dart';
 import 'package:island/chat/widgets/call_overlay.dart' show CallControlsBar;
+import 'package:island/chat/widgets/call_overlay_window.dart';
 import 'package:island/core/config.dart';
 import 'package:island/core/network.dart';
 import 'package:island/core/theme.dart';
@@ -84,6 +85,9 @@ class CallWindowArgs {
 /// Keeps a single native call window open at a time.
 int? _callWindowViewId;
 
+/// Reactive state indicating whether the external native call window is open.
+final ValueNotifier<bool> callWindowOpenNotifier = ValueNotifier<bool>(false);
+
 Future<int> createCallWindow(
   SnChatRoom room, {
   bool cameraEnabled = false,
@@ -100,6 +104,7 @@ Future<int> createCallWindow(
       return existingId;
     } catch (_) {
       _callWindowViewId = null;
+      callWindowOpenNotifier.value = false;
     }
   }
 
@@ -119,7 +124,7 @@ Future<int> createCallWindow(
       size: savedSize,
       minimumSize: const Size(720, 520),
       maximumSize: const Size(1200, 900),
-      alwaysOnTop: true,
+      alwaysOnTop: false,
       alignment: Alignment.center,
       backgroundColor: usesCustomFrame
           ? Colors.transparent
@@ -129,9 +134,13 @@ Future<int> createCallWindow(
           ? mvd.TitleBarStyle.hidden
           : mvd.TitleBarStyle.normal,
       windowButtonVisibility: true,
+      shellOverrides: const mvd.ViewShellOverrides(
+        appearance: mvd.AppShellPatch(debugShowCheckedModeBanner: false),
+      ),
     ),
   );
   _callWindowViewId = id;
+  callWindowOpenNotifier.value = true;
   Logger.root.info('[CallWindow] Created call window for room ${room.id}');
   return id;
 }
@@ -140,6 +149,9 @@ Future<int> createCallWindow(
 void handleCallWindowClosed(int viewId) {
   if (_callWindowViewId == viewId) {
     _callWindowViewId = null;
+    if (callWindowOpenNotifier.value) {
+      callWindowOpenNotifier.value = false;
+    }
   }
 }
 
@@ -249,7 +261,7 @@ class _CallWindowHome extends HookConsumerWidget {
       if (multiViewDesktopEnabled) {
         try {
           final win = mvd.MultiViewDesktop.of(context);
-          win.setAlwaysOnTop(true);
+          win.setAlwaysOnTop(false);
           win.setPreventClose(true);
           win.setResizable(true);
           win.setMaximizable(false);
@@ -577,6 +589,27 @@ class _CallBody extends HookConsumerWidget {
                         child: const Icon(Symbols.terminal, size: 20),
                       ),
                       visualDensity: VisualDensity.compact,
+                    ),
+                  if (multiViewDesktopEnabled)
+                    ValueListenableBuilder<bool>(
+                      valueListenable:
+                          CallOverlayWindowController.instance.isOpenNotifier,
+                      builder: (context, isOpen, _) => IconButton(
+                        onPressed: () => unawaited(
+                          CallOverlayWindowController.instance.toggle(),
+                        ),
+                        tooltip: isOpen
+                            ? 'callOverlayHide'.tr()
+                            : 'callOverlayShow'.tr(),
+                        icon: Icon(
+                          Symbols.picture_in_picture_alt,
+                          size: 20,
+                          color: isOpen
+                              ? Theme.of(context).colorScheme.primary
+                              : null,
+                        ),
+                        visualDensity: VisualDensity.compact,
+                      ),
                     ),
                   IconButton(
                     onPressed: () => _doInvite(context, ref, chatRoom.value),

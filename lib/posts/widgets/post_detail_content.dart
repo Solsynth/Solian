@@ -1,7 +1,5 @@
 import 'dart:ui';
 
-import 'package:auto_route/auto_route.dart';
-import 'package:dismissible_page/dismissible_page.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
@@ -14,6 +12,8 @@ import 'package:island/accounts/account_pod.dart';
 import 'package:island/core/config.dart';
 import 'package:island/core/translate.dart';
 import 'package:island/core/widgets/content/cloud_file_lightbox.dart';
+import 'package:island/core/widgets/content/file_detail_window.dart';
+import 'package:island/core/widgets/content/lightbox_launcher.dart';
 import 'package:island/core/widgets/content/cloud_file_collection.dart';
 import 'package:island/drive/widgets/cloud_files.dart';
 import 'package:island/discovery/widgets/pill_app_bar.dart';
@@ -24,7 +24,6 @@ import 'package:island/posts/widgets/compose/post_chained_section.dart';
 import 'package:island/posts/widgets/post_watch_indicator.dart';
 import 'package:island/posts/widgets/compose/post_shared.dart';
 import 'package:island/posts/widgets/compose/post_quick_reply.dart';
-import 'package:island/route.gr.dart';
 import 'package:island/shared/widgets/alert.dart';
 import 'package:island/shared/widgets/content/markdown.dart'
     show MarkdownHeadingAnchor, MarkdownHeadingRegistry;
@@ -226,19 +225,17 @@ class _PostDetailMediaCarousel extends HookConsumerWidget {
           (item) => item.id == file.id,
         );
         if (viewableIndex != -1) {
-          context.pushTransparentRoute(
-            CloudFileLightbox(
-              items: mediaFiles,
-              initialIndex: viewableIndex,
-              heroTag: _heroTag(file.id),
-              sourcePost: post,
-            ),
-            rootNavigator: true,
+          showCloudFileLightbox(
+            context,
+            items: mediaFiles,
+            initialIndex: viewableIndex,
+            heroTag: _heroTag(file.id),
+            sourcePost: post,
           );
           return;
         }
       }
-      context.router.push(FileDetailRoute(id: file.id, sourcePost: post));
+      openFileDetail(context, id: file.id, sourcePost: post);
     }
 
     return LayoutBuilder(

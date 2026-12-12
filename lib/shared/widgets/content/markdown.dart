@@ -1,6 +1,5 @@
 import 'package:auto_route/auto_route.dart';
 import 'package:collection/collection.dart';
-import 'package:dismissible_page/dismissible_page.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/material.dart' as flutter;
@@ -13,7 +12,7 @@ import 'package:island/accounts/screens/profile.dart';
 import 'package:island/core/database.dart';
 import 'package:island/core/network.dart';
 import 'package:island/core/services/deeplink_service.dart';
-import 'package:island/core/widgets/content/cloud_file_lightbox.dart';
+import 'package:island/core/widgets/content/lightbox_launcher.dart';
 import 'package:island/drive/widgets/cloud_files.dart';
 import 'package:island/posts/screens/post_detail.dart';
 import 'package:island/posts/screens/publisher_profile.dart';
@@ -445,13 +444,11 @@ class MarkdownTextContent extends HookConsumerWidget {
 
           return InkWell(
             onTap: () {
-              context.pushTransparentRoute(
-                CloudFileLightbox(
-                  items: [file],
-                  initialIndex: 0,
-                  heroTag: 'cloud-file-markdown-${file.id}',
-                ),
-                rootNavigator: true,
+              showCloudFileLightbox(
+                context,
+                items: [file],
+                initialIndex: 0,
+                heroTag: 'cloud-file-markdown-${file.id}',
               );
             },
             borderRadius: const BorderRadius.all(Radius.circular(8)),

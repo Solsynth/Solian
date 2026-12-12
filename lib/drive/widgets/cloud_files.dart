@@ -1,4 +1,3 @@
-import 'package:auto_route/auto_route.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:island/core/theme.dart';
 import 'package:material_ui/material_ui.dart';
@@ -6,10 +5,10 @@ import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:gap/gap.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:island/core/widgets/content/file_action_button.dart';
+import 'package:island/core/widgets/content/file_detail_window.dart';
 import 'package:island/core/widgets/content/file_viewer_contents.dart';
 import 'package:island/core/config.dart';
 import 'package:island/core/services/time.dart';
-import 'package:island/route.gr.dart';
 import 'package:island/shared/widgets/content/audio.dart';
 import 'package:island/shared/widgets/content/image.dart';
 import 'package:island/core/widgets/content/profile_decoration.dart';
@@ -272,8 +271,10 @@ class CloudFileWidget extends HookConsumerWidget {
                       size: 16,
                     ),
                     onPressed: () {
-                      context.router.push(
-                        FileDetailRoute(id: item.id, sourcePost: sourcePost),
+                      openFileDetail(
+                        context,
+                        id: item.id,
+                        sourcePost: sourcePost,
                       );
                     },
                     padding: const EdgeInsets.all(4),
@@ -762,11 +763,8 @@ class CloudVideoWidget extends HookConsumerWidget {
     if (!handleTap) return body;
 
     return GestureDetector(
-      onTap: () {
-        context.router.push(
-          FileDetailRoute(id: item.id, sourcePost: sourcePost),
-        );
-      },
+      onTap: () =>
+          openFileDetail(context, id: item.id, sourcePost: sourcePost),
       child: body,
     );
   }
@@ -1548,9 +1546,7 @@ class FolderContentsSheet extends HookConsumerWidget {
                                     (name: file.name, id: file.id),
                                   ];
                                 }
-                              : () => context.router.push(
-                                  FileDetailRoute(id: file.id),
-                                ),
+                              : () => openFileDetail(context, id: file.id),
                         );
                       },
                     )
@@ -1573,9 +1569,7 @@ class FolderContentsSheet extends HookConsumerWidget {
                                       (name: file.name, id: file.id),
                                     ];
                                   }
-                                : () => context.router.push(
-                                    FileDetailRoute(id: file.id),
-                                  ),
+                                : () => openFileDetail(context, id: file.id),
                           );
                         },
                       ),

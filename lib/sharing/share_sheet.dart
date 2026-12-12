@@ -11,6 +11,7 @@ import 'package:island/accounts/account_pod.dart';
 import 'package:solar_network_foundation/solar_network_foundation.dart';
 import 'package:island/posts/screens/compose_post.dart';
 import 'package:island/route.gr.dart';
+import 'package:island/core/widgets/content/file_detail_window.dart';
 import 'package:island/shared/widgets/alert.dart';
 import 'package:island/shared/widgets/layouts/sheet_scaffold.dart';
 import 'package:material_symbols_icons/symbols.dart';
@@ -502,7 +503,7 @@ class _ShareSheetState extends ConsumerState<ShareSheet> {
           if (mounted) {
             Navigator.of(context).pop(); // Close share sheet
             if (shouldView == true) {
-              context.router.push(FileDetailRoute(id: uploadedFiles.first.id));
+              openFileDetail(context, id: uploadedFiles.first.id);
             }
           }
         } else {

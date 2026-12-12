@@ -12,7 +12,11 @@ import 'package:island/chat/widgets/call_button.dart'
     show activeCallParticipantCountProvider;
 import 'package:island/chat/widgets/call_chrome.dart';
 import 'package:island/chat/widgets/call_overlay.dart';
+import 'package:island/chat/widgets/call_overlay_window.dart';
 import 'package:island/chat/widgets/call_participant_tile.dart';
+import 'package:island/chat/widgets/call_window.dart'
+    show callWindowOpenNotifier;
+import 'package:island/core/desktop_multiview.dart';
 import 'package:island/drive/widgets/cloud_files.dart'
     show ProfilePictureWidget;
 import 'package:island/shared/widgets/alert.dart';
@@ -24,8 +28,7 @@ import 'package:material_ui/material_ui.dart';
 /// On desktop the pointer is precise and vertical space is precious, so the
 /// dock trades the phone-sized touch targets for a slim bar.
 bool get _isDesktopPlatform =>
-    !kIsWeb &&
-    (Platform.isMacOS || Platform.isWindows || Platform.isLinux);
+    !kIsWeb && (Platform.isMacOS || Platform.isWindows || Platform.isLinux);
 
 /// Everything the dock's bars render, resolved once per build so the mobile
 /// and desktop variants stay purely presentational.
@@ -91,7 +94,8 @@ _CallDockModel _resolveCallDockModel(
       .where((p) => p.isSpeaking)
       .fold<CallParticipantLive?>(null, (prev, curr) {
         if (prev == null) return curr;
-        return curr.remoteParticipant.audioLevel > prev.remoteParticipant.audioLevel
+        return curr.remoteParticipant.audioLevel >
+                prev.remoteParticipant.audioLevel
             ? curr
             : prev;
       });
@@ -130,17 +134,16 @@ _CallDockModel _resolveCallDockModel(
   // Everyone except the featured speaker, most-recent speakers first, so
   // the trailing strip previews who else is active without repeating the
   // leading avatar.
-  final otherParticipants = participants
-      .where((p) => p != featuredParticipant)
-      .toList()
-    ..sort((a, b) {
-      final aTime = a.remoteParticipant.lastSpokeAt;
-      final bTime = b.remoteParticipant.lastSpokeAt;
-      if (aTime == null && bTime == null) return 0;
-      if (aTime == null) return 1;
-      if (bTime == null) return -1;
-      return bTime.compareTo(aTime);
-    });
+  final otherParticipants =
+      participants.where((p) => p != featuredParticipant).toList()
+        ..sort((a, b) {
+          final aTime = a.remoteParticipant.lastSpokeAt;
+          final bTime = b.remoteParticipant.lastSpokeAt;
+          if (aTime == null && bTime == null) return 0;
+          if (aTime == null) return 1;
+          if (bTime == null) return -1;
+          return bTime.compareTo(aTime);
+        });
   const maxStripAvatars = 3;
   final stripParticipants = otherParticipants.take(maxStripAvatars).toList();
   final stripOverflowCount =
@@ -212,16 +215,24 @@ class _CallDockState extends ConsumerState<CallDock>
   @override
   void initState() {
     super.initState();
-    callScreenActiveNotifier.addListener(_onCallScreenActiveChanged);
+    callScreenActiveNotifier.addListener(_onCallSurfaceChanged);
+    callWindowOpenNotifier.addListener(_onCallSurfaceChanged);
+    CallOverlayWindowController.instance.isOpenNotifier.addListener(
+      _onCallSurfaceChanged,
+    );
   }
 
-  void _onCallScreenActiveChanged() {
+  void _onCallSurfaceChanged() {
     if (mounted) setState(() {});
   }
 
   @override
   void dispose() {
-    callScreenActiveNotifier.removeListener(_onCallScreenActiveChanged);
+    callScreenActiveNotifier.removeListener(_onCallSurfaceChanged);
+    callWindowOpenNotifier.removeListener(_onCallSurfaceChanged);
+    CallOverlayWindowController.instance.isOpenNotifier.removeListener(
+      _onCallSurfaceChanged,
+    );
     _slide.dispose();
     super.dispose();
   }
@@ -245,6 +256,8 @@ class _CallDockState extends ConsumerState<CallDock>
 
     final visible =
         !callScreenActiveNotifier.value &&
+        !callWindowOpenNotifier.value &&
+        !CallOverlayWindowController.instance.isOpenNotifier.value &&
         (callSlice.isConnected || callSlice.isReconnecting);
 
     if (visible) {
@@ -785,7 +798,39 @@ class _CompactCallDockBar extends StatelessWidget {
                       color: colorScheme.primary,
                     ),
                   ],
-                  const Gap(10),
+                  if (multiViewDesktopEnabled) ...[
+                    const Gap(6),
+                    ValueListenableBuilder<bool>(
+                      valueListenable:
+                          CallOverlayWindowController.instance.isOpenNotifier,
+                      builder: (context, isOpen, _) => IconButton.filledTonal(
+                        onPressed: () => unawaited(
+                          CallOverlayWindowController.instance.toggle(),
+                        ),
+                        tooltip: isOpen
+                            ? 'callOverlayHide'.tr()
+                            : 'callOverlayShow'.tr(),
+                        style: IconButton.styleFrom(
+                          fixedSize: const Size.square(28),
+                          padding: EdgeInsets.zero,
+                          minimumSize: Size.zero,
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          backgroundColor: isOpen
+                              ? colorScheme.primaryContainer
+                              : colorScheme.surfaceContainerHighest,
+                          foregroundColor: isOpen
+                              ? colorScheme.onPrimaryContainer
+                              : colorScheme.onSurface,
+                        ),
+                        icon: const Icon(
+                          Symbols.picture_in_picture_alt,
+                          size: 14,
+                        ),
+                      ),
+                    ),
+                    const Gap(4),
+                  ] else
+                    const Gap(10),
                   micButton,
                   const Gap(4),
                   leaveButton,

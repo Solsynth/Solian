@@ -6,16 +6,21 @@ import 'package:island/core/config.dart';
 import 'package:island/core/desktop_multiview.dart';
 import 'package:island/core/theme.dart';
 import 'package:island/core/widgets/content/cloud_file_lightbox.dart';
-import 'package:island/route.dart';
-import 'package:island/route.gr.dart';
+import 'package:island/core/widgets/content/file_action_button.dart';
+import 'package:island/core/widgets/content/file_detail_window.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:material_ui/material_ui.dart'
+    as material_ui
+    show GlobalMaterialLocalizations;
 import 'package:multiview_desktop/multiview_desktop.dart' as mvd;
 import 'package:solar_network_sdk/solar_network_sdk.dart';
 
 /// Opens the media gallery in its own native window.
 ///
 /// The window is independent from the app window, which lets a video or a
-/// photo strip stay visible while the user keeps browsing posts or chats.
+/// photo strip stay visible while the user keeps browsing posts or chats. It
+/// is frameless: the gallery's own floating chrome doubles as the window
+/// chrome, so the media extends all the way to the window edges.
 Future<int> openCloudFileLightboxWindow({
   required List<IDisplayableCloudFile> items,
   int initialIndex = 0,
@@ -35,9 +40,12 @@ Future<int> openCloudFileLightboxWindow({
       size: const Size(960, 720),
       minimumSize: const Size(480, 360),
       title: title.isEmpty ? 'mediaViewer'.tr() : title,
-      backgroundColor: Colors.black,
-      titleBarStyle: mvd.TitleBarStyle.normal,
-      windowButtonVisibility: true,
+      backgroundColor: MediaChromeTokens.stageBackground,
+      titleBarStyle: mvd.TitleBarStyle.hidden,
+      windowButtonVisibility: false,
+      shellOverrides: const mvd.ViewShellOverrides(
+        appearance: mvd.AppShellPatch(debugShowCheckedModeBanner: false),
+      ),
     ),
   );
 }
@@ -96,26 +104,105 @@ class CloudFileLightboxWindow extends HookConsumerWidget {
           locale: context.locale,
           localizationsDelegates: [
             ...context.localizationDelegates,
+            ...material_ui.GlobalMaterialLocalizations.delegates,
             flutter_localizations.GlobalMaterialLocalizations.delegate,
             flutter_localizations.GlobalCupertinoLocalizations.delegate,
           ],
           home: Builder(
-            builder: (context) => CloudFileLightbox(
-              items: items,
-              initialIndex: initialIndex,
-              heroTag: heroTag,
-              sourcePost: sourcePost,
-              allowWindowAction: false,
-              onClose: () => mvd.MultiViewDesktop.of(context).closeWindow(),
-              onOpenDetail: (item) {
-                ref
-                    .read(routerProvider)
-                    .push(FileDetailRoute(id: item.id, sourcePost: sourcePost));
-                mvd.MultiViewDesktop.of(context).closeWindow();
-              },
+            builder: (context) => _LightboxWindowFrame(
+              child: CloudFileLightbox(
+                items: items,
+                initialIndex: initialIndex,
+                heroTag: heroTag,
+                sourcePost: sourcePost,
+                allowWindowAction: false,
+                windowChrome: true,
+                onClose: () => mvd.MultiViewDesktop.of(context).closeWindow(),
+                onOpenDetail: (item) {
+                  openFileDetailWindow(id: item.id, sourcePost: sourcePost);
+                  mvd.MultiViewDesktop.of(context).closeWindow();
+                },
+              ),
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Frameless window around the gallery.
+///
+/// The native frame is hidden so the gallery's scrim and floating controls are
+/// the window chrome. Native resize handles are gone with the frame, so edge
+/// strips restore resizing the same way the mini-player window does.
+class _LightboxWindowFrame extends StatelessWidget {
+  final Widget child;
+
+  const _LightboxWindowFrame({required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        child,
+        _resizeStrip(
+          edge: mvd.ResizeEdge.right,
+          cursor: SystemMouseCursors.resizeLeftRight,
+          right: 0,
+          top: 0,
+          bottom: 16,
+          width: 6,
+        ),
+        _resizeStrip(
+          edge: mvd.ResizeEdge.left,
+          cursor: SystemMouseCursors.resizeLeftRight,
+          left: 0,
+          top: 0,
+          bottom: 16,
+          width: 6,
+        ),
+        _resizeStrip(
+          edge: mvd.ResizeEdge.bottom,
+          cursor: SystemMouseCursors.resizeUpDown,
+          left: 0,
+          right: 16,
+          bottom: 0,
+          height: 6,
+        ),
+        _resizeStrip(
+          edge: mvd.ResizeEdge.bottomRight,
+          cursor: SystemMouseCursors.resizeUpLeftDownRight,
+          right: 0,
+          bottom: 0,
+          width: 16,
+          height: 16,
+        ),
+      ],
+    );
+  }
+
+  Widget _resizeStrip({
+    required mvd.ResizeEdge edge,
+    required MouseCursor cursor,
+    double? left,
+    double? top,
+    double? right,
+    double? bottom,
+    double? width,
+    double? height,
+  }) {
+    return Positioned(
+      left: left,
+      top: top,
+      right: right,
+      bottom: bottom,
+      width: width,
+      height: height,
+      child: mvd.DragToResizeArea(
+        resizeEdge: edge,
+        child: MouseRegion(cursor: cursor, child: const SizedBox.expand()),
       ),
     );
   }

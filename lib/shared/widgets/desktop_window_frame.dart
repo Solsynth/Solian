@@ -128,6 +128,69 @@ class MvdWindowFrame extends HookWidget {
   }
 }
 
+/// Title bar band for secondary windows that hide the native frame.
+///
+/// Mirrors the main window's custom frame: macOS keeps the traffic lights in a
+/// 32px band with the title centred, while Windows and Linux get minimise,
+/// maximise and close buttons that the hidden native frame no longer provides.
+/// Wrap the window body in a [Column] with this bar on top so content never
+/// runs under the window controls.
+class SecondaryWindowTitleBar extends StatelessWidget {
+  final Widget? title;
+
+  const SecondaryWindowTitleBar({super.key, this.title});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final bar = Material(
+      color: theme.colorScheme.surfaceContainer,
+      child: SizedBox(
+        height: 32,
+        width: double.infinity,
+        child: Platform.isMacOS
+            ? Stack(alignment: Alignment.center, children: [?title])
+            : Row(
+                children: [
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: title ?? const SizedBox.shrink(),
+                      ),
+                    ),
+                  ),
+                  _WindowButton(
+                    icon: Symbols.minimize,
+                    onPressed: () =>
+                        mvd.MultiViewDesktop.of(context).minimize(),
+                  ),
+                  _WindowButton(
+                    icon: Symbols.fullscreen,
+                    onPressed: () {
+                      final window = mvd.MultiViewDesktop.of(context);
+                      if (window.isMaximized()) {
+                        window.unmaximize();
+                      } else {
+                        window.maximize();
+                      }
+                    },
+                  ),
+                  _WindowButton(
+                    icon: Symbols.close,
+                    onPressed: () =>
+                        mvd.MultiViewDesktop.of(context).closeWindow(),
+                  ),
+                ],
+              ),
+      ),
+    );
+    if (!multiViewDesktopEnabled) return bar;
+    return mvd.DragToMoveArea(child: bar);
+  }
+}
+
 class _WindowButton extends StatelessWidget {
   final IconData icon;
   final VoidCallback onPressed;

@@ -26,6 +26,7 @@ import 'package:island/shared/services/location_search_service.dart';
 import 'package:island/shared/widgets/app_wrapper.dart';
 import 'package:island/firebase_options.dart';
 import 'package:island/core/config.dart';
+import 'package:island/core/lifecycle.dart';
 import 'package:island/core/auth_wiring.dart';
 import 'package:island/core/drive_wiring.dart';
 import 'package:island/core/theme.dart';
@@ -101,7 +102,7 @@ void main(List<String> args) async {
     _earlyLogs.add(record);
   });
 
-  final widgetsBinding = WidgetsFlutterBinding.ensureInitialized();
+  final widgetsBinding = SolianWidgetsFlutterBinding();
   // Cap Flutter's decoded RGBA image cache (off-heap/GPU memory) so feeds and
   // kept-alive tabs don't balloon native RSS.
   PaintingBinding.instance.imageCache.maximumSize = 200;
@@ -378,14 +379,25 @@ void main(List<String> args) async {
             titleBarStyle: mvd.TitleBarStyle.normal,
             windowButtonVisibility: true,
           ),
-          generalParams: const mvd.MultiPlatformParams(
+          generalParams: mvd.MultiPlatformParams(
             // The main window hides to the tray; secondary windows should not
             // force the process to quit.
             closeAppAfterLastWindowClosed: false,
-            // multiview_desktop's default display-frame fade-in sets alpha to 0
-            // before showing and can stall at alpha=0 on macOS when no further
-            // display frames are driven.
-            animation: mvd.ViewAnimationConfig.disabled,
+            // Fade windows in and out instead of popping them on screen, which
+            // also hides the first composited frame of frameless windows.
+            // Driving the fade from a timer (fps) rather than display frames
+            // avoids the alpha=0 stall seen on macOS: a fully transparent
+            // window drives no frames, so a display-frame fade never advances.
+            animation: mvd.ViewAnimationConfig.openClose(
+              fps: 60,
+              curve: Curves.easeOutCubic,
+              windowOpenDuration: const Duration(milliseconds: 160),
+              windowCloseDuration: const Duration(milliseconds: 120),
+              modelessFadeInOnOpen: false,
+              modelessFadeOutOnClose: false,
+              popupFadeInOnOpen: false,
+              popupFadeOutOnClose: false,
+            ),
           ),
           macosParams: const mvd.MacosPlatformParams(
             saveLastWindowToReopen: true,
