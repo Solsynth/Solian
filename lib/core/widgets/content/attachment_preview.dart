@@ -520,6 +520,10 @@ class AttachmentPreview extends HookConsumerWidget {
         thumbnailId != null &&
         item.isOnCloud &&
         (item.data as IDisplayableCloudFile).id == thumbnailId;
+    final canSetThumbnail =
+        onSetThumbnail != null &&
+        item.isOnCloud &&
+        item.type == UniversalFileType.image;
 
     var ratio = item.isOnCloud ? item.data.ratio : null;
 
@@ -694,7 +698,10 @@ class AttachmentPreview extends HookConsumerWidget {
     );
 
     final hasActionButtons =
-        onDelete != null || onMove != null || onInsert != null;
+        onDelete != null ||
+        onMove != null ||
+        onInsert != null ||
+        canSetThumbnail;
     final containerColor = bordered
         ? colorScheme.surfaceContainerHigh
         : colorScheme.surfaceContainer;
@@ -737,6 +744,27 @@ class AttachmentPreview extends HookConsumerWidget {
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
+                              // Article cover: keep this visible on the tile
+                              // itself instead of only in the context menu.
+                              if (canSetThumbnail)
+                                _buildActionIconButton(
+                                  context: context,
+                                  icon: isThumbnail
+                                      ? Symbols.star_rounded
+                                      : Symbols.star_outline_rounded,
+                                  tooltip: isThumbnail
+                                      ? 'unsetAsThumbnail'.tr()
+                                      : 'setAsThumbnail'.tr(),
+                                  color: isThumbnail
+                                      ? colorScheme.primary
+                                      : colorScheme.onSurfaceVariant,
+                                  onTap: () => onSetThumbnail?.call(
+                                    isThumbnail
+                                        ? null
+                                        : (item.data as IDisplayableCloudFile)
+                                              .id,
+                                  ),
+                                ),
                               if (onDelete != null)
                                 _buildActionIconButton(
                                   context: context,

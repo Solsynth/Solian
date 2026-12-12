@@ -181,4 +181,47 @@ void main() {
     // Badge with star icon should be present
     expect(find.byIcon(Symbols.star_rounded), findsOneWidget);
   });
+
+  testWidgets('toggles the article thumbnail from the tile action row', (
+    tester,
+  ) async {
+    final cloudFile = makeTestCloudFile(id: 'thumb-1');
+    final item = UniversalFile.fromAttachment(cloudFile);
+    String? thumbnailId = 'thumb-1';
+
+    await pumpAttachmentPreview(
+      tester,
+      AttachmentPreview(
+        item: item,
+        thumbnailId: thumbnailId,
+        onSetThumbnail: (id) => thumbnailId = id,
+      ),
+    );
+
+    // No delete/insert callbacks: the action row still has to render so the
+    // thumbnail stays reachable outside the context menu.
+    final unset = find.byTooltip('unsetAsThumbnail'.tr());
+    expect(unset, findsOneWidget);
+
+    await tester.tap(unset);
+    await tester.pumpAndSettle();
+    expect(thumbnailId, isNull);
+
+    thumbnailId = null;
+    await pumpAttachmentPreview(
+      tester,
+      AttachmentPreview(
+        item: item,
+        thumbnailId: thumbnailId,
+        onSetThumbnail: (id) => thumbnailId = id,
+      ),
+    );
+
+    final set = find.byTooltip('setAsThumbnail'.tr());
+    expect(set, findsOneWidget);
+
+    await tester.tap(set);
+    await tester.pumpAndSettle();
+    expect(thumbnailId, 'thumb-1');
+  });
 }
