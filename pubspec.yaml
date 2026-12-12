@@ -304,10 +304,14 @@ msix_config:
   publisher_display_name: Solsynth
   publisher: CN=8B500F48-CBAA-4C83-83B2-7BB79FE401EE
   identity_name: LittleSheep.Solian
-  # No msix_version on purpose: the release workflow passes
-  # --version <pubspec x.y.z>.<build>, because on its own the tool drops the
-  # build number (4.2.0+325 -> 4.2.0.0) and Store uploads need a revision that
-  # moves with every release.
+  # No msix_version: CI passes --version <pubspec x.y.z>.0. The Store forbids a
+  # non-zero revision in the app manifest ("Apps are not allowed to have a
+  # Version with a revision number other than zero"), so the build number must
+  # not go into the fourth component at all -- which is also what the tool's
+  # own pubspec fallback (4.2.1+327 -> 4.2.1.0) would produce. Consequence:
+  # every Store release needs a patch (or higher) bump in pubspec; a
+  # build-number-only bump reuses the same package version and the Store
+  # rejects it as not-newer.
   #
   # output_path, not output_directory: the tool ignores the latter and would
   # drop the package inside the Release folder the installer packages. It does

@@ -114,13 +114,15 @@ jobs:
       - name: Generate MSIX
         shell: pwsh
         run: |
-          $version = "${{ steps.extract_version.outputs.app_version }}.${{ steps.extract_version.outputs.build_number }}"
+          # The Store forbids a non-zero revision (fourth component), so the
+          # build number cannot go into the package version at all.
+          $version = "${{ steps.extract_version.outputs.app_version }}.0"
           dart run msix:create --version $version
       - name: Verify MSIX version
         shell: pwsh
         run: |
           $app = "${{ steps.extract_version.outputs.app_version }}"
-          $expected = "$app.${{ steps.extract_version.outputs.build_number }}"
+          $expected = "$app.0"
           if (-not $app -or $expected -eq "$app.") {
             throw 'Extract Version produced no outputs.'
           }

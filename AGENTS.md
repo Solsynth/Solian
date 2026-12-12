@@ -53,8 +53,10 @@ and `--dart-define=DISTRIBUTION_PRODUCT_ID`. The Windows job also produces the
 Inno Setup installer and a Microsoft Store MSIX (`msix_config` in
 `pubspec.yaml`, store mode, unsigned for Partner Center). Both take their
 version from `pubspec.yaml`: `setup.iss` reads it at preprocess time, and the
-MSIX step passes `<version>.<build>` explicitly because the msix tool would
-otherwise drop the build number. A separate `publish-msstore` job uploads that
+MSIX step passes `<version>.0` because the Store forbids a non-zero revision
+in the app manifest -- so every Store release needs a patch (or higher) bump
+in pubspec, since a build-number-only bump reuses the same package version. A
+separate `publish-msstore` job uploads that
 MSIX to Partner Center on tag pushes (or on a manual run with
 `msstore: draft`/`publish`); all five `MSSTORE_*` values are repository secrets
 and a missing one fails the job with a named error rather than skipping it.
