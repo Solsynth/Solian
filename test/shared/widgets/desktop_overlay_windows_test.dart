@@ -53,17 +53,9 @@ void main() {
     },
   );
 
-  test('resolveNotificationOverlaySize clamps row count between 1 and 5', () {
-    final one = resolveNotificationOverlaySize(1);
-    final zero = resolveNotificationOverlaySize(0);
-    final three = resolveNotificationOverlaySize(3);
-    final five = resolveNotificationOverlaySize(5);
-    final ten = resolveNotificationOverlaySize(10);
-
-    expect(zero, one);
-    expect(three.height, greaterThan(one.height));
-    expect(five.height, greaterThan(three.height));
-    expect(ten, five);
+  test('kTopOverlayWindowSize accommodates stacked capsules', () {
+    expect(kTopOverlayWindowSize.width, greaterThanOrEqualTo(460));
+    expect(kTopOverlayWindowSize.height, greaterThanOrEqualTo(300));
   });
 
   test(

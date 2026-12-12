@@ -59,20 +59,23 @@ class TaskOverlayWindowController {
 
   /// Syncs the native overlay window visibility with the current [tasks].
   void sync(List<AppTask> tasks) {
-    unawaited(_sync(tasks));
-  }
-
-  Future<void> _sync(List<AppTask> tasks) async {
-    if (!multiViewDesktopEnabled || !isMultiViewDesktopSupported) return;
-
     final snapshot = buildTaskOverlaySnapshot(tasks, now: DateTime.now());
     _shouldBeVisible = snapshot.isVisible;
+    // Run off the current frame/notifier stack so native FFI calls never
+    // re-enter Flutter's scheduler mid-frame.
+    Timer.run(() => unawaited(_sync(snapshot.isVisible)));
+  }
 
-    if (snapshot.isVisible) {
+  Future<void> _sync(bool visible) async {
+    if (!multiViewDesktopEnabled || !isMultiViewDesktopSupported) return;
+
+    if (visible) {
       _hideTimer?.cancel();
       _hideTimer = null;
       await _ensureWindowCreated();
-      _applyVisibility(visible: true);
+      if (_shouldBeVisible) {
+        _applyVisibility(visible: true);
+      }
       return;
     }
 

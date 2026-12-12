@@ -27,15 +27,18 @@ const double _kTopOverlayRowHeight = 64;
 const double _kTopOverlayVerticalPadding = 24;
 const int _kTopOverlayMaxVisibleRows = 5;
 
-/// Computes the native top overlay window size for [itemCount] stacked
-/// notification / friend-status / achievement capsules.
-Size resolveNotificationOverlaySize(int itemCount) {
-  final rows = itemCount.clamp(1, _kTopOverlayMaxVisibleRows);
-  return Size(
-    _kTopOverlayWidth,
-    rows * _kTopOverlayRowHeight + _kTopOverlayVerticalPadding,
-  );
-}
+/// Fixed size of the native top overlay window (fits up to
+/// [_kTopOverlayMaxVisibleRows] stacked capsules).
+///
+/// Keeping a fixed size avoids calling native `setSize` / `setFrame` while
+/// notifications animate, which on macOS synchronously re-enters Flutter's
+/// `ResizeSynchronizer` (`_beginFrame`) and causes scheduler re-entrancy
+/// crashes / freezes.
+const Size kTopOverlayWindowSize = Size(
+  _kTopOverlayWidth,
+  _kTopOverlayMaxVisibleRows * _kTopOverlayRowHeight +
+      _kTopOverlayVerticalPadding,
+);
 
 /// Manages a single frameless, always-on-top desktop top overlay window via
 /// `multiview_desktop` for all `notificationStateProvider` items (friend
@@ -66,35 +69,32 @@ class NotificationOverlayWindowController {
   /// Pre-warms the hidden, click-through native overlay window so subsequent
   /// notifications never call `openWindow` or `show` and never steal focus.
   Future<void> warmUp() async {
-    await _ensureWindowCreated(resolveNotificationOverlaySize(1));
+    await _ensureWindowCreated();
   }
 
-  /// Syncs the native overlay window visibility and size with [notifications].
+  /// Syncs the native overlay window visibility with [notifications].
   void sync(List<NotificationItem> notifications) {
-    unawaited(_sync(notifications));
-  }
-
-  Future<void> _sync(List<NotificationItem> notifications) async {
-    if (!multiViewDesktopEnabled || !isMultiViewDesktopSupported) return;
-
     final itemCount = notifications.length;
     _lastItemCount = itemCount;
+    // Run off the current frame/notifier stack so native FFI calls never
+    // re-enter Flutter's scheduler mid-frame.
+    Timer.run(() => unawaited(_sync(itemCount)));
+  }
+
+  Future<void> _sync(int itemCount) async {
+    if (!multiViewDesktopEnabled || !isMultiViewDesktopSupported) return;
 
     if (itemCount == 0) {
       _applyVisibility(visible: false);
       return;
     }
 
-    final targetSize = resolveNotificationOverlaySize(itemCount);
-    await _ensureWindowCreated(targetSize);
-
-    final id = _windowId;
-    if (id == null) return;
-    await _resizeIfNeeded(id, targetSize);
-    _applyVisibility(visible: true);
+    await _ensureWindowCreated();
+    if (_windowId == null) return;
+    _applyVisibility(visible: _lastItemCount > 0);
   }
 
-  Future<void> _ensureWindowCreated(Size initialSize) async {
+  Future<void> _ensureWindowCreated() async {
     if (!multiViewDesktopEnabled || !isMultiViewDesktopSupported) return;
     if (_windowId != null || _opening) return;
 
@@ -108,9 +108,9 @@ class NotificationOverlayWindowController {
           child: NotificationOverlayWindowApp(viewId: viewId),
         ),
         options: mvd.WindowOptions(
-          size: initialSize,
-          minimumSize: initialSize,
-          maximumSize: initialSize,
+          size: kTopOverlayWindowSize,
+          minimumSize: kTopOverlayWindowSize,
+          maximumSize: kTopOverlayWindowSize,
           alwaysOnTop: true,
           alignment: Alignment.topCenter,
           backgroundColor: Colors.transparent,
@@ -125,18 +125,11 @@ class NotificationOverlayWindowController {
       _windowId = id;
       _configureWindow(id);
       _applyVisibility(visible: _lastItemCount > 0);
-      unawaited(_positionWindow(id, initialSize));
+      unawaited(_positionWindow(id, kTopOverlayWindowSize));
       unawaited(_restoreFocusAfterOpen(id, mainWasFocused: mainWasFocused));
       Logger.root.info(
         '[NotificationOverlayWindow] Opened desktop top overlay $id',
       );
-
-      if (_lastItemCount > 0) {
-        await _resizeIfNeeded(
-          id,
-          resolveNotificationOverlaySize(_lastItemCount),
-        );
-      }
     } catch (e) {
       Logger.root.warning(
         '[NotificationOverlayWindow] Failed to open overlay: $e',
@@ -171,23 +164,6 @@ class NotificationOverlayWindowController {
     await Future<void>.delayed(const Duration(milliseconds: 60));
     if (_windowId == id) {
       restore();
-    }
-  }
-
-  Future<void> _resizeIfNeeded(int id, Size targetSize) async {
-    try {
-      final win = mvd.MultiViewDesktop.fromId(id);
-      final currentSize = win.getSize();
-      if ((currentSize.height - targetSize.height).abs() > 1) {
-        win.setMinimumSize(targetSize);
-        win.setMaximumSize(targetSize);
-        await win.setSize(targetSize);
-        await _positionWindow(id, targetSize);
-      }
-    } catch (e) {
-      Logger.root.fine(
-        '[NotificationOverlayWindow] Failed to resize overlay: $e',
-      );
     }
   }
 
