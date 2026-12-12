@@ -3434,7 +3434,7 @@
   "settingsDesktopTaskOverlay": "Floating Task Overlay",
   "settingsDesktopTaskOverlayHelper": "Show running tasks in an always-on-top bottom overlay window instead of inside the app window",
   "settingsDesktopNotificationOverlay": "Floating Notification Overlay",
-  "settingsDesktopNotificationOverlayHelper": "Show notifications, friend status, and achievements in an always-on-top top overlay window instead of system notifications",
+  "settingsDesktopNotificationOverlayHelper": "Show friend status, achievements, and in-app banners in an always-on-top overlay window",
   "taskOverlay": "Task Overlay",
   "notificationOverlay": "Notification Overlay",
   "settingsMediaViewer": "Media Viewer",
