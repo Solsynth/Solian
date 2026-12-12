@@ -102,6 +102,8 @@ const kAppDesktopUseSeparateCallWindow = 'app_desktop_use_separate_call_window';
 const kAppDesktopCallOverlayAutoOpen = 'app_desktop_call_overlay_auto_open';
 const kAppDesktopCallOverlayOpacity = 'app_desktop_call_overlay_opacity';
 const kAppDesktopCallOverlayScale = 'app_desktop_call_overlay_scale';
+const kAppDesktopTaskOverlay = 'app_desktop_task_overlay';
+const kAppDesktopNotificationOverlay = 'app_desktop_notification_overlay';
 const kAppMacosCallSoftwareVoiceProcessing =
     'app_macos_call_software_voice_processing';
 const kAppOutgoingCallKitEnabled = 'app_outgoing_callkit_enabled';
@@ -362,6 +364,44 @@ class DesktopCallOverlayScaleNotifier extends Notifier<double> {
 final desktopCallOverlayScaleProvider =
     NotifierProvider<DesktopCallOverlayScaleNotifier, double>(
       DesktopCallOverlayScaleNotifier.new,
+    );
+
+class DesktopTaskOverlayNotifier extends Notifier<bool> {
+  @override
+  bool build() {
+    final prefs = ref.watch(sharedPreferencesProvider);
+    return prefs.getBool(kAppDesktopTaskOverlay) ?? false;
+  }
+
+  void setEnabled(bool value) {
+    final prefs = ref.read(sharedPreferencesProvider);
+    prefs.setBool(kAppDesktopTaskOverlay, value);
+    state = value;
+  }
+}
+
+final desktopTaskOverlayProvider =
+    NotifierProvider<DesktopTaskOverlayNotifier, bool>(
+      DesktopTaskOverlayNotifier.new,
+    );
+
+class DesktopNotificationOverlayNotifier extends Notifier<bool> {
+  @override
+  bool build() {
+    final prefs = ref.watch(sharedPreferencesProvider);
+    return prefs.getBool(kAppDesktopNotificationOverlay) ?? false;
+  }
+
+  void setEnabled(bool value) {
+    final prefs = ref.read(sharedPreferencesProvider);
+    prefs.setBool(kAppDesktopNotificationOverlay, value);
+    state = value;
+  }
+}
+
+final desktopNotificationOverlayProvider =
+    NotifierProvider<DesktopNotificationOverlayNotifier, bool>(
+      DesktopNotificationOverlayNotifier.new,
     );
 
 class MacosCallSoftwareVoiceProcessingNotifier extends Notifier<bool> {

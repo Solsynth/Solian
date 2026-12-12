@@ -9,15 +9,19 @@ import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:island/chat/widgets/call_dock.dart';
 import 'package:island/core/config.dart';
+import 'package:island/core/notification.dart';
 import 'package:island/plugins/widgets/plugin_pane_layer.dart';
 import 'package:island/accounts/account_pod.dart';
 import 'package:island/core/websocket.dart';
 import 'package:island/core/services/responsive.dart';
 import 'package:island/notifications/notification_overlay.dart';
+import 'package:island/notifications/notification_overlay_window.dart';
 import 'package:island/route.gr.dart';
 import 'package:island/shared/widgets/task_overlay.dart';
+import 'package:island/shared/widgets/task_overlay_window.dart';
 import 'package:island/shared/widgets/content/media_playback.dart';
 import 'package:island/shared/widgets/content/mini_player_window.dart';
+import 'package:island/tasks/tasks_notifier.dart';
 import 'package:island/core/desktop_multiview.dart';
 import 'package:island/core/desktop_window.dart';
 import 'package:island/shared/widgets/desktop_window_frame.dart';
@@ -41,6 +45,14 @@ class WindowScaffold extends HookConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final isDesktop = isMultiViewDesktopSupported;
     final useNativeMiniPlayer = isDesktop && multiViewDesktopEnabled;
+    final useNativeTaskOverlay =
+        isDesktop &&
+        multiViewDesktopEnabled &&
+        ref.watch(desktopTaskOverlayProvider);
+    final useNativeTopOverlay =
+        isDesktop &&
+        multiViewDesktopEnabled &&
+        ref.watch(desktopNotificationOverlayProvider);
     final useNativeFrame = ref.watch(desktopNativeWindowFrameProvider);
 
     useEffect(() {
@@ -57,6 +69,43 @@ class WindowScaffold extends HookConsumerWidget {
         manager.unbind();
       };
     }, [useNativeMiniPlayer]);
+
+    useEffect(() {
+      final manager = TaskOverlayWindowController.instance;
+      if (!useNativeTaskOverlay) {
+        manager.close();
+        return null;
+      }
+      manager.warmUp();
+      final subscription = ref.listenManual(tasksProvider, (_, next) {
+        manager.sync(next);
+      });
+      manager.sync(ref.read(tasksProvider));
+      return () {
+        subscription.close();
+        manager.close();
+      };
+    }, [useNativeTaskOverlay]);
+
+    useEffect(() {
+      final manager = NotificationOverlayWindowController.instance;
+      if (!useNativeTopOverlay) {
+        manager.close();
+        return null;
+      }
+      manager.warmUp();
+      final subscription = ref.listenManual(notificationStateProvider, (
+        _,
+        next,
+      ) {
+        manager.sync(next);
+      });
+      manager.sync(ref.read(notificationStateProvider));
+      return () {
+        subscription.close();
+        manager.close();
+      };
+    }, [useNativeTopOverlay]);
 
     useEffect(() {
       // Observes app lifecycle for both memory reclamation (on all platforms)
@@ -114,11 +163,11 @@ class WindowScaffold extends HookConsumerWidget {
           // Activity. An overlay, so a running task never resizes the
           // page below it; only the transparent parts of its lane let
           // taps through to what's underneath.
-          const Positioned(
+          Positioned(
             left: 0,
             right: 0,
             bottom: 0,
-            child: TaskOverlayHost(),
+            child: TaskOverlayHost(renderInApp: !useNativeTaskOverlay),
           ),
           // Video keeps playing in a floating picture-in-picture window on
           // desktop; the audio dock stays in the column above elsewhere.

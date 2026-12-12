@@ -6,6 +6,8 @@ import 'package:auto_route/auto_route.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:island/accounts/widgets/friend_status_toast.dart';
+import 'package:island/core/desktop_multiview.dart';
+import 'package:island/core/desktop_window_scope.dart';
 import 'package:island/core/notification.dart';
 import 'package:island/core/services/deeplink_service.dart';
 import 'package:island/drive/widgets/cloud_files.dart';
@@ -14,7 +16,19 @@ import 'package:island/route.gr.dart';
 import 'package:island/shared/widgets/unfold_reveal.dart';
 import 'package:material_symbols_icons/material_symbols_icons.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:multiview_desktop/multiview_desktop.dart' as mvd;
 import 'package:solar_network_sdk/solar_network_sdk.dart';
+
+void _focusMainWindowIfSecondary(BuildContext context) {
+  if (!SecondaryWindowScope.isSecondary(context) || !multiViewDesktopEnabled) {
+    return;
+  }
+  try {
+    final main = mvd.MultiViewDesktop.main;
+    main.show();
+    main.focus();
+  } catch (_) {}
+}
 
 class NotificationItemWidget extends HookConsumerWidget {
   final NotificationItem item;
@@ -71,13 +85,17 @@ class NotificationItemWidget extends HookConsumerWidget {
           isDesktop: isDesktop,
           dismissed: item.dismissed,
           onOpen: () {
-            unawaited(
-              context.router.push(
-                ProgressRoute(
-                  initialTab: event.isAchievement ? 0 : 1,
+            _focusMainWindowIfSecondary(context);
+            final router =
+                StackRouterScope.of(context)?.controller ??
+                ref.read(routerProvider);
+            if (router != null) {
+              unawaited(
+                router.push(
+                  ProgressRoute(initialTab: event.isAchievement ? 0 : 1),
                 ),
-              ),
-            );
+              );
+            }
             onDismiss();
           },
           onDismiss: onDismiss,
@@ -107,6 +125,7 @@ class NotificationItemWidget extends HookConsumerWidget {
         dismissed: item.dismissed,
         onTap: hasAction
             ? () {
+                _focusMainWindowIfSecondary(context);
                 unawaited(handleActionUri(ref.read(routerProvider), rawUri));
                 onDismiss();
               }
@@ -238,8 +257,7 @@ class _SystemNotificationCapsule extends HookWidget {
       if (bodyText.isNotEmpty) bodyText,
       if (subtitleText.isNotEmpty && subtitleText != bodyText) subtitleText,
     ];
-    final tooltipMessage =
-        detailParts.length > 1 || (secondaryLine.length > 48)
+    final tooltipMessage = detailParts.length > 1 || (secondaryLine.length > 48)
         ? detailParts.join(' · ')
         : null;
 
@@ -459,7 +477,9 @@ class ProgressionCompletionCapsule extends HookWidget {
     final reward = event.reward;
     final hasRewards =
         reward != null &&
-        (reward.experience > 0 || reward.sourcePoints > 0 || reward.badge != null);
+        (reward.experience > 0 ||
+            reward.sourcePoints > 0 ||
+            reward.badge != null);
 
     final textMaxWidth = math.max(
       140.0,
@@ -470,15 +490,11 @@ class ProgressionCompletionCapsule extends HookWidget {
     );
 
     final semanticLabel = [
-      isAchievement
-          ? 'achievementUnlocked'.tr()
-          : 'questCompleted'.tr(),
+      isAchievement ? 'achievementUnlocked'.tr() : 'questCompleted'.tr(),
       title,
       if (reward != null) ...[
-        if (reward.experience > 0)
-          'experience ${reward.experience}',
-        if (reward.sourcePoints > 0)
-          'sourcePoints ${reward.sourcePoints}',
+        if (reward.experience > 0) 'experience ${reward.experience}',
+        if (reward.sourcePoints > 0) 'sourcePoints ${reward.sourcePoints}',
       ],
     ].join('. ');
 
@@ -587,10 +603,7 @@ class ProgressionCompletionCapsule extends HookWidget {
       child: ExcludeSemantics(child: capsule),
     );
 
-    return Align(
-      alignment: Alignment.topCenter,
-      child: labelled,
-    );
+    return Align(alignment: Alignment.topCenter, child: labelled);
   }
 }
 

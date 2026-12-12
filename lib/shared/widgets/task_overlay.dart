@@ -32,8 +32,7 @@ const double _taskOverlayBottomMargin = 16;
 /// to edge. Vertically it sits at least [_taskOverlayBottomMargin] above the
 /// bottom edge, so the lane's top slack carries its elevation shadow while the
 /// strip below it is that margin.
-const double taskOverlayHeight =
-    _taskPillHeight + _taskOverlayBottomMargin * 2;
+const double taskOverlayHeight = _taskPillHeight + _taskOverlayBottomMargin * 2;
 
 /// Toggles the process-wide wakelock while an app task is running.
 ///
@@ -137,7 +136,9 @@ String _taskTypeLabel(String type) {
 /// into the ring while the lane closes, so the settled pill never resizes
 /// anything above it.
 class TaskOverlay extends HookConsumerWidget {
-  const TaskOverlay({super.key});
+  final VoidCallback? onTap;
+
+  const TaskOverlay({super.key, this.onTap});
 
   /// Beat between the pill landing and the sentence unfolding, matching the
   /// status capsule so the widen starts after the drop rather than during it.
@@ -204,6 +205,7 @@ class TaskOverlay extends HookConsumerWidget {
             reverseCurve: Curves.easeInCubic,
           ),
           isDesktop: isDesktop,
+          onTap: onTap,
         ),
       ),
     );
@@ -211,7 +213,12 @@ class TaskOverlay extends HookConsumerWidget {
 }
 
 class TaskOverlayHost extends ConsumerStatefulWidget {
-  const TaskOverlayHost({super.key});
+  /// When false, keeps task auto-clear bookkeeping active without rendering
+  /// the in-app pill (used on desktop when the system-wide task overlay
+  /// window is enabled).
+  final bool renderInApp;
+
+  const TaskOverlayHost({super.key, this.renderInApp = true});
 
   @override
   ConsumerState<TaskOverlayHost> createState() => _TaskOverlayHostState();
@@ -243,8 +250,12 @@ class _TaskOverlayHostState extends ConsumerState<TaskOverlayHost>
     super.dispose();
   }
 
-  /// Keeps the screen awake for exactly as long as a task is running.
+  /// Keeps the screen awake on mobile/web for as long as a task is running.
   void _syncWakelock(List<AppTask> allTasks) {
+    if (DesktopWindowFrame.isPlatformDesktop) {
+      _releaseWakelock();
+      return;
+    }
     final shouldHold = allTasks.any(
       (task) =>
           task.status == AppTaskStatus.pending ||
@@ -308,12 +319,13 @@ class _TaskOverlayHostState extends ConsumerState<TaskOverlayHost>
   Widget build(BuildContext context) {
     final allTasks = ref.watch(tasksProvider);
     final snapshot = buildTaskOverlaySnapshot(allTasks, now: DateTime.now());
-    final laneHeight =
-        taskOverlayHeight + MediaQuery.paddingOf(context).bottom;
+    final laneHeight = taskOverlayHeight + MediaQuery.paddingOf(context).bottom;
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
 
     _syncWakelock(allTasks);
     _syncAutoClear(allTasks);
+
+    if (!widget.renderInApp) return const SizedBox.shrink();
 
     // Reduce motion skips the flight instead of racing it: the controller is
     // left alone and the lane simply is open or shut.
@@ -364,11 +376,13 @@ class _TaskOverlayPill extends ConsumerWidget {
   final TaskOverlaySnapshot snapshot;
   final Animation<double> unfold;
   final bool isDesktop;
+  final VoidCallback? onTap;
 
   const _TaskOverlayPill({
     required this.snapshot,
     required this.unfold,
     required this.isDesktop,
+    this.onTap,
   });
 
   static const double _ringSize = 36;
@@ -412,7 +426,14 @@ class _TaskOverlayPill extends ConsumerWidget {
           shape: const StadiumBorder(),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
-            onTap: () => _showTaskSheet(context, ref),
+            onTap: () {
+              final customTap = onTap;
+              if (customTap != null) {
+                customTap();
+              } else {
+                showTaskOverlaySheet(ref, fallbackContext: context);
+              }
+            },
             customBorder: const StadiumBorder(),
             child: Padding(
               padding: const EdgeInsets.all(6),
@@ -524,19 +545,21 @@ class _TaskOverlayPill extends ConsumerWidget {
         ? '$label · ${'taskMoreCount'.tr(args: ['$otherCount'])}'
         : label;
   }
+}
 
-  void _showTaskSheet(BuildContext context, WidgetRef ref) {
-    final navigatorContext =
-        ref.read(routerProvider).navigatorKey.currentContext ?? context;
+/// Opens the tasks bottom sheet on the main app navigator.
+void showTaskOverlaySheet(WidgetRef ref, {BuildContext? fallbackContext}) {
+  final navigatorContext =
+      ref.read(routerProvider).navigatorKey.currentContext ?? fallbackContext;
+  if (navigatorContext == null || !navigatorContext.mounted) return;
 
-    showModalBottomSheet<void>(
-      context: navigatorContext,
-      isScrollControlled: true,
-      useSafeArea: true,
-      useRootNavigator: true,
-      builder: (_) => const _TasksSheet(),
-    );
-  }
+  showModalBottomSheet<void>(
+    context: navigatorContext,
+    isScrollControlled: true,
+    useSafeArea: true,
+    useRootNavigator: true,
+    builder: (_) => const _TasksSheet(),
+  );
 }
 
 /// The pill's anchor: a progress ring with the status glyph in its hole.

@@ -12,6 +12,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_callkit_incoming/flutter_callkit_incoming.dart';
 import 'package:island/core/audio.dart';
 import 'package:island/core/config.dart';
+import 'package:island/core/desktop_multiview.dart';
 import 'package:island/core/notification.dart';
 import 'package:island/core/services/push_provider.dart';
 import 'package:island/core/services/deeplink_service.dart';
@@ -400,9 +401,14 @@ StreamSubscription<WebSocketPacket> setupNotificationListener(
     if (pkt.type == "notifications.new" && pkt.data != null) {
       final notification = parsePushedNotification(pkt.data!);
       if (notification == null) return;
-      if (_appLifecycleState == AppLifecycleState.resumed) {
+      final useDesktopTopOverlay =
+          isMultiViewDesktopSupported &&
+          multiViewDesktopEnabled &&
+          ref.read(desktopNotificationOverlayProvider);
+      if (_appLifecycleState == AppLifecycleState.resumed ||
+          useDesktopTopOverlay) {
         Logger.root.info(
-          '[Notification] Showing in-app notification: ${notification.title}',
+          '[Notification] Showing overlay notification: ${notification.title}',
         );
         if (settings.notifyWithHaptic) {
           HapticFeedback.heavyImpact();

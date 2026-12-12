@@ -8,6 +8,7 @@ import 'package:island/activity/pulsar_activity.dart';
 import 'package:island/accounts/widgets/account/friends_overview.dart';
 import 'package:island/accounts/widgets/friend_status_toast.dart';
 import 'package:island/core/config.dart';
+import 'package:island/core/desktop_multiview.dart';
 import 'package:island/core/lifecycle.dart';
 import 'package:island/core/notification.dart';
 import 'package:island/core/websocket.dart';
@@ -118,6 +119,23 @@ class FriendStatusListener {
     };
   }
 
+  void _dispatchEvent(FriendStatusChangeEvent event) {
+    final useDesktopOverlay =
+        isMultiViewDesktopSupported &&
+        multiViewDesktopEnabled &&
+        _ref.read(desktopNotificationOverlayProvider);
+    if (useDesktopOverlay) {
+      _ref.read(notificationStateProvider.notifier).addFriendStatus(event);
+      return;
+    }
+
+    if (_isAppFocused()) {
+      _ref.read(notificationStateProvider.notifier).addFriendStatus(event);
+    } else {
+      _showDesktopNotification(event);
+    }
+  }
+
   Future<void> _showDesktopNotification(FriendStatusChangeEvent event) async {
     final settings = _ref.read(appSettingsProvider);
     if (!settings.friendStatusDesktopNotification) return;
@@ -209,12 +227,7 @@ class FriendStatusListener {
         changeType: changeType,
       );
 
-      final isAppFocused = _isAppFocused();
-      if (isAppFocused) {
-        _ref.read(notificationStateProvider.notifier).addFriendStatus(event);
-      } else {
-        _showDesktopNotification(event);
-      }
+      _dispatchEvent(event);
     } else {
       _cache.updateStatus(accountId, newStatus);
     }
@@ -282,12 +295,7 @@ class FriendStatusListener {
         changeType: changeType,
       );
 
-      final isAppFocused = _isAppFocused();
-      if (isAppFocused) {
-        _ref.read(notificationStateProvider.notifier).addFriendStatus(event);
-      } else {
-        _showDesktopNotification(event);
-      }
+      _dispatchEvent(event);
     } else {
       _cache.updateActivities(accountId, newActivities);
     }

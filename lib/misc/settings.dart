@@ -1431,6 +1431,17 @@ class SettingsScreen extends HookConsumerWidget {
             'settingsLightboxOpenMode',
             'settingsLightboxOpenModeInline',
             'settingsLightboxOpenModeWindow',
+            'overlay',
+            'floating',
+            'task overlay',
+            'notification overlay',
+            'friend status overlay',
+            'achievement overlay',
+            'settingsOverlays',
+            'settingsDesktopTaskOverlay',
+            'settingsDesktopTaskOverlayHelper',
+            'settingsDesktopNotificationOverlay',
+            'settingsDesktopNotificationOverlayHelper',
           ],
           children: [
             const _SettingsSubheader('settingsWindowFrame'),
@@ -1445,6 +1456,40 @@ class SettingsScreen extends HookConsumerWidget {
                 onChanged: (value) {
                   ref
                       .read(desktopNativeWindowFrameProvider.notifier)
+                      .setEnabled(value);
+                  showSnackBar('settingsApplied'.tr());
+                },
+              ),
+            ),
+            const Divider(height: 24),
+            const _SettingsSubheader('settingsOverlays'),
+            ListTile(
+              minLeadingWidth: 48,
+              title: Text('settingsDesktopTaskOverlay').tr(),
+              subtitle: Text('settingsDesktopTaskOverlayHelper').tr(),
+              contentPadding: _kSettingsTilePadding,
+              leading: const Icon(Symbols.progress_activity),
+              trailing: Switch(
+                value: ref.watch(desktopTaskOverlayProvider),
+                onChanged: (value) {
+                  ref
+                      .read(desktopTaskOverlayProvider.notifier)
+                      .setEnabled(value);
+                  showSnackBar('settingsApplied'.tr());
+                },
+              ),
+            ),
+            ListTile(
+              minLeadingWidth: 48,
+              title: Text('settingsDesktopNotificationOverlay').tr(),
+              subtitle: Text('settingsDesktopNotificationOverlayHelper').tr(),
+              contentPadding: _kSettingsTilePadding,
+              leading: const Icon(Symbols.notifications_active),
+              trailing: Switch(
+                value: ref.watch(desktopNotificationOverlayProvider),
+                onChanged: (value) {
+                  ref
+                      .read(desktopNotificationOverlayProvider.notifier)
                       .setEnabled(value);
                   showSnackBar('settingsApplied'.tr());
                 },
