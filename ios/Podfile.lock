@@ -228,6 +228,9 @@ PODS:
     - FlutterMacOS
   - pasteboard (0.0.1):
     - Flutter
+  - pdfium_flutter (0.4.3):
+    - Flutter
+    - FlutterMacOS
   - permission_handler_apple (9.4.8):
     - Flutter
   - PromisesObjC (2.4.1)
@@ -309,6 +312,7 @@ DEPENDENCIES:
   - package_info_plus (from `.symlinks/plugins/package_info_plus/ios`)
   - passkeys_darwin (from `.symlinks/plugins/passkeys_darwin/darwin`)
   - pasteboard (from `.symlinks/plugins/pasteboard/ios`)
+  - pdfium_flutter (from `.symlinks/plugins/pdfium_flutter/darwin`)
   - permission_handler_apple (from `.symlinks/plugins/permission_handler_apple/ios`)
   - protocol_handler_ios (from `.symlinks/plugins/protocol_handler_ios/ios`)
   - quick_actions_ios (from `.symlinks/plugins/quick_actions_ios/ios`)
@@ -427,6 +431,8 @@ EXTERNAL SOURCES:
     :path: ".symlinks/plugins/passkeys_darwin/darwin"
   pasteboard:
     :path: ".symlinks/plugins/pasteboard/ios"
+  pdfium_flutter:
+    :path: ".symlinks/plugins/pdfium_flutter/darwin"
   permission_handler_apple:
     :path: ".symlinks/plugins/permission_handler_apple/ios"
   protocol_handler_ios:
@@ -510,6 +516,7 @@ SPEC CHECKSUMS:
   package_info_plus: af8e2ca6888548050f16fa2f1938db7b5a5df499
   passkeys_darwin: 2be7a22a6015e2581c19edfb8d8e8730abec9444
   pasteboard: 3913b69d3f2be214970a8ae94e7e87fe76e47e98
+  pdfium_flutter: 1421e02734c9961cbdae55f61747a7364a27d73e
   permission_handler_apple: 92d754bbaa7361d436db2d6c3c1c2a0fdcec462e
   PromisesObjC: 752c3227f599e3467650e47ea36f433eeb10c273
   protocol_handler_ios: 59f23ee71f3ec602d67902ca7f669a80957888d5
