@@ -188,10 +188,14 @@ class TaskOverlayWindowController {
       win.setMaximizable(false);
       win.setMinimizable(false);
       win.setHasShadow(false);
-      win.hideCurrentAppTabFromTaskbar(true);
       if (!kIsWeb && Platform.isMacOS) {
         win.macos.setVisibleOnAllWorkspaces(true, visibleOnFullScreen: true);
         win.macos.hideFromCollection(true);
+      } else {
+        // On macOS, hideCurrentAppTabFromTaskbar switches the whole process
+        // to NSApplication.ActivationPolicy.accessory (hiding the Dock icon
+        // and menu bar). Windows/Linux hide only this window's taskbar tab.
+        win.hideCurrentAppTabFromTaskbar(true);
       }
     } catch (e) {
       Logger.root.warning(
