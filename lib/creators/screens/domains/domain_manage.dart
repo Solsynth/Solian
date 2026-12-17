@@ -74,6 +74,15 @@ class CreatorDomainManageScreen extends HookConsumerWidget {
       }
     }
 
+    void showFeedSheet(SnPublisherVerifiedDomain domain) {
+      showModalBottomSheet(
+        context: context,
+        isScrollControlled: true,
+        useRootNavigator: true,
+        builder: (_) => _FeedSheet(pubName: pubName, domain: domain),
+      );
+    }
+
     void showAddDomainSheet() {
       showModalBottomSheet(
         context: context,
@@ -121,6 +130,7 @@ class CreatorDomainManageScreen extends HookConsumerWidget {
                   color: _statusColor(domain.status, context),
                 ),
                 title: Text(domain.domain),
+                onTap: () => showFeedSheet(domain),
                 subtitle: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -135,6 +145,23 @@ class CreatorDomainManageScreen extends HookConsumerWidget {
                     if (domain.lastError != null)
                       Text(
                         domain.lastError!,
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                              color: Theme.of(context).colorScheme.error,
+                            ),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    Text(
+                      domain.feedUrl == null
+                          ? 'domainFeedEmpty'.tr()
+                          : '${'domainFeed'.tr()}: ${domain.feedUrl}',
+                      style: Theme.of(context).textTheme.bodySmall,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    if (domain.feedLastError != null)
+                      Text(
+                        domain.feedLastError!,
                         style: Theme.of(context).textTheme.bodySmall?.copyWith(
                               color: Theme.of(context).colorScheme.error,
                             ),
@@ -158,8 +185,7 @@ class CreatorDomainManageScreen extends HookConsumerWidget {
                     ),
                   ],
                 ),
-                isThreeLine:
-                    domain.lastError != null || domain.verifiedAt != null,
+                isThreeLine: true,
               );
             },
           );
@@ -198,6 +224,111 @@ class CreatorDomainManageScreen extends HookConsumerWidget {
       DomainVerificationStatus.failed => 'domainFailed',
       DomainVerificationStatus.revoked => 'domainRevoked',
     };
+  }
+}
+
+class _FeedSheet extends HookConsumerWidget {
+  final String pubName;
+  final SnPublisherVerifiedDomain domain;
+  const _FeedSheet({required this.pubName, required this.domain});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final controller = useTextEditingController(text: domain.feedUrl ?? '');
+    final submitting = useState(false);
+
+    Future<void> submit() async {
+      submitting.value = true;
+      try {
+        final apiClient = ref.read(apiClientProvider);
+        await apiClient.put(
+          '/sphere/publishers/$pubName/domains/${domain.id}/feed',
+          data: {'feed_url': controller.text.trim()},
+        );
+        ref.invalidate(publisherDomainsProvider(pubName));
+        if (context.mounted) {
+          Navigator.pop(context);
+          showSnackBar('domainFeedSaved'.tr());
+        }
+      } catch (err) {
+        showErrorAlert(err);
+      } finally {
+        submitting.value = false;
+      }
+    }
+
+    Future<void> clearFeed() async {
+      submitting.value = true;
+      try {
+        final apiClient = ref.read(apiClientProvider);
+        await apiClient.delete(
+          '/sphere/publishers/$pubName/domains/${domain.id}/feed',
+        );
+        ref.invalidate(publisherDomainsProvider(pubName));
+        if (context.mounted) {
+          Navigator.pop(context);
+          showSnackBar('domainFeedRemoved'.tr());
+        }
+      } catch (err) {
+        showErrorAlert(err);
+      } finally {
+        submitting.value = false;
+      }
+    }
+
+    return SheetScaffold(
+      titleText: 'domainFeed'.tr(),
+      actions: [
+        if (domain.feedUrl != null)
+          IconButton(
+            onPressed: submitting.value ? null : clearFeed,
+            icon: const Icon(Symbols.delete),
+          ),
+        IconButton(
+          onPressed: submitting.value ? null : submit,
+          icon: submitting.value
+              ? const SizedBox(
+                  width: 20,
+                  height: 20,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : const Icon(Symbols.check),
+        ),
+      ],
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+        children: [
+          if (domain.status != DomainVerificationStatus.verified)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: Text(
+                'domainFeedNeedsVerification'.tr(),
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: Theme.of(context).colorScheme.error,
+                    ),
+              ),
+            ),
+          TextField(
+            controller: controller,
+            autofocus: domain.feedUrl == null,
+            keyboardType: TextInputType.url,
+            decoration: InputDecoration(
+              hintText: 'https://${domain.domain}/feed.xml',
+              labelText: 'domainFeedUrl'.tr(),
+              prefixIcon: const Icon(Symbols.rss_feed),
+            ),
+            onSubmitted: (_) => submit(),
+          ),
+          const Gap(12),
+          Text(
+            'domainFeedHint'.tr(),
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+          ),
+        ],
+      ),
+    );
   }
 }
 

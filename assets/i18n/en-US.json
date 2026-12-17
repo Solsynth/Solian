@@ -1423,7 +1423,7 @@
   "domainVerified": "Verified",
   "domainFailed": "Verification failed",
   "domainRevoked": "Revoked",
-  "domainVerificationHint": "Add the publisher name to your domain's /.well-known/solink-challenge file for verification.",
+  "domainVerificationHint": "Add your publisher name to /.well-known/solink-challenge on your domain, or add a DNS TXT record on _solink-challenge.<domain> containing solink-challenge=<publisher>. List one publisher per line to verify several publishers on one domain.",
   "verifiedAt": "Verified {}",
   "donate": "Donate",
   "donateDescription": "Support us to continue developing the Solar Network and keep the server up and running.",
@@ -5964,5 +5964,13 @@
   "filePreviewOpenFile": "Open file",
   "filePreviewDetailsTitle": "File Details",
   "filePreviewOriginalUploader": "Original uploader",
-  "filePreviewLoadingUploader": "Loading uploader…"
+  "filePreviewLoadingUploader": "Loading uploader…",
+  "domainFeed": "RSS feed",
+  "domainFeedEmpty": "No feed attached",
+  "domainFeedHint": "Attach the RSS or Atom feed of this domain. Every 15 minutes new entries are published as link posts on this publisher. The feed must live on the verified domain or one of its subdomains.",
+  "domainFeedNeedsVerification": "Attach a feed once the domain is verified.",
+  "domainFeedUrl": "Feed URL",
+  "domainFeedRemove": "Remove feed",
+  "domainFeedRemoved": "Feed removed",
+  "domainFeedSaved": "Feed attached"
 }

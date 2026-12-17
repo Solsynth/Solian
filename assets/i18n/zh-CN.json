@@ -1408,7 +1408,7 @@
   "domainVerified": "已验证",
   "domainFailed": "验证失败",
   "domainRevoked": "已撤销",
-  "domainVerificationHint": "在你的站点 /.well-known/solink-challenge 文件中添加发布者标识以完成验证。",
+  "domainVerificationHint": "在你的站点 /.well-known/solink-challenge 文件中加入发布者标识，或在 _solink-challenge.<域名> 添加内容为 solink-challenge=<发布者> 的 DNS TXT 记录。一行一个发布者，多个发布者可共用同一域名。",
   "verifiedAt": "验证时间 {}",
   "donate": "捐赠",
   "donateDescription": "支持我们继续开发 Solar Network，并维持服务器运行。",
@@ -5932,5 +5932,13 @@
   "filePreviewOpenFile": "打开文件",
   "filePreviewDetailsTitle": "文件详情",
   "filePreviewOriginalUploader": "原始上传者",
-  "filePreviewLoadingUploader": "正在加载上传者…"
+  "filePreviewLoadingUploader": "正在加载上传者…",
+  "domainFeed": "RSS 订阅",
+  "domainFeedEmpty": "未绑定订阅源",
+  "domainFeedHint": "填写此域名的 RSS 或 Atom 订阅地址。我们每 15 分钟拉取一次，新文章会自动以链接帖子发布到此发布者。订阅地址必须位于已验证的域名或其子域下。",
+  "domainFeedNeedsVerification": "站点验证通过后即可绑定订阅源。",
+  "domainFeedUrl": "订阅地址",
+  "domainFeedRemove": "移除订阅源",
+  "domainFeedRemoved": "订阅源已移除",
+  "domainFeedSaved": "订阅源已绑定"
 }
