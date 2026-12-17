@@ -1423,7 +1423,7 @@
   "domainVerified": "Verified",
   "domainFailed": "Verification failed",
   "domainRevoked": "Revoked",
-  "domainVerificationHint": "Add the publisher name to your domain's /.well-known/dyson-domains.txt file for verification.",
+  "domainVerificationHint": "Add the publisher name to your domain's /.well-known/solink-challenge file for verification.",
   "verifiedAt": "Verified {}",
   "donate": "Donate",
   "donateDescription": "Support us to continue developing the Solar Network and keep the server up and running.",

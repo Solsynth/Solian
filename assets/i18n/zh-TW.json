@@ -1302,7 +1302,7 @@
   "domainVerified": "已驗證",
   "domainFailed": "驗證失敗",
   "domainRevoked": "已撤銷",
-  "domainVerificationHint": "在你的站點 /.well-known/dyson-domains.txt 檔案中新增發佈者標識以完成驗證。",
+  "domainVerificationHint": "在你的站點 /.well-known/solink-challenge 檔案中新增發佈者標識以完成驗證。",
   "verifiedAt": "驗證時間 {}",
   "donate": "捐贈",
   "donateDescription": "支援我們繼續開發 Solar Network，並維持伺服器執行。",

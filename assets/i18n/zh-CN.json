@@ -1408,7 +1408,7 @@
   "domainVerified": "已验证",
   "domainFailed": "验证失败",
   "domainRevoked": "已撤销",
-  "domainVerificationHint": "在你的站点 /.well-known/dyson-domains.txt 文件中添加发布者标识以完成验证。",
+  "domainVerificationHint": "在你的站点 /.well-known/solink-challenge 文件中添加发布者标识以完成验证。",
   "verifiedAt": "验证时间 {}",
   "donate": "捐赠",
   "donateDescription": "支持我们继续开发 Solar Network，并维持服务器运行。",
