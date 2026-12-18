@@ -182,6 +182,11 @@ class _ExploreTimelineEventsSection extends StatelessWidget {
       eventTypes: ['work.status_updated'],
     ),
     _TimelineEventToggleOption(
+      labelKey: 'exploreEventWorkFavorites',
+      icon: Symbols.favorite_rounded,
+      eventTypes: ['work.favorite_added', 'work.favorite_removed'],
+    ),
+    _TimelineEventToggleOption(
       labelKey: 'exploreEventRealmActivity',
       icon: Symbols.group_add,
       eventTypes: ['realm.created', 'realm.joined'],

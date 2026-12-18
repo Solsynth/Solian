@@ -32,6 +32,8 @@ String serviceEventLabel(String? eventType) => switch (eventType) {
   'work.reviewed' => 'timelineEventWorkReviewed'.tr(),
   'work.review_deleted' => 'timelineEventWorkReviewDeleted'.tr(),
   'work.status_updated' => 'timelineEventWorkStatusUpdated'.tr(),
+  'work.favorite_added' => 'timelineEventWorkFavoriteAdded'.tr(),
+  'work.favorite_removed' => 'timelineEventWorkFavoriteRemoved'.tr(),
   _ => 'timelineEventGeneric'.tr(),
 };
 
@@ -57,6 +59,8 @@ IconData serviceEventIcon(String? eventType, {String? workStatus}) =>
       'work.status_updated' => workStatus != null
           ? PulsarWorkStatus.icon(workStatus)
           : Symbols.bookmark_added,
+      'work.favorite_added' => Symbols.favorite_rounded,
+      'work.favorite_removed' => Symbols.heart_broken_rounded,
       _ => Symbols.bolt,
     };
 
@@ -76,6 +80,8 @@ Color serviceEventAccentColor(
     'work.status_updated' => workStatus != null
         ? PulsarWorkStatus.color(context, workStatus)
         : scheme.primary,
+    'work.favorite_added' => Colors.pink,
+    'work.favorite_removed' => scheme.onSurfaceVariant,
     _ => scheme.primary,
   };
 }
@@ -97,7 +103,9 @@ Widget? buildServiceEventDetailCard(
   final isWorkEvent =
       eventType == 'work.reviewed' ||
       eventType == 'work.review_deleted' ||
-      eventType == 'work.status_updated';
+      eventType == 'work.status_updated' ||
+      eventType == 'work.favorite_added' ||
+      eventType == 'work.favorite_removed';
   final isRealmEvent =
       eventType == 'realm.created' || eventType == 'realm.joined';
 
@@ -235,6 +243,8 @@ String _serviceEventGroupKey(String eventType) {
     case 'work.reviewed':
     case 'work.review_deleted':
     case 'work.status_updated':
+    case 'work.favorite_added':
+    case 'work.favorite_removed':
       return 'work';
     case 'realm.created':
     case 'realm.joined':
@@ -358,6 +368,8 @@ String _serviceEventTargetKey(String eventType, Map<String, dynamic> payload) {
     case 'work.reviewed':
     case 'work.review_deleted':
     case 'work.status_updated':
+    case 'work.favorite_added':
+    case 'work.favorite_removed':
       return (payload['catalog_id'] as String?)?.trim() ?? '';
     case 'realm.created':
     case 'realm.joined':
@@ -638,8 +650,9 @@ class _EventActorAvatar extends StatelessWidget {
   }
 }
 
-/// Embedded work card inside a `work.reviewed`, `work.review_deleted`, or
-/// `work.status_updated` service event. Uses embedded payload metadata when
+/// Embedded work card inside a `work.reviewed`, `work.review_deleted`,
+/// `work.status_updated`, `work.favorite_added`, or `work.favorite_removed`
+/// service event. Uses embedded payload metadata when
 /// available and falls back to fetching the catalog entry for older events.
 class _WorkEventCard extends ConsumerWidget {
   final String catalogId;
