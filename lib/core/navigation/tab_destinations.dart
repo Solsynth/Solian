@@ -131,15 +131,6 @@ List<TabDestination> get allTabDestinations => [
     iconBuilder: (selected) =>
         Icon(Symbols.design_services_rounded, fill: selected ? 1 : null),
   ),
-  TabDestination(
-    id: 'thoughts',
-    routeIndex: 8,
-    routePath: '/thoughts',
-    label: 'thoughts'.tr(),
-    navigationIcon: Symbols.robot_2_rounded,
-    iconBuilder: (selected) =>
-        Icon(Symbols.robot_2_rounded, fill: selected ? 1 : null),
-  ),
 ];
 
 /// The reachable destinations: a disabled dashboard is not one.

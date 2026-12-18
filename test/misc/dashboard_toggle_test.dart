@@ -168,9 +168,9 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(find.byType(DashboardGrid), findsOneWidget);
     expect(find.byType(ExploreScreen), findsNothing);
-    // The dashboard is one of the nine navigation destinations.
+    // The dashboard is one of the eight navigation destinations.
     final rail = tester.widget<NavigationRail>(find.byType(NavigationRail));
-    expect(rail.destinations.length, 9);
+    expect(rail.destinations.length, 8);
 
     await _teardown(tester);
   });
@@ -186,7 +186,7 @@ void main() {
     expect(_router.currentPath, '/explore');
     // One fewer navigation destination: the dashboard is not reachable.
     final rail = tester.widget<NavigationRail>(find.byType(NavigationRail));
-    expect(rail.destinations.length, 8);
+    expect(rail.destinations.length, 7);
 
     await _teardown(tester);
   });
@@ -303,7 +303,7 @@ void main() {
 
     // Expanded: the whole reachable set, in rail order with the rest behind.
     expect(rail().extended, isTrue);
-    expect(rail().destinations.length, 8);
+    expect(rail().destinations.length, 7);
     expect(find.byType(Drawer), findsNothing);
 
     // A destination only the expanded rail offers is selectable, and picking
@@ -319,7 +319,7 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(_router.currentPath, '/wallet');
     expect(rail().extended, isTrue);
-    expect(rail().destinations.length, 8);
+    expect(rail().destinations.length, 7);
 
     await _teardown(tester);
     debugDefaultTargetPlatformOverride = null;
@@ -534,11 +534,11 @@ void main() {
     );
     expect(chatBar.selectedIndex, 2);
 
-    // Thoughts is opt-in for the bottom bar. The shell collapses the bar's
+    // Wallet is opt-in for the bottom bar. The shell collapses the bar's
     // slot on an uncarried tab instead of painting a false selection.
-    tabs.setActiveIndex(8);
+    tabs.setActiveIndex(6);
     await tester.pumpAndSettle();
-    expect(_router.currentPath, '/thoughts');
+    expect(_router.currentPath, '/wallet');
     expect(find.byType(PillNavigationBar), findsOneWidget);
 
     await _teardown(tester);

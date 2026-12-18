@@ -72,7 +72,6 @@ class AppRouter extends RootStackRouter {
     AutoRoute(page: SettingsRoute.page, path: '/settings'),
     AutoRoute(page: PluginManagerRoute.page, path: '/plugins'),
     AutoRoute(page: PluginEditorRoute.page, path: '/plugins/editor'),
-    AutoRoute(page: AiConsoleRoute.page, path: '/thoughts/console'),
     AutoRoute(
       page: ChatRoomStorageRoute.page,
       path: '/settings/chat-room-storage',
@@ -237,13 +236,6 @@ class AppRouter extends RootStackRouter {
 
         // Wallet tab
         AutoRoute(page: WalletRoute.page, path: 'wallet', maintainState: false),
-
-        // Thoughts tab: conversations with personality agents
-        AutoRoute(
-          page: ThoughtsRoute.page,
-          path: 'thoughts',
-          maintainState: false,
-        ),
       ],
     ),
 
