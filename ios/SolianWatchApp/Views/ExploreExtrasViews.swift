@@ -392,6 +392,7 @@ struct PostQueryListView<Header: View>: View {
 
     private let appState = AppState.shared
     @State private var posts: [SnPost] = []
+    @State private var currentIndex: Int = 0
     @State private var total = 0
     @State private var isLoading = false
     @State private var isLoadingMore = false
@@ -421,64 +422,92 @@ struct PostQueryListView<Header: View>: View {
     var body: some View {
         Group {
             if isLoading && posts.isEmpty {
-                VStack(spacing: 8) {
-                    header
-                    WatchLoadingView(message: L10n.exploreLoading)
-                }
+                WatchLoadingView(message: L10n.exploreLoading)
             } else if let errorMessage, posts.isEmpty {
-                VStack(spacing: 8) {
-                    header
-                    WatchErrorStateView(message: errorMessage) {
-                        Task { await load() }
-                    }
+                WatchErrorStateView(message: errorMessage) {
+                    Task { await load() }
                 }
             } else if posts.isEmpty {
-                VStack(spacing: 8) {
-                    header
-                    WatchEmptyStateView(icon: "doc.text", title: L10n.exploreNoPostsYet)
+                WatchEmptyStateView(
+                    icon: "doc.text",
+                    title: L10n.exploreNoPostsYet,
+                    actionTitle: L10n.chatRetry
+                ) {
+                    Task { await load() }
                 }
             } else {
-                List {
-                    if Header.self != EmptyView.self {
-                        header
-                            .listRowBackground(Color.clear)
-                            .listRowInsets(EdgeInsets(top: 0, leading: 2, bottom: 4, trailing: 2))
-                    }
-                    ForEach(posts) { post in
-                        PostRowView(
+                TabView(selection: $currentIndex) {
+                    ForEach(Array(posts.enumerated()), id: \.element.id) { idx, post in
+                        TimelinePostPagerItem(
                             post: post,
+                            index: idx,
+                            totalCount: max(total, posts.count),
                             onDeleted: { id in
                                 posts.removeAll { $0.id == id }
                                 total = max(0, total - 1)
+                                if currentIndex >= posts.count {
+                                    currentIndex = max(0, posts.count - 1)
+                                }
                             },
                             onUpdated: { Task { await load() } }
                         )
+                        .tag(idx)
                     }
-                    if hasMore {
-                        Button {
-                            Haptics.click()
-                            Task { await loadMore() }
-                        } label: {
-                            if isLoadingMore {
-                                ProgressView().controlSize(.mini)
-                            } else {
-                                Text(L10n.notificationsLoadMore)
-                            }
-                        }
-                        .disabled(isLoadingMore)
-                        .frame(maxWidth: .infinity)
+
+                    // Trailing card for Load More / Refresh
+                    endOfFeedCard
+                        .tag(posts.count)
+                }
+                .tabViewStyle(.verticalPage)
+                .onChange(of: currentIndex) { _, newIndex in
+                    if hasMore && !isLoadingMore && newIndex >= max(0, posts.count - 3) {
+                        Task { await loadMore() }
                     }
                 }
-                .listStyle(.carousel)
             }
         }
         .navigationTitle(title)
         .navigationBarTitleDisplayMode(.inline)
         .watchContainerBackground(WatchTheme.PanelTint.explore)
         .task(id: queryKey) {
+            currentIndex = 0
             await load()
         }
-        .refreshable { await load() }
+    }
+
+    private var endOfFeedCard: some View {
+        VStack(spacing: 10) {
+            if isLoadingMore {
+                ProgressView()
+            } else if hasMore {
+                Image(systemName: "arrow.down.circle")
+                    .font(.title2)
+                    .foregroundStyle(.secondary)
+                Button {
+                    Haptics.click()
+                    Task { await loadMore() }
+                } label: {
+                    Text(L10n.notificationsLoadMore)
+                }
+                .buttonStyle(.borderedProminent)
+            } else {
+                Image(systemName: "checkmark.circle.fill")
+                    .font(.title2)
+                    .foregroundStyle(.tint)
+                Button {
+                    Haptics.click()
+                    Task {
+                        currentIndex = 0
+                        await load()
+                    }
+                } label: {
+                    Label(L10n.chatRetry, systemImage: "arrow.clockwise")
+                }
+                .buttonStyle(.bordered)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .padding()
     }
 
     private var queryKey: String {
