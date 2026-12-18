@@ -16,8 +16,6 @@ import WatchKit
 struct PostAuthorHeader: View {
     let post: SnPost
     var isCompact: Bool = false
-    @EnvironmentObject var appState: AppState
-    @StateObject private var imageLoader = ImageLoader()
 
     private var displayName: String {
         if let actor = post.actor {
@@ -32,33 +30,19 @@ struct PostAuthorHeader: View {
 
     var body: some View {
         HStack(spacing: 6) {
-            if imageLoader.isLoading {
-                ProgressView()
-                    .frame(width: avatarSize, height: avatarSize)
-            } else if let image = imageLoader.image {
-                image
-                    .resizable()
-                    .frame(width: avatarSize, height: avatarSize)
-                    .clipShape(Circle())
-            } else if imageLoader.errorMessage != nil {
-                Circle()
-                    .fill(Color.gray.opacity(0.3))
-                    .frame(width: avatarSize, height: avatarSize)
-            } else {
-                Image(systemName: "person.circle.fill")
-                    .resizable()
-                    .frame(width: avatarSize, height: avatarSize)
-                    .clipShape(Circle())
-                    .foregroundColor(.gray)
-            }
+            WatchAvatarView(
+                urlString: pictureId,
+                name: displayName,
+                size: avatarSize
+            )
             VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: 4) {
                     Text(displayName)
                         .font(isCompact ? .caption : .subheadline)
                         .bold()
                         .lineLimit(1)
-                    if let createdAt = post.createdAt {
-                        Text(createdAt, style: .relative)
+                    if let createdAt = post.createdAt, SettingsStore.shared.showTimestamps {
+                        Text(WatchFormatters.relativeString(for: createdAt))
                             .font(.system(size: isCompact ? 9 : 10))
                             .foregroundStyle(.secondary)
                     }
@@ -71,13 +55,6 @@ struct PostAuthorHeader: View {
                 }
             }
             Spacer()
-        }
-        .task(id: pictureId) {
-            guard let serverUrl = appState.serverUrl,
-                  let pictureId = pictureId,
-                  let imageUrl = getAttachmentUrl(for: pictureId, serverUrl: serverUrl),
-                  let token = appState.token else { return }
-            await imageLoader.loadImage(from: imageUrl, token: token)
         }
     }
 
@@ -103,11 +80,9 @@ struct PostAuthorHeader: View {
 struct ReferencedPostReferenceView: View {
     let reference: SnPostReference
     var isReply: Bool = false
-    @EnvironmentObject var appState: AppState
 
     var body: some View {
-        NavigationLink(destination: PostDetailView(post: reference.shell)
-            .environmentObject(appState)) {
+        NavigationLink(destination: PostDetailView(post: reference.shell)) {
             VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: 4) {
                     Image(systemName: isReply ? "arrowshape.turn.up.left" : "arrowshape.turn.up.right")
@@ -162,8 +137,6 @@ struct PostRowView: View {
     var onDeleted: ((String) -> Void)? = nil
     /// Called after this post is edited here, so the owning list refetches it.
     var onUpdated: (() -> Void)? = nil
-
-    @EnvironmentObject var appState: AppState
     @State private var isNavigating = false
     @State private var showActionMenu = false
     /// Set once the long press fires, so the release that follows doesn't also
@@ -246,7 +219,6 @@ struct PostRowView: View {
                 onDeleted: { onDeleted?(post.id) },
                 onUpdated: { onUpdated?() }
             )
-            .environmentObject(appState)
         }
         .postActionMenu(
             isPresented: $showActionMenu,
@@ -361,18 +333,16 @@ enum PostMenuAction {
 /// chat surfaces' `MessageActionMenuView`.
 struct PostActionMenuView: View {
     let post: SnPost
-    /// Reports the chosen action after the sheet dismisses itself; the host
-    /// owns the follow-up so nothing is presented while this menu is still up.
     let onSelect: (PostMenuAction) -> Void
 
-    @EnvironmentObject var appState: AppState
+    private let appState = AppState.shared
     @Environment(\.dismiss) private var dismiss
     @State private var isOwn = false
 
-    private let networkService = NetworkService()
+    private var networkService: NetworkService { appState.networkService }
 
     var body: some View {
-        NavigationView {
+        NavigationStack {
             List {
                 Button { select(.react) } label: {
                     Label(L10n.postReact, systemImage: "face.smiling")
@@ -395,6 +365,7 @@ struct PostActionMenuView: View {
             }
             .navigationTitle(L10n.postActions)
             .navigationBarTitleDisplayMode(.inline)
+            .watchContainerBackground(WatchTheme.PanelTint.explore, allowWallpaper: false)
         }
         .task { await resolveOwnership() }
     }
@@ -432,14 +403,14 @@ private struct PostActionMenuModifier: ViewModifier {
     /// Runs after the post was edited here (refetch the list / detail).
     let onUpdated: () -> Void
 
-    @EnvironmentObject private var appState: AppState
+    private let appState = AppState.shared
     @State private var pendingAction: PostMenuAction?
     @State private var followUp: PostMenuFollowUp?
     @State private var showDeleteConfirmation = false
     @State private var didEdit = false
     @State private var errorMessage: String?
 
-    private let networkService = NetworkService()
+    private var networkService: NetworkService { appState.networkService }
 
     /// The sheet a menu choice opens once the menu has closed.
     private enum PostMenuFollowUp: Identifiable {
@@ -462,7 +433,6 @@ private struct PostActionMenuModifier: ViewModifier {
         content
             .sheet(isPresented: $isPresented, onDismiss: presentPendingAction) {
                 PostActionMenuView(post: post) { pendingAction = $0 }
-                    .environmentObject(appState)
             }
             .sheet(item: $followUp, onDismiss: {
                 if didEdit {
@@ -507,16 +477,12 @@ private struct PostActionMenuModifier: ViewModifier {
         switch followUp {
         case .reactions:
             ReactionSheetView(post: post)
-                .environmentObject(appState)
         case .reply:
             ComposePostView(replyingTo: post)
-                .environmentObject(appState)
         case .forward:
             ComposePostView(forwardingTo: post)
-                .environmentObject(appState)
         case .edit:
             ComposePostView(editing: post, onSaved: { didEdit = true })
-                .environmentObject(appState)
         }
     }
 
@@ -567,24 +533,20 @@ struct PostDetailView: View {
     /// refetch it (nil when there is no owning list).
     var onUpdated: (() -> Void)? = nil
 
-    @EnvironmentObject var appState: AppState
+    private let appState = AppState.shared
     @Environment(\.dismiss) private var dismiss
-    @State private var showReactionSheet = false
     @State private var showComposeSheet = false
     @State private var showActionMenu = false
     @State private var composeMode: ComposePostViewMode = .reply
     @State private var expandedReactions = false
     @State private var isEngaging = false
-    /// Fresh server state; mirrors the main app's detail refresh after an
-    /// engagement (boost/bookmark/reaction) round-trips.
     @State private var refreshedPost: SnPost?
-    /// Server-loaded replies (direct replies to this post).
     @State private var replies: [SnPost] = []
     @State private var repliesTotal = 0
     @State private var isLoadingReplies = false
     @State private var isLoadingMoreReplies = false
 
-    private let networkService = NetworkService()
+    private var networkService: NetworkService { appState.networkService }
     private let repliesPageSize = 10
 
     private var currentPost: SnPost { refreshedPost ?? post }
@@ -618,6 +580,7 @@ struct PostDetailView: View {
         }
         .navigationTitle(L10n.postTitle)
         .navigationBarTitleDisplayMode(.inline)
+        .watchContainerBackground(WatchTheme.PanelTint.explore)
         .toolbar {
             // The detail keeps its action rail for the common interactions;
             // the ellipsis opens the same menu as a long press on a row, which
@@ -644,18 +607,12 @@ struct PostDetailView: View {
                 Task { await loadFresh() }
             }
         )
-        .sheet(isPresented: $showReactionSheet) {
-            ReactionSheetView(post: currentPost)
-                .environmentObject(appState)
-        }
         .sheet(isPresented: $showComposeSheet) {
             switch composeMode {
             case .reply:
                 ComposePostView(replyingTo: currentPost)
-                    .environmentObject(appState)
             case .forward:
                 ComposePostView(forwardingTo: currentPost)
-                    .environmentObject(appState)
             }
         }
         .task(id: post.id) { await loadFresh() }
@@ -761,14 +718,13 @@ struct PostDetailView: View {
                         destination: PostQueryListView(
                             title: "#\(tag.displayName)",
                             tagSlugs: [tag.slug]
-                        ).environmentObject(appState)
+                        )
                     ) {
                         Text("#\(tag.displayName)")
                             .font(.caption)
                             .padding(.horizontal, 8)
                             .padding(.vertical, 3)
-                            .background(Capsule().fill(Color.accentColor.opacity(0.15)))
-                            .cornerRadius(5)
+                            .background(Capsule().fill(Color.accentColor.opacity(0.18)))
                     }
                     .buttonStyle(.plain)
                 }
@@ -781,20 +737,17 @@ struct PostDetailView: View {
         if let categories = currentPost.categories, !categories.isEmpty {
             FlowLayout(alignment: .leading, spacing: 6) {
                 ForEach(categories) { category in
-                    // Tapping a category opens a filtered list of posts that
-                    // belong to it.
                     NavigationLink(
                         destination: PostQueryListView(
                             title: category.displayName,
                             categorySlugs: [category.slug]
-                        ).environmentObject(appState)
+                        )
                     ) {
                         Text(category.displayName)
                             .font(.caption)
                             .padding(.horizontal, 8)
                             .padding(.vertical, 3)
-                            .background(Capsule().fill(Color.accentColor.opacity(0.15)))
-                            .cornerRadius(5)
+                            .background(Capsule().fill(Color.accentColor.opacity(0.18)))
                     }
                     .buttonStyle(.plain)
                 }
@@ -1018,7 +971,6 @@ struct PostDetailView: View {
                         },
                         onUpdated: { Task { await loadFresh() } }
                     )
-                    .environmentObject(appState)
                 }
                 if repliesTotal > replies.count || repliesPreviewCount > 0 {
                     Button(isLoadingMoreReplies ? L10n.postLoading : L10n.postLoadMoreReplies) {
@@ -1126,8 +1078,6 @@ struct ReplyRowView: View {
     var onDeleted: ((String) -> Void)? = nil
     /// Called after this reply is edited here, so the detail can refetch.
     var onUpdated: (() -> Void)? = nil
-
-    @EnvironmentObject var appState: AppState
     @State private var isNavigating = false
     @State private var showActionMenu = false
     /// Set once the long press fires, so the release that follows doesn't also
@@ -1166,7 +1116,6 @@ struct ReplyRowView: View {
         }
         .navigationDestination(isPresented: $isNavigating) {
             PostDetailView(post: post)
-                .environmentObject(appState)
         }
         .postActionMenu(
             isPresented: $showActionMenu,

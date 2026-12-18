@@ -6,25 +6,20 @@
 //
 
 import SwiftUI
-import Combine
+import Observation
 
-/// Today's check-in on the watch. Mirrors the main app's `CheckInScreen` but
-/// watch-scaled: a prompt to check in, and on success a fortune card showing
-/// the level color, the poem/summary, and a compact "today's fortunes"
-/// breakdown. The full 16-field report is deliberately reduced to what a watch
-/// can glance at.
 @MainActor
-final class CheckInViewModel: ObservableObject {
-    @Published private(set) var result: SnCheckInResult?
-    @Published private(set) var fortune: SnFortuneSaying?
-    @Published private(set) var isLoading = false
-    @Published private(set) var isCheckingIn = false
-    @Published var errorMessage: String?
+@Observable
+final class CheckInViewModel {
+    private(set) var result: SnCheckInResult?
+    private(set) var fortune: SnFortuneSaying?
+    private(set) var isLoading = false
+    private(set) var isCheckingIn = false
+    var errorMessage: String?
 
-    private let networkService = NetworkService()
+    @ObservationIgnored
     private var hasLoaded = false
 
-    /// Loads today's check-in state (and the daily fortune) once on appear.
     func load(token: String, serverUrl: String) async {
         guard !hasLoaded, !isLoading else { return }
         hasLoaded = true
@@ -33,18 +28,16 @@ final class CheckInViewModel: ObservableObject {
         defer { isLoading = false }
 
         do {
-            result = try await networkService.fetchCheckInResult(token: token, serverUrl: serverUrl)
+            result = try await AppState.shared.networkService.fetchCheckInResult(token: token, serverUrl: serverUrl)
         } catch {
             errorMessage = error.localizedDescription
         }
 
-        // Daily fortune is advisory; failure is non-fatal.
-        if let saying = try? await networkService.fetchDailyFortune(token: token, serverUrl: serverUrl) {
+        if let saying = try? await AppState.shared.networkService.fetchDailyFortune(token: token, serverUrl: serverUrl) {
             fortune = saying
         }
     }
 
-    /// Performs the daily check-in.
     func checkIn(token: String, serverUrl: String) async {
         guard !isCheckingIn else { return }
         isCheckingIn = true
@@ -52,13 +45,14 @@ final class CheckInViewModel: ObservableObject {
         defer { isCheckingIn = false }
 
         do {
-            result = try await networkService.checkIn(token: token, serverUrl: serverUrl)
+            result = try await AppState.shared.networkService.checkIn(token: token, serverUrl: serverUrl)
+            Haptics.success()
         } catch {
             errorMessage = error.localizedDescription
+            Haptics.failure()
         }
     }
 
-    /// A user-visible retry re-fetches state (in case a prior 404 was cached).
     func reload(token: String, serverUrl: String) async {
         hasLoaded = false
         await load(token: token, serverUrl: serverUrl)
@@ -66,69 +60,62 @@ final class CheckInViewModel: ObservableObject {
 }
 
 struct CheckInView: View {
-    @EnvironmentObject var appState: AppState
-    @StateObject private var viewModel = CheckInViewModel()
+    @State private var viewModel = CheckInViewModel()
 
     var body: some View {
         ScrollView {
-            if viewModel.isLoading {
-                ProgressView()
-                    .padding(.top, 40)
+            if viewModel.isLoading && viewModel.result == nil {
+                WatchLoadingView()
+                    .padding(.top, 24)
             } else if let error = viewModel.errorMessage, viewModel.result == nil {
-                VStack(spacing: 8) {
-                    Text(L10n.checkInCouldntLoad)
-                        .font(.headline)
-                    Text(error)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .multilineTextAlignment(.center)
-                    Button(L10n.checkInRetry) {
-                        guard let token = appState.token, let serverUrl = appState.serverUrl else { return }
-                        Task { await viewModel.reload(token: token, serverUrl: serverUrl) }
-                    }
-                    .font(.caption)
+                WatchErrorStateView(message: error, retryTitle: L10n.checkInRetry) {
+                    guard let token = AppState.shared.token, let serverUrl = AppState.shared.serverUrl else { return }
+                    Task { await viewModel.reload(token: token, serverUrl: serverUrl) }
                 }
-                .padding()
             } else if let result = viewModel.result {
                 CheckInResultCard(
                     result: result,
                     fortune: viewModel.fortune
                 )
-                .padding(.horizontal)
+                .padding(.horizontal, 6)
             } else {
                 CheckInPromptCard(viewModel: viewModel)
-                    .padding(.horizontal)
+                    .padding(.horizontal, 6)
             }
+        }
+        .refreshable {
+            guard let token = AppState.shared.token, let serverUrl = AppState.shared.serverUrl else { return }
+            await viewModel.reload(token: token, serverUrl: serverUrl)
         }
         .navigationTitle(L10n.checkInTitle)
         .navigationBarTitleDisplayMode(.inline)
-        .onAppear {
-            guard let token = appState.token, let serverUrl = appState.serverUrl else { return }
-            Task { await viewModel.load(token: token, serverUrl: serverUrl) }
+        .watchContainerBackground(WatchTheme.PanelTint.checkIn)
+        .task {
+            guard let creds = await AppState.shared.waitForCredentials() else { return }
+            await viewModel.load(token: creds.token, serverUrl: creds.serverUrl)
         }
     }
 }
 
-/// The "not checked in yet" prompt: a single glanceable action.
 private struct CheckInPromptCard: View {
-    @ObservedObject var viewModel: CheckInViewModel
-    @EnvironmentObject var appState: AppState
+    let viewModel: CheckInViewModel
     @Environment(\.sizeCategory) private var sizeCategory
 
     var body: some View {
         VStack(spacing: 12) {
             Image(systemName: "checkmark.seal.fill")
-                .font(.system(size: 34))
-                .foregroundColor(Color.accentColor)
+                .font(.system(size: 36))
+                .foregroundStyle(.yellow.gradient)
             Text(L10n.checkInCheckInToday)
                 .font(sizeCategory < .extraExtraLarge ? .headline : .title3)
                 .multilineTextAlignment(.center)
-            Text(descriptionText)
-                .font(.caption)
+            Text(L10n.checkInDescription)
+                .font(.caption2)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
             Button {
-                guard let token = appState.token, let serverUrl = appState.serverUrl else { return }
+                Haptics.click()
+                guard let token = AppState.shared.token, let serverUrl = AppState.shared.serverUrl else { return }
                 Task { await viewModel.checkIn(token: token, serverUrl: serverUrl) }
             } label: {
                 if viewModel.isCheckingIn {
@@ -371,6 +358,5 @@ private struct TipRow: View {
 #Preview {
     NavigationStack {
         CheckInView()
-            .environmentObject(AppState())
     }
 }

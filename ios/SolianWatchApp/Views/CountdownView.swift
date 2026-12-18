@@ -6,22 +6,18 @@
 //
 
 import SwiftUI
-import Combine
+import Observation
 
-/// Upcoming event countdowns on the watch. Mirrors the main app's dashboard
-/// countdown line (`ClockCard`): the next user events and notable days with a
-/// live remaining-time readout. Rows are glanceable; tapping one opens a sheet
-/// with the event's description, time, and location.
 @MainActor
-final class CountdownViewModel: ObservableObject {
-    @Published private(set) var items: [SnEventCountdownItem] = []
-    @Published private(set) var isLoading = false
-    @Published var errorMessage: String?
+@Observable
+final class CountdownViewModel {
+    private(set) var items: [SnEventCountdownItem] = []
+    private(set) var isLoading = false
+    var errorMessage: String?
 
-    private let networkService = NetworkService()
+    @ObservationIgnored
     private var hasLoaded = false
 
-    /// Loads the upcoming countdowns once on appear.
     func load(token: String, serverUrl: String) async {
         guard !hasLoaded, !isLoading else { return }
         hasLoaded = true
@@ -30,27 +26,22 @@ final class CountdownViewModel: ObservableObject {
         defer { isLoading = false }
 
         do {
-            items = try await networkService.fetchEventCountdowns(token: token, serverUrl: serverUrl)
+            items = try await AppState.shared.networkService.fetchEventCountdowns(token: token, serverUrl: serverUrl)
         } catch {
             errorMessage = error.localizedDescription
-            print("[watchOS] fetchEventCountdowns failed with error: \(error)")
         }
     }
 
-    /// Silent re-poll while the panel is open: countdowns end and new ones
-    /// appear. Failures keep the current list (non-fatal, like the main app's
-    /// minute-interval provider invalidation).
     func refresh(token: String, serverUrl: String) async {
         guard !isLoading else { return }
         do {
-            items = try await networkService.fetchEventCountdowns(token: token, serverUrl: serverUrl)
+            items = try await AppState.shared.networkService.fetchEventCountdowns(token: token, serverUrl: serverUrl)
             errorMessage = nil
         } catch {
             print("[watchOS] refreshEventCountdowns failed with error: \(error)")
         }
     }
 
-    /// A user-visible retry re-fetches state (in case a prior failure was cached).
     func reload(token: String, serverUrl: String) async {
         hasLoaded = false
         await load(token: token, serverUrl: serverUrl)
@@ -58,57 +49,52 @@ final class CountdownViewModel: ObservableObject {
 }
 
 struct CountdownView: View {
-    @EnvironmentObject var appState: AppState
-    @StateObject private var viewModel = CountdownViewModel()
+    @State private var viewModel = CountdownViewModel()
     @State private var selectedItem: SnEventCountdownItem?
 
     var body: some View {
         Group {
             if viewModel.isLoading && viewModel.items.isEmpty {
-                ProgressView()
-                    .padding(.top, 40)
+                WatchLoadingView()
             } else if let error = viewModel.errorMessage, viewModel.items.isEmpty {
-                VStack(spacing: 8) {
-                    Text(L10n.countdownCouldntLoad)
-                        .font(.headline)
-                    Text(error)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .multilineTextAlignment(.center)
-                    Button(L10n.countdownRetry) {
-                        guard let token = appState.token, let serverUrl = appState.serverUrl else { return }
-                        Task { await viewModel.reload(token: token, serverUrl: serverUrl) }
-                    }
-                    .font(.caption)
+                WatchErrorStateView(message: error, retryTitle: L10n.countdownRetry) {
+                    guard let token = AppState.shared.token, let serverUrl = AppState.shared.serverUrl else { return }
+                    Task { await viewModel.reload(token: token, serverUrl: serverUrl) }
                 }
-                .padding()
             } else if viewModel.items.isEmpty {
                 CountdownEmptyState()
             } else {
                 List(viewModel.items) { item in
                     Button {
+                        Haptics.click()
                         selectedItem = item
                     } label: {
                         CountdownRow(item: item)
                     }
                     .buttonStyle(.plain)
                 }
+                .listStyle(.carousel)
+                .refreshable {
+                    guard let token = AppState.shared.token, let serverUrl = AppState.shared.serverUrl else { return }
+                    await viewModel.reload(token: token, serverUrl: serverUrl)
+                }
             }
         }
         .navigationTitle(L10n.countdownTitle)
         .navigationBarTitleDisplayMode(.inline)
+        .watchContainerBackground(WatchTheme.PanelTint.countdown)
         .sheet(item: $selectedItem) { item in
             CountdownDetailSheet(item: item)
         }
         .task {
-            guard let token = appState.token, let serverUrl = appState.serverUrl else { return }
-            await viewModel.load(token: token, serverUrl: serverUrl)
-            // Keep the list current while the panel is on screen. Cancels
-            // automatically when the view disappears.
+            guard let creds = await AppState.shared.waitForCredentials() else { return }
+            await viewModel.load(token: creds.token, serverUrl: creds.serverUrl)
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(60))
                 guard !Task.isCancelled else { return }
-                await viewModel.refresh(token: token, serverUrl: serverUrl)
+                if SettingsStore.shared.autoRefresh {
+                    await viewModel.refresh(token: creds.token, serverUrl: creds.serverUrl)
+                }
             }
         }
     }
@@ -153,8 +139,13 @@ private struct CountdownEmptyState: View {
 private struct CountdownRow: View {
     let item: SnEventCountdownItem
 
+    private var tickInterval: TimeInterval {
+        let remaining = item.startTime.timeIntervalSinceNow
+        return (remaining > 0 && remaining < 3600) ? 1.0 : 60.0
+    }
+
     var body: some View {
-        TimelineView(.periodic(from: .now, by: 60)) { context in
+        TimelineView(.periodic(from: .now, by: tickInterval)) { context in
             let happening = item.isHappeningNow(at: context.date)
             HStack(spacing: 10) {
                 ZStack {
@@ -262,6 +253,5 @@ private extension SnEventCountdownItem {
 #Preview {
     NavigationStack {
         CountdownView()
-            .environmentObject(AppState())
     }
 }

@@ -1,92 +1,116 @@
+//
+//  ChatSummaryStore.swift
+//  Solian Watch App
+//
+//  Shared, @Observable per-room chat summary state. Uses batched SwiftData
+//  writes so syncing room summaries causes a single disk flush.
+//
+
 import Combine
 import Foundation
+import Observation
 
-/// Shared, observable per-room chat summary state. The room list reads it to
-/// render last-message previews + unread badges; the room detail clears a
-/// room's unread when opened; live WebSocket messages increment the unread of
-/// rooms that aren't currently open. Injected via `@EnvironmentObject`.
 @MainActor
-final class ChatSummaryStore: ObservableObject {
-    /// App-wide instance, wired to the shared AppState + ChatCache.
+@Observable
+final class ChatSummaryStore {
     static let shared = ChatSummaryStore(appState: .shared, chatCache: .shared)
 
-    @Published private(set) var roomSummaries: [String: ChatSummary] = [:]
+    private(set) var roomSummaries: [String: ChatSummary] = [:]
+    private(set) var totalUnreadCount: Int = 0
+
+    @ObservationIgnored
     private(set) var openRoomId: String?
 
+    @ObservationIgnored
     private let appState: AppState
+
+    @ObservationIgnored
     private let chatCache: ChatCache
-    private var cancellables = Set<AnyCancellable>()
 
     init(appState: AppState, chatCache: ChatCache) {
         self.appState = appState
         self.chatCache = chatCache
     }
 
-    /// Seeds summaries from the cache (instant/offline launch).
     func loadCached() {
+        var loaded: [String: ChatSummary] = [:]
         for (room, summary) in chatCache.loadRooms() {
-            roomSummaries[room.id] = summary
+            loaded[room.id] = summary
         }
+        roomSummaries = loaded
+        recalculateTotalUnread()
     }
 
-    /// Replaces summaries with freshly-fetched endpoint data (authoritative).
     func apply(_ summaries: [String: SnChatSummary]) {
+        var updated = roomSummaries
+        var batchToCache: [String: ChatSummary] = [:]
+        batchToCache.reserveCapacity(summaries.count)
+
         for (roomId, summary) in summaries {
-            roomSummaries[roomId] = ChatSummary(
+            let value = ChatSummary(
                 lastMessage: summary.lastMessage,
                 unreadCount: summary.unreadCount
             )
-            chatCache.updateRoomSummary(
-                roomId: roomId,
-                summary: ChatSummary(lastMessage: summary.lastMessage, unreadCount: summary.unreadCount)
-            )
+            updated[roomId] = value
+            batchToCache[roomId] = value
         }
+        roomSummaries = updated
+        recalculateTotalUnread()
+        chatCache.updateRoomSummaries(batchToCache)
     }
 
-    /// Marks a room read (opened). Called from the room detail.
     func markRead(_ roomId: String) {
         openRoomId = roomId
         guard let summary = roomSummaries[roomId], summary.unreadCount > 0 else { return }
-        roomSummaries[roomId]?.unreadCount = 0
-        chatCache.updateRoomSummary(roomId: roomId, summary: ChatSummary(
-            lastMessage: summary.lastMessage,
-            unreadCount: 0
-        ))
+        let cleared = ChatSummary(lastMessage: summary.lastMessage, unreadCount: 0)
+        roomSummaries[roomId] = cleared
+        recalculateTotalUnread()
+        chatCache.updateRoomSummary(roomId: roomId, summary: cleared)
+    }
+
+    func clearOpenRoom(_ roomId: String) {
+        if openRoomId == roomId {
+            openRoomId = nil
+        }
+    }
+
+    func updateLastMessage(roomId: String, message: SnChatMessage) {
+        var summary = roomSummaries[roomId] ?? .empty
+        summary.lastMessage = message
+        roomSummaries[roomId] = summary
     }
 
     func summary(for roomId: String) -> ChatSummary? {
         roomSummaries[roomId]
     }
 
-    /// Drops every in-memory summary. Called on sign-out so the previous
-    /// account's unread badges and last-message previews don't bleed into the
-    /// next sign-in (the cache is cleared alongside).
     func clear() {
         roomSummaries.removeAll()
+        totalUnreadCount = 0
         openRoomId = nil
     }
 
-    /// Subscribes to live `messages.new` to bump unread for rooms that aren't
-    /// currently open. Returns a cancellable so the owner can tear it down.
     func observeLiveMessages() -> AnyCancellable {
         appState.networkService.packetStream
             .receive(on: DispatchQueue.main)
             .sink(receiveCompletion: { _ in }, receiveValue: { [weak self] packet in
-                guard let self = self else { return }
+                guard let self else { return }
                 guard packet.type == "messages.new",
                       let data = packet.data,
                       let roomId = data["chat_room_id"] as? String else { return }
                 if roomId == self.openRoomId { return }
-                let senderId = data["sender_id"] as? String
-                if let senderId = senderId, senderId == self.appState.currentAccountId { return }
+                if let senderId = data["sender_id"] as? String,
+                   senderId == self.appState.currentAccountId { return }
 
                 var summary = self.roomSummaries[roomId] ?? .empty
                 summary.unreadCount += 1
                 self.roomSummaries[roomId] = summary
-                self.chatCache.updateRoomSummary(
-                    roomId: roomId,
-                    summary: ChatSummary(lastMessage: summary.lastMessage, unreadCount: summary.unreadCount)
-                )
+                self.recalculateTotalUnread()
+                self.chatCache.updateRoomSummary(roomId: roomId, summary: summary)
             })
+    }
+
+    private func recalculateTotalUnread() {
+        totalUnreadCount = roomSummaries.values.reduce(0) { $0 + $1.unreadCount }
     }
 }

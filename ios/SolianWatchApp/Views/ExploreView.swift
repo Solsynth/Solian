@@ -2,16 +2,14 @@
 //  ExploreView.swift
 //  Solian Watch App
 //
-//  Created by LittleSheep on 2025/10/29.
+//  Rebuilt native watchOS Explore hub with .watchContainerBackground,
+//  generic @ViewBuilder header (zero AnyView), and >=44pt quick actions.
 //
 
 import SwiftUI
 
-/// Explore hub: one Explore feed (# mode only) with the explore options
-/// (shuffle / publishers / categories) as a scrollable row above the posts,
-/// and compose as a top-right toolbar icon. No Subscriptions / Friends tabs.
 struct ExploreView: View {
-    @EnvironmentObject private var appState: AppState
+    private let appState = AppState.shared
     @State private var isComposing = false
     @State private var showPublishers = false
     @State private var showCategoriesTags = false
@@ -21,113 +19,67 @@ struct ExploreView: View {
     var body: some View {
         Group {
             if appState.isReady {
-                FeedPageView(
-                    onCompose: { isComposing = true },
-                    onShuffle: { showShuffle = true },
-                    onPublishers: { showPublishers = true },
-                    onBrowse: { showCategoriesTags = true },
-                    onSearch: { showSearch = true }
-                )
-                .environmentObject(appState)
+                PostQueryListView(title: L10n.activityExplore) {
+                    exploreOptions
+                }
+                .toolbar {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button {
+                            Haptics.click()
+                            isComposing = true
+                        } label: {
+                            Image(systemName: "square.and.pencil")
+                        }
+                        .accessibilityLabel(L10n.exploreCompose)
+                    }
+                }
                 .navigationDestination(isPresented: $showPublishers) {
-                    PublisherManagementView().environmentObject(appState)
+                    PublisherManagementView()
                 }
                 .navigationDestination(isPresented: $showCategoriesTags) {
-                    CategoriesTagsView().environmentObject(appState)
+                    CategoriesTagsView()
                 }
                 .navigationDestination(isPresented: $showShuffle) {
                     PostQueryListView(title: L10n.exploreShuffle, shuffle: true)
-                        .environmentObject(appState)
                 }
                 .navigationDestination(isPresented: $showSearch) {
-                    SearchPostView().environmentObject(appState)
+                    SearchPostView()
                 }
             } else {
-                VStack {
-                    ProgressView()
-                    Text(L10n.exploreLoading)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
+                WatchLoadingView(message: L10n.exploreLoading)
+                    .navigationTitle(L10n.activityExplore)
+                    .navigationBarTitleDisplayMode(.inline)
+                    .watchContainerBackground(WatchTheme.PanelTint.explore)
             }
         }
         .sheet(isPresented: $isComposing) {
             ComposePostView(replyingTo: nil)
-                .environmentObject(appState)
         }
     }
-}
 
-/// The single explore feed page, backed by the posts listing API
-/// (`GET /sphere/posts`, the same feed Sokai's KaiOS Explore uses) rather
-/// than the personalized timeline — a bare, offset-paginated post list with
-/// none of the timeline's discovery/presence noise. Compose is a top-right
-/// toolbar icon button (mirroring the nav-menu button top-left), and the
-/// explore options (shuffle / publishers / categories) sit in a scrollable
-/// row above the posts.
-private struct FeedPageView: View {
-    let onCompose: () -> Void
-    let onShuffle: () -> Void
-    let onPublishers: () -> Void
-    let onBrowse: () -> Void
-    let onSearch: () -> Void
-
-    var body: some View {
-        PostQueryListView(title: L10n.activityExplore, header: AnyView(exploreOptions))
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button(action: onCompose) {
-                        Image(systemName: "square.and.pencil")
-                    }
-                    .accessibilityLabel(L10n.exploreCompose)
-                }
-            }
-    }
-
-    /// The explore options row, rendered as the first scrollable row so it
-    /// scrolls away with the posts.
     private var exploreOptions: some View {
-        HStack(spacing: 10) {
-            Spacer()
-            Button(action: onSearch) {
-                Image(systemName: "magnifyingglass")
-                    .frame(width: 38, height: 38)
-            }
-            .buttonStyle(.bordered)
-            .tint(.secondary)
-            .clipShape(Circle())
-            .accessibilityLabel(L10n.exploreSearch)
-
-            Button(action: onShuffle) {
-                Image(systemName: "shuffle")
-                    .frame(width: 38, height: 38)
-            }
-            .buttonStyle(.bordered)
-            .tint(.secondary)
-            .clipShape(Circle())
-            .accessibilityLabel(L10n.exploreShuffle)
-
-            Button(action: onPublishers) {
-                Image(systemName: "person.crop.square")
-                    .frame(width: 38, height: 38)
-            }
-            .buttonStyle(.bordered)
-            .tint(.secondary)
-            .clipShape(Circle())
-            .accessibilityLabel(L10n.explorePublishers)
-
-            Button(action: onBrowse) {
-                Image(systemName: "square.grid.2x2")
-                    .frame(width: 38, height: 38)
-            }
-            .buttonStyle(.bordered)
-            .tint(.secondary)
-            .clipShape(Circle())
-            .accessibilityLabel(L10n.exploreBrowseCategories)
-            Spacer()
+        HStack(spacing: 8) {
+            explorePill(icon: "magnifyingglass", label: L10n.exploreSearch) { showSearch = true }
+            explorePill(icon: "shuffle", label: L10n.exploreShuffle) { showShuffle = true }
+            explorePill(icon: "person.crop.square", label: L10n.explorePublishers) { showPublishers = true }
+            explorePill(icon: "square.grid.2x2", label: L10n.exploreBrowseCategories) { showCategoriesTags = true }
         }
-        .padding(.vertical, 6)
         .frame(maxWidth: .infinity)
-        .background(.thinMaterial)
+        .padding(.vertical, 4)
+    }
+
+    private func explorePill(icon: String, label: String, action: @escaping () -> Void) -> some View {
+        Button {
+            Haptics.click()
+            action()
+        } label: {
+            Image(systemName: icon)
+                .font(.system(size: 14, weight: .semibold))
+                .frame(maxWidth: .infinity)
+                .frame(height: 36)
+        }
+        .buttonStyle(.bordered)
+        .clipShape(Capsule())
+        .accessibilityLabel(label)
     }
 }

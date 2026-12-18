@@ -2,305 +2,257 @@
 //  WalletView.swift
 //  Solian Watch App
 //
-//  Watch wallet overview: balance cards (pockets) and recent transactions.
+//  Rebuilt native watchOS Wallet panel with .watchContainerBackground,
+//  pull-to-refresh, horizontal pocket cards, LazyVStack transactions, and
+//  shared AppState.shared.networkService.
 //
 
 import SwiftUI
 
-// MARK: - Wallet View
-
 struct WalletView: View {
-    @EnvironmentObject var appState: AppState
     @State private var wallet: SnWatchWallet?
     @State private var transactions: [SnWatchTransaction] = []
     @State private var isLoading = false
-    @State private var error: Error?
-    @State private var showingQr = false
-
-    private let networkService = NetworkService()
+    @State private var errorMessage: String?
+    @State private var showQrSheet = false
 
     var body: some View {
-        ScrollView {
-            if isLoading {
-                ProgressView()
-                    .padding()
-            } else if let error = error {
-                VStack(spacing: 8) {
-                    Image(systemName: "exclamationmark.triangle")
-                        .foregroundColor(.red)
-                    Text(error.localizedDescription)
-                        .font(.caption)
-                        .foregroundColor(.secondary)
-                        .multilineTextAlignment(.center)
-                    Button("Retry") { loadData() }
-                        .font(.caption)
+        Group {
+            if isLoading && wallet == nil {
+                WatchLoadingView()
+            } else if let errorMessage, wallet == nil {
+                WatchErrorStateView(message: errorMessage) {
+                    Task { await load(force: true) }
                 }
-                .padding()
-            } else if let wallet = wallet {
-                VStack(alignment: .leading, spacing: 12) {
-                    headerSection(wallet: wallet)
-                    pocketCards(pockets: wallet.pockets ?? [])
-                    if !transactions.isEmpty {
-                        transactionSection
+            } else if let wallet {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 12) {
+                        headerCard(wallet)
+                        pocketsRail(wallet.pockets)
+                        transactionsSection(wallet: wallet)
                     }
+                    .padding(.horizontal, 6)
+                    .padding(.vertical, 4)
                 }
-                .padding(.vertical, 8)
+                .refreshable {
+                    await load(force: true)
+                }
             } else {
-                VStack(spacing: 8) {
-                    Image(systemName: "wallet.pass")
-                        .font(.title2)
-                        .foregroundColor(.secondary)
-                    Text(L10n.walletEmpty)
-                        .font(.caption)
-                        .foregroundColor(.secondary)
-                }
-                .padding()
+                WatchEmptyStateView(icon: "banknote", title: L10n.walletEmpty)
             }
         }
         .navigationTitle(L10n.walletTitle)
+        .navigationBarTitleDisplayMode(.inline)
+        .watchContainerBackground(WatchTheme.PanelTint.wallet)
         .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                Button {
-                    showingQr = true
-                } label: {
-                    Image(systemName: "qrcode")
-                }
-                .disabled(wallet?.publicId == nil)
-            }
-        }
-        .sheet(isPresented: $showingQr) {
-            if let wallet = wallet {
-                NavigationStack {
-                    WalletQrView(wallet: wallet)
+            if wallet != nil {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button {
+                        Haptics.click()
+                        showQrSheet = true
+                    } label: {
+                        Image(systemName: "qrcode")
+                    }
+                    .accessibilityLabel(L10n.walletQrTitle)
                 }
             }
         }
-        .task { loadData() }
-    }
-
-    // MARK: - Data Loading
-
-    private func loadData() {
-        guard let token = appState.token, let serverUrl = appState.serverUrl, !token.isEmpty else { return }
-        isLoading = true
-        error = nil
-        Task {
-            do {
-                let w = try await networkService.fetchWallet(token: token, serverUrl: serverUrl)
-                let txns = try await networkService.fetchTransactions(take: 15, token: token, serverUrl: serverUrl)
-                await MainActor.run {
-                    self.wallet = w
-                    self.transactions = txns
-                    self.isLoading = false
-                }
-            } catch {
-                await MainActor.run {
-                    self.error = error
-                    self.isLoading = false
-                }
+        .sheet(isPresented: $showQrSheet) {
+            if let wallet {
+                WalletQrView(wallet: wallet)
             }
+        }
+        .task {
+            await load()
         }
     }
 
-    // MARK: - Header
-
-    private func headerSection(wallet: SnWatchWallet) -> some View {
-        HStack {
+    private func headerCard(_ wallet: SnWatchWallet) -> some View {
+        HStack(spacing: 8) {
+            Image(systemName: "wallet.bifold.fill")
+                .font(.title3)
+                .foregroundStyle(.mint)
             VStack(alignment: .leading, spacing: 2) {
                 Text(wallet.name)
                     .font(.headline)
+                    .lineLimit(1)
                 if wallet.isPrimary {
                     Text(L10n.walletPrimary)
-                        .font(.caption2)
-                        .foregroundColor(.green)
+                        .font(.system(size: 9, weight: .semibold))
+                        .foregroundStyle(.mint)
                 }
             }
-            Spacer()
-            if wallet.publicId != nil {
-                Image(systemName: "qrcode")
-                    .font(.caption)
-                    .foregroundColor(.secondary)
-            }
+            Spacer(minLength: 0)
         }
-        .padding(.horizontal)
+        .watchCardStyle()
     }
 
-    // MARK: - Pocket Cards
-
-    private func pocketCards(pockets: [SnWatchWalletPocket]) -> some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
-                ForEach(pockets) { pocket in
-                    PocketCard(pocket: pocket)
+    @ViewBuilder
+    private func pocketsRail(_ pockets: [SnWatchWalletPocket]) -> some View {
+        if !pockets.isEmpty {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    ForEach(pockets) { pocket in
+                        PocketCard(pocket: pocket)
+                    }
                 }
+                .padding(.horizontal, 2)
             }
-            .padding(.horizontal)
         }
     }
 
-    // MARK: - Transaction Section
-
-    private var transactionSection: some View {
+    @ViewBuilder
+    private func transactionsSection(wallet: SnWatchWallet) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(L10n.walletRecentTransactions)
-                .font(.caption)
-                .foregroundColor(.secondary)
-                .padding(.horizontal)
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(.secondary)
+                .padding(.horizontal, 2)
 
-            ForEach(transactions) { txn in
-                TransactionRow(transaction: txn, walletId: wallet?.id)
+            if transactions.isEmpty {
+                Text("—")
+                    .font(.caption2)
+                    .foregroundStyle(.tertiary)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 8)
+            } else {
+                LazyVStack(spacing: 6) {
+                    ForEach(transactions) { tx in
+                        TransactionRow(transaction: tx, walletId: wallet.id)
+                    }
+                }
+            }
+        }
+    }
+
+    private func load(force: Bool = false) async {
+        if isLoading && !force { return }
+        guard let creds = await AppState.shared.waitForCredentials() else { return }
+
+        if wallet == nil { isLoading = true }
+        errorMessage = nil
+        defer { isLoading = false }
+
+        do {
+            async let walletReq = AppState.shared.networkService.fetchWallet(
+                token: creds.token,
+                serverUrl: creds.serverUrl
+            )
+            async let txReq = AppState.shared.networkService.fetchTransactions(
+                offset: 0,
+                take: 20,
+                token: creds.token,
+                serverUrl: creds.serverUrl
+            )
+            self.wallet = try await walletReq
+            if let txs = try? await txReq {
+                self.transactions = txs
+            }
+        } catch {
+            if wallet == nil {
+                errorMessage = error.localizedDescription
             }
         }
     }
 }
-
-// MARK: - Pocket Card
 
 private struct PocketCard: View {
     let pocket: SnWatchWalletPocket
 
-    private var currencyLabel: String {
+    private var currencyMeta: (name: String, icon: String, color: Color) {
         switch pocket.currency.lowercased() {
-        case "golds": return L10n.walletCurrencyGolds
-        case "bits": return L10n.walletCurrencyBits
-        case "crystals": return L10n.walletCurrencyCrystals
-        case "flames": return L10n.walletCurrencyFlames
-        default: return pocket.currency.capitalized
-        }
-    }
-
-    private var currencyIcon: String {
-        switch pocket.currency.lowercased() {
-        case "golds": return "bitcoinsign.circle.fill"
-        case "bits": return "cpu.fill"
-        case "crystals": return "diamond.fill"
-        case "flames": return "flame.fill"
-        default: return "circle.fill"
-        }
-    }
-
-    private var accentColor: Color {
-        switch pocket.currency.lowercased() {
-        case "golds": return .yellow
-        case "bits": return .blue
-        case "crystals": return .purple
-        case "flames": return .orange
-        default: return .gray
+        case "golds", "gold": return (L10n.walletCurrencyGolds, "dollarsign.circle.fill", .yellow)
+        case "bits", "bit": return (L10n.walletCurrencyBits, "bitcoinsign.circle.fill", .cyan)
+        case "crystals", "crystal": return (L10n.walletCurrencyCrystals, "diamond.fill", .purple)
+        case "flames", "flame": return (L10n.walletCurrencyFlames, "flame.fill", .orange)
+        default: return (pocket.currency.capitalized, "circle.fill", .mint)
         }
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 4) {
-                Image(systemName: currencyIcon)
+                Image(systemName: currencyMeta.icon)
                     .font(.caption2)
-                    .foregroundColor(accentColor)
-                Text(currencyLabel)
-                    .font(.caption2)
-                    .foregroundColor(.secondary)
+                    .foregroundStyle(currencyMeta.color)
+                Text(currencyMeta.name)
+                    .font(.system(size: 10, weight: .medium))
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
             }
-            Text(formatAmount(pocket.amount))
-                .font(.title3)
-                .fontWeight(.bold)
-            if pocket.heldAmount > 0 {
-                Text(String(format: L10n.walletAvailable, formatAmount(pocket.availableAmount)))
-                    .font(.caption2)
-                    .foregroundColor(.secondary)
-            }
-        }
-        .frame(minWidth: 90)
-        .padding(10)
-        .background(
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .fill(Color.gray.opacity(0.12))
-        )
-    }
 
-    private func formatAmount(_ amount: Double) -> String {
-        if amount == amount.rounded() {
-            return "\(Int(amount))"
+            Text(WatchFormatters.compactAmount(String(pocket.amount)))
+                .font(.system(.title3, design: .rounded).bold())
+                .monospacedDigit()
+                .lineLimit(1)
+
+            if pocket.heldAmount > 0 {
+                let avail = max(0, pocket.amount - pocket.heldAmount)
+                Text(String(format: L10n.walletAvailable, WatchFormatters.compactAmount(String(avail))))
+                    .font(.system(size: 9))
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+            }
         }
-        return String(format: "%.2f", amount)
+        .frame(minWidth: 104, alignment: .leading)
+        .watchCardStyle(cornerRadius: WatchTheme.compactCardCornerRadius)
     }
 }
 
-// MARK: - Transaction Row
-
 private struct TransactionRow: View {
     let transaction: SnWatchTransaction
-    let walletId: String?
+    let walletId: String
 
-    private var isIncome: Bool {
+    private var isIncoming: Bool {
         transaction.payeeWalletId == walletId
     }
 
     private var counterparty: String {
-        let wallet = isIncome ? transaction.payerWallet : transaction.payeeWallet
-        if let account = wallet?.account, !account.nick.isEmpty {
-            return account.nick
+        if isIncoming {
+            return transaction.payerWallet?.name ?? L10n.walletUnknown
+        } else {
+            return transaction.payeeWallet?.name ?? L10n.walletUnknown
         }
-        return wallet?.name ?? L10n.walletUnknown
     }
 
     private var statusLabel: String? {
+        if transaction.isFrozen == true { return L10n.walletStatusFrozen }
         switch transaction.status {
         case 0: return L10n.walletStatusPending
-        case 1: return L10n.walletStatusFrozen
-        case 3: return L10n.walletStatusRefunded
-        case 4: return L10n.walletStatusCancelled
+        case 2: return L10n.walletStatusRefunded
+        case 3: return L10n.walletStatusCancelled
         default: return nil
         }
     }
 
-    private var statusColor: Color {
-        switch transaction.status {
-        case 0: return .yellow
-        case 1: return .blue
-        case 2: return .green
-        case 3: return .orange
-        case 4: return .gray
-        default: return .gray
-        }
-    }
-
     var body: some View {
-        HStack(spacing: 10) {
-            Image(systemName: isIncome ? "arrow.down.left" : "arrow.up.right")
-                .font(.caption)
-                .foregroundColor(isIncome ? .green : .red)
-                .frame(width: 20)
+        HStack(spacing: 8) {
+            Image(systemName: isIncoming ? "arrow.down.left.circle.fill" : "arrow.up.right.circle.fill")
+                .font(.body)
+                .foregroundStyle(isIncoming ? .green : .orange)
 
             VStack(alignment: .leading, spacing: 1) {
                 Text(counterparty)
-                    .font(.caption)
+                    .font(.caption2.weight(.semibold))
                     .lineLimit(1)
-                Text(transaction.createdAt, style: .relative)
-                    .font(.caption2)
-                    .foregroundColor(.secondary)
-            }
-
-            Spacer()
-
-            VStack(alignment: .trailing, spacing: 1) {
-                Text("\(isIncome ? "+" : "-")\(formatAmount(transaction.amount))")
-                    .font(.caption)
-                    .fontWeight(.medium)
-                    .foregroundColor(isIncome ? .green : .red)
-                if let label = statusLabel {
-                    Text(label)
-                        .font(.system(size: 8))
-                        .foregroundColor(statusColor)
+                HStack(spacing: 4) {
+                    Text(WatchFormatters.relativeString(for: transaction.createdAt))
+                    if let status = statusLabel {
+                        Text("· \(status)")
+                    }
                 }
+                .font(.system(size: 9))
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
             }
-        }
-        .padding(.horizontal)
-        .padding(.vertical, 4)
-    }
 
-    private func formatAmount(_ amount: Double) -> String {
-        if amount == amount.rounded() {
-            return "\(Int(amount))"
+            Spacer(minLength: 2)
+
+            Text("\(isIncoming ? "+" : "-")\(WatchFormatters.compactAmount(String(transaction.amount)))")
+                .font(.system(.caption2, design: .rounded).bold())
+                .foregroundStyle(isIncoming ? .green : .primary)
+                .monospacedDigit()
         }
-        return String(format: "%.2f", amount)
+        .watchCardStyle(cornerRadius: WatchTheme.compactCardCornerRadius)
     }
 }

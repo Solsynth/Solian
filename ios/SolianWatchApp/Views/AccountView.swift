@@ -2,342 +2,246 @@
 //  AccountView.swift
 //  Solian Watch App
 //
-//  Created by LittleSheep on 2025/10/30.
+//  Rebuilt native watchOS Account screen using List/Section, .watchContainerBackground,
+//  pull-to-refresh, WatchAvatarView, and AppState.shared.networkService.
 //
 
 import SwiftUI
 
 struct AccountView: View {
-    @EnvironmentObject var appState: AppState
-    @State private var user: SnAccount?
+    @State private var account: SnAccount?
     @State private var status: SnAccountStatus?
     @State private var isLoading = false
-    @State private var error: Error?
-    @State private var showingClearConfirmation = false
+    @State private var errorMessage: String?
+    @State private var showingStatusEditor = false
+    @State private var showingClearStatusConfirm = false
+    @State private var showingSignOutConfirm = false
 
-    @StateObject private var profileImageLoader = ImageLoader()
-    @StateObject private var bannerImageLoader = ImageLoader()
-
-    private let networkService = NetworkService()
-    
     var body: some View {
-        ScrollView {
-            if isLoading {
-                ProgressView()
-                    .padding()
-            } else if let error = error {
-                VStack {
-                    Text(L10n.accountFailedToLoad)
-                        .foregroundColor(.red)
-                    Text(error.localizedDescription)
-                        .font(.caption)
-                        .foregroundColor(.secondary)
+        Group {
+            if isLoading && account == nil {
+                WatchLoadingView()
+            } else if let errorMessage, account == nil {
+                WatchErrorStateView(message: errorMessage) {
+                    Task { await load(force: true) }
                 }
-                .padding()
-            } else if let user = user {
-                VStack(alignment: .leading, spacing: 16) {
-                    // Banner (single branch; duplicate loading/error/empty
-                    // rects collapsed into one placeholder).
-                    if user.profile?.background != nil {
-                        Group {
-                            if bannerImageLoader.isLoading {
-                                ProgressView()
-                            } else if let bannerImage = bannerImageLoader.image {
-                                bannerImage
-                                    .resizable()
-                                    .aspectRatio(contentMode: .fill)
-                            } else {
-                                Rectangle()
-                                    .fill(Color.gray.opacity(0.3))
+            } else if let account {
+                List {
+                    profileHeaderSection(account)
+                    statusSection
+                    if let profile = account.profile {
+                        levelSection(profile)
+                        if !profile.bio.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                            Section {
+                                Text(profile.bio)
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
                             }
                         }
-                        .frame(height: 80)
-                        .clipped()
-                        .cornerRadius(8)
                     }
-                    
-                    // Profile Picture
-                    HStack(spacing: 16)
-                    {
-                        if profileImageLoader.isLoading {
-                            ProgressView()
-                                .frame(width: 60, height: 60)
-                        } else if let profileImage = profileImageLoader.image {
-                            profileImage
-                                .resizable()
-                                .frame(width: 60, height: 60)
-                                .clipShape(Circle())
-                        } else if profileImageLoader.errorMessage != nil {
-                            Circle()
-                                .fill(Color.red.opacity(0.3))
-                                .frame(width: 60, height: 60)
-                                .overlay(
-                                    Image(systemName: "exclamationmark.triangle")
-                                        .resizable()
-                                        .scaledToFit()
-                                        .foregroundColor(.red)
-                                )
-                        } else {
-                            Circle()
-                                .fill(Color.gray.opacity(0.3))
-                                .frame(width: 60, height: 60)
-                                .overlay(
-                                    Image(systemName: "person.circle.fill")
-                                        .resizable()
-                                        .scaledToFit()
-                                        .foregroundColor(.gray)
-                                )
-                        }
-                        
-                        // Username and Handle
-                        VStack(alignment: .leading) {
-                            Text(user.nick)
-                                .font(.headline)
-                            Text("@\(user.name)")
-                                .font(.caption)
-                                .foregroundColor(.secondary)
-                        }
-                    }
-                    
-                    // Status
-                    VStack(alignment: .leading, spacing: 8) {
-                        HStack {
-                            Text(L10n.accountStatus)
-                                .font(.subheadline)
-                                .foregroundColor(.secondary)
-                            Spacer()
-                            if status?.isCustomized == true {
-                                Button(action: {
-                                    showingClearConfirmation = true
-                                }) {
-                                    ZStack {
-                                        Circle()
-                                            .fill(Color.red.opacity(0.1))
-                                            .frame(width: 28, height: 28)
-                                        Image(systemName: "trash")
-                                            .foregroundColor(.red)
-                                    }
-                                }
-                                .buttonStyle(.plain)
-                                .frame(width: 28, height: 28)
-                            }
-                            NavigationLink(
-                                destination: StatusCreationView(initialStatus: status?.isCustomized == true ? status : nil)
-                                    .environmentObject(appState)
-                            ) {
-                                ZStack {
-                                    Circle()
-                                        .fill(Color.blue.opacity(0.1))
-                                        .frame(width: 28, height: 28)
-                                    Image(systemName: "pencil")
-                                        .foregroundColor(.blue)
-                                }
-                            }
-                            .buttonStyle(.plain)
-                            .frame(width: 28, height: 28)
-                        }
-                        
-                        if let status = status {
-                            VStack(alignment: .leading, spacing: 4) {
-                                HStack {
-                                    Circle()
-                                        .fill((status.isOnline ?? false) ? Color.green : Color.gray)
-                                        .frame(width: 8, height: 8)
-                                    Text(status.label.isEmpty ? L10n.accountNoStatus : status.label)
-                                        .font(.body)
-                                }
-                                
-                                if status.isInvisible {
-                                    Text(L10n.accountInvisible)
-                                        .font(.caption)
-                                        .foregroundColor(.secondary)
-                                }
-                                if status.isNotDisturb {
-                                    Text(L10n.accountDoNotDisturb)
-                                        .font(.caption)
-                                        .foregroundColor(.secondary)
-                                }
-                                if let clearedAt = status.clearedAt {
-                                    Text(String(format: L10n.accountClearsAt, clearedAt.formatted(date: .abbreviated, time: .shortened)))
-                                        .font(.caption)
-                                        .foregroundColor(.secondary)
-                                }
-                            }
-                        } else {
-                            Text(L10n.accountNoStatusSet)
-                                .font(.body)
-                                .foregroundColor(.secondary)
-                        }
-                    }
-                    
-                    // Level and Progress
-                    VStack(alignment: .leading, spacing: 8) {
-                        if let profile = user.profile {
-                            Text(String(format: L10n.accountLevel, profile.level))
-                                .font(.title3)
-                                .bold()
-                            ProgressView(value: profile.levelingProgress)
-                                .progressViewStyle(LinearProgressViewStyle())
-                                .frame(height: 8)
-                            Text(String(format: L10n.accountExperience, profile.experience))
-                                .font(.caption)
-                                .foregroundColor(.secondary)
-                        }
-                    }
-                    
-                    // Bio
-                    if let profile = user.profile, !profile.bio.isEmpty {
-                        Text(profile.bio)
-                            .font(.body)
-                            .multilineTextAlignment(.leading)
-                            .foregroundColor(.secondary)
-                    } else {
-                        Text(L10n.accountNoBio)
-                            .font(.body)
-                            .foregroundColor(.secondary)
-                    }
-                    
-                    // Member since
-                    if let createdAt = user.createdAt {
-                        Text(String(format: L10n.accountJoinedAt, createdAt.formatted(.dateTime.month(.abbreviated).year())))
-                            .font(.caption)
-                            .foregroundColor(.secondary)
-                    }
-
-                    // Account QR (Solarpass)
-                    NavigationLink(
-                        destination: AccountQrView(user: user)
-                            .environmentObject(appState)
-                    ) {
-                        HStack {
+                    Section {
+                        NavigationLink {
+                            AccountQrView(account: account)
+                        } label: {
                             Label(L10n.accountQr, systemImage: "qrcode")
-                                .font(.subheadline)
-                            Spacer()
-                            Image(systemName: "chevron.right")
-                                .font(.caption)
-                                .foregroundColor(.secondary)
                         }
-                        .padding()
-                        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color.gray.opacity(0.12)))
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(L10n.accountQr)
-
-                    // Security: where this account is signed in.
-                    NavigationLink(
-                        destination: AccountSessionsView()
-                            .environmentObject(appState)
-                    ) {
-                        HStack {
-                            Label(L10n.accountSessions, systemImage: "key.fill")
-                                .font(.subheadline)
-                            Spacer()
-                            Image(systemName: "chevron.right")
-                                .font(.caption)
-                                .foregroundColor(.secondary)
+                        NavigationLink {
+                            AccountSessionsView()
+                        } label: {
+                            Label(L10n.accountSessions, systemImage: "iphone.and.arrow.forward")
                         }
-                        .padding()
-                        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color.gray.opacity(0.12)))
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(L10n.accountSessions)
+                    if let created = account.createdAt {
+                        Section {
+                            HStack {
+                                Text(L10n.accountJoinedAt)
+                                    .font(.caption2)
+                                    .foregroundStyle(.secondary)
+                                Spacer()
+                                Text(WatchFormatters.shortDate.string(from: created))
+                                    .font(.caption2)
+                            }
+                        }
+                    }
+                    Section {
+                        Button(role: .destructive) {
+                            Haptics.click()
+                            showingSignOutConfirm = true
+                        } label: {
+                            Label(L10n.accountSignOut, systemImage: "rectangle.portrait.and.arrow.right")
+                        }
+                        .accessibilityLabel(L10n.accountSignOutAccessibility)
+                    }
                 }
-                .padding()
-                // Load images when user data is available
-                .task(id: user.profile?.picture?.id) {
-                    guard let serverUrl = appState.serverUrl,
-                          let pictureId = user.profile?.picture?.id,
-                          let imageUrl = getAttachmentUrl(for: pictureId, serverUrl: serverUrl),
-                          let token = appState.token else { return }
-                    await profileImageLoader.loadImage(from: imageUrl, token: token)
-                }
-                .task(id: user.profile?.background?.id) {
-                    guard let serverUrl = appState.serverUrl,
-                          let backgroundId = user.profile?.background?.id,
-                          let imageUrl = getAttachmentUrl(for: backgroundId, serverUrl: serverUrl),
-                          let token = appState.token else { return }
-                    await bannerImageLoader.loadImage(from: imageUrl, token: token)
+                .listStyle(.carousel)
+                .refreshable {
+                    await load(force: true)
                 }
             } else {
-                Text(L10n.accountNoAccountData)
-                    .padding()
-            }
-
-            if appState.standaloneAuth.hasStoredSession {
-                Button(role: .destructive) {
-                    appState.signOutStandalone()
-                } label: {
-                    Label(L10n.accountSignOut, systemImage: "rectangle.portrait.and.arrow.right")
-                        .font(.caption)
-                        .frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.bordered)
-                .tint(.red)
-                .padding(.horizontal)
-                .padding(.bottom, 8)
-                .accessibilityLabel(L10n.accountSignOutAccessibility)
+                WatchEmptyStateView(icon: "person.crop.circle.badge.exclamationmark", title: L10n.accountNoAccountData)
             }
         }
         .navigationTitle(L10n.accountTitle)
-        .confirmationDialog(L10n.accountClearStatus, isPresented: $showingClearConfirmation) {
+        .navigationBarTitleDisplayMode(.inline)
+        .watchContainerBackground(WatchTheme.PanelTint.account)
+        .sheet(isPresented: $showingStatusEditor) {
+            StatusCreationView(currentStatus: status) { updated in
+                self.status = updated
+            }
+        }
+        .confirmationDialog(
+            L10n.accountClearStatus,
+            isPresented: $showingClearStatusConfirm,
+            titleVisibility: .visible
+        ) {
             Button(L10n.accountClearStatusButton, role: .destructive) {
-                Task {
-                    await clearStatus()
-                }
+                Task { await clearStatus() }
             }
             Button(L10n.accountCancel, role: .cancel) {}
         } message: {
             Text(L10n.accountClearStatusMessage)
         }
-        .onAppear {
-            Task {
-                await loadUserProfile()
+        .confirmationDialog(
+            L10n.accountSignOut,
+            isPresented: $showingSignOutConfirm,
+            titleVisibility: .visible
+        ) {
+            Button(L10n.accountSignOut, role: .destructive) {
+                Haptics.click()
+                AppState.shared.signOutStandalone()
+            }
+            Button(L10n.accountCancel, role: .cancel) {}
+        }
+        .task {
+            await load()
+        }
+    }
+
+    private func profileHeaderSection(_ account: SnAccount) -> some View {
+        Section {
+            HStack(spacing: 10) {
+                WatchAvatarView(
+                    urlString: account.profile?.picture?.id,
+                    name: account.nick.isEmpty ? account.name : account.nick,
+                    size: 42
+                )
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(account.nick.isEmpty ? account.name : account.nick)
+                        .font(.headline)
+                        .lineLimit(1)
+                    Text("@\(account.name)")
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
+            }
+            .padding(.vertical, 2)
+        }
+    }
+
+    private var statusSection: some View {
+        Section(L10n.accountStatus) {
+            if let status, !status.label.isEmpty {
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack(spacing: 6) {
+                        if let sym = status.symbol, !sym.isEmpty {
+                            Text(sym)
+                        }
+                        Text(status.label)
+                            .font(.caption.weight(.medium))
+                            .lineLimit(2)
+                    }
+                    if let clearsAt = status.clearedAt {
+                        Text("\(L10n.accountClearsAt) \(WatchFormatters.shortTime.string(from: clearsAt))")
+                            .font(.system(size: 10))
+                            .foregroundStyle(.secondary)
+                    }
+                    HStack(spacing: 8) {
+                        Button {
+                            Haptics.click()
+                            showingStatusEditor = true
+                        } label: {
+                            Label(L10n.statusUpdateStatus, systemImage: "pencil")
+                                .font(.caption2)
+                                .frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(.bordered)
+                        .controlSize(.mini)
+
+                        Button(role: .destructive) {
+                            Haptics.click()
+                            showingClearStatusConfirm = true
+                        } label: {
+                            Image(systemName: "trash")
+                                .font(.caption2)
+                        }
+                        .buttonStyle(.bordered)
+                        .controlSize(.mini)
+                    }
+                }
+                .padding(.vertical, 2)
+            } else {
+                Button {
+                    Haptics.click()
+                    showingStatusEditor = true
+                } label: {
+                    Label(L10n.statusSetStatus, systemImage: "plus.circle")
+                }
             }
         }
     }
-    
-    private func loadUserProfile() async {
-        guard let token = appState.token, let serverUrl = appState.serverUrl else {
-            print("[AccountView] loadUserProfile - no token or serverUrl, token: \(appState.token != nil), serverUrl: \(appState.serverUrl != nil)")
-            error = NSError(domain: "AccountView", code: 1, userInfo: [NSLocalizedDescriptionKey: "Authentication not available"])
-            return
-        }
 
-        print("[AccountView] loadUserProfile - token: \(token.prefix(10))..., serverUrl: \(serverUrl)")
-        
-        isLoading = true
-        error = nil
+    private func levelSection(_ profile: SnUserProfile) -> some View {
+        Section {
+            VStack(alignment: .leading, spacing: 6) {
+                HStack {
+                    Text("\(L10n.accountLevel) \(profile.level)")
+                        .font(.system(.caption, design: .rounded).bold())
+                    Spacer()
+                    Text("\(profile.experience) \(L10n.accountExperience)")
+                        .font(.system(size: 10, design: .rounded))
+                        .foregroundStyle(.secondary)
+                }
+                ProgressView(value: min(1, max(0, profile.levelingProgress)))
+                    .tint(.accentColor)
+            }
+            .padding(.vertical, 2)
+        }
+    }
+
+    private func load(force: Bool = false) async {
+        if isLoading && !force { return }
+        guard let creds = await AppState.shared.waitForCredentials() else { return }
+        if account == nil { isLoading = true }
+        errorMessage = nil
+        defer { isLoading = false }
 
         do {
-            print("[AccountView] loadUserProfile - calling fetchUserProfile")
-            user = try await networkService.fetchUserProfile(token: token, serverUrl: serverUrl)
-            print("[AccountView] loadUserProfile - calling fetchAccountStatus")
-            status = try await networkService.fetchAccountStatus(token: token, serverUrl: serverUrl)
+            async let profileReq = AppState.shared.networkService.fetchUserProfile(
+                token: creds.token,
+                serverUrl: creds.serverUrl
+            )
+            async let statusReq = AppState.shared.networkService.fetchAccountStatus(
+                token: creds.token,
+                serverUrl: creds.serverUrl
+            )
+            self.account = try await profileReq
+            self.status = try? await statusReq
         } catch {
-            print("[AccountView] loadUserProfile - error: \(error)")
-            self.error = error
+            if account == nil {
+                errorMessage = error.localizedDescription
+            }
         }
-
-        isLoading = false
     }
 
     private func clearStatus() async {
-        guard let token = appState.token, let serverUrl = appState.serverUrl else {
-            error = NSError(domain: "AccountView", code: 1, userInfo: [NSLocalizedDescriptionKey: "Authentication not available"])
-            return
-        }
-
+        guard let token = AppState.shared.token, let serverUrl = AppState.shared.serverUrl else { return }
         do {
-            try await networkService.clearStatus(token: token, serverUrl: serverUrl)
-            // Refresh status after clearing
-            status = try await networkService.fetchAccountStatus(token: token, serverUrl: serverUrl)
+            try await AppState.shared.networkService.clearStatus(token: token, serverUrl: serverUrl)
+            status = nil
+            Haptics.success()
         } catch {
-            self.error = error
+            Haptics.failure()
         }
     }
-}
-
-#Preview {
-    AccountView()
-        .environmentObject(AppState())
 }

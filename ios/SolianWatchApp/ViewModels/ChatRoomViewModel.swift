@@ -1,5 +1,6 @@
 import Combine
 import Foundation
+import Observation
 
 /// Raised when the server returns messages but none could be decoded.
 enum ChatDecodeError: LocalizedError {
@@ -17,45 +18,37 @@ enum ChatDecodeError: LocalizedError {
 /// `ChatRoomState` / `MessagesNotifier` behaviors that matter on a watch:
 /// paginated load, real-time append, and send-with-optimistic-insert.
 @MainActor
-final class ChatRoomViewModel: ObservableObject {
-    @Published private(set) var messages: [SnChatMessage] = [] {
-        didSet { rebuildTimelinePieces() }
+@Observable
+final class ChatRoomViewModel {
+    private(set) var messages: [SnChatMessage] = [] {
+        didSet {
+            if !suppressTimelineRebuild {
+                rebuildTimelinePieces()
+            }
+        }
     }
-    @Published private(set) var timelinePieces: [TimelinePiece] = []
-    @Published private(set) var isLoading = false
-    @Published private(set) var isLoadingMore = false
-    @Published private(set) var hasMore = false
-    @Published private(set) var totalCount = 0
-    @Published private(set) var errorMessage: String?
-    @Published private(set) var wsState: WebSocketState = .disconnected
-    @Published var draft = ""
-    @Published private(set) var isSending = false
-    @Published private(set) var identity: SnChatMember?
-    /// Resolved quoted/forwarded message content, keyed by message id.
-    /// Mirrors Flutter's `referencedChatMessageCacheProvider`.
-    @Published private(set) var referencedMessages: [String: SnChatMessage] = [:]
-    /// Where the view should scroll after the next `messages` mutation:
-    /// `.bottom` for new arrivals, `.top` after loading older.
-    @Published private(set) var lastScrollTarget: ScrollTarget = .bottom
-    /// A pending "jump to this message" target, set when the user taps a
-    /// quote/forward reference. The timeline observes it and scrolls the
-    /// referenced bubble into view, then clears it.
-    @Published private(set) var scrollToMessageId: String?
+    private(set) var timelinePieces: [TimelinePiece] = []
+    private(set) var isLoading = false
+    private(set) var isLoadingMore = false
+    private(set) var hasMore = false
+    private(set) var totalCount = 0
+    private(set) var errorMessage: String?
+    private(set) var wsState: WebSocketState = .disconnected
+    var draft = ""
+    private(set) var isSending = false
+    private(set) var identity: SnChatMember?
+    private(set) var referencedMessages: [String: SnChatMessage] = [:]
+    private(set) var lastScrollTarget: ScrollTarget = .bottom
+    private(set) var scrollToMessageId: String?
+    private(set) var messageStatus: [String: MessageSendStatus] = [:]
+    private(set) var unreadCount = 0
 
-    /// Sending status per message id. Rows with `.pending` show a translucent
-    /// bubble + spinner; `.failed` shows an error mark. Confirmed rows are absent.
-    @Published private(set) var messageStatus: [String: MessageSendStatus] = [:]
+    var editingMessage: SnChatMessage?
+    var replyingTo: SnChatMessage?
+    var forwardingMessage: SnChatMessage?
 
-    /// Messages received while this room was closed (not from self), i.e. the
-    /// live unread count. Reset to 0 when the room is opened.
-    @Published private(set) var unreadCount = 0
-
-    /// The message currently being edited (set when user taps Edit in context menu).
-    @Published var editingMessage: SnChatMessage?
-    /// The message currently being replied to (set when user taps Reply).
-    @Published var replyingTo: SnChatMessage?
-    /// The message currently being forwarded (set when user taps Forward).
-    @Published var forwardingMessage: SnChatMessage?
+    @ObservationIgnored
+    private var suppressTimelineRebuild = false
 
     enum MessageSendStatus: Equatable {
         case pending
@@ -71,15 +64,15 @@ final class ChatRoomViewModel: ObservableObject {
     /// divider inserted at the read boundary and day-boundary dividers.
     enum TimelinePiece: Identifiable {
         case watermark
-        case dateDivider(Date)
+        case dateDivider(dayKey: Double, date: Date)
         case group(messages: [SnChatMessage], showsHeader: Bool)
 
         var id: String {
             switch self {
             case .watermark:
                 return "read-watermark"
-            case .dateDivider(let date):
-                return "date-\(Calendar.current.startOfDay(for: date).timeIntervalSince1970)"
+            case .dateDivider(let dayKey, _):
+                return "date-\(dayKey)"
             case .group(let messages, _):
                 return "group-\(messages[0].id)"
             }
@@ -133,24 +126,17 @@ final class ChatRoomViewModel: ObservableObject {
     /// footer is on screen). The read watermark is hidden at that position,
     /// mirroring Flutter's `isAtLatestMessages` suppression of the "new
     /// message below" marker.
-    @Published private(set) var isAtLatest = true {
+    private(set) var isAtLatest = true {
         didSet {
-            if isAtLatest != oldValue {
+            if isAtLatest != oldValue, !suppressTimelineRebuild {
                 rebuildTimelinePieces()
             }
         }
     }
 
-    /// The client-side read high-water mark: the newest point in the timeline
-    /// that has demonstrably been read this session. Seeded from the room
-    /// identity's `last_read_at` (fetched on open) and advanced whenever a
-    /// read receipt is sent (to the newest message on screen at that moment)
-    /// or an echoed receipt for this account carries a newer server time.
-    /// Mirror of Flutter's `savedLastReadAt`, kept fresh without refetching
-    /// `members/me` on every receipt.
-    @Published private(set) var readThroughAt: Date? {
+    private(set) var readThroughAt: Date? {
         didSet {
-            if readThroughAt != oldValue {
+            if readThroughAt != oldValue, !suppressTimelineRebuild {
                 rebuildTimelinePieces()
             }
         }
@@ -206,25 +192,14 @@ final class ChatRoomViewModel: ObservableObject {
 
     func loadInitial() async {
         guard !hasLoaded, !isLoading else { return }
-
-        // Wait for credentials to be ready. The first `.task` often runs before
-        // the token/serverUrl are set (phone sync / token refresh in flight),
-        // which is why an immediate fetch fails and a manual Retry succeeds.
-        // Cap the wait so we never spin forever if auth is unavailable.
-        var waitCount = 0
-        while appState.token == nil || appState.serverUrl == nil {
-            guard waitCount < 24 else { return } // max ~6s
-            try? await Task.sleep(for: .milliseconds(250))
-            if Task.isCancelled { return }
-            waitCount += 1
-        }
-        guard let token = appState.token, let serverUrl = appState.serverUrl else { return }
+        guard let creds = await appState.waitForCredentials() else { return }
+        let token = creds.token
+        let serverUrl = creds.serverUrl
 
         isLoading = true
         errorMessage = nil
         defer { isLoading = false }
 
-        // Retry transient failures with short backoff (up to a few attempts).
         let attempts = 3
         for attempt in 0..<attempts {
             do {
@@ -236,38 +211,36 @@ final class ChatRoomViewModel: ObservableObject {
                     offset: 0,
                     take: initialPageSize
                 )
-                self.identity = try? await identity
-                // Seed the read watermark from the server's last recorded read
-                // time for this room (Flutter's `savedLastReadAt`).
-                if let identity = self.identity, let lastReadAt = identity.lastReadAt {
+                let resolvedIdentity = try? await identity
+                let displayable = result.messages.filter(\.isDisplayable)
+                if displayable.isEmpty && result.totalCount > 0 {
+                    throw ChatDecodeError.allMessagesUndecodable(total: result.totalCount)
+                }
+
+                // Batch timeline-related mutations so rebuildTimelinePieces runs ONCE.
+                suppressTimelineRebuild = true
+                self.identity = resolvedIdentity
+                if let resolvedIdentity, let lastReadAt = resolvedIdentity.lastReadAt {
                     if readThroughAt == nil || lastReadAt > readThroughAt! {
                         readThroughAt = lastReadAt
                     }
-                }
-                let displayable = result.messages.filter(\.isDisplayable)
-                // If the server reported messages but none decodable, surface a
-                // decode error rather than a misleading empty timeline.
-                if displayable.isEmpty && result.totalCount > 0 {
-                    throw ChatDecodeError.allMessagesUndecodable(total: result.totalCount)
                 }
                 self.messages = displayable.sorted { $0.createdAt < $1.createdAt }
                 self.fetchedRowCount = result.messages.count
                 self.totalCount = result.totalCount
                 self.hasMore = result.hasMore
-                // Opening the room clears its unread count. The timeline opens
-                // at the newest end, so claim the room read server-side too
-                // (Flutter's initial `sendReadReceipt` on room open).
                 self.unreadCount = 0
                 if isAtLatest {
                     markReadThroughLatest()
                 }
+                suppressTimelineRebuild = false
+                rebuildTimelinePieces()
+
                 hasLoaded = true
                 persist()
                 return
             } catch {
                 if attempt == attempts - 1 {
-                    // Last attempt failed. Keep any cached content visible;
-                    // only show a retry when there's genuinely nothing to show.
                     if messages.isEmpty {
                         errorMessage = error.localizedDescription
                     }
@@ -278,17 +251,13 @@ final class ChatRoomViewModel: ObservableObject {
         }
     }
 
-    /// Persists the current timeline + room summary to the SwiftData cache.
     private func persist() {
         chatCache.saveMessages(roomId: room.id, messages)
         chatCache.updateRoomSummary(roomId: room.id, summary: currentSummary)
     }
 
-    /// Persists a single inserted/updated message + room summary without
-    /// re-encoding the entire timeline.
     private func persistMessage(_ message: SnChatMessage) {
-        chatCache.upsertMessage(roomId: room.id, message)
-        chatCache.updateRoomSummary(roomId: room.id, summary: currentSummary)
+        chatCache.upsertMessage(roomId: room.id, message, summary: currentSummary)
     }
 
     /// Deletes a single message from cache + updates the room summary.
@@ -348,7 +317,7 @@ final class ChatRoomViewModel: ObservableObject {
             let day = calendar.startOfDay(for: message.createdAt)
             if prevDay == nil || day != prevDay {
                 flush()
-                pieces.append(.dateDivider(message.createdAt))
+                pieces.append(.dateDivider(dayKey: day.timeIntervalSince1970, date: message.createdAt))
                 prevDay = day
             }
             if let last = run.last,
@@ -858,8 +827,12 @@ final class ChatRoomViewModel: ObservableObject {
         guard ["messages.new", "messages.update", "messages.delete"].contains(packet.type),
               let data = packet.data else { return }
 
+        // Fast-path room filter BEFORE JSONSerialization + JSONDecoder!
+        if let packetRoomId = data["chat_room_id"] as? String, packetRoomId != room.id {
+            return
+        }
+
         guard let jsonData = try? JSONSerialization.data(withJSONObject: data, options: []) else {
-            print("[ChatRoomViewModel] handle - could not serialize packet data")
             return
         }
         let message: SnChatMessage

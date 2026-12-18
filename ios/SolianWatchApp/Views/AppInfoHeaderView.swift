@@ -1,50 +1,59 @@
 //
-//  AppInfoHeader.swift
-//  Solian
+//  AppInfoHeaderView.swift
+//  Solian Watch App
 //
-//  Created by LittleSheep on 2025/10/30.
+//  Compact sidebar header with app identity and live WebSocket status dot.
 //
 
 import Combine
 import SwiftUI
 
-struct AppInfoHeaderView : View {
-    @EnvironmentObject var appState: AppState // Access AppState
-    @State private var webSocketConnectionState: WebSocketState = .disconnected // New state for WebSocket status
-    @State private var cancellables = Set<AnyCancellable>() // For managing subscriptions
+struct AppInfoHeaderView: View {
+    @State private var connectionState: WebSocketState = .disconnected
+    @State private var cancellable: AnyCancellable?
 
     var body: some View {
-        HStack(spacing: 10) {
+        HStack(spacing: 8) {
             Image("Logo")
                 .resizable()
-                .frame(width: 30, height: 30)
+                .scaledToFit()
+                .frame(width: 26, height: 26)
+                .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
 
-            VStack(alignment: .leading, spacing: 2) {
-                Text("Solian").font(.headline)
-                Text("for Apple Watch").font(.system(size: 9))
+            VStack(alignment: .leading, spacing: 1) {
+                Text("Solian")
+                    .font(.headline)
+                    .lineLimit(1)
+                Text(statusLabel)
+                    .font(.system(size: 10))
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
             }
 
-            Spacer(minLength: 0)
+            Spacer(minLength: 4)
 
-            // Glanceable connection state: a dot with an accessibility label,
-            // not a status sentence. Color is utility, not decoration.
             Circle()
-                .fill(statusColor)
-                .frame(width: 10, height: 10)
-                .accessibilityLabel("Connection: \(webSocketStatusMessage)")
+                .fill(statusColor.gradient)
+                .frame(width: 8, height: 8)
+                .shadow(color: statusColor.opacity(0.6), radius: 3)
+                .accessibilityLabel("Connection: \(statusLabel)")
         }
-        .padding(.vertical, 4)
+        .padding(.vertical, 2)
         .onAppear {
-            setupWebSocketListeners()
+            cancellable = AppState.shared.networkService.stateStream
+                .receive(on: DispatchQueue.main)
+                .sink { state in
+                    connectionState = state
+                }
         }
         .onDisappear {
-            cancellables.forEach { $0.cancel() }
-            cancellables.removeAll()
+            cancellable?.cancel()
+            cancellable = nil
         }
     }
 
-    private var webSocketStatusMessage: String {
-        switch webSocketConnectionState {
+    private var statusLabel: String {
+        switch connectionState {
         case .connected: return L10n.connectionConnected
         case .connecting: return L10n.connectionConnecting
         case .disconnected: return L10n.connectionDisconnected
@@ -55,20 +64,11 @@ struct AppInfoHeaderView : View {
     }
 
     private var statusColor: Color {
-        switch webSocketConnectionState {
+        switch connectionState {
         case .connected: return .green
         case .connecting: return .orange
         case .disconnected, .serverDown, .duplicateDevice, .error:
             return .red
         }
-    }
-
-    private func setupWebSocketListeners() {
-        appState.networkService.stateStream
-            .receive(on: DispatchQueue.main)
-            .sink { state in
-                webSocketConnectionState = state
-            }
-            .store(in: &cancellables)
     }
 }

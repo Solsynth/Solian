@@ -2,14 +2,16 @@
 //  SettingsStore.swift
 //  Solian Watch App
 //
-//  Persists client-side settings for the watch app.
+//  Persists client-side settings for the watch app using @Observable for
+//  granular SwiftUI view invalidation and file-backed background image storage.
 //
 
 import SwiftUI
-import Combine
+import Observation
 
 @MainActor
-final class SettingsStore: ObservableObject {
+@Observable
+final class SettingsStore {
     static let shared = SettingsStore()
 
     // MARK: - Keys
@@ -20,16 +22,13 @@ final class SettingsStore: ObservableObject {
         static let autoRefresh = "settings.autoRefresh"
         static let languageCode = "settings.languageCode"
         static let accentColorName = "settings.accentColor"
-        static let backgroundImage = "settings.backgroundImage"
+        static let legacyBackgroundImage = "settings.backgroundImage"
     }
 
-    /// Available accent color options: display label and SwiftUI Color name.
-    struct AccentColorOption: Identifiable {
+    struct AccentColorOption: Identifiable, Sendable {
         let id: String
         let label: String
         let color: Color
-
-        var uiColor: UIColor { UIColor(color) }
     }
 
     static let accentColorOptions: [AccentColorOption] = [
@@ -45,23 +44,24 @@ final class SettingsStore: ObservableObject {
         AccentColorOption(id: "pink",    label: "Pink",    color: .pink),
     ]
 
+    @ObservationIgnored
     private let defaults = UserDefaults.standard
 
-    // MARK: - Published settings
+    // MARK: - Observed settings
 
-    @Published var hapticFeedback: Bool {
+    var hapticFeedback: Bool {
         didSet { defaults.set(hapticFeedback, forKey: Key.hapticFeedback) }
     }
 
-    @Published var showTimestamps: Bool {
+    var showTimestamps: Bool {
         didSet { defaults.set(showTimestamps, forKey: Key.showTimestamps) }
     }
 
-    @Published var autoRefresh: Bool {
+    var autoRefresh: Bool {
         didSet { defaults.set(autoRefresh, forKey: Key.autoRefresh) }
     }
 
-    @Published var languageCode: String {
+    var languageCode: String {
         didSet {
             defaults.set(languageCode, forKey: Key.languageCode)
             let resolved = languageCode == "system" ? nil : languageCode
@@ -69,49 +69,64 @@ final class SettingsStore: ObservableObject {
         }
     }
 
-    @Published var accentColorName: String {
+    var accentColorName: String {
         didSet { defaults.set(accentColorName, forKey: Key.accentColorName) }
     }
 
-    /// Raw JPEG data for the background image, or nil for none.
-    @Published var backgroundImageData: Data? {
-        didSet { defaults.set(backgroundImageData, forKey: Key.backgroundImage) }
-    }
+    /// Cached decoded background image so SwiftUI views never re-decode JPEG on render.
+    private(set) var backgroundImage: UIImage?
+
+    var hasBackgroundImage: Bool { backgroundImage != nil }
 
     // MARK: - Derived helpers
 
     var resolvedAccentColor: Color? {
-        Self.accentColorOptions.first(where: { $0.id == accentColorName })?.color
+        guard accentColorName != "system" else { return nil }
+        return Self.accentColorOptions.first(where: { $0.id == accentColorName })?.color
     }
 
-    /// The accent color at the given opacity, or neutral gray for system default.
     func tintColor(opacity: Double) -> Color {
-        if accentColorName == "system" {
-            return Color.gray.opacity(opacity)
+        (resolvedAccentColor ?? .gray).opacity(opacity)
+    }
+
+    var currentLocale: Locale {
+        if languageCode == "system" || languageCode.isEmpty {
+            return .current
         }
-        return resolvedAccentColor!.opacity(opacity)
+        return Locale(identifier: languageCode)
     }
 
-    /// Returns a UIImage from the stored background data, or nil.
-    var backgroundImage: UIImage? {
-        guard let data = backgroundImageData else { return nil }
-        return UIImage(data: data)
+    // MARK: - Background image persistence (Application Support)
+
+    private static var backgroundImageURL: URL? {
+        guard let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first else {
+            return nil
+        }
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        return dir.appendingPathComponent("watch_background.jpg")
     }
 
-    // MARK: - Background image
-
-    /// Store a photo selected by the user, compressing to JPEG to keep
-    /// UserDefaults usage reasonable (~200 KB max on watch).
+    /// Scales and saves the user's background image off the main thread.
     func setBackgroundImage(_ image: UIImage) {
-        // Scale down to fit the watch screen (roughly 200pt wide @2x = 400px).
-        let maxDimension: CGFloat = 400
-        let scaled = image.predefinedScaling(maxWidth: maxDimension)
-        // Compress to JPEG at 0.7 quality — good balance of size vs quality.
-        backgroundImageData = scaled.jpegData(compressionQuality: 0.7)
+        Task.detached(priority: .userInitiated) {
+            let scaled = Self.scaleImage(image, maxDimension: 360)
+            let data = scaled.jpegData(compressionQuality: 0.72)
+            let decoded = data.flatMap { UIImage(data: $0) }
+            if let data, let url = Self.backgroundImageURL {
+                try? data.write(to: url, options: .atomic)
+            }
+            await MainActor.run {
+                self.backgroundImage = decoded
+            }
+        }
     }
 
     func clearBackgroundImage() {
-        backgroundImageData = nil
+        backgroundImage = nil
+        if let url = Self.backgroundImageURL {
+            try? FileManager.default.removeItem(at: url)
+        }
+        defaults.removeObject(forKey: Key.legacyBackgroundImage)
     }
 
     // MARK: - Init
@@ -122,7 +137,17 @@ final class SettingsStore: ObservableObject {
         self.autoRefresh = defaults.object(forKey: Key.autoRefresh) as? Bool ?? true
         self.languageCode = defaults.string(forKey: Key.languageCode) ?? "system"
         self.accentColorName = defaults.string(forKey: Key.accentColorName) ?? "system"
-        self.backgroundImageData = defaults.data(forKey: Key.backgroundImage)
+
+        // Load from Application Support, or migrate legacy UserDefaults blob once.
+        if let url = Self.backgroundImageURL, let data = try? Data(contentsOf: url) {
+            self.backgroundImage = UIImage(data: data)
+        } else if let legacyData = defaults.data(forKey: Key.legacyBackgroundImage) {
+            self.backgroundImage = UIImage(data: legacyData)
+            if let url = Self.backgroundImageURL {
+                try? legacyData.write(to: url, options: .atomic)
+                defaults.removeObject(forKey: Key.legacyBackgroundImage)
+            }
+        }
     }
 
     // MARK: - About helpers
@@ -138,18 +163,18 @@ final class SettingsStore: ObservableObject {
     var bundleId: String {
         Bundle.main.bundleIdentifier ?? "unknown"
     }
-}
 
-// MARK: - UIImage helpers
+    // MARK: - Image scaling
 
-private extension UIImage {
-    func predefinedScaling(maxWidth: CGFloat) -> UIImage {
-        let aspect = size.width / size.height
-        let targetWidth = min(size.width, maxWidth)
-        let targetHeight = targetWidth / aspect
+    private nonisolated static func scaleImage(_ image: UIImage, maxDimension: CGFloat) -> UIImage {
+        guard let cgImage = image.cgImage, image.size.width > 0, image.size.height > 0 else {
+            return image
+        }
+        let aspect = image.size.width / image.size.height
+        let targetWidth = min(image.size.width, maxDimension)
+        let targetHeight = max(1, targetWidth / aspect)
         let size = CGSize(width: targetWidth, height: targetHeight)
-        guard let cgImage = self.cgImage else { return self }
-        let ctx = CGContext(
+        guard let ctx = CGContext(
             data: nil,
             width: Int(targetWidth),
             height: Int(targetHeight),
@@ -157,9 +182,10 @@ private extension UIImage {
             bytesPerRow: 0,
             space: CGColorSpaceCreateDeviceRGB(),
             bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue
-        )
-        ctx?.draw(cgImage, in: CGRect(origin: .zero, size: size))
-        guard let output = ctx?.makeImage() else { return self }
+        ) else { return image }
+        ctx.interpolationQuality = .high
+        ctx.draw(cgImage, in: CGRect(origin: .zero, size: size))
+        guard let output = ctx.makeImage() else { return image }
         return UIImage(cgImage: output)
     }
 }

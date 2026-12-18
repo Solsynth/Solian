@@ -1,1336 +1,960 @@
 //
-//  ChatView.swift
+//  ChatViews.swift
 //  Solian Watch App
 //
-//  Created by LittleSheep on 2025/10/30.
+//  Rebuilt native watchOS Chat experience:
+//  - Filterable room list (no horizontal TabView hijacking back-swipe)
+//  - Bottom-anchored LazyVStack timeline with date & unread dividers
+//  - Native iMessage-style bubbles, edit/reply banners, and NavigationStack sheets
 //
 
 import SwiftUI
 
+// MARK: - Chat Filter
+
+enum ChatRoomFilter: Int, CaseIterable, Identifiable {
+    case all = 0
+    case direct = 1
+    case group = 2
+
+    var id: Int { rawValue }
+
+    var title: String {
+        switch self {
+        case .all: return L10n.chatTabAll
+        case .direct: return L10n.chatTabDirect
+        case .group: return L10n.chatTabGroup
+        }
+    }
+
+    var icon: String {
+        switch self {
+        case .all: return "tray.full.fill"
+        case .direct: return "person.fill"
+        case .group: return "person.3.fill"
+        }
+    }
+}
+
+// MARK: - ChatView (Room List)
+
 struct ChatView: View {
-    @EnvironmentObject var appState: AppState
-    @EnvironmentObject private var summaryStore: ChatSummaryStore
-    @Environment(\.chatCache) private var chatCache
-    @State private var selectedTab = 0
+    private let appState = AppState.shared
+    private let summaryStore = ChatSummaryStore.shared
+
     @State private var chatRooms: [SnChatRoom] = []
-    @State private var chatInvites: [SnChatMember] = []
-    @State private var roomListState: RoomListState = .loading
+    @State private var invites: [SnChatMember] = []
+    @State private var filter: ChatRoomFilter = .all
+    @State private var isLoading = false
+    @State private var errorMessage: String?
     @State private var showingInvites = false
-    /// The room-list load. Stored (not `.task`) and never cancelled by this
-    /// view's lifetime, so a panel switch can't cancel it mid-flight.
-    @State private var loadTask: Task<Void, Never>?
+    @State private var showingFilterSheet = false
 
-    /// Where the room-list load stands. One value instead of loose booleans so
-    /// the view can never render the "no chats" empty state while a load is
-    /// still running — the sync of 69 rooms regularly takes seconds, and a
-    /// spinner that never appeared left the screen looking like an empty
-    /// account.
-    private enum RoomListState {
-        /// A load is in flight: auth still resolving, or the request is out.
-        case loading
-        /// A load finished; `chatRooms` is authoritative (possibly empty).
-        case loaded
-        /// A load failed and nothing is cached to fall back to.
-        case failed
-    }
-    
-    private let tabs = [L10n.chatTabAll, L10n.chatTabDirect, L10n.chatTabGroup]
-    
-    var body: some View {
-        TabView(selection: $selectedTab) {
-            ForEach(0..<tabs.count, id: \.self) { index in
-                roomList(for: index)
-                    .tabItem {
-                        Text(tabs[index])
-                    }
-                    .tag(index)
-            }
+    private var filteredRooms: [SnChatRoom] {
+        let base: [SnChatRoom]
+        switch filter {
+        case .all: base = chatRooms
+        case .direct: base = chatRooms.filter { $0.type == 1 }
+        case .group: base = chatRooms.filter { $0.type != 1 }
         }
-        .tabViewStyle(.page)
-        .navigationTitle(L10n.chatTitle)
-        .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                Button {
-                    showingInvites = true
-                } label: {
-                    ZStack {
-                        Image(systemName: "envelope")
-                        if !chatInvites.isEmpty {
-                            Circle()
-                                .fill(Color.red)
-                                .frame(width: 8, height: 8)
-                                .offset(x: 8, y: -8)
-                        }
-                    }
+        return base.sorted { lhs, rhs in
+            if lhs.isPinned != rhs.isPinned { return lhs.isPinned }
+            let lDate = summaryStore.summary(for: lhs.id)?.lastMessage?.createdAt ?? lhs.updatedAt
+            let rDate = summaryStore.summary(for: rhs.id)?.lastMessage?.createdAt ?? rhs.updatedAt
+            return lDate > rDate
+        }
+    }
+
+    var body: some View {
+        Group {
+            if isLoading && chatRooms.isEmpty {
+                WatchLoadingView(message: L10n.chatLoading)
+            } else if let errorMessage, chatRooms.isEmpty {
+                WatchErrorStateView(message: errorMessage) {
+                    Task { await fetchAll(force: true) }
                 }
-            }
-        }
-        .sheet(isPresented: $showingInvites) {
-            ChatInvitesView(invites: $chatInvites, appState: appState)
-        }
-        .onAppear {
-            // Seed the room list from cache immediately (offline/instant).
-            // The live unread subscription lives at the root (ContentView),
-            // so the Chat badge stays truthful and unread is not double-counted.
-            loadCachedRooms()
-            summaryStore.loadCached()
-            startLoad()
-        }
-    }
-
-    /// Starts the room/summary/invite load unless one is already in flight.
-    ///
-    /// Deliberately *not* cancelled from `.onDisappear`. watchOS re-creates the
-    /// detail column on every sidebar switch, and SwiftUI may run the incoming
-    /// instance's `.onAppear` before the outgoing `.onDisappear`; cancelling
-    /// there therefore killed the load the live instance had just started. A
-    /// cancelled request is swallowed silently (no `error`, no spinner), so the
-    /// list stayed on "No chats yet" forever. The task clears `loadTask` itself
-    /// when it finishes, so the next appearance starts a fresh load.
-    private func startLoad() {
-        guard loadTask == nil else { return }
-        loadTask = Task { @MainActor in
-            defer { loadTask = nil }
-            await loadChatRooms()
-            await loadChatSummaries()
-            await loadChatInvites()
-        }
-    }
-
-    /// Whether a response still belongs to the live session. Because the load
-    /// outlives its view (see `startLoad`), it must not write into the chat
-    /// cache or the summary store after a sign-out emptied them.
-    private var isSessionLive: Bool { !appState.requiresSignIn }
-
-    /// One page of the pager: the rooms for that tab, or the loading / error
-    /// state when there is nothing to show yet. Rooms already on screen (cache
-    /// or a previous load) stay put — only an empty page waits.
-    @ViewBuilder
-    private func roomList(for index: Int) -> some View {
-        let rooms = filteredChatRooms(for: index)
-        if !rooms.isEmpty {
-            ChatRoomListView(
-                chatRooms: rooms,
-                selectedTab: index,
-                summaries: summaryStore.roomSummaries
-            )
-        } else {
-            switch roomListState {
-            case .loading:
-                loadingState
-            case .failed:
-                errorState
-            case .loaded:
-                // Finished load, no rooms in this tab: the account really has
-                // no chats here.
-                ChatRoomListView(
-                    chatRooms: [],
-                    selectedTab: index,
-                    summaries: summaryStore.roomSummaries
+            } else if filteredRooms.isEmpty {
+                WatchEmptyStateView(
+                    icon: "bubble.left.and.bubble.right",
+                    title: L10n.chatNoChats,
+                    actionTitle: filter == .all ? nil : L10n.chatTabAll,
+                    action: filter == .all ? nil : { filter = .all }
                 )
-            }
-        }
-    }
-
-    /// First-load state: spinner plus a label, so a slow room sync reads as
-    /// work in progress rather than an empty account.
-    private var loadingState: some View {
-        VStack(spacing: 8) {
-            ProgressView()
-            Text(L10n.chatLoading)
-                .font(.caption2)
-                .foregroundColor(.secondary)
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-    }
-
-    /// A failed load with nothing cached: offer the retry the room list would
-    /// otherwise swallow by rendering "no chats".
-    private var errorState: some View {
-        VStack(spacing: 6) {
-            Text(L10n.chatErrorLoading)
-                .font(.caption)
-                .multilineTextAlignment(.center)
-            Button(L10n.chatRetry) {
-                startLoad()
-            }
-            .font(.caption2)
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .padding(.horizontal, 8)
-    }
-    
-    /// Seeds the room list from the SwiftData cache immediately (offline /
-    /// instant launch). Overwritten by a successful network fetch.
-    private func loadCachedRooms() {
-        // A load already in flight owns `chatRooms`: don't clobber live data
-        // with the snapshot it is replacing.
-        guard loadTask == nil else { return }
-        let cached = chatCache.loadRooms()
-        guard !cached.isEmpty else { return }
-        chatRooms = cached.map(\.room)
-        summaryStore.loadCached()
-    }
-    
-    private func filteredChatRooms(for tabIndex: Int) -> [SnChatRoom] {
-        let rooms: [SnChatRoom]
-        switch tabIndex {
-        case 1: // Direct
-            rooms = chatRooms.filter { $0.type == 1 }
-        case 2: // Group
-            rooms = chatRooms.filter { $0.type != 1 }
-        default: // All
-            rooms = chatRooms
-        }
-        return sortByActivity(rooms)
-    }
-
-    /// Most recent activity first, matching Flutter's `sortChatRoomsByActivity`
-    /// (`lib/chat/utils/chat_room_ordering.dart`): a room's activity is its
-    /// latest message, falling back to the room's own `updatedAt`; ties break
-    /// on creation time and then id.
-    ///
-    /// The cache used to sort by `updatedAt` while the network path rendered
-    /// the server's sync order unsorted, so the list reshuffled under the user
-    /// on every refresh. Sorting in the view puts both paths through the same
-    /// rule, and re-runs as live messages update the summaries.
-    private func sortByActivity(_ rooms: [SnChatRoom]) -> [SnChatRoom] {
-        rooms.sorted { lhs, rhs in
-            let lhsActivity = summaryStore.summary(for: lhs.id)?.lastMessage?.createdAt ?? lhs.updatedAt
-            let rhsActivity = summaryStore.summary(for: rhs.id)?.lastMessage?.createdAt ?? rhs.updatedAt
-            if lhsActivity != rhsActivity { return lhsActivity > rhsActivity }
-            if lhs.createdAt != rhs.createdAt { return lhs.createdAt > rhs.createdAt }
-            return lhs.id < rhs.id
-        }
-    }
-    
-    private func loadChatRooms() async {
-        // Put the pane back into the loading state: a first load or a retry
-        // has to show the spinner, not the "no chats" empty state.
-        roomListState = .loading
-
-        // Await credentials (the first load can run before auth resolves). If
-        // sign-in is required (terminal refresh failure) bail so the sign-in
-        // flow takes over; if auth still hasn't resolved after a generous
-        // window, surface a retryable error instead of an empty list.
-        var waited = 0
-        while appState.token == nil || appState.serverUrl == nil {
-            if appState.requiresSignIn { return }
-            if waited >= 60 {
-                roomListState = chatRooms.isEmpty ? .failed : .loaded
-                return
-            }
-            try? await Task.sleep(for: .milliseconds(250))
-            if Task.isCancelled { return }
-            waited += 1
-        }
-        guard let token = appState.token, let serverUrl = appState.serverUrl else {
-            roomListState = chatRooms.isEmpty ? .failed : .loaded
-            return
-        }
-        
-        print("[ChatView] loadChatRooms - token: \(token.prefix(10))..., serverUrl: \(serverUrl)")
-        
-        do {
-            let response = try await appState.networkService.fetchChatRooms(token: token, serverUrl: serverUrl)
-            // Signed out while the request was in flight: the cache and
-            // summary store were cleared for the next account — don't refill
-            // them with this one's rooms.
-            guard isSessionLive else { return }
-            chatRooms = response.rooms
-            // Persist rooms + seed summaries (unread=0 until a summary arrives).
-            chatCache.saveRooms(response.rooms)
-            for room in response.rooms where summaryStore.summary(for: room.id) == nil {
-                summaryStore.apply([room.id: SnChatSummary(unreadCount: 0, lastMessage: nil)])
-            }
-            roomListState = .loaded
-            print("[ChatView] loadChatRooms - success, rooms: \(chatRooms.count)")
-        } catch is CancellationError {
-            // Leave the state at `.loading`: the next appearance starts a new
-            // load rather than parking on the empty state.
-            return
-        } catch let urlError as URLError where urlError.code == .cancelled {
-            return
-        } catch let decodingError as DecodingError {
-            print("[ChatView] loadChatRooms - decoding error: \(decodingError)")
-            switch decodingError {
-            case .keyNotFound(let key, let context):
-                print("  Key '\(key.stringValue)' not found. Debug: \(context.debugDescription)")
-            case .typeMismatch(let type, let context):
-                print("  Type mismatch: \(type). Debug: \(context.debugDescription)")
-            case .valueNotFound(let type, let context):
-                print("  Value not found: \(type). Debug: \(context.debugDescription)")
-            case .dataCorrupted(let context):
-                print("  Data corrupted: \(context.debugDescription)")
-            @unknown default:
-                print("  Unknown decoding error")
-            }
-            // If we already have cached rooms, don't surface the error — show
-            // the offline list instead.
-            roomListState = chatRooms.isEmpty ? .failed : .loaded
-        } catch {
-            print("[ChatView] loadChatRooms - error: \(error.localizedDescription)")
-            roomListState = chatRooms.isEmpty ? .failed : .loaded
-        }
-    }
-    
-    private func loadChatInvites() async {
-        guard let token = appState.token, let serverUrl = appState.serverUrl else { return }
-        
-        do {
-            let response = try await appState.networkService.fetchChatInvites(token: token, serverUrl: serverUrl)
-            guard isSessionLive else { return }
-            chatInvites = response.invites
-        } catch {
-            // Handle error silently for invites
-        }
-    }
-    
-    /// Loads per-room summaries (unread + last message) and refreshes the room
-    /// list previews. Falls back to cached summaries on failure.
-    private func loadChatSummaries() async {
-        while appState.token == nil || appState.serverUrl == nil {
-            try? await Task.sleep(for: .milliseconds(250))
-            if Task.isCancelled { return }
-        }
-        guard let token = appState.token, let serverUrl = appState.serverUrl else { return }
-        
-        do {
-            let summaries = try await appState.networkService.fetchChatSummary(token: token, serverUrl: serverUrl)
-            guard isSessionLive else { return }
-            summaryStore.apply(summaries)
-        } catch is CancellationError {
-            return
-        } catch let urlError as URLError where urlError.code == .cancelled {
-            return
-        } catch {
-            // Fall back to summaries already loaded from cache by loadCachedRooms.
-            print("[ChatView] loadChatSummaries - failed: \(error.localizedDescription)")
-        }
-    }
-}
-
-struct ChatRoomListView: View {
-    let chatRooms: [SnChatRoom]
-    let selectedTab: Int
-    var summaries: [String: ChatSummary] = [:]
-    
-    var body: some View {
-        if chatRooms.isEmpty {
-            VStack {
-                Image(systemName: "message")
-                    .font(.largeTitle)
-                    .foregroundColor(.secondary)
-                Text(L10n.chatNoChats)
-                    .font(.caption)
-                    .foregroundColor(.secondary)
-            }
-        } else {
-            List(chatRooms) { room in
-                ChatRoomListItem(room: room, summary: summaries[room.id])
-            }
-            .listStyle(.plain)
-        }
-    }
-}
-
-struct ChatRoomListItem: View {
-    let room: SnChatRoom
-    var summary: ChatSummary?
-    @EnvironmentObject var appState: AppState
-    @EnvironmentObject private var summaryStore: ChatSummaryStore
-    @Environment(\.chatCache) private var chatCache
-    @StateObject private var avatarLoader = ImageLoader()
-    
-    private var displayName: String {
-        if room.type == 1, let members = room.members, !members.isEmpty, let account = members[0].account {
-            // For direct messages, show the other member's display name
-            // (nick first, then account name), matching Flutter's getRoomTitle.
-            if !account.nick.isEmpty { return account.nick }
-            if !account.name.isEmpty { return account.name }
-            return L10n.chatDirectMessage
-        } else {
-            // For group chats, show room name or fallback
-            return room.name ?? L10n.chatGroupChat
-        }
-    }
-    
-    private var subtitle: String {
-        if room.type == 1, let members = room.members, members.count > 1 {
-            // For direct messages, show member usernames
-            return members.compactMap { $0.account?.name }.map { "@\($0)" }.joined(separator: ", ")
-        } else if let description = room.description {
-            // For group chats with description
-            return description
-        } else {
-            // Fallback
-            return ""
-        }
-    }
-    
-    private var avatarPictureId: String? {
-        if room.type == 1, let members = room.members, !members.isEmpty, let account = members[0].account {
-            // For direct messages, use the other member's avatar
-            return account.profile?.picture?.id
-        } else {
-            // For group chats, use room picture
-            return room.picture?.id
-        }
-    }
-    
-    /// The last message to preview, or nil when no summary has arrived.
-    private var lastMessage: SnChatMessage? {
-        summary?.lastMessage
-    }
-    
-    /// Content text for the preview, or the room description fallback.
-    private var previewContent: String {
-        guard let last = lastMessage else { return subtitle }
-        return last.content?.isEmpty == false ? last.content! : L10n.chatAttachment
-    }
-    
-    /// `<sender>: <msg>` preview below the avatar row, with the sender name
-    /// tinted distinctly from the content (Apple Messages shows the sender in
-    /// the conversation's accent color and the message body in secondary).
-    /// The segments are concatenated into a single `Text` so the preview wraps
-    /// as one paragraph — an `HStack` of two texts splits them into columns,
-    /// which indents the wrapped second line and leaves a ragged gap under the
-    /// sender name.
-    @ViewBuilder
-    private var previewLine: some View {
-        if let last = lastMessage {
-            (Text(last.sender.displayName)
-                .foregroundColor(Color.accentColor)
-             + Text(":  \(previewContent)")
-                .foregroundColor(.secondary))
-                .font(.system(size: 13))
-                .lineLimit(2)
-        } else {
-            Text(subtitle)
-                .font(.system(size: 13))
-                .foregroundColor(.secondary)
-                .lineLimit(2)
-        }
-    }
-    
-    /// Short relative timestamp like `1d`, `2h`, `10m`, `now` for the last
-    /// message, shown at the row's trailing edge.
-    private var relativeTimeText: String {
-        guard let date = summary?.lastMessage?.createdAt else { return "" }
-        let seconds = Int(Date().timeIntervalSince(date))
-        if seconds < 60 { return "now" }
-        let minutes = seconds / 60
-        if minutes < 60 { return "\(minutes)m" }
-        let hours = minutes / 60
-        if hours < 24 { return "\(hours)h" }
-        let days = hours / 24
-        if days < 7 { return "\(days)d" }
-        return ""
-    }
-    
-    /// Large (52pt) circular badge behind the initial for the card avatar.
-    private var badgeColor: Color {
-        // Stable hue per room so each card reads distinctly.
-        let index = abs(room.id.hashValue) % 6
-        let palette: [Color] = [
-            Color(red: 0.45, green: 0.55, blue: 0.85),
-            Color(red: 0.55, green: 0.45, blue: 0.85),
-            Color(red: 0.45, green: 0.75, blue: 0.60),
-            Color(red: 0.85, green: 0.55, blue: 0.45),
-            Color(red: 0.60, green: 0.70, blue: 0.45),
-            Color(red: 0.75, green: 0.45, blue: 0.65),
-        ]
-        return palette[index]
-    }
-    
-    var body: some View {
-        NavigationLink(
-            destination: ChatRoomView(room: room, appState: appState, chatCache: chatCache)
-                .environmentObject(appState)
-                .environmentObject(summaryStore)
-        ) {
-            VStack(alignment: .leading, spacing: 8) {
-                HStack(alignment: .top, spacing: 10) {
-                    // Smaller circular avatar with initial fallback.
-                    Group {
-                        if avatarLoader.isLoading {
-                            ProgressView()
-                                .frame(width: 36, height: 36)
-                        } else if let image = avatarLoader.image {
-                            image
-                                .resizable()
-                                .frame(width: 36, height: 36)
-                                .clipShape(Circle())
-                        } else {
-                            ZStack {
-                                Circle()
-                                    .fill(badgeColor)
-                                    .frame(width: 36, height: 36)
-                                Text(displayName.prefix(1).uppercased())
-                                    .font(.system(size: 15, weight: .semibold))
-                                    .foregroundColor(.white)
-                            }
-                        }
-                    }
-                    .task(id: avatarPictureId) {
-                        if let serverUrl = appState.serverUrl,
-                           let pictureId = avatarPictureId,
-                           let imageUrl = getAttachmentUrl(for: pictureId, serverUrl: serverUrl),
-                           let token = appState.token {
-                            await avatarLoader.loadImage(
-                                from: imageUrl,
-                                token: token,
-                                targetSize: CGSize(width: 36, height: 36)
+            } else {
+                List {
+                    ForEach(filteredRooms) { room in
+                        NavigationLink {
+                            ChatRoomView(room: room)
+                        } label: {
+                            ChatRoomListItem(
+                                room: room,
+                                summary: summaryStore.summary(for: room.id)
                             )
                         }
                     }
-                    
-                    VStack(alignment: .leading, spacing: 2) {
-                        // Title + unread badge on the same row.
-                        HStack(alignment: .center, spacing: 6) {
-                            Text(displayName)
-                                .font(.system(size: 15, weight: .semibold))
-                                .foregroundColor(.primary)
-                                .lineLimit(1)
-                            if let summary = summary, summary.unreadCount > 0 {
-                                let label = summary.unreadCount > 99 ? "99+" : "\(summary.unreadCount)"
-                                Text(label)
-                                    .font(.system(size: 10, weight: .semibold))
-                                    .foregroundColor(.white)
-                                    .padding(.horizontal, 6)
-                                    .padding(.vertical, 2)
-                                    .background(Color.red, in: Capsule())
-                            }
-                            Spacer(minLength: 0)
-                        }
-                        if !relativeTimeText.isEmpty {
-                            Text(relativeTimeText)
-                                .font(.system(size: 11))
-                                .foregroundColor(.secondary)
-                                .lineLimit(1)
+                }
+                .listStyle(.carousel)
+                .refreshable {
+                    await fetchAll(force: true)
+                }
+            }
+        }
+        .navigationTitle(filter == .all ? L10n.panelChat : filter.title)
+        .navigationBarTitleDisplayMode(.inline)
+        .watchContainerBackground(WatchTheme.PanelTint.chat)
+        .toolbar {
+            ToolbarItem(placement: .topBarLeading) {
+                Button {
+                    Haptics.click()
+                    showingFilterSheet = true
+                } label: {
+                    Image(systemName: filter == .all ? "line.3.horizontal.decrease.circle" : "line.3.horizontal.decrease.circle.fill")
+                }
+                .accessibilityLabel(filter.title)
+            }
+
+            ToolbarItem(placement: .topBarTrailing) {
+                Button {
+                    Haptics.click()
+                    showingInvites = true
+                } label: {
+                    ZStack(alignment: .topTrailing) {
+                        Image(systemName: "envelope.fill")
+                        if !invites.isEmpty {
+                            Circle()
+                                .fill(Color.red)
+                                .frame(width: 7, height: 7)
+                                .offset(x: 2, y: -2)
                         }
                     }
-                    
-                    Spacer(minLength: 0)
                 }
-                
-                // Full-width last-message preview below the avatar row.
-                previewLine
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityLabel(L10n.chatInvites)
             }
-            .padding(.vertical, 10)
-            .padding(.horizontal, 10)
-            .background(Color.gray.opacity(0.12), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
         }
-        .buttonStyle(.plain)
-        .listRowBackground(Color.clear)
-        // Remove the List's default edge insets so the card spans nearly
-        // edge-to-edge, matching Apple Messages' full-width conversation cards.
-        .listRowInsets(EdgeInsets(top: 4, leading: 4, bottom: 4, trailing: 4))
+        .sheet(isPresented: $showingFilterSheet) {
+            NavigationStack {
+                List(ChatRoomFilter.allCases) { option in
+                    Button {
+                        Haptics.click()
+                        filter = option
+                        showingFilterSheet = false
+                    } label: {
+                        HStack {
+                            Label(option.title, systemImage: option.icon)
+                            Spacer()
+                            if filter == option {
+                                Image(systemName: "checkmark")
+                                    .foregroundStyle(.tint)
+                            }
+                        }
+                    }
+                }
+                .navigationTitle(L10n.panelChat)
+                .navigationBarTitleDisplayMode(.inline)
+                .watchContainerBackground(WatchTheme.PanelTint.chat, allowWallpaper: false)
+            }
+        }
+        .sheet(isPresented: $showingInvites) {
+            ChatInvitesView(invites: $invites) {
+                Task { await fetchAll(force: true) }
+            }
+        }
+        .task {
+            if chatRooms.isEmpty {
+                let cached = ChatCache.shared.loadRooms()
+                if !cached.isEmpty {
+                    chatRooms = cached.map(\.room)
+                }
+            }
+            await fetchAll(force: false)
+        }
+    }
+
+    private func fetchAll(force: Bool) async {
+        if isLoading && !force { return }
+        guard let creds = await appState.waitForCredentials() else { return }
+
+        if chatRooms.isEmpty { isLoading = true }
+        errorMessage = nil
+        defer { isLoading = false }
+
+        do {
+            async let roomsReq = appState.networkService.fetchChatRooms(
+                token: creds.token,
+                serverUrl: creds.serverUrl,
+                offset: 0,
+                take: 100
+            )
+            async let summaryReq = appState.networkService.fetchChatSummary(
+                token: creds.token,
+                serverUrl: creds.serverUrl
+            )
+            async let invitesReq = appState.networkService.fetchChatInvites(
+                token: creds.token,
+                serverUrl: creds.serverUrl
+            )
+
+            let roomsResp = try await roomsReq
+            self.chatRooms = roomsResp.rooms
+            ChatCache.shared.saveRooms(roomsResp.rooms)
+
+            if let summaries = try? await summaryReq {
+                summaryStore.apply(summaries)
+            }
+            if let invitesResp = try? await invitesReq {
+                self.invites = invitesResp.invites
+            }
+        } catch {
+            if chatRooms.isEmpty {
+                errorMessage = error.localizedDescription
+            }
+        }
     }
 }
 
-import Combine
-import SwiftUI
-import WatchKit
+// MARK: - ChatRoomListItem
+
+private struct ChatRoomListItem: View {
+    let room: SnChatRoom
+    let summary: ChatSummary?
+
+    private var title: String {
+        if let name = room.name, !name.isEmpty { return name }
+        if let account = room.account {
+            return account.nick.isEmpty ? account.name : account.nick
+        }
+        return L10n.chatUnknownChat
+    }
+
+    private var avatarURL: String? {
+        room.picture?.id ?? room.account?.avatar
+    }
+
+    private var previewText: String? {
+        guard let msg = summary?.lastMessage else { return nil }
+        if msg.isDeletedRow { return L10n.chatRoomDeletedMessage }
+        if msg.type == "voice" { return L10n.composerVoice }
+        if let content = msg.content, !content.isEmpty {
+            if isStandaloneStickerContent(content) { return L10n.composerStickers }
+            return content
+        }
+        if !msg.attachments.isEmpty {
+            return L10n.chatAttachment
+        }
+        return nil
+    }
+
+    private var displayDate: Date {
+        summary?.lastMessage?.createdAt ?? room.updatedAt
+    }
+
+    var body: some View {
+        HStack(spacing: 8) {
+            WatchAvatarView(
+                urlString: avatarURL,
+                name: title,
+                size: 32,
+                iconFallback: room.type == 1 ? nil : "person.2.fill"
+            )
+
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(spacing: 4) {
+                    if room.isPinned {
+                        Image(systemName: "pin.fill")
+                            .font(.system(size: 8))
+                            .foregroundStyle(.secondary)
+                    }
+                    Text(title)
+                        .font(.caption.weight(.semibold))
+                        .lineLimit(1)
+                    Spacer(minLength: 2)
+                    if SettingsStore.shared.showTimestamps {
+                        Text(WatchFormatters.relativeString(for: displayDate))
+                            .font(.system(size: 9))
+                            .foregroundStyle(.secondary)
+                    }
+                }
+
+                HStack(spacing: 4) {
+                    if let preview = previewText {
+                        Text(preview)
+                            .font(.system(size: 11))
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                    } else if let desc = room.description, !desc.isEmpty {
+                        Text(desc)
+                            .font(.system(size: 11))
+                            .foregroundStyle(.tertiary)
+                            .lineLimit(1)
+                    }
+
+                    Spacer(minLength: 2)
+
+                    if let unread = summary?.unreadCount, unread > 0 {
+                        Text(unread > 99 ? "99+" : "\(unread)")
+                            .font(.system(size: 9, weight: .bold, design: .rounded))
+                            .foregroundStyle(.white)
+                            .padding(.horizontal, 5)
+                            .padding(.vertical, 1)
+                            .background(Color.accentColor, in: Capsule())
+                    }
+                }
+            }
+        }
+        .padding(.vertical, 3)
+    }
+}
+
+// MARK: - ChatRoomView
 
 struct ChatRoomView: View {
     let room: SnChatRoom
-    @EnvironmentObject var appState: AppState
-    @EnvironmentObject private var summaryStore: ChatSummaryStore
-    @Environment(\.chatCache) private var chatCache
-    @StateObject private var viewModel: ChatRoomViewModel
-    
-    init(room: SnChatRoom, appState: AppState, chatCache: ChatCache) {
-        self.room = room
-        // `appState`/`chatCache` construct the ViewModel; the view reads them
-        // via @EnvironmentObject / @Environment as usual.
-        self._viewModel = .init(wrappedValue: ChatRoomViewModel(room: room, appState: appState, chatCache: chatCache))
-    }
-    
-    @State private var showStickerPicker = false
-    @State private var showComposerActions = false
-    @State private var showVoiceRecorder = false
-    @State private var showPhotoPicker = false
-    @State private var showCloudLinker = false
+
+    @State private var viewModel: ChatRoomViewModel
     @State private var localDraft = ""
-    @FocusState private var composerFocused: Bool
-    @ObservedObject private var stickerStore = StickerStore.shared
-    
-    var body: some View {
-        messageList
-            .navigationTitle(room.name ?? L10n.chatRoomChat)
-            .task {
-                // Opening the room marks it read (clears unread).
-                summaryStore.markRead(room.id)
-                await viewModel.loadInitial()
-            }
-            .onDisappear {
-                viewModel.stop()
-            }
-            .sheet(isPresented: $showStickerPicker) {
-                StickerPickerView(store: stickerStore) { pack, sticker in
-                    Task { await viewModel.sendSticker(pack, sticker) }
-                }
-                .environmentObject(appState)
-            }
-            .sheet(isPresented: $showVoiceRecorder) {
-                VoiceRecorderView { url, durationMs in
-                    Task { await viewModel.sendVoice(fileURL: url, durationMs: durationMs) }
-                }
-            }
-            .sheet(isPresented: $showPhotoPicker) {
-                PhotoPickerView { url in
-                    Task { await viewModel.sendImage(fileURL: url, contentType: "image/jpeg") }
-                }
-            }
-            .sheet(isPresented: $showCloudLinker) {
-                CloudImageLinkerView { cloudFile in
-                    Task { await viewModel.sendLinkedImage(cloudFile: cloudFile) }
-                }
-                .environmentObject(appState)
-            }
-            .sheet(isPresented: $showComposerActions) {
-                ChatComposerActionsView(
-                    onPickStickers: {
-                        // Present the sticker picker from the "+" menu. Load
-                        // packs first so the sheet has content when it appears.
-                        openStickerPicker()
-                    },
-                    onPickVoice: {
-                        // Present after the composer sheet dismisses, so the
-                        // next sheet isn't pushed onto a view dismissing.
-                        presentAfterDismiss { showVoiceRecorder = true }
-                    },
-                    onPickPhoto: {
-                        presentAfterDismiss { showPhotoPicker = true }
-                    },
-                    onPickLinkedCloud: {
-                        presentAfterDismiss { showCloudLinker = true }
-                    }
-                )
-                .environmentObject(appState)
-            }
+    @State private var showingComposerActions = false
+    @State private var showingStickerPicker = false
+    @State private var showingVoiceRecorder = false
+    @State private var showingPhotoPicker = false
+    @State private var showingCloudLinker = false
+    @State private var actionMessage: SnChatMessage?
+    @State private var reactionMessage: SnChatMessage?
+    @State private var deleteCandidate: SnChatMessage?
+
+    init(room: SnChatRoom) {
+        self.room = room
+        _viewModel = State(initialValue: ChatRoomViewModel(
+            room: room,
+            appState: .shared,
+            chatCache: .shared
+        ))
     }
 
-    /// Defers a callback until the presenting sheet has fully dismissed,
-    /// avoiding "presented on a view that is being dismissed" conflicts.
-    private func presentAfterDismiss(_ action: @escaping @MainActor () -> Void) {
-        Task { @MainActor in
-            try? await Task.sleep(for: .milliseconds(150))
-            action()
+    private var roomTitle: String {
+        if let name = room.name, !name.isEmpty { return name }
+        if let account = room.account {
+            return account.nick.isEmpty ? account.name : account.nick
         }
+        return L10n.chatUnknownChat
     }
-    
-    /// Opens the sticker picker, loading owned packs first so the sheet has
-    /// content (or a readable empty/error state) when it appears.
-    private func openStickerPicker() {
-        WKInterfaceDevice.current().play(.click)
-        Task { @MainActor in
-            await loadStickerPacksIfNeeded()
-            // Only present once the load attempt settles, so the sheet never
-            // flashes an empty state.
-            showStickerPicker = true
-        }
-    }
-    
-    private func loadStickerPacksIfNeeded() async {
-        guard let token = appState.token, let serverUrl = appState.serverUrl else { return }
-        await stickerStore.loadOwnedPacks(token: token, serverUrl: serverUrl)
-    }
-    
-    // MARK: - Message list
-    
-    /// The whole chat surface is one scrollable section: message groups plus a
-    /// trailing compose footer, so the composer scrolls with the timeline
-    /// rather than being pinned as a separate bar.
-    @ViewBuilder
-    private var messageList: some View {
-        if viewModel.isLoading {
-            ProgressView()
-        } else if let error = viewModel.errorMessage {
-            VStack {
-                Text(error)
-                    .font(.caption)
-                    .multilineTextAlignment(.center)
-                    .padding(.horizontal)
-                Button(L10n.chatRoomRetry) {
-                    Task { await viewModel.loadInitial() }
-                }
-                .font(.caption2)
-            }
-        } else {
-            ScrollViewReader { proxy in
-                ScrollView {
-                    LazyVStack(alignment: .leading, spacing: 0) {
-                        if viewModel.messages.isEmpty {
-                            emptyState
-                        } else {
-                            // Older messages are prepended at the top, so the
-                            // pagination trigger belongs at the head.
-                            if viewModel.hasMore {
-                                Button(L10n.chatRoomLoadOlder) {
-                                    Task { await viewModel.loadMore() }
-                                }
-                                .id("load-older")
-                                .font(.caption2)
-                                .frame(maxWidth: .infinity)
-                                .padding(.vertical, 8)
-                            }
-                            ForEach(viewModel.timelinePieces) { piece in
-                                switch piece {
-                                case .watermark:
-                                    watermarkRow
-                                case .dateDivider(let date):
-                                    dateDividerRow(date)
-                                case .group(let group, let showsHeader):
-                                    MessageGroupView(
-                                        group: group,
-                                        isOwn: isOwnGroup(group),
-                                        showsHeader: showsHeader,
-                                        viewModel: viewModel
-                                    )
-                                    .environmentObject(appState)
-                                }
+
+    var body: some View {
+        ScrollViewReader { proxy in
+            ScrollView {
+                LazyVStack(spacing: 8) {
+                    if viewModel.hasMore {
+                        Button {
+                            Haptics.click()
+                            Task { await viewModel.loadMore() }
+                        } label: {
+                            if viewModel.isLoadingMore {
+                                ProgressView().controlSize(.mini)
+                            } else {
+                                Text(L10n.chatRoomLoadOlder)
+                                    .font(.caption2)
                             }
                         }
-                        composeBar
-                            .id("compose-bar")
+                        .buttonStyle(.bordered)
+                        .controlSize(.mini)
+                        .disabled(viewModel.isLoadingMore)
                     }
-                    .padding(.horizontal, 6)
-                    .padding(.vertical, 6)
-                }
-                .onAppear { scrollToLatest(proxy) }
-                .onChange(of: viewModel.messages.count) { _, _ in
-                    if viewModel.lastScrollTarget == .top {
-                        scrollToTop(proxy)
+
+                    if viewModel.isLoading && viewModel.messages.isEmpty {
+                        WatchLoadingView(message: L10n.chatLoading)
+                            .padding(.vertical, 24)
+                    } else if let error = viewModel.errorMessage, viewModel.messages.isEmpty {
+                        WatchErrorStateView(message: error) {
+                            Task { await viewModel.loadInitial() }
+                        }
+                    } else if viewModel.messages.isEmpty {
+                        WatchEmptyStateView(icon: "bubble.left", title: L10n.chatRoomNoMessages)
                     } else {
-                        scrollToLatest(proxy)
+                        ForEach(viewModel.timelinePieces) { piece in
+                            switch piece {
+                            case .watermark:
+                                watermarkDivider
+                            case .dateDivider(_, let date):
+                                dateDivider(date)
+                            case .group(let groupMessages, let showsHeader):
+                                MessageGroupView(
+                                    messages: groupMessages,
+                                    showsHeader: showsHeader,
+                                    isOwn: viewModel.isOwnMessage(groupMessages[0]),
+                                    viewModel: viewModel,
+                                    onLongPress: { msg in
+                                        Haptics.click()
+                                        actionMessage = msg
+                                    },
+                                    onTapQuote: { targetId in
+                                        Haptics.click()
+                                        viewModel.requestScrollToMessage(targetId)
+                                    }
+                                )
+                            }
+                        }
                     }
+
+                    composeBar
+                        .id("chat-compose-bottom")
+                        .padding(.top, 4)
                 }
-                // A quote/forward tap asks to jump to a specific message. The
-                // referenced bubble anchors on `msg-<id>`; if it isn't loaded
-                // yet the timeline window may not contain it, so the request is
-                // simply cleared (the target stays where it is).
-                .onChange(of: viewModel.scrollToMessageId) { _, target in
-                    guard let target else { return }
-                    if viewModel.messages.contains(where: { $0.id == target }) {
-                        withAnimation { proxy.scrollTo("msg-\(target)", anchor: .center) }
-                        viewModel.clearScrollToMessage()
-                    } else {
-                        viewModel.clearScrollToMessage()
-                    }
-                }
-                // Scroll to compose bar when reply/forward starts so the
-                // indicator is visible.
-                .onChange(of: viewModel.replyingTo?.id) { _, _ in
-                    scrollToLatest(proxy)
-                }
-                .onChange(of: viewModel.editingMessage?.id) { _, _ in
-                    if let editing = viewModel.editingMessage {
-                        localDraft = editing.content ?? ""
-                    }
-                }
-                // Track whether the newest end of the timeline is on screen:
-                // only then are live arrivals actually "read" (Flutter's
-                // `isAtLatestMessages`), which gates read receipts and hides
-                // the read-watermark divider.
-                .onScrollGeometryChange(for: Bool.self) { geometry in
-                    let contentBottom = geometry.contentSize.height
-                    return geometry.visibleRect.maxY >= contentBottom - 12
-                } action: { _, isAtLatest in
-                    viewModel.setAtLatest(isAtLatest)
+                .padding(.horizontal, 4)
+                .padding(.bottom, 8)
+            }
+            .defaultScrollAnchor(.bottom)
+            .onScrollGeometryChange(for: Bool.self) { geo in
+                let maxOffset = max(0, geo.contentSize.height - geo.containerSize.height)
+                return geo.contentOffset.y >= maxOffset - 40
+            } action: { _, isAtBottom in
+                viewModel.setAtLatest(isAtBottom)
+            }
+            .onChange(of: viewModel.messages.last?.id) { _, lastId in
+                guard viewModel.lastScrollTarget == .bottom, lastId != nil else { return }
+                withAnimation(.easeOut(duration: 0.2)) {
+                    proxy.scrollTo("chat-compose-bottom", anchor: .bottom)
                 }
             }
-        }
-    }
-    
-    private var emptyState: some View {
-        VStack(spacing: 8) {
-            Image(systemName: "bubble.left")
-                .font(.largeTitle)
-                .foregroundColor(.secondary)
-            Text(L10n.chatRoomNoMessages)
-                .font(.caption)
-                .foregroundColor(.secondary)
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, 40)
-    }
-    
-    // MARK: - Read watermark
-    
-    /// The "read here" divider between already-read history (above) and
-    /// messages you haven't read yet (below). Mirrors Flutter's "new message
-    /// below" marker; hidden while the timeline is pinned to the latest.
-    private var watermarkRow: some View {
-        HStack(spacing: 5) {
-            Image(systemName: "bookmark.fill")
-                .font(.system(size: 9))
-            Text(L10n.chatRoomRead)
-                .font(.system(size: 10, weight: .medium))
-        }
-        .foregroundColor(Color.accentColor)
-        .opacity(0.85)
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, 5)
-        .overlay(alignment: .center) {
-            // Hairline rule spanning the row behind the capsule label.
-            Rectangle()
-                .fill(Color.accentColor.opacity(0.3))
-                .frame(height: 0.7)
-        }
-        .background(Color.accentColor.opacity(0.08), in: Capsule())
-        .padding(.horizontal, 4)
-        .padding(.vertical, 6)
-    }
-    
-    /// A centered day stamp like Apple Messages' "Yesterday 10:12 PM" row —
-    /// labels the start of a new calendar day in the timeline. Rendered as a
-    /// subtle capsule pill so it reads as a section marker between days.
-    private func dateDividerRow(_ date: Date) -> some View {
-        Text(Self.dayStamp(for: date))
-            .font(.system(size: 12, weight: .medium))
-            .foregroundColor(.secondary)
-            .padding(.horizontal, 10)
-            .padding(.vertical, 4)
-            .background(Color.gray.opacity(0.16), in: Capsule())
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 6)
-    }
-    
-    /// Relative day label with the time: today → "Today", yesterday →
-    /// "Yesterday", else the absolute date. Matches the messaging convention.
-    private static func dayStamp(for date: Date) -> String {
-        let calendar = Calendar.current
-        let time = date.formatted(date: .omitted, time: .shortened)
-        if calendar.isDateInToday(date) {
-            return String(format: L10n.chatRoomToday, time)
-        }
-        if calendar.isDateInYesterday(date) {
-            return String(format: L10n.chatRoomYesterday, time)
-        }
-        return date.formatted(date: .abbreviated, time: .shortened)
-    }
-    
-    /// The trailing compose affordance, styled after Apple Messages' input
-    /// bar: a round "+" (opens the content-type menu) beside an inline text
-    /// field with a send button. The field expands with its content and the
-    /// send arrow appears once there's text. Both scroll with the timeline.
-    ///
-    /// On watchOS 26+ the "+" and field use Liquid Glass (the material of the
-    /// navigation/floating layer); on older watchOS they fall back to a flat
-    /// gray fill.
-    private var composeBar: some View {
-        VStack(spacing: 0) {
-            if let replyTarget = viewModel.replyingTo {
-                replyIndicator(replyTarget)
-            }
-            HStack(alignment: .center, spacing: 12) {
-                plusButton
-                messageField
-                if showSendButton {
-                    sendButton
+            .onChange(of: viewModel.scrollToMessageId) { _, targetId in
+                guard let targetId else { return }
+                withAnimation(.easeInOut(duration: 0.25)) {
+                    proxy.scrollTo(targetId, anchor: .center)
                 }
+                viewModel.clearScrollToMessage()
             }
-            .padding(.vertical, 6)
+        }
+        .navigationTitle(roomTitle)
+        .navigationBarTitleDisplayMode(.inline)
+        .watchContainerBackground(WatchTheme.PanelTint.chat)
+        .task {
+            ChatSummaryStore.shared.markRead(room.id)
+            await viewModel.loadInitial()
+        }
+        .onDisappear {
+            ChatSummaryStore.shared.clearOpenRoom(room.id)
+            viewModel.stop()
+        }
+        .sheet(isPresented: $showingComposerActions) {
+            ChatComposerActionsView(
+                onPickStickers: {
+                    Task {
+                        if let token = AppState.shared.token, let serverUrl = AppState.shared.serverUrl {
+                            await StickerStore.shared.loadOwnedPacks(token: token, serverUrl: serverUrl)
+                        }
+                    }
+                    showingStickerPicker = true
+                },
+                onPickVoice: { showingVoiceRecorder = true },
+                onPickPhoto: { showingPhotoPicker = true },
+                onPickLinkedCloud: { showingCloudLinker = true }
+            )
+        }
+        .sheet(isPresented: $showingStickerPicker) {
+            StickerPickerView(store: StickerStore.shared) { pack, sticker in
+                Task { await viewModel.sendSticker(pack, sticker) }
+            }
+        }
+        .sheet(isPresented: $showingVoiceRecorder) {
+            VoiceRecorderView { url, durationMs in
+                Task { await viewModel.sendVoice(fileURL: url, durationMs: durationMs) }
+            }
+        }
+        .sheet(isPresented: $showingPhotoPicker) {
+            PhotoPickerView { url in
+                Task { await viewModel.sendImage(fileURL: url, contentType: "image/jpeg") }
+            }
+        }
+        .sheet(isPresented: $showingCloudLinker) {
+            CloudImageLinkerView { file in
+                Task { await viewModel.sendLinkedImage(cloudFile: file) }
+            }
+        }
+        .sheet(item: $actionMessage) { msg in
+            MessageActionMenuView(
+                message: msg,
+                isOwn: viewModel.isOwnMessage(msg),
+                isFailed: viewModel.messageStatus[msg.id] == .failed,
+                onReply: { viewModel.startReply(msg) },
+                onReact: { reactionMessage = msg },
+                onEdit: {
+                    viewModel.editingMessage = msg
+                    localDraft = msg.content ?? ""
+                },
+                onPin: { Task { await viewModel.pinMessage(msg) } },
+                onDelete: { deleteCandidate = msg }
+            )
+        }
+        .sheet(item: $reactionMessage) { msg in
+            ChatReactionSheetView(message: msg) { symbol, attitude in
+                Task { await viewModel.reactToMessage(msg, symbol: symbol, attitude: attitude) }
+            }
+        }
+        .alert(L10n.chatRoomDeleteConfirm, isPresented: Binding(
+            get: { deleteCandidate != nil },
+            set: { if !$0 { deleteCandidate = nil } }
+        )) {
+            Button(L10n.chatRoomDelete, role: .destructive) {
+                if let candidate = deleteCandidate {
+                    Haptics.click()
+                    Task { await viewModel.deleteMessage(candidate) }
+                }
+                deleteCandidate = nil
+            }
+            Button(L10n.signInCancel, role: .cancel) {
+                deleteCandidate = nil
+            }
         }
     }
 
-    /// Compact reply preview bar above the composer: shows the replied
-    /// message's sender + content preview with an ✕ to cancel.
-    private func replyIndicator(_ target: SnChatMessage) -> some View {
+    // MARK: - Dividers
+
+    private var watermarkDivider: some View {
         HStack(spacing: 6) {
-            Image(systemName: "arrowshape.turn.up.left.fill")
-                .font(.system(size: 10))
-                .foregroundColor(.accentColor)
-            VStack(alignment: .leading, spacing: 1) {
-                Text(target.sender.displayName)
-                    .font(.system(size: 11, weight: .semibold))
-                    .foregroundColor(.accentColor)
-                    .lineLimit(1)
-                if let content = target.content, !content.isEmpty {
-                    Text(content)
-                        .font(.system(size: 10))
-                        .foregroundColor(.secondary)
-                        .lineLimit(1)
+            Rectangle().fill(Color.accentColor.opacity(0.4)).frame(height: 1)
+            Text(L10n.chatRoomRead)
+                .font(.system(size: 9, weight: .semibold))
+                .foregroundStyle(.tint)
+            Rectangle().fill(Color.accentColor.opacity(0.4)).frame(height: 1)
+        }
+        .padding(.vertical, 2)
+    }
+
+    private func dateDivider(_ date: Date) -> some View {
+        Text(WatchFormatters.shortDate.string(from: date))
+            .font(.system(size: 10, weight: .medium))
+            .foregroundStyle(.secondary)
+            .padding(.horizontal, 8)
+            .padding(.vertical, 2)
+            .background(.ultraThinMaterial, in: Capsule())
+            .padding(.vertical, 2)
+    }
+
+    // MARK: - Compose Bar
+
+    private var composeBar: some View {
+        VStack(spacing: 6) {
+            if let editing = viewModel.editingMessage {
+                contextBanner(
+                    icon: "pencil",
+                    label: editing.content ?? L10n.chatRoomEdit,
+                    tint: .orange
+                ) {
+                    viewModel.editingMessage = nil
+                    localDraft = ""
+                }
+            } else if let replying = viewModel.replyingTo {
+                contextBanner(
+                    icon: "arrowshape.turn.up.left.fill",
+                    label: "\(replying.sender.displayName): \(replying.content ?? "")",
+                    tint: .accentColor
+                ) {
+                    viewModel.replyingTo = nil
                 }
             }
-            Spacer(minLength: 0)
+
+            HStack(spacing: 6) {
+                Button {
+                    Haptics.click()
+                    showingComposerActions = true
+                } label: {
+                    Image(systemName: "plus")
+                        .font(.system(size: 14, weight: .semibold))
+                        .frame(width: 30, height: 30)
+                }
+                .buttonStyle(.bordered)
+                .clipShape(Circle())
+                .accessibilityLabel(L10n.chatRoomMoreComposeOptions)
+
+                TextField(L10n.chatRoomSendMessage, text: $localDraft)
+                    .font(.caption)
+                    .submitLabel(.send)
+                    .onChange(of: localDraft) { _, newValue in
+                        viewModel.typingChanged(to: newValue)
+                    }
+                    .onSubmit {
+                        submitDraft()
+                    }
+
+                let trimmed = localDraft.trimmingCharacters(in: .whitespacesAndNewlines)
+                if !trimmed.isEmpty {
+                    Button {
+                        submitDraft()
+                    } label: {
+                        Image(systemName: viewModel.editingMessage != nil ? "checkmark" : "arrow.up")
+                            .font(.system(size: 13, weight: .bold))
+                            .frame(width: 30, height: 30)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .clipShape(Circle())
+                    .disabled(viewModel.isSending)
+                }
+            }
+        }
+    }
+
+    private func contextBanner(icon: String, label: String, tint: Color, onCancel: @escaping () -> Void) -> some View {
+        HStack(spacing: 6) {
+            Image(systemName: icon)
+                .font(.system(size: 10, weight: .semibold))
+                .foregroundStyle(tint)
+            Text(label)
+                .font(.system(size: 10))
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+            Spacer(minLength: 2)
             Button {
-                WKInterfaceDevice.current().play(.click)
-                viewModel.clearActionState()
+                Haptics.click()
+                onCancel()
             } label: {
                 Image(systemName: "xmark.circle.fill")
-                    .font(.system(size: 14))
-                    .foregroundColor(.secondary)
+                    .font(.system(size: 13))
+                    .foregroundStyle(.secondary)
             }
             .buttonStyle(.plain)
         }
-        .padding(.horizontal, 10)
+        .padding(.horizontal, 8)
         .padding(.vertical, 4)
-        .background(Color.accentColor.opacity(0.1), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-        .padding(.horizontal, 6)
+        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
     }
-    
-    @ViewBuilder
-    private var plusButton: some View {
-        Button {
-            WKInterfaceDevice.current().play(.click)
-            showComposerActions = true
-        } label: {
-            Image(systemName: "plus")
-                .font(.system(size: 17, weight: .medium))
-                .foregroundStyle(.primary)
-                .frame(width: 40, height: 40)
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(L10n.chatRoomMoreComposeOptions)
-        .accessibilityHint(L10n.chatRoomChooseContentType)
-        .glassSurface(in: .circle)
-    }
-    
-    @ViewBuilder
-    private var messageField: some View {
-        TextField(L10n.chatRoomMessages, text: $localDraft)
-            .buttonBorderShape(.capsule)
-            .submitLabel(.send)
-            .labelsHidden()
-            .onSubmit { sendFromBar() }
-            .onChange(of: localDraft) { _, newValue in
-                viewModel.typingChanged(to: newValue)
-            }
-            .focused($composerFocused)
-            .textFieldStyle(.plain)
-    }
-    
-    @ViewBuilder
-    private var sendButton: some View {
-        Button {
-            sendFromBar()
-        } label: {
-            if viewModel.isSending {
-                ProgressView()
-                    .frame(width: 20, height: 20)
-            } else {
-                Image(systemName: "arrow.up.circle.fill")
-                    .font(.system(size: 22))
-            }
-        }
-        .buttonStyle(.plain)
-        .disabled(!canSendFromBar || viewModel.isSending)
-        .accessibilityLabel(L10n.chatRoomSendMessage)
-    }
-    
-    private var canSendFromBar: Bool {
-        !localDraft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-    }
-    
-    /// Apple Messages only reveals the send arrow once there's text, which
-    /// also frees the arrow's width for the field while it's empty.
-    private var showSendButton: Bool {
-        canSendFromBar || viewModel.isSending
-    }
-    
-    /// Sends the inline draft without re-focusing the text field afterwards
-    /// (re-opening the system input sheet while `composeBar` and `LazyVStack`
-    /// are updating after send causes watchOS layout/focus crashes).
-    private func sendFromBar() {
-        let text = localDraft.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !text.isEmpty, !viewModel.isSending else { return }
-        WKInterfaceDevice.current().play(.click)
-        composerFocused = false
-        viewModel.draft = text
-        localDraft = ""
-        Task {
-            await viewModel.send()
-        }
-    }
-    
-    private func scrollToLatest(_ proxy: ScrollViewProxy) {
-        Task { @MainActor in
-            await Task.yield()
-            proxy.scrollTo("compose-bar", anchor: .bottom)
-        }
-    }
-    
-    private func scrollToTop(_ proxy: ScrollViewProxy) {
-        Task { @MainActor in
-            await Task.yield()
-            if viewModel.hasMore {
-                proxy.scrollTo("load-older", anchor: .top)
-            } else if let firstId = viewModel.timelinePieces.first?.id {
-                proxy.scrollTo(firstId, anchor: .top)
-            }
-        }
-    }
-    
-    /// Whether the whole group (same sender) is the current user's.
-    private func isOwnGroup(_ group: [SnChatMessage]) -> Bool {
-        guard let first = group.first else { return false }
-        return viewModel.isOwnMessage(first)
-    }
-}
 
-/// Liquid Glass surface for the floating compose controls (the "+" and the
-/// message field). Glass is the material of the floating/navigation layer, so
-/// it's the right treatment here. On watchOS 26+ it renders as real glass;
-/// on earlier systems it falls back to a flat gray fill.
-private struct ComposeGlassModifier: ViewModifier {
-    let shape: ComposeGlassShape
-    
-    func body(content: Content) -> some View {
-        if #available(watchOS 26, *) {
-            content.glassEffect(.regular, in: shape.glassShape)
+    private func submitDraft() {
+        let trimmed = localDraft.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return }
+        Haptics.click()
+
+        if let editing = viewModel.editingMessage {
+            localDraft = ""
+            viewModel.editingMessage = nil
+            Task { await viewModel.editMessage(editing, newContent: trimmed) }
         } else {
-            content.background(shape.fillColor, in: shape.fillShape)
+            viewModel.draft = trimmed
+            localDraft = ""
+            Task { await viewModel.send() }
         }
     }
 }
 
-enum ComposeGlassShape {
-    case circle
-    case capsule
-    
-    @available(watchOS 26, *)
-    var glassShape: any Shape {
-        switch self {
-        case .circle: return Circle()
-        case .capsule: return Capsule()
-        }
-    }
-    
-    var fillColor: Color { Color.gray.opacity(0.22) }
-    var fillShape: AnyShape {
-        switch self {
-        case .circle: return AnyShape(Circle())
-        case .capsule: return AnyShape(Capsule())
-        }
-    }
-}
+// MARK: - MessageGroupView & MessageBubbleView
 
-extension View {
-    func glassSurface(in shape: ComposeGlassShape) -> some View {
-        modifier(ComposeGlassModifier(shape: shape))
-    }
-}
-
-// MARK: - Window Controls
-
-
-/// Renders a sender-grouped run of messages as chat bubbles, aligning own
-/// messages to the right and others to the left — the watch-appropriate
-/// interpretation of Flutter's bubble layout.
-///
-/// Card layout per group: a header row (avatar left, username+datetime beside
-/// it) for the first message, then full-width body boxes below. Continuation
-/// messages in the group render as body boxes only (no repeated header) to
-/// save space. Own groups are right-aligned with an accent body and no avatar.
-struct MessageGroupView: View {
-    let group: [SnChatMessage]
+private struct MessageGroupView: View {
+    let messages: [SnChatMessage]
+    let showsHeader: Bool
     let isOwn: Bool
-    /// False for the lower half of a group split by the read watermark: the
-    /// sender header already belongs to the upper half, so repeating it below
-    /// the divider would duplicate it.
-    var showsHeader = true
-    @ObservedObject var viewModel: ChatRoomViewModel
-    @EnvironmentObject var appState: AppState
-    
-    private var first: SnChatMessage { group[0] }
-    private var avatarPictureId: String? {
-        first.sender.account?.profile?.picture?.id
-    }
-    /// The in-chat / realm nick (member `nick`) takes precedence, matching the
-    /// quoted-message rendering and Flutter's sender-name derivation.
-    private var senderName: String {
-        first.sender.displayName
-    }
-    
-    private var header: some View {
-        HStack(alignment: .center, spacing: 6) {
-            if isOwn {
-                Spacer(minLength: 28)
-                Text(first.createdAt, style: .time)
-                    .font(.system(size: 10))
-                    .foregroundColor(.secondary)
-            } else {
-                AvatarView(name: senderName, pictureId: avatarPictureId, size: 22)
-                    .environmentObject(appState)
-                HStack(alignment: .firstTextBaseline, spacing: 6) {
-                    Text(senderName)
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundColor(.primary)
-                        .lineLimit(1)
-                    Text(first.createdAt, style: .time)
-                        .font(.system(size: 10))
-                        .foregroundColor(.secondary)
-                }
-                Spacer(minLength: 28)
-            }
-        }
-    }
-    
+    let viewModel: ChatRoomViewModel
+    let onLongPress: (SnChatMessage) -> Void
+    let onTapQuote: (String) -> Void
+
     var body: some View {
         VStack(alignment: isOwn ? .trailing : .leading, spacing: 3) {
-            if showsHeader {
-                header
-            }
-            ForEach(group) { message in
-                VStack(alignment: isOwn ? .trailing : .leading, spacing: 3) {
-                    MessageBubbleView(message: message, isOwn: isOwn, viewModel: viewModel)
-                        .environmentObject(appState)
-                        // Stable anchor so a quote/forward tap can scroll to it.
-                        .id("msg-\(message.id)")
-                    MessageReactionChipsView(message: message, viewModel: viewModel)
-                        .environmentObject(appState)
+            if showsHeader, let first = messages.first, !isOwn {
+                HStack(spacing: 5) {
+                    WatchAvatarView(
+                        urlString: first.sender.account?.avatar,
+                        name: first.sender.displayName,
+                        size: 16
+                    )
+                    Text(first.sender.displayName)
+                        .font(.system(size: 10, weight: .semibold))
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
                 }
+                .padding(.leading, 4)
+            }
+
+            ForEach(messages) { message in
+                MessageBubbleView(
+                    message: message,
+                    isOwn: isOwn,
+                    status: viewModel.messageStatus[message.id],
+                    isEdited: viewModel.isEdited(message),
+                    quotedMessage: message.repliedMessageId.flatMap { viewModel.referencedMessages[$0] },
+                    onResolveQuote: { id in
+                        Task { await viewModel.resolveReferencedMessage(id) }
+                    },
+                    onTapQuote: onTapQuote,
+                    onReact: { symbol, attitude in
+                        Haptics.click()
+                        Task { await viewModel.reactToMessage(message, symbol: symbol, attitude: attitude) }
+                    },
+                    onLongPress: { onLongPress(message) }
+                )
+                .id(message.id)
             }
         }
         .frame(maxWidth: .infinity, alignment: isOwn ? .trailing : .leading)
-        .padding(.vertical, 2)
     }
 }
 
-/// A single message body box — full-width under the header. Own messages use a
-/// tinted (accent) background and right alignment; others a neutral surface.
-/// Renders quote/forward references and the "Edited" meta when present.
-struct MessageBubbleView: View {
+private struct MessageBubbleView: View {
     let message: SnChatMessage
     let isOwn: Bool
-    @ObservedObject var viewModel: ChatRoomViewModel
-    @EnvironmentObject var appState: AppState
-    @State private var showDeleteConfirmation = false
-    @State private var showActionMenu = false
+    let status: ChatRoomViewModel.MessageSendStatus?
+    let isEdited: Bool
+    let quotedMessage: SnChatMessage?
+    let onResolveQuote: (String) -> Void
+    let onTapQuote: (String) -> Void
+    let onReact: (String, Int) -> Void
+    let onLongPress: () -> Void
 
-    private var bubbleColor: Color {
-        if contentIsStandaloneSticker {
-            return (isOwn ? Color.accentColor : Color.gray)
-                .opacity(isOwn ? 0.18 : 0.08)
-        }
-        if status == .pending {
-            return (isOwn ? Color.accentColor : Color.gray)
-                .opacity(isOwn ? 0.4 : 0.2)
-        }
-        return isOwn ? Color.accentColor.opacity(0.85) : Color.gray.opacity(0.16)
-    }
-    private var textColor: Color {
-        isOwn ? .white : .primary
-    }
-    private var status: ChatRoomViewModel.MessageSendStatus? {
-        viewModel.messageStatus[message.id]
-    }
-    private var contentIsStandaloneSticker: Bool {
-        guard let content = message.content, !content.isEmpty else { return false }
+    private var isStandaloneSticker: Bool {
+        guard !message.isDeletedRow,
+              message.type != "voice",
+              message.attachments.isEmpty,
+              let content = message.content else { return false }
         return isStandaloneStickerContent(content)
     }
 
     var body: some View {
-        if message.isDeletedRow {
-            HStack(spacing: 4) {
-                Image(systemName: "trash")
-                    .font(.system(size: 11))
-                Text(message.content?.isEmpty == false ? message.content! : L10n.chatRoomDeletedMessage)
-                    .font(.system(size: 11, weight: .medium))
-                    .italic()
-                    .foregroundColor(.secondary)
-            }
-            .foregroundColor(.secondary)
-            .frame(maxWidth: .infinity, alignment: isOwn ? .trailing : .leading)
-            .padding(.vertical, 2)
-        } else {
-            VStack(alignment: isOwn ? .trailing : .leading, spacing: 2) {
-                if let quotedId = message.repliedMessageId {
-                    QuoteReferenceView(messageId: quotedId, isReply: true, viewModel: viewModel)
-                } else if let forwardedId = message.forwardedMessageId {
-                    QuoteReferenceView(messageId: forwardedId, isReply: false, viewModel: viewModel)
+        VStack(alignment: isOwn ? .trailing : .leading, spacing: 3) {
+            bubbleBody
+                .opacity(status == .pending ? 0.65 : 1.0)
+                .onLongPressGesture(minimumDuration: 0.4) {
+                    onLongPress()
                 }
-                if message.type == "voice" {
-                    VoiceMessageView(message: message, isOwn: isOwn)
-                        .environmentObject(appState)
-                } else if let content = message.content, !content.isEmpty {
-                    ChatStickerContent(content: content, isOwn: isOwn)
-                        .environmentObject(appState)
-                }
-                if !message.attachments.isEmpty {
-                    ForEach(message.attachments.prefix(2)) { attachment in
-                        AttachmentView(attachment: attachment, isCompact: true)
-                            .environmentObject(appState)
-                    }
-                    if message.attachments.count > 2 {
-                        Label(String(format: L10n.chatRoomMoreAttachments, message.attachments.count - 2), systemImage: "paperclip")
-                            .font(.system(size: 10))
-                            .foregroundColor(.secondary)
-                    }
-                }
-                statusFooter
-            }
-            .padding(.horizontal, contentIsStandaloneSticker ? 4 : 10)
-            .padding(.vertical, contentIsStandaloneSticker ? 2 : 6)
-            .background(bubbleColor, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-            .foregroundColor(textColor)
-            .opacity(status == .pending ? 0.9 : 1.0)
-            .frame(maxWidth: .infinity, alignment: isOwn ? .trailing : .leading)
-            .contentShape(Rectangle())
-            .onLongPressGesture(minimumDuration: 0.5) {
-                WKInterfaceDevice.current().play(.click)
-                showActionMenu = true
-            }
-            .sheet(isPresented: $showActionMenu) {
-                MessageActionMenuView(
-                    message: message,
-                    isOwn: isOwn,
-                    status: status,
-                    viewModel: viewModel,
-                    showDeleteConfirmation: $showDeleteConfirmation
+
+            if !message.reactions.isEmpty {
+                MessageReactionChipsView(
+                    reactions: message.reactions,
+                    onToggle: onReact
                 )
-                .environmentObject(appState)
             }
-            .alert(L10n.chatRoomDeleteConfirm, isPresented: $showDeleteConfirmation) {
-                Button(L10n.chatRoomDelete, role: .destructive) {
-                    Task { await viewModel.deleteMessage(message) }
-                }
-                Button("Cancel", role: .cancel) { }
-            }
-        }
-    }
 
-    /// Status footer: a spinner while pending, an error mark on failure,
-    /// "edited" for edited messages (Flutter's MessageIndicators).
-    @ViewBuilder
-    private var statusFooter: some View {
-        switch status {
-        case .pending:
-            HStack(spacing: 4) {
-                ProgressView()
-                    .controlSize(.mini)
-                Text(L10n.chatRoomSending)
-                    .font(.system(size: 9))
-                    .foregroundColor(textColor.opacity(0.8))
-            }
-        case .failed:
-            HStack(spacing: 4) {
-                Image(systemName: "exclamationmark.circle")
-                    .font(.system(size: 10))
-                    .foregroundColor(.red)
-                Text(L10n.chatRoomFailed)
-                    .font(.system(size: 9))
-                    .foregroundColor(.red)
-            }
-        case nil:
-            if viewModel.isEdited(message) {
-                Text(L10n.chatRoomEdited)
-                    .font(.system(size: 10))
-                    .foregroundColor(textColor.opacity(0.7))
-            }
-        }
-    }
-}
-
-// MARK: - Message Reaction Chips
-
-/// Aggregated reaction counts per symbol, and which symbols the current user
-/// has reacted with. Computed from `SnChatMessage.reactions`.
-private struct ReactionAggregation {
-    let counts: [String: Int]
-    let madeByMe: Set<String>
-
-    init(reactions: [SnChatReaction], currentAccountId: String?) {
-        var counts: [String: Int] = [:]
-        var madeByMe = Set<String>()
-        for r in reactions {
-            counts[r.symbol, default: 0] += 1
-            if r.senderId == currentAccountId {
-                madeByMe.insert(r.symbol)
-            }
-        }
-        self.counts = counts
-        self.madeByMe = madeByMe
-    }
-}
-
-/// Compact horizontal row of reaction chips below a message bubble. Each chip
-/// shows the reaction sticker + count; tapping toggles the user's reaction.
-/// Stickers render as the bundled reaction image where available, else the
-/// emoji/star glyph fallback (see `ReactionGlyphView`).
-private struct MessageReactionChipsView: View {
-    let message: SnChatMessage
-    @ObservedObject var viewModel: ChatRoomViewModel
-    @EnvironmentObject var appState: AppState
-
-    private var aggregation: ReactionAggregation {
-        ReactionAggregation(reactions: message.reactions, currentAccountId: appState.currentAccountId)
-    }
-
-    var body: some View {
-        let agg = aggregation
-        if agg.counts.isEmpty {
-            EmptyView()
-        } else {
-            let sorted = agg.counts.sorted { a, b in
-                if a.value != b.value { return a.value > b.value }
-                return a.key < b.key
-            }
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 6) {
-                    ForEach(sorted, id: \.key) { symbol, count in
-                        let isMade = agg.madeByMe.contains(symbol)
-                        Button {
-                            WKInterfaceDevice.current().play(.click)
-                            let attitude = symbol == "thumb_up" ? 0
-                                : symbol == "thumb_down" ? 2 : 1
-                            Task { await viewModel.reactToMessage(message, symbol: symbol, attitude: attitude) }
-                        } label: {
-                            HStack(spacing: 3) {
-                                ReactionGlyphView(symbol: symbol, size: 16)
-                                Text("\(count)")
-                                    .font(.system(size: 10, weight: .medium))
-                            }
-                            .padding(.horizontal, 6)
-                            .padding(.vertical, 3)
-                            .background(
-                                isMade ? Color.accentColor.opacity(0.45) : Color.gray.opacity(0.12),
-                                in: Capsule()
-                            )
-                            .overlay(
-                                Capsule()
-                                    .strokeBorder(
-                                        isMade ? Color.accentColor.opacity(0.5) : Color.gray.opacity(0.2),
-                                        lineWidth: 0.5
-                                    )
-                            )
-                        }
-                        .buttonStyle(.plain)
+            if SettingsStore.shared.showTimestamps || isEdited || status != nil {
+                HStack(spacing: 4) {
+                    if status == .pending {
+                        ProgressView().controlSize(.mini)
+                    } else if status == .failed {
+                        Image(systemName: "exclamationmark.circle.fill")
+                            .foregroundStyle(.red)
+                    }
+                    if isEdited {
+                        Text(L10n.chatRoomEdited)
+                    }
+                    if SettingsStore.shared.showTimestamps {
+                        Text(WatchFormatters.shortTime.string(from: message.createdAt))
                     }
                 }
+                .font(.system(size: 9))
+                .foregroundStyle(.tertiary)
                 .padding(.horizontal, 4)
             }
         }
+        .frame(maxWidth: .infinity, alignment: isOwn ? .trailing : .leading)
+    }
+
+    @ViewBuilder
+    private var bubbleBody: some View {
+        if message.isDeletedRow {
+            Text(L10n.chatRoomDeletedMessage)
+                .font(.caption2.italic())
+                .foregroundStyle(.secondary)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 6)
+                .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: WatchTheme.bubbleCornerRadius, style: .continuous))
+        } else if isStandaloneSticker, let content = message.content {
+            ChatStickerContent(content: content, isOwn: isOwn)
+        } else {
+            VStack(alignment: .leading, spacing: 5) {
+                if let replyId = message.repliedMessageId {
+                    QuoteReferenceView(
+                        messageId: replyId,
+                        quoted: quotedMessage,
+                        isOwn: isOwn,
+                        onResolve: { onResolveQuote(replyId) },
+                        onTap: { onTapQuote(replyId) }
+                    )
+                }
+
+                if message.type == "voice" {
+                    VoiceMessageView(message: message, isOwn: isOwn)
+                } else if let content = message.content, !content.isEmpty {
+                    ChatStickerContent(content: content, isOwn: isOwn)
+                }
+
+                if !message.attachments.isEmpty {
+                    let preview = Array(message.attachments.prefix(2))
+                    ForEach(preview) { file in
+                        AttachmentView(attachment: file, isCompact: true)
+                    }
+                    if message.attachments.count > 2 {
+                        Text("+\(message.attachments.count - 2)")
+                            .font(.caption2)
+                            .foregroundStyle(isOwn ? Color.white.opacity(0.8) : .secondary)
+                    }
+                }
+            }
+            .padding(.horizontal, 10)
+            .padding(.vertical, 7)
+            .background(
+                Group {
+                    if isOwn {
+                        RoundedRectangle(cornerRadius: WatchTheme.bubbleCornerRadius, style: .continuous)
+                            .fill(Color.accentColor.gradient)
+                    } else {
+                        RoundedRectangle(cornerRadius: WatchTheme.bubbleCornerRadius, style: .continuous)
+                            .fill(.ultraThinMaterial)
+                    }
+                }
+            )
+        }
     }
 }
 
-// MARK: - Message Action Menu (Sheet)
+// MARK: - QuoteReferenceView
 
-/// Chat reaction picker. Same sticker-grid as the post reaction sheet, but the
-/// counts and "you reacted" state come from the message's reactions, and it
-/// sends via `reactToMessage`. Replaces the old heart-only quick-react.
-struct ChatReactionSheetView: View {
-    let message: SnChatMessage
-    @ObservedObject var viewModel: ChatRoomViewModel
-    @EnvironmentObject var appState: AppState
+private struct QuoteReferenceView: View {
+    let messageId: String
+    let quoted: SnChatMessage?
+    let isOwn: Bool
+    let onResolve: () -> Void
+    let onTap: () -> Void
 
     var body: some View {
-        ReactionPickerView(
-            reactionsCount: reactionsCount,
-            reactionsMade: reactionsMade,
-            onReact: { symbol, attitude in
-                await viewModel.reactToMessage(message, symbol: symbol, attitude: attitude)
-                return true
+        Button(action: onTap) {
+            HStack(spacing: 4) {
+                Capsule()
+                    .fill(isOwn ? Color.white.opacity(0.7) : Color.accentColor)
+                    .frame(width: 2)
+                VStack(alignment: .leading, spacing: 1) {
+                    if let quoted {
+                        Text(quoted.sender.displayName)
+                            .font(.system(size: 9, weight: .semibold))
+                            .lineLimit(1)
+                        Text(quoted.content ?? L10n.chatAttachment)
+                            .font(.system(size: 10))
+                            .lineLimit(1)
+                    } else {
+                        Text(L10n.chatLoading)
+                            .font(.system(size: 10))
+                    }
+                }
+                .foregroundStyle(isOwn ? Color.white.opacity(0.85) : .secondary)
             }
-        )
-        .environmentObject(appState)
+            .padding(.vertical, 2)
+        }
+        .buttonStyle(.plain)
+        .task(id: messageId) {
+            if quoted == nil { onResolve() }
+        }
+    }
+}
+
+// MARK: - MessageReactionChipsView
+
+private struct MessageReactionChipsView: View {
+    let reactions: [SnChatReaction]
+    let onToggle: (String, Int) -> Void
+
+    private struct AggregatedReaction: Identifiable {
+        let id: String
+        let symbol: String
+        let attitude: Int
+        let count: Int
     }
 
-    private var reactionsCount: [String: Int] {
+    private var grouped: [AggregatedReaction] {
+        var counts: [String: (attitude: Int, count: Int)] = [:]
+        for r in reactions {
+            let prev = counts[r.symbol]
+            counts[r.symbol] = (r.attitude, (prev?.count ?? 0) + 1)
+        }
+        return counts
+            .map { AggregatedReaction(id: $0.key, symbol: $0.key, attitude: $0.value.attitude, count: $0.value.count) }
+            .sorted { $0.count > $1.count || ($0.count == $1.count && $0.symbol < $1.symbol) }
+    }
+
+    var body: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 4) {
+                ForEach(grouped) { item in
+                    Button {
+                        onToggle(item.symbol, item.attitude)
+                    } label: {
+                        HStack(spacing: 3) {
+                            ReactionGlyphView(symbol: item.symbol, size: 13)
+                            if item.count > 1 {
+                                Text("\(item.count)")
+                                    .font(.system(size: 9, weight: .semibold, design: .rounded))
+                            }
+                        }
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 3)
+                        .background(.ultraThinMaterial, in: Capsule())
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+        }
+    }
+}
+
+// MARK: - MessageActionMenuView & ChatReactionSheetView
+
+private struct MessageActionMenuView: View {
+    let message: SnChatMessage
+    let isOwn: Bool
+    let isFailed: Bool
+    let onReply: () -> Void
+    let onReact: () -> Void
+    let onEdit: () -> Void
+    let onPin: () -> Void
+    let onDelete: () -> Void
+
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Button {
+                    dismiss()
+                    onReply()
+                } label: {
+                    Label(L10n.chatRoomReply, systemImage: "arrowshape.turn.up.left")
+                }
+
+                Button {
+                    dismiss()
+                    onReact()
+                } label: {
+                    Label(L10n.chatRoomReact, systemImage: "face.smiling")
+                }
+
+                if isOwn, message.type != "voice" {
+                    Button {
+                        dismiss()
+                        onEdit()
+                    } label: {
+                        Label(L10n.chatRoomEdit, systemImage: "pencil")
+                    }
+                }
+
+                Button {
+                    dismiss()
+                    onPin()
+                } label: {
+                    Label(L10n.chatRoomPin, systemImage: "pin")
+                }
+
+                if isOwn {
+                    Button(role: .destructive) {
+                        dismiss()
+                        onDelete()
+                    } label: {
+                        Label(L10n.chatRoomDelete, systemImage: "trash")
+                    }
+                }
+            }
+            .navigationTitle(L10n.chatRoomActions)
+            .navigationBarTitleDisplayMode(.inline)
+            .watchContainerBackground(WatchTheme.PanelTint.chat, allowWallpaper: false)
+        }
+    }
+}
+
+private struct ChatReactionSheetView: View {
+    let message: SnChatMessage
+    let onReact: (String, Int) -> Void
+
+    private var currentReactions: [String: Int] {
         var counts: [String: Int] = [:]
         for r in message.reactions {
             counts[r.symbol, default: 0] += 1
@@ -1338,349 +962,110 @@ struct ChatReactionSheetView: View {
         return counts
     }
 
-    private var reactionsMade: [String: Bool] {
-        var made: [String: Bool] = [:]
-        for r in message.reactions where r.senderId == appState.currentAccountId {
-            made[r.symbol] = true
+    private var madeByMe: [String: Bool] {
+        var map: [String: Bool] = [:]
+        for r in message.reactions where r.senderId == AppState.shared.currentAccountId {
+            map[r.symbol] = true
         }
-        return made
+        return map
     }
-}
-
-/// A watchOS-style action menu sheet shown on long-press of a message bubble.
-/// Presents a vertical list of actions (Reply, Forward, React, Edit, Delete,
-/// Pin) matching the Flutter app's `MessageActionSheet` but adapted for the
-/// small watch screen.
-struct MessageActionMenuView: View {
-    let message: SnChatMessage
-    let isOwn: Bool
-    let status: ChatRoomViewModel.MessageSendStatus?
-    @ObservedObject var viewModel: ChatRoomViewModel
-    @EnvironmentObject var appState: AppState
-    @Binding var showDeleteConfirmation: Bool
-    @Environment(\.dismiss) private var dismiss
-    @State private var showReactionPicker = false
 
     var body: some View {
-        NavigationView {
-            List {
-                // ── Primary actions ──
-                if !isOwn {
-                    Button {
-                        WKInterfaceDevice.current().play(.click)
-                        viewModel.startReply(message)
-                        dismiss()
-                    } label: {
-                        Label(L10n.chatRoomReply, systemImage: "arrowshape.turn.up.left")
-                    }
+        NavigationStack {
+            ReactionPickerView(
+                reactionsCount: currentReactions,
+                reactionsMade: madeByMe,
+                onReact: { symbol, attitude in
+                    Haptics.click()
+                    onReact(symbol, attitude)
+                    return true
                 }
-                Button {
-                    WKInterfaceDevice.current().play(.click)
-                    viewModel.startForward(message)
-                    dismiss()
-                } label: {
-                    Label(L10n.chatRoomForward, systemImage: "arrowshape.turn.up.right")
-                }
-                Button {
-                    WKInterfaceDevice.current().play(.click)
-                    showReactionPicker = true
-                } label: {
-                    Label(L10n.chatRoomReact, systemImage: "face.smiling")
-                }
-
-                // ── Author actions ──
-                if isOwn && message.type == "text" && !message.isDeletedRow {
-                    Button {
-                        WKInterfaceDevice.current().play(.click)
-                        viewModel.editingMessage = message
-                        viewModel.draft = message.content ?? ""
-                        dismiss()
-                    } label: {
-                        Label(L10n.chatRoomEdit, systemImage: "pencil")
-                    }
-                }
-                if isOwn && status == .failed {
-                    Button {
-                        WKInterfaceDevice.current().play(.click)
-                        Task { await viewModel.send() }
-                        dismiss()
-                    } label: {
-                        Label(L10n.chatRoomResend, systemImage: "arrow.clockwise")
-                    }
-                }
-                if isOwn && !message.id.hasPrefix("pending_") {
-                    Button(role: .destructive) {
-                        WKInterfaceDevice.current().play(.click)
-                        dismiss()
-                        showDeleteConfirmation = true
-                    } label: {
-                        Label(L10n.chatRoomDelete, systemImage: "trash")
-                    }
-                }
-
-                // ── Utility ──
-                Button {
-                    WKInterfaceDevice.current().play(.click)
-                    Task { await viewModel.pinMessage(message) }
-                    dismiss()
-                } label: {
-                    Label(L10n.chatRoomPin, systemImage: "pin")
-                }
-            }
-            .navigationTitle(L10n.chatRoomActions)
-            .navigationBarTitleDisplayMode(.inline)
-        }
-        .sheet(isPresented: $showReactionPicker) {
-            ChatReactionSheetView(message: message, viewModel: viewModel)
-                .environmentObject(appState)
+            )
+            .watchContainerBackground(WatchTheme.PanelTint.chat, allowWallpaper: false)
         }
     }
 }
 
-/// Compact inline quote/forward reference. Fetches the referenced content via
-/// the ViewModel cache on first appearance (Flutter's `MessageQuoteWidget`).
-struct QuoteReferenceView: View {
-    let messageId: String
-    let isReply: Bool
-    @ObservedObject var viewModel: ChatRoomViewModel
-    @EnvironmentObject var appState: AppState
-    
-    var body: some View {
-        if let quoted = viewModel.referencedMessages[messageId] {
-            Button {
-                viewModel.requestScrollToMessage(messageId)
-            } label: {
-                VStack(alignment: .leading, spacing: 2) {
-                    HStack(spacing: 4) {
-                        Image(systemName: isReply ? "arrowshape.turn.up.left" : "arrowshape.turn.up.right")
-                            .font(.system(size: 10))
-                        Text(isReply ? String(format: L10n.chatRoomRepliedTo, quoted.sender.displayName) : String(format: L10n.chatRoomForwardedFrom, quoted.sender.displayName))
-                            .font(.system(size: 10, weight: .semibold))
-                            .lineLimit(1)
-                    }
-                    if let content = quoted.content, !content.isEmpty {
-                        Text(content)
-                            .font(.system(size: 11))
-                            .lineLimit(2)
-                            .foregroundColor(.primary.opacity(0.85))
-                    }
-                }
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(isReply ? L10n.chatRoomRepliedToMessage : L10n.chatRoomForwardedMessage)
-            .padding(.horizontal, 8)
-            .padding(.vertical, 4)
-            .background(Color.primary.opacity(0.08), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-        } else {
-            // Placeholder while resolving — shows a compact affordance.
-            HStack(spacing: 4) {
-                Image(systemName: isReply ? "arrowshape.turn.up.left" : "arrowshape.turn.up.right")
-                    .font(.system(size: 10))
-                Text(isReply ? L10n.chatRoomRepliedToMessage : L10n.chatRoomForwardedMessage)
-                    .font(.system(size: 10, weight: .semibold))
-                    .lineLimit(1)
-            }
-            .padding(.horizontal, 8)
-            .padding(.vertical, 4)
-            .background(Color.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-            .task(id: messageId) {
-                await viewModel.resolveReferencedMessage(messageId)
-            }
-        }
-    }
-}
-
-/// Reusable circular avatar with the sender's initial fallback.
-struct AvatarView: View {
-    let name: String
-    let pictureId: String?
-    let size: CGFloat
-    @EnvironmentObject var appState: AppState
-    @StateObject private var loader = ImageLoader()
-    
-    var body: some View {
-        Group {
-            if loader.isLoading {
-                ProgressView()
-                    .frame(width: size, height: size)
-            } else if let image = loader.image {
-                image
-                    .resizable()
-                    .frame(width: size, height: size)
-                    .clipShape(Circle())
-            } else {
-                Circle()
-                    .fill(Color.gray.opacity(0.3))
-                    .frame(width: size, height: size)
-                    .overlay(
-                        Text(name.prefix(1))
-                            .font(.system(size: size * 0.45, weight: .medium))
-                            .foregroundColor(.primary)
-                    )
-            }
-        }
-        .task(id: pictureId) {
-            if let serverUrl = appState.serverUrl,
-               let pictureId = pictureId,
-               let imageUrl = getAttachmentUrl(for: pictureId, serverUrl: serverUrl),
-               let token = appState.token {
-                await loader.loadImage(
-                    from: imageUrl,
-                    token: token,
-                    targetSize: CGSize(width: size, height: size)
-                )
-            }
-        }
-    }
-}
+// MARK: - ChatInvitesView
 
 struct ChatInvitesView: View {
     @Binding var invites: [SnChatMember]
-    let appState: AppState
-    @Environment(\.dismiss) private var dismiss
-    @State private var isLoading = false
-    
+    let onAccepted: () -> Void
+
+    @State private var busyId: String?
+
     var body: some View {
-        NavigationView {
-            VStack {
+        NavigationStack {
+            Group {
                 if invites.isEmpty {
-                    VStack {
-                        Image(systemName: "envelope.open")
-                            .font(.largeTitle)
-                            .foregroundColor(.secondary)
-                        Text(L10n.chatNoInvites)
-                            .font(.caption)
-                            .foregroundColor(.secondary)
-                    }
+                    WatchEmptyStateView(icon: "envelope.open", title: L10n.chatNoInvites)
                 } else {
-                    List(invites) { invite in
-                        ChatInviteItem(invite: invite, appState: appState, invites: $invites)
+                    List {
+                        ForEach(invites) { invite in
+                            VStack(alignment: .leading, spacing: 6) {
+                                Text(invite.chatRoom?.name ?? L10n.chatUnknownChat)
+                                    .font(.headline)
+                                    .lineLimit(1)
+
+                                HStack(spacing: 8) {
+                                    Button {
+                                        Task { await respond(invite, accept: true) }
+                                    } label: {
+                                        Image(systemName: "checkmark")
+                                            .frame(maxWidth: .infinity)
+                                    }
+                                    .buttonStyle(.borderedProminent)
+                                    .tint(.green)
+                                    .controlSize(.mini)
+
+                                    Button(role: .destructive) {
+                                        Task { await respond(invite, accept: false) }
+                                    } label: {
+                                        Image(systemName: "xmark")
+                                            .frame(maxWidth: .infinity)
+                                    }
+                                    .buttonStyle(.bordered)
+                                    .controlSize(.mini)
+                                }
+                                .disabled(busyId == invite.id)
+                            }
+                            .padding(.vertical, 4)
+                        }
                     }
-                    .listStyle(.plain)
                 }
             }
             .navigationTitle(L10n.chatInvites)
             .navigationBarTitleDisplayMode(.inline)
+            .watchContainerBackground(WatchTheme.PanelTint.chat, allowWallpaper: false)
         }
     }
-}
 
-struct ChatInviteItem: View {
-    let invite: SnChatMember
-    let appState: AppState
-    @Binding var invites: [SnChatMember]
-    @State private var isAccepting = false
-    @State private var isDeclining = false
-    
-    var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack {
-                Circle()
-                    .fill(Color.gray.opacity(0.3))
-                    .frame(width: 24, height: 24)
-                    .overlay(
-                        Text((invite.chatRoom?.name ?? "C").prefix(1).uppercased())
-                            .font(.system(size: 10, weight: .medium))
-                            .foregroundColor(.primary)
-                    )
-                
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(invite.chatRoom?.name ?? L10n.chatUnknownChat)
-                        .font(.system(size: 14, weight: .medium))
-                        .lineLimit(1)
-                    
-                    HStack(spacing: 4) {
-                        let roleValue = invite.role ?? 0
-                        Text(roleValue == 100 ? L10n.chatOwner : roleValue >= 50 ? L10n.chatModerator : L10n.chatMember)
-                            .font(.system(size: 12))
-                            .foregroundColor(.secondary)
-                        
-                        if invite.chatRoom?.type == 1 {
-                            Text(L10n.chatDirect)
-                                .font(.system(size: 12))
-                                .foregroundColor(.blue)
-                                .padding(.horizontal, 4)
-                                .padding(.vertical, 2)
-                                .background(Color.blue.opacity(0.1))
-                                .cornerRadius(4)
-                        }
-                    }
-                }
-                
-                Spacer()
-            }
-            
-            HStack(spacing: 8) {
-                Button {
-                    Task {
-                        await acceptInvite()
-                    }
-                } label: {
-                    if isAccepting {
-                        ProgressView()
-                            .frame(width: 20, height: 20)
-                    } else {
-                        Image(systemName: "checkmark")
-                            .frame(width: 20, height: 20)
-                    }
-                }
-                .disabled(isAccepting || isDeclining)
-                
-                Button {
-                    Task {
-                        await declineInvite()
-                    }
-                } label: {
-                    if isDeclining {
-                        ProgressView()
-                            .frame(width: 20, height: 20)
-                    } else {
-                        Image(systemName: "xmark")
-                            .frame(width: 20, height: 20)
-                    }
-                }
-                .disabled(isAccepting || isDeclining)
-            }
-        }
-        .padding(.vertical, 8)
-    }
-    
-    private func acceptInvite() async {
-        guard let token = appState.token,
-              let serverUrl = appState.serverUrl,
-              let chatRoomId = invite.chatRoom?.id else { return }
-        
-        isAccepting = true
-        
+    private func respond(_ invite: SnChatMember, accept: Bool) async {
+        guard let roomId = invite.chatRoomId ?? invite.chatRoom?.id,
+              let token = AppState.shared.token,
+              let serverUrl = AppState.shared.serverUrl else { return }
+        Haptics.click()
+        busyId = invite.id
+        defer { busyId = nil }
         do {
-            try await appState.networkService.acceptChatInvite(chatRoomId: chatRoomId, token: token, serverUrl: serverUrl)
-            // Remove from invites list
+            if accept {
+                try await AppState.shared.networkService.acceptChatInvite(
+                    chatRoomId: roomId,
+                    token: token,
+                    serverUrl: serverUrl
+                )
+                Haptics.success()
+                onAccepted()
+            } else {
+                try await AppState.shared.networkService.declineChatInvite(
+                    chatRoomId: roomId,
+                    token: token,
+                    serverUrl: serverUrl
+                )
+            }
             invites.removeAll { $0.id == invite.id }
         } catch {
-            // Handle error - could show alert
-            print("Failed to accept invite: \(error)")
+            Haptics.failure()
         }
-        
-        isAccepting = false
-    }
-    
-    private func declineInvite() async {
-        guard let token = appState.token,
-              let serverUrl = appState.serverUrl,
-              let chatRoomId = invite.chatRoom?.id else { return }
-        
-        isDeclining = true
-        
-        do {
-            try await appState.networkService.declineChatInvite(chatRoomId: chatRoomId, token: token, serverUrl: serverUrl)
-            // Remove from invites list
-            invites.removeAll { $0.id == invite.id }
-        } catch {
-            // Handle error - could show alert
-            print("Failed to decline invite: \(error)")
-        }
-        
-        isDeclining = false
     }
 }

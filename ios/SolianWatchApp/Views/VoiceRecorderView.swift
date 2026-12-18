@@ -45,46 +45,44 @@ struct VoiceRecorderView: View {
     private static let minClipDuration: TimeInterval = 0.5
 
     var body: some View {
-        VStack(spacing: 18) {
-            Text(title)
-                .font(.headline)
-                .foregroundColor(.primary)
+        NavigationStack {
+            VStack(spacing: 14) {
+                if isRecording {
+                    RecorderWaveformView(levels: liveLevels, color: .red)
+                        .frame(height: 52)
+                } else if hasRecordedClip {
+                    RecorderWaveformView(levels: recordedLevels, color: .accentColor)
+                        .frame(height: 52)
+                }
 
-            // The signal element: a real-time waveform of the mic level while
-            // recording, or the recorded shape once stopped.
-            if isRecording {
-                RecorderWaveformView(levels: liveLevels, color: .red)
-                    .frame(height: 56)
-            } else if hasRecordedClip {
-                RecorderWaveformView(levels: recordedLevels, color: .accentColor)
-                    .frame(height: 56)
+                if isRecording || hasRecordedClip {
+                    Text(formatSeconds(elapsed))
+                        .font(.system(size: 22, weight: .semibold, design: .rounded))
+                        .monospacedDigit()
+                        .foregroundStyle(isRecording ? .red : .primary)
+                }
+
+                if let errorMessage {
+                    Text(errorMessage)
+                        .font(.caption2)
+                        .foregroundStyle(.red)
+                        .multilineTextAlignment(.center)
+                        .padding(.horizontal)
+                }
+
+                controls
             }
-
-            if isRecording || hasRecordedClip {
-                Text(formatSeconds(elapsed))
-                    .font(.system(size: 22, weight: .medium, design: .monospaced))
-                    .monospacedDigit()
-                    .foregroundColor(isRecording ? .red : .primary)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .navigationTitle(title)
+            .navigationBarTitleDisplayMode(.inline)
+            .watchContainerBackground(isRecording ? .red : WatchTheme.PanelTint.chat, allowWallpaper: false)
+            .onAppear {
+                configureSession()
+                requestPermission()
             }
-
-            if let errorMessage {
-                Text(errorMessage)
-                    .font(.caption2)
-                    .foregroundColor(.red)
-                    .multilineTextAlignment(.center)
-                    .padding(.horizontal)
+            .onDisappear {
+                teardown()
             }
-
-            controls
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Color.black)
-        .onAppear {
-            configureSession()
-            requestPermission()
-        }
-        .onDisappear {
-            teardown()
         }
     }
 

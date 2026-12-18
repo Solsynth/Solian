@@ -2,38 +2,25 @@
 //  SignInView.swift
 //  Solian Watch App
 //
-//  Created by LittleSheep on 2025/10/29.
-//
-//  Standalone onboarding + sign-in via the OAuth device authorization flow.
-//  The server URL is never typed: it defaults to the public instance and is
-//  overridden by the companion app's shared group when one is configured.
-//
-//  Flow:  welcome → (start) → approve here in the watch's web sheet, by
-//  scanning the QR with the phone, or by entering the code on another device
-//  → done.
+//  Standalone OAuth 2.0 device-authorization onboarding with native watchOS
+//  containerBackground, iPhone automatic approval handoff, in-watch web sheet,
+//  and responsive QR code fallback.
 //
 
 import SwiftUI
-import WatchKit
-import WatchConnectivity
 
 struct SignInView: View {
-    @EnvironmentObject var appState: AppState
     @State private var phase: Phase = .welcome
     @State private var serverUrl = ""
     @State private var device: StandaloneAuthService.DeviceCode?
     @State private var statusText = ""
     @State private var isBusy = false
     @State private var errorText: String?
-
-    /// Presents the device-approval page in the watch's own web sheet.
-    @StateObject private var webPresenter = InAppWebPresenter()
-    /// Presents the same approval page as a QR code for the phone's camera.
     @State private var showingApprovalQr = false
-    /// The device-flow polling loop; cancelled when the user backs out.
     @State private var pollTask: Task<Void, Never>?
 
     private let auth = StandaloneAuthService.shared
+    private let webPresenter = InAppWebPresenter.shared
     private let defaultServerUrl = "https://api.solian.app"
 
     enum Phase {
@@ -46,32 +33,29 @@ struct SignInView: View {
     var body: some View {
         ScrollViewReader { proxy in
             ScrollView {
-                VStack(alignment: .leading, spacing: 14) {
+                VStack(alignment: .center, spacing: 12) {
                     switch phase {
                     case .welcome:
                         welcomeView
                     case .starting, .signingIn:
-                        HStack {
-                            Spacer()
-                            ProgressView(phase == .signingIn ? L10n.signInSigningIn : L10n.signInStarting)
-                            Spacer()
-                        }
+                        WatchLoadingView(
+                            message: phase == .signingIn ? L10n.signInSigningIn : L10n.signInStarting
+                        )
                         .padding(.vertical, 24)
                     case .awaitingApproval:
                         approvalView
                     }
                 }
-                .padding()
-                .id(Self.PhaseTopID)
+                .padding(.horizontal, 8)
+                .padding(.vertical, 6)
+                .id(Self.phaseTopID)
             }
-            // A phase change replaces the whole stack; without this the scroll
-            // offset from the previous phase carries over and pushes the new
-            // content under the navigation bar.
-            .onChange(of: phase) { _, _ in
-                proxy.scrollTo(Self.PhaseTopID, anchor: .top)
+            .onChange(of: phase) { _, newPhase in
+                proxy.scrollTo(Self.phaseTopID, anchor: .top)
+                if newPhase != .awaitingApproval {
+                    showingApprovalQr = false
+                }
             }
-            // The web sheet's status line only describes the sheet; once the
-            // user closes it, fall back to the neutral prompt.
             .onChange(of: webPresenter.isPresenting) { _, presenting in
                 if !presenting, phase == .awaitingApproval, statusText == L10n.signInApproveInBrowser {
                     statusText = ""
@@ -80,290 +64,211 @@ struct SignInView: View {
         }
         .navigationTitle(phase == .awaitingApproval ? L10n.signInApprovePrompt : L10n.signInTitle)
         .navigationBarTitleDisplayMode(.inline)
-        // A sheet — not a push — so presenting it does not fire `onDisappear`
-        // below and tear down the polling loop the QR is meant to satisfy.
+        .watchContainerBackground(WatchTheme.PanelTint.signIn, allowWallpaper: false)
         .sheet(isPresented: $showingApprovalQr) {
             if let device {
                 DeviceApprovalQrView(device: device)
             }
         }
-        .onChange(of: phase) { _, newPhase in
-            // The flow moved on (approved, expired, cancelled): the code is
-            // useless now, so don't leave it on screen.
-            if newPhase != .awaitingApproval {
-                showingApprovalQr = false
-            }
-        }
         .onAppear {
             resolveServerUrl()
+            PhoneHandoffService.shared.activateIfSupported()
         }
         .onDisappear {
-            // Leaving the screen ends both the polling loop and any web sheet
-            // it opened.
             pollTask?.cancel()
             pollTask = nil
             webPresenter.cancel()
         }
     }
 
-    /// Scroll anchor for the phase container.
-    private static let PhaseTopID = "signin.phase.top"
+    private static let phaseTopID = "signin.phase.top"
 
     // MARK: - Welcome
 
     private var welcomeView: some View {
-        VStack(alignment: .center, spacing: 10) {
-            Image(systemName: "applewatch")
-                .font(.system(size: 44))
-                .foregroundStyle(.tint)
-                .padding(.top, 8)
-                .accessibilityHidden(true)
+        VStack(spacing: 10) {
+            Image("Logo")
+                .resizable()
+                .scaledToFit()
+                .frame(width: 48, height: 48)
+                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .shadow(color: WatchTheme.PanelTint.signIn.opacity(0.35), radius: 8)
+                .padding(.top, 4)
 
             Text(L10n.signInWelcomeTitle)
-                .font(.title3)
-                .bold()
+                .font(.title3.bold())
                 .multilineTextAlignment(.center)
 
             Text(L10n.signInWelcomeSubtitle)
-                .font(.caption)
+                .font(.caption2)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
-                .padding(.horizontal, 4)
 
             if !serverUrl.isEmpty {
                 Text(serverUrl.replacingOccurrences(of: "https://", with: ""))
-                    .font(.caption2)
+                    .font(.system(.caption2, design: .monospaced))
                     .foregroundStyle(.tertiary)
-                    .multilineTextAlignment(.center)
+                    .lineLimit(1)
             }
 
             if let errorText {
                 Text(errorText)
-                    .font(.caption)
+                    .font(.caption2)
                     .foregroundStyle(.red)
                     .multilineTextAlignment(.center)
             }
 
             Button {
-                WKInterfaceDevice.current().play(.click)
+                Haptics.click()
                 Task { await beginFlow() }
             } label: {
                 Text(L10n.signInGetStarted)
-                    .font(.body)
+                    .font(.headline)
                     .frame(maxWidth: .infinity)
             }
             .buttonStyle(.borderedProminent)
             .disabled(isBusy)
+            .padding(.top, 2)
         }
-        .frame(maxWidth: .infinity)
     }
 
     // MARK: - Approval
 
     private var approvalView: some View {
-        VStack(alignment: .center, spacing: 8) {
+        VStack(spacing: 10) {
             if let device {
-                // The instruction lives in the navigation title, so this line
-                // appears only when it has something to report (approved on
-                // phone, sheet opened, error). On a 40mm screen that reclaimed
-                // space is what keeps the actions above the fold.
-                if !statusText.isEmpty {
-                    Text(statusText)
-                        .font(.caption2)
-                        .foregroundStyle(.secondary)
+                VStack(spacing: 4) {
+                    Text(device.userCode)
+                        .font(.system(.title3, design: .monospaced).bold())
+                        .tracking(1.5)
                         .multilineTextAlignment(.center)
-                        .frame(maxWidth: .infinity)
+                        .accessibilityLabel(L10n.signInUserCode(device.userCode))
+
+                    if !statusText.isEmpty {
+                        Text(statusText)
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                            .multilineTextAlignment(.center)
+                    }
                 }
+                .frame(maxWidth: .infinity)
+                .watchCardStyle()
 
-                // The code must read as one unbroken token — wrap it and the
-                // user can no longer copy it across in one glance.
-                Text(device.userCode)
-                    .font(.system(size: 24, weight: .bold, design: .monospaced))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.5)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 7)
-                    .padding(.horizontal, 6)
-                    .background(
-                        RoundedRectangle(cornerRadius: 10, style: .continuous)
-                            .fill(Color.gray.opacity(0.18))
-                    )
-                    .accessibilityLabel(L10n.signInUserCode(device.userCode))
-
-                Button {
-                    WKInterfaceDevice.current().play(.click)
-                    approveHere()
-                } label: {
-                    Label(L10n.signInApproveHere, systemImage: "globe")
-                        .font(.caption)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.8)
-                        .frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.borderedProminent)
-                .disabled(webPresenter.isPresenting)
-
-                if let errorText {
-                    Text(errorText)
-                        .font(.caption2)
-                        .foregroundStyle(.red)
-                        .multilineTextAlignment(.center)
-                        .frame(maxWidth: .infinity)
-                }
-
-                // Secondary actions share one row: on a 40mm screen the full
-                // stack of code + three buttons would not fit above the fold.
-                HStack(spacing: 8) {
+                if let urlStr = device.verificationUriComplete ?? Optional(device.verificationUri),
+                   let url = URL(string: urlStr) {
                     Button {
-                        WKInterfaceDevice.current().play(.click)
-                        showingApprovalQr = true
+                        Haptics.click()
+                        if webPresenter.present(url: url, ephemeral: false) {
+                            statusText = L10n.signInApproveInBrowser
+                        }
                     } label: {
-                        Label(L10n.signInQrRow, systemImage: "qrcode")
-                            .font(.caption)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.8)
+                        Label(L10n.signInApproveHere, systemImage: "safari.fill")
                             .frame(maxWidth: .infinity)
                     }
-                    .buttonStyle(.bordered)
-                    .accessibilityLabel(L10n.signInQrAccessibility)
-
-                    Button(L10n.signInCancel) {
-                        WKInterfaceDevice.current().play(.click)
-                        resetToWelcome()
-                    }
-                    .font(.caption)
-                    .buttonStyle(.bordered)
-                    .frame(maxWidth: .infinity)
+                    .buttonStyle(.borderedProminent)
                 }
+
+                Button {
+                    Haptics.click()
+                    showingApprovalQr = true
+                } label: {
+                    Label(L10n.signInQrRow, systemImage: "qrcode")
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.bordered)
             }
-        }
-        .frame(maxWidth: .infinity)
-    }
 
-    /// Opens the device-approval page in the watch's own web sheet. The polling
-    /// loop is already running, so approval on the page completes sign-in
-    /// without any further interaction here.
-    private func approveHere() {
-        guard let device else { return }
-        let urlString = device.verificationUriComplete ?? device.verificationUri
-        guard let url = URL(string: urlString) else { return }
-        statusText = L10n.signInApproveInBrowser
-        // Not ephemeral: a sign-in should join the existing web session so
-        // already-signed-in cookies are reused.
-        if !webPresenter.present(url: url, ephemeral: false) {
-            statusText = L10n.signInApproveOnPhone
+            Button(role: .cancel) {
+                Haptics.click()
+                cancelFlow()
+            } label: {
+                Text(L10n.signInCancel)
+                    .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.borderless)
+            .foregroundStyle(.secondary)
         }
     }
 
-    // MARK: - Server resolution
+    // MARK: - Flow Logic
 
     private func resolveServerUrl() {
-        guard serverUrl.isEmpty else { return }
-        // Prefer the companion app's configured instance; fall back to the
-        // public default. Never a manual field.
-        if let shared = UserDefaults(suiteName: "group.solsynth.solian"),
-           let stored = shared.string(forKey: "flutter.app_server_url"),
-           !stored.isEmpty {
-            serverUrl = stored
+        let shared = UserDefaults(suiteName: "group.solsynth.solian")
+        let candidate = shared?.string(forKey: "flutter.app_server_url")?
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        if let candidate, !candidate.isEmpty {
+            serverUrl = candidate
         } else {
             serverUrl = defaultServerUrl
         }
     }
 
-    // MARK: - Flow
-
     private func beginFlow() async {
+        guard !isBusy else { return }
         isBusy = true
         errorText = nil
+        statusText = ""
+        phase = .starting
+
+        let targetServer = serverUrl.isEmpty ? defaultServerUrl : serverUrl
         do {
-            let deviceCode = try await auth.startDeviceFlow(serverUrl: serverUrl)
-            device = deviceCode
-            phase = .awaitingApproval
+            let code = try await auth.startDeviceFlow(serverUrl: targetServer)
+            self.device = code
+            self.phase = .awaitingApproval
+            self.isBusy = false
 
-            // Phone reachable? Hand the code over so it can approve directly
-            // (or open the verification page) and say so. Otherwise the code
-            // stands on its own: the user can approve from this watch's web
-            // sheet, or type the code on any other signed-in device.
-            statusText = ""
-            await askPhoneToApprove(deviceCode)
-
-            // Poll in the background so the approval buttons stay live while a
-            // web sheet is on screen.
-            pollTask?.cancel()
-            pollTask = Task { @MainActor in
-                await poll(deviceCode)
-            }
-        } catch {
-            errorText = error.localizedDescription
-            phase = .welcome
-        }
-        isBusy = false
-    }
-
-    // MARK: - Phone assist (Watch Connectivity)
-
-    /// Sends the device code to the paired iPhone, which approves it directly
-    /// when it holds a session, or opens the verification page otherwise. Does
-    /// nothing when no phone is reachable — the watch's own approval path then
-    /// takes over. Updates `statusText` with the outcome.
-    @MainActor
-    private func askPhoneToApprove(_ device: StandaloneAuthService.DeviceCode) async {
-        let wc = WCSession.default
-        guard wc.isReachable else { return }
-        do {
-            let reply = try await withCheckedThrowingContinuation { (cont: CheckedContinuation<[String: Any], Error>) in
-                wc.sendMessage([
-                    "request": "deviceAuth",
-                    "verification_uri": device.verificationUri,
-                    "user_code": device.userCode,
-                ]) { response in
-                    cont.resume(returning: response)
-                } errorHandler: { error in
-                    cont.resume(throwing: error)
+            // Ask the paired iPhone to approve automatically if reachable.
+            let verifyUri = code.verificationUriComplete ?? code.verificationUri
+            Task {
+                if let approved = await PhoneHandoffService.shared.requestDeviceApproval(
+                    verificationUri: verifyUri,
+                    userCode: code.userCode
+                ) {
+                    statusText = approved ? L10n.signInApprovedOnPhone : L10n.signInApproveOnPhone
                 }
             }
-            if reply["approved"] as? Bool == true {
-                statusText = L10n.signInApprovedOnPhone
-            } else {
-                statusText = L10n.signInApproveOnPhone
+
+            startPolling(code: code, serverUrl: targetServer)
+        } catch {
+            self.isBusy = false
+            self.errorText = error.localizedDescription
+            self.phase = .welcome
+            Haptics.failure()
+        }
+    }
+
+    private func startPolling(code: StandaloneAuthService.DeviceCode, serverUrl: String) {
+        pollTask?.cancel()
+        pollTask = Task {
+            do {
+                _ = try await auth.pollForToken(
+                    deviceCode: code.deviceCode,
+                    interval: code.interval,
+                    serverUrl: serverUrl
+                )
+                guard !Task.isCancelled else { return }
+                webPresenter.cancel()
+                phase = .signingIn
+                Haptics.success()
+                await AppState.shared.finishStandaloneSignIn(auth: auth, serverUrl: serverUrl)
+            } catch is CancellationError {
+                return
+            } catch {
+                guard !Task.isCancelled else { return }
+                errorText = L10n.signInTimedOut
+                phase = .welcome
+                Haptics.failure()
             }
-        } catch {
-            print("[watchOS] deviceAuth to phone failed: \(error.localizedDescription)")
         }
     }
 
-    @MainActor
-    private func poll(_ deviceCode: StandaloneAuthService.DeviceCode) async {
-        defer { pollTask = nil }
-        do {
-            let pair = try await auth.pollForToken(
-                deviceCode: deviceCode.deviceCode,
-                interval: deviceCode.interval,
-                serverUrl: serverUrl
-            )
-            guard !pair.accessToken.isEmpty else { return }
-            phase = .signingIn
-            // Approval may have happened in the watch's own web sheet: close it.
-            webPresenter.cancel()
-            await appState.finishStandaloneSignIn(auth: auth, serverUrl: serverUrl)
-        } catch is CancellationError {
-            return
-        } catch StandaloneAuthError.polling(.expiredToken) {
-            errorText = L10n.signInTimedOut
-            phase = .welcome
-        } catch {
-            errorText = error.localizedDescription
-            phase = .welcome
-        }
-    }
-
-    private func resetToWelcome() {
+    private func cancelFlow() {
         pollTask?.cancel()
         pollTask = nil
         webPresenter.cancel()
         device = nil
-        phase = .welcome
         statusText = ""
         errorText = nil
+        phase = .welcome
     }
 }

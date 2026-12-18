@@ -2,21 +2,22 @@
 //  ContentView.swift
 //  Solian Watch App
 //
-//  Created by LittleSheep on 2025/10/28.
+//  Root watchOS navigation shell using NavigationSplitView, @Observable stores,
+//  and native watchOS list row styling with live unread badges.
 //
 
 import SwiftUI
 import Combine
 
-// The root view of the app.
 struct ContentView: View {
-    @StateObject private var appState = AppState.shared
-    @StateObject private var summaryStore = ChatSummaryStore.shared
-    @StateObject private var settingsStore = SettingsStore.shared
+    private let appState = AppState.shared
+    private let summaryStore = ChatSummaryStore.shared
+    private let settingsStore = SettingsStore.shared
+
     @State private var selection: Panel?
     @State private var liveCancellable: AnyCancellable?
 
-    enum Panel: String, Hashable {
+    enum Panel: String, Hashable, CaseIterable {
         case explore
         case chat
         case agent
@@ -26,12 +27,52 @@ struct ContentView: View {
         case checkIn
         case countdown
         case settings
+
+        var icon: String {
+            switch self {
+            case .explore: return "globe.americas.fill"
+            case .chat: return "message.fill"
+            case .agent: return "sparkles"
+            case .notifications: return "bell.fill"
+            case .wallet: return "banknote.fill"
+            case .account: return "person.crop.circle.fill"
+            case .checkIn: return "checkmark.seal.fill"
+            case .countdown: return "hourglass"
+            case .settings: return "gearshape.fill"
+            }
+        }
+
+        var tint: Color {
+            switch self {
+            case .explore: return WatchTheme.PanelTint.explore
+            case .chat: return WatchTheme.PanelTint.chat
+            case .agent: return WatchTheme.PanelTint.agent
+            case .notifications: return WatchTheme.PanelTint.notifications
+            case .wallet: return WatchTheme.PanelTint.wallet
+            case .account: return WatchTheme.PanelTint.account
+            case .checkIn: return WatchTheme.PanelTint.checkIn
+            case .countdown: return WatchTheme.PanelTint.countdown
+            case .settings: return WatchTheme.PanelTint.settings
+            }
+        }
+
+        var title: String {
+            switch self {
+            case .explore: return L10n.panelExplore
+            case .chat: return L10n.panelChat
+            case .agent: return L10n.panelAgent
+            case .notifications: return L10n.panelNotifications
+            case .wallet: return L10n.panelWallet
+            case .account: return L10n.panelAccount
+            case .checkIn: return L10n.panelCheckIn
+            case .countdown: return L10n.panelCountdown
+            case .settings: return L10n.panelSettings
+            }
+        }
     }
 
     init() {
-        // Launch into the last used panel (watchOS HIG: the source list should
-        // remember the destination across launches).
-        let stored = UserDefaults.standard.string(forKey: "lastPanel") ?? "explore"
+        let stored = UserDefaults.standard.string(forKey: "lastPanel") ?? Panel.explore.rawValue
         _selection = State(initialValue: Panel(rawValue: stored) ?? .explore)
     }
 
@@ -40,7 +81,6 @@ struct ContentView: View {
             if appState.requiresSignIn {
                 NavigationStack {
                     SignInView()
-                        .environmentObject(appState)
                 }
             } else {
                 NavigationSplitView {
@@ -51,9 +91,7 @@ struct ContentView: View {
             }
         }
         .onAppear {
-            // Own the live unread subscription at the root, not inside
-            // ChatView, so the Chat badge is truthful no matter which panel
-            // is on screen. Idempotent guard prevents double-counting.
+            PhoneHandoffService.shared.activateIfSupported()
             guard liveCancellable == nil else { return }
             summaryStore.loadCached()
             liveCancellable = summaryStore.observeLiveMessages()
@@ -64,121 +102,84 @@ struct ContentView: View {
         }
         .onChange(of: selection) { _, newValue in
             if let newValue {
+                Haptics.click()
                 UserDefaults.standard.set(newValue.rawValue, forKey: "lastPanel")
             }
         }
-        .environment(\.locale, currentLocale)
-        .tint(settingsStore.accentColorName == "system" ? nil : settingsStore.resolvedAccentColor)
-    }
-
-    /// The locale derived from the user's language override, or the system default.
-    private var currentLocale: Locale {
-        let code = settingsStore.languageCode
-        if code == "system" || code.isEmpty {
-            return .current
-        }
-        return Locale(identifier: code)
-    }
-
-    private var totalChatUnread: Int {
-        summaryStore.roomSummaries.values.reduce(0) { $0 + $1.unreadCount }
+        .environment(\.locale, settingsStore.currentLocale)
+        .tint(settingsStore.resolvedAccentColor)
     }
 
     private var sidebar: some View {
         List(selection: $selection) {
             AppInfoHeaderView()
                 .listRowBackground(Color.clear)
-                .environmentObject(appState)
+                .listRowInsets(EdgeInsets(top: 2, leading: 2, bottom: 6, trailing: 2))
 
-            navTile(panel: .explore, icon: "globe.fill", label: L10n.panelExplore)
-            navTile(panel: .chat, icon: "message.fill", label: L10n.panelChat, unread: totalChatUnread)
-            navTile(panel: .agent, icon: "sparkles", label: L10n.panelAgent)
-            navTile(panel: .notifications, icon: "bell.fill", label: L10n.panelNotifications)
-            navTile(panel: .wallet, icon: "banknote.fill", label: L10n.panelWallet)
-            navTile(panel: .account, icon: "person.circle.fill", label: L10n.panelAccount)
-            navTile(panel: .checkIn, icon: "checkmark.seal.fill", label: L10n.panelCheckIn)
-            navTile(panel: .countdown, icon: "hourglass", label: L10n.panelCountdown)
-            navTile(panel: .settings, icon: "gearshape.fill", label: L10n.panelSettings)
+            ForEach(Panel.allCases, id: \.self) { panel in
+                sidebarRow(for: panel)
+                    .tag(panel)
+            }
         }
-        .listStyle(.automatic)
+        .listStyle(.carousel)
+        .watchContainerBackground(selection?.tint ?? WatchTheme.PanelTint.explore)
     }
 
-    /// A destination as a tappable card: leading icon in a rounded container,
-    /// label, and an optional unread pill (matching the room-list convention).
-    /// Idle rows are quiet; the selected tile lights up with the system accent
-    /// so the current panel is unmistakable at a glance.
-    private func navTile(panel: Panel, icon: String, label: String, unread: Int = 0) -> some View {
-        let isSelected = selection == panel
-        return HStack(spacing: 10) {
+    @ViewBuilder
+    private func sidebarRow(for panel: Panel) -> some View {
+        let unread = panel == .chat ? summaryStore.totalUnreadCount : 0
+        HStack(spacing: 10) {
             ZStack {
-                RoundedRectangle(cornerRadius: 10, style: .continuous)
-                    .fill(isSelected ? Color.accentColor.opacity(0.2) : Color.gray.opacity(0.12))
-                    .frame(width: 32, height: 32)
-                Image(systemName: icon)
-                    .font(.system(size: 14, weight: .medium))
-                    .foregroundColor(isSelected ? Color.accentColor : Color.secondary)
+                Circle()
+                    .fill(panel.tint.gradient.opacity(0.28))
+                    .frame(width: 28, height: 28)
+                Image(systemName: panel.icon)
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(panel.tint)
             }
-            Text(label)
+
+            Text(panel.title)
                 .font(.body)
-                .foregroundColor(isSelected ? Color.accentColor : Color.primary)
                 .lineLimit(1)
+
             Spacer(minLength: 4)
+
             if unread > 0 {
                 Text(unread > 99 ? "99+" : "\(unread)")
-                    .font(.system(size: 10, weight: .semibold))
-                    .foregroundColor(.white)
+                    .font(.system(size: 10, weight: .bold, design: .rounded))
+                    .foregroundStyle(.white)
                     .padding(.horizontal, 6)
                     .padding(.vertical, 2)
-                    .background(Color.red, in: Capsule())
+                    .background(Color.red.gradient, in: Capsule())
             }
         }
-        .padding(.vertical, 6)
-        .padding(.horizontal, 8)
-        .background(
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .fill(isSelected ? Color.accentColor.opacity(0.12) : Color.clear)
-        )
-        .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
-        .listRowBackground(Color.clear)
-        .tag(panel)
+        .padding(.vertical, 2)
     }
 
     @ViewBuilder
     private var detail: some View {
         switch selection {
         case .explore:
-            ExploreView().environmentObject(appState)
+            ExploreView()
         case .chat:
             ChatView()
-                .environmentObject(appState)
-                .environmentObject(summaryStore)
         case .agent:
             AgentChatView()
-                .environmentObject(appState)
         case .notifications:
-            NotificationView().environmentObject(appState)
+            NotificationView()
         case .wallet:
-            WalletView().environmentObject(appState)
+            WalletView()
         case .account:
-            AccountView().environmentObject(appState)
+            AccountView()
         case .checkIn:
-            CheckInView().environmentObject(appState)
+            CheckInView()
         case .countdown:
-            CountdownView().environmentObject(appState)
+            CountdownView()
         case .settings:
             SettingsView()
-                .environmentObject(appState)
-                .environmentObject(settingsStore)
         case .none:
             Text(L10n.panelSelectPanel)
+                .foregroundStyle(.secondary)
         }
-    }
-}
-
-// --- Placeholder Implementations for Preview ---
-
-struct ContentView_Previews: PreviewProvider {
-    static var previews: some View {
-        ContentView()
     }
 }

@@ -2,40 +2,38 @@
 //  AgentChatViewModel.swift
 //  Solian Watch App
 //
-//  Created on 2026-09-06.
+//  @Observable Agent conversation ViewModel with throttled SSE streaming
+//  (50ms batching) and async credential readiness.
 //
 
-import Combine
 import Foundation
+import Observation
 
-/// State for one agent conversation: messages, streaming, and send.
-/// Mirrors SynthPet's `ConversationController` + `_ConversationPageState`,
-/// but uses watchOS patterns (ObservableObject, no Flutter widgets).
 @MainActor
-final class AgentChatViewModel: ObservableObject {
-    // MARK: - Published state
+@Observable
+final class AgentChatViewModel {
+    private(set) var agents: [SnAgent] = []
+    private(set) var conversations: [SnAgentConversation] = []
+    private(set) var bubbles: [AgentBubble] = []
+    private(set) var isLoading = false
+    private(set) var isLoadingConversations = false
+    private(set) var isBusy = false
+    var draft = ""
+    private(set) var errorMessage: String?
+    private(set) var selectedAgentId: String?
+    var pendingConversation: SnAgentConversation?
+    var pendingNewChat = false
 
-    @Published private(set) var agents: [SnAgent] = []
-    @Published private(set) var conversations: [SnAgentConversation] = []
-    @Published private(set) var bubbles: [AgentBubble] = []
-    @Published private(set) var isLoading = false
-    @Published private(set) var isLoadingConversations = false
-    @Published private(set) var isBusy = false
-    @Published var draft = ""
-    @Published private(set) var errorMessage: String?
-    @Published private(set) var selectedAgentId: String?
-    /// The conversation the list wants the thread to open. Set by the list;
-    /// consumed by the thread's `.task` to trigger `openConversation`.
-    @Published var pendingConversation: SnAgentConversation?
-    /// Set to true when "New Chat" is tapped so the thread starts fresh.
-    @Published var pendingNewChat = false
-
+    @ObservationIgnored
     private let appState: AppState
+    @ObservationIgnored
     private var activeConversationId: String?
+    @ObservationIgnored
     private var hasLoaded = false
+    @ObservationIgnored
     private var activeTask: Task<Void, Never>?
 
-    init(appState: AppState) {
+    init(appState: AppState = .shared) {
         self.appState = appState
     }
 
@@ -43,12 +41,10 @@ final class AgentChatViewModel: ObservableObject {
 
     func loadInitial() async {
         guard !hasLoaded, !isLoading else { return }
-        await waitForCredentials()
-        guard let token = appState.token, let serverUrl = appState.serverUrl else {
-            // Credentials never became available. Don't leave a silently-empty
-            // conversation list: route to the device-flow sign-in so the user
-            // re-authenticates instead of seeing a dead panel.
-            appState.requiresSignIn = true
+        guard let creds = await appState.waitForCredentials() else {
+            if !appState.requiresSignIn {
+                appState.requiresSignIn = true
+            }
             return
         }
 
@@ -57,19 +53,20 @@ final class AgentChatViewModel: ObservableObject {
         defer { isLoading = false }
 
         do {
-            let agents = try await appState.networkService.fetchAgentList(token: token, serverUrl: serverUrl)
+            let agents = try await appState.networkService.fetchAgentList(
+                token: creds.token,
+                serverUrl: creds.serverUrl
+            )
             self.agents = agents
-            // Default to first agent if none selected
             if selectedAgentId == nil, let first = agents.first {
                 selectedAgentId = first.id
             }
             hasLoaded = true
-            // Load conversations after agents
             await loadConversations()
         } catch is CancellationError {
-            // View teardown cancelled the task — never surface as an error.
+            return
         } catch let urlError as URLError where urlError.code == .cancelled {
-            // Network cancelled (view disappeared or auth expired).
+            return
         } catch {
             errorMessage = error.localizedDescription
         }
@@ -81,8 +78,10 @@ final class AgentChatViewModel: ObservableObject {
         defer { isLoadingConversations = false }
 
         do {
-            let convos = try await appState.networkService.fetchAgentConversations(token: token, serverUrl: serverUrl)
-            self.conversations = convos
+            conversations = try await appState.networkService.fetchAgentConversations(
+                token: token,
+                serverUrl: serverUrl
+            )
         } catch is CancellationError {
             return
         } catch let urlError as URLError where urlError.code == .cancelled {
@@ -92,7 +91,7 @@ final class AgentChatViewModel: ObservableObject {
         }
     }
 
-    // MARK: - Agent / Conversation selection
+    // MARK: - Selection
 
     func selectAgent(_ agentId: String) {
         guard agentId != selectedAgentId, !isBusy else { return }
@@ -101,11 +100,9 @@ final class AgentChatViewModel: ObservableObject {
         bubbles = []
     }
 
-    /// Opens an existing conversation: loads its history into bubbles.
     func openConversation(_ conversation: SnAgentConversation) async {
         guard !isBusy else { return }
-        await waitForCredentials()
-        guard let token = appState.token, let serverUrl = appState.serverUrl else { return }
+        guard let creds = await appState.waitForCredentials() else { return }
 
         activeConversationId = conversation.id
         selectedAgentId = conversation.agentId
@@ -116,8 +113,8 @@ final class AgentChatViewModel: ObservableObject {
         do {
             let messages = try await appState.networkService.fetchAgentMessages(
                 conversationId: conversation.id,
-                token: token,
-                serverUrl: serverUrl
+                token: creds.token,
+                serverUrl: creds.serverUrl
             )
             self.bubbles = messages.flatMap { bubblesFromMessage($0) }
         } catch {
@@ -125,7 +122,6 @@ final class AgentChatViewModel: ObservableObject {
         }
     }
 
-    /// Starts a new conversation (no history, just clears the timeline).
     func newConversation() {
         guard !isBusy else { return }
         activeConversationId = nil
@@ -136,7 +132,6 @@ final class AgentChatViewModel: ObservableObject {
         errorMessage = nil
     }
 
-    /// Called by the thread view's `.task` to consume pending state and load.
     func consumePending() async {
         if pendingNewChat {
             pendingNewChat = false
@@ -147,7 +142,7 @@ final class AgentChatViewModel: ObservableObject {
         }
     }
 
-    // MARK: - Send
+    // MARK: - Send with Throttled Streaming
 
     func send() {
         let text = draft.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -155,7 +150,6 @@ final class AgentChatViewModel: ObservableObject {
         guard let token = appState.token, let serverUrl = appState.serverUrl else { return }
 
         draft = ""
-        // Append user bubble
         bubbles.append(AgentBubble(.user, text))
         isBusy = true
         errorMessage = nil
@@ -164,7 +158,6 @@ final class AgentChatViewModel: ObservableObject {
         activeTask = Task { [weak self] in
             guard let self else { return }
             do {
-                // Create conversation if needed
                 var convoId = self.activeConversationId
                 if convoId == nil {
                     let agentId = self.selectedAgentId ?? "michan"
@@ -173,51 +166,80 @@ final class AgentChatViewModel: ObservableObject {
                         token: token,
                         serverUrl: serverUrl
                     )
-                    await MainActor.run {
-                        self.activeConversationId = convoId
-                    }
+                    self.activeConversationId = convoId
                     await self.loadConversations()
                 }
                 guard let convoId, !Task.isCancelled else { return }
 
-                // Append a streaming assistant bubble
-                await MainActor.run { self.bubbles.append(AgentBubble(.assistant, "", streaming: true)) }
+                self.bubbles.append(AgentBubble(.assistant, "", streaming: true))
+                let assistantIndex = self.bubbles.count - 1
 
-                // Accumulate SSE events
-                var accumulatedText = ""
-                var assistantIndex = 0
-                await MainActor.run { assistantIndex = self.bubbles.count - 1 }
+                // Buffer SSE text & reasoning deltas and flush at ~20Hz (50ms)
+                let lock = NSLock()
+                var pendingText = ""
+                var pendingReasoning = ""
+                var flushScheduled = false
+
+                @Sendable func flushBuffers() {
+                    let (chunk, reasoning): (String, String) = lock.withLock {
+                        let t = pendingText
+                        let r = pendingReasoning
+                        pendingText = ""
+                        pendingReasoning = ""
+                        flushScheduled = false
+                        return (t, r)
+                    }
+                    guard !chunk.isEmpty || !reasoning.isEmpty else { return }
+                    Task { @MainActor [weak self] in
+                        guard let self else { return }
+                        if !reasoning.isEmpty {
+                            if let last = self.bubbles.last, last.kind == .thinking, last.streaming {
+                                self.bubbles[self.bubbles.count - 1].text += reasoning
+                            } else {
+                                self.bubbles.append(AgentBubble(.thinking, reasoning, streaming: true))
+                            }
+                        }
+                        if !chunk.isEmpty, assistantIndex < self.bubbles.count {
+                            self.bubbles[assistantIndex].text += chunk
+                        }
+                    }
+                }
+
+                @Sendable func scheduleFlush() {
+                    let shouldSchedule: Bool = lock.withLock {
+                        if flushScheduled { return false }
+                        flushScheduled = true
+                        return true
+                    }
+                    if shouldSchedule {
+                        DispatchQueue.global(qos: .userInitiated).asyncAfter(deadline: .now() + 0.05) {
+                            flushBuffers()
+                        }
+                    }
+                }
 
                 try await self.appState.networkService.runAgentConversation(
                     conversationId: convoId,
                     message: text,
                     token: token,
                     serverUrl: serverUrl,
-                    onChunk: { [weak self] delta in
-                        DispatchQueue.main.async {
-                            guard let self, assistantIndex < self.bubbles.count else { return }
-                            accumulatedText += delta
-                            self.bubbles[assistantIndex].text = accumulatedText
-                        }
+                    onChunk: { delta in
+                        lock.withLock { pendingText += delta }
+                        scheduleFlush()
                     },
-                    onReasoning: { [weak self] delta in
-                        DispatchQueue.main.async {
-                            guard let self else { return }
-                            if let last = self.bubbles.last, last.kind == .thinking, last.streaming {
-                                self.bubbles[self.bubbles.count - 1].text += delta
-                            } else {
-                                self.bubbles.append(AgentBubble(.thinking, delta, streaming: true))
-                            }
-                        }
+                    onReasoning: { delta in
+                        lock.withLock { pendingReasoning += delta }
+                        scheduleFlush()
                     },
                     onToolCall: { [weak self] id, name, args in
-                        DispatchQueue.main.async {
-                            guard let self else { return }
-                            self.bubbles.append(AgentBubble(.tool, name, toolCallId: id, args: args, toolRunning: true))
+                        flushBuffers()
+                        Task { @MainActor in
+                            self?.bubbles.append(AgentBubble(.tool, name, toolCallId: id, args: args, toolRunning: true))
                         }
                     },
-                    onToolResult: { [weak self] id, name, args, result in
-                        DispatchQueue.main.async {
+                    onToolResult: { [weak self] id, _, args, result in
+                        flushBuffers()
+                        Task { @MainActor in
                             guard let self else { return }
                             if let idx = self.bubbles.lastIndex(where: { $0.toolCallId == id }) {
                                 self.bubbles[idx].toolRunning = false
@@ -228,7 +250,8 @@ final class AgentChatViewModel: ObservableObject {
                         }
                     },
                     onCompleted: { [weak self] content in
-                        DispatchQueue.main.async {
+                        flushBuffers()
+                        Task { @MainActor in
                             guard let self else { return }
                             if assistantIndex < self.bubbles.count {
                                 self.bubbles[assistantIndex].text = content
@@ -240,40 +263,40 @@ final class AgentChatViewModel: ObservableObject {
                                 self.bubbles[i].streaming = false
                                 self.bubbles[i].collapsed = true
                             }
+                            Haptics.success()
                         }
                     },
                     onError: { [weak self] error in
-                        DispatchQueue.main.async {
+                        flushBuffers()
+                        Task { @MainActor in
                             guard let self else { return }
                             self.errorMessage = error
                             if assistantIndex < self.bubbles.count, self.bubbles[assistantIndex].text.isEmpty {
                                 self.bubbles.remove(at: assistantIndex)
                             }
+                            Haptics.failure()
                         }
                     }
                 )
 
-                // Finalize remaining streaming bubbles
-                await MainActor.run {
-                    if assistantIndex < self.bubbles.count {
-                        self.bubbles[assistantIndex].streaming = false
-                    }
-                    for i in self.bubbles.indices where self.bubbles[i].kind == .thinking && self.bubbles[i].streaming {
-                        self.bubbles[i].streaming = false
-                        self.bubbles[i].collapsed = true
-                    }
+                flushBuffers()
+                if assistantIndex < self.bubbles.count {
+                    self.bubbles[assistantIndex].streaming = false
+                }
+                for i in self.bubbles.indices where self.bubbles[i].kind == .thinking && self.bubbles[i].streaming {
+                    self.bubbles[i].streaming = false
+                    self.bubbles[i].collapsed = true
                 }
             } catch {
-                await MainActor.run {
-                    if !Task.isCancelled {
-                        self.errorMessage = error.localizedDescription
-                        if let last = self.bubbles.last, last.kind == .assistant, last.text.isEmpty {
-                            self.bubbles.removeLast()
-                        }
+                if !Task.isCancelled {
+                    self.errorMessage = error.localizedDescription
+                    if let last = self.bubbles.last, last.kind == .assistant, last.text.isEmpty {
+                        self.bubbles.removeLast()
                     }
+                    Haptics.failure()
                 }
             }
-            await MainActor.run { self.isBusy = false }
+            self.isBusy = false
         }
     }
 
@@ -281,11 +304,11 @@ final class AgentChatViewModel: ObservableObject {
         activeTask?.cancel()
         activeTask = nil
         isBusy = false
-        // Remove trailing streaming bubble
-        if let last = bubbles.last, last.kind == .assistant, last.streaming {
+        if let last = bubbles.last, last.kind == .assistant, last.streaming, last.text.isEmpty {
             bubbles.removeLast()
+        } else if let last = bubbles.last, last.kind == .assistant, last.streaming {
+            bubbles[bubbles.count - 1].streaming = false
         }
-        // Finalize thinking
         for i in bubbles.indices where bubbles[i].kind == .thinking && bubbles[i].streaming {
             bubbles[i].streaming = false
             bubbles[i].collapsed = true
@@ -294,36 +317,23 @@ final class AgentChatViewModel: ObservableObject {
 
     // MARK: - Helpers
 
-    private func waitForCredentials() async {
-        // The first `.task` can run before the stored session's token refresh
-        // finishes. Wait up to a generous window (matches ChatView); bail early
-        // if sign-in is required (terminal refresh failure routes to the
-        // device-flow sign-in).
-        var waitCount = 0
-        while appState.token == nil || appState.serverUrl == nil {
-            if appState.requiresSignIn { return }
-            guard waitCount < 60 else { return }
-            try? await Task.sleep(for: .milliseconds(250))
-            if Task.isCancelled { return }
-            waitCount += 1
-        }
-    }
-
-    /// Converts a persisted message into displayable bubbles.
-    /// Mirrors SynthPet's `_bubblesFromMessage`.
     private func bubblesFromMessage(_ message: SnAgentMessage) -> [AgentBubble] {
         switch message.role {
         case "assistant":
             var result: [AgentBubble] = []
-            // Reasoning (thinking trace)
             if let reasoning = message.reasoningContent, !reasoning.trimmingCharacters(in: .whitespaces).isEmpty {
                 result.append(AgentBubble(.thinking, reasoning, collapsed: true))
             }
-            // Tool calls
             for call in message.toolCalls {
-                result.append(AgentBubble(.tool, call.name, toolCallId: call.id, args: parseArgs(call.arguments), toolResult: "completed", collapsed: true))
+                result.append(AgentBubble(
+                    .tool,
+                    call.name,
+                    toolCallId: call.id,
+                    args: parseArgs(call.arguments),
+                    toolResult: "completed",
+                    collapsed: true
+                ))
             }
-            // Content
             if !message.content.trimmingCharacters(in: .whitespaces).isEmpty {
                 result.append(AgentBubble(.assistant, message.content))
             }

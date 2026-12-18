@@ -2,24 +2,28 @@
 //  ImageLoader.swift
 //  Solian Watch App
 //
-//  Created by LittleSheep on 2025/10/29.
+//  High-performance Kingfisher image loader with @Observable, true Swift
+//  Concurrency task cancellation, single-pass WebP + downsampling, and safe
+//  watchOS memory caps.
 //
 
 import SwiftUI
+import Observation
 import Kingfisher
-import Combine
+import KingfisherWebP
 #if os(watchOS)
 import WatchKit
 #endif
 
-// MARK: - Image Loader
-
 @MainActor
-class ImageLoader: ObservableObject {
-    @Published var image: Image?
-    @Published var errorMessage: String?
-    @Published var isLoading = false
+@Observable
+final class ImageLoader {
+    var image: Image?
+    var uiImage: UIImage?
+    var errorMessage: String?
+    var isLoading = false
 
+    @ObservationIgnored
     private var currentTask: DownloadTask?
 
     init() {}
@@ -28,91 +32,121 @@ class ImageLoader: ObservableObject {
         currentTask?.cancel()
     }
 
-    func loadImage(from initialUrl: URL, token: String, targetSize: CGSize? = nil) async {
+    func loadImage(
+        from initialUrl: URL,
+        token: String,
+        targetSize: CGSize? = nil,
+        allowFullResolution: Bool = false
+    ) async {
         currentTask?.cancel()
         isLoading = true
         errorMessage = nil
-        image = nil
 
-        // Create request modifier for authorization
         let modifier = AnyModifier { request in
             var r = request
-            r.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
-            r.setValue("SolianWatch/1.0", forHTTPHeaderField: "User-Agent")
+            if !token.isEmpty {
+                r.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+            }
+            r.setValue("SolianWatch/2.0", forHTTPHeaderField: "User-Agent")
             return r
         }
 
+        #if os(watchOS)
+        let scale = WKInterfaceDevice.current().screenScale
+        #else
+        let scale: CGFloat = 2.0
+        #endif
+
+        let effectiveSize: CGSize? = allowFullResolution
+            ? targetSize
+            : (targetSize ?? CGSize(width: 220, height: 220))
+
         var options: KingfisherOptionsInfo = [
             .requestModifier(modifier),
-            .backgroundDecode
+            .backgroundDecode,
+            .scaleFactor(scale)
         ]
-        if let targetSize {
-            #if os(watchOS)
-            let scale = WKInterfaceDevice.current().screenScale
-            #else
-            let scale: CGFloat = 2.0
-            #endif
-            let processor = DownsamplingImageProcessor(size: targetSize)
+
+        if let size = effectiveSize {
+            let processor = WebPProcessor.default |> DownsamplingImageProcessor(size: size)
             options.append(.processor(processor))
-            options.append(.scaleFactor(scale))
         } else {
+            options.append(.processor(WebPProcessor.default))
             options.append(.cacheOriginalImage)
         }
 
-        // Use KingfisherManager to retrieve image with caching
-        currentTask = KingfisherManager.shared.retrieveImage(
-            with: initialUrl,
-            options: options
-        ) { [weak self] result in
-            guard let self = self else { return }
+        let primaryResult = await retrieve(url: initialUrl, options: options)
+        if Task.isCancelled {
+            isLoading = false
+            return
+        }
 
-            Task { @MainActor in
-                switch result {
-                case .success(let value):
-                    self.image = Image(uiImage: value.image)
-                    self.isLoading = false
-                case .failure(let error):
-                    if error.isTaskCancelled { return }
-                    // Fall back to DefaultImageProcessor (e.g. formats DownsamplingImageProcessor
-                    // or WebPProcessor cannot handle directly).
-                    var fallbackOptions: KingfisherOptionsInfo = [
-                        .requestModifier(modifier),
-                        .processor(DefaultImageProcessor.default),
-                        .backgroundDecode
-                    ]
-                    if targetSize == nil {
-                        fallbackOptions.append(.cacheOriginalImage)
-                    }
-                    self.currentTask = KingfisherManager.shared.retrieveImage(
-                        with: initialUrl,
-                        options: fallbackOptions
-                    ) { [weak self] fallbackResult in
-                        guard let self = self else { return }
+        switch primaryResult {
+        case .success(let value):
+            self.uiImage = value.image
+            self.image = Image(uiImage: value.image)
+            self.isLoading = false
+        case .failure(let error):
+            if error.isTaskCancelled {
+                self.isLoading = false
+                return
+            }
+            // Fallback for formats WebPProcessor / DownsamplingImageProcessor can't decode directly
+            var fallbackOptions: KingfisherOptionsInfo = [
+                .requestModifier(modifier),
+                .backgroundDecode,
+                .scaleFactor(scale)
+            ]
+            if let size = effectiveSize {
+                fallbackOptions.append(.processor(DownsamplingImageProcessor(size: size)))
+            } else {
+                fallbackOptions.append(.processor(DefaultImageProcessor.default))
+                fallbackOptions.append(.cacheOriginalImage)
+            }
 
-                        Task { @MainActor in
-                            switch fallbackResult {
-                            case .success(let value):
-                                self.image = Image(uiImage: value.image)
-                            case .failure(let fallbackError):
-                                if !fallbackError.isTaskCancelled {
-                                    self.errorMessage = fallbackError.localizedDescription
-                                    print("[watchOS] Image loading failed: \(fallbackError.localizedDescription)")
-                                }
-                            }
-                            self.isLoading = false
-                        }
-                    }
+            let fallbackResult = await retrieve(url: initialUrl, options: fallbackOptions)
+            if Task.isCancelled {
+                self.isLoading = false
+                return
+            }
+            switch fallbackResult {
+            case .success(let value):
+                self.uiImage = value.image
+                self.image = Image(uiImage: value.image)
+            case .failure(let fallbackError):
+                if !fallbackError.isTaskCancelled {
+                    self.errorMessage = fallbackError.localizedDescription
                 }
+            }
+            self.isLoading = false
+        }
+    }
+
+    private func retrieve(
+        url: URL,
+        options: KingfisherOptionsInfo
+    ) async -> Result<RetrieveImageResult, KingfisherError> {
+        await withTaskCancellationHandler {
+            await withCheckedContinuation { continuation in
+                self.currentTask = KingfisherManager.shared.retrieveImage(
+                    with: url,
+                    options: options
+                ) { result in
+                    continuation.resume(returning: result)
+                }
+            }
+        } onCancel: {
+            Task { @MainActor [weak self] in
+                self?.currentTask?.cancel()
             }
         }
     }
 
     func cancel() {
         currentTask?.cancel()
+        currentTask = nil
     }
 
-    /// Drops every cached image — memory and disk. Static so the local-data
-    /// purge can call it without holding a loader instance.
     static func clearCache() {
         let cache = KingfisherManager.shared.cache
         cache.clearMemoryCache()

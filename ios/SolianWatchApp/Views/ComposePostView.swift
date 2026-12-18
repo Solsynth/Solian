@@ -18,8 +18,8 @@ struct ComposePostView: View {
     /// Called after the create/update succeeded, before the sheet dismisses.
     let onSaved: (() -> Void)?
 
-    @StateObject private var viewModel = ComposePostViewModel()
-    @EnvironmentObject var appState: AppState
+    @State private var viewModel: ComposePostViewModel
+    private let appState = AppState.shared
     @Environment(\.dismiss) private var dismiss
 
     @FocusState private var isContentFocused: Bool
@@ -53,7 +53,7 @@ struct ComposePostView: View {
             vm.currentPublisher = editing.publisher
             vm.seedAttachments(editing.attachments ?? [])
         }
-        _viewModel = StateObject(wrappedValue: vm)
+        _viewModel = State(initialValue: vm)
     }
 
     var body: some View {
@@ -162,8 +162,8 @@ struct ComposePostView: View {
                 CloudImageLinkerView { cloudFile in
                     viewModel.addCloudAttachment(cloudFile)
                 }
-                .environmentObject(appState)
             }
+            .watchContainerBackground(WatchTheme.PanelTint.explore, allowWallpaper: false)
             .task(id: appState.serverUrl) {
                 // Managed publishers back the publisher picker; the selection
                 // scopes the write on the server.
@@ -225,7 +225,6 @@ struct ComposePostView: View {
     private func forwardIndicator(for context: SnPost) -> some View {
         NavigationLink(
             destination: PostDetailView(post: context)
-                .environmentObject(appState)
         ) {
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 4) {
@@ -356,7 +355,8 @@ struct ComposePostView: View {
                     Image(systemName: visibilitySymbol)
                         .font(.caption)
                         .foregroundColor(.accentColor)
-                    Text(visibilityOptions[viewModel.visibility])
+                    let safeVisibility = (0..<visibilityOptions.count).contains(viewModel.visibility) ? viewModel.visibility : 0
+                    Text(visibilityOptions[safeVisibility])
                         .font(.body)
                     Spacer()
                     Image(systemName: "chevron.up.chevron.down")

@@ -15,12 +15,12 @@ import WatchKit
 // MARK: - Publisher subscriptions (follow/unfollow)
 
 struct PublisherManagementView: View {
-    @EnvironmentObject var appState: AppState
+    private let appState = AppState.shared
     @State private var subscriptions: [SnPublisherSubscriptionRow] = []
     @State private var isLoading = false
     @State private var errorMessage: String?
 
-    private let networkService = NetworkService()
+    private var networkService: NetworkService { appState.networkService }
 
     var body: some View {
         Group {
@@ -55,7 +55,6 @@ struct PublisherManagementView: View {
                                 title: publisher.nick ?? publisher.name,
                                 publisherNames: [publisher.name]
                             )
-                            .environmentObject(appState)
                         ) {
                             HStack(spacing: 8) {
                                 PublisherAvatarView(publisher: publisher, size: 30)
@@ -129,39 +128,17 @@ struct PublisherManagementView: View {
     }
 }
 
-/// Remote publisher avatar (Kingfisher + bearer token).
+/// Remote publisher avatar delegating to the unified downsampled WatchAvatarView.
 struct PublisherAvatarView: View {
     let publisher: SnPublisher
     var size: CGFloat = 30
 
-    @EnvironmentObject var appState: AppState
-    @StateObject private var imageLoader = ImageLoader()
-
     var body: some View {
-        Group {
-            if imageLoader.isLoading {
-                ProgressView()
-                    .frame(width: size, height: size)
-            } else if let image = imageLoader.image {
-                image
-                    .resizable()
-                    .frame(width: size, height: size)
-                    .clipShape(Circle())
-            } else {
-                Image(systemName: "person.crop.square")
-                    .resizable()
-                    .frame(width: size, height: size)
-                    .foregroundStyle(.secondary)
-            }
-        }
-        .frame(width: size, height: size)
-        .task(id: publisher.picture?.id) {
-            guard let serverUrl = appState.serverUrl,
-                  let token = appState.token,
-                  let pictureId = publisher.picture?.id,
-                  let url = getAttachmentUrl(for: pictureId, serverUrl: serverUrl) else { return }
-            await imageLoader.loadImage(from: url, token: token)
-        }
+        WatchAvatarView(
+            urlString: publisher.picture?.id,
+            name: publisher.nick ?? publisher.name,
+            size: size
+        )
     }
 }
 
@@ -178,7 +155,7 @@ struct FollowableRow: Identifiable {
 }
 
 struct CategoriesTagsView: View {
-    @EnvironmentObject var appState: AppState
+    private let appState = AppState.shared
     @State private var categories: [FollowableRow] = []
     @State private var tags: [FollowableRow] = []
     @State private var subscribedCategories = Set<String>()
@@ -188,7 +165,7 @@ struct CategoriesTagsView: View {
     @State private var picker: PickerKind = .categories
     @State private var toggling = Set<String>()
 
-    private let networkService = NetworkService()
+    private var networkService: NetworkService { appState.networkService }
 
     private enum PickerKind: String, CaseIterable, Identifiable {
         case categories = "categories"
@@ -350,7 +327,6 @@ struct CategoriesTagsView: View {
 }
 
 struct FollowableRowView: View {
-    @EnvironmentObject var appState: AppState
     let row: FollowableRow
     let isToggling: Bool
     let onToggle: () -> Void
@@ -362,7 +338,6 @@ struct FollowableRowView: View {
                 categorySlugs: row.isTag ? [] : [row.slug],
                 tagSlugs: row.isTag ? [row.slug] : []
             )
-            .environmentObject(appState)
         ) {
             HStack(spacing: 8) {
                 Image(systemName: row.isTag
@@ -406,62 +381,68 @@ struct FollowableRowView: View {
 /// PostRowView rows, re-fetches when the query changes, and paginates with
 /// a "Load More" row. Also backs the Explore feed (no filters), where the
 /// explore options row is passed in as the scrollable `header`.
-struct PostQueryListView: View {
+struct PostQueryListView<Header: View>: View {
     let title: String
     var publisherNames: [String] = []
     var categorySlugs: [String] = []
     var tagSlugs: [String] = []
     var shuffle = false
     var query: String? = nil
-    /// An optional view rendered as the first List row/section, so it scrolls
-    /// with the content (e.g. the explore options row above the posts).
-    var header: AnyView? = nil
+    let header: Header
 
-    @EnvironmentObject var appState: AppState
+    private let appState = AppState.shared
     @State private var posts: [SnPost] = []
     @State private var total = 0
     @State private var isLoading = false
     @State private var isLoadingMore = false
     @State private var errorMessage: String?
-    @State private var hasLoadedOnce = false
 
-    private let networkService = NetworkService()
+    private var networkService: NetworkService { appState.networkService }
     private let pageSize = 20
+
+    init(
+        title: String,
+        publisherNames: [String] = [],
+        categorySlugs: [String] = [],
+        tagSlugs: [String] = [],
+        shuffle: Bool = false,
+        query: String? = nil,
+        @ViewBuilder header: () -> Header
+    ) {
+        self.title = title
+        self.publisherNames = publisherNames
+        self.categorySlugs = categorySlugs
+        self.tagSlugs = tagSlugs
+        self.shuffle = shuffle
+        self.query = query
+        self.header = header()
+    }
 
     var body: some View {
         Group {
             if isLoading && posts.isEmpty {
-                VStack(spacing: 0) {
-                    if let header { header }
-                    ProgressView("Loading…")
+                VStack(spacing: 8) {
+                    header
+                    WatchLoadingView(message: L10n.exploreLoading)
                 }
-            } else if let errorMessage = errorMessage, posts.isEmpty {
-                VStack(spacing: 0) {
-                    if let header { header }
-                    VStack(spacing: 6) {
-                        Text(L10n.exploreCouldntLoadPosts).font(.headline)
-                        Text(errorMessage)
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                            .multilineTextAlignment(.center)
+            } else if let errorMessage, posts.isEmpty {
+                VStack(spacing: 8) {
+                    header
+                    WatchErrorStateView(message: errorMessage) {
+                        Task { await load() }
                     }
-                    .padding()
                 }
             } else if posts.isEmpty {
-                VStack(spacing: 0) {
-                    if let header { header }
-                    Text(L10n.exploreNoPostsYet)
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                        .frame(maxWidth: .infinity)
-                        .padding()
+                VStack(spacing: 8) {
+                    header
+                    WatchEmptyStateView(icon: "doc.text", title: L10n.exploreNoPostsYet)
                 }
             } else {
                 List {
-                    if let header {
+                    if Header.self != EmptyView.self {
                         header
                             .listRowBackground(Color.clear)
-                            .listRowInsets(EdgeInsets())
+                            .listRowInsets(EdgeInsets(top: 0, leading: 2, bottom: 4, trailing: 2))
                     }
                     ForEach(posts) { post in
                         PostRowView(
@@ -472,20 +453,28 @@ struct PostQueryListView: View {
                             },
                             onUpdated: { Task { await load() } }
                         )
-                        .environmentObject(appState)
                     }
                     if hasMore {
-                        Button(isLoadingMore ? "Loading…" : "Load More") {
+                        Button {
+                            Haptics.click()
                             Task { await loadMore() }
+                        } label: {
+                            if isLoadingMore {
+                                ProgressView().controlSize(.mini)
+                            } else {
+                                Text(L10n.notificationsLoadMore)
+                            }
                         }
                         .disabled(isLoadingMore)
                         .frame(maxWidth: .infinity)
                     }
                 }
+                .listStyle(.carousel)
             }
         }
         .navigationTitle(title)
         .navigationBarTitleDisplayMode(.inline)
+        .watchContainerBackground(WatchTheme.PanelTint.explore)
         .task(id: queryKey) {
             await load()
         }
@@ -524,7 +513,6 @@ struct PostQueryListView: View {
             )
             posts = response.posts
             total = response.total
-            hasLoadedOnce = true
         } catch {
             errorMessage = error.localizedDescription
         }
@@ -556,12 +544,31 @@ struct PostQueryListView: View {
     }
 }
 
+extension PostQueryListView where Header == EmptyView {
+    init(
+        title: String,
+        publisherNames: [String] = [],
+        categorySlugs: [String] = [],
+        tagSlugs: [String] = [],
+        shuffle: Bool = false,
+        query: String? = nil
+    ) {
+        self.init(
+            title: title,
+            publisherNames: publisherNames,
+            categorySlugs: categorySlugs,
+            tagSlugs: tagSlugs,
+            shuffle: shuffle,
+            query: query,
+            header: { EmptyView() }
+        )
+    }
+}
+
 // MARK: - Post search
 
-/// Text-field–driven post search screen. The user types a query, and the
-/// debounced results are shown via `PostQueryListView(query:)`.
+/// Text-field–driven post search screen with real 350ms debouncing.
 struct SearchPostView: View {
-    @EnvironmentObject var appState: AppState
     @State private var searchText = ""
     @State private var debouncedQuery: String? = nil
     @FocusState private var isTextFieldFocused: Bool
@@ -569,19 +576,11 @@ struct SearchPostView: View {
     var body: some View {
         VStack(spacing: 0) {
             TextField(L10n.searchPlaceholder, text: $searchText)
-                .padding(.bottom, 8)
+                .padding(.bottom, 6)
                 .focused($isTextFieldFocused)
                 .onSubmit {
-                    debouncedQuery = searchText.isEmpty ? nil : searchText
-                }
-                .onChange(of: searchText) { _, newValue in
-                    // Simple debounce: update debounced query after a short delay.
-                    let trimmed = newValue.trimmingCharacters(in: .whitespaces)
-                    if trimmed.isEmpty {
-                        debouncedQuery = nil
-                    } else {
-                        debouncedQuery = trimmed
-                    }
+                    let trimmed = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
+                    debouncedQuery = trimmed.isEmpty ? nil : trimmed
                 }
 
             if let query = debouncedQuery, !query.isEmpty {
@@ -589,22 +588,27 @@ struct SearchPostView: View {
                     title: L10n.searchPosts,
                     query: query
                 )
-                .environmentObject(appState)
             } else {
-                VStack(spacing: 8) {
-                    Image(systemName: "magnifyingglass")
-                        .font(.title2)
-                        .foregroundStyle(.secondary)
-                    Text(L10n.searchHint)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .multilineTextAlignment(.center)
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                WatchEmptyStateView(
+                    icon: "magnifyingglass",
+                    title: L10n.searchPosts,
+                    message: L10n.searchHint
+                )
             }
         }
         .navigationTitle(L10n.searchPosts)
         .navigationBarTitleDisplayMode(.inline)
+        .watchContainerBackground(WatchTheme.PanelTint.explore)
+        .task(id: searchText) {
+            let trimmed = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
+            if trimmed.isEmpty {
+                debouncedQuery = nil
+                return
+            }
+            try? await Task.sleep(for: .milliseconds(350))
+            guard !Task.isCancelled else { return }
+            debouncedQuery = trimmed
+        }
         .onAppear { isTextFieldFocused = true }
     }
 }

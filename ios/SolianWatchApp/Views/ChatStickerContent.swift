@@ -2,30 +2,18 @@
 //  ChatStickerContent.swift
 //  Solian Watch App
 //
-//  Sticker rendering for chat messages. Message bodies carry stickers as
-//  `:prefix+slug:` placeholders (the main app's sticker syntax). This splits
-//  a content string into text runs and sticker spans, resolving each
-//  placeholder through the shared StickerStore.
-//
-//  - A body that is exactly one sticker renders as a single large image
-//    (Flutter's standalone-sticker `large` size).
-//  - Mixed bodies render text and small inline stickers wrapping together
-//    (Flutter's per-paragraph inline emote handling), flowing at word
-//    granularity so long lines wrap naturally on the watch face.
+//  Cached sticker placeholder parser & renderer with index-unique segment IDs
+//  and shared InAppWebPresenter.
 //
 
 import SwiftUI
 
-/// The sticker placeholder regex, mirroring the main app's
-/// `MarkdownTextContent.stickerRegex` (`:([-\w]*\+[-\w]*):`).
 let kStickerPlaceholderRegex = try! NSRegularExpression(
     pattern: #":([-\w]*\+[-\w]*):"#
 )
 
-/// Whether a chat message body is a single standalone sticker (possibly with
-/// surrounding whitespace) — Flutter's `_isStandaloneStickerInContent` when
-/// the paragraph contains exactly one sticker and nothing else.
 func isStandaloneStickerContent(_ content: String) -> Bool {
+    guard content.contains("+"), content.contains(":") else { return false }
     let ns = content as NSString
     let matches = kStickerPlaceholderRegex.matches(in: content, range: NSRange(location: 0, length: ns.length))
     guard matches.count == 1 else { return false }
@@ -36,91 +24,108 @@ func isStandaloneStickerContent(_ content: String) -> Bool {
         && after.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
 }
 
-/// One parsed run of a message body: either literal text or a sticker
-/// placeholder (identifier without the surrounding colons).
-enum StickerContentSegment: Identifiable, Equatable {
-    case text(String)
-    case sticker(identifier: String)
-
-    var id: String {
-        switch self {
-        case .text(let text): return "text-\(text)"
-        case .sticker(let identifier): return "sticker-\(identifier)"
-        }
+struct StickerContentSegment: Identifiable, Equatable {
+    enum Kind: Equatable {
+        case text(String)
+        case sticker(identifier: String)
     }
+
+    let id: String
+    let kind: Kind
 }
 
-/// Splits `content` into alternating text / sticker segments.
-func parseStickerContent(_ content: String) -> [StickerContentSegment] {
-    let ns = content as NSString
-    let matches = kStickerPlaceholderRegex.matches(in: content, range: NSRange(location: 0, length: ns.length))
-    guard !matches.isEmpty else {
-        return content.isEmpty ? [] : [.text(content)]
+private final class StickerSegmentCache: @unchecked Sendable {
+    static let shared = StickerSegmentCache()
+
+    private final class Box: NSObject {
+        let segments: [StickerContentSegment]
+        init(_ segments: [StickerContentSegment]) { self.segments = segments }
     }
 
-    var segments: [StickerContentSegment] = []
-    var cursor = 0
-    for match in matches {
-        if match.range.location > cursor {
-            let text = ns.substring(with: NSRange(location: cursor, length: match.range.location - cursor))
-            // Whitespace-only runs (e.g. around a standalone sticker) carry no
-            // visual content; drop them so `:pack+wave:` with surrounding
-            // spaces still parses as a single standalone sticker.
+    private let cache: NSCache<NSString, Box> = {
+        let c = NSCache<NSString, Box>()
+        c.countLimit = 250
+        return c
+    }()
+
+    func segments(for content: String) -> [StickerContentSegment] {
+        guard !content.isEmpty else { return [] }
+        // Fast path: no sticker syntax at all
+        if !content.contains("+") || !content.contains(":") {
+            return [StickerContentSegment(id: "0-t", kind: .text(content))]
+        }
+        let key = content as NSString
+        if let hit = cache.object(forKey: key) {
+            return hit.segments
+        }
+
+        let ns = content as NSString
+        let matches = kStickerPlaceholderRegex.matches(in: content, range: NSRange(location: 0, length: ns.length))
+        guard !matches.isEmpty else {
+            let single = [StickerContentSegment(id: "0-t", kind: .text(content))]
+            cache.setObject(Box(single), forKey: key)
+            return single
+        }
+
+        var segments: [StickerContentSegment] = []
+        var cursor = 0
+        var idx = 0
+        for match in matches {
+            if match.range.location > cursor {
+                let text = ns.substring(with: NSRange(location: cursor, length: match.range.location - cursor))
+                if !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                    segments.append(StickerContentSegment(id: "\(idx)-t", kind: .text(text)))
+                    idx += 1
+                }
+            }
+            let identifier = ns.substring(with: match.range(at: 1))
+            segments.append(StickerContentSegment(id: "\(idx)-s-\(identifier)", kind: .sticker(identifier: identifier)))
+            idx += 1
+            cursor = match.range.location + match.range.length
+        }
+        if cursor < ns.length {
+            let text = ns.substring(from: cursor)
             if !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                segments.append(.text(text))
+                segments.append(StickerContentSegment(id: "\(idx)-t", kind: .text(text)))
             }
         }
-        segments.append(.sticker(identifier: ns.substring(with: match.range(at: 1))))
-        cursor = match.range.location + match.range.length
+
+        cache.setObject(Box(segments), forKey: key)
+        return segments
     }
-    if cursor < ns.length {
-        let text = ns.substring(from: cursor)
-        if !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-            segments.append(.text(text))
-        }
-    }
-    return segments
 }
 
-/// A SwiftUI view rendering one message body with sticker spans. Free-standing
-/// URLs in the body are rendered as tappable links that open in the watch's
-/// in-app web sheet (see [MessageText]), so a link a friend sends is clickable
-/// rather than inert text.
+func parseStickerContent(_ content: String) -> [StickerContentSegment] {
+    StickerSegmentCache.shared.segments(for: content)
+}
+
 struct ChatStickerContent: View {
     let content: String
     var isOwn: Bool = false
 
-    @EnvironmentObject var appState: AppState
-    @StateObject private var webPresenter = InAppWebPresenter()
-
     private var textColor: Color { isOwn ? .white : .primary }
-    private var standaloneDimension: CGFloat { 110 }
-    private var inlineDimension: CGFloat { 24 }
+    private let standaloneDimension: CGFloat = 104
+    private let inlineDimension: CGFloat = 24
 
     var body: some View {
         let segments = parseStickerContent(content)
-        if segments.count == 1, case .sticker(let identifier) = segments[0] {
+        if segments.count == 1, case .sticker(let identifier) = segments[0].kind {
             StickerRenderView(identifier: identifier, dimension: standaloneDimension)
-        } else if segments.contains(where: { if case .sticker = $0 { return true }; return false }) {
+        } else if segments.contains(where: { if case .sticker = $0.kind { return true }; return false }) {
             mixedContent(segments)
         } else {
-            MessageText(text: content, color: textColor, webPresenter: webPresenter)
+            MessageText(text: content, color: textColor)
         }
     }
 
-    /// Flows text (word by word, URLs tappable) and inline stickers together
-    /// with the shared FlowLayout so long mixed lines wrap on the watch face.
     @ViewBuilder
     private func mixedContent(_ segments: [StickerContentSegment]) -> some View {
         FlowLayout(alignment: .leading, spacing: 3) {
             ForEach(segments) { segment in
-                switch segment {
+                switch segment.kind {
                 case .text(let text):
-                    // Whitespace between words becomes the flow spacing; each
-                    // word wraps as its own unit. A word that is a URL renders
-                    // as a tappable link.
                     ForEach(Array(text.split(separator: " ").enumerated()), id: \.offset) { _, word in
-                        MessageText(text: String(word), color: textColor, webPresenter: webPresenter)
+                        MessageText(text: String(word), color: textColor)
                     }
                 case .sticker(let identifier):
                     StickerRenderView(identifier: identifier, dimension: inlineDimension)
@@ -130,22 +135,19 @@ struct ChatStickerContent: View {
     }
 }
 
-/// Renders a message text run, detecting free-standing URLs and making them
-/// tappable. Non-URL text renders as plain `Text`; a URL renders as a button
-/// that presents the link in the watch's in-app web sheet.
 private struct MessageText: View {
     let text: String
     let color: Color
-    let webPresenter: InAppWebPresenter
 
     var body: some View {
         if let url = Self.detectLink(in: text) {
             Button {
-                webPresenter.present(url: url)
+                Haptics.click()
+                InAppWebPresenter.shared.present(url: url)
             } label: {
                 Text(text)
                     .font(.system(size: 14))
-                    .foregroundColor(color)
+                    .foregroundStyle(color)
                     .underline()
             }
             .buttonStyle(.plain)
@@ -154,28 +156,21 @@ private struct MessageText: View {
         } else {
             Text(text)
                 .font(.system(size: 14))
-                .foregroundColor(color)
+                .foregroundStyle(color)
         }
     }
 
-    /// Returns the URL when the whole `text` run is a single http(s) URL.
     private static func detectLink(in text: String) -> URL? {
-        guard let url = URL(string: text),
-              let scheme = url.scheme?.lowercased(),
-              (scheme == "http" || scheme == "https"),
+        guard text.hasPrefix("http://") || text.hasPrefix("https://"),
+              let url = URL(string: text),
               url.host != nil else { return nil }
         return url
     }
 }
 
-/// Resolves one sticker identifier and renders its image at `dimension`,
-/// showing a placeholder while loading. Shared by chat bubbles and post
-/// bodies (which carry the same `:prefix+slug:` sticker syntax).
 struct StickerRenderView: View {
     let identifier: String
     var dimension: CGFloat
-
-    @EnvironmentObject var appState: AppState
 
     @State private var sticker: SnSticker?
 
@@ -185,14 +180,19 @@ struct StickerRenderView: View {
                 StickerImageView(file: sticker.image, dimension: dimension)
             } else {
                 RoundedRectangle(cornerRadius: 8, style: .continuous)
-                    .fill(Color.gray.opacity(0.12))
+                    .fill(.quaternary)
                     .frame(width: dimension, height: dimension)
-                    .overlay(ProgressView())
+                    .overlay(ProgressView().controlSize(.mini))
             }
         }
         .task(id: identifier) {
-            guard let token = appState.token, let serverUrl = appState.serverUrl else { return }
-            sticker = await StickerStore.shared.resolve(identifier: identifier, token: token, serverUrl: serverUrl)
+            guard let token = AppState.shared.token,
+                  let serverUrl = AppState.shared.serverUrl else { return }
+            sticker = await StickerStore.shared.resolve(
+                identifier: identifier,
+                token: token,
+                serverUrl: serverUrl
+            )
         }
     }
 }

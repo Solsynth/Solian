@@ -3,33 +3,29 @@
 //  Solian Watch App
 //
 //  SwiftData-backed cache for chat rooms, messages, and per-room summaries.
-//  Used to launch the room list instantly (offline) and to surface a chat
-//  summary (last message + unread count) without a network round-trip.
+//  Uses batched writes to avoid N separate disk flushes on the main thread.
 //
 
 import Foundation
 import SwiftData
 
 /// What a room list row needs beyond the room itself.
-struct ChatSummary {
+struct ChatSummary: Equatable {
     var lastMessage: SnChatMessage?
     var unreadCount: Int
 
     static let empty = ChatSummary(lastMessage: nil, unreadCount: 0)
+
+    static func == (lhs: ChatSummary, rhs: ChatSummary) -> Bool {
+        lhs.unreadCount == rhs.unreadCount && lhs.lastMessage?.id == rhs.lastMessage?.id && lhs.lastMessage?.updatedAt == rhs.lastMessage?.updatedAt
+    }
 }
 
-/// Persists chat rooms + messages with a SwiftData `ModelContext`. Encoding
-/// the models as JSON keeps the cache faithful to `SnChatRoom`/`SnChatMessage`
-/// without hand-migrating every field. All methods are `@MainActor` since the
-/// `ModelContext` is accessed from views/ViewModels.
 @MainActor
 final class ChatCache {
-    /// The app-wide cache. Set once at launch to the real store-backed
-    /// instance; defaults to a no-persistence fallback.
     static var shared = ChatCache(modelContext: nil)
 
     private let modelContext: ModelContext?
-    /// Cap the cached message rows per room to bound disk & memory usage on watchOS.
     private let maxMessagesPerRoom = 50
     private let encoder = JSONEncoder()
     private let decoder = JSONDecoder()
@@ -42,8 +38,6 @@ final class ChatCache {
 
     // MARK: - Rooms
 
-    /// Loads cached rooms (most recently updated first). Returns decoded
-    /// `SnChatRoom` values plus their summaries.
     func loadRooms() -> [(room: SnChatRoom, summary: ChatSummary)] {
         guard let context = modelContext else { return [] }
         let descriptor = FetchDescriptor<CachedChatRoom>(
@@ -58,7 +52,7 @@ final class ChatCache {
     }
 
     func saveRooms(_ rooms: [SnChatRoom]) {
-        guard let context = modelContext else { return }
+        guard let context = modelContext, !rooms.isEmpty else { return }
         let existingRows = (try? context.fetch(FetchDescriptor<CachedChatRoom>())) ?? []
         let byId = Dictionary(uniqueKeysWithValues: existingRows.map { ($0.id, $0) })
         for room in rooms {
@@ -74,37 +68,38 @@ final class ChatCache {
     }
 
     func updateRoomSummary(roomId: String, summary: ChatSummary) {
-        guard let context = modelContext else { return }
-        let encodedLast = summary.lastMessage.flatMap { try? encoder.encode($0) }
-        if let row = fetchRoom(roomId) {
-            row.lastMessageData = encodedLast
-            row.lastMessageAt = summary.lastMessage?.createdAt
-            row.unreadCount = summary.unreadCount
-        } else {
-            // No cached room row yet (summary arrived first).
-            let fresh = CachedChatRoom(
-                id: roomId,
-                roomData: Data(),
-                lastMessageData: encodedLast,
-                lastMessageAt: summary.lastMessage?.createdAt,
-                unreadCount: summary.unreadCount,
-                updatedAt: summary.lastMessage?.createdAt ?? Date()
-            )
-            context.insert(fresh)
+        updateRoomSummaries([roomId: summary])
+    }
+
+    /// Batched summary update: performs ONE fetch + ONE save for all rooms.
+    func updateRoomSummaries(_ summaries: [String: ChatSummary]) {
+        guard let context = modelContext, !summaries.isEmpty else { return }
+        let existingRows = (try? context.fetch(FetchDescriptor<CachedChatRoom>())) ?? []
+        let byId = Dictionary(uniqueKeysWithValues: existingRows.map { ($0.id, $0) })
+
+        for (roomId, summary) in summaries {
+            let encodedLast = summary.lastMessage.flatMap { try? encoder.encode($0) }
+            if let row = byId[roomId] {
+                row.lastMessageData = encodedLast
+                row.lastMessageAt = summary.lastMessage?.createdAt
+                row.unreadCount = summary.unreadCount
+            } else {
+                let fresh = CachedChatRoom(
+                    id: roomId,
+                    roomData: Data(),
+                    lastMessageData: encodedLast,
+                    lastMessageAt: summary.lastMessage?.createdAt,
+                    unreadCount: summary.unreadCount,
+                    updatedAt: summary.lastMessage?.createdAt ?? Date()
+                )
+                context.insert(fresh)
+            }
         }
         try? context.save()
     }
 
-    private func fetchRoom(_ id: String) -> CachedChatRoom? {
-        guard let context = modelContext else { return nil }
-        var descriptor = FetchDescriptor<CachedChatRoom>(predicate: #Predicate { $0.id == id })
-        descriptor.fetchLimit = 1
-        return try? context.fetch(descriptor).first
-    }
-
     // MARK: - Messages
 
-    /// Cached displayable messages for a room, oldest first.
     func loadMessages(roomId: String) -> [SnChatMessage] {
         guard let context = modelContext else { return [] }
         var descriptor = FetchDescriptor<CachedChatMessage>(
@@ -148,7 +143,6 @@ final class ChatCache {
             }
         }
 
-        // Enforce the per-room cap (drop oldest beyond the limit).
         if allRows.count > maxMessagesPerRoom {
             let sorted = allRows.sorted { $0.createdAt < $1.createdAt }
             for row in sorted.prefix(allRows.count - maxMessagesPerRoom) {
@@ -158,9 +152,13 @@ final class ChatCache {
         try? context.save()
     }
 
-    /// Inserts or updates a single message in the cache without re-encoding the
-    /// entire room history.
     func upsertMessage(roomId: String, _ message: SnChatMessage) {
+        upsertMessage(roomId: roomId, message, summary: nil)
+    }
+
+    /// Inserts/updates a message and optionally updates the room summary in a
+    /// single SwiftData transaction (one `context.save()`).
+    func upsertMessage(roomId: String, _ message: SnChatMessage, summary: ChatSummary?) {
         guard let context = modelContext, !message.id.hasPrefix("pending_") else { return }
         guard let data = try? encoder.encode(message) else { return }
 
@@ -174,10 +172,20 @@ final class ChatCache {
             context.insert(CachedChatMessage(id: message.id, roomId: roomId, messageData: data, createdAt: message.createdAt))
             trimRoomMessagesIfNeeded(roomId: roomId, context: context)
         }
+
+        if let summary {
+            let encodedLast = summary.lastMessage.flatMap { try? encoder.encode($0) }
+            var roomDesc = FetchDescriptor<CachedChatRoom>(predicate: #Predicate { $0.id == roomId })
+            roomDesc.fetchLimit = 1
+            if let row = try? context.fetch(roomDesc).first {
+                row.lastMessageData = encodedLast
+                row.lastMessageAt = summary.lastMessage?.createdAt
+                row.unreadCount = summary.unreadCount
+            }
+        }
         try? context.save()
     }
 
-    /// Removes a single message from the cache by id.
     func deleteMessage(id: String) {
         guard let context = modelContext, !id.hasPrefix("pending_") else { return }
         var descriptor = FetchDescriptor<CachedChatMessage>(predicate: #Predicate { $0.id == id })
@@ -201,11 +209,6 @@ final class ChatCache {
 
     // MARK: - Invalidation
 
-    /// Deletes every cached room and message.
-    ///
-    /// The cache is per-account, so this runs on sign-out: the next account
-    /// must never see the previous one's chats. Bulk delete rather than
-    /// fetch-then-delete so no rows are materialised.
     func clear() {
         guard let context = modelContext else { return }
         try? context.delete(model: CachedChatRoom.self)

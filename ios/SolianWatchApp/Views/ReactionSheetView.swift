@@ -20,7 +20,6 @@ struct ReactionPickerView: View {
     /// Performs the network react; returns true on success (the picker dismisses).
     let onReact: (String, Int) async -> Bool
 
-    @EnvironmentObject var appState: AppState
     @Environment(\.dismiss) private var dismiss
     @State private var isReacting = false
     /// Whether the sticker pack picker (for a from-scratch reaction) is up.
@@ -31,7 +30,7 @@ struct ReactionPickerView: View {
     /// Attitude for the from-scratch reaction. Defaults to neutral, matching
     /// the main app's `CustomReactionForm` (`attitude = useState<int>(1)`).
     @State private var customAttitude = ReactionAttitude.neutral.rawValue
-    @ObservedObject private var stickerStore = StickerStore.shared
+    private let stickerStore = StickerStore.shared
 
     var body: some View {
         ScrollView {
@@ -46,12 +45,8 @@ struct ReactionPickerView: View {
         .navigationTitle(L10n.reactionReact)
         .sheet(isPresented: $showStickerPicker) {
             StickerPickerView(store: stickerStore) { pack, sticker in
-                // Building the symbol on the pack's prefix + sticker's slug is
-                // authoritative (nested sticker JSON carries no pack object).
-                // Mirrors Flutter's `CustomReactionForm`.
                 customSymbol = "\(pack.prefix)+\(sticker.slug)"
             }
-            .environmentObject(appState)
         }
         .overlay {
             if isReacting {
@@ -73,7 +68,6 @@ struct ReactionPickerView: View {
             if let symbol = customSymbol {
                 HStack(spacing: 6) {
                     StickerRenderView(identifier: symbol, dimension: 26)
-                        .environmentObject(appState)
                     Text(symbol)
                         .font(.caption2)
                         .lineLimit(1)
@@ -229,8 +223,8 @@ struct ReactionPickerView: View {
     /// Loads the user's owned sticker packs, then presents the picker so it has
     /// content (or a readable empty/error state) on appearance.
     private func openStickerPicker() {
-        WKInterfaceDevice.current().play(.click)
-        guard let token = appState.token, let serverUrl = appState.serverUrl else { return }
+        Haptics.click()
+        guard let token = AppState.shared.token, let serverUrl = AppState.shared.serverUrl else { return }
         Task {
             await stickerStore.loadOwnedPacks(token: token, serverUrl: serverUrl)
             showStickerPicker = true
@@ -254,34 +248,34 @@ struct ReactionPickerView: View {
 /// reaction state.
 struct ReactionSheetView: View {
     let post: SnPost
-    @EnvironmentObject var appState: AppState
-    private let networkService = NetworkService()
 
     var body: some View {
-        ReactionPickerView(
-            reactionsCount: post.reactionsCount ?? [:],
-            reactionsMade: post.reactionsMade ?? [:],
-            onReact: { symbol, attitude in
-                guard let token = appState.token, let serverUrl = appState.serverUrl else {
-                    print("[ReactionSheetView] Missing token or serverUrl")
-                    return false
+        NavigationStack {
+            ReactionPickerView(
+                reactionsCount: post.reactionsCount ?? [:],
+                reactionsMade: post.reactionsMade ?? [:],
+                onReact: { symbol, attitude in
+                    guard let token = AppState.shared.token, let serverUrl = AppState.shared.serverUrl else {
+                        return false
+                    }
+                    do {
+                        _ = try await AppState.shared.networkService.reactToPost(
+                            postId: post.id,
+                            symbol: symbol,
+                            attitude: attitude,
+                            token: token,
+                            serverUrl: serverUrl
+                        )
+                        Haptics.success()
+                        return true
+                    } catch {
+                        Haptics.failure()
+                        return false
+                    }
                 }
-                do {
-                    _ = try await networkService.reactToPost(
-                        postId: post.id,
-                        symbol: symbol,
-                        attitude: attitude,
-                        token: token,
-                        serverUrl: serverUrl
-                    )
-                    return true
-                } catch {
-                    print("Reaction error: \(error)")
-                    return false
-                }
-            }
-        )
-        .environmentObject(appState)
+            )
+            .watchContainerBackground(WatchTheme.PanelTint.explore, allowWallpaper: false)
+        }
     }
 }
 

@@ -2,41 +2,20 @@
 //  StickerImage.swift
 //  Solian Watch App
 //
-//  Auth'd image loading for sticker images and pack icons. The drive file
-//  endpoints need a bearer token; this wraps the shared ImageLoader pattern
-//  into a small view so timeline stickers, pack rails, and the sticker
-//  message row all render identically.
-//
-//  Sticker files are often animated GIFs. `DownsampledAnimatedProcessor`
-//  decodes every frame through ImageIO at a pixel size bounded to the render
-//  target (never the file's native resolution), so a grid holding several
-//  animated stickers stays within watch memory budgets — preloading every
-//  frame at full resolution was a device-only OOM. The resulting `UIImage`
-//  carries the small frame array in `.images`, which `StickerImageView`
-//  cycles with a TimelineView (SwiftUI's `Image(uiImage:)` otherwise shows
-//  just the first frame of an animated UIImage on watchOS).
+//  Downsampled static & animated sticker rendering for watchOS.
+//  Avoids synchronous disk I/O and replaces 60fps animation polling with
+//  frame-rate-paced periodic TimelineView updates.
 //
 
 import SwiftUI
+import Observation
 import Kingfisher
-import Combine
+import KingfisherWebP
 import ImageIO
 import WatchKit
 
-/// Decodes sticker image data into a `UIImage` whose frames are never larger
-/// than `maxPixelSize` pixels on their longest side.
-///
-/// Runs inside Kingfisher's processing pipeline, so the downsampled result
-/// (animated or static) is cached by Kingfisher under `identifier` — keyed by
-/// target size — and repeated views reuse it without refetching or redecode.
-/// Animated GIFs decode each frame through `CGImageSourceCreateThumbnailAtIndex`,
-/// which bounds memory to one small frame at a time instead of allocating the
-/// file's native resolution for every frame.
 struct DownsampledAnimatedProcessor: ImageProcessor {
-    /// Longest-side cap for a decoded frame, in pixels. `StickerImageLoader`
-    /// derives it from the render dimension × screen scale.
     let maxPixelSize: CGFloat
-
     let identifier: String
 
     init(maxPixelSize: CGFloat) {
@@ -63,6 +42,7 @@ struct DownsampledAnimatedProcessor: ImageProcessor {
 
         if frameCount > 1 {
             var frames: [UIImage] = []
+            frames.reserveCapacity(frameCount)
             var totalDuration: TimeInterval = 0
             for index in 0..<frameCount {
                 guard let cgImage = CGImageSourceCreateThumbnailAtIndex(source, index, options as CFDictionary) else {
@@ -79,8 +59,6 @@ struct DownsampledAnimatedProcessor: ImageProcessor {
         return UIImage(cgImage: cgImage)
     }
 
-    /// Per-frame GIF delay in seconds; falls back to 0.1 when the metadata is
-    /// absent or malformed (GIFs commonly carry no delay on the first frame).
     private static func frameDelay(source: CGImageSource, index: Int) -> TimeInterval {
         guard let properties = CGImageSourceCopyPropertiesAtIndex(source, index, nil) as? [CFString: Any],
               let gif = properties[kCGImagePropertyGIFDictionary] as? [CFString: Any] else {
@@ -96,18 +74,15 @@ struct DownsampledAnimatedProcessor: ImageProcessor {
     }
 }
 
-/// Loads a sticker file and keeps its decoded frames. Unlike the shared
-/// `ImageLoader` (first-frame only), this decodes every GIF frame so
-/// animated stickers animate — but each frame is downsampled to the render
-/// target first, keeping device memory bounded (see
-/// `DownsampledAnimatedProcessor`).
 @MainActor
-final class StickerImageLoader: ObservableObject {
-    @Published private(set) var frames: [UIImage] = []
-    @Published private(set) var duration: TimeInterval = 0
-    @Published private(set) var isLoading = false
-    @Published private(set) var errorMessage: String?
+@Observable
+final class StickerImageLoader {
+    private(set) var frames: [UIImage] = []
+    private(set) var duration: TimeInterval = 0
+    private(set) var isLoading = false
+    private(set) var errorMessage: String?
 
+    @ObservationIgnored
     private var currentTask: DownloadTask?
 
     deinit {
@@ -118,94 +93,116 @@ final class StickerImageLoader: ObservableObject {
         currentTask?.cancel()
         isLoading = true
         errorMessage = nil
-        frames = []
-        duration = 0
 
         let modifier = AnyModifier { request in
             var r = request
-            r.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
-            r.setValue("SolianWatch/1.0", forHTTPHeaderField: "User-Agent")
+            if !token.isEmpty {
+                r.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+            }
+            r.setValue("SolianWatch/2.0", forHTTPHeaderField: "User-Agent")
             return r
         }
 
+        let scale = WKInterfaceDevice.current().screenScale
         let processor = DownsampledAnimatedProcessor(
-            maxPixelSize: ceil(targetDimension * WKInterfaceDevice.current().screenScale)
+            maxPixelSize: ceil(targetDimension * scale)
         )
 
-        currentTask = KingfisherManager.shared.retrieveImage(
-            with: url,
+        let primaryResult = await retrieve(
+            url: url,
             options: [
                 .requestModifier(modifier),
-                .processor(processor), // decode every GIF frame, size-bounded
-                .cacheOriginalImage,
-                .loadDiskFileSynchronously
+                .processor(processor),
+                .backgroundDecode,
+                .cacheOriginalImage
             ]
-        ) { [weak self] result in
-            guard let self = self else { return }
-            Task { @MainActor in
-                switch result {
-                case .success(let value):
-                    if let frames = value.image.images, frames.count > 1 {
-                        self.frames = frames
-                        // Normalize: the animated UIImage reports the
-                        // whole-loop duration we built from frame delays.
-                        self.duration = value.image.duration > 0
-                            ? value.image.duration
-                            : Double(frames.count) / 10.0
-                    } else {
-                        self.frames = [value.image]
-                        self.duration = 0
-                    }
-                    self.isLoading = false
-                case .failure:
-                    // Fall back to the default processor (formats ImageIO
-                    // can't thumbnail, e.g. some WebP). Static only: the
-                    // default path decodes a single frame.
-                    let defaultProcessor = DefaultImageProcessor.default
-                    self.currentTask = KingfisherManager.shared.retrieveImage(
-                        with: url,
-                        options: [
-                            .requestModifier(modifier),
-                            .processor(defaultProcessor),
-                            .cacheOriginalImage,
-                            .loadDiskFileSynchronously
-                        ]
-                    ) { fallback in
-                        Task { @MainActor in
-                            switch fallback {
-                            case .success(let value):
-                                self.frames = [value.image]
-                                self.duration = 0
-                            case .failure(let fallbackError):
-                                self.errorMessage = fallbackError.localizedDescription
-                                print("[StickerImageLoader] failed: \(fallbackError.localizedDescription)")
-                            }
-                            self.isLoading = false
-                        }
-                    }
+        )
+
+        if Task.isCancelled {
+            isLoading = false
+            return
+        }
+
+        switch primaryResult {
+        case .success(let value):
+            apply(value.image)
+            isLoading = false
+        case .failure(let error):
+            if error.isTaskCancelled {
+                isLoading = false
+                return
+            }
+            let fallbackProcessor = WebPProcessor.default |> DownsamplingImageProcessor(
+                size: CGSize(width: targetDimension, height: targetDimension)
+            )
+            let fallbackResult = await retrieve(
+                url: url,
+                options: [
+                    .requestModifier(modifier),
+                    .processor(fallbackProcessor),
+                    .backgroundDecode,
+                    .scaleFactor(scale)
+                ]
+            )
+            if Task.isCancelled {
+                isLoading = false
+                return
+            }
+            switch fallbackResult {
+            case .success(let value):
+                apply(value.image)
+            case .failure(let fallbackError):
+                if !fallbackError.isTaskCancelled {
+                    self.errorMessage = fallbackError.localizedDescription
                 }
+            }
+            isLoading = false
+        }
+    }
+
+    private func apply(_ image: UIImage) {
+        if let imgs = image.images, imgs.count > 1 {
+            self.frames = imgs
+            self.duration = image.duration > 0 ? image.duration : Double(imgs.count) / 10.0
+        } else {
+            self.frames = [image]
+            self.duration = 0
+        }
+    }
+
+    private func retrieve(
+        url: URL,
+        options: KingfisherOptionsInfo
+    ) async -> Result<RetrieveImageResult, KingfisherError> {
+        await withTaskCancellationHandler {
+            await withCheckedContinuation { continuation in
+                self.currentTask = KingfisherManager.shared.retrieveImage(
+                    with: url,
+                    options: options
+                ) { result in
+                    continuation.resume(returning: result)
+                }
+            }
+        } onCancel: {
+            Task { @MainActor [weak self] in
+                self?.currentTask?.cancel()
             }
         }
     }
 }
 
-/// A sticker/pack-icon image resolved from a drive file id. Animated GIFs
-/// cycle their frames; static images render once. Falls back to a tinted
-/// placeholder while loading or on failure.
 struct StickerImageView: View {
     let file: SnCloudFileReference?
     var dimension: CGFloat = 32
     var fallbackIcon: String = "face.smiling"
 
-    @EnvironmentObject var appState: AppState
-    @StateObject private var loader = StickerImageLoader()
+    @State private var loader = StickerImageLoader()
 
     var body: some View {
         Group {
-            if loader.isLoading {
+            if loader.isLoading && loader.frames.isEmpty {
                 placeholder
             } else if loader.frames.count > 1 {
-                // Animated: cycle frames at the GIF's own pace.
                 AnimatedFramesView(frames: loader.frames, duration: loader.duration)
                     .frame(width: dimension, height: dimension)
             } else if let frame = loader.frames.first {
@@ -219,8 +216,8 @@ struct StickerImageView: View {
         }
         .task(id: "\(file?.id ?? "nil")-\(Int(dimension))") {
             guard let file,
-                  let serverUrl = appState.serverUrl,
-                  let token = appState.token,
+                  let serverUrl = AppState.shared.serverUrl,
+                  let token = AppState.shared.token,
                   let imageUrl = stickerFileURL(file, serverUrl: serverUrl) else { return }
             await loader.loadImage(from: imageUrl, token: token, targetDimension: dimension)
         }
@@ -228,30 +225,32 @@ struct StickerImageView: View {
 
     private var placeholder: some View {
         RoundedRectangle(cornerRadius: 6, style: .continuous)
-            .fill(Color.gray.opacity(0.12))
+            .fill(.quaternary)
             .frame(width: dimension, height: dimension)
             .overlay(
                 Image(systemName: fallbackIcon)
-                    .font(.system(size: dimension * 0.35))
-                    .foregroundColor(.secondary)
+                    .font(.system(size: dimension * 0.36))
+                    .foregroundStyle(.secondary)
             )
     }
 }
 
-/// Cycles `frames` in a TimelineView, showing frame `i` where `i` advances
-/// with the elapsed animation time. Per-frame duration = loop duration /
-/// frame count (GIF frames are commonly uniform).
+/// Cycles animated sticker frames at the GIF's actual frame cadence rather than 60fps.
 private struct AnimatedFramesView: View {
     let frames: [UIImage]
     let duration: TimeInterval
 
+    private var frameDuration: TimeInterval {
+        let count = max(frames.count, 1)
+        let raw = duration / Double(count)
+        return max(1.0 / 24.0, raw > 0 ? raw : 0.1)
+    }
+
     var body: some View {
-        TimelineView(.animation) { timeline in
+        TimelineView(.periodic(from: .now, by: frameDuration)) { timeline in
             let elapsed = timeline.date.timeIntervalSinceReferenceDate
-            let frameDuration = duration / Double(max(frames.count, 1))
-            let index = frameDuration > 0
-                ? Int(elapsed / frameDuration) % max(frames.count, 1)
-                : 0
+            let count = max(frames.count, 1)
+            let index = Int(elapsed / frameDuration) % count
             Image(uiImage: frames[max(0, min(index, frames.count - 1))])
                 .resizable()
                 .scaledToFit()
@@ -259,9 +258,6 @@ private struct AnimatedFramesView: View {
     }
 }
 
-/// Resolves a sticker file reference to its loadable URL. A direct `url`
-/// wins; otherwise the drive-file endpoint is used (mirrors
-/// `getAttachmentUrl` for full cloud files).
 func stickerFileURL(_ file: SnCloudFileReference, serverUrl: String) -> URL? {
     if let urlString = file.url, !urlString.isEmpty {
         return URL(string: urlString)

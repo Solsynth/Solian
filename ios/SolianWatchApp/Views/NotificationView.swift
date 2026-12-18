@@ -1,293 +1,218 @@
-
 //
 //  NotificationView.swift
 //  Solian Watch App
 //
-//  Created by LittleSheep on 2025/10/29.
+//  Rebuilt native watchOS Notifications panel with @Observable ViewModel,
+//  .watchContainerBackground, pull-to-refresh, and unified iPhone handoff.
 //
 
 import SwiftUI
-import Combine
-import WatchKit
-import WatchConnectivity
+import Observation
 
 @MainActor
-class NotificationViewModel: ObservableObject {
-    @Published var notifications = [SnNotification]()
-    @Published var isLoading = false
-    @Published var isLoadingMore = false
-    @Published var errorMessage: String?
-    @Published var hasMore = false
+@Observable
+final class NotificationViewModel {
+    private(set) var notifications: [SnNotification] = []
+    private(set) var total = 0
+    private(set) var isLoading = false
+    private(set) var isLoadingMore = false
+    private(set) var errorMessage: String?
 
-    private let networkService = NetworkService()
-    private var hasFetched = false
-    private var offset = 0
+    @ObservationIgnored
     private let pageSize = 20
 
-    func fetchNotifications(token: String, serverUrl: String) async {
-        if hasFetched { return }
-        guard !isLoading else { return }
+    var hasMore: Bool { notifications.count < total }
+
+    func load(force: Bool = false) async {
+        if isLoading && !force { return }
+        guard let creds = await AppState.shared.waitForCredentials() else { return }
+
         isLoading = true
         errorMessage = nil
-        hasFetched = true
-        offset = 0
+        defer { isLoading = false }
 
         do {
-            let response = try await networkService.fetchNotifications(offset: offset, take: pageSize, token: token, serverUrl: serverUrl)
-            self.notifications = response.notifications
-            self.hasMore = response.hasMore
-            offset += response.notifications.count
+            let resp = try await AppState.shared.networkService.fetchNotifications(
+                offset: 0,
+                take: pageSize,
+                token: creds.token,
+                serverUrl: creds.serverUrl
+            )
+            notifications = resp.notifications
+            total = resp.total
         } catch {
-            self.errorMessage = error.localizedDescription
-            print("[watchOS] fetchNotifications failed with error: \(error)")
-            hasFetched = false
+            if notifications.isEmpty {
+                errorMessage = error.localizedDescription
+            }
         }
-
-        isLoading = false
     }
 
-    func loadMoreNotifications(token: String, serverUrl: String) async {
-        guard !isLoadingMore && hasMore else { return }
+    func loadMore() async {
+        guard hasMore, !isLoadingMore else { return }
+        guard let token = AppState.shared.token, let serverUrl = AppState.shared.serverUrl else { return }
+
         isLoadingMore = true
+        defer { isLoadingMore = false }
 
         do {
-            let response = try await networkService.fetchNotifications(offset: offset, take: pageSize, token: token, serverUrl: serverUrl)
-            self.notifications.append(contentsOf: response.notifications)
-            self.hasMore = response.hasMore
-            offset += response.notifications.count
+            let resp = try await AppState.shared.networkService.fetchNotifications(
+                offset: notifications.count,
+                take: pageSize,
+                token: token,
+                serverUrl: serverUrl
+            )
+            let existing = Set(notifications.map(\.id))
+            let fresh = resp.notifications.filter { !existing.contains($0.id) }
+            notifications.append(contentsOf: fresh)
+            total = resp.total
         } catch {
-            self.errorMessage = error.localizedDescription
-            print("[watchOS] loadMoreNotifications failed with error: \(error)")
+            print("[NotificationViewModel] loadMore failed: \(error)")
         }
-
-        isLoadingMore = false
     }
 }
 
 struct NotificationView: View {
-    @EnvironmentObject var appState: AppState
-    @StateObject private var viewModel = NotificationViewModel()
+    @State private var viewModel = NotificationViewModel()
 
     var body: some View {
         Group {
-            if viewModel.isLoading {
-                ProgressView()
-            } else if let errorMessage = viewModel.errorMessage {
-                VStack {
-                    Text(L10n.notificationsError)
-                        .font(.headline)
-                    Text(errorMessage)
-                        .font(.caption)
-                    Button(L10n.notificationsRetry) {
-                        Task {
-                            if let token = appState.token, let serverUrl = appState.serverUrl {
-                                await viewModel.fetchNotifications(token: token, serverUrl: serverUrl)
-                            }
-                        }
-                    }
+            if viewModel.isLoading && viewModel.notifications.isEmpty {
+                WatchLoadingView()
+            } else if let error = viewModel.errorMessage, viewModel.notifications.isEmpty {
+                WatchErrorStateView(message: error, retryTitle: L10n.notificationsRetry) {
+                    Task { await viewModel.load(force: true) }
                 }
-                .padding()
             } else if viewModel.notifications.isEmpty {
-                Text(L10n.notificationsEmpty)
+                WatchEmptyStateView(icon: "bell.slash", title: L10n.notificationsEmpty)
             } else {
                 List {
-                    ForEach(viewModel.notifications) { notification in
-                        NavigationLink(destination: NotificationDetailView(notification: notification)) {
-                            VStack(alignment: .leading, spacing: 4) {
-                                HStack {
-                                    Text(notification.title)
-                                        .font(.headline)
-                                    Spacer()
-                                    if notification.viewedAt == nil {
-                                        Circle()
-                                            .fill(Color.blue)
-                                            .frame(width: 8, height: 8)
-                                    }
-                                }
-                                if !notification.subtitle.isEmpty {
-                                    Text(notification.subtitle)
-                                        .font(.subheadline)
-                                        .foregroundColor(.secondary)
-                                }
-                                if notification.content.count > 100 {
-                                    Text(notification.content.prefix(100) + "...")
-                                        .font(.caption)
-                                        .foregroundColor(.gray)
-                                        .lineLimit(2)
-                                } else {
-                                    Text(notification.content)
-                                        .font(.caption)
-                                        .foregroundColor(.gray)
-                                        .lineLimit(2)
-                                }
-                                Text(notification.createdAt, style: .relative)
-                                    .font(.caption2)
-                                    .foregroundColor(.gray)
-                            }
-                            .padding(.vertical, 8)
+                    ForEach(viewModel.notifications) { item in
+                        NavigationLink {
+                            NotificationDetailView(notification: item)
+                        } label: {
+                            notificationRow(item)
                         }
                     }
+
                     if viewModel.hasMore {
-                        if viewModel.isLoadingMore {
-                            HStack {
-                                Spacer()
-                                ProgressView()
-                                Spacer()
+                        Button {
+                            Haptics.click()
+                            Task { await viewModel.loadMore() }
+                        } label: {
+                            if viewModel.isLoadingMore {
+                                ProgressView().controlSize(.mini)
+                            } else {
+                                Text(L10n.notificationsLoadMore)
                             }
-                        } else {
-                            Button(L10n.notificationsLoadMore) {
-                                Task {
-                                    if let token = appState.token, let serverUrl = appState.serverUrl {
-                                        await viewModel.loadMoreNotifications(token: token, serverUrl: serverUrl)
-                                    }
-                                }
-                            }
-                            .frame(maxWidth: .infinity)
                         }
+                        .frame(maxWidth: .infinity)
+                        .disabled(viewModel.isLoadingMore)
                     }
                 }
-            }
-        }
-        .onAppear {
-            if appState.isReady, let token = appState.token, let serverUrl = appState.serverUrl {
-                Task.detached {
-                    await viewModel.fetchNotifications(token: token, serverUrl: serverUrl)
+                .listStyle(.carousel)
+                .refreshable {
+                    await viewModel.load(force: true)
                 }
             }
         }
         .navigationTitle(L10n.notificationsTitle)
         .navigationBarTitleDisplayMode(.inline)
+        .watchContainerBackground(WatchTheme.PanelTint.notifications)
+        .task {
+            await viewModel.load()
+        }
+    }
+
+    private func notificationRow(_ item: SnNotification) -> some View {
+        VStack(alignment: .leading, spacing: 3) {
+            HStack(spacing: 5) {
+                if item.viewedAt == nil {
+                    Circle()
+                        .fill(Color.orange)
+                        .frame(width: 6, height: 6)
+                }
+                Text(item.title)
+                    .font(.caption.weight(.semibold))
+                    .lineLimit(1)
+                Spacer(minLength: 2)
+                if SettingsStore.shared.showTimestamps {
+                    Text(WatchFormatters.relativeString(for: item.createdAt))
+                        .font(.system(size: 9))
+                        .foregroundStyle(.secondary)
+                }
+            }
+
+            if !item.subtitle.isEmpty {
+                Text(item.subtitle)
+                    .font(.system(size: 11))
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+            }
+
+            if !item.content.isEmpty {
+                Text(item.content)
+                    .font(.system(size: 11))
+                    .foregroundStyle(.tertiary)
+                    .lineLimit(2)
+            }
+        }
+        .padding(.vertical, 2)
     }
 }
 
-struct NotificationDetailView: View {
+private struct NotificationDetailView: View {
     let notification: SnNotification
 
-    /// The deep-link target the notification carries (e.g. `/posts/123` or a
-    /// `solian://` / `https://solian.app/...` URL). The watch has no deep-link
-    /// router or browser, so it's handed to the phone app, which routes it.
     private var actionUri: String? {
-        notification.meta["action_uri"]?.value as? String
-    }
-
-    @State private var sendState: LinkSendState = .idle
-
-    private enum LinkSendState: Equatable {
-        case idle
-        case sending
-        case sent
-        case unreachable
+        if let raw = notification.meta["action_uri"]?.value as? String, !raw.isEmpty {
+            return raw
+        }
+        return nil
     }
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
-                Text(notification.title)
-                    .font(.headline)
-                
-                if !notification.subtitle.isEmpty {
-                    Text(notification.subtitle)
-                        .font(.subheadline)
-                        .foregroundColor(.secondary)
-                }
-                
-                Text(notification.content)
-                    .font(.body)
-                
-                HStack {
-                    Text(notification.createdAt, style: .date)
-                    Text("·")
-                    Text(notification.createdAt, style: .time)
-                }
-                .font(.caption)
-                .foregroundColor(.gray)
-                
-                if notification.viewedAt == nil {
-                    Text(L10n.notificationsUnread)
-                        .font(.caption)
-                        .foregroundColor(.blue)
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(spacing: 6) {
+                    if notification.viewedAt == nil {
+                        Text(L10n.notificationsUnread)
+                            .font(.system(size: 9, weight: .bold))
+                            .foregroundStyle(.white)
+                            .padding(.horizontal, 6)
+                            .padding(.vertical, 2)
+                            .background(Color.orange.gradient, in: Capsule())
+                    }
+                    Text(WatchFormatters.mediumDateShortTime.string(from: notification.createdAt))
+                        .font(.system(size: 10))
+                        .foregroundStyle(.secondary)
                 }
 
-                if let actionUri {
-                    openOnPhoneRow(actionUri)
+                Text(notification.title)
+                    .font(.headline)
+
+                if !notification.subtitle.isEmpty {
+                    Text(notification.subtitle)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+
+                if !notification.content.isEmpty {
+                    MarkdownText(content: notification.content)
+                        .font(.body)
+                }
+
+                if let uri = actionUri {
+                    WatchPhoneHandoffButton(urlString: uri)
+                        .buttonStyle(.borderedProminent)
+                        .frame(maxWidth: .infinity)
+                        .padding(.top, 4)
                 }
             }
-            .padding()
+            .padding(.horizontal, 8)
+            .padding(.vertical, 6)
         }
         .navigationTitle(L10n.notificationsDetailTitle)
         .navigationBarTitleDisplayMode(.inline)
-    }
-
-    /// A tappable row that hands the notification's deep link to the paired
-    /// iPhone app, which routes it in-app or opens it in Safari.
-    private func openOnPhoneRow(_ uri: String) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Button {
-                sendToPhone(uri)
-            } label: {
-                HStack(spacing: 6) {
-                    Image(systemName: "iphone")
-                        .font(.caption)
-                        .foregroundStyle(Color.accentColor)
-                    Text(L10n.linkOpenOnPhone)
-                        .font(.caption)
-                    Spacer(minLength: 0)
-                    if sendState == .sending {
-                        ProgressView()
-                            .controlSize(.mini)
-                    } else {
-                        Image(systemName: "chevron.right")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    }
-                }
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .disabled(sendState == .sending)
-            .accessibilityLabel("\(L10n.linkOpenOnPhone): \(uri)")
-
-            switch sendState {
-            case .idle:
-                EmptyView()
-            case .sending:
-                Text(L10n.linkSendingToPhone)
-                    .font(.system(size: 10))
-                    .foregroundStyle(.secondary)
-            case .sent:
-                Text(L10n.linkOpenedOnPhone)
-                    .font(.system(size: 10))
-                    .foregroundStyle(.green)
-            case .unreachable:
-                Text(L10n.linkPhoneUnreachable)
-                    .font(.system(size: 10))
-                    .foregroundStyle(.orange)
-            }
-        }
-        .padding(.top, 4)
-    }
-
-    /// Hands the deep link to the paired iPhone via Watch Connectivity. The
-    /// phone's `openUrl` handler normalizes a bare `/path` into a solian web
-    /// URL and routes it through the app's deep-link channel.
-    private func sendToPhone(_ uri: String) {
-        let wc = WCSession.default
-        guard wc.isReachable else {
-            sendState = .unreachable
-            WKInterfaceDevice.current().play(.failure)
-            return
-        }
-        sendState = .sending
-        wc.sendMessage(["request": "openUrl", "url": uri]) { _ in
-            DispatchQueue.main.async {
-                sendState = .sent
-                WKInterfaceDevice.current().play(.success)
-            }
-        } errorHandler: { _ in
-            DispatchQueue.main.async {
-                sendState = .unreachable
-                WKInterfaceDevice.current().play(.failure)
-            }
-        }
+        .watchContainerBackground(WatchTheme.PanelTint.notifications)
     }
 }

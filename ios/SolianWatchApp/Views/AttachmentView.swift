@@ -1,261 +1,171 @@
 //
-//  AttachmentImageView.swift
+//  AttachmentView.swift
 //  Solian Watch App
 //
-//  Created by LittleSheep on 2025/10/29.
+//  Responsive, downsampled attachment renderer for posts and chat bubbles.
+//  Fixes compact video navigation (routes to VideoPlayerView instead of
+//  ImageViewer), removes AnyView, and uses cached WatchFormatters.fileSize.
 //
 
 import SwiftUI
-import AVKit
-import AVFoundation
 
 struct AttachmentView: View {
     let attachment: SnCloudFile
     var isCompact: Bool = false
-    @EnvironmentObject var appState: AppState
-    @StateObject private var imageLoader = ImageLoader()
 
-    private var screenWidth: CGFloat {
-        #if os(watchOS)
-        return WKInterfaceDevice.current().screenBounds.width - 32
-        #else
-        return 200
-        #endif
+    @State private var imageLoader = ImageLoader()
+
+    private var fileURL: URL? {
+        guard let serverUrl = AppState.shared.serverUrl else { return nil }
+        return getAttachmentUrl(for: attachment.id, serverUrl: serverUrl)
+    }
+
+    private var mimeType: String {
+        (attachment.mimeType ?? "").lowercased()
+    }
+
+    private var previewHeight: CGFloat {
+        isCompact ? 96 : 132
     }
 
     var body: some View {
         Group {
-            if let mimeType = attachment.mimeType {
-                if mimeType.starts(with: "image") {
-                    imageContent
-                } else if mimeType.starts(with: "video") {
-                    videoContent
-                } else if mimeType.starts(with: "audio") {
-                    audioContent
-                } else {
-                    fileContent
-                }
+            if mimeType.hasPrefix("image/") {
+                imageAttachment
+            } else if mimeType.hasPrefix("video/") {
+                videoAttachment
+            } else if mimeType.hasPrefix("audio/") {
+                audioAttachment
             } else {
-                fileContent
+                fileAttachment
             }
         }
-        .task(id: attachment.id) {
-            await loadThumbnail()
-        }
     }
+
+    // MARK: - Image
 
     @ViewBuilder
-    private var imageContent: some View {
-        if let serverUrl = appState.serverUrl, let imageUrl = getAttachmentUrl(for: attachment.id, serverUrl: serverUrl) {
-            if isCompact {
-                thumbnailLink(url: imageUrl, showPlayIcon: false)
-            } else {
-                NavigationLink(
-                    destination: ImageViewer(imageUrl: imageUrl).environmentObject(appState)
-                ) {
-                    thumbnailView
-                }
-                .buttonStyle(PlainButtonStyle())
-            }
-        } else {
-            placeholderView(icon: "photo")
-        }
-    }
-
-    @ViewBuilder
-    private var videoContent: some View {
-        if let serverUrl = appState.serverUrl, let videoUrl = getAttachmentUrl(for: attachment.id, serverUrl: serverUrl) {
-            if isCompact {
-                thumbnailLink(url: videoUrl, showPlayIcon: true)
-            } else {
-                NavigationLink(destination: VideoPlayerView(videoUrl: videoUrl)) {
-                    videoThumbnailView
-                }
-                .buttonStyle(PlainButtonStyle())
-            }
-        } else {
-            placeholderView(icon: "video")
-        }
-    }
-
-    @ViewBuilder
-    private var audioContent: some View {
-        if let serverUrl = appState.serverUrl, let audioUrl = getAttachmentUrl(for: attachment.id, serverUrl: serverUrl) {
-            // Both compact (chat bubble / post card) and full (post detail)
-            // render a real player; compact just uses a lower-profile row. The
-            // old compact branch showed only an icon + size, with no playback.
-            AudioPlayerView(audioUrl: audioUrl, isCompact: isCompact)
-        } else {
-            placeholderView(icon: "waveform")
-        }
-    }
-
-    @ViewBuilder
-    private var fileContent: some View {
-        if isCompact {
-            HStack(spacing: 4) {
-                Image(systemName: "doc")
-                    .font(.caption)
-                Text(attachment.name ?? L10n.attachmentFile)
-                    .font(.caption2)
-                    .lineLimit(1)
-            }
-            .foregroundStyle(.secondary)
-        } else {
-            HStack {
-                Image(systemName: "doc.fill")
-                    .font(.title2)
-                VStack(alignment: .leading) {
-                    Text(attachment.name ?? L10n.attachmentFile)
-                        .font(.subheadline)
-                    Text(formatFileSize(attachment.size))
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-                Spacer()
-                Image(systemName: "arrow.down.circle")
-            }
-            .padding()
-            .background(Color.gray.opacity(0.1))
-            .cornerRadius(8)
-        }
-    }
-
-    @ViewBuilder
-    private func thumbnailLink(url: URL, showPlayIcon: Bool) -> some View {
-        NavigationLink(
-            destination: ImageViewer(imageUrl: url).environmentObject(appState)
-        ) {
-            ThumbnailImageView(
-                isLoading: imageLoader.isLoading,
-                image: imageLoader.image,
-                errorMessage: imageLoader.errorMessage,
-                isCompact: isCompact,
-                showPlayIcon: showPlayIcon,
-                placeholderContent: placeholderContent,
-                maxWidth: screenWidth
-            )
-        }
-        .buttonStyle(PlainButtonStyle())
-    }
-
-    @ViewBuilder
-    private var thumbnailView: some View {
-        ThumbnailImageView(
-            isLoading: imageLoader.isLoading,
-            image: imageLoader.image,
-            errorMessage: imageLoader.errorMessage,
-            isCompact: isCompact,
-            showPlayIcon: false,
-            placeholderContent: placeholderContent,
-            maxWidth: screenWidth
-        )
-    }
-
-    @ViewBuilder
-    private var videoThumbnailView: some View {
-        ThumbnailImageView(
-            isLoading: imageLoader.isLoading,
-            image: imageLoader.image,
-            errorMessage: imageLoader.errorMessage,
-            isCompact: isCompact,
-            showPlayIcon: true,
-            placeholderContent: placeholderContent,
-            maxWidth: screenWidth
-        )
-    }
-
-    private struct ThumbnailImageView: View {
-        let isLoading: Bool
-        let image: Image?
-        let errorMessage: String?
-        let isCompact: Bool
-        let showPlayIcon: Bool
-        let placeholderContent: (String, String?) -> AnyView
-        let maxWidth: CGFloat
-
-        var body: some View {
-            ZStack {
-                if isLoading {
-                    if isCompact {
-                        RoundedRectangle(cornerRadius: 4)
-                            .fill(Color.gray.opacity(0.2))
-                            .frame(height: 80)
-                            .overlay(ProgressView())
+    private var imageAttachment: some View {
+        if let url = fileURL {
+            NavigationLink {
+                ImageViewer(imageUrl: url)
+            } label: {
+                ZStack {
+                    if let image = imageLoader.image {
+                        image
+                            .resizable()
+                            .scaledToFill()
+                            .frame(maxWidth: .infinity)
+                            .frame(height: previewHeight)
+                            .clipped()
+                    } else if imageLoader.isLoading {
+                        placeholderBox(icon: "photo", loading: true)
                     } else {
-                        ProgressView()
+                        placeholderBox(icon: "photo.badge.exclamationmark", loading: false)
                     }
-                } else if let img = image {
-                    img
-                        .resizable()
-                        .aspectRatio(contentMode: .fill)
-                        .frame(width: maxWidth, height: isCompact ? 80 : 180)
-                        .clipped()
-                        .cornerRadius(8)
-                } else if let error = errorMessage {
-                    placeholderContent("photo", error)
-                } else {
-                    placeholderContent("photo", nil)
                 }
-
-                if showPlayIcon {
-                    Image(systemName: "play.circle.fill")
-                        .resizable()
-                        .scaledToFit()
-                        .frame(width: 36, height: 36)
-                        .foregroundColor(.white)
-                        .shadow(color: .black.opacity(0.6), radius: 4, x: 0, y: 2)
-                }
+                .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
             }
-            .frame(width: maxWidth, height: isCompact ? 80 : 180)
+            .buttonStyle(.plain)
+            .task(id: url) {
+                let token = AppState.shared.token ?? ""
+                await imageLoader.loadImage(
+                    from: url,
+                    token: token,
+                    targetSize: CGSize(width: 180, height: previewHeight)
+                )
+            }
+        } else {
+            fileAttachment
         }
     }
 
-    private var placeholderContent: (String, String?) -> AnyView {
-        return { icon, message in
-            AnyView(placeholderView(icon: icon, message: message))
-        }
-    }
+    // MARK: - Video
 
     @ViewBuilder
-    private func placeholderView(icon: String, message: String? = nil) -> some View {
-        ZStack {
-            RoundedRectangle(cornerRadius: 8)
-                .fill(Color.gray.opacity(0.2))
-                .frame(width: screenWidth, height: isCompact ? 80 : 180)
-            VStack(spacing: 4) {
-                Image(systemName: icon)
-                    .font(isCompact ? .title3 : .title)
-                if let message = message {
-                    Text(message)
-                        .font(.caption2)
+    private var videoAttachment: some View {
+        if let url = fileURL {
+            NavigationLink {
+                VideoPlayerView(videoUrl: url)
+            } label: {
+                ZStack {
+                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                        .fill(.ultraThinMaterial)
+                        .frame(maxWidth: .infinity)
+                        .frame(height: isCompact ? 76 : 104)
+
+                    VStack(spacing: 4) {
+                        Image(systemName: "play.circle.fill")
+                            .font(.system(size: isCompact ? 26 : 32))
+                            .foregroundStyle(.white)
+                        if !attachment.name.isEmpty {
+                            Text(attachment.name)
+                                .font(.system(size: 10))
+                                .foregroundStyle(.secondary)
+                                .lineLimit(1)
+                                .padding(.horizontal, 8)
+                        }
+                    }
+                }
+            }
+            .buttonStyle(.plain)
+        } else {
+            fileAttachment
+        }
+    }
+
+    // MARK: - Audio
+
+    @ViewBuilder
+    private var audioAttachment: some View {
+        if let url = fileURL {
+            AudioPlayerView(
+                audioUrl: url,
+                filename: attachment.name.isEmpty ? L10n.attachmentFile : attachment.name,
+                isCompact: isCompact
+            )
+        } else {
+            fileAttachment
+        }
+    }
+
+    // MARK: - Generic File
+
+    private var fileAttachment: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "doc.fill")
+                .font(.caption)
+                .foregroundStyle(.tint)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(attachment.name.isEmpty ? L10n.attachmentFile : attachment.name)
+                    .font(.caption2.weight(.medium))
+                    .lineLimit(1)
+                if attachment.size > 0 {
+                    Text(WatchFormatters.fileSize(attachment.size))
+                        .font(.system(size: 9))
                         .foregroundStyle(.secondary)
                 }
             }
+            Spacer(minLength: 0)
         }
-        .frame(width: screenWidth, height: isCompact ? 80 : 180)
+        .padding(.horizontal, 8)
+        .padding(.vertical, 6)
+        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
     }
 
-    private func loadThumbnail() async {
-        guard let serverUrl = appState.serverUrl,
-              let attachmentUrl = getAttachmentUrl(for: attachment.id, serverUrl: serverUrl),
-              let token = appState.token else { return }
-
-        let mimeType = attachment.mimeType ?? ""
-        let targetSize = CGSize(width: screenWidth, height: isCompact ? 80 : 180)
-        
-        if mimeType.starts(with: "image") {
-            await imageLoader.loadImage(from: attachmentUrl, token: token, targetSize: targetSize)
-        } else if mimeType.starts(with: "video") {
-            let thumbnailUrl = attachmentUrl.appending(queryItems: [URLQueryItem(name: "thumbnail", value: "true")])
-            await imageLoader.loadImage(from: thumbnailUrl, token: token, targetSize: targetSize)
-        }
-    }
-
-    private func formatFileSize(_ bytes: Int) -> String {
-        let formatter = ByteCountFormatter()
-        formatter.allowedUnits = [.useKB, .useMB, .useGB]
-        formatter.countStyle = .file
-        return formatter.string(fromByteCount: Int64(bytes))
+    private func placeholderBox(icon: String, loading: Bool) -> some View {
+        RoundedRectangle(cornerRadius: 10, style: .continuous)
+            .fill(.ultraThinMaterial)
+            .frame(maxWidth: .infinity)
+            .frame(height: previewHeight)
+            .overlay {
+                if loading {
+                    ProgressView().controlSize(.mini)
+                } else {
+                    Image(systemName: icon)
+                        .font(.title3)
+                        .foregroundStyle(.secondary)
+                }
+            }
     }
 }
