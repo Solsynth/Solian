@@ -7,31 +7,16 @@ const double _barHeight = 72.0;
 const Key _bodyKey = Key('body');
 const Key _barChildKey = Key('bar-child');
 
-/// How far the bar has dissolved out of its slot: 0 is fully visible, 1 is
-/// fully gone. The bar fades rather than slides, so this is the inverse of its
-/// opacity.
+/// How far the bar has slid out of its slot: 0 is fully visible, 1 is fully
+/// gone. The bar slides down, so this is its vertical translation fraction.
 double _barOffset(WidgetTester tester) {
-  final fade = tester.widget<FadeTransition>(
+  final slide = tester.widget<SlideTransition>(
     find.descendant(
       of: find.byType(ScrollHideBottomNav),
-      matching: find.byType(FadeTransition),
+      matching: find.byType(SlideTransition),
     ),
   );
-  return 1 - fade.opacity.value;
-}
-
-/// The blur sigma the bar is currently filtered by; 0 when it paints plainly.
-double _barBlurSigma(WidgetTester tester) {
-  final filtered = find.descendant(
-    of: find.byType(ScrollHideBottomNav),
-    matching: find.byType(ImageFiltered),
-  );
-  if (filtered.evaluate().isEmpty) return 0;
-  final filter = tester.widget<ImageFiltered>(filtered).imageFilter;
-  // `ImageFilter.blur` exposes no getters, so the sigma is recovered from the
-  // filter's own description.
-  final match = RegExp(r'blur\((\d+(?:\.\d+)?)').firstMatch('$filter');
-  return match == null ? 0 : double.parse(match.group(1)!);
+  return slide.position.value.dy;
 }
 
 /// The bottom inset the scaffold hands to its body. Under `extendBody: true`
@@ -319,7 +304,7 @@ void main() {
     expect(_barOffset(tester), 1.0);
   });
 
-  testWidgets('the bar dissolves rather than slides out of its slot', (
+  testWidgets('the bar slides out of its slot without fading or blurring', (
     tester,
   ) async {
     await tester.pumpWidget(
@@ -329,29 +314,33 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
 
-    // Mid-way the bar is both partly transparent and smeared: the motion is a
-    // defocus, and nothing under the slot translates.
-    final opacity = 1 - _barOffset(tester);
-    expect(opacity, greaterThan(0.0));
-    expect(opacity, lessThan(1.0));
-    expect(_barBlurSigma(tester), greaterThan(0.0));
+    // Mid-way the bar is translated down within its clipped slot; it never
+    // fades or blurs in place.
+    final midway = _barOffset(tester);
+    expect(midway, greaterThan(0.0));
+    expect(midway, lessThan(1.0));
     expect(
       find.descendant(
         of: find.byType(ScrollHideBottomNav),
-        matching: find.byType(SlideTransition),
+        matching: find.byType(FadeTransition),
+      ),
+      findsNothing,
+    );
+    expect(
+      find.descendant(
+        of: find.byType(ScrollHideBottomNav),
+        matching: find.byType(ImageFiltered),
       ),
       findsNothing,
     );
 
     await tester.pumpAndSettle();
     expect(_barOffset(tester), 1.0);
-    expect(_barBlurSigma(tester), kBottomNavBlurSigma);
   });
 
   testWidgets('the bar subtree survives a hide and show', (tester) async {
-    // The filter node has to stay mounted while the blur animates: swapping
-    // it for the bare child at sigma 0 rebuilds the bar's whole subtree on the
-    // first frame, which shows as a bar that pops out instead of dissolving.
+    // Sliding must keep the bar's subtree mounted so a hide/show never
+    // rebuilds its widgets mid-animation.
     await tester.pumpWidget(
       _app(_tallList(), hideDuration: const Duration(seconds: 1)),
     );
@@ -380,30 +369,44 @@ void _shellWiringTests() {
     );
     await tester.pumpAndSettle();
 
-    double offset() =>
-        1 -
-        tester
-            .widget<FadeTransition>(
-              find
-                  .descendant(
-                    of: find.byType(ScrollHideBottomNav),
-                    matching: find.byType(FadeTransition),
-                  )
-                  .first,
-            )
-            .opacity
-            .value;
-
-    expect(offset(), 0.0);
+    expect(_barOffset(tester), 0.0);
     await tester.drag(find.byType(ListView), const Offset(0, -200));
     await tester.pumpAndSettle();
-    expect(offset(), 1.0);
+    expect(_barOffset(tester), 1.0);
+  });
+
+  testWidgets('a route without the bar slides the slot shut', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp.router(
+        routerConfig: _ShellRouter(navRoutes: const ['/other']).config(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final size = tester.widget<SizeTransition>(
+      find.descendant(
+        of: find.byType(ConditionalBottomNav),
+        matching: find.byType(SizeTransition),
+      ),
+    );
+    expect(size.sizeFactor.value, 0.0);
+    expect(
+      find.descendant(
+        of: find.byType(ConditionalBottomNav),
+        matching: find.byType(ImageFiltered),
+      ),
+      findsNothing,
+    );
   });
 }
 
 /// Mirrors the tab shell: one routed page whose own `Scaffold` carries the
 /// bar, exactly as `TabsScreen` mounts `ConditionalBottomNav`.
 class _ShellRouter extends RootStackRouter {
+  final List<String> navRoutes;
+
+  _ShellRouter({this.navRoutes = const ['/']});
+
   @override
   List<AutoRoute> get routes => [
     AutoRoute(
@@ -413,7 +416,7 @@ class _ShellRouter extends RootStackRouter {
           extendBody: true,
           body: _tallList(),
           bottomNavigationBar: ConditionalBottomNav(
-            routes: const ['/'],
+            routes: navRoutes,
             child: const SizedBox(height: _barHeight, child: Text('bar')),
           ),
         ),
