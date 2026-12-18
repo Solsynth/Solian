@@ -109,7 +109,9 @@ void main() {
     // being welded to the bottom edge of the display.
     expect(capsule.left, kPillSideGutter);
     expect(_kScreen.width - capsule.right, kPillSideGutter);
-    expect(capsule.top - band.top, kBottomNavGutter);
+    // The slot ends at the capsule's top edge: no empty band above the bar
+    // inflates the clearance pages reserve.
+    expect(capsule.top, band.top);
     // The home indicator is spent *outside* the capsule.
     expect(_kScreen.height - capsule.bottom, kBottomNavGutter + _kSafeArea);
   });

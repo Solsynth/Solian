@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:island/core/theme.dart';
 import 'package:island/shared/widgets/pill_surface.dart';
 
-/// Vertical gutter between the floating tab bar and the edges of its band.
+/// Vertical gutter below the floating tab bar.
 ///
 /// Same value as the header pills' side gutter, so the two bars read as one
 /// family: the capsule is inset from the viewport on all three free sides
@@ -15,7 +15,11 @@ const double kBottomNavGutter = SolSpace.md;
 /// `MediaQuery.padding.bottom`, so a page that has to clear the bar — and any
 /// test standing in for the shell — should size the bar as
 /// `kBottomNavHeight + kBottomNavPillInset + safeArea`.
-const double kBottomNavPillInset = kBottomNavGutter * 2;
+///
+/// Only the bottom gutter counts: the slot ends at the capsule's top edge, so
+/// pages clear the bar itself rather than an empty band above it (matching
+/// SolWatt's `MobileBottomNavBar.bottomClearance`).
+const double kBottomNavPillInset = kBottomNavGutter;
 
 /// Bottom bar floated as a capsule over the page, matching the header pills.
 ///
@@ -41,7 +45,7 @@ class PillBottomNav extends StatelessWidget {
       t: 1,
       margin: EdgeInsets.fromLTRB(
         kPillSideGutter,
-        kBottomNavGutter,
+        0,
         kPillSideGutter,
         kBottomNavGutter + safeArea,
       ),

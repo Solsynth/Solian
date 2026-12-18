@@ -15,7 +15,7 @@ import 'package:solar_network_sdk/solar_network_sdk.dart';
 
 /// Height of the app's floating tab bar on a device with a home indicator:
 /// `PillNavigationBar(height: kBottomNavHeight)` inside a `PillBottomNav`
-/// capsule, so the pill's own vertical gutters plus the 34px bottom safe area.
+/// capsule, so the pill's own bottom gutter plus the 34px bottom safe area.
 /// The tab shell runs `Scaffold(extendBody: true)` with the bar in
 /// `bottomNavigationBar`, and Flutter injects exactly this value as the page's
 /// `MediaQuery.padding.bottom` (see `_BodyBuilder` in the framework's
