@@ -865,10 +865,7 @@ class CreatorHubContentWidget extends HookConsumerWidget {
           collapsedShape: const Border(),
           title: Text('publisherFeatures').tr(),
           leading: const Icon(Symbols.flag, size: 22),
-          tilePadding: const EdgeInsets.only(
-            left: SolSpace.lg,
-            right: SolSpace.xxl,
-          ),
+          tilePadding: const EdgeInsets.symmetric(horizontal: SolSpace.lg),
           dense: true,
           visualDensity: VisualDensity.compact,
           minTileHeight: 42,
