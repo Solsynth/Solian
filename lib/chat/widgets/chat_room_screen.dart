@@ -757,7 +757,10 @@ class ChatRoomScreen extends HookConsumerWidget {
       var disposed = false;
       try {
         viewId = mvd.MultiViewDesktop.getIdByContext(context);
-        listener = _ChatRoomFocusListener(roomId: id, notifier: focusedNotifier);
+        listener = _ChatRoomFocusListener(
+          roomId: id,
+          notifier: focusedNotifier,
+        );
         mvd.MultiViewDesktop.addListenerForView(viewId, listener);
         if (mvd.MultiViewDesktop.fromId(viewId).isFocused()) {
           // Provider writes must leave the build phase, matching the room's
@@ -1047,17 +1050,22 @@ class ChatRoomScreen extends HookConsumerWidget {
       );
     }, [chatStateNotifier, ref, context, id, chatRoom.value?.encryptionMode]);
 
-    final onJump = useCallback((String messageId) {
+    final onJump = useCallback((
+      String messageId, {
+      bool isInitialJump = false,
+    }) {
       showThreadSidebar.value = false;
       chatStateNotifier.scrollToMessage(
         messageId: messageId,
         jumpToMessage: messagesNotifier.jumpToMessage,
         hasMessagesBetween: messagesNotifier.hasMessagesBetween,
+        isInitialJump: isInitialJump,
       );
     }, [chatStateNotifier, messagesNotifier, showThreadSidebar]);
 
     final jumpAndRevealMessage = useCallback(
-      (String messageId) => onJump(messageId),
+      (String messageId, {bool isInitialJump = false}) =>
+          onJump(messageId, isInitialJump: isInitialJump),
       [onJump],
     );
     final loadMessageGap = useCallback((MessageLoadGap gap) async {
@@ -1068,6 +1076,9 @@ class ChatRoomScreen extends HookConsumerWidget {
       );
       chatStateNotifier.updateMessageLoadGap(nextGap);
     }, [messagesNotifier, chatStateNotifier]);
+    final isJumpLoading = ref.watch(
+      chatRoomStateProvider(id).select((s) => s.isJumpLoading),
+    );
     final initialMessageJumpHandled = useRef(false);
     useEffect(() {
       final messageId = initialMessageId;
@@ -1078,9 +1089,14 @@ class ChatRoomScreen extends HookConsumerWidget {
       }
 
       initialMessageJumpHandled.value = true;
-      Future.microtask(() => jumpAndRevealMessage(messageId));
+      Future.microtask(
+        () => jumpAndRevealMessage(messageId, isInitialJump: true),
+      );
       return null;
     }, [initialMessageId, messages, jumpAndRevealMessage]);
+    final showJumpLoading =
+        (initialMessageId != null && !initialMessageJumpHandled.value) ||
+        isJumpLoading;
 
     final filteredMessages = messages;
 
@@ -1201,16 +1217,24 @@ class ChatRoomScreen extends HookConsumerWidget {
                                       : 'No messages yet'.tr(),
                                 ),
                               )
-                            : RoomMessageList(
+                            : IgnorePointer(
                                 key: const ValueKey('message-list'),
-                                roomId: id,
-                                messages: messageList,
-                                roomAsync: chatRoom,
-                                chatIdentity: chatIdentity,
-                                onJump: onJump,
-                                onLoadMessageGap: loadMessageGap,
-                                topInset: topChromeHeight.value,
-                                bottomInset: composerHeight.value,
+                                ignoring: showJumpLoading,
+                                child: AnimatedOpacity(
+                                  opacity: showJumpLoading ? 0.0 : 1.0,
+                                  duration: const Duration(milliseconds: 180),
+                                  curve: Curves.easeOutCubic,
+                                  child: RoomMessageList(
+                                    roomId: id,
+                                    messages: messageList,
+                                    roomAsync: chatRoom,
+                                    chatIdentity: chatIdentity,
+                                    onJump: onJump,
+                                    onLoadMessageGap: loadMessageGap,
+                                    topInset: topChromeHeight.value,
+                                    bottomInset: composerHeight.value,
+                                  ),
+                                ),
                               ),
                         loading: () => Center(
                           key: const ValueKey('messages-loading'),
@@ -1225,6 +1249,27 @@ class ChatRoomScreen extends HookConsumerWidget {
                         error: (_, _) => const SizedBox.shrink(),
                       ),
                     ),
+                    if (filteredMessages.hasValue)
+                      Positioned.fill(
+                        child: IgnorePointer(
+                          ignoring: !showJumpLoading,
+                          child: AnimatedOpacity(
+                            opacity: showJumpLoading ? 1.0 : 0.0,
+                            duration: const Duration(milliseconds: 180),
+                            curve: Curves.easeOutCubic,
+                            child: Center(
+                              child: ConfuseSpinner(
+                                size: 40,
+                                speed: 6,
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .onSurfaceVariant
+                                    .withValues(alpha: 0.65),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
                     chatRoom.when(
                       data: (room) => room != null
                           ? CallOverlayBar(room: room)
@@ -1481,173 +1526,170 @@ class ChatRoomScreen extends HookConsumerWidget {
                 child: MeasureHeight(
                   onHeight: (height) => composerHeight.value = height,
                   child: AnimatedSwitcher(
-                      duration: const Duration(milliseconds: 220),
-                      switchInCurve: Curves.easeOutCubic,
-                      switchOutCurve: Curves.easeInCubic,
-                      transitionBuilder: (child, animation) {
-                        return FadeTransition(
-                          opacity: animation,
-                          child: SlideTransition(
-                            position: Tween<Offset>(
-                              begin: const Offset(0, 0.08),
-                              end: Offset.zero,
-                            ).animate(animation),
-                            child: child,
-                          ),
-                        );
-                      },
-                      child: isSelectionMode
-                          ? RoomSelectionMode(
-                              key: const ValueKey('selection-bar'),
-                              visible: true,
-                              selectedCount: selectedMessageIds.length,
-                              onClose: chatStateNotifier.exitSelectionMode,
-                              onRedirect: openRedirectSheet,
-                              onRedirectToCurrentChat: redirectToCurrentChat,
-                            )
-                          : chatRoom.when(
-                              data: (room) => room != null
-                                  ? KeyedSubtree(
-                                      key: const ValueKey('chat-input'),
-                                      child: Consumer(
-                                        builder: (context, ref, _) {
-                                          final inputState = ref.watch(
-                                            chatRoomStateProvider(id).select(
-                                              (state) => (
-                                                attachments: state.attachments,
-                                                attachmentProgress:
-                                                    state.attachmentProgress,
-                                                editingTo:
-                                                    state.messageEditingTo,
-                                                replyingTo:
-                                                    state.messageReplyingTo,
-                                                forwardingTo:
-                                                    state.messageForwardingTo,
-                                                embeds: state.embeds,
-                                              ),
+                    duration: const Duration(milliseconds: 220),
+                    switchInCurve: Curves.easeOutCubic,
+                    switchOutCurve: Curves.easeInCubic,
+                    transitionBuilder: (child, animation) {
+                      return FadeTransition(
+                        opacity: animation,
+                        child: SlideTransition(
+                          position: Tween<Offset>(
+                            begin: const Offset(0, 0.08),
+                            end: Offset.zero,
+                          ).animate(animation),
+                          child: child,
+                        ),
+                      );
+                    },
+                    child: isSelectionMode
+                        ? RoomSelectionMode(
+                            key: const ValueKey('selection-bar'),
+                            visible: true,
+                            selectedCount: selectedMessageIds.length,
+                            onClose: chatStateNotifier.exitSelectionMode,
+                            onRedirect: openRedirectSheet,
+                            onRedirectToCurrentChat: redirectToCurrentChat,
+                          )
+                        : chatRoom.when(
+                            data: (room) => room != null
+                                ? KeyedSubtree(
+                                    key: const ValueKey('chat-input'),
+                                    child: Consumer(
+                                      builder: (context, ref, _) {
+                                        final inputState = ref.watch(
+                                          chatRoomStateProvider(id).select(
+                                            (state) => (
+                                              attachments: state.attachments,
+                                              attachmentProgress:
+                                                  state.attachmentProgress,
+                                              editingTo: state.messageEditingTo,
+                                              replyingTo:
+                                                  state.messageReplyingTo,
+                                              forwardingTo:
+                                                  state.messageForwardingTo,
+                                              embeds: state.embeds,
                                             ),
-                                          );
+                                          ),
+                                        );
 
-                                          return ChatInput(
-                                            key: inputKey,
-                                            messageController: chatStateNotifier
-                                                .messageController,
-                                            chatRoom: room,
-                                            onSend:
-                                                chatStateNotifier.sendMessage,
-                                            onClear: () {
-                                              if (inputState.editingTo !=
-                                                  null) {
-                                                chatStateNotifier
-                                                    .clearAttachmentsOnly();
-                                              }
-                                              chatStateNotifier.setEditingTo(
-                                                null,
-                                              );
-                                              chatStateNotifier.setReplyingTo(
-                                                null,
-                                              );
-                                              chatStateNotifier.setForwardingTo(
-                                                null,
-                                              );
-                                              chatStateNotifier.clearInput();
-                                            },
-                                            messageEditingTo:
-                                                inputState.editingTo,
-                                            messageReplyingTo:
-                                                inputState.replyingTo,
-                                            messageForwardingTo:
-                                                inputState.forwardingTo,
-                                            embeds: inputState.embeds,
-                                            onEmbedsChanged:
-                                                chatStateNotifier.setEmbeds,
-                                            onPickFile: (isPhoto) {
-                                              if (isPhoto) {
-                                                chatStateNotifier.pickPhotos();
-                                              } else {
-                                                chatStateNotifier.pickVideos();
-                                              }
-                                            },
-                                            onPickAudio:
-                                                chatStateNotifier.pickAudio,
-                                            onPickGeneralFile:
-                                                chatStateNotifier.pickFiles,
-                                            onLinkAttachment: () =>
-                                                chatStateNotifier
-                                                    .linkAttachment(context),
-                                            attachments: inputState.attachments,
-                                            onUploadAttachment:
-                                                uploadAttachment,
-                                            onCancelUploadAttachment: (index) =>
-                                                chatStateNotifier
-                                                    .cancelAttachmentUpload(
-                                                      index,
-                                                    ),
-                                            onDeleteAttachment: (index) async {
-                                              final attachment =
-                                                  inputState.attachments[index];
-                                              // Stop the upload that is running for
-                                              // this attachment, if any.
+                                        return ChatInput(
+                                          key: inputKey,
+                                          messageController: chatStateNotifier
+                                              .messageController,
+                                          chatRoom: room,
+                                          onSend: chatStateNotifier.sendMessage,
+                                          onClear: () {
+                                            if (inputState.editingTo != null) {
+                                              chatStateNotifier
+                                                  .clearAttachmentsOnly();
+                                            }
+                                            chatStateNotifier.setEditingTo(
+                                              null,
+                                            );
+                                            chatStateNotifier.setReplyingTo(
+                                              null,
+                                            );
+                                            chatStateNotifier.setForwardingTo(
+                                              null,
+                                            );
+                                            chatStateNotifier.clearInput();
+                                          },
+                                          messageEditingTo:
+                                              inputState.editingTo,
+                                          messageReplyingTo:
+                                              inputState.replyingTo,
+                                          messageForwardingTo:
+                                              inputState.forwardingTo,
+                                          embeds: inputState.embeds,
+                                          onEmbedsChanged:
+                                              chatStateNotifier.setEmbeds,
+                                          onPickFile: (isPhoto) {
+                                            if (isPhoto) {
+                                              chatStateNotifier.pickPhotos();
+                                            } else {
+                                              chatStateNotifier.pickVideos();
+                                            }
+                                          },
+                                          onPickAudio:
+                                              chatStateNotifier.pickAudio,
+                                          onPickGeneralFile:
+                                              chatStateNotifier.pickFiles,
+                                          onLinkAttachment: () =>
+                                              chatStateNotifier.linkAttachment(
+                                                context,
+                                              ),
+                                          attachments: inputState.attachments,
+                                          onUploadAttachment: uploadAttachment,
+                                          onCancelUploadAttachment: (index) =>
                                               chatStateNotifier
                                                   .cancelAttachmentUpload(
                                                     index,
-                                                  );
-                                              if (attachment.isOnCloud &&
-                                                  !attachment.isLink) {
-                                                final client = ref.read(
-                                                  apiClientProvider,
-                                                );
-                                                await client.delete(
-                                                  '/fs/files/${attachment.data.id}',
-                                                );
-                                              }
-                                              final clone = List.of(
-                                                inputState.attachments,
+                                                  ),
+                                          onDeleteAttachment: (index) async {
+                                            final attachment =
+                                                inputState.attachments[index];
+                                            // Stop the upload that is running for
+                                            // this attachment, if any.
+                                            chatStateNotifier
+                                                .cancelAttachmentUpload(index);
+                                            if (attachment.isOnCloud &&
+                                                !attachment.isLink) {
+                                              final client = ref.read(
+                                                apiClientProvider,
                                               );
-                                              clone.removeAt(index);
+                                              await client.delete(
+                                                '/fs/files/${attachment.data.id}',
+                                              );
+                                            }
+                                            final clone = List.of(
+                                              inputState.attachments,
+                                            );
+                                            clone.removeAt(index);
+                                            chatStateNotifier.updateAttachments(
+                                              clone,
+                                            );
+                                          },
+                                          onMoveAttachment: (idx, delta) {
+                                            if (idx + delta < 0 ||
+                                                idx + delta >=
+                                                    inputState
+                                                        .attachments
+                                                        .length) {
+                                              return;
+                                            }
+                                            final clone = List.of(
+                                              inputState.attachments,
+                                            );
+                                            clone.insert(
+                                              idx + delta,
+                                              clone.removeAt(idx),
+                                            );
+                                            chatStateNotifier.updateAttachments(
+                                              clone,
+                                            );
+                                          },
+                                          onAttachmentsChanged:
                                               chatStateNotifier
-                                                  .updateAttachments(clone);
-                                            },
-                                            onMoveAttachment: (idx, delta) {
-                                              if (idx + delta < 0 ||
-                                                  idx + delta >=
-                                                      inputState
-                                                          .attachments
-                                                          .length) {
-                                                return;
-                                              }
-                                              final clone = List.of(
-                                                inputState.attachments,
-                                              );
-                                              clone.insert(
-                                                idx + delta,
-                                                clone.removeAt(idx),
-                                              );
-                                              chatStateNotifier
-                                                  .updateAttachments(clone);
-                                            },
-                                            onAttachmentsChanged:
-                                                chatStateNotifier
-                                                    .updateAttachments,
-                                            attachmentProgress:
-                                                inputState.attachmentProgress,
-                                          );
-                                        },
-                                      ),
-                                    )
-                                  : const SizedBox.shrink(
-                                      key: ValueKey('no-input'),
+                                                  .updateAttachments,
+                                          attachmentProgress:
+                                              inputState.attachmentProgress,
+                                        );
+                                      },
                                     ),
-                              error: (_, _) => const SizedBox.shrink(
-                                key: ValueKey('input-error'),
-                              ),
-                              loading: () => const SizedBox.shrink(
-                                key: ValueKey('input-loading'),
-                              ),
+                                  )
+                                : const SizedBox.shrink(
+                                    key: ValueKey('no-input'),
+                                  ),
+                            error: (_, _) => const SizedBox.shrink(
+                              key: ValueKey('input-error'),
                             ),
-                    ),
+                            loading: () => const SizedBox.shrink(
+                              key: ValueKey('input-loading'),
+                            ),
+                          ),
                   ),
                 ),
+              ),
             ],
           ),
         ),
