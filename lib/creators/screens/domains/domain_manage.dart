@@ -21,9 +21,7 @@ Future<List<SnPublisherVerifiedDomain>> publisherDomains(
   String publisherName,
 ) async {
   final apiClient = ref.watch(apiClientProvider);
-  final resp = await apiClient.get(
-    '/sphere/publishers/$publisherName/domains',
-  );
+  final resp = await apiClient.get('/sphere/publishers/$publisherName/domains');
   return (resp.data as List)
       .map((e) => SnPublisherVerifiedDomain.fromJson(e))
       .toList();
@@ -50,9 +48,7 @@ class CreatorDomainManageScreen extends HookConsumerWidget {
       if (!confirm) return;
       try {
         final apiClient = ref.read(apiClientProvider);
-        await apiClient.delete(
-          '/sphere/publishers/$pubName/domains/$domainId',
-        );
+        await apiClient.delete('/sphere/publishers/$pubName/domains/$domainId');
         ref.invalidate(publisherDomainsProvider(pubName));
       } catch (err) {
         showErrorAlert(err);
@@ -146,8 +142,8 @@ class CreatorDomainManageScreen extends HookConsumerWidget {
                       Text(
                         domain.lastError!,
                         style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                              color: Theme.of(context).colorScheme.error,
-                            ),
+                          color: Theme.of(context).colorScheme.error,
+                        ),
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -163,8 +159,8 @@ class CreatorDomainManageScreen extends HookConsumerWidget {
                       Text(
                         domain.feedLastError!,
                         style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                              color: Theme.of(context).colorScheme.error,
-                            ),
+                          color: Theme.of(context).colorScheme.error,
+                        ),
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -191,7 +187,7 @@ class CreatorDomainManageScreen extends HookConsumerWidget {
           );
         },
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text('Error: $e')),
+        error: (e, _) => Center(child: Text('errorGeneric'.tr(args: ['$e']))),
       ),
     );
   }
@@ -206,14 +202,18 @@ class CreatorDomainManageScreen extends HookConsumerWidget {
   }
 
   static Color _statusColor(
-      DomainVerificationStatus status, BuildContext context) {
+    DomainVerificationStatus status,
+    BuildContext context,
+  ) {
     return switch (status) {
-      DomainVerificationStatus.pending =>
-        Theme.of(context).colorScheme.secondary,
+      DomainVerificationStatus.pending => Theme.of(
+        context,
+      ).colorScheme.secondary,
       DomainVerificationStatus.verified => Colors.green,
       DomainVerificationStatus.failed => Theme.of(context).colorScheme.error,
-      DomainVerificationStatus.revoked =>
-        Theme.of(context).colorScheme.onSurfaceVariant,
+      DomainVerificationStatus.revoked => Theme.of(
+        context,
+      ).colorScheme.onSurfaceVariant,
     };
   }
 
@@ -304,8 +304,8 @@ class _FeedSheet extends HookConsumerWidget {
               child: Text(
                 'domainFeedNeedsVerification'.tr(),
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: Theme.of(context).colorScheme.error,
-                    ),
+                  color: Theme.of(context).colorScheme.error,
+                ),
               ),
             ),
           TextField(
@@ -323,8 +323,8 @@ class _FeedSheet extends HookConsumerWidget {
           Text(
             'domainFeedHint'.tr(),
             style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
-                ),
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
           ),
         ],
       ),
@@ -391,8 +391,8 @@ class _AddDomainSheet extends HookConsumerWidget {
           Text(
             'domainVerificationHint'.tr(),
             style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
-                ),
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
           ),
         ],
       ),

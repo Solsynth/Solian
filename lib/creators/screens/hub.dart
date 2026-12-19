@@ -470,145 +470,172 @@ class _PublisherUnselectedWidget extends HookConsumerWidget {
     final publisherQuota = ref.watch(publisherQuotaInfoProvider);
 
     final hasPublishers = publishers.value?.isNotEmpty ?? false;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final textTheme = theme.textTheme;
 
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: SolSpace.md,
       children: [
         ?publisherQuota.whenOrNull(
-          data: (data) => Card(
-            margin: const EdgeInsets.only(left: 16, right: 16, bottom: 16),
-            child: HookBuilder(
-              builder: (context) {
-                final isCollapsed = useState(true);
-                return Column(
+          data: (data) => HookBuilder(
+            builder: (context) {
+              final isCollapsed = useState(true);
+              final ratio = data.total <= 0
+                  ? 0.0
+                  : (data.used / data.total).clamp(0.0, 1.0);
+              return _HubCard(
+                child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      '${data.used} / ${data.total}',
-                      style: TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ).padding(horizontal: 4),
                     Row(
+                      crossAxisAlignment: CrossAxisAlignment.end,
                       children: [
-                        Text('publisherQuotaSlotUsed').tr(),
-                        const Spacer(),
-                        InkWell(
-                          onTap: () => isCollapsed.value = !isCollapsed.value,
-                          child: const Icon(Symbols.info, size: 16),
-                        ),
-                      ],
-                    ).padding(horizontal: 4),
-                    if (!isCollapsed.value)
-                      Container(
-                        margin: const EdgeInsets.only(top: 8, bottom: 4),
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 8,
-                        ),
-                        decoration: BoxDecoration(
-                          color: Theme.of(
-                            context,
-                          ).colorScheme.secondaryContainer,
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: Text(
-                          'publisherQuotaInfoHint',
-                        ).tr().fontSize(13).opacity(0.75),
-                      ),
-                    const Gap(8),
-                    LinearProgressIndicator(value: data.used / data.total),
-                  ],
-                ).padding(horizontal: 16, vertical: 12);
-              },
-            ),
-          ),
-        ),
-        Card(
-          margin: const EdgeInsets.symmetric(horizontal: 16),
-          child: Column(
-            children: [
-              if (!hasPublishers) ...[
-                if (publishers.isLoading)
-                  Padding(
-                    padding: const EdgeInsets.all(8),
-                    child: const ConfuseSpinner(),
-                  )
-                else
-                  ...([
-                    const Icon(
-                      Symbols.info,
-                      fill: 1,
-                      size: 32,
-                    ).padding(bottom: 6, top: 24),
-                    Text(
-                      'creatorHubUnselectedHint',
-                      textAlign: TextAlign.center,
-                      style: Theme.of(context).textTheme.bodyLarge,
-                    ).tr(),
-                  ]),
-                const Gap(24),
-              ],
-              if (hasPublishers)
-                ...(publishers.value?.map(
-                      (publisher) => ListTile(
-                        shape: RoundedRectangleBorder(
-                          borderRadius: const BorderRadius.all(
-                            Radius.circular(8),
+                        Text(
+                          '${data.used}',
+                          style: textTheme.headlineMedium?.copyWith(
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: -0.5,
                           ),
                         ),
-                        leading: ProfilePictureWidget(
-                          file: publisher.picture,
-                          fallbackName: publisher.nick,
-                          borderRadius: publisher.type == 0 ? null : 12,
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 3),
+                          child: Text(
+                            ' / ${data.total}',
+                            style: textTheme.titleMedium?.copyWith(
+                              color: scheme.onSurfaceVariant,
+                            ),
+                          ),
                         ),
-                        title: Text(publisher.nick),
-                        subtitle: Text('@${publisher.name}'),
-                        onTap: () => onPublisherSelected(publisher),
+                        const Spacer(),
+                        IconButton(
+                          onPressed: () =>
+                              isCollapsed.value = !isCollapsed.value,
+                          icon: const Icon(Symbols.info, size: 18),
+                          visualDensity: VisualDensity.compact,
+                        ),
+                      ],
+                    ),
+                    Text(
+                      'publisherQuotaSlotUsed'.tr(),
+                      style: textTheme.bodySmall?.copyWith(
+                        color: scheme.onSurfaceVariant,
                       ),
-                    ) ??
-                    []),
-              const Divider(height: 1),
-              ListTile(
-                shape: RoundedRectangleBorder(
-                  borderRadius: const BorderRadius.all(Radius.circular(8)),
+                    ),
+                    if (!isCollapsed.value) ...[
+                      const Gap(SolSpace.md),
+                      Container(
+                        padding: const EdgeInsets.all(SolSpace.md),
+                        decoration: BoxDecoration(
+                          color: scheme.surfaceContainer,
+                          borderRadius: BorderRadius.circular(SolRadius.sm),
+                        ),
+                        child: Text(
+                          'publisherQuotaInfoHint'.tr(),
+                          style: textTheme.bodySmall?.copyWith(
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ),
+                    ],
+                    const Gap(SolSpace.md),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(SolRadius.pill),
+                      child: LinearProgressIndicator(
+                        value: ratio,
+                        minHeight: 8,
+                      ),
+                    ),
+                  ],
                 ),
-                leading: const CircleAvatar(child: Icon(Symbols.mail)),
-                title: Text('publisherCollabInvitation').tr(),
-                subtitle: Text(
-                  'publisherCollabInvitationCount',
-                ).plural(publisherInvites.value?.length ?? 0),
-                trailing: const Icon(Symbols.chevron_right),
-                onTap: () {
-                  showModalBottomSheet(
-                    context: context,
-                    isScrollControlled: true,
-                    builder: (_) => const _PublisherInviteSheet(),
-                  );
-                },
-              ),
-              ListTile(
-                shape: RoundedRectangleBorder(
-                  borderRadius: const BorderRadius.all(Radius.circular(8)),
+              );
+            },
+          ),
+        ),
+        if (!hasPublishers)
+          _HubCard(
+            padding: const EdgeInsets.symmetric(
+              horizontal: SolSpace.xxl,
+              vertical: 28,
+            ),
+            child: Column(
+              children: [
+                if (publishers.isLoading)
+                  const Padding(
+                    padding: EdgeInsets.symmetric(vertical: SolSpace.md),
+                    child: ConfuseSpinner(),
+                  )
+                else ...[
+                  Icon(
+                    Symbols.info,
+                    fill: 1,
+                    size: 32,
+                    color: scheme.onSurfaceVariant,
+                  ),
+                  const Gap(SolSpace.md),
+                  Text(
+                    'creatorHubUnselectedHint'.tr(),
+                    textAlign: TextAlign.center,
+                    style: textTheme.bodyLarge?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          )
+        else
+          SegmentedListSection(
+            children: [
+              for (final publisher in publishers.value ?? const <SnPublisher>[])
+                ListTile(
+                  leading: ProfilePictureWidget(
+                    file: publisher.picture,
+                    fallbackName: publisher.nick,
+                    borderRadius: publisher.type == 0 ? null : 12,
+                  ),
+                  title: Text(publisher.nick),
+                  subtitle: Text('@${publisher.name}'),
+                  onTap: () => onPublisherSelected(publisher),
                 ),
-                leading: const CircleAvatar(child: Icon(Symbols.add)),
-                title: Text('createPublisher').tr(),
-                subtitle: Text('createPublisherHint').tr(),
-                trailing: const Icon(Symbols.chevron_right),
-                onTap: () {
-                  showModalBottomSheet(
-                    context: context,
-                    isScrollControlled: true,
-                    builder: (context) => const NewPublisherScreen(),
-                  ).then((value) {
-                    if (value != null) {
-                      ref.invalidate(publishersManagedProvider);
-                    }
-                  });
-                },
-              ),
             ],
           ),
+        SegmentedListSection(
+          children: [
+            ListTile(
+              leading: const CircleAvatar(child: Icon(Symbols.mail)),
+              title: Text('publisherCollabInvitation').tr(),
+              subtitle: Text(
+                'publisherCollabInvitationCount',
+              ).plural(publisherInvites.value?.length ?? 0),
+              trailing: const Icon(Symbols.chevron_right),
+              onTap: () {
+                showModalBottomSheet(
+                  context: context,
+                  isScrollControlled: true,
+                  builder: (_) => const _PublisherInviteSheet(),
+                );
+              },
+            ),
+            ListTile(
+              leading: const CircleAvatar(child: Icon(Symbols.add)),
+              title: Text('createPublisher').tr(),
+              subtitle: Text('createPublisherHint').tr(),
+              trailing: const Icon(Symbols.chevron_right),
+              onTap: () {
+                showModalBottomSheet(
+                  context: context,
+                  isScrollControlled: true,
+                  builder: (context) => const NewPublisherScreen(),
+                ).then((value) {
+                  if (value != null) {
+                    ref.invalidate(publishersManagedProvider);
+                  }
+                });
+              },
+            ),
+          ],
         ),
       ],
     );
@@ -947,12 +974,12 @@ class CreatorHubContentWidget extends HookConsumerWidget {
       ];
 
       return Column(
-        spacing: 12,
+        spacing: SolSpace.lg,
         children: [
           SegmentedListSection(children: leftItems),
           SegmentedListSection(children: rightItems),
         ],
-      ).padding(horizontal: 16);
+      );
     }
 
     // The pill's band, reserved by the body below so its first card starts
@@ -1001,8 +1028,7 @@ class CreatorHubContentWidget extends HookConsumerWidget {
       ),
       body: publisherStats.when(
         data: (stats) => NotificationListener<ScrollNotification>(
-          onNotification: (notification) =>
-              updatePillFade(notification, fade),
+          onNotification: (notification) => updatePillFade(notification, fade),
           child: SingleChildScrollView(
             // The pill floats over the page rather than occupying a row of its
             // own, so its band is reserved as leading padding: the first card
@@ -1012,39 +1038,43 @@ class CreatorHubContentWidget extends HookConsumerWidget {
             // (`extendBody`), so reserve its height too or the last card ends
             // up underneath the bar.
             padding: EdgeInsets.only(
-              top: statusTop + kPillAppBarHeight + 16,
+              top: statusTop + kPillAppBarHeight + SolSpace.lg,
               bottom: 24 + MediaQuery.paddingOf(context).bottom,
             ),
-          child: currentPublisher.value == null
-              ? ConstrainedBox(
-                  constraints: BoxConstraints(maxWidth: 640),
-                  child: _PublisherUnselectedWidget(
-                    onPublisherSelected: (publisher) {
-                      currentPublisher.value = publisher;
-                    },
-                  ),
-                ).center()
-              : Column(
-                  spacing: 12,
-                  children: [
-                    if (stats != null)
-                      _PublisherStatsWidget(
-                        stats: stats,
-                        heatmap: publisherHeatmap.value,
-                      ).padding(horizontal: 16),
-                    if (publisherContentStats.value != null)
-                      _PublisherContentStatsWidget(
-                        stats: publisherContentStats.value!,
-                      ).padding(horizontal: 16),
-                    if (publisherRatingOverview.value != null)
-                      _buildRatingCardStatic(
-                        context,
-                        publisherRatingOverview.value!,
-                      ).padding(horizontal: 16),
-                    buildNavigationWidget(),
-                  ],
-                ),
-        ),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: SolSpace.lg),
+              child: currentPublisher.value == null
+                  ? ConstrainedBox(
+                      constraints: BoxConstraints(maxWidth: 640),
+                      child: _PublisherUnselectedWidget(
+                        onPublisherSelected: (publisher) {
+                          currentPublisher.value = publisher;
+                        },
+                      ),
+                    ).center()
+                  : Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      spacing: SolSpace.lg,
+                      children: [
+                        if (stats != null)
+                          _PublisherStatsWidget(
+                            stats: stats,
+                            heatmap: publisherHeatmap.value,
+                          ),
+                        if (publisherContentStats.value != null)
+                          _PublisherContentStatsWidget(
+                            stats: publisherContentStats.value!,
+                          ),
+                        if (publisherRatingOverview.value != null)
+                          _buildRatingCardStatic(
+                            context,
+                            publisherRatingOverview.value!,
+                          ),
+                        buildNavigationWidget(),
+                      ],
+                    ),
+            ),
+          ),
         ),
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (_, _) => const SizedBox.shrink(),
@@ -1109,238 +1139,278 @@ class CreatorHubScreen extends HookConsumerWidget {
   }
 }
 
-class _PublisherStatsWidget extends StatelessWidget {
-  final SnPublisherStats stats;
-  final SnHeatmap? heatmap;
-  const _PublisherStatsWidget({required this.stats, this.heatmap});
+class _HubCard extends StatelessWidget {
+  final Widget child;
+  final EdgeInsetsGeometry padding;
+
+  const _HubCard({
+    required this.child,
+    this.padding = const EdgeInsets.all(SolSpace.card),
+  });
 
   @override
   Widget build(BuildContext context) {
-    return SingleChildScrollView(
+    final scheme = Theme.of(context).colorScheme;
+    return Card(
+      elevation: 0,
+      margin: EdgeInsets.zero,
+      color: scheme.surfaceContainerLow,
+      shape: const RoundedRectangleBorder(borderRadius: SolRadius.cardRadius),
+      clipBehavior: Clip.antiAlias,
+      child: Padding(padding: padding, child: child),
+    );
+  }
+}
+
+typedef _MetricEntry = ({IconData icon, String label, String value});
+
+class _MetricTile extends StatelessWidget {
+  final _MetricEntry metric;
+
+  const _MetricTile({required this.metric});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return Container(
+      height: 96,
+      padding: const EdgeInsets.all(SolSpace.lg),
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainer,
+        borderRadius: BorderRadius.circular(SolRadius.md),
+      ),
       child: Column(
-        spacing: 8,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           Row(
-            spacing: 8,
             children: [
+              Icon(metric.icon, size: 18, color: scheme.primary),
+              const Gap(SolSpace.sm),
               Expanded(
-                child: _buildStatsCard(
-                  context,
-                  stats.postsCreated.toString(),
-                  'postsCreatedCount',
-                ),
-              ),
-              Expanded(
-                child: _buildStatsCard(
-                  context,
-                  stats.stickerPacksCreated.toString(),
-                  'stickerPacksCreatedCount',
-                ),
-              ),
-              Expanded(
-                child: _buildStatsCard(
-                  context,
-                  stats.stickersCreated.toString(),
-                  'stickersCreatedCount',
+                child: Text(
+                  metric.label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                  ),
                 ),
               ),
             ],
           ),
-          Row(
-            spacing: 8,
-            children: [
-              Expanded(
-                child: _buildStatsCard(
-                  context,
-                  stats.upvoteReceived.toString(),
-                  'upvoteReceived',
-                ),
-              ),
-              Expanded(
-                child: _buildStatsCard(
-                  context,
-                  stats.downvoteReceived.toString(),
-                  'downvoteReceived',
-                ),
-              ),
-            ],
+          Text(
+            metric.value,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: theme.textTheme.headlineSmall?.copyWith(
+              fontWeight: FontWeight.w700,
+              letterSpacing: -0.5,
+            ),
           ),
-          if (heatmap != null)
-            ActivityHeatmapWidget(heatmap: heatmap!, forceDense: true),
         ],
       ),
     );
   }
+}
 
-  Widget _buildStatsCard(
-    BuildContext context,
-    String statValue,
-    String statLabel,
-  ) {
-    return Card(
-      margin: EdgeInsets.zero,
-      child: SizedBox(
-        height: 100,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
-          child: Tooltip(
-            richMessage: TextSpan(
-              text: statLabel.tr(),
-              style: TextStyle(fontWeight: FontWeight.bold),
-              children: [
-                TextSpan(text: ' '),
-                TextSpan(
-                  text: statValue,
-                  style: TextStyle(fontWeight: FontWeight.normal),
-                ),
-              ],
+class _MetricGrid extends StatelessWidget {
+  final List<_MetricEntry> metrics;
+
+  const _MetricGrid({required this.metrics});
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final columns = constraints.maxWidth >= 480 ? 3 : 2;
+        final rows = <List<_MetricEntry>>[
+          for (var i = 0; i < metrics.length; i += columns)
+            metrics.sublist(
+              i,
+              i + columns > metrics.length ? metrics.length : i + columns,
             ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Text(
-                  statValue,
-                  style: Theme.of(context).textTheme.headlineMedium,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+        ];
+        return Column(
+          spacing: SolSpace.sm,
+          children: [
+            for (final row in rows)
+              Row(
+                spacing: SolSpace.sm,
+                children: [
+                  for (final metric in row)
+                    Expanded(child: _MetricTile(metric: metric)),
+                ],
+              ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _PublisherStatsWidget extends StatelessWidget {
+  final SnPublisherStats stats;
+  final SnHeatmap? heatmap;
+
+  const _PublisherStatsWidget({required this.stats, this.heatmap});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: SolSpace.md,
+      children: [
+        _HubCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'creatorHubOverview'.tr(),
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w600,
                 ),
-                const Gap(4),
-                Text(
-                  statLabel,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ).tr(),
-              ],
-            ),
+              ),
+              const Gap(SolSpace.md),
+              _MetricGrid(
+                metrics: [
+                  (
+                    icon: Symbols.article,
+                    label: 'postsCreatedCount'.tr(),
+                    value: '${stats.postsCreated}',
+                  ),
+                  (
+                    icon: Symbols.ar_stickers,
+                    label: 'stickerPacksCreatedCount'.tr(),
+                    value: '${stats.stickerPacksCreated}',
+                  ),
+                  (
+                    icon: Symbols.sticker_rounded,
+                    label: 'stickersCreatedCount'.tr(),
+                    value: '${stats.stickersCreated}',
+                  ),
+                  (
+                    icon: Symbols.thumb_up,
+                    label: 'upvoteReceived'.tr(),
+                    value: '${stats.upvoteReceived}',
+                  ),
+                  (
+                    icon: Symbols.thumb_down,
+                    label: 'downvoteReceived'.tr(),
+                    value: '${stats.downvoteReceived}',
+                  ),
+                ],
+              ),
+            ],
           ),
         ),
-      ),
+        if (heatmap != null)
+          ActivityHeatmapWidget(heatmap: heatmap!, forceDense: true),
+      ],
     );
   }
 }
 
 class _PublisherContentStatsWidget extends StatelessWidget {
   final PublisherContentStats stats;
+
   const _PublisherContentStatsWidget({required this.stats});
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final entries = <({IconData icon, String label, String value})>[
+    final scheme = theme.colorScheme;
+    final metrics = <_MetricEntry>[
       (
         icon: Symbols.article,
-        label: 'publisherContentStatsPosts',
+        label: 'publisherContentStatsPosts'.tr(),
         value: '${stats.postsCount}',
       ),
       (
         icon: Symbols.text_fields,
-        label: 'publisherContentStatsWords',
+        label: 'publisherContentStatsWords'.tr(),
         value: '${stats.wordsCount}',
       ),
       (
         icon: Symbols.attach_file,
-        label: 'publisherContentStatsAttachments',
+        label: 'publisherContentStatsAttachments'.tr(),
         value: '${stats.attachmentsCount}',
       ),
       (
         icon: Symbols.calendar_month,
-        label: 'publisherContentStatsDaysPosted',
+        label: 'publisherContentStatsDaysPosted'.tr(),
         value: '${stats.daysPostedCount}',
       ),
       (
         icon: Symbols.local_fire_department,
-        label: 'publisherContentStatsLongestStreak',
+        label: 'publisherContentStatsLongestStreak'.tr(),
         value: '${stats.longestStreakDays}',
       ),
     ];
-    return Card(
-      margin: EdgeInsets.zero,
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'publisherContentStats'.tr(),
-              style: theme.textTheme.titleMedium,
+    return _HubCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            'publisherContentStats'.tr(),
+            style: theme.textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.w600,
             ),
-            const Gap(12),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
+          ),
+          const Gap(SolSpace.md),
+          _MetricGrid(metrics: metrics),
+          if (stats.firstPostedAt != null || stats.lastPostedAt != null) ...[
+            const Gap(SolSpace.md),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                for (final entry in entries)
-                  Container(
-                    constraints: const BoxConstraints(minWidth: 112),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 10,
-                    ),
-                    decoration: BoxDecoration(
-                      color: theme.colorScheme.surfaceContainerHighest,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
+                if (stats.firstPostedAt != null)
+                  Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              entry.icon,
-                              size: 14,
-                              color: theme.colorScheme.primary,
-                            ),
-                            const Gap(6),
-                            Text(
-                              entry.label.tr(),
-                              style: theme.textTheme.labelSmall?.copyWith(
-                                color: theme.colorScheme.onSurfaceVariant,
-                              ),
-                            ),
-                          ],
-                        ),
-                        const Gap(4),
                         Text(
-                          entry.value,
-                          style: theme.textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.w600,
+                          'publisherContentStatsFirstPosted'.tr(),
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            color: scheme.onSurfaceVariant,
                           ),
+                        ),
+                        const Gap(2),
+                        Text(
+                          stats.firstPostedAt!.formatSystem(),
+                          style: theme.textTheme.bodyMedium,
+                        ),
+                      ],
+                    ),
+                  ),
+                if (stats.firstPostedAt != null && stats.lastPostedAt != null)
+                  const Gap(SolSpace.md),
+                if (stats.lastPostedAt != null)
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        Text(
+                          'publisherContentStatsLastPosted'.tr(),
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ),
+                        const Gap(2),
+                        Text(
+                          stats.lastPostedAt!.formatSystem(),
+                          textAlign: TextAlign.end,
+                          style: theme.textTheme.bodyMedium,
                         ),
                       ],
                     ),
                   ),
               ],
             ),
-            if (stats.firstPostedAt != null || stats.lastPostedAt != null) ...[
-              const Gap(12),
-              Row(
-                children: [
-                  if (stats.firstPostedAt != null)
-                    Expanded(
-                      child: Text(
-                        '${'publisherContentStatsFirstPosted'.tr()}: ${stats.firstPostedAt!.formatSystem()}',
-                        style: theme.textTheme.labelSmall?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ),
-                  if (stats.lastPostedAt != null)
-                    Expanded(
-                      child: Text(
-                        '${'publisherContentStatsLastPosted'.tr()}: ${stats.lastPostedAt!.formatSystem()}',
-                        textAlign: TextAlign.end,
-                        style: theme.textTheme.labelSmall?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-            ],
           ],
-        ),
+        ],
       ),
     );
   }
@@ -1375,106 +1445,106 @@ Widget _buildRatingCardStatic(
     'A-' => theme.colorScheme.primaryContainer,
     'B+' => theme.colorScheme.secondaryContainer,
     'B' => theme.colorScheme.secondaryContainer,
-    'C' => theme.colorScheme.surfaceContainerHighest,
+    'C' => theme.colorScheme.surfaceContainer,
     'D' => theme.colorScheme.errorContainer,
-    _ => theme.colorScheme.surfaceContainerHighest,
+    _ => theme.colorScheme.surfaceContainer,
   };
 
-  return InkWell(
-    onTap: () {
-      showModalBottomSheet(
-        isScrollControlled: true,
-        context: context,
-        builder: (context) => const PublisherLeaderboardSheet(),
-      );
-    },
-    borderRadius: BorderRadius.circular(12),
-    child: Card(
-      margin: EdgeInsets.zero,
-      color: bgColor,
-      child: SizedBox(
-        height: 140,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
-          child: Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Row(
-                      children: [
-                        Icon(
-                          switch (overview.grade) {
-                            'S++' => Symbols.emoji_events,
-                            'S+' => Symbols.emoji_events,
-                            'S' => Symbols.star,
-                            'A++' => Symbols.trending_up,
-                            'A+' => Symbols.trending_up,
-                            'A' => Symbols.trending_up,
-                            'A-' => Symbols.trending_up,
-                            'B+' => Symbols.thumb_up,
-                            'B' => Symbols.thumb_up,
-                            'C' => Symbols.remove,
-                            'D' => Symbols.trending_down,
-                            _ => Symbols.remove,
-                          },
-                          color: textColor,
-                          size: 24,
-                        ),
-                        const Gap(8),
-                        Text(
-                          overview.grade,
-                          style: theme.textTheme.headlineSmall?.copyWith(
-                            fontWeight: FontWeight.bold,
-                            color: textColor,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const Gap(8),
-                    Text(
-                      'ratingTooltip'.tr(
-                        args: [overview.rating.toStringAsFixed(1)],
-                      ),
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: textColor.withOpacity(0.8),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
+  return Card(
+    margin: EdgeInsets.zero,
+    elevation: 0,
+    color: bgColor,
+    shape: const RoundedRectangleBorder(borderRadius: SolRadius.cardRadius),
+    clipBehavior: Clip.antiAlias,
+    child: InkWell(
+      onTap: () {
+        showModalBottomSheet(
+          isScrollControlled: true,
+          context: context,
+          builder: (context) => const PublisherLeaderboardSheet(),
+        );
+      },
+      child: Padding(
+        padding: const EdgeInsets.all(SolSpace.card),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Text(
-                    _formatRatingStatic(overview.rating),
-                    style: theme.textTheme.displaySmall?.copyWith(
-                      fontWeight: FontWeight.bold,
-                      color: textColor,
-                    ),
+                  Row(
+                    children: [
+                      Icon(
+                        switch (overview.grade) {
+                          'S++' => Symbols.emoji_events,
+                          'S+' => Symbols.emoji_events,
+                          'S' => Symbols.star,
+                          'A++' => Symbols.trending_up,
+                          'A+' => Symbols.trending_up,
+                          'A' => Symbols.trending_up,
+                          'A-' => Symbols.trending_up,
+                          'B+' => Symbols.thumb_up,
+                          'B' => Symbols.thumb_up,
+                          'C' => Symbols.remove,
+                          'D' => Symbols.trending_down,
+                          _ => Symbols.remove,
+                        },
+                        color: textColor,
+                        size: 24,
+                      ),
+                      const Gap(SolSpace.sm),
+                      Text(
+                        overview.grade,
+                        style: theme.textTheme.headlineSmall?.copyWith(
+                          fontWeight: FontWeight.bold,
+                          color: textColor,
+                        ),
+                      ),
+                    ],
                   ),
-                  const Gap(4),
+                  const Gap(SolSpace.sm),
                   Text(
-                    'ratingRank'.tr(args: ['${overview.rank}']),
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: textColor.withOpacity(0.8),
+                    'ratingTooltip'.tr(
+                      args: [overview.rating.toStringAsFixed(1)],
                     ),
-                  ),
-                  Text(
-                    'ratingPercentile'.tr(
-                      args: [overview.percentile.toStringAsFixed(1)],
-                    ),
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: textColor.withOpacity(0.8),
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: textColor.withValues(alpha: 0.8),
                     ),
                   ),
                 ],
               ),
-            ],
-          ),
+            ),
+            const Gap(SolSpace.md),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text(
+                  _formatRatingStatic(overview.rating),
+                  style: theme.textTheme.displaySmall?.copyWith(
+                    fontWeight: FontWeight.bold,
+                    color: textColor,
+                  ),
+                ),
+                const Gap(SolSpace.xs),
+                Text(
+                  'ratingRank'.tr(args: ['${overview.rank}']),
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: textColor.withValues(alpha: 0.8),
+                  ),
+                ),
+                Text(
+                  'ratingPercentile'.tr(
+                    args: [overview.percentile.toStringAsFixed(1)],
+                  ),
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: textColor.withValues(alpha: 0.8),
+                  ),
+                ),
+              ],
+            ),
+          ],
         ),
       ),
     ),
@@ -1578,83 +1648,90 @@ class _PublisherMemberListSheet extends HookConsumerWidget {
         ),
       ],
       child: PaginationList(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+        spacing: 8,
         provider: memberListProvider,
         notifier: memberListProvider.notifier,
         itemBuilder: (context, index, member) {
-                return ListTile(
-                  contentPadding: EdgeInsets.only(left: 16, right: 12),
-                  leading: ProfilePictureWidget(
-                    file: member.account!.profile.picture,
-                    fallbackName: member.account!.nick,
-                  ),
-                  title: Row(
-                    spacing: 6,
-                    children: [
-                      Flexible(child: Text(member.account!.nick)),
-                      if (member.joinedAt == null)
-                        const Icon(Symbols.pending_actions, size: 20),
-                    ],
-                  ),
-                  subtitle: Row(
-                    children: [
-                      Text(
-                        member.role >= 100
-                            ? 'permissionOwner'
-                            : member.role >= 50
-                            ? 'permissionModerator'
-                            : 'permissionMember',
-                      ).tr(),
-                      Text('·').bold().padding(horizontal: 6),
-                      Expanded(child: Text("@${member.account!.name}")),
-                    ],
-                  ),
-                  trailing: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      if ((publisherIdentity.value?.role ?? 0) >= 50)
-                        IconButton(
-                          icon: const Icon(Symbols.edit),
-                          onPressed: () {
-                            showModalBottomSheet(
-                              isScrollControlled: true,
-                              context: context,
-                              builder: (context) => _PublisherMemberRoleSheet(
-                                publisherUname: publisherUname,
-                                member: member,
-                              ),
-                            ).then((value) {
-                              if (value != null) {
-                                memberNotifier.refresh();
-                              }
-                            });
-                          },
-                        ),
-                      if ((publisherIdentity.value?.role ?? 0) >= 50)
-                        IconButton(
-                          icon: const Icon(Symbols.delete),
-                          onPressed: () {
-                            showConfirmAlert(
-                              'removePublisherMemberHint'.tr(),
-                              'removePublisherMember'.tr(),
-                            ).then((confirm) async {
-                              if (confirm != true) return;
-                              try {
-                                final apiClient = ref.watch(apiClientProvider);
-                                await apiClient.delete(
-                                  '/sphere/publishers/$publisherUname/members/${member.accountId}',
-                                );
-                                memberNotifier.refresh();
-                              } catch (err) {
-                                showErrorAlert(err);
-                              }
-                            });
-                          },
-                        ),
-                    ],
-                  ),
-                );
-              },
+          final scheme = Theme.of(context).colorScheme;
+          return Material(
+            color: scheme.surfaceContainer,
+            borderRadius: BorderRadius.circular(SolRadius.md),
+            clipBehavior: Clip.antiAlias,
+            child: ListTile(
+              contentPadding: const EdgeInsets.only(left: 16, right: 12),
+              leading: ProfilePictureWidget(
+                file: member.account!.profile.picture,
+                fallbackName: member.account!.nick,
+              ),
+              title: Row(
+                spacing: 6,
+                children: [
+                  Flexible(child: Text(member.account!.nick)),
+                  if (member.joinedAt == null)
+                    const Icon(Symbols.pending_actions, size: 20),
+                ],
+              ),
+              subtitle: Row(
+                children: [
+                  Text(
+                    member.role >= 100
+                        ? 'permissionOwner'
+                        : member.role >= 50
+                        ? 'permissionModerator'
+                        : 'permissionMember',
+                  ).tr(),
+                  Text('·').bold().padding(horizontal: 6),
+                  Expanded(child: Text("@${member.account!.name}")),
+                ],
+              ),
+              trailing: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if ((publisherIdentity.value?.role ?? 0) >= 50)
+                    IconButton(
+                      icon: const Icon(Symbols.edit),
+                      onPressed: () {
+                        showModalBottomSheet(
+                          isScrollControlled: true,
+                          context: context,
+                          builder: (context) => _PublisherMemberRoleSheet(
+                            publisherUname: publisherUname,
+                            member: member,
+                          ),
+                        ).then((value) {
+                          if (value != null) {
+                            memberNotifier.refresh();
+                          }
+                        });
+                      },
+                    ),
+                  if ((publisherIdentity.value?.role ?? 0) >= 50)
+                    IconButton(
+                      icon: const Icon(Symbols.delete),
+                      onPressed: () {
+                        showConfirmAlert(
+                          'removePublisherMemberHint'.tr(),
+                          'removePublisherMember'.tr(),
+                        ).then((confirm) async {
+                          if (confirm != true) return;
+                          try {
+                            final apiClient = ref.watch(apiClientProvider);
+                            await apiClient.delete(
+                              '/sphere/publishers/$publisherUname/members/${member.accountId}',
+                            );
+                            memberNotifier.refresh();
+                          } catch (err) {
+                            showErrorAlert(err);
+                          }
+                        });
+                      },
+                    ),
+                ],
+              ),
+            ),
+          );
+        },
       ),
     );
   }
@@ -1691,8 +1768,7 @@ class _PublisherMemberRoleSheet extends HookConsumerWidget {
                 final int? value = int.tryParse(textEditingValue.text);
                 if (value == null) return const [100, 50, 0];
                 return [100, 50, 0].where(
-                  (option) =>
-                      option.toString().contains(textEditingValue.text),
+                  (option) => option.toString().contains(textEditingValue.text),
                 );
               },
               onSelected: (int selection) {
@@ -1718,7 +1794,7 @@ class _PublisherMemberRoleSheet extends HookConsumerWidget {
                 try {
                   final newRole = int.parse(roleController.text);
                   if (newRole < 0 || newRole > 100) {
-                    throw 'Role must be between 0 and 100';
+                    throw 'memberRoleOutOfRange'.tr();
                   }
 
                   final apiClient = ref.read(apiClientProvider);
@@ -1788,40 +1864,56 @@ class _PublisherInviteSheet extends HookConsumerWidget {
       child: invites.when(
         data: (items) => items.isEmpty
             ? Center(
-                child: Text('invitesEmpty', textAlign: TextAlign.center).tr(),
+                child: Padding(
+                  padding: const EdgeInsets.all(SolSpace.xxl),
+                  child: Text(
+                    'invitesEmpty'.tr(),
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
               )
-            : ListView.builder(
+            : ListView.separated(
                 shrinkWrap: true,
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
                 itemCount: items.length,
+                separatorBuilder: (_, _) => const Gap(SolSpace.sm),
                 itemBuilder: (context, index) {
                   final invite = items[index];
-                  return ListTile(
-                    leading: ProfilePictureWidget(
-                      file: invite.publisher!.picture,
-                      fallbackName: invite.publisher!.nick,
-                      borderRadius: invite.publisher!.type == 0 ? null : 12,
-                      fallbackIcon: Symbols.group,
-                    ),
-                    title: Text(invite.publisher!.nick),
-                    subtitle: Text(
-                      invite.role >= 100
-                          ? 'permissionOwner'
-                          : invite.role >= 50
-                          ? 'permissionModerator'
-                          : 'permissionMember',
-                    ).tr(),
-                    trailing: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        IconButton(
-                          icon: const Icon(Symbols.check),
-                          onPressed: () => acceptInvite(invite),
-                        ),
-                        IconButton(
-                          icon: const Icon(Symbols.close),
-                          onPressed: () => declineInvite(invite),
-                        ),
-                      ],
+                  return Material(
+                    color: Theme.of(context).colorScheme.surfaceContainer,
+                    borderRadius: BorderRadius.circular(SolRadius.md),
+                    clipBehavior: Clip.antiAlias,
+                    child: ListTile(
+                      leading: ProfilePictureWidget(
+                        file: invite.publisher!.picture,
+                        fallbackName: invite.publisher!.nick,
+                        borderRadius: invite.publisher!.type == 0 ? null : 12,
+                        fallbackIcon: Symbols.group,
+                      ),
+                      title: Text(invite.publisher!.nick),
+                      subtitle: Text(
+                        invite.role >= 100
+                            ? 'permissionOwner'
+                            : invite.role >= 50
+                            ? 'permissionModerator'
+                            : 'permissionMember',
+                      ).tr(),
+                      trailing: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          IconButton(
+                            icon: const Icon(Symbols.check),
+                            onPressed: () => acceptInvite(invite),
+                          ),
+                          IconButton(
+                            icon: const Icon(Symbols.close),
+                            onPressed: () => declineInvite(invite),
+                          ),
+                        ],
+                      ),
                     ),
                   );
                 },
@@ -1870,16 +1962,19 @@ class _PublisherFediverseSheet extends HookConsumerWidget {
     final isLocked = useState<bool?>(null);
     final isDiscoverable = useState<bool?>(null);
 
-    useEffect(() {
-      actorType.value = actor?.activitypub?.actorType ?? 'Person';
-      isLocked.value = actor?.activitypub?.isLocked ?? false;
-      isDiscoverable.value = actor?.activitypub?.isDiscoverable ?? true;
-      return null;
-    }, [
-      actor?.activitypub?.actorType,
-      actor?.activitypub?.isLocked,
-      actor?.activitypub?.isDiscoverable,
-    ]);
+    useEffect(
+      () {
+        actorType.value = actor?.activitypub?.actorType ?? 'Person';
+        isLocked.value = actor?.activitypub?.isLocked ?? false;
+        isDiscoverable.value = actor?.activitypub?.isDiscoverable ?? true;
+        return null;
+      },
+      [
+        actor?.activitypub?.actorType,
+        actor?.activitypub?.isLocked,
+        actor?.activitypub?.isDiscoverable,
+      ],
+    );
 
     Future<void> saveActorSettings({
       String? nextActorType,
@@ -1947,15 +2042,14 @@ class _PublisherFediverseSheet extends HookConsumerWidget {
       titleText: 'publisherFediverse'.tr(),
       child: actorStatus.when(
         data: (status) => SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(vertical: 16),
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
           child: Column(
-            spacing: 16,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: SolSpace.md,
             children: [
-              Card.outlined(
+              _HubCard(
+                padding: EdgeInsets.zero,
                 child: SwitchListTile(
-                  shape: const RoundedRectangleBorder(
-                    borderRadius: BorderRadius.all(Radius.circular(8)),
-                  ),
                   value: status.enabled,
                   onChanged: isLoading.value ? null : (_) => toggleActor(),
                   title: Text(
@@ -1981,80 +2075,87 @@ class _PublisherFediverseSheet extends HookConsumerWidget {
                           color: status.enabled ? Colors.green : Colors.grey,
                         ),
                 ),
-              ).padding(horizontal: 16),
+              ),
               if (status.enabled) ...[
-                if (status.actor != null) ...[
-                  ListTile(
-                    leading: ActorPictureWidget(
-                      actor: status.actor!,
-                      radius: 24,
-                    ),
-                    title: Text(status.actor!.effectiveName),
-                    subtitle: Text('@${status.actor!.handle}'),
-                    isThreeLine: true,
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 28),
-                  ),
-                  ListTile(
-                    leading: const Icon(Symbols.link),
-                    title: Text('publisherFediverseActorUri').tr(),
-                    subtitle: Text(status.actorUri ?? 'N/A'),
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 32),
-                  ),
-                ],
-                ListTile(
-                  leading: const Icon(Symbols.group),
-                  title: Text('publisherFediverseFollowerCount').tr(),
-                  subtitle: Text(
-                    status.followerCount > 0
-                        ? status.followerCount.toString()
-                        : 'publisherFediverseNoFollowers'.tr(),
-                  ),
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 32),
-                ),
-                Card.outlined(
+                _HubCard(
+                  padding: const EdgeInsets.symmetric(vertical: 8),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      ListTile(
-                        leading: const Icon(Symbols.tune),
-                        title: Text('publisherFediverseSettings'.tr()),
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                        ),
-                      ),
-                      const Divider(height: 1),
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-                        child: DropdownButtonFormField<String>(
-                          // FormField.initialValue only seeds the field on first
-                          // build, so key it to the displayed value to keep the
-                          // control authoritative when we roll back a failed save
-                          // or the status provider refreshes.
-                          key: ValueKey(actorType.value),
-                          initialValue: actorType.value ?? 'Person',
-                          decoration: InputDecoration(
-                            labelText: 'publisherFediverseActorType'.tr(),
-                            helperText: 'publisherFediverseActorTypeHint'.tr(),
-                            prefixIcon: const Icon(Symbols.badge),
-                            border: const OutlineInputBorder(),
+                      if (status.actor != null)
+                        ListTile(
+                          leading: ActorPictureWidget(
+                            actor: status.actor!,
+                            radius: 24,
                           ),
-                          items: [
-                            for (final type in actorTypes)
-                              DropdownMenuItem(
-                                value: type,
-                                child: Text(actorTypeLabel(type)),
-                              ),
-                          ],
-                          onChanged: (value) {
-                            if (value == null || value == actorType.value) {
-                              return;
-                            }
-                            actorType.value = value;
-                            saveActorSettings(nextActorType: value);
-                          },
+                          title: Text(status.actor!.effectiveName),
+                          subtitle: Text('@${status.actor!.handle}'),
+                        ),
+                      ListTile(
+                        leading: const Icon(Symbols.link),
+                        title: Text('publisherFediverseActorUri').tr(),
+                        subtitle: Text(
+                          status.actorUri ?? 'notAvailableShort'.tr(),
                         ),
                       ),
+                      ListTile(
+                        leading: const Icon(Symbols.group),
+                        title: Text('publisherFediverseFollowerCount').tr(),
+                        subtitle: Text(
+                          status.followerCount > 0
+                              ? status.followerCount.toString()
+                              : 'publisherFediverseNoFollowers'.tr(),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                _HubCard(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(
+                        children: [
+                          const Icon(Symbols.tune, size: 20),
+                          const Gap(SolSpace.sm),
+                          Text(
+                            'publisherFediverseSettings'.tr(),
+                            style: Theme.of(context).textTheme.titleMedium
+                                ?.copyWith(fontWeight: FontWeight.w600),
+                          ),
+                        ],
+                      ),
+                      const Gap(SolSpace.md),
+                      DropdownButtonFormField<String>(
+                        // FormField.initialValue only seeds the field on first
+                        // build, so key it to the displayed value to keep the
+                        // control authoritative when we roll back a failed save
+                        // or the status provider refreshes.
+                        key: ValueKey(actorType.value),
+                        initialValue: actorType.value ?? 'Person',
+                        decoration: InputDecoration(
+                          labelText: 'publisherFediverseActorType'.tr(),
+                          helperText: 'publisherFediverseActorTypeHint'.tr(),
+                          prefixIcon: const Icon(Symbols.badge),
+                        ),
+                        items: [
+                          for (final type in actorTypes)
+                            DropdownMenuItem(
+                              value: type,
+                              child: Text(actorTypeLabel(type)),
+                            ),
+                        ],
+                        onChanged: (value) {
+                          if (value == null || value == actorType.value) {
+                            return;
+                          }
+                          actorType.value = value;
+                          saveActorSettings(nextActorType: value);
+                        },
+                      ),
+                      const Gap(SolSpace.sm),
                       SwitchListTile(
+                        contentPadding: EdgeInsets.zero,
                         secondary: const Icon(Symbols.lock),
                         title: Text('publisherFediverseLocked'.tr()),
                         subtitle: Text('publisherFediverseLockedHint'.tr()),
@@ -2065,6 +2166,7 @@ class _PublisherFediverseSheet extends HookConsumerWidget {
                         },
                       ),
                       SwitchListTile(
+                        contentPadding: EdgeInsets.zero,
                         secondary: const Icon(Symbols.search),
                         title: Text('publisherFediverseDiscoverable'.tr()),
                         subtitle: Text(
@@ -2078,21 +2180,22 @@ class _PublisherFediverseSheet extends HookConsumerWidget {
                       ),
                     ],
                   ),
-                ).padding(horizontal: 16),
+                ),
               ],
-              ExpansionTile(
-                leading: const Icon(Symbols.info),
-                title: Text('publisherFediverseWhatIs').tr(),
-                tilePadding: const EdgeInsets.symmetric(horizontal: 32),
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.symmetric(
-                      vertical: 16,
-                      horizontal: 32,
+              _HubCard(
+                padding: EdgeInsets.zero,
+                child: ExpansionTile(
+                  shape: const Border(),
+                  collapsedShape: const Border(),
+                  leading: const Icon(Symbols.info),
+                  title: Text('publisherFediverseWhatIs').tr(),
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                      child: Text('publisherFediverseAbout').tr(),
                     ),
-                    child: Text('publisherFediverseAbout').tr(),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ],
           ),
@@ -2124,7 +2227,8 @@ class _PublisherSubscriberSheet extends HookConsumerWidget {
     // the section when either is on, otherwise locked actors would queue
     // requests nobody can see or approve.
     final actorStatus = ref.watch(publisherActorStatusProvider(publisherUname));
-    final requiresApproval = followRequiresApproval ||
+    final requiresApproval =
+        followRequiresApproval ||
         (actorStatus.value?.actor?.activitypub?.isLocked ?? false);
     final followRequests = requiresApproval
         ? ref.watch(publisherFollowRequestsProvider(publisherUname))
@@ -2236,219 +2340,224 @@ class _PublisherSubscriberSheet extends HookConsumerWidget {
         ),
       ],
       child: CustomScrollView(
-              slivers: [
-                if (followRequests != null) ...[
-                  SliverToBoxAdapter(
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
-                      child: Row(
-                        children: [
-                          const Icon(Symbols.person_add, size: 16),
-                          const Gap(8),
-                          Text(
-                            'publisherSubscribeRequests'.tr(),
-                            style: Theme.of(context).textTheme.titleMedium
-                                ?.copyWith(fontWeight: FontWeight.w600),
-                          ),
-                        ],
+        slivers: [
+          if (followRequests != null) ...[
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+                child: Row(
+                  children: [
+                    const Icon(Symbols.person_add, size: 18),
+                    const Gap(SolSpace.sm),
+                    Text(
+                      'publisherSubscribeRequests'.tr(),
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
-                  ),
-                  followRequests.when(
-                    data: (requests) {
-                      final pending = requests
-                          .where((r) => r.isPendingRequest)
-                          .toList();
-                      if (pending.isEmpty) {
-                        return SliverToBoxAdapter(
-                          child: Card(
-                            margin: const EdgeInsets.symmetric(horizontal: 16),
-                            child: Padding(
-                              padding: const EdgeInsets.all(16),
-                              child: Center(
-                                child: Text(
-                                  'publisherSubscribeRequestsEmpty'.tr(),
-                                  style: Theme.of(context).textTheme.bodyMedium
-                                      ?.copyWith(
-                                        color: Theme.of(context)
-                                            .colorScheme
-                                            .onSurface
-                                            .withOpacity(0.6),
-                                      ),
-                                ),
-                              ),
-                            ),
-                          ),
-                        );
-                      }
-                      return SliverList(
-                        delegate: SliverChildBuilderDelegate((context, index) {
-                          final followReq = pending[index];
-                          return Card(
-                            margin: EdgeInsets.only(
-                              left: 16,
-                              right: 16,
-                              bottom: index == pending.length - 1 ? 0 : 1,
-                            ),
-                            child: ListTile(
-                              leading: followReq.account != null
-                                  ? ProfilePictureWidget(
-                                      file: followReq.account?.profile.picture,
-                                      fallbackName: followReq.account?.nick,
-                                    )
-                                  : followReq.followerPublisher != null
-                                  ? ActorPictureWidget(
-                                      actor: followReq.followerPublisher!,
-                                      radius: 20,
-                                    )
-                                  : null,
-                              title: Text(
-                                followReq.account?.nick ??
-                                    followReq
-                                        .followerPublisher
-                                        ?.effectiveName ??
-                                    'Unknown',
-                              ),
-                              subtitle: Text(
-                                followReq.account != null
-                                    ? "@${followReq.account?.name ?? ''}"
-                                    : followReq.followerPublisher != null
-                                    ? '@${followReq.followerPublisher!.handle}'
-                                    : 'publisherFediverseRemoteRequest'.tr(),
-                              ),
-                              trailing: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  IconButton(
-                                    icon: const Icon(
-                                      Symbols.check,
-                                      color: Colors.green,
-                                    ),
-                                    onPressed: () =>
-                                        approveFollow(followReq.id),
-                                  ),
-                                  IconButton(
-                                    icon: const Icon(
-                                      Symbols.close,
-                                      color: Colors.red,
-                                    ),
-                                    onPressed: () => rejectFollow(followReq.id),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          );
-                        }, childCount: pending.length),
-                      );
-                    },
-                    error: (_, _) =>
-                        const SliverToBoxAdapter(child: SizedBox()),
-                    loading: () => const SliverToBoxAdapter(
-                      child: Center(child: CircularProgressIndicator()),
-                    ),
-                  ),
-                  SliverToBoxAdapter(
+                  ],
+                ),
+              ),
+            ),
+            followRequests.when(
+              data: (requests) {
+                final pending = requests
+                    .where((r) => r.isPendingRequest)
+                    .toList();
+                if (pending.isEmpty) {
+                  return SliverToBoxAdapter(
                     child: Padding(
-                      padding: const EdgeInsets.only(top: 24),
-                      child: Divider(height: 1),
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                      child: Container(
+                        padding: const EdgeInsets.all(SolSpace.lg),
+                        decoration: BoxDecoration(
+                          color: Theme.of(context).colorScheme.surfaceContainer,
+                          borderRadius: BorderRadius.circular(SolRadius.md),
+                        ),
+                        child: Center(
+                          child: Text(
+                            'publisherSubscribeRequestsEmpty'.tr(),
+                            style: Theme.of(context).textTheme.bodyMedium
+                                ?.copyWith(
+                                  color: Theme.of(
+                                    context,
+                                  ).colorScheme.onSurfaceVariant,
+                                ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  );
+                }
+                return SliverList(
+                  delegate: SliverChildBuilderDelegate((context, index) {
+                    final followReq = pending[index];
+                    return Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                      child: Material(
+                        color: Theme.of(context).colorScheme.surfaceContainer,
+                        borderRadius: BorderRadius.circular(SolRadius.md),
+                        clipBehavior: Clip.antiAlias,
+                        child: ListTile(
+                          leading: followReq.account != null
+                              ? ProfilePictureWidget(
+                                  file: followReq.account?.profile.picture,
+                                  fallbackName: followReq.account?.nick,
+                                )
+                              : followReq.followerPublisher != null
+                              ? ActorPictureWidget(
+                                  actor: followReq.followerPublisher!,
+                                  radius: 20,
+                                )
+                              : null,
+                          title: Text(
+                            followReq.account?.nick ??
+                                followReq.followerPublisher?.effectiveName ??
+                                'unknown'.tr(),
+                          ),
+                          subtitle: Text(
+                            followReq.account != null
+                                ? "@${followReq.account?.name ?? ''}"
+                                : followReq.followerPublisher != null
+                                ? '@${followReq.followerPublisher!.handle}'
+                                : 'publisherFediverseRemoteRequest'.tr(),
+                          ),
+                          trailing: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              IconButton(
+                                icon: const Icon(
+                                  Symbols.check,
+                                  color: Colors.green,
+                                ),
+                                onPressed: () => approveFollow(followReq.id),
+                              ),
+                              IconButton(
+                                icon: const Icon(
+                                  Symbols.close,
+                                  color: Colors.red,
+                                ),
+                                onPressed: () => rejectFollow(followReq.id),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    );
+                  }, childCount: pending.length),
+                );
+              },
+              error: (_, _) => const SliverToBoxAdapter(child: SizedBox()),
+              loading: () => const SliverToBoxAdapter(
+                child: Center(child: CircularProgressIndicator()),
+              ),
+            ),
+            const SliverToBoxAdapter(child: SizedBox(height: SolSpace.sm)),
+          ],
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+              child: Row(
+                children: [
+                  const Icon(Symbols.group, size: 18),
+                  const Gap(SolSpace.sm),
+                  Text(
+                    'publisherSubscribersAll'.tr(),
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                 ],
-                SliverToBoxAdapter(
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
-                    child: Row(
+              ),
+            ),
+          ),
+          PaginationList(
+            isRefreshable: false,
+            isSliver: true,
+            provider: subscriberListProvider,
+            notifier: subscriberListProvider.notifier,
+            itemBuilder: (context, index, subscriber) {
+              final accountId = subscriber.subscription.accountId;
+              final notify = subscriber.subscription.notify;
+              // Federated followers exist only as a remote publisher, so
+              // fall back to it when there is no local account row.
+              final followerPublisher =
+                  subscriber.subscription.followerPublisher;
+              final isFederated =
+                  accountId == null && followerPublisher != null;
+              return Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                child: Material(
+                  color: Theme.of(context).colorScheme.surfaceContainer,
+                  borderRadius: BorderRadius.circular(SolRadius.md),
+                  clipBehavior: Clip.antiAlias,
+                  child: ListTile(
+                    leading: isFederated
+                        ? ActorPictureWidget(
+                            actor: followerPublisher,
+                            radius: 20,
+                          )
+                        : ProfilePictureWidget(
+                            file: subscriber.account?.profile.picture,
+                            fallbackName: subscriber.account?.nick,
+                          ),
+                    title: Text(
+                      subscriber.account?.nick ??
+                          followerPublisher?.effectiveName ??
+                          'unknown'.tr(),
+                    ),
+                    subtitle: Row(
                       children: [
-                        const Icon(Symbols.group, size: 16),
-                        const Gap(8),
-                        Text(
-                          'publisherSubscribersAll'.tr(),
-                          style: Theme.of(context).textTheme.titleMedium
-                              ?.copyWith(fontWeight: FontWeight.w600),
+                        if (isFederated) ...[
+                          Icon(
+                            Symbols.public,
+                            size: 14,
+                            color: Theme.of(context).colorScheme.primary,
+                          ),
+                          const Gap(4),
+                        ],
+                        Flexible(
+                          child: Text(
+                            isFederated
+                                ? '@${followerPublisher.handle}'
+                                : "@${subscriber.account?.name ?? ''}",
+                            overflow: TextOverflow.ellipsis,
+                          ),
                         ),
+                        if (!notify) ...[
+                          const Gap(4),
+                          Icon(
+                            Symbols.notifications_off,
+                            size: 14,
+                            color: Theme.of(context).colorScheme.secondary,
+                          ),
+                        ],
                       ],
                     ),
+                    trailing: isManager
+                        ? Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              IconButton(
+                                icon: const Icon(
+                                  Symbols.delete,
+                                  color: Colors.red,
+                                ),
+                                onPressed: accountId == null
+                                    ? null
+                                    : () => removeSubscriber(accountId),
+                              ),
+                            ],
+                          )
+                        : null,
                   ),
                 ),
-                PaginationList(
-                  isRefreshable: false,
-                  isSliver: true,
-                  provider: subscriberListProvider,
-                  notifier: subscriberListProvider.notifier,
-                  itemBuilder: (context, index, subscriber) {
-                    final accountId = subscriber.subscription.accountId;
-                    final notify = subscriber.subscription.notify;
-                    // Federated followers exist only as a remote publisher, so
-                    // fall back to it when there is no local account row.
-                    final followerPublisher =
-                        subscriber.subscription.followerPublisher;
-                    final isFederated =
-                        accountId == null && followerPublisher != null;
-                    return ListTile(
-                      leading: isFederated
-                          ? ActorPictureWidget(
-                              actor: followerPublisher,
-                              radius: 20,
-                            )
-                          : ProfilePictureWidget(
-                              file: subscriber.account?.profile.picture,
-                              fallbackName: subscriber.account?.nick,
-                            ),
-                      title: Text(
-                        subscriber.account?.nick ??
-                            followerPublisher?.effectiveName ??
-                            'Unknown',
-                      ),
-                      subtitle: Row(
-                        children: [
-                          if (isFederated) ...[
-                            Icon(
-                              Symbols.public,
-                              size: 14,
-                              color: Theme.of(context).colorScheme.primary,
-                            ),
-                            const Gap(4),
-                          ],
-                          Flexible(
-                            child: Text(
-                              isFederated
-                                  ? '@${followerPublisher.handle}'
-                                  : "@${subscriber.account?.name ?? ''}",
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                          if (!notify) ...[
-                            const Gap(4),
-                            Icon(
-                              Symbols.notifications_off,
-                              size: 14,
-                              color: Theme.of(context).colorScheme.secondary,
-                            ),
-                          ],
-                        ],
-                      ),
-                      trailing: isManager
-                          ? Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                IconButton(
-                                  icon: const Icon(
-                                    Symbols.delete,
-                                    color: Colors.red,
-                                  ),
-                                  onPressed: accountId == null
-                                      ? null
-                                      : () => removeSubscriber(accountId),
-                                ),
-                              ],
-                            )
-                          : null,
-                    );
-                  },
-                ),
-                const SliverToBoxAdapter(child: SizedBox(height: 16)),
-              ],
-            ),
+              );
+            },
+          ),
+          const SliverToBoxAdapter(child: SizedBox(height: 16)),
+        ],
+      ),
     );
   }
 }

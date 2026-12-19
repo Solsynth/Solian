@@ -414,7 +414,7 @@ class CreatorTagManageScreen extends HookConsumerWidget {
                     child: Column(
                       children: [
                         for (var i = 0; i < records.length; i++) ...[
-                          if (i > 0) const Divider(height: 1),
+                          if (i > 0) const SizedBox(height: 2),
                           ListTile(
                             leading: Icon(
                               records[i].isProtected
@@ -589,7 +589,7 @@ class CreatorTagManageScreen extends HookConsumerWidget {
                         onTap: () =>
                             _showCreateTagSheet(context, ref, pubName: pubName),
                       ),
-                      const Divider(height: 1),
+                      const SizedBox(height: 2),
                       ListTile(
                         leading: const Icon(Symbols.flag),
                         title: Text('claimPostTag'.tr()),
@@ -598,7 +598,7 @@ class CreatorTagManageScreen extends HookConsumerWidget {
                         onTap: () =>
                             _showClaimTagSheet(context, ref, pubName: pubName),
                       ),
-                      const Divider(height: 1),
+                      const SizedBox(height: 2),
                       ListTile(
                         leading: const Icon(Symbols.edit),
                         title: Text('managePostTag'.tr()),
@@ -639,7 +639,7 @@ class CreatorTagManageScreen extends HookConsumerWidget {
             autofocus: true,
             decoration: InputDecoration(
               labelText: 'tagSlug'.tr(),
-              hintText: 'photography',
+              hintText: 'postTagSlugExample'.tr(),
               prefixText: '#',
             ),
             onSubmitted: (value) => Navigator.pop(dialogContext, value.trim()),
@@ -727,7 +727,7 @@ class _CreateTagSheet extends HookConsumerWidget {
             autofocus: true,
             decoration: InputDecoration(
               labelText: 'tagSlug'.tr(),
-              hintText: 'photography',
+              hintText: 'postTagSlugExample'.tr(),
               prefixText: '#',
               helperText: 'tagSlugHint'.tr(),
             ),
@@ -836,7 +836,7 @@ class _ClaimTagSheet extends HookConsumerWidget {
             autofocus: true,
             decoration: InputDecoration(
               labelText: 'tagSlug'.tr(),
-              hintText: 'photography',
+              hintText: 'postTagSlugExample'.tr(),
               prefixText: '#',
               suffixIcon: IconButton(
                 onPressed: lookingUp.value ? null : lookup,

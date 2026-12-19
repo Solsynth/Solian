@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:gap/gap.dart';
@@ -161,16 +162,15 @@ class ActivityHeatmapWidget extends HookConsumerWidget {
             // Custom heatmap grid
             Column(
               children: List.generate(7, (dayIndex) {
-                final dayLabels = [
-                  'Mon',
-                  'Tue',
-                  'Wed',
-                  'Thu',
-                  'Fri',
-                  'Sat',
-                  'Sun',
-                ];
-                final dayLabel = dayLabels[dayIndex];
+                final dayLabel = switch (dayIndex) {
+                  0 => 'activityHeatmapDayMon'.tr(),
+                  1 => 'activityHeatmapDayTue'.tr(),
+                  2 => 'activityHeatmapDayWed'.tr(),
+                  3 => 'activityHeatmapDayThu'.tr(),
+                  4 => 'activityHeatmapDayFri'.tr(),
+                  5 => 'activityHeatmapDaySat'.tr(),
+                  _ => 'activityHeatmapDaySun'.tr(),
+                };
 
                 return Row(
                   children: [
@@ -236,32 +236,22 @@ class ActivityHeatmapWidget extends HookConsumerWidget {
               children: [
                 if (selectedItem.value != null)
                   Expanded(
-                    child: RichText(
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      text: TextSpan(
-                        children: [
-                          TextSpan(
-                            text: selectedItem.value!.value.toInt().toString(),
-                            style: Theme.of(context).textTheme.bodySmall
-                                ?.copyWith(fontWeight: FontWeight.bold),
-                          ),
-                          TextSpan(
-                            text: ' activities on ',
-                            style: Theme.of(context).textTheme.bodySmall,
-                          ),
-                          TextSpan(
-                            text: _formatDate(selectedItem.value!.dateString),
-                            style: Theme.of(context).textTheme.bodySmall,
-                          ),
+                    child: Text(
+                      'activityHeatmapSelected'.tr(
+                        args: [
+                          selectedItem.value!.value.toInt().toString(),
+                          _formatDate(selectedItem.value!.dateString),
                         ],
                       ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.bodySmall,
                     ),
                   )
                 else
                   const Spacer(),
                 Text(
-                  'Less',
+                  'activityHeatmapLess'.tr(),
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
                     color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
@@ -287,7 +277,7 @@ class ActivityHeatmapWidget extends HookConsumerWidget {
                 ),
                 const Gap(4),
                 Text(
-                  'More',
+                  'activityHeatmapMore'.tr(),
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
                     color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
@@ -301,21 +291,20 @@ class ActivityHeatmapWidget extends HookConsumerWidget {
   }
 
   String _getMonthAbbreviation(int month) {
-    const monthNames = [
-      'Jan',
-      'Feb',
-      'Mar',
-      'Apr',
-      'May',
-      'Jun',
-      'Jul',
-      'Aug',
-      'Sep',
-      'Oct',
-      'Nov',
-      'Dec',
-    ];
-    return monthNames[month - 1];
+    return switch (month) {
+      1 => 'activityHeatmapMonthJan'.tr(),
+      2 => 'activityHeatmapMonthFeb'.tr(),
+      3 => 'activityHeatmapMonthMar'.tr(),
+      4 => 'activityHeatmapMonthApr'.tr(),
+      5 => 'activityHeatmapMonthMay'.tr(),
+      6 => 'activityHeatmapMonthJun'.tr(),
+      7 => 'activityHeatmapMonthJul'.tr(),
+      8 => 'activityHeatmapMonthAug'.tr(),
+      9 => 'activityHeatmapMonthSep'.tr(),
+      10 => 'activityHeatmapMonthOct'.tr(),
+      11 => 'activityHeatmapMonthNov'.tr(),
+      _ => 'activityHeatmapMonthDec'.tr(),
+    };
   }
 
   String _formatDate(String dateString) {

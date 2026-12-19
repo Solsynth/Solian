@@ -1050,21 +1050,21 @@ class _OverviewCard extends StatelessWidget {
                   label: Text(endedAtLabel),
                 ),
                 ActionChip(
-                  label: const Text('+1d'),
+                  label: Text('surveyEndPresetDays'.tr(args: ['1'])),
                   side: BorderSide.none,
                   backgroundColor: colorScheme.surfaceContainerHighest,
                   onPressed: () => onSelectEndPreset(const Duration(days: 1)),
                   visualDensity: VisualDensity.compact,
                 ),
                 ActionChip(
-                  label: const Text('+7d'),
+                  label: Text('surveyEndPresetDays'.tr(args: ['7'])),
                   side: BorderSide.none,
                   backgroundColor: colorScheme.surfaceContainerHighest,
                   onPressed: () => onSelectEndPreset(const Duration(days: 7)),
                   visualDensity: VisualDensity.compact,
                 ),
                 ActionChip(
-                  label: const Text('+30d'),
+                  label: Text('surveyEndPresetDays'.tr(args: ['30'])),
                   side: BorderSide.none,
                   backgroundColor: colorScheme.surfaceContainerHighest,
                   onPressed: () => onSelectEndPreset(const Duration(days: 30)),
@@ -1371,7 +1371,7 @@ class _QuestionCardState extends State<_QuestionCard> {
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Text(
-                      'Q${widget.index + 1}',
+                      'surveyQuestionNumber'.tr(args: ['${widget.index + 1}']),
                       style: theme.textTheme.labelMedium?.copyWith(
                         color: colorScheme.onPrimaryContainer,
                         fontWeight: FontWeight.w800,
@@ -1443,13 +1443,13 @@ class _QuestionCardState extends State<_QuestionCard> {
                   ),
                   if (widget.total > 1) ...[
                     IconButton(
-                      tooltip: 'Move up',
+                      tooltip: 'moveUp'.tr(),
                       onPressed: widget.onMoveUp,
                       icon: const Icon(Icons.keyboard_arrow_up, size: 20),
                       visualDensity: VisualDensity.compact,
                     ),
                     IconButton(
-                      tooltip: 'Move down',
+                      tooltip: 'moveDown'.tr(),
                       onPressed: widget.onMoveDown,
                       icon: const Icon(Icons.keyboard_arrow_down, size: 20),
                       visualDensity: VisualDensity.compact,
@@ -1739,24 +1739,22 @@ class _RatingConfigSection extends StatelessWidget {
           runSpacing: 8,
           children: [
             ChoiceChip(
-              label: const Text('1 – 5'),
+              label: Text('surveyRatingRange'.tr(args: ['1', '5'])),
               selected: minVal == 1 && maxVal == 5,
               side: BorderSide.none,
               backgroundColor: colorScheme.surfaceContainerHighest,
               visualDensity: VisualDensity.compact,
-              onSelected: (_) => onChanged(
-                question.copyWith(minValue: 1, maxValue: 5),
-              ),
+              onSelected: (_) =>
+                  onChanged(question.copyWith(minValue: 1, maxValue: 5)),
             ),
             ChoiceChip(
-              label: const Text('1 – 10'),
+              label: Text('surveyRatingRange'.tr(args: ['1', '10'])),
               selected: minVal == 1 && maxVal == 10,
               side: BorderSide.none,
               backgroundColor: colorScheme.surfaceContainerHighest,
               visualDensity: VisualDensity.compact,
-              onSelected: (_) => onChanged(
-                question.copyWith(minValue: 1, maxValue: 10),
-              ),
+              onSelected: (_) =>
+                  onChanged(question.copyWith(minValue: 1, maxValue: 10)),
             ),
           ],
         ),
@@ -1824,10 +1822,7 @@ class _RatingConfigSection extends StatelessWidget {
                             color: colorScheme.surfaceContainerHighest,
                             borderRadius: BorderRadius.circular(8),
                           ),
-                          child: Text(
-                            '$v',
-                            style: theme.textTheme.labelMedium,
-                          ),
+                          child: Text('$v', style: theme.textTheme.labelMedium),
                         ),
                     ],
             ),
