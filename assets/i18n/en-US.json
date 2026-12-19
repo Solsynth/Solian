@@ -770,6 +770,8 @@
   "call": "Call",
   "callEnd": "End this call",
   "callLeave": "Leave",
+  "callInProgressCount": "{} in call",
+  "callInProgressWith": "In call: {}",
   "calories": "calories",
   "caloriesBurned": "Calories Burned",
   "caloriesBurnedHint": "e.g., 300",

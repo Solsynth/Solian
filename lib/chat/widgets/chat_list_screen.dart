@@ -1,3 +1,4 @@
+import 'dart:async' show unawaited;
 import 'package:dio/dio.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:auto_route/auto_route.dart';
@@ -15,6 +16,7 @@ import 'package:island/chat/messages_notifier.dart';
 import 'package:island/chat/pods/chat_account_status.dart';
 import 'package:island/chat/pods/chat_foreground_rooms.dart';
 import 'package:island/chat/pods/chat_outbox.dart';
+import 'package:island/chat/pods/active_calls.dart';
 import 'package:island/chat/pods/chat_room.dart';
 import 'package:island/chat/pods/chat_subscribe.dart';
 import 'package:island/chat/pods/chat_summary.dart';
@@ -689,6 +691,7 @@ class ChatListBodyWidget extends HookConsumerWidget {
                 onRefresh: () async {
                   // Invalidate the chat room provider to refresh the list
                   ref.invalidate(chatRoomJoinedProvider);
+                  unawaited(ref.read(activeCallsProvider.notifier).refresh());
 
                   // Also trigger global chat sync to fetch all messages from all rooms
                   try {
