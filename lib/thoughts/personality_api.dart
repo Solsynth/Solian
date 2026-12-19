@@ -427,6 +427,10 @@ String personalityErrorMessage(Object error) {
 /// an expired one, or an account without the right to what was asked for.
 bool isPersonalityUnauthorized(Object error) {
   if (error is DioException) {
+    final data = error.response?.data;
+    if (data is Map && data['code'] == 'AI_AUTHORIZATION_REQUIRED') {
+      return false;
+    }
     final status = error.response?.statusCode;
     return status == 401 || status == 403;
   }

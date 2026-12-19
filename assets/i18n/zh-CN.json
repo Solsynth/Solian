@@ -6029,5 +6029,14 @@
   "stickerUpdateSize": "更新尺寸",
   "surveyEndPresetDays": "+{}天",
   "surveyQuestionNumber": "第{}题",
-  "surveyRatingRange": "{} – {}"
+  "surveyRatingRange": "{} – {}",
+  "aiAuthorizationTitle": "授权 Solar Network AI",
+  "aiAuthorizationMessage": "Solar Network AI 功能由 Persona 提供。请授权 Persona 应用以便计费，并同意使用条款后继续。",
+  "aiAuthorizationOpenTerms": "阅读使用条款",
+  "aiAuthorizationAcceptTerms": "我已阅读并同意使用条款。",
+  "aiAuthorizationAuthorize": "授权",
+  "aiAuthorizationNotNow": "暂不",
+  "aiAuthorizationBrowserOpened": "请在浏览器中完成授权，然后重试。",
+  "aiAuthorizationLaunchFailed": "无法打开授权页面。",
+  "aiAuthorizationMissingUrl": "服务器未返回授权链接。"
 }

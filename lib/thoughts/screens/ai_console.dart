@@ -1,15 +1,20 @@
+import 'dart:async';
+
 import 'package:auto_route/auto_route.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:gap/gap.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:island/core/config.dart';
+import 'package:island/core/network.dart';
 import 'package:island/core/theme.dart';
 import 'package:island/discovery/widgets/pill_app_bar.dart';
 import 'package:island/shared/widgets/alert.dart';
 import 'package:island/shared/widgets/app_scaffold.dart';
 import 'package:island/shared/widgets/empty_state.dart';
 import 'package:island/shared/widgets/layouts/sheet_scaffold.dart';
+import 'package:island/thoughts/ai_authorization.dart';
 import 'package:island/thoughts/ai_console_api.dart';
 import 'package:island/thoughts/personality_api.dart';
 import 'package:island/thoughts/plugins/plugin_registry.dart';
@@ -52,6 +57,18 @@ class AiConsoleScreen extends HookConsumerWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
+            ),
+            IconButton(
+              tooltip: 'aiAuthorizationTitle'.tr(),
+              onPressed: () => unawaited(
+                maybePromptAIAuthorization(
+                  prefs: ref.read(sharedPreferencesProvider),
+                  dio: ref.read(apiClientProvider),
+                  request: const AIAuthorizationRequest(),
+                  force: true,
+                ),
+              ),
+              icon: const Icon(Symbols.auto_awesome_rounded),
             ),
             IconButton(
               tooltip: 'thoughtsConsoleCredentials'.tr(),

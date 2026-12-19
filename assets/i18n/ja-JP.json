@@ -5587,5 +5587,14 @@
   "surveyQuestionNumber": "Q{}",
   "surveyRatingRange": "{} – {}",
   "verifiedAt": "認証日時: {}",
-  "verifiedDomains": "認証済みドメイン"
+  "verifiedDomains": "認証済みドメイン",
+  "aiAuthorizationTitle": "Authorize Solar Network AI",
+  "aiAuthorizationMessage": "Solar Network AI features use Persona. Authorize the Persona app for billing and accept the Terms of Usage to continue.",
+  "aiAuthorizationOpenTerms": "Read Terms of Usage",
+  "aiAuthorizationAcceptTerms": "I have read and agree to the Terms of Usage.",
+  "aiAuthorizationAuthorize": "Authorize",
+  "aiAuthorizationNotNow": "Not now",
+  "aiAuthorizationBrowserOpened": "Finish authorization in your browser, then try again.",
+  "aiAuthorizationLaunchFailed": "Could not open the authorization page.",
+  "aiAuthorizationMissingUrl": "The server did not return an authorization link."
 }
