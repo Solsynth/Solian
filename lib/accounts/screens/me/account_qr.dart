@@ -7,7 +7,6 @@ import 'package:island/accounts/widgets/account/account_nameplate.dart';
 import 'package:island/core/services/nfc_scan_service.dart';
 import 'package:auto_route/auto_route.dart';
 import 'package:dio/dio.dart';
-import 'package:dropdown_button2/dropdown_button2.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:file_saver/file_saver.dart';
 import 'package:flutter/foundation.dart';
@@ -15,7 +14,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:gap/gap.dart';
-import 'package:island/shared/hooks/material_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:island/accounts/account_pod.dart';
 import 'package:island/auth/models/authorize_client_info.dart';
@@ -26,12 +24,15 @@ import 'package:island/core/network.dart';
 import 'package:island/core/network/api_error.dart';
 import 'package:island/core/services/deeplink_service.dart';
 import 'package:island/core/services/event_bus.dart';
+import 'package:island/core/theme.dart';
+import 'package:island/discovery/widgets/pill_app_bar.dart';
 import 'package:island/drive/widgets/cloud_files.dart';
 import 'package:island/route.gr.dart';
 import 'package:island/misc/tabs_screen.dart';
 import 'package:island/shared/widgets/alert.dart';
-import 'package:island/shared/widgets/app_scaffold.dart';
+import 'package:island/shared/widgets/app_scaffold.dart' hide PageBackButton;
 import 'package:island/shared/widgets/layouts/sheet_scaffold.dart';
+import 'package:island/shared/widgets/page_app_bar.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:island/wallets/wallet.dart';
 import 'package:material_symbols_icons/symbols.dart';
@@ -42,12 +43,7 @@ import 'package:screenshot/screenshot.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:solar_network_foundation/solar_network_foundation.dart';
 import 'package:solar_network_sdk/solar_network_sdk.dart';
-import 'package:styled_widget/styled_widget.dart';
 import 'package:url_launcher/url_launcher.dart';
-
-Color _monoInk(ThemeData theme) {
-  return theme.brightness == Brightness.dark ? Colors.white : Colors.black;
-}
 
 /// Opens the wallet tab of the tab shell the account pages live in.
 ///
@@ -61,13 +57,6 @@ void openWalletFromAccount(BuildContext context) {
   context.router.navigate(const WalletRoute());
 }
 
-Color _monoSurface(ThemeData theme, double opacity) {
-  return Color.alphaBlend(
-    _monoInk(theme).withOpacity(opacity),
-    theme.colorScheme.surface,
-  );
-}
-
 @RoutePage()
 class AccountQrScreen extends HookConsumerWidget {
   const AccountQrScreen({super.key});
@@ -79,15 +68,32 @@ class AccountQrScreen extends HookConsumerWidget {
     final supportsPhysicalPassportScan =
         !kIsWeb && (Platform.isAndroid || Platform.isIOS);
     final theme = Theme.of(context);
+    final statusTop = MediaQuery.paddingOf(context).top;
     final activeTransferRequest = useState<WalletTransferRequestData?>(null);
-    final selectedSection = useState<_QrSectionId?>(_QrSectionId.profile);
-    final modeController = useMaterialTabController(initialLength: 3);
+    final selectedSection = useState<_QrSectionId>(_QrSectionId.profile);
     final profileQrShot = useMemoized(ScreenshotController.new);
     final transferQrShot = useMemoized(ScreenshotController.new);
 
     if (user.value == null) {
       return AppScaffold(
-        appBar: AppBar(title: Text('accountQrCodeTitle').tr()),
+        appBarOverContent: true,
+        appBar: PillAppBar(
+          statusTop: statusTop,
+          child: Row(
+            children: [
+              const PageLeadingButton(),
+              const Gap(SolSpace.sm),
+              Expanded(
+                child: Text(
+                  'accountQrCodeTitle'.tr(),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.appBarTheme.titleTextStyle,
+                ),
+              ),
+            ],
+          ),
+        ),
         body: const SizedBox.shrink(),
       );
     }
@@ -305,130 +311,166 @@ class AccountQrScreen extends HookConsumerWidget {
     }
 
     Widget buildProfileMode() {
-      return Screenshot(
-        controller: profileQrShot,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            _QrPanel(
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Screenshot(
+            controller: profileQrShot,
+            child: _QrPanel(
               data: profileUrl,
-              theme: theme,
               embedImage: account.profilePicture != null
                   ? CloudImageWidget.provider(
                       file: account.profilePicture!,
                       serverUrl: ref.watch(serverUrlProvider),
                     )
                   : null,
+              caption: '@${account.name}',
             ),
-            const Gap(16),
-            Row(
-              spacing: 12,
-              children: [
-                Expanded(
-                  child: FilledButton.tonalIcon(
-                    onPressed: () => shareQrImage(
-                      profileQrShot,
-                      fileName: 'profile-qr',
-                      fallbackText: profileUrl,
-                    ),
-                    icon: const Icon(Symbols.share),
-                    label: Text('share').tr(),
+          ),
+          const Gap(SolSpace.lg),
+          Row(
+            spacing: SolSpace.md,
+            children: [
+              Expanded(
+                child: FilledButton.tonalIcon(
+                  onPressed: () => shareQrImage(
+                    profileQrShot,
+                    fileName: 'profile-qr',
+                    fallbackText: profileUrl,
                   ),
+                  icon: const Icon(Symbols.share),
+                  label: Text('share').tr(),
                 ),
-                Expanded(
-                  child: FilledButton.tonalIcon(
-                    onPressed: () =>
-                        saveQrImage(profileQrShot, fileName: 'profile-qr'),
-                    icon: const Icon(Symbols.download),
-                    label: Text('save').tr(),
-                  ),
+              ),
+              Expanded(
+                child: FilledButton.tonalIcon(
+                  onPressed: () =>
+                      saveQrImage(profileQrShot, fileName: 'profile-qr'),
+                  icon: const Icon(Symbols.download),
+                  label: Text('save').tr(),
                 ),
-              ],
-            ),
-          ],
-        ),
+              ),
+            ],
+          ),
+        ],
       );
     }
 
     Widget buildTransferMode() {
-      return Screenshot(
-        controller: transferQrShot,
-        child: wallet.when(
-          data: (currentWallet) {
-            if (currentWallet == null) {
-              return _TransferUnavailableCard(
-                theme: theme,
-                onOpenWallet: () => openWalletFromAccount(context),
-                messageKey: 'accountQrWalletUnavailable',
-              );
-            }
-            if (currentWallet.publicId == null) {
-              return _TransferUnavailableCard(
-                theme: theme,
-                onOpenWallet: () => openWalletFromAccount(context),
-                onEnableWalletId: () => enableWalletId(currentWallet.id),
-                messageKey: 'accountQrTransferUnavailable',
-              );
-            }
-
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                if (transferQrData != null)
-                  _QrPanel(
-                    data: transferQrData,
-                    theme: theme,
-                    embedImage: const AssetImage('assets/icons/icon.webp'),
-                  ),
-                const Gap(16),
-                _QrDataStrip(
-                  label: activeTransferRequest.value != null
-                      ? 'accountQrTransferRequestLabel'.tr()
-                      : 'walletPublicId'.tr(),
-                  value: activeTransferRequest.value != null
-                      ? transferShareLink!
-                      : currentWallet.publicId!,
-                  detail: activeTransferRequest.value != null
-                      ? 'accountQrTransferRequestSummary'.tr(
-                          namedArgs: {
-                            'amount': activeTransferRequest.value!.amount
-                                .toStringAsFixed(2),
-                            'currency': activeTransferRequest.value!.currency,
-                            'expiry': DateFormat.yMd().add_Hm().format(
-                              activeTransferRequest.value!.expiresAt,
-                            ),
-                          },
-                        )
-                      : null,
-                ),
-                const Gap(16),
-                FilledButton.icon(
-                  onPressed: () => createTransferRequestFlow(currentWallet),
-                  icon: const Icon(Symbols.request_quote),
-                  label: Text(
-                    activeTransferRequest.value != null
-                        ? 'accountQrRequestRefresh'.tr()
-                        : 'accountQrRequestCreate'.tr(),
-                  ),
-                ),
-                if (activeTransferRequest.value != null)
-                  OutlinedButton.icon(
-                    onPressed: () => activeTransferRequest.value = null,
-                    icon: const Icon(Symbols.qr_code_2),
-                    label: Text('accountQrRequestClear').tr(),
-                  ).padding(top: 12),
-              ],
+      return wallet.when(
+        data: (currentWallet) {
+          if (currentWallet == null) {
+            return _TransferUnavailableCard(
+              onOpenWallet: () => openWalletFromAccount(context),
+              messageKey: 'accountQrWalletUnavailable',
             );
-          },
-          loading: () => const Padding(
-            padding: EdgeInsets.symmetric(vertical: 32),
-            child: Center(child: CircularProgressIndicator.adaptive()),
-          ),
-          error: (_, _) => _TransferUnavailableCard(
-            theme: theme,
-            onOpenWallet: () => openWalletFromAccount(context),
-            messageKey: 'accountQrTransferUnavailable',
-          ),
+          }
+          if (currentWallet.publicId == null) {
+            return _TransferUnavailableCard(
+              onOpenWallet: () => openWalletFromAccount(context),
+              onEnableWalletId: () => enableWalletId(currentWallet.id),
+              messageKey: 'accountQrTransferUnavailable',
+            );
+          }
+
+          final hasRequest = activeTransferRequest.value != null;
+          final requestDetail = hasRequest
+              ? 'accountQrTransferRequestSummary'.tr(
+                  namedArgs: {
+                    'amount': activeTransferRequest.value!.amount
+                        .toStringAsFixed(2),
+                    'currency': activeTransferRequest.value!.currency,
+                    'expiry': DateFormat.yMd().add_Hm().format(
+                      activeTransferRequest.value!.expiresAt,
+                    ),
+                  },
+                )
+              : null;
+
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (transferQrData != null)
+                Screenshot(
+                  controller: transferQrShot,
+                  child: _QrPanel(
+                    data: transferQrData,
+                    embedImage: const AssetImage('assets/icons/icon.webp'),
+                    caption: hasRequest
+                        ? '${activeTransferRequest.value!.amount.toStringAsFixed(2)} ${activeTransferRequest.value!.currency}'
+                        : currentWallet.publicId,
+                  ),
+                ),
+              const Gap(SolSpace.lg),
+              _QrDataStrip(
+                label: hasRequest
+                    ? 'accountQrTransferRequestLabel'.tr()
+                    : 'walletPublicId'.tr(),
+                value: hasRequest
+                    ? transferShareLink!
+                    : currentWallet.publicId!,
+                detail: requestDetail,
+                copyMessage: hasRequest
+                    ? 'copied'.tr()
+                    : 'walletPublicIdCopied'.tr(),
+              ),
+              const Gap(SolSpace.lg),
+              if (transferQrData != null) ...[
+                Row(
+                  spacing: SolSpace.md,
+                  children: [
+                    Expanded(
+                      child: FilledButton.tonalIcon(
+                        onPressed: () => shareQrImage(
+                          transferQrShot,
+                          fileName: 'transfer-qr',
+                          fallbackText: transferShareLink,
+                        ),
+                        icon: const Icon(Symbols.share),
+                        label: Text('share').tr(),
+                      ),
+                    ),
+                    Expanded(
+                      child: FilledButton.tonalIcon(
+                        onPressed: () => saveQrImage(
+                          transferQrShot,
+                          fileName: 'transfer-qr',
+                        ),
+                        icon: const Icon(Symbols.download),
+                        label: Text('save').tr(),
+                      ),
+                    ),
+                  ],
+                ),
+                const Gap(SolSpace.md),
+              ],
+              FilledButton.icon(
+                onPressed: () => createTransferRequestFlow(currentWallet),
+                icon: const Icon(Symbols.request_quote),
+                label: Text(
+                  hasRequest
+                      ? 'accountQrRequestRefresh'.tr()
+                      : 'accountQrRequestCreate'.tr(),
+                ),
+              ),
+              if (hasRequest) ...[
+                const Gap(SolSpace.sm),
+                TextButton.icon(
+                  onPressed: () => activeTransferRequest.value = null,
+                  icon: const Icon(Symbols.qr_code_2),
+                  label: Text('accountQrRequestClear').tr(),
+                ),
+              ],
+            ],
+          );
+        },
+        loading: () => const Padding(
+          padding: EdgeInsets.symmetric(vertical: SolSpace.xxxl),
+          child: Center(child: CircularProgressIndicator.adaptive()),
+        ),
+        error: (_, _) => _TransferUnavailableCard(
+          onOpenWallet: () => openWalletFromAccount(context),
+          messageKey: 'accountQrTransferUnavailable',
         ),
       );
     }
@@ -437,74 +479,98 @@ class AccountQrScreen extends HookConsumerWidget {
       _QrSectionId.profile => buildProfileMode(),
       _QrSectionId.transfer => buildTransferMode(),
       _QrSectionId.deviceAuth => const _DeviceAuthSection(),
-      null => buildProfileMode(),
     };
 
+    final pageHorizontal = solPagePadding(context);
+
     return AppScaffold(
-      appBar: AppBar(
-        title: Text('accountQrCodeTitle').tr(),
-        leading: const AutoLeadingButton(),
-        actions: [
-          if (supportsPhysicalPassportScan)
-            IconButton(
-              onPressed: openNfcScanner,
-              tooltip: 'scanPhysicalPassport'.tr(),
-              icon: const Icon(Symbols.nfc),
+      appBarOverContent: true,
+      appBar: PillAppBar(
+        statusTop: statusTop,
+        child: Row(
+          children: [
+            const PageLeadingButton(),
+            const Gap(SolSpace.sm),
+            Expanded(
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  'accountQrCodeTitle'.tr(),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.appBarTheme.titleTextStyle,
+                ),
+              ),
             ),
-          IconButton(
-            onPressed: openScanner,
-            tooltip: 'accountQrScannerTitle'.tr(),
-            icon: const Icon(Symbols.qr_code_scanner),
-          ),
-          const Gap(8),
-        ],
+            if (supportsPhysicalPassportScan)
+              IconButton(
+                onPressed: openNfcScanner,
+                tooltip: 'scanPhysicalPassport'.tr(),
+                icon: const Icon(Symbols.nfc),
+              ),
+            IconButton(
+              onPressed: openScanner,
+              tooltip: 'accountQrScannerTitle'.tr(),
+              icon: const Icon(Symbols.qr_code_scanner),
+            ),
+          ],
+        ),
       ),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
+        padding: EdgeInsets.fromLTRB(
+          pageHorizontal.left,
+          statusTop + kPillAppBarHeight + SolSpace.sm,
+          pageHorizontal.right,
+          SolSpace.huge + MediaQuery.viewPaddingOf(context).bottom,
+        ),
         children: [
-          _QrIdentityHero(
-            account: account,
-            profileUrl: profileUrl,
-            theme: theme,
-          ),
-          const Gap(20),
-          _QrModeTabBar(
-            controller: modeController,
-            transferLabel: activeTransferRequest.value != null
-                ? 'accountQrTransferRequestSectionTitle'.tr()
-                : 'accountQrTransferSectionTitle'.tr(),
-            onTap: (index) {
-              selectedSection.value = _QrSectionId.values[index];
-            },
-          ),
-          const Gap(16),
-          AnimatedSwitcher(
-            duration: const Duration(milliseconds: 260),
-            switchInCurve: Curves.easeOutCubic,
-            switchOutCurve: Curves.easeInCubic,
-            child: KeyedSubtree(
-              key: ValueKey(selectedSection.value),
-              child: _QrContentFrame(
-                title: switch (selectedSection.value) {
-                  _QrSectionId.profile => 'accountQrProfileSectionTitle'.tr(),
-                  _QrSectionId.transfer =>
-                    activeTransferRequest.value != null
+          Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 560),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _QrIdentityHero(account: account, profileUrl: profileUrl),
+                  const Gap(SolSpace.lg),
+                  _QrModeSegmentBar(
+                    selected: selectedSection.value,
+                    transferLabel: activeTransferRequest.value != null
                         ? 'accountQrTransferRequestSectionTitle'.tr()
                         : 'accountQrTransferSectionTitle'.tr(),
-                  _QrSectionId.deviceAuth =>
-                    'accountQrDeviceAuthSectionTitle'.tr(),
-                  null => 'accountQrProfileSectionTitle'.tr(),
-                },
-                subtitle: switch (selectedSection.value) {
-                  _QrSectionId.profile => 'accountQrCodeHint'.tr(),
-                  _QrSectionId.transfer =>
-                    activeTransferRequest.value != null
-                        ? 'accountQrTransferRequestHint'.tr()
-                        : 'accountQrTransferHint'.tr(),
-                  _QrSectionId.deviceAuth => 'accountQrDeviceAuthHint'.tr(),
-                  null => 'accountQrCodeHint'.tr(),
-                },
-                child: modeContent,
+                    onChanged: (section) => selectedSection.value = section,
+                  ),
+                  const Gap(SolSpace.lg),
+                  AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 220),
+                    switchInCurve: Curves.easeOutCubic,
+                    switchOutCurve: Curves.easeInCubic,
+                    child: KeyedSubtree(
+                      key: ValueKey(selectedSection.value),
+                      child: _QrContentFrame(
+                        title: switch (selectedSection.value) {
+                          _QrSectionId.profile =>
+                            'accountQrProfileSectionTitle'.tr(),
+                          _QrSectionId.transfer =>
+                            activeTransferRequest.value != null
+                                ? 'accountQrTransferRequestSectionTitle'.tr()
+                                : 'accountQrTransferSectionTitle'.tr(),
+                          _QrSectionId.deviceAuth =>
+                            'accountQrDeviceAuthSectionTitle'.tr(),
+                        },
+                        subtitle: switch (selectedSection.value) {
+                          _QrSectionId.profile => 'accountQrCodeHint'.tr(),
+                          _QrSectionId.transfer =>
+                            activeTransferRequest.value != null
+                                ? 'accountQrTransferRequestHint'.tr()
+                                : 'accountQrTransferHint'.tr(),
+                          _QrSectionId.deviceAuth =>
+                            'accountQrDeviceAuthHint'.tr(),
+                        },
+                        child: modeContent,
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
@@ -517,24 +583,26 @@ class AccountQrScreen extends HookConsumerWidget {
 class _QrIdentityHero extends StatelessWidget {
   final SnAccount account;
   final String profileUrl;
-  final ThemeData theme;
 
-  const _QrIdentityHero({
-    required this.account,
-    required this.profileUrl,
-    required this.theme,
-  });
+  const _QrIdentityHero({required this.account, required this.profileUrl});
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
     final hasBackground = account.profile.background != null;
-    final ink = hasBackground ? Colors.white : _monoInk(theme);
-    final heroColor = _monoSurface(theme, 0.08);
+    final ink = hasBackground ? Colors.white : colorScheme.onSurface;
+    final mutedInk = hasBackground
+        ? Colors.white.withValues(alpha: 0.78)
+        : colorScheme.onSurfaceVariant;
+    final badgeBg = hasBackground
+        ? Colors.black.withValues(alpha: 0.34)
+        : colorScheme.surfaceContainerHigh;
 
     return ClipRRect(
-      borderRadius: BorderRadius.circular(24),
+      borderRadius: SolRadius.cardRadius,
       child: Container(
-        color: heroColor,
+        decoration: BoxDecoration(color: colorScheme.surfaceContainerLow),
         child: Stack(
           children: [
             if (hasBackground)
@@ -553,51 +621,65 @@ class _QrIdentityHero extends StatelessWidget {
                       begin: Alignment.topCenter,
                       end: Alignment.bottomCenter,
                       colors: [
-                        Colors.black.withOpacity(0.12),
-                        Colors.black.withOpacity(0.78),
+                        Colors.black.withValues(alpha: 0.16),
+                        Colors.black.withValues(alpha: 0.74),
                       ],
                     ),
                   ),
                 ),
               ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
+              padding: SolInsets.card,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(
                     children: [
-                      Icon(Symbols.qr_code_2, size: 20, color: ink),
-                      const Gap(8),
-                      Text(
-                        'Solarpass',
-                        style: theme.textTheme.labelSmall?.copyWith(
-                          color: ink.withOpacity(0.82),
-                          letterSpacing: 1.6,
-                          fontWeight: FontWeight.w800,
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: SolSpace.sm + 2,
+                          vertical: SolSpace.xs,
+                        ),
+                        decoration: BoxDecoration(
+                          color: badgeBg,
+                          borderRadius: SolRadius.pillRadius,
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(Symbols.qr_code_2, size: 15, color: ink),
+                            const Gap(SolSpace.xs + 2),
+                            Text(
+                              'SOLARPASS',
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                color: ink,
+                                letterSpacing: 1.2,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                       const Spacer(),
-                      Icon(Symbols.verified_user, size: 18, color: ink),
+                      Icon(
+                        Symbols.verified_user,
+                        size: 18,
+                        color: hasBackground
+                            ? Colors.white.withValues(alpha: 0.85)
+                            : colorScheme.primary,
+                      ),
                     ],
                   ),
-                  const Gap(48),
+                  Gap(hasBackground ? SolSpace.huge : SolSpace.xl),
                   Row(
-                    crossAxisAlignment: CrossAxisAlignment.end,
+                    crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
-                      if (account.profile.picture != null)
-                        ClipOval(
-                          child: SizedBox(
-                            width: 52,
-                            height: 52,
-                            child: CloudImageWidget(
-                              file: account.profile.picture!,
-                              fit: BoxFit.cover,
-                              imageOnly: true,
-                            ),
-                          ),
-                        ),
-                      if (account.profile.picture != null) const Gap(12),
+                      ProfilePictureWidget(
+                        file: account.profile.picture,
+                        fallbackName: account.nick,
+                        radius: 26,
+                      ),
+                      const Gap(SolSpace.md),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -606,17 +688,19 @@ class _QrIdentityHero extends StatelessWidget {
                               account.nick,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: theme.textTheme.headlineSmall?.copyWith(
+                              style: theme.textTheme.titleLarge?.copyWith(
                                 color: ink,
-                                fontWeight: FontWeight.w800,
-                                letterSpacing: -0.5,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: -0.3,
                               ),
                             ),
-                            const Gap(3),
+                            const Gap(SolSpace.xxs),
                             Text(
                               '@${account.name}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
                               style: theme.textTheme.bodyMedium?.copyWith(
-                                color: ink.withOpacity(0.72),
+                                color: mutedInk,
                               ),
                             ),
                           ],
@@ -624,26 +708,46 @@ class _QrIdentityHero extends StatelessWidget {
                       ),
                     ],
                   ),
-                  const Gap(18),
-                  Row(
-                    children: [
-                      Icon(
-                        Symbols.link,
-                        size: 16,
-                        color: ink.withOpacity(0.82),
-                      ),
-                      const Gap(8),
-                      Expanded(
-                        child: Text(
-                          profileUrl,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: ink.withOpacity(0.78),
-                            fontFamily: 'monospace',
-                          ),
+                  const Gap(SolSpace.lg),
+                  Material(
+                    color: badgeBg,
+                    borderRadius: BorderRadius.circular(SolRadius.sm),
+                    clipBehavior: Clip.antiAlias,
+                    child: InkWell(
+                      onTap: () {
+                        Clipboard.setData(ClipboardData(text: profileUrl));
+                        showSnackBar('copied'.tr());
+                      },
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: SolSpace.md,
+                          vertical: SolSpace.sm,
+                        ),
+                        child: Row(
+                          children: [
+                            Icon(Symbols.link, size: 16, color: mutedInk),
+                            const Gap(SolSpace.sm),
+                            Expanded(
+                              child: Text(
+                                profileUrl,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: ink.withValues(alpha: 0.88),
+                                  fontFamily: 'monospace',
+                                ),
+                              ),
+                            ),
+                            const Gap(SolSpace.sm),
+                            Icon(
+                              Symbols.content_copy,
+                              size: 15,
+                              color: mutedInk,
+                            ),
+                          ],
                         ),
                       ),
-                    ],
+                    ),
                   ),
                 ],
               ),
@@ -655,55 +759,113 @@ class _QrIdentityHero extends StatelessWidget {
   }
 }
 
-class _QrModeTabBar extends StatelessWidget {
-  final TabController controller;
+class _QrModeSegmentBar extends StatelessWidget {
+  final _QrSectionId selected;
   final String transferLabel;
-  final ValueChanged<int> onTap;
+  final ValueChanged<_QrSectionId> onChanged;
 
-  const _QrModeTabBar({
-    required this.controller,
+  const _QrModeSegmentBar({
+    required this.selected,
     required this.transferLabel,
-    required this.onTap,
+    required this.onChanged,
   });
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final ink = _monoInk(theme);
+    final colorScheme = theme.colorScheme;
+    final segments = [
+      (
+        value: _QrSectionId.profile,
+        icon: Symbols.person,
+        label: 'accountQrProfileSectionTitle'.tr(),
+      ),
+      (
+        value: _QrSectionId.transfer,
+        icon: Symbols.swap_horiz,
+        label: transferLabel,
+      ),
+      (
+        value: _QrSectionId.deviceAuth,
+        icon: Symbols.phonelink_lock,
+        label: 'accountQrDeviceAuthSectionTitle'.tr(),
+      ),
+    ];
+
+    return Container(
+      padding: const EdgeInsets.all(SolSpace.xs),
+      decoration: BoxDecoration(
+        color: colorScheme.surfaceContainerLow,
+        borderRadius: SolRadius.menuRadius,
+      ),
+      child: Row(
+        children: [
+          for (var i = 0; i < segments.length; i++) ...[
+            if (i > 0) const Gap(SolSpace.xs),
+            Expanded(
+              child: _buildItem(
+                theme: theme,
+                colorScheme: colorScheme,
+                icon: segments[i].icon,
+                label: segments[i].label,
+                isSelected: segments[i].value == selected,
+                onTap: () => onChanged(segments[i].value),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildItem({
+    required ThemeData theme,
+    required ColorScheme colorScheme,
+    required IconData icon,
+    required String label,
+    required bool isSelected,
+    required VoidCallback onTap,
+  }) {
+    final fg = isSelected
+        ? colorScheme.onPrimaryContainer
+        : colorScheme.onSurfaceVariant;
 
     return Material(
-      color: _monoSurface(theme, 0.06),
-      borderRadius: BorderRadius.circular(16),
-      child: TabBar(
-        controller: controller,
+      color: Colors.transparent,
+      borderRadius: BorderRadius.circular(SolRadius.md),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
         onTap: onTap,
-        dividerColor: Colors.transparent,
-        indicatorSize: TabBarIndicatorSize.tab,
-        indicator: BoxDecoration(
-          color: _monoSurface(theme, 0.14),
-          borderRadius: BorderRadius.circular(12),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          curve: Curves.easeOutCubic,
+          padding: const EdgeInsets.symmetric(
+            horizontal: SolSpace.sm,
+            vertical: SolSpace.sm + 2,
+          ),
+          decoration: BoxDecoration(
+            color: isSelected
+                ? colorScheme.primaryContainer
+                : Colors.transparent,
+            borderRadius: BorderRadius.circular(SolRadius.md),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, size: 18, color: fg),
+              const Gap(SolSpace.xs),
+              Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.labelMedium?.copyWith(
+                  color: fg,
+                  fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                ),
+              ),
+            ],
+          ),
         ),
-        labelColor: ink,
-        unselectedLabelColor: ink.withOpacity(0.58),
-        labelStyle: theme.textTheme.labelLarge?.copyWith(
-          fontWeight: FontWeight.w700,
-        ),
-        unselectedLabelStyle: theme.textTheme.labelLarge,
-        padding: const EdgeInsets.all(4),
-        tabs: [
-          Tab(
-            icon: const Icon(Symbols.person, size: 18),
-            text: 'accountQrProfileSectionTitle'.tr(),
-          ),
-          Tab(
-            icon: const Icon(Symbols.swap_horiz, size: 18),
-            text: transferLabel,
-          ),
-          Tab(
-            icon: const Icon(Symbols.phonelink_lock, size: 18),
-            text: 'accountQrDeviceAuthSectionTitle'.tr(),
-          ),
-        ],
       ),
     );
   }
@@ -723,13 +885,12 @@ class _QrContentFrame extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final ink = _monoInk(theme);
+    final colorScheme = theme.colorScheme;
     return Container(
-      padding: const EdgeInsets.fromLTRB(16, 18, 16, 16),
+      padding: SolInsets.card,
       decoration: BoxDecoration(
-        color: _monoSurface(theme, 0.045),
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: ink.withOpacity(0.12)),
+        color: colorScheme.surfaceContainerLow,
+        borderRadius: SolRadius.cardRadius,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -737,17 +898,18 @@ class _QrContentFrame extends StatelessWidget {
           Text(
             title,
             style: theme.textTheme.titleMedium?.copyWith(
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w700,
             ),
           ),
-          const Gap(4),
+          const Gap(SolSpace.xs),
           Text(
             subtitle,
             style: theme.textTheme.bodySmall?.copyWith(
-              color: ink.withOpacity(0.62),
+              color: colorScheme.onSurfaceVariant,
+              height: 1.4,
             ),
           ),
-          const Gap(18),
+          const Gap(SolSpace.xl),
           child,
         ],
       ),
@@ -759,47 +921,78 @@ class _QrDataStrip extends StatelessWidget {
   final String label;
   final String value;
   final String? detail;
+  final String? copyMessage;
 
-  const _QrDataStrip({required this.label, required this.value, this.detail});
+  const _QrDataStrip({
+    required this.label,
+    required this.value,
+    this.detail,
+    this.copyMessage,
+  });
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final ink = _monoInk(theme);
+    final colorScheme = theme.colorScheme;
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: _monoSurface(theme, 0.08),
-        borderRadius: BorderRadius.circular(16),
+      padding: const EdgeInsets.fromLTRB(
+        SolSpace.lg,
+        SolSpace.md,
+        SolSpace.sm,
+        SolSpace.md,
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      decoration: BoxDecoration(
+        color: colorScheme.surfaceContainer,
+        borderRadius: BorderRadius.circular(SolRadius.md),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          Text(
-            label,
-            style: theme.textTheme.labelMedium?.copyWith(
-              color: ink.withOpacity(0.62),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  label,
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    color: colorScheme.onSurfaceVariant,
+                  ),
+                ),
+                const Gap(SolSpace.xs),
+                SelectableText(
+                  value,
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    color: colorScheme.onSurface,
+                    fontWeight: FontWeight.w700,
+                    fontFamily: 'monospace',
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
+                if (detail != null) ...[
+                  const Gap(SolSpace.sm),
+                  Text(
+                    detail!,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ],
             ),
           ),
-          const Gap(6),
-          SelectableText(
-            value,
-            style: theme.textTheme.titleSmall?.copyWith(
-              color: ink,
-              fontWeight: FontWeight.w700,
-              fontFamily: 'monospace',
+          IconButton(
+            onPressed: () {
+              Clipboard.setData(ClipboardData(text: value));
+              showSnackBar(copyMessage ?? 'copied'.tr());
+            },
+            tooltip: 'copy'.tr(),
+            icon: Icon(
+              Symbols.content_copy,
+              size: 18,
+              color: colorScheme.onSurfaceVariant,
             ),
           ),
-          if (detail != null) ...[
-            const Gap(10),
-            Text(
-              detail!,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: ink.withOpacity(0.62),
-              ),
-            ),
-          ],
         ],
       ),
     );
@@ -809,35 +1002,64 @@ class _QrDataStrip extends StatelessWidget {
 class _QrPanel extends StatelessWidget {
   final String data;
   final ImageProvider<Object>? embedImage;
-  final ThemeData theme;
+  final String? caption;
 
-  const _QrPanel({required this.data, required this.theme, this.embedImage});
+  const _QrPanel({required this.data, this.embedImage, this.caption});
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final qrBackground = colorScheme.surfaceContainerLowest;
+    final qrForeground = colorScheme.onSurface;
+
     return Center(
       child: Container(
-        padding: const EdgeInsets.all(18),
-        decoration: BoxDecoration(
-          color: theme.colorScheme.surface,
-          borderRadius: BorderRadius.circular(28),
+        padding: const EdgeInsets.fromLTRB(
+          SolSpace.xl,
+          SolSpace.xl,
+          SolSpace.xl,
+          SolSpace.lg,
         ),
-        child: QrImageView(
-          data: data,
-          version: QrVersions.auto,
-          size: 240,
-          embeddedImage: embedImage,
-          embeddedImageStyle: QrEmbeddedImageStyle(size: Size(40, 40)),
-          errorCorrectionLevel: QrErrorCorrectLevel.H,
-          eyeStyle: QrEyeStyle(
-            eyeShape: QrEyeShape.circle,
-            color: theme.colorScheme.onSurface.withOpacity(0.7),
-          ),
-          dataModuleStyle: QrDataModuleStyle(
-            dataModuleShape: QrDataModuleShape.circle,
-            color: theme.colorScheme.onSurface.withOpacity(0.7),
-          ),
-          backgroundColor: theme.colorScheme.surface,
+        decoration: BoxDecoration(
+          color: qrBackground,
+          borderRadius: BorderRadius.circular(SolRadius.xl),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            QrImageView(
+              data: data,
+              version: QrVersions.auto,
+              size: 224,
+              embeddedImage: embedImage,
+              embeddedImageStyle: const QrEmbeddedImageStyle(
+                size: Size(40, 40),
+              ),
+              errorCorrectionLevel: QrErrorCorrectLevel.H,
+              eyeStyle: QrEyeStyle(
+                eyeShape: QrEyeShape.circle,
+                color: qrForeground,
+              ),
+              dataModuleStyle: QrDataModuleStyle(
+                dataModuleShape: QrDataModuleShape.circle,
+                color: qrForeground,
+              ),
+              backgroundColor: qrBackground,
+            ),
+            if (caption != null && caption!.isNotEmpty) ...[
+              const Gap(SolSpace.sm),
+              Text(
+                caption!,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.labelMedium?.copyWith(
+                  color: colorScheme.onSurfaceVariant,
+                  fontFamily: 'monospace',
+                ),
+              ),
+            ],
+          ],
         ),
       ),
     );
@@ -847,13 +1069,11 @@ class _QrPanel extends StatelessWidget {
 enum _QrSectionId { profile, transfer, deviceAuth }
 
 class _TransferUnavailableCard extends StatelessWidget {
-  final ThemeData theme;
   final VoidCallback onOpenWallet;
   final VoidCallback? onEnableWalletId;
   final String messageKey;
 
   const _TransferUnavailableCard({
-    required this.theme,
     required this.onOpenWallet,
     required this.messageKey,
     this.onEnableWalletId,
@@ -861,41 +1081,59 @@ class _TransferUnavailableCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          'accountQrTransferSectionTitle'.tr(),
-          style: theme.textTheme.titleMedium?.copyWith(
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-        const Gap(6),
-        Text(
-          messageKey.tr(),
-          style: theme.textTheme.bodyMedium?.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
-          ),
-        ),
-        const Gap(20),
-        Wrap(
-          spacing: 12,
-          runSpacing: 12,
-          children: [
-            if (onEnableWalletId != null)
-              FilledButton.icon(
-                onPressed: onEnableWalletId,
-                icon: const Icon(Symbols.credit_card_heart),
-                label: Text('accountQrEnableWalletId').tr(),
-              ),
-            FilledButton.tonalIcon(
-              onPressed: onOpenWallet,
-              icon: const Icon(Symbols.account_balance_wallet),
-              label: Text('accountQrOpenWallet').tr(),
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    return Container(
+      padding: const EdgeInsets.all(SolSpace.lg),
+      decoration: BoxDecoration(
+        color: colorScheme.surfaceContainer,
+        borderRadius: BorderRadius.circular(SolRadius.md),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              color: colorScheme.secondaryContainer,
+              borderRadius: BorderRadius.circular(SolRadius.sm),
             ),
-          ],
-        ),
-      ],
+            alignment: Alignment.center,
+            child: Icon(
+              Symbols.account_balance_wallet,
+              size: 20,
+              color: colorScheme.onSecondaryContainer,
+            ),
+          ),
+          const Gap(SolSpace.md),
+          Text(
+            messageKey.tr(),
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: colorScheme.onSurfaceVariant,
+              height: 1.45,
+            ),
+          ),
+          const Gap(SolSpace.lg),
+          Wrap(
+            spacing: SolSpace.md,
+            runSpacing: SolSpace.sm,
+            children: [
+              if (onEnableWalletId != null)
+                FilledButton.icon(
+                  onPressed: onEnableWalletId,
+                  icon: const Icon(Symbols.credit_card_heart),
+                  label: Text('accountQrEnableWalletId').tr(),
+                ),
+              FilledButton.tonalIcon(
+                onPressed: onOpenWallet,
+                icon: const Icon(Symbols.account_balance_wallet),
+                label: Text('accountQrOpenWallet').tr(),
+              ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 }
@@ -953,26 +1191,32 @@ class _TransferRequestSheetState extends State<_TransferRequestSheet> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final dropdownDecoration = InputDecoration(
-      isDense: true,
-      contentPadding: const EdgeInsets.symmetric(vertical: 14),
-      border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-      ),
+    final colorScheme = theme.colorScheme;
+    final inputBorder = OutlineInputBorder(
+      borderRadius: SolRadius.inputRadius,
+      borderSide: BorderSide.none,
     );
-    final dropdownButtonStyle = const FormFieldButtonStyleData(height: 24);
-    final dropdownMenuStyle = MenuItemStyleData(
-      // padding: EdgeInsets.zero,
-      overlayColor: WidgetStatePropertyAll(_monoInk(theme).withOpacity(0.08)),
-    );
-    final dropdownPopupStyle = DropdownStyleData(
-      maxHeight: 240,
-      padding: const EdgeInsets.symmetric(vertical: 6),
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surface,
-        borderRadius: BorderRadius.circular(16),
-      ),
-    );
+
+    InputDecoration tonalInput({
+      required String labelText,
+      String? hintText,
+      String? suffixText,
+      bool alignLabelWithHint = false,
+    }) {
+      return InputDecoration(
+        labelText: labelText,
+        hintText: hintText,
+        suffixText: suffixText,
+        alignLabelWithHint: alignLabelWithHint,
+        filled: true,
+        fillColor: colorScheme.surfaceContainerLowest,
+        contentPadding: SolInsets.input,
+        border: inputBorder,
+        enabledBorder: inputBorder,
+        focusedBorder: inputBorder,
+        disabledBorder: inputBorder,
+      );
+    }
 
     return SheetScaffold(
       titleText: 'accountQrRequestCreate'.tr(),
@@ -980,153 +1224,277 @@ class _TransferRequestSheetState extends State<_TransferRequestSheet> {
         children: [
           Expanded(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.fromLTRB(
+                SolSpace.xl,
+                SolSpace.xs,
+                SolSpace.xl,
+                SolSpace.xl,
+              ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
-                spacing: 16,
+                spacing: SolSpace.lg,
                 children: [
                   Text(
                     'accountQrRequestSheetHint'.tr(),
                     style: theme.textTheme.bodyMedium?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
+                      color: colorScheme.onSurfaceVariant,
+                      height: 1.4,
                     ),
                   ),
-                  TextField(
-                    controller: amountController,
-                    keyboardType: const TextInputType.numberWithOptions(
-                      decimal: true,
+                  Container(
+                    padding: const EdgeInsets.all(SolSpace.lg),
+                    decoration: BoxDecoration(
+                      color: colorScheme.surfaceContainer,
+                      borderRadius: SolRadius.cardRadius,
                     ),
-                    inputFormatters: [
-                      FilteringTextInputFormatter.allow(
-                        RegExp(r'^\d+\.?\d{0,2}'),
-                      ),
-                    ],
-                    decoration: InputDecoration(
-                      labelText: 'transferAmount'.tr(),
-                      hintText: '0.00',
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        TextField(
+                          controller: amountController,
+                          keyboardType: const TextInputType.numberWithOptions(
+                            decimal: true,
+                          ),
+                          inputFormatters: [
+                            FilteringTextInputFormatter.allow(
+                              RegExp(r'^\d+\.?\d{0,2}'),
+                            ),
+                          ],
+                          style: theme.textTheme.headlineSmall?.copyWith(
+                            fontWeight: FontWeight.w700,
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
+                          decoration: tonalInput(
+                            labelText: 'transferAmount'.tr(),
+                            hintText: '0.00',
+                            suffixText: walletCurrencyShort(selectedCurrency),
+                          ),
+                          onTapOutside: (_) =>
+                              FocusManager.instance.primaryFocus?.unfocus(),
+                        ),
+                        const Gap(SolSpace.md),
+                        Container(
+                          padding: const EdgeInsets.all(SolSpace.xs),
+                          decoration: BoxDecoration(
+                            color: colorScheme.surfaceContainerLowest,
+                            borderRadius: SolRadius.menuRadius,
+                          ),
+                          child: Row(
+                            children: [
+                              for (
+                                var i = 0;
+                                i < kCurrencyIconData.length;
+                                i++
+                              ) ...[
+                                if (i > 0) const Gap(SolSpace.xs),
+                                Expanded(
+                                  child: Builder(
+                                    builder: (context) {
+                                      final entry = kCurrencyIconData.entries
+                                          .elementAt(i);
+                                      final isSelected =
+                                          entry.key == selectedCurrency;
+                                      final fg = isSelected
+                                          ? colorScheme.onPrimaryContainer
+                                          : colorScheme.onSurfaceVariant;
+                                      return Material(
+                                        color: Colors.transparent,
+                                        borderRadius: BorderRadius.circular(
+                                          SolRadius.md,
+                                        ),
+                                        clipBehavior: Clip.antiAlias,
+                                        child: InkWell(
+                                          onTap: () => setState(
+                                            () => selectedCurrency = entry.key,
+                                          ),
+                                          child: AnimatedContainer(
+                                            duration: const Duration(
+                                              milliseconds: 180,
+                                            ),
+                                            curve: Curves.easeOutCubic,
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: SolSpace.sm,
+                                              vertical: 10,
+                                            ),
+                                            decoration: BoxDecoration(
+                                              color: isSelected
+                                                  ? colorScheme.primaryContainer
+                                                  : Colors.transparent,
+                                              borderRadius:
+                                                  BorderRadius.circular(
+                                                    SolRadius.md,
+                                                  ),
+                                            ),
+                                            child: Row(
+                                              mainAxisAlignment:
+                                                  MainAxisAlignment.center,
+                                              mainAxisSize: MainAxisSize.min,
+                                              children: [
+                                                Icon(
+                                                  entry.value,
+                                                  size: 16,
+                                                  color: fg,
+                                                ),
+                                                const Gap(SolSpace.xs + 2),
+                                                Flexible(
+                                                  child: Text(
+                                                    walletCurrencyShort(
+                                                      entry.key,
+                                                    ),
+                                                    maxLines: 1,
+                                                    overflow:
+                                                        TextOverflow.ellipsis,
+                                                    style: theme
+                                                        .textTheme
+                                                        .labelLarge
+                                                        ?.copyWith(
+                                                          color: fg,
+                                                          fontWeight: isSelected
+                                                              ? FontWeight.w700
+                                                              : FontWeight.w500,
+                                                        ),
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                        ),
+                                      );
+                                    },
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                  DropdownButtonFormField2<String>(
-                    isExpanded: true,
-                    valueListenable: ValueNotifier(selectedCurrency),
-                    decoration: dropdownDecoration.copyWith(
-                      labelText: 'currency'.tr(),
+                  Container(
+                    padding: const EdgeInsets.all(SolSpace.lg),
+                    decoration: BoxDecoration(
+                      color: colorScheme.surfaceContainer,
+                      borderRadius: SolRadius.cardRadius,
                     ),
-                    items: kCurrencyIconData.keys.map((currency) {
-                      return DropdownItem(
-                        value: currency,
-                        child: Text(
-                          walletCurrencyShort(currency),
-                        ).padding(right: 8),
-                      );
-                    }).toList(),
-                    onChanged: (value) {
-                      if (value != null) {
-                        setState(() => selectedCurrency = value);
-                      }
-                    },
-                    buttonStyleData: dropdownButtonStyle,
-                    menuItemStyleData: dropdownMenuStyle,
-                    dropdownStyleData: dropdownPopupStyle,
-                  ),
-                  TextField(
-                    controller: remarkController,
-                    maxLines: 3,
-                    decoration: InputDecoration(
-                      alignLabelWithHint: true,
-                      labelText: 'transferRemark'.tr(),
-                      hintText: 'addRemarkForTransfer'.tr(),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        TextField(
+                          controller: remarkController,
+                          maxLines: 3,
+                          decoration: tonalInput(
+                            alignLabelWithHint: true,
+                            labelText: 'transferRemark'.tr(),
+                            hintText: 'addRemarkForTransfer'.tr(),
+                          ),
+                          onTapOutside: (_) =>
+                              FocusManager.instance.primaryFocus?.unfocus(),
+                        ),
+                        const Gap(SolSpace.lg),
+                        Text(
+                          'accountQrRequestExpiry'.tr(),
+                          style: theme.textTheme.labelLarge?.copyWith(
+                            color: colorScheme.onSurfaceVariant,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        const Gap(SolSpace.sm),
+                        Wrap(
+                          spacing: SolSpace.sm,
+                          runSpacing: SolSpace.sm,
+                          children: [
+                            for (final hours in const [1, 6, 24, 72, 168])
+                              ChoiceChip(
+                                label: Text(_formatExpiryLabel(hours)),
+                                selected: expirationHours == hours,
+                                onSelected: (selected) {
+                                  if (selected) {
+                                    setState(() => expirationHours = hours);
+                                  }
+                                },
+                              ),
+                          ],
+                        ),
+                      ],
                     ),
                   ),
-                  DropdownButtonFormField2<int>(
-                    isExpanded: true,
-                    valueListenable: ValueNotifier(expirationHours),
-                    decoration: dropdownDecoration.copyWith(
-                      labelText: 'accountQrRequestExpiry'.tr(),
+                  Container(
+                    padding: const EdgeInsets.symmetric(vertical: SolSpace.xs),
+                    decoration: BoxDecoration(
+                      color: colorScheme.surfaceContainer,
+                      borderRadius: SolRadius.cardRadius,
                     ),
-                    items: const [1, 6, 24, 72, 168].map((hours) {
-                      return DropdownItem(
-                        value: hours,
-                        child: Text(
-                          _formatExpiryLabel(hours),
-                        ).padding(right: 8),
-                      );
-                    }).toList(),
-                    onChanged: (value) {
-                      if (value != null) {
-                        setState(() => expirationHours = value);
-                      }
-                    },
-                    buttonStyleData: dropdownButtonStyle,
-                    menuItemStyleData: dropdownMenuStyle,
-                    dropdownStyleData: dropdownPopupStyle,
-                  ),
-                  SwitchListTile(
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 8),
-                    title: Text('freezeTransfer'.tr()),
-                    subtitle: Text('freezeTransferHint'.tr()),
-                    value: freeze,
-                    onChanged: (value) {
-                      setState(() => freeze = value);
-                    },
-                  ),
-                  SwitchListTile(
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 8),
-                    title: Text('requireConfirmation'.tr()),
-                    subtitle: Text('requireConfirmationHint'.tr()),
-                    value: requireConfirmation,
-                    onChanged: (value) {
-                      setState(() => requireConfirmation = value);
-                    },
+                    child: Column(
+                      children: [
+                        SwitchListTile(
+                          title: Text('freezeTransfer'.tr()),
+                          subtitle: Text('freezeTransferHint'.tr()),
+                          value: freeze,
+                          onChanged: (value) {
+                            setState(() => freeze = value);
+                          },
+                        ),
+                        SwitchListTile(
+                          title: Text('requireConfirmation'.tr()),
+                          subtitle: Text('requireConfirmationHint'.tr()),
+                          value: requireConfirmation,
+                          onChanged: (value) {
+                            setState(() => requireConfirmation = value);
+                          },
+                        ),
+                      ],
+                    ),
                   ),
                 ],
               ),
             ),
           ),
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton(
-                    onPressed: () => Navigator.of(context).pop(),
-                    child: Text('cancel'.tr()),
+          ColoredBox(
+            color: colorScheme.surfaceContainerLow,
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(
+                SolSpace.xl,
+                SolSpace.md,
+                SolSpace.xl,
+                SolSpace.md + MediaQuery.viewPaddingOf(context).bottom,
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: FilledButton.tonal(
+                      onPressed: () => Navigator.of(context).pop(),
+                      child: Text('cancel'.tr()),
+                    ),
                   ),
-                ),
-                const Gap(12),
-                Expanded(
-                  flex: 2,
-                  child: FilledButton(
-                    onPressed: () {
-                      final amount = double.tryParse(amountController.text);
-                      if (amount == null || amount <= 0) {
-                        showErrorAlert('invalidAmount'.tr());
-                        return;
-                      }
+                  const Gap(SolSpace.md),
+                  Expanded(
+                    flex: 2,
+                    child: FilledButton(
+                      onPressed: () {
+                        final amount = double.tryParse(amountController.text);
+                        if (amount == null || amount <= 0) {
+                          showErrorAlert('invalidAmount'.tr());
+                          return;
+                        }
 
-                      Navigator.of(context).pop(
-                        _TransferRequestDraft(
-                          amount: amount,
-                          currency: selectedCurrency,
-                          remark: remarkController.text.trim().isEmpty
-                              ? null
-                              : remarkController.text.trim(),
-                          expirationHours: expirationHours,
-                          freeze: freeze,
-                          requireConfirmation: requireConfirmation,
-                        ),
-                      );
-                    },
-                    child: Text('accountQrRequestCreate').tr(),
+                        Navigator.of(context).pop(
+                          _TransferRequestDraft(
+                            amount: amount,
+                            currency: selectedCurrency,
+                            remark: remarkController.text.trim().isEmpty
+                                ? null
+                                : remarkController.text.trim(),
+                            expirationHours: expirationHours,
+                            freeze: freeze,
+                            requireConfirmation: requireConfirmation,
+                          ),
+                        );
+                      },
+                      child: Text('accountQrRequestCreate').tr(),
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ],
@@ -1174,55 +1542,83 @@ class _AccountQrScannerSheetState extends State<_AccountQrScannerSheet> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
 
     return SheetScaffold(
       titleText: 'accountQrScannerTitle'.tr(),
       heightFactor: 0.88,
       child: Column(
         children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              SolSpace.xl,
+              0,
+              SolSpace.xl,
+              SolSpace.md,
+            ),
+            child: Text(
+              'accountQrScannerSheetHint'.tr(),
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ),
           Expanded(
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
+              padding: const EdgeInsets.symmetric(horizontal: SolSpace.xl),
               child: ClipRRect(
-                borderRadius: BorderRadius.circular(24),
+                borderRadius: SolRadius.cardRadius,
                 child: Stack(
                   alignment: Alignment.center,
                   children: [
                     MobileScanner(controller: _controller, onDetect: _onDetect),
                     Container(
-                      width: 260,
-                      height: 260,
+                      width: 248,
+                      height: 248,
                       decoration: BoxDecoration(
                         border: Border.all(
-                          color: _monoInk(theme).withOpacity(0.84),
-                          width: 3,
+                          color: Colors.white.withValues(alpha: 0.9),
+                          width: 2.5,
                         ),
-                        borderRadius: BorderRadius.circular(24),
+                        borderRadius: BorderRadius.circular(SolRadius.xl),
                       ),
                     ),
                     Positioned(
-                      bottom: 16,
-                      child: Row(
-                        children: [
-                          IconButton.filledTonal(
-                            onPressed: () => _controller.toggleTorch(),
-                            icon: ValueListenableBuilder(
-                              valueListenable: _controller,
-                              builder: (context, state, child) {
-                                return Icon(
-                                  state.torchState == TorchState.on
-                                      ? Symbols.flashlight_on
-                                      : Symbols.flashlight_off,
-                                );
-                              },
+                      bottom: SolSpace.lg,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: SolSpace.sm,
+                          vertical: SolSpace.xs,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.black.withValues(alpha: 0.54),
+                          borderRadius: SolRadius.pillRadius,
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            IconButton(
+                              onPressed: () => _controller.toggleTorch(),
+                              color: Colors.white,
+                              icon: ValueListenableBuilder(
+                                valueListenable: _controller,
+                                builder: (context, state, child) {
+                                  return Icon(
+                                    state.torchState == TorchState.on
+                                        ? Symbols.flashlight_on
+                                        : Symbols.flashlight_off,
+                                  );
+                                },
+                              ),
                             ),
-                          ),
-                          const Gap(16),
-                          IconButton.filledTonal(
-                            onPressed: () => _controller.switchCamera(),
-                            icon: const Icon(Symbols.cameraswitch),
-                          ),
-                        ],
+                            const Gap(SolSpace.xs),
+                            IconButton(
+                              onPressed: () => _controller.switchCamera(),
+                              color: Colors.white,
+                              icon: const Icon(Symbols.cameraswitch),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ],
@@ -1230,7 +1626,7 @@ class _AccountQrScannerSheetState extends State<_AccountQrScannerSheet> {
               ),
             ),
           ),
-          const Gap(24),
+          Gap(SolSpace.xxl + MediaQuery.viewPaddingOf(context).bottom),
         ],
       ),
     );
@@ -1450,9 +1846,7 @@ class _QrLoginApprovalSheet extends HookConsumerWidget {
         if (current == 2 || current == 3 || current == 4) return;
         try {
           final client = ref.read(solarNetworkClientProvider);
-          final resp = await client.dio.get(
-            '/stargate/auth/qr/$qrChallengeId',
-          );
+          final resp = await client.dio.get('/stargate/auth/qr/$qrChallengeId');
           if (settled.value) return;
           final latest = _QrLoginChallengeSnapshot.fromJson(
             Map<String, dynamic>.from(resp.data as Map),
@@ -1474,20 +1868,17 @@ class _QrLoginApprovalSheet extends HookConsumerWidget {
         }
       }
 
-      final timer = Timer.periodic(
-        const Duration(seconds: 2),
-        (_) => poll(),
-      );
+      final timer = Timer.periodic(const Duration(seconds: 2), (_) => poll());
       return timer.cancel;
     }, [qrChallengeId, outcome]);
 
     final deviceName =
         challenge?.deviceName ?? snapshot.deviceName ?? 'unknownDevice'.tr();
     final platform = challenge?.platform ?? snapshot.platform;
-    final location = [challenge?.city, challenge?.country]
-        .whereType<String>()
-        .where((s) => s.isNotEmpty)
-        .join(', ');
+    final location = [
+      challenge?.city,
+      challenge?.country,
+    ].whereType<String>().where((s) => s.isNotEmpty).join(', ');
     final scopes =
         challenge?.scopes.map((scope) => scope.toString()).toList() ??
         const <String>[];
@@ -1573,9 +1964,8 @@ class _QrLoginApprovalSheet extends HookConsumerWidget {
                       const Gap(18),
                       Container(
                         decoration: BoxDecoration(
-                          color: scheme.surfaceContainerLow,
-                          borderRadius: BorderRadius.circular(16),
-                          border: Border.all(color: scheme.outlineVariant),
+                          color: scheme.surfaceContainer,
+                          borderRadius: SolRadius.cardRadius,
                         ),
                         child: Column(
                           children: [
@@ -1613,15 +2003,11 @@ class _QrLoginApprovalSheet extends HookConsumerWidget {
                           ],
                         ),
                       ),
-                      const Gap(20),
+                      const Gap(SolSpace.xl),
                       Row(
                         children: [
-                          Icon(
-                            Symbols.shield,
-                            size: 16,
-                            color: scheme.primary,
-                          ),
-                          const Gap(8),
+                          Icon(Symbols.shield, size: 16, color: scheme.primary),
+                          const Gap(SolSpace.sm),
                           Text(
                             'authorizeAppRequestedPermissions'.tr(),
                             style: theme.textTheme.titleSmall?.copyWith(
@@ -1630,9 +2016,9 @@ class _QrLoginApprovalSheet extends HookConsumerWidget {
                           ),
                         ],
                       ),
-                      const Gap(12),
+                      const Gap(SolSpace.md),
                       AuthScopeList(scopes: scopes, dense: true),
-                      const Gap(12),
+                      const Gap(SolSpace.md),
                       if (account != null)
                         AuthAuthorityCard(
                           label: 'authConsentApprovingAs'.tr(),
@@ -1642,13 +2028,12 @@ class _QrLoginApprovalSheet extends HookConsumerWidget {
                           accountHandle: account.name,
                           picture: account.profile.picture,
                         ),
-                      const Gap(12),
+                      const Gap(SolSpace.md),
                       Container(
-                        padding: const EdgeInsets.all(14),
+                        padding: const EdgeInsets.all(SolSpace.lg),
                         decoration: BoxDecoration(
-                          color: scheme.surfaceContainerLow,
-                          borderRadius: BorderRadius.circular(14),
-                          border: Border.all(color: scheme.outlineVariant),
+                          color: scheme.surfaceContainer,
+                          borderRadius: BorderRadius.circular(SolRadius.md),
                         ),
                         child: Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -1658,7 +2043,7 @@ class _QrLoginApprovalSheet extends HookConsumerWidget {
                               size: 18,
                               color: scheme.onSurfaceVariant,
                             ),
-                            const Gap(10),
+                            const Gap(SolSpace.md),
                             Expanded(
                               child: Text(
                                 'qrLoginApprovalDescription'.tr(),
@@ -1672,32 +2057,30 @@ class _QrLoginApprovalSheet extends HookConsumerWidget {
                         ),
                       ),
                       if (error.value != null) ...[
-                        const Gap(12),
+                        const Gap(SolSpace.md),
                         AuthInlineError(message: error.value),
                       ],
                     ],
                   ),
                 ),
               ),
-              const Gap(16),
+              const Gap(SolSpace.lg),
               Row(
                 children: [
                   Expanded(
-                    child: OutlinedButton(
-                      onPressed: isBusy.value ? null : () => resolveQrLogin(false),
-                      style: OutlinedButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(vertical: 16),
-                      ),
+                    child: FilledButton.tonal(
+                      onPressed: isBusy.value
+                          ? null
+                          : () => resolveQrLogin(false),
                       child: Text('decline'.tr()),
                     ),
                   ),
-                  const Gap(12),
+                  const Gap(SolSpace.md),
                   Expanded(
                     child: FilledButton(
-                      onPressed: isBusy.value ? null : () => resolveQrLogin(true),
-                      style: FilledButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(vertical: 16),
-                      ),
+                      onPressed: isBusy.value
+                          ? null
+                          : () => resolveQrLogin(true),
                       child: isBusy.value
                           ? const SizedBox(
                               width: 20,
@@ -1955,23 +2338,33 @@ class _DeviceAuthSection extends HookConsumerWidget {
           'accountQrDeviceAuthDescription'.tr(),
           style: theme.textTheme.bodyMedium?.copyWith(
             color: scheme.onSurfaceVariant,
-            height: 1.4,
+            height: 1.45,
           ),
         ),
-        const Gap(16),
-        _DeviceAuthStep(
-          index: 1,
-          text: 'accountQrDeviceAuthStepOpen'.tr(),
+        const Gap(SolSpace.lg),
+        Container(
+          padding: const EdgeInsets.all(SolSpace.lg),
+          decoration: BoxDecoration(
+            color: scheme.surfaceContainer,
+            borderRadius: BorderRadius.circular(SolRadius.md),
+          ),
+          child: Column(
+            children: [
+              _DeviceAuthStep(
+                index: 1,
+                text: 'accountQrDeviceAuthStepOpen'.tr(),
+              ),
+              const Gap(SolSpace.md),
+              _DeviceAuthStep(
+                index: 2,
+                text: 'accountQrDeviceAuthStepEnter'.tr(),
+              ),
+            ],
+          ),
         ),
-        const Gap(10),
-        _DeviceAuthStep(
-          index: 2,
-          text: 'accountQrDeviceAuthStepEnter'.tr(),
-        ),
-        const Gap(20),
+        const Gap(SolSpace.lg),
         FilledButton.icon(
           onPressed: () => _openDeviceAuthFlow(context, ref),
-          style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
           icon: const Icon(Symbols.vpn_key),
           label: Text('accountQrDeviceAuthEnterCode'.tr()),
         ),
@@ -1995,26 +2388,29 @@ class _DeviceAuthStep extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Container(
-          width: 22,
-          height: 22,
+          width: 24,
+          height: 24,
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: scheme.surfaceContainerHighest,
+            color: scheme.primaryContainer,
             shape: BoxShape.circle,
           ),
           child: Text(
             '$index',
             style: theme.textTheme.labelSmall?.copyWith(
               fontWeight: FontWeight.w700,
-              color: scheme.onSurfaceVariant,
+              color: scheme.onPrimaryContainer,
             ),
           ),
         ),
-        const Gap(10),
+        const Gap(SolSpace.md),
         Expanded(
-          child: Text(
-            text,
-            style: theme.textTheme.bodyMedium?.copyWith(height: 1.35),
+          child: Padding(
+            padding: const EdgeInsets.only(top: SolSpace.xxs),
+            child: Text(
+              text,
+              style: theme.textTheme.bodyMedium?.copyWith(height: 1.4),
+            ),
           ),
         ),
       ],
@@ -2184,11 +2580,7 @@ class _DeviceAuthApprovalSheet extends HookConsumerWidget {
                       const Gap(20),
                       Row(
                         children: [
-                          Icon(
-                            Symbols.shield,
-                            size: 16,
-                            color: scheme.primary,
-                          ),
+                          Icon(Symbols.shield, size: 16, color: scheme.primary),
                           const Gap(8),
                           Text(
                             'authorizeAppRequestedPermissions'.tr(),
@@ -2231,25 +2623,19 @@ class _DeviceAuthApprovalSheet extends HookConsumerWidget {
                   ),
                 ),
               ),
-              const Gap(16),
+              const Gap(SolSpace.lg),
               Row(
                 children: [
                   Expanded(
-                    child: OutlinedButton(
+                    child: FilledButton.tonal(
                       onPressed: isBusy.value ? null : () => resolve(false),
-                      style: OutlinedButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(vertical: 16),
-                      ),
                       child: Text('decline'.tr()),
                     ),
                   ),
-                  const Gap(12),
+                  const Gap(SolSpace.md),
                   Expanded(
                     child: FilledButton(
                       onPressed: isBusy.value ? null : () => resolve(true),
-                      style: FilledButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(vertical: 16),
-                      ),
                       child: isBusy.value
                           ? const SizedBox(
                               width: 20,
@@ -2543,7 +2929,7 @@ class _PhysicalPassportScanResultCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final ink = _monoInk(theme);
+    final colorScheme = theme.colorScheme;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -2551,6 +2937,7 @@ class _PhysicalPassportScanResultCard extends StatelessWidget {
         if (passport.account != null)
           Card(
             margin: EdgeInsets.zero,
+            color: colorScheme.surfaceContainer,
             child: InkWell(
               child: AccountNameplate(
                 name: passport.account!.name,
@@ -2564,50 +2951,51 @@ class _PhysicalPassportScanResultCard extends StatelessWidget {
             ),
           )
         else
-          Card(
-            elevation: 0,
-            margin: EdgeInsets.zero,
-            color: _monoSurface(theme, 0.08),
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Icon(
-                        Symbols.check_circle,
-                        color: ink.withOpacity(0.84),
-                        size: 20,
+          Container(
+            padding: const EdgeInsets.all(SolSpace.lg),
+            decoration: BoxDecoration(
+              color: colorScheme.surfaceContainer,
+              borderRadius: SolRadius.cardRadius,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Icon(
+                      Symbols.check_circle,
+                      color: colorScheme.primary,
+                      size: 20,
+                    ),
+                    const Gap(SolSpace.sm),
+                    Text(
+                      'physicalPassportScanned'.tr(),
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        color: colorScheme.onSurface,
+                        fontWeight: FontWeight.w700,
                       ),
-                      const Gap(8),
-                      Text(
-                        'physicalPassportScanned'.tr(),
-                        style: theme.textTheme.titleSmall?.copyWith(
-                          color: ink.withOpacity(0.84),
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ],
+                    ),
+                  ],
+                ),
+                const Gap(SolSpace.md),
+                Text(
+                  'ID: ${passport.id}',
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    fontFamily: 'monospace',
                   ),
-                  const Gap(12),
-                  Text(
-                    'ID: ${passport.id}',
-                    style: Theme.of(
-                      context,
-                    ).textTheme.bodyMedium?.copyWith(fontFamily: 'monospace'),
+                ),
+                const Gap(SolSpace.sm),
+                Text(
+                  'tagNotClaimed',
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: colorScheme.onSurfaceVariant,
                   ),
-                  const Gap(12),
-                  Text(
-                    'tagNotClaimed',
-                    style: Theme.of(context).textTheme.bodyMedium,
-                  ).tr(),
-                ],
-              ),
+                ).tr(),
+              ],
             ),
           ),
-        const Gap(24),
-        OutlinedButton.icon(
+        const Gap(SolSpace.xl),
+        FilledButton.tonalIcon(
           onPressed: onScanAgain,
           icon: const Icon(Symbols.nfc),
           label: Text('scanAnother').tr(),
