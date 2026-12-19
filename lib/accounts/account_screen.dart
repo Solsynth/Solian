@@ -73,11 +73,36 @@ class AccountScreen extends HookConsumerWidget {
                     flex: 2,
                     child: ClipRRect(
                       borderRadius: const BorderRadius.all(Radius.circular(8)),
-                      child: const AccountFeatureWidget(isAside: true),
+                      child: const AccountFeatureWidget(),
+                    ).padding(left: 16),
+                  ),
+                  const Gap(8),
+                  Flexible(
+                    flex: 3,
+                    child: ClipRRect(
+                      borderRadius: const BorderRadius.only(
+                        topLeft: Radius.circular(SolRadius.card),
+                        topRight: Radius.circular(SolRadius.card),
+                      ),
+                      child: AutoRouter(
+                        builder: (context, child) {
+                          return Card(
+                            color: Theme.of(
+                              context,
+                            ).colorScheme.surfaceContainerLowest,
+                            margin: EdgeInsets.zero,
+                            shape: const RoundedRectangleBorder(
+                              borderRadius: BorderRadius.only(
+                                topLeft: Radius.circular(SolRadius.card),
+                                topRight: Radius.circular(SolRadius.card),
+                              ),
+                            ),
+                            child: child,
+                          );
+                        },
+                      ).padding(top: 16),
                     ),
                   ),
-                  const VerticalDivider(width: 1),
-                  Flexible(flex: 3, child: const AutoRouter()),
                 ],
               ),
             )
@@ -87,8 +112,7 @@ class AccountScreen extends HookConsumerWidget {
 }
 
 class AccountFeatureWidget extends HookConsumerWidget {
-  final bool isAside;
-  const AccountFeatureWidget({super.key, this.isAside = false});
+  const AccountFeatureWidget({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -246,7 +270,10 @@ class AccountFeatureWidget extends HookConsumerWidget {
                         },
                       ),
                       ListTile(
-                        leading: const Icon(Symbols.workspace_premium, size: 22),
+                        leading: const Icon(
+                          Symbols.workspace_premium,
+                          size: 22,
+                        ),
                         title: Text('progress').tr(),
                         trailing: const Icon(Symbols.chevron_right),
                         onTap: () {
@@ -367,7 +394,7 @@ class AccountFeatureWidget extends HookConsumerWidget {
                 ],
               ).padding(top: 8, bottom: MediaQuery.of(context).padding.bottom),
             ),
-            SliverGap(16)
+            SliverGap(16),
           ],
         ),
       ),
@@ -831,10 +858,7 @@ class _AccountCountdownCard extends ConsumerWidget {
                 ],
               ),
             ),
-            if (trailing != null) ...[
-              const Gap(SolSpace.sm),
-              trailing,
-            ],
+            if (trailing != null) ...[const Gap(SolSpace.sm), trailing],
             const Gap(SolSpace.xs),
             Icon(
               Symbols.chevron_right,
@@ -865,7 +889,8 @@ class _AccountCountdownCard extends ConsumerWidget {
               );
             }
             final item = state.items.first;
-            final isUserEvent = item.eventType == SnEventCountdownType.userEvent;
+            final isUserEvent =
+                item.eventType == SnEventCountdownType.userEvent;
             final remaining = item.startTime.difference(DateTime.now());
             return buildContent(
               icon: isUserEvent ? Symbols.event : Symbols.celebration,

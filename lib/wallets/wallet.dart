@@ -3316,32 +3316,30 @@ class WalletScreen extends HookConsumerWidget {
                 Expanded(
                   child:
                       ColoredBox(
-                        color: Theme.of(
-                          context,
-                        ).colorScheme.surfaceContainerLow,
-                        child: Padding(
-                          padding: EdgeInsets.only(
-                            top: statusTop + kPillAppBarHeight,
-                          ),
-                          child: selectedInvoiceId.value != null
-                              ? WalletInvoiceDetailView(
-                                  invoiceId: selectedInvoiceId.value!,
-                                )
-                              : selectedOrderId.value != null
-                              ? WalletOrderDetailView(
-                                  orderId: selectedOrderId.value!,
-                                )
-                              : selectedTransactionId.value != null
-                              ? TransactionDetailEmbedded(
-                                  transactionId: selectedTransactionId.value!,
-                                  currentWalletId: selectedWalletId.value,
-                                )
-                              : _buildEmptyDetailPlaceholder(),
-                        ),
-                      ).clipRRect(
-                        topLeft: SolRadius.card,
-                        bottomLeft: SolRadius.card,
-                      ),
+                            color: Theme.of(
+                              context,
+                            ).colorScheme.surfaceContainerLow,
+                            child: selectedInvoiceId.value != null
+                                ? WalletInvoiceDetailView(
+                                    invoiceId: selectedInvoiceId.value!,
+                                  )
+                                : selectedOrderId.value != null
+                                ? WalletOrderDetailView(
+                                    orderId: selectedOrderId.value!,
+                                  )
+                                : selectedTransactionId.value != null
+                                ? TransactionDetailEmbedded(
+                                    transactionId:
+                                        selectedTransactionId.value!,
+                                    currentWalletId: selectedWalletId.value,
+                                  )
+                                : _buildEmptyDetailPlaceholder(),
+                          )
+                          .clipRRect(
+                            topLeft: SolRadius.card,
+                            bottomLeft: SolRadius.card,
+                          )
+                          .padding(top: statusTop + kPillAppBarHeight + SolSpace.md),
                 ),
               ],
             )
