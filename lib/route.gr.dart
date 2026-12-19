@@ -1295,6 +1295,86 @@ class CreatorPostListRouteArgs {
 }
 
 /// generated route for
+/// [_i29.CreatorPostManageDetailScreen]
+class CreatorPostManageDetailRoute
+    extends _i73.PageRouteInfo<CreatorPostManageDetailRouteArgs> {
+  CreatorPostManageDetailRoute({
+    _i74.Key? key,
+    required String pubName,
+    required String postId,
+    _i75.SnPost? initialPost,
+    List<_i73.PageRouteInfo>? children,
+  }) : super(
+         CreatorPostManageDetailRoute.name,
+         args: CreatorPostManageDetailRouteArgs(
+           key: key,
+           pubName: pubName,
+           postId: postId,
+           initialPost: initialPost,
+         ),
+         rawPathParams: {'pubName': pubName, 'postId': postId},
+         initialChildren: children,
+       );
+
+  static const String name = 'CreatorPostManageDetailRoute';
+
+  static _i73.PageInfo page = _i73.PageInfo(
+    name,
+    builder: (data) {
+      final pathParams = data.inheritedPathParams;
+      final args = data.argsAs<CreatorPostManageDetailRouteArgs>(
+        orElse: () => CreatorPostManageDetailRouteArgs(
+          pubName: pathParams.getString('pubName'),
+          postId: pathParams.getString('postId'),
+        ),
+      );
+      return _i29.CreatorPostManageDetailScreen(
+        key: args.key,
+        pubName: args.pubName,
+        postId: args.postId,
+        initialPost: args.initialPost,
+      );
+    },
+  );
+}
+
+class CreatorPostManageDetailRouteArgs {
+  const CreatorPostManageDetailRouteArgs({
+    this.key,
+    required this.pubName,
+    required this.postId,
+    this.initialPost,
+  });
+
+  final _i74.Key? key;
+
+  final String pubName;
+
+  final String postId;
+
+  final _i75.SnPost? initialPost;
+
+  @override
+  String toString() {
+    return 'CreatorPostManageDetailRouteArgs{key: $key, pubName: $pubName, postId: $postId, initialPost: $initialPost}';
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other is! CreatorPostManageDetailRouteArgs) return false;
+    return key == other.key &&
+        pubName == other.pubName &&
+        postId == other.postId &&
+        initialPost == other.initialPost;
+  }
+
+  @override
+  int get hashCode =>
+      key.hashCode ^ pubName.hashCode ^ postId.hashCode ^ initialPost.hashCode;
+}
+
+/// generated route for
 /// [_i30.CreatorStickerListScreen]
 class CreatorStickerListRoute
     extends _i73.PageRouteInfo<CreatorStickerListRouteArgs> {
@@ -1800,6 +1880,7 @@ class FileDetailRoute extends _i73.PageRouteInfo<FileDetailRouteArgs> {
     required String id,
     String? heroTag,
     _i75.SnPost? sourcePost,
+    _i77.VoidCallback? onClose,
     List<_i73.PageRouteInfo>? children,
   }) : super(
          FileDetailRoute.name,
@@ -1808,6 +1889,7 @@ class FileDetailRoute extends _i73.PageRouteInfo<FileDetailRouteArgs> {
            id: id,
            heroTag: heroTag,
            sourcePost: sourcePost,
+           onClose: onClose,
          ),
          initialChildren: children,
        );
@@ -1823,6 +1905,7 @@ class FileDetailRoute extends _i73.PageRouteInfo<FileDetailRouteArgs> {
         id: args.id,
         heroTag: args.heroTag,
         sourcePost: args.sourcePost,
+        onClose: args.onClose,
       );
     },
   );
@@ -1834,6 +1917,7 @@ class FileDetailRouteArgs {
     required this.id,
     this.heroTag,
     this.sourcePost,
+    this.onClose,
   });
 
   final _i77.Key? key;
@@ -1844,9 +1928,11 @@ class FileDetailRouteArgs {
 
   final _i75.SnPost? sourcePost;
 
+  final _i77.VoidCallback? onClose;
+
   @override
   String toString() {
-    return 'FileDetailRouteArgs{key: $key, id: $id, heroTag: $heroTag, sourcePost: $sourcePost}';
+    return 'FileDetailRouteArgs{key: $key, id: $id, heroTag: $heroTag, sourcePost: $sourcePost, onClose: $onClose}';
   }
 
   @override
@@ -1856,12 +1942,17 @@ class FileDetailRouteArgs {
     return key == other.key &&
         id == other.id &&
         heroTag == other.heroTag &&
-        sourcePost == other.sourcePost;
+        sourcePost == other.sourcePost &&
+        onClose == other.onClose;
   }
 
   @override
   int get hashCode =>
-      key.hashCode ^ id.hashCode ^ heroTag.hashCode ^ sourcePost.hashCode;
+      key.hashCode ^
+      id.hashCode ^
+      heroTag.hashCode ^
+      sourcePost.hashCode ^
+      onClose.hashCode;
 }
 
 /// generated route for

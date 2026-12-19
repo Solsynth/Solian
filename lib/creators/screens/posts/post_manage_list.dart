@@ -11,6 +11,7 @@ import 'package:island/core/network.dart';
 import 'package:island/core/theme.dart';
 import 'package:island/creators/widgets/analytics_summary_view.dart';
 import 'package:island/posts/pods/post_list.dart';
+import 'package:island/posts/screens/post_detail.dart' show postProvider;
 import 'package:island/posts/widgets/compose/post_card_tile.dart';
 import 'package:island/posts/widgets/compose/filters/post_filter.dart';
 import 'package:island/posts/widgets/compose/post_item.dart';
@@ -20,6 +21,7 @@ import 'package:island/route.gr.dart';
 import 'package:island/shared/widgets/app_scaffold.dart' hide PageBackButton;
 import 'package:island/shared/widgets/layouts/sheet_scaffold.dart';
 import 'package:island/shared/widgets/pagination_list.dart';
+import 'package:island/shared/widgets/response.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:solar_network_sdk/solar_network_sdk.dart';
 
@@ -266,7 +268,7 @@ class CreatorPostListScreen extends HookConsumerWidget {
                           if (!next.add(post.id)) next.remove(post.id);
                           selectedIds.value = next;
                         }
-                      : () => _showPostDetailSheet(context, post),
+                      : () => _openPostDetailPage(context, post),
                   onSelectionToggle: () {
                     final next = Set<String>.from(selectedIds.value);
                     if (!next.add(post.id)) next.remove(post.id);
@@ -337,12 +339,13 @@ class CreatorPostListScreen extends HookConsumerWidget {
     clearSelection();
   }
 
-  void _showPostDetailSheet(BuildContext context, SnPost post) {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      useRootNavigator: true,
-      builder: (context) => _PostDetailSheet(post: post),
+  void _openPostDetailPage(BuildContext context, SnPost post) {
+    context.router.push(
+      CreatorPostManageDetailRoute(
+        pubName: pubName,
+        postId: post.id,
+        initialPost: post,
+      ),
     );
   }
 }
@@ -508,47 +511,100 @@ enum _BatchAction {
   delete,
 }
 
-class _PostDetailSheet extends StatelessWidget {
-  final SnPost post;
+@RoutePage()
+class CreatorPostManageDetailScreen extends ConsumerWidget {
+  final String pubName;
+  final String postId;
+  final SnPost? initialPost;
 
-  const _PostDetailSheet({required this.post});
+  const CreatorPostManageDetailScreen({
+    super.key,
+    @PathParam('pubName') required this.pubName,
+    @PathParam('postId') required this.postId,
+    this.initialPost,
+  });
 
   @override
-  Widget build(BuildContext context) {
-    return SheetScaffold(
-      titleText: 'postDetail'.tr(),
-      heightFactor: 0.85,
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            PostHeader(
-              item: post,
-              isFullPost: true,
-              isCompact: false,
-              renderingPadding: EdgeInsets.zero,
-            ),
-            const Gap(12),
-            PostBody(
-              item: post,
-              isFullPost: true,
-              isTextSelectable: true,
-              renderingPadding: EdgeInsets.zero,
-            ),
-            const Gap(16),
-            _buildAnalyticsCard(context, post),
-            if (post.reactionsCount.isNotEmpty) ...[
-              const Gap(16),
-              _buildReactionsCard(context, post),
-            ],
-            const Gap(16),
-            _buildMetricsCard(context, post),
-            const Gap(16),
-            _buildActionsSection(context, post),
-          ],
+  Widget build(BuildContext context, WidgetRef ref) {
+    final postState = ref.watch(postProvider(postId));
+    final post = postState.value ?? initialPost;
+    final title = post?.title?.trim();
+
+    void refresh() {
+      ref.invalidate(postProvider(postId));
+    }
+
+    return AppScaffold(
+      appBar: AppBar(
+        leading: const AutoLeadingButton(),
+        title: Text(
+          title != null && title.isNotEmpty ? title : 'postDetail'.tr(),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
         ),
+        actions: [
+          IconButton(
+            icon: const Icon(Symbols.refresh),
+            tooltip: 'refresh'.tr(),
+            onPressed: refresh,
+          ),
+          const Gap(SolSpace.sm),
+        ],
       ),
+      body: post == null
+          ? postState.when(
+              loading: () => const Center(child: CircularProgressIndicator()),
+              error: (error, _) => Center(
+                child: ResponseErrorWidget(error: error, onRetry: refresh),
+              ),
+              data: (value) => Center(
+                child: Text(
+                  value == null ? 'postNotFound'.tr() : 'postDetail'.tr(),
+                  style: Theme.of(context).textTheme.bodyLarge,
+                ),
+              ),
+            )
+          : SingleChildScrollView(
+              padding: EdgeInsets.fromLTRB(
+                SolSpace.lg,
+                SolSpace.lg,
+                SolSpace.lg,
+                SolSpace.xxl + MediaQuery.paddingOf(context).bottom,
+              ),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 960),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      PostHeader(
+                        item: post,
+                        isFullPost: true,
+                        isCompact: false,
+                        renderingPadding: EdgeInsets.zero,
+                      ),
+                      const Gap(SolSpace.md),
+                      PostBody(
+                        item: post,
+                        isFullPost: true,
+                        isTextSelectable: true,
+                        renderingPadding: EdgeInsets.zero,
+                      ),
+                      const Gap(SolSpace.xl),
+                      _buildAnalyticsCard(context, post),
+                      if (post.reactionsCount.isNotEmpty) ...[
+                        const Gap(SolSpace.lg),
+                        _buildReactionsCard(context, post),
+                      ],
+                      const Gap(SolSpace.lg),
+                      _buildMetricsCard(context, post),
+                      const Gap(SolSpace.lg),
+                      _buildActionsSection(context, post),
+                    ],
+                  ),
+                ),
+              ),
+            ),
     );
   }
 
@@ -879,7 +935,6 @@ class _PostDetailSheet extends StatelessWidget {
       children: [
         FilledButton.icon(
           onPressed: () {
-            Navigator.of(context).pop();
             context.router.push(PostDetailRoute(id: post.id));
           },
           icon: const Icon(Symbols.open_in_full, size: 18),

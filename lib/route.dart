@@ -211,6 +211,10 @@ class AppRouter extends RootStackRouter {
             AutoRoute(page: CreatorHubListRoute.page, path: '', initial: true),
             AutoRoute(page: CreatorPostListRoute.page, path: ':pubName/posts'),
             AutoRoute(
+              page: CreatorPostManageDetailRoute.page,
+              path: ':pubName/posts/:postId',
+            ),
+            AutoRoute(
               page: CreatorPostCollectionsRoute.page,
               path: ':pubName/collections',
             ),
