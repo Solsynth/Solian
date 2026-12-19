@@ -444,7 +444,9 @@ class ChatOutboxNotifier extends Notifier<Map<String, List<ChatOutboxEntry>>> {
   ) async {
     unawaited(
       session.pending
-          .then((pending) => _onPending(task, pending))
+          .then((pending) {
+            if (pending != null) _onPending(task, pending);
+          })
           .catchError((Object _) {}),
     );
     final progressSubscription = session.progress.listen(
@@ -458,6 +460,7 @@ class ChatOutboxNotifier extends Notifier<Map<String, List<ChatOutboxEntry>>> {
   }
 
   void _onPending(_ChatSendTask task, LocalChatMessage pending) {
+    if (task.request.editingTo != null) return;
     task.pending = pending;
     _patchEntry(task.entryId, (entry) {
       return entry.copyWith(
@@ -522,6 +525,22 @@ class ChatOutboxNotifier extends Notifier<Map<String, List<ChatOutboxEntry>>> {
       }
 
       final error = result.error ?? 'Failed to send message';
+      if (task.request.editingTo != null) {
+        if (!task.cancelled) {
+          _eventController.add(
+            ChatOutboxFailedEvent(
+              task.request.roomId,
+              pendingMessageId: task.request.editingTo!.id,
+              error: error,
+            ),
+          );
+        }
+        _removeEntry(task.entryId);
+        _tasks.remove(task.entryId);
+        _logger.warning('[outbox:${task.entryId}] Edit failed: $error');
+        return;
+      }
+
       if (pending != null) {
         pending.status = MessageStatus.failed;
         await task.repository.updateStatus(pending.id, MessageStatus.failed);

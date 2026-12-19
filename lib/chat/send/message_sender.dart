@@ -70,21 +70,27 @@ class MessageSender {
       return _sendWithAttachmentPlaceholder(request, events);
     }
 
-    try {
-      // Create pending message
-      final pending = _createPendingMessage(
-        clientMessageId: clientMessageId,
-        content: request.content,
-        sender: request.sender,
-        attachments: request.attachments,
-        replyingTo: request.replyingTo,
-        forwardingTo: request.forwardingTo,
-        threadingTo: request.threadingTo,
-      );
+    final isEditing = request.editingTo != null;
+    LocalChatMessage? pending;
 
-      // Add to pending cache
-      _pendingCache.add(pending);
-      events.pendingCreated(pending);
+    try {
+      if (!isEditing) {
+        // Create pending message only for new messages; edits update an
+        // existing row in place rather than inserting a new optimistic bubble.
+        pending = _createPendingMessage(
+          clientMessageId: clientMessageId,
+          content: request.content,
+          sender: request.sender,
+          attachments: request.attachments,
+          replyingTo: request.replyingTo,
+          forwardingTo: request.forwardingTo,
+          threadingTo: request.threadingTo,
+        );
+
+        // Add to pending cache
+        _pendingCache.add(pending);
+        events.pendingCreated(pending);
+      }
 
       _logger.info(
         '[send:$clientMessageId] Uploading ${request.attachments.length} attachments',
@@ -93,8 +99,9 @@ class MessageSender {
       // Upload attachments
       final cloudAttachments = await _uploadAttachments(
         attachments: request.attachments,
-        pendingMessageId: pending.id,
+        pendingMessageId: pending?.id ?? request.editingTo!.id,
         events: events,
+        trackInPendingCache: pending != null,
       );
 
       _logger.info('[send:$clientMessageId] Building payload');
@@ -104,7 +111,7 @@ class MessageSender {
         clientMessageId: clientMessageId,
         content: request.content,
         attachmentIds: cloudAttachments.map((a) => a.id).toList(),
-        isEditing: request.editingTo != null,
+        isEditing: isEditing,
         replyingTo: request.replyingTo,
         forwardingTo: request.forwardingTo,
         threadingTo: request.threadingTo,
@@ -132,12 +139,12 @@ class MessageSender {
           : remoteMessage;
 
       final sent = LocalChatMessage.fromRemoteMessage(
-        request.editingTo != null
+        isEditing
             ? _buildEditedTargetMessage(request.editingTo!, withPlaintext)
             : withPlaintext,
         MessageStatus.sent,
       );
-      final eventMessage = request.editingTo == null
+      final eventMessage = !isEditing
           ? null
           : LocalChatMessage.fromRemoteMessage(
               withPlaintext,
@@ -145,7 +152,9 @@ class MessageSender {
             );
 
       // Remove pending and save sent message
-      _pendingCache.remove(pending.id);
+      if (pending != null) {
+        _pendingCache.remove(pending.id);
+      }
       await _repository.saveMessage(sent);
       // Some servers return the edit event with the target message's ID. The
       // target has just been persisted above, so writing that event as a
@@ -161,9 +170,10 @@ class MessageSender {
       _logger.severe('[send:$clientMessageId] Send failed', e, stackTrace);
 
       // Mark pending as failed
-      final pendingId = 'pending_$clientMessageId';
-      _pendingCache.markFailed(pendingId);
-      await _repository.updateStatus(pendingId, MessageStatus.failed);
+      if (pending != null) {
+        _pendingCache.markFailed(pending.id);
+        await _repository.updateStatus(pending.id, MessageStatus.failed);
+      }
 
       return SendResult.failure(e.toString());
     }
@@ -540,8 +550,10 @@ class MessageSender {
     required List<UniversalFile> attachments,
     required String pendingMessageId,
     required _SendEvents events,
+    bool trackInPendingCache = true,
   }) async {
     final cloudFiles = <IDisplayableCloudFile>[];
+    final localProgress = <int, double?>{};
     // Attachments that auto upload already started keep uploading; the send
     // joins them and takes their progress over instead of uploading the same
     // file twice.
@@ -557,11 +569,16 @@ class MessageSender {
       }
 
       void reportProgress(double? progress) {
-        _pendingCache.updateProgress(pendingMessageId, i, progress);
-        events.reportProgress(
-          pendingMessageId,
-          _pendingCache.getProgress(pendingMessageId) ?? const {},
-        );
+        if (trackInPendingCache) {
+          _pendingCache.updateProgress(pendingMessageId, i, progress);
+          events.reportProgress(
+            pendingMessageId,
+            _pendingCache.getProgress(pendingMessageId) ?? const {},
+          );
+        } else {
+          localProgress[i] = progress;
+          events.reportProgress(pendingMessageId, localProgress);
+        }
       }
 
       final running = uploads.entryFor(attachment);
@@ -903,7 +920,7 @@ class MessageSender {
 /// The controller is single-subscription, so progress emitted before the
 /// caller attaches its listener is buffered instead of dropped.
 class _SendEvents {
-  final _pendingCompleter = Completer<LocalChatMessage>();
+  final _pendingCompleter = Completer<LocalChatMessage?>();
   final _progressController = StreamController<MessageUploadProgress>();
   final _resultCompleter = Completer<SendResult>();
 
@@ -933,6 +950,9 @@ class _SendEvents {
   }
 
   void finish(SendResult result) {
+    if (!_pendingCompleter.isCompleted) {
+      _pendingCompleter.complete(null);
+    }
     if (!_resultCompleter.isCompleted) {
       _resultCompleter.complete(result);
     }

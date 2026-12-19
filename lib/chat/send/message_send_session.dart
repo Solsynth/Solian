@@ -102,7 +102,7 @@ class MessageUploadProgress {
 /// * [progress] emits attachment progress, and
 /// * [result] completes when the send settles.
 class MessageSendSession {
-  final Future<LocalChatMessage> pending;
+  final Future<LocalChatMessage?> pending;
   final Stream<MessageUploadProgress> progress;
   final Future<SendResult> result;
 

@@ -1939,7 +1939,9 @@ class MessageItemDisplayBubble extends HookConsumerWidget {
                 children: [
                   Flexible(child: buildMessageBody()),
                   MessageIndicators(
-                    editedAt: remoteMessage.editedAt,
+                    editedAt: remoteMessage.type == 'messages.update'
+                        ? null
+                        : remoteMessage.editedAt,
                     status: message.status,
                     isCurrentUser: isCurrentUser,
                     roomId: message.roomId,
@@ -2319,7 +2321,9 @@ class MessageItemDisplayIRC extends HookConsumerWidget {
                       ),
                     ),
                     MessageIndicators(
-                      editedAt: remoteMessage.editedAt,
+                      editedAt: remoteMessage.type == 'messages.update'
+                          ? null
+                          : remoteMessage.editedAt,
                       status: message.status,
                       isCurrentUser: isCurrentUser,
                       roomId: message.roomId,
@@ -2521,7 +2525,9 @@ class MessageItemDisplayDiscord extends HookConsumerWidget {
                       ),
                     ),
                     MessageIndicators(
-                      editedAt: remoteMessage.editedAt,
+                      editedAt: remoteMessage.type == 'messages.update'
+                          ? null
+                          : remoteMessage.editedAt,
                       status: message.status,
                       isCurrentUser: isCurrentUser,
                       roomId: message.roomId,
@@ -2647,7 +2653,9 @@ class MessageItemDisplayDiscord extends HookConsumerWidget {
                         ),
                       ),
                       MessageIndicators(
-                        editedAt: remoteMessage.editedAt,
+                        editedAt: remoteMessage.type == 'messages.update'
+                            ? null
+                            : remoteMessage.editedAt,
                         status: message.status,
                         isCurrentUser: isCurrentUser,
                         roomId: message.roomId,

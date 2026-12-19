@@ -91,7 +91,8 @@ class ReferencedChatMessageCache
       final current = entry.value.value;
       if (current == null) continue;
       final normalized = normalize(current);
-      if (identical(normalized, current) && normalized.sender == current.sender) {
+      if (identical(normalized, current) &&
+          normalized.sender == current.sender) {
         continue;
       }
       next ??= Map<String, AsyncValue<LocalChatMessage?>>.of(state);
@@ -840,9 +841,7 @@ class MessagesNotifier extends _$MessagesNotifier
           try {
             if (disposed || !ref.mounted) return;
             // Check current epoch for logging purposes
-            final currentEpoch = await mlsClient.getCurrentEpoch(
-              activeGroupId,
-            );
+            final currentEpoch = await mlsClient.getCurrentEpoch(activeGroupId);
             if (disposed || !ref.mounted) return;
             Logger.root.fine(
               'Current MLS epoch for room $roomId (group: $activeGroupId): $currentEpoch',
@@ -1257,11 +1256,19 @@ class MessagesNotifier extends _$MessagesNotifier
 
         if (event.isEditing) {
           var replaced = false;
-          final updated = _currentMessages.map((message) {
-            if (message.id != sent.id) return message;
-            replaced = true;
-            return sent;
-          }).toList();
+          final updated = <LocalChatMessage>[];
+          for (final message in _currentMessages) {
+            if (message.id == event.pendingMessageId &&
+                event.pendingMessageId != sent.id) {
+              continue;
+            }
+            if (message.id == sent.id) {
+              replaced = true;
+              updated.add(sent);
+            } else {
+              updated.add(message);
+            }
+          }
           if (!replaced) updated.add(sent);
 
           final eventMessage = event.eventMessage;
