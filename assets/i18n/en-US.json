@@ -6094,5 +6094,13 @@
   "aiAuthorizationNotNow": "Not now",
   "aiAuthorizationBrowserOpened": "Finish authorization in your browser, then try again.",
   "aiAuthorizationLaunchFailed": "Could not open the authorization page.",
-  "aiAuthorizationMissingUrl": "The server did not return an authorization link."
+  "aiAuthorizationMissingUrl": "The server did not return an authorization link.",
+  "aiConsoleDescription": "Manage Solar Network AI billing and authorization.",
+  "aiConsoleAuthorization": "Authorization",
+  "aiConsoleAuthorized": "Solar Network AI is authorized for this account.",
+  "aiConsoleNotAuthorized": "Solar Network AI is not authorized for this account.",
+  "aiConsoleAuthorize": "Authorize",
+  "aiConsoleDeauthorize": "Deauthorize",
+  "aiConsoleDeauthorizeHint": "Revoke Solar Network AI access for this account? New AI requests will ask for authorization again.",
+  "aiConsoleDeauthorized": "Solar Network AI deauthorized"
 }

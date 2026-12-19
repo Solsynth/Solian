@@ -20,6 +20,7 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:url_launcher/url_launcher_string.dart';
 import 'package:island/accounts/widgets/account/account_devices.dart';
 import 'package:island/accounts/widgets/account/account_authorized_apps.dart';
+import 'package:island/accounts/widgets/account/ai_console.dart';
 import 'package:island/accounts/widgets/name_change_card_sheet.dart';
 import 'package:island/accounts/account_pod.dart';
 import 'package:island/accounts/screens/me/settings_auth_factors.dart';
@@ -342,6 +343,22 @@ class AccountSettingsScreen extends HookConsumerWidget {
             isScrollControlled: true,
             useSafeArea: true,
             builder: (context) => const AccountAuthorizedAppsSheet(),
+          );
+        },
+      ),
+      ListTile(
+        minLeadingWidth: 44,
+        leading: _buildLeadingIcon(context, Symbols.auto_awesome_rounded),
+        title: Text('thoughtsConsoleTitle').tr(),
+        subtitle: Text('aiConsoleDescription').tr().fontSize(12),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 2),
+        trailing: const Icon(Symbols.chevron_right),
+        onTap: () {
+          showModalBottomSheet(
+            context: context,
+            isScrollControlled: true,
+            useSafeArea: true,
+            builder: (context) => const AiConsoleSheet(),
           );
         },
       ),
