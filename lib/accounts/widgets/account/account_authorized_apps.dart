@@ -12,6 +12,7 @@ import 'package:island/shared/widgets/empty_state.dart';
 import 'package:island/shared/widgets/extended_refresh_indicator.dart';
 import 'package:island/shared/widgets/layouts/sheet_scaffold.dart';
 import 'package:island/shared/widgets/response.dart';
+import 'package:material_symbols_icons/symbols.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:solar_network_sdk/solar_network_sdk.dart';
 import 'package:solar_network_foundation/solar_network_foundation.dart';
@@ -63,185 +64,207 @@ class _AuthorizedAppCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
     final lastUsedAt = app.lastUsedAt;
     final typeIcon = _typeIcon(app.type);
     final hasBackground = app.background != null;
-    final textShadow = _textShadow(hasBackground);
 
-    final card = Container(
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-      decoration: BoxDecoration(
-        color: colorScheme.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(SolRadius.card),
-      ),
-      child: Padding(
-        padding: EdgeInsets.zero,
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(SolRadius.card),
-          child: Stack(
-            children: [
-              if (hasBackground)
-                Positioned.fill(
-                  child: CloudImageWidget(
+    return Material(
+      color: colorScheme.surfaceContainerLow,
+      borderRadius: SolRadius.cardRadius,
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (hasBackground)
+            SizedBox(
+              height: 92,
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  CloudImageWidget(
                     file: app.background,
                     aspectRatio: 16 / 9,
+                    fit: BoxFit.cover,
                     noBlurhash: true,
                   ),
-                ),
-              if (hasBackground)
-                Positioned.fill(
-                  child: DecoratedBox(
+                  DecoratedBox(
                     decoration: BoxDecoration(
                       gradient: LinearGradient(
                         begin: Alignment.topCenter,
                         end: Alignment.bottomCenter,
                         colors: [
-                          Colors.black.withOpacity(0.08),
-                          Colors.black.withOpacity(0.35),
+                          colorScheme.surfaceContainerLow.withValues(alpha: 0),
+                          colorScheme.surfaceContainerLow.withValues(
+                            alpha: 0.9,
+                          ),
                         ],
                       ),
                     ),
                   ),
-                ),
-              Align(
-                alignment: hasBackground
-                    ? Alignment.bottomLeft
-                    : Alignment.centerLeft,
-                child: Padding(
-                  padding: EdgeInsets.all(16),
-                  child: Row(
-                    children: [
-                      app.picture != null
-                          ? ProfilePictureWidget(
-                              file: app.picture,
-                              radius: 24,
-                              borderRadius: 14,
-                              fallbackIcon: typeIcon,
-                            )
-                          : Container(
-                              width: 48,
-                              height: 48,
-                              decoration: BoxDecoration(
-                                color: colorScheme.primaryContainer,
-                                borderRadius: BorderRadius.circular(14),
-                              ),
-                              child: Icon(
-                                typeIcon,
-                                color: colorScheme.onPrimaryContainer,
-                              ),
+                ],
+              ),
+            ),
+          Padding(
+            padding: const EdgeInsets.all(SolSpace.lg),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    app.picture != null
+                        ? ProfilePictureWidget(
+                            file: app.picture,
+                            radius: 24,
+                            borderRadius: SolRadius.md,
+                            fallbackIcon: typeIcon,
+                          )
+                        : Container(
+                            width: 48,
+                            height: 48,
+                            decoration: BoxDecoration(
+                              color: colorScheme.primaryContainer,
+                              borderRadius: BorderRadius.circular(SolRadius.md),
                             ),
-                      Gap(12),
-                      Expanded(
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
+                            child: Icon(
+                              typeIcon,
+                              size: 22,
+                              color: colorScheme.onPrimaryContainer,
+                            ),
+                          ),
+                    const Gap(SolSpace.md),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            app.appName ?? app.appSlug ?? 'unknownApp'.tr(),
+                            style: theme.textTheme.titleMedium?.copyWith(
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: -0.2,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          if ((app.appDescription ?? '').isNotEmpty) ...[
+                            const Gap(2),
                             Text(
-                              app.appName ?? app.appSlug ?? 'unknownApp'.tr(),
-                              style: Theme.of(context).textTheme.titleMedium
-                                  ?.copyWith(shadows: textShadow),
+                              app.appDescription!,
+                              maxLines: 2,
                               overflow: TextOverflow.ellipsis,
-                            ),
-                            if ((app.appDescription ?? '').isNotEmpty)
-                              Text(
-                                app.appDescription!,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: Theme.of(context).textTheme.bodySmall
-                                    ?.copyWith(
-                                      color: hasBackground
-                                          ? Colors.white.withOpacity(0.9)
-                                          : colorScheme.onSurfaceVariant,
-                                      shadows: textShadow,
-                                    ),
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: colorScheme.onSurfaceVariant,
+                                height: 1.35,
                               ),
-                            Text(
-                              lastUsedAt != null
-                                  ? 'lastActiveAt'.tr(
-                                      args: [_formatDate(lastUsedAt)],
-                                    )
-                                  : 'neverUsed'.tr(),
-                              style: Theme.of(context).textTheme.bodySmall
-                                  ?.copyWith(
-                                    color: hasBackground
-                                        ? Colors.white.withOpacity(0.82)
-                                        : colorScheme.onSurfaceVariant,
-                                    shadows: textShadow,
-                                  ),
                             ),
-                            if (app.scopes.isNotEmpty) ...[
-                              Gap(6),
-                              GestureDetector(
-                                onTap: onEditScopes,
-                                child: Wrap(
-                                  spacing: 4,
-                                  runSpacing: 2,
-                                  children: app.scopes.map((scope) {
-                                    return Container(
-                                      padding: EdgeInsets.symmetric(
-                                        horizontal: 6,
-                                        vertical: 2,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        color: hasBackground
-                                            ? Colors.white.withOpacity(0.15)
-                                            : colorScheme.secondaryContainer,
-                                        borderRadius: BorderRadius.circular(6),
-                                      ),
-                                      child: Text(
-                                        scope,
-                                        style: Theme.of(context)
-                                            .textTheme
-                                            .labelSmall
-                                            ?.copyWith(
-                                              color: hasBackground
-                                                  ? Colors.white
-                                                  : colorScheme
-                                                        .onSecondaryContainer,
-                                              shadows: textShadow,
-                                            ),
-                                      ),
-                                    );
-                                  }).toList(),
+                          ],
+                          const Gap(4),
+                          Row(
+                            children: [
+                              Icon(
+                                Symbols.schedule,
+                                size: 13,
+                                color: colorScheme.outline,
+                              ),
+                              const Gap(4),
+                              Expanded(
+                                child: Text(
+                                  lastUsedAt != null
+                                      ? 'lastActiveAt'.tr(
+                                          args: [_formatDate(lastUsedAt)],
+                                        )
+                                      : 'neverUsed'.tr(),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                    color: colorScheme.onSurfaceVariant,
+                                    fontFeatures: const [
+                                      FontFeature.tabularFigures(),
+                                    ],
+                                  ),
                                 ),
                               ),
                             ],
-                          ],
-                        ),
+                          ),
+                        ],
                       ),
-                      IconButton(
-                        icon: Icon(
-                          Icons.logout,
-                          color: hasBackground ? Colors.white : null,
-                          shadows: textShadow,
+                    ),
+                  ],
+                ),
+                if (app.scopes.isNotEmpty) ...[
+                  const Gap(SolSpace.md),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: [
+                      for (final scope in app.scopes)
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: colorScheme.surfaceContainerHigh,
+                            borderRadius: SolRadius.pillRadius,
+                          ),
+                          child: Text(
+                            scope,
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              color: colorScheme.onSurfaceVariant,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
                         ),
-                        tooltip: 'deauthorize'.tr(),
-                        onPressed: () => deauthorize(app.id),
-                      ),
                     ],
                   ),
+                ],
+                const Gap(SolSpace.md),
+                Row(
+                  children: [
+                    if (onEditScopes != null)
+                      Expanded(
+                        child: FilledButton.tonalIcon(
+                          onPressed: onEditScopes,
+                          icon: const Icon(Symbols.tune, size: 17),
+                          label: Text('authorizedAppEditScopes'.tr()),
+                          style: FilledButton.styleFrom(
+                            backgroundColor: colorScheme.surfaceContainerHigh,
+                            foregroundColor: colorScheme.onSurface,
+                            visualDensity: VisualDensity.compact,
+                          ),
+                        ),
+                      ),
+                    if (onEditScopes != null) const Gap(SolSpace.sm),
+                    Expanded(
+                      child: FilledButton.tonalIcon(
+                        onPressed: () => deauthorize(app.id),
+                        icon: const Icon(Symbols.logout, size: 17),
+                        label: Text('deauthorize'.tr()),
+                        style: FilledButton.styleFrom(
+                          backgroundColor: colorScheme.errorContainer,
+                          foregroundColor: colorScheme.onErrorContainer,
+                          visualDensity: VisualDensity.compact,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
-        ),
+        ],
       ),
     );
-
-    if (hasBackground) {
-      return AspectRatio(aspectRatio: 16 / 9, child: card);
-    }
-
-    return card;
   }
 
   IconData _typeIcon(int type) {
     switch (type) {
       case 0:
-        return Icons.security;
+        return Symbols.verified_user;
       default:
-        return Icons.connecting_airports;
+        return Symbols.extension;
     }
   }
 
@@ -253,13 +276,6 @@ class _AuthorizedAppCard extends StatelessWidget {
       return isoDate;
     }
   }
-
-  List<Shadow>? _textShadow(bool enabled) {
-    if (!enabled) return null;
-    return const [
-      Shadow(color: Colors.black54, blurRadius: 8, offset: Offset(0, 2)),
-    ];
-  }
 }
 
 class AccountAuthorizedAppsSheet extends HookConsumerWidget {
@@ -268,6 +284,8 @@ class AccountAuthorizedAppsSheet extends HookConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final apps = ref.watch(authorizedAppsProvider);
+    final colorScheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
 
     void deauthorizeApp(String id) async {
       final confirm = await showConfirmAlert(
@@ -285,75 +303,124 @@ class AccountAuthorizedAppsSheet extends HookConsumerWidget {
       }
     }
 
+    Future<void> editScopes(AuthorizedApp app) async {
+      final result = await showModalBottomSheet<List<String>>(
+        context: context,
+        isScrollControlled: true,
+        useSafeArea: true,
+        builder: (_) => _ScopesEditor(initialScopes: app.scopes),
+      );
+      if (result == null || !context.mounted) return;
+      showLoadingModal(context);
+      try {
+        await withSudoRetry(
+          context,
+          ref,
+          () => ref
+              .read(solarNetworkClientProvider)
+              .stargate
+              .authorizeAppScopes(app.id, result),
+          onBeforePrompt: () => hideLoadingModal(context),
+        );
+        showSnackBar('scopesUpdated'.tr());
+        ref.invalidate(authorizedAppsProvider);
+      } catch (err) {
+        showErrorAlert(err);
+      }
+      if (context.mounted) hideLoadingModal(context);
+    }
+
     return SheetScaffold(
       titleText: 'authorizedApps'.tr(),
       child: apps.when(
         data: (data) {
           if (data.items.isEmpty && !data.isLoading) {
-            return EmptyState(
-              icon: Icons.app_settings_alt,
-              title: 'dataEmpty'.tr(),
-              compact: true,
+            return ExtendedRefreshIndicator(
+              onRefresh: () =>
+                  Future.sync(() => ref.invalidate(authorizedAppsProvider)),
+              child: EmptyState(
+                icon: Symbols.apps,
+                title: 'dataEmpty'.tr(),
+                description: 'authorizedAppsDescription'.tr(),
+                compact: true,
+              ),
             );
           }
           final isLoadingMore = data.isLoading && data.items.isNotEmpty;
+          final count = data.totalCount ?? data.items.length;
+
           return ExtendedRefreshIndicator(
             onRefresh: () =>
                 Future.sync(() => ref.invalidate(authorizedAppsProvider)),
-            child: ListView.builder(
-              padding: EdgeInsets.only(bottom: 16, top: 8),
-              itemCount: data.items.length + (data.hasMore ? 1 : 0),
-              itemBuilder: (context, index) {
-                if (index == data.items.length) {
-                  return Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(
+                SolSpace.lg,
+                SolSpace.xs,
+                SolSpace.lg,
+                SolSpace.xxl,
+              ),
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(4, 0, 4, SolSpace.md),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          'authorizedAppsDescription'.tr(),
+                          style: textTheme.bodySmall?.copyWith(
+                            color: colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ),
+                      const Gap(SolSpace.sm),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 3,
+                        ),
+                        decoration: BoxDecoration(
+                          color: colorScheme.surfaceContainerHigh,
+                          borderRadius: SolRadius.pillRadius,
+                        ),
+                        child: Text(
+                          'authorizedAppsCount'.plural(count),
+                          style: textTheme.labelSmall?.copyWith(
+                            color: colorScheme.onSurfaceVariant,
+                            fontWeight: FontWeight.w600,
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                for (var i = 0; i < data.items.length; i++) ...[
+                  _AuthorizedAppCard(
+                    app: data.items[i],
+                    deauthorize: deauthorizeApp,
+                    onEditScopes: () => editScopes(data.items[i]),
+                  ),
+                  if (i != data.items.length - 1) const Gap(SolSpace.md),
+                ],
+                if (data.hasMore)
+                  Padding(
+                    padding: const EdgeInsets.only(top: SolSpace.lg),
                     child: Center(
                       child: isLoadingMore
-                          ? SizedBox(
+                          ? const SizedBox(
                               width: 20,
                               height: 20,
                               child: CircularProgressIndicator(strokeWidth: 2),
                             )
-                          : TextButton(
+                          : FilledButton.tonal(
                               onPressed: () => ref
                                   .read(authorizedAppsProvider.notifier)
                                   .fetchFurther(),
                               child: Text('loadMore'.tr()),
                             ),
                     ),
-                  );
-                }
-                final app = data.items[index];
-                return _AuthorizedAppCard(
-                  app: app,
-                  deauthorize: deauthorizeApp,
-                  onEditScopes: () async {
-                    final result = await showModalBottomSheet<List<String>>(
-                      context: context,
-                      useSafeArea: true,
-                      builder: (_) => _ScopesEditor(initialScopes: app.scopes),
-                    );
-                    if (result == null || !context.mounted) return;
-                    showLoadingModal(context);
-                    try {
-                      await withSudoRetry(
-                        context,
-                        ref,
-                        () => ref
-                            .read(solarNetworkClientProvider)
-                            .stargate
-                            .authorizeAppScopes(app.id, result),
-                        onBeforePrompt: () => hideLoadingModal(context),
-                      );
-                      showSnackBar('scopesUpdated'.tr());
-                      ref.invalidate(authorizedAppsProvider);
-                    } catch (err) {
-                      showErrorAlert(err);
-                    }
-                    if (context.mounted) hideLoadingModal(context);
-                  },
-                );
-              },
+                  ),
+              ],
             ),
           );
         },
@@ -361,7 +428,7 @@ class AccountAuthorizedAppsSheet extends HookConsumerWidget {
           error: err,
           onRetry: () => ref.invalidate(authorizedAppsProvider),
         ),
-        loading: () => ResponseLoadingWidget(),
+        loading: () => const ResponseLoadingWidget(),
       ),
     );
   }
@@ -410,59 +477,118 @@ class _ScopesEditorState extends State<_ScopesEditor> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final customScopes = _selectedScopes.difference(_knownScopes.toSet());
+
     return SheetScaffold(
-      titleText: 'Scopes',
+      titleText: 'authorizedAppScopes'.tr(),
+      heightFactor: 0.65,
       child: ListView(
-        padding: EdgeInsets.all(16),
+        padding: const EdgeInsets.fromLTRB(
+          SolSpace.lg,
+          SolSpace.sm,
+          SolSpace.lg,
+          SolSpace.xxl,
+        ),
         children: [
-          Wrap(
-            spacing: 8,
-            runSpacing: 4,
-            children: [
-              for (final scope in _knownScopes)
-                FilterChip(
-                  label: Text(scope),
-                  selected: _selectedScopes.contains(scope),
-                  onSelected: (selected) {
-                    setState(() {
-                      if (selected) {
-                        _selectedScopes.add(scope);
-                      } else {
-                        _selectedScopes.remove(scope);
-                      }
-                    });
-                  },
-                ),
-              for (final scope in _selectedScopes.difference(
-                _knownScopes.toSet(),
-              ))
-                InputChip(
-                  label: Text(scope),
-                  onDeleted: () {
-                    setState(() => _selectedScopes.remove(scope));
-                  },
-                ),
-            ],
+          Container(
+            padding: const EdgeInsets.all(SolSpace.lg),
+            decoration: BoxDecoration(
+              color: colorScheme.surfaceContainerLow,
+              borderRadius: SolRadius.cardRadius,
+            ),
+            child: Wrap(
+              spacing: SolSpace.sm,
+              runSpacing: SolSpace.sm,
+              children: [
+                for (final scope in _knownScopes)
+                  FilterChip(
+                    side: BorderSide.none,
+                    backgroundColor: colorScheme.surfaceContainerHigh,
+                    selectedColor: colorScheme.primaryContainer,
+                    checkmarkColor: colorScheme.onPrimaryContainer,
+                    shape: const RoundedRectangleBorder(
+                      borderRadius: SolRadius.pillRadius,
+                    ),
+                    labelStyle: theme.textTheme.labelMedium?.copyWith(
+                      color: _selectedScopes.contains(scope)
+                          ? colorScheme.onPrimaryContainer
+                          : colorScheme.onSurfaceVariant,
+                      fontWeight: _selectedScopes.contains(scope)
+                          ? FontWeight.w700
+                          : FontWeight.w500,
+                    ),
+                    label: Text(scope),
+                    selected: _selectedScopes.contains(scope),
+                    onSelected: (selected) {
+                      setState(() {
+                        if (selected) {
+                          _selectedScopes.add(scope);
+                        } else {
+                          _selectedScopes.remove(scope);
+                        }
+                      });
+                    },
+                  ),
+                for (final scope in customScopes)
+                  InputChip(
+                    side: BorderSide.none,
+                    backgroundColor: colorScheme.secondaryContainer,
+                    deleteIconColor: colorScheme.onSecondaryContainer,
+                    shape: const RoundedRectangleBorder(
+                      borderRadius: SolRadius.pillRadius,
+                    ),
+                    labelStyle: theme.textTheme.labelMedium?.copyWith(
+                      color: colorScheme.onSecondaryContainer,
+                      fontWeight: FontWeight.w600,
+                    ),
+                    label: Text(scope),
+                    onDeleted: () {
+                      setState(() => _selectedScopes.remove(scope));
+                    },
+                  ),
+              ],
+            ),
           ),
-          Gap(12),
+          const Gap(SolSpace.lg),
           Row(
             children: [
               Expanded(
                 child: TextField(
                   controller: _customController,
-                  decoration: InputDecoration(hintText: 'Add custom scope'),
+                  decoration: InputDecoration(
+                    hintText: 'authorizedAppAddCustomScope'.tr(),
+                    filled: true,
+                    fillColor: colorScheme.surfaceContainerLow,
+                    border: const OutlineInputBorder(
+                      borderRadius: SolRadius.inputRadius,
+                      borderSide: BorderSide.none,
+                    ),
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: SolSpace.lg,
+                      vertical: SolSpace.md,
+                    ),
+                  ),
                   onSubmitted: (_) => _addCustom(),
                 ),
               ),
-              Gap(8),
-              IconButton(onPressed: _addCustom, icon: Icon(Icons.add)),
+              const Gap(SolSpace.sm),
+              IconButton.filledTonal(
+                onPressed: _addCustom,
+                icon: const Icon(Symbols.add),
+                tooltip: 'authorizedAppAddCustomScope'.tr(),
+              ),
             ],
           ),
-          Gap(16),
-          Align(
-            alignment: Alignment.centerRight,
+          const Gap(SolSpace.xl),
+          SizedBox(
+            width: double.infinity,
             child: FilledButton(
               onPressed: () => Navigator.pop(context, _selectedScopes.toList()),
+              style: FilledButton.styleFrom(
+                padding: const EdgeInsets.symmetric(vertical: SolSpace.md),
+              ),
               child: Text('save'.tr()),
             ),
           ),

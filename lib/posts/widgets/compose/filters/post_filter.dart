@@ -26,10 +26,10 @@ class PostFilterWidget extends HookConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
+    final showSearchInAdvanced = !hideSearch && !showSearchAtTop;
     final initialShowAdvancedFilters =
-        (initialQuery.queryTerm?.isNotEmpty ?? false) ||
+        (showSearchInAdvanced &&
+            (initialQuery.queryTerm?.isNotEmpty ?? false)) ||
         initialQuery.searchEngine != null ||
         initialQuery.periodStart != null ||
         initialQuery.periodEnd != null ||
@@ -82,17 +82,20 @@ class PostFilterWidget extends HookConsumerWidget {
     }
 
     void resetAdvancedFilters() {
-      queryTerm.value = null;
-      searchController.clear();
+      if (showSearchInAdvanced) {
+        queryTerm.value = null;
+        searchController.clear();
+      }
       searchEngine.value = null;
       order.value = null;
+      orderDesc.value = true;
       periodStart.value = null;
       periodEnd.value = null;
       updateQuery();
     }
 
     final activeAdvancedCount = [
-      queryTerm.value?.isNotEmpty == true,
+      showSearchInAdvanced && (queryTerm.value?.isNotEmpty == true),
       searchEngine.value != null,
       order.value != null,
       periodStart.value != null,
@@ -131,358 +134,306 @@ class PostFilterWidget extends HookConsumerWidget {
       return () => categoryTabController.removeListener(onTabChanged);
     }, [categoryTabController]);
 
-    return ExploreCard(
-      padding: const EdgeInsets.all(SolSpace.lg),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Wrap(
-            spacing: SolSpace.sm,
-            runSpacing: SolSpace.sm,
-            children: [
-              _TypeFilterChip(
-                value: type.value,
-                onSelected: (value) {
-                  type.value = value;
-                  final tabIndex = switch (value) {
-                    0 => 1,
-                    1 => 2,
-                    _ => 0,
-                  };
-                  if (categoryTabController.index != tabIndex) {
-                    categoryTabController.animateTo(tabIndex);
-                  } else {
+    Widget buildSearchField() {
+      return TextField(
+        controller: searchController,
+        decoration: InputDecoration(
+          labelText: 'search'.tr(),
+          hintText: 'searchPosts'.tr(),
+          prefixIcon: const Icon(Symbols.search, size: 20),
+          suffixIcon: (queryTerm.value?.isNotEmpty ?? false)
+              ? IconButton(
+                  icon: const Icon(Symbols.close, size: 18),
+                  onPressed: () {
+                    searchController.clear();
+                    queryTerm.value = null;
                     updateQuery();
-                  }
-                },
-              ),
-              _FilterChipButton(
-                icon: Symbols.reply,
-                label: 'reply'.tr(),
-                stateIcon: switch (includeReplies.value) {
-                  true => Symbols.check_circle,
-                  false => Symbols.remove_circle,
-                  null => Symbols.radio_button_unchecked,
-                },
-                emphasized: includeReplies.value != null,
-                onTap: () {
-                  includeReplies.value = switch (includeReplies.value) {
-                    false => null,
-                    null => true,
-                    true => false,
-                  };
-                  updateQuery();
-                },
-              ),
-              _FilterChipButton(
-                icon: Symbols.attachment,
-                label: 'attachments'.tr(),
-                stateIcon: mediaOnly.value
-                    ? Symbols.check_circle
-                    : Symbols.radio_button_unchecked,
-                emphasized: mediaOnly.value,
-                onTap: () {
-                  mediaOnly.value = !mediaOnly.value;
-                  updateQuery();
-                },
-              ),
-            ],
+                  },
+                )
+              : null,
+        ),
+        onChanged: (value) {
+          queryTerm.value = value.isEmpty ? null : value;
+          updateQuery();
+        },
+      );
+    }
+
+    final quickChips = <Widget>[
+      _TypeFilterChip(
+        value: type.value,
+        onSelected: (value) {
+          type.value = value;
+          final tabIndex = switch (value) {
+            0 => 1,
+            1 => 2,
+            _ => 0,
+          };
+          if (categoryTabController.index != tabIndex) {
+            categoryTabController.animateTo(tabIndex);
+          } else {
+            updateQuery();
+          }
+        },
+      ),
+      _FilterChipButton(
+        icon: Symbols.reply,
+        label: 'reply'.tr(),
+        trailingIcon: switch (includeReplies.value) {
+          true => Symbols.check_circle,
+          false => Symbols.remove_circle,
+          null => Symbols.radio_button_unchecked,
+        },
+        emphasized: includeReplies.value == true,
+        onTap: () {
+          includeReplies.value = switch (includeReplies.value) {
+            false => null,
+            null => true,
+            true => false,
+          };
+          updateQuery();
+        },
+      ),
+      _FilterChipButton(
+        icon: Symbols.attachment,
+        label: 'attachments'.tr(),
+        trailingIcon: mediaOnly.value ? Symbols.check_circle : null,
+        emphasized: mediaOnly.value,
+        onTap: () {
+          mediaOnly.value = !mediaOnly.value;
+          updateQuery();
+        },
+      ),
+    ];
+
+    final advancedToggle = _AdvancedFilterChip(
+      expanded: showAdvancedFilters.value,
+      activeCount: activeAdvancedCount,
+      onTap: () {
+        showAdvancedFilters.value = !showAdvancedFilters.value;
+      },
+    );
+
+    Widget buildSortDropdown() {
+      return DropdownButtonFormField<String?>(
+        isExpanded: true,
+        borderRadius: SolRadius.menuRadius,
+        decoration: InputDecoration(
+          labelText: 'sortBy'.tr(),
+          prefixIcon: const Icon(Symbols.sort, size: 20),
+        ),
+        initialValue: order.value,
+        items: [
+          DropdownMenuItem<String?>(
+            value: 'date',
+            child: Text('date'.tr(), overflow: TextOverflow.ellipsis),
           ),
-          if (!hideSearch && showSearchAtTop) ...[
-            const Gap(SolSpace.md),
-            TextField(
-              controller: searchController,
-              decoration: InputDecoration(
-                labelText: 'search'.tr(),
-                hintText: 'searchPosts'.tr(),
-                prefixIcon: const Padding(
-                  padding: EdgeInsets.only(
-                    left: SolSpace.lg,
-                    right: SolSpace.sm,
-                  ),
-                  child: Icon(Symbols.search),
-                ),
-                suffixIcon: (queryTerm.value?.isNotEmpty ?? false)
-                    ? IconButton(
-                        visualDensity: const VisualDensity(
-                          horizontal: -4,
-                          vertical: -4,
-                        ),
-                        icon: const Icon(Symbols.close, size: 18),
-                        onPressed: () {
-                          searchController.clear();
-                          queryTerm.value = null;
-                          updateQuery();
-                        },
-                      )
-                    : null,
-              ),
-              onChanged: (value) {
-                queryTerm.value = value.isEmpty ? null : value;
+          DropdownMenuItem<String?>(
+            value: 'popularity',
+            child: Text('popularity'.tr(), overflow: TextOverflow.ellipsis),
+          ),
+        ],
+        onChanged: (value) {
+          order.value = value;
+          updateQuery();
+        },
+      );
+    }
+
+    Widget buildOrderDropdown() {
+      return DropdownButtonFormField<bool>(
+        isExpanded: true,
+        borderRadius: SolRadius.menuRadius,
+        decoration: InputDecoration(
+          labelText: 'order'.tr(),
+          prefixIcon: const Icon(Symbols.swap_vert, size: 20),
+        ),
+        initialValue: orderDesc.value,
+        items: [
+          DropdownMenuItem<bool>(
+            value: true,
+            child: Text('descending'.tr(), overflow: TextOverflow.ellipsis),
+          ),
+          DropdownMenuItem<bool>(
+            value: false,
+            child: Text('ascending'.tr(), overflow: TextOverflow.ellipsis),
+          ),
+        ],
+        onChanged: (value) {
+          orderDesc.value = value ?? true;
+          updateQuery();
+        },
+      );
+    }
+
+    Widget buildFromDateField() {
+      return _DateFieldButton(
+        label: 'fromDate'.tr(),
+        value: periodStart.value,
+        onTap: () => pickDate(periodStart),
+        onClear: periodStart.value == null
+            ? null
+            : () {
+                periodStart.value = null;
                 updateQuery();
               },
-            ),
-          ],
-          const Gap(SolSpace.md),
-          Material(
-            color: colorScheme.surfaceContainerLowest,
-            borderRadius: BorderRadius.circular(SolRadius.md),
-            child: InkWell(
-              borderRadius: BorderRadius.circular(SolRadius.md),
-              onTap: () {
-                showAdvancedFilters.value = !showAdvancedFilters.value;
+      );
+    }
+
+    Widget buildToDateField() {
+      return _DateFieldButton(
+        label: 'toDate'.tr(),
+        value: periodEnd.value,
+        onTap: () => pickDate(periodEnd),
+        onClear: periodEnd.value == null
+            ? null
+            : () {
+                periodEnd.value = null;
+                updateQuery();
               },
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: SolSpace.md,
-                  vertical: SolSpace.md,
-                ),
-                child: Row(
-                  children: [
-                    Container(
-                      width: 36,
-                      height: 36,
-                      decoration: BoxDecoration(
-                        color: colorScheme.secondaryContainer,
-                        borderRadius: BorderRadius.circular(SolRadius.sm),
-                      ),
-                      child: Icon(
-                        Symbols.tune,
-                        size: 18,
-                        color: colorScheme.onSecondaryContainer,
-                      ),
-                    ),
-                    const Gap(SolSpace.md),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'advancedFilters'.tr(),
-                            style: theme.textTheme.labelLarge,
-                          ),
-                          Text(
-                            'searchPostsDescription'.tr(),
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: theme.colorScheme.onSurfaceVariant,
-                              fontSize: 11,
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ],
-                      ),
-                    ),
-                    if (activeAdvancedCount > 0) ...[
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: SolSpace.sm,
-                          vertical: SolSpace.xxs,
-                        ),
-                        decoration: BoxDecoration(
-                          color: colorScheme.primaryContainer,
-                          borderRadius: SolRadius.pillRadius,
-                        ),
-                        child: Text(
-                          activeAdvancedCount.toString(),
-                          style: theme.textTheme.labelMedium?.copyWith(
-                            color: colorScheme.onPrimaryContainer,
-                            fontSize: 11,
-                          ),
+      );
+    }
+
+    return Align(
+      alignment: Alignment.topCenter,
+      heightFactor: 1.0,
+      child: ExploreCard(
+        padding: const EdgeInsets.all(SolSpace.lg),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final isWideBar = constraints.maxWidth >= 520;
+            final useTwoColumns = constraints.maxWidth >= 380;
+
+            return Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (!hideSearch && showSearchAtTop) ...[
+                  buildSearchField(),
+                  const Gap(SolSpace.md),
+                ],
+                if (isWideBar)
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      Expanded(
+                        child: Wrap(
+                          spacing: SolSpace.sm,
+                          runSpacing: SolSpace.sm,
+                          children: quickChips,
                         ),
                       ),
                       const Gap(SolSpace.sm),
+                      advancedToggle,
                     ],
-                    Icon(
-                      showAdvancedFilters.value
-                          ? Symbols.expand_less
-                          : Symbols.expand_more,
-                      size: 20,
-                      color: colorScheme.onSurfaceVariant,
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-          AnimatedCrossFade(
-            firstChild: const SizedBox.shrink(),
-            secondChild: Padding(
-              padding: const EdgeInsets.only(top: SolSpace.md),
-              child: Container(
-                padding: const EdgeInsets.all(SolSpace.lg),
-                decoration: BoxDecoration(
-                  color: colorScheme.surfaceContainerLowest,
-                  borderRadius: SolRadius.cardRadius,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    if (!hideSearch && !showSearchAtTop) ...[
-                      TextField(
-                        controller: searchController,
+                  )
+                else
+                  Wrap(
+                    spacing: SolSpace.sm,
+                    runSpacing: SolSpace.sm,
+                    children: [...quickChips, advancedToggle],
+                  ),
+                AnimatedCrossFade(
+                  firstChild: const SizedBox.shrink(),
+                  secondChild: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const Gap(SolSpace.lg),
+                      if (showSearchInAdvanced) ...[
+                        buildSearchField(),
+                        const Gap(SolSpace.md),
+                      ],
+                      DropdownButtonFormField<String?>(
+                        isExpanded: true,
+                        borderRadius: SolRadius.menuRadius,
                         decoration: InputDecoration(
-                          labelText: 'search'.tr(),
-                          hintText: 'searchPosts'.tr(),
-                          prefixIcon: const Icon(Symbols.search),
-                          suffixIcon: (queryTerm.value?.isNotEmpty ?? false)
-                              ? IconButton(
-                                  visualDensity: const VisualDensity(
-                                    horizontal: -4,
-                                    vertical: -4,
-                                  ),
-                                  icon: const Icon(Symbols.close, size: 18),
-                                  onPressed: () {
-                                    searchController.clear();
-                                    queryTerm.value = null;
-                                    updateQuery();
-                                  },
-                                )
-                              : null,
+                          labelText: 'searchEngine'.tr(),
+                          prefixIcon: const Icon(
+                            Symbols.travel_explore,
+                            size: 20,
+                          ),
                         ),
+                        initialValue: searchEngine.value,
+                        items: [
+                          DropdownMenuItem<String?>(
+                            value: null,
+                            child: Text(
+                              'searchEngineDefault'.tr(),
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          DropdownMenuItem<String?>(
+                            value: 'semantic',
+                            child: Text(
+                              'searchEngineSemantic'.tr(),
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          DropdownMenuItem<String?>(
+                            value: 'fulltext',
+                            child: Text(
+                              'searchEngineFulltext'.tr(),
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        ],
                         onChanged: (value) {
-                          queryTerm.value = value.isEmpty ? null : value;
+                          searchEngine.value = value;
                           updateQuery();
                         },
                       ),
                       const Gap(SolSpace.md),
-                    ],
-                    Row(
-                      children: [
-                        Expanded(
-                          child: DropdownButtonFormField<String?>(
-                            decoration: InputDecoration(
-                              labelText: 'searchEngine'.tr(),
-                              prefixIcon: const Icon(Symbols.travel_explore),
-                            ),
-                            initialValue: searchEngine.value,
-                            items: [
-                              DropdownMenuItem<String?>(
-                                value: null,
-                                child: Text('searchEngineDefault'.tr()),
-                              ),
-                              DropdownMenuItem<String?>(
-                                value: 'semantic',
-                                child: Text('searchEngineSemantic'.tr()),
-                              ),
-                              DropdownMenuItem<String?>(
-                                value: 'fulltext',
-                                child: Text('searchEngineFulltext'.tr()),
-                              ),
-                            ],
-                            onChanged: (value) {
-                              searchEngine.value = value;
-                              updateQuery();
-                            },
-                          ),
-                        ),
-                      ],
-                    ),
-                    const Gap(SolSpace.md),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: DropdownButtonFormField<String?>(
-                            decoration: InputDecoration(
-                              labelText: 'sortBy'.tr(),
-                              isDense: true,
-                            ),
-                            initialValue: order.value,
-                            items: [
-                              DropdownMenuItem<String?>(
-                                value: 'date',
-                                child: Text('date'.tr()),
-                              ),
-                              DropdownMenuItem<String?>(
-                                value: 'popularity',
-                                child: Text('popularity'.tr()),
-                              ),
-                            ],
-                            onChanged: (value) {
-                              order.value = value;
-                              updateQuery();
-                            },
-                          ),
-                        ),
+                      if (useTwoColumns)
+                        Row(
+                          children: [
+                            Expanded(child: buildSortDropdown()),
+                            const Gap(SolSpace.md),
+                            Expanded(child: buildOrderDropdown()),
+                          ],
+                        )
+                      else ...[
+                        buildSortDropdown(),
                         const Gap(SolSpace.md),
-                        Expanded(
-                          child: DropdownButtonFormField<bool>(
-                            decoration: InputDecoration(
-                              labelText: 'order'.tr(),
-                              isDense: true,
-                            ),
-                            initialValue: orderDesc.value,
-                            items: [
-                              const DropdownMenuItem<bool>(
-                                value: true,
-                                child: Text('Descending'),
-                              ),
-                              const DropdownMenuItem<bool>(
-                                value: false,
-                                child: Text('Ascending'),
-                              ),
-                            ],
-                            onChanged: (value) {
-                              orderDesc.value = value ?? true;
-                              updateQuery();
-                            },
-                          ),
-                        ),
+                        buildOrderDropdown(),
                       ],
-                    ),
-                    const Gap(SolSpace.md),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: _DateFieldButton(
-                            label: 'fromDate'.tr(),
-                            value: periodStart.value,
-                            onTap: () => pickDate(periodStart),
-                            onClear: periodStart.value == null
-                                ? null
-                                : () {
-                                    periodStart.value = null;
-                                    updateQuery();
-                                  },
-                          ),
-                        ),
+                      const Gap(SolSpace.md),
+                      if (useTwoColumns)
+                        Row(
+                          children: [
+                            Expanded(child: buildFromDateField()),
+                            const Gap(SolSpace.md),
+                            Expanded(child: buildToDateField()),
+                          ],
+                        )
+                      else ...[
+                        buildFromDateField(),
                         const Gap(SolSpace.md),
-                        Expanded(
-                          child: _DateFieldButton(
-                            label: 'toDate'.tr(),
-                            value: periodEnd.value,
-                            onTap: () => pickDate(periodEnd),
-                            onClear: periodEnd.value == null
-                                ? null
-                                : () {
-                                    periodEnd.value = null;
-                                    updateQuery();
-                                  },
+                        buildToDateField(),
+                      ],
+                      if (activeAdvancedCount > 0) ...[
+                        const Gap(SolSpace.sm),
+                        Align(
+                          alignment: Alignment.centerRight,
+                          child: TextButton.icon(
+                            onPressed: resetAdvancedFilters,
+                            icon: const Icon(Symbols.restart_alt, size: 18),
+                            label: Text('clear'.tr()),
                           ),
                         ),
                       ],
-                    ),
-                    if (activeAdvancedCount > 0) ...[
-                      const Gap(SolSpace.xs),
-                      Align(
-                        alignment: Alignment.centerRight,
-                        child: TextButton.icon(
-                          onPressed: resetAdvancedFilters,
-                          icon: const Icon(Symbols.restart_alt),
-                          label: Text('clear'.tr()),
-                        ),
-                      ),
                     ],
-                  ],
+                  ),
+                  crossFadeState: showAdvancedFilters.value
+                      ? CrossFadeState.showSecond
+                      : CrossFadeState.showFirst,
+                  sizeCurve: Curves.easeOutCubic,
+                  duration: const Duration(milliseconds: 200),
                 ),
-              ),
-            ),
-            crossFadeState: showAdvancedFilters.value
-                ? CrossFadeState.showSecond
-                : CrossFadeState.showFirst,
-            duration: const Duration(milliseconds: 180),
-          ),
-        ],
+              ],
+            );
+          },
+        ),
       ),
     );
   }
@@ -491,64 +442,162 @@ class PostFilterWidget extends HookConsumerWidget {
 class _FilterChipButton extends StatelessWidget {
   final IconData icon;
   final String label;
-  final IconData stateIcon;
+  final IconData? trailingIcon;
   final bool emphasized;
   final VoidCallback onTap;
 
   const _FilterChipButton({
     required this.icon,
     required this.label,
-    required this.stateIcon,
+    this.trailingIcon,
     required this.emphasized,
     required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final foreground = emphasized
+        ? colorScheme.onSecondaryContainer
+        : colorScheme.onSurface;
+    final iconColor = emphasized
+        ? colorScheme.onSecondaryContainer
+        : colorScheme.onSurfaceVariant;
 
     return Material(
       color: emphasized
           ? colorScheme.secondaryContainer
           : colorScheme.surfaceContainerHigh,
-      borderRadius: BorderRadius.circular(SolRadius.sm),
+      borderRadius: BorderRadius.circular(SolRadius.chip),
       child: InkWell(
-        borderRadius: BorderRadius.circular(SolRadius.sm),
+        borderRadius: BorderRadius.circular(SolRadius.chip),
         onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: SolSpace.md,
-            vertical: SolSpace.sm,
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                icon,
-                size: 16,
-                color: emphasized
-                    ? colorScheme.onSecondaryContainer
-                    : colorScheme.onSurfaceVariant,
-              ),
-              const Gap(SolSpace.xs),
-              Text(
-                label,
-                style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                  color: emphasized
-                      ? colorScheme.onSecondaryContainer
-                      : colorScheme.onSurface,
-                  fontSize: 12,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 40),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: SolSpace.md + 2,
+              vertical: SolSpace.sm,
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(icon, size: 18, color: iconColor),
+                const Gap(SolSpace.sm),
+                Flexible(
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.labelLarge?.copyWith(
+                      color: foreground,
+                      fontWeight: emphasized
+                          ? FontWeight.w600
+                          : FontWeight.w500,
+                    ),
+                  ),
                 ),
-              ),
-              const Gap(SolSpace.xs),
-              Icon(
-                stateIcon,
-                size: 16,
-                color: emphasized
-                    ? colorScheme.onSecondaryContainer
-                    : colorScheme.onSurfaceVariant,
-              ),
-            ],
+                if (trailingIcon != null) ...[
+                  const Gap(SolSpace.xs + 2),
+                  Icon(trailingIcon, size: 18, color: iconColor),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _AdvancedFilterChip extends StatelessWidget {
+  final bool expanded;
+  final int activeCount;
+  final VoidCallback onTap;
+
+  const _AdvancedFilterChip({
+    required this.expanded,
+    required this.activeCount,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final active = expanded || activeCount > 0;
+    final foreground = active
+        ? colorScheme.onSecondaryContainer
+        : colorScheme.onSurface;
+    final iconColor = active
+        ? colorScheme.onSecondaryContainer
+        : colorScheme.onSurfaceVariant;
+
+    return Material(
+      color: active
+          ? colorScheme.secondaryContainer
+          : colorScheme.surfaceContainerHigh,
+      borderRadius: BorderRadius.circular(SolRadius.chip),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(SolRadius.chip),
+        onTap: onTap,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 40),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: SolSpace.md + 2,
+              vertical: SolSpace.sm,
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Symbols.tune, size: 18, color: iconColor),
+                const Gap(SolSpace.sm),
+                Flexible(
+                  child: Text(
+                    'advancedFilters'.tr(),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.labelLarge?.copyWith(
+                      color: foreground,
+                      fontWeight: active ? FontWeight.w600 : FontWeight.w500,
+                    ),
+                  ),
+                ),
+                if (activeCount > 0) ...[
+                  const Gap(SolSpace.sm),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: SolSpace.sm,
+                      vertical: 1,
+                    ),
+                    decoration: BoxDecoration(
+                      color: colorScheme.primary,
+                      borderRadius: SolRadius.pillRadius,
+                    ),
+                    child: Text(
+                      activeCount.toString(),
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: colorScheme.onPrimary,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ],
+                const Gap(SolSpace.xs),
+                AnimatedRotation(
+                  turns: expanded ? 0.5 : 0,
+                  duration: const Duration(milliseconds: 200),
+                  curve: Curves.easeOutCubic,
+                  child: Icon(
+                    Symbols.keyboard_arrow_down,
+                    size: 18,
+                    color: iconColor,
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -564,7 +613,15 @@ class _TypeFilterChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final selected = value != null;
+    final foreground = selected
+        ? colorScheme.onSecondaryContainer
+        : colorScheme.onSurface;
+    final iconColor = selected
+        ? colorScheme.onSecondaryContainer
+        : colorScheme.onSurfaceVariant;
     final label = switch (value) {
       0 => 'postTypePost'.tr(),
       1 => 'postArticle'.tr(),
@@ -583,44 +640,37 @@ class _TypeFilterChip extends StatelessWidget {
         PopupMenuItem<int?>(value: 2, child: Text('postBlog'.tr())),
       ],
       child: Material(
-        color: value != null
+        color: selected
             ? colorScheme.secondaryContainer
             : colorScheme.surfaceContainerHigh,
-        borderRadius: BorderRadius.circular(SolRadius.sm),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: SolSpace.md,
-            vertical: SolSpace.sm,
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                Symbols.category,
-                size: 16,
-                color: value != null
-                    ? colorScheme.onSecondaryContainer
-                    : colorScheme.onSurfaceVariant,
-              ),
-              const Gap(SolSpace.xs),
-              Text(
-                label,
-                style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                  color: value != null
-                      ? colorScheme.onSecondaryContainer
-                      : colorScheme.onSurface,
-                  fontSize: 12,
+        borderRadius: BorderRadius.circular(SolRadius.chip),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 40),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: SolSpace.md + 2,
+              vertical: SolSpace.sm,
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Symbols.category, size: 18, color: iconColor),
+                const Gap(SolSpace.sm),
+                Flexible(
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.labelLarge?.copyWith(
+                      color: foreground,
+                      fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                    ),
+                  ),
                 ),
-              ),
-              const Gap(SolSpace.xs),
-              Icon(
-                Symbols.expand_more,
-                size: 16,
-                color: value != null
-                    ? colorScheme.onSecondaryContainer
-                    : colorScheme.onSurfaceVariant,
-              ),
-            ],
+                const Gap(SolSpace.xs),
+                Icon(Symbols.keyboard_arrow_down, size: 18, color: iconColor),
+              ],
+            ),
           ),
         ),
       ),
@@ -645,71 +695,80 @@ class _DateFieldButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
-    final formattedDate = value != null
+    final hasValue = value != null;
+    final formattedDate = hasValue
         ? DateFormat(
             'yyyy-MM-dd',
           ).format(DateTime.fromMillisecondsSinceEpoch(value! * 1000))
         : 'selectDate'.tr();
 
     return Material(
-      color: colorScheme.surfaceContainerHigh,
-      borderRadius: BorderRadius.circular(SolRadius.sm),
+      color: colorScheme.surfaceContainerHigh.withValues(alpha: 0.7),
+      borderRadius: SolRadius.inputRadius,
       child: InkWell(
-        borderRadius: BorderRadius.circular(SolRadius.sm),
+        borderRadius: SolRadius.inputRadius,
         onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: SolSpace.md,
-            vertical: SolSpace.sm,
-          ),
-          child: Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      label,
-                      style: theme.textTheme.labelMedium?.copyWith(
-                        color: colorScheme.onSurfaceVariant,
-                        fontSize: 11,
-                      ),
-                    ),
-                    const Gap(SolSpace.xxs),
-                    Text(
-                      formattedDate,
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: value != null
-                            ? colorScheme.onSurface
-                            : colorScheme.onSurfaceVariant,
-                        fontSize: 12,
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ],
-                ),
-              ),
-              if (onClear != null)
-                IconButton(
-                  icon: const Icon(Symbols.close, size: 18),
-                  visualDensity: const VisualDensity(
-                    horizontal: -4,
-                    vertical: -4,
-                  ),
-                  constraints: const BoxConstraints(
-                    minWidth: 28,
-                    minHeight: 28,
-                  ),
-                  onPressed: onClear,
-                )
-              else
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 56),
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(
+              SolSpace.lg,
+              SolSpace.sm,
+              onClear != null ? SolSpace.xs : SolSpace.lg,
+              SolSpace.sm,
+            ),
+            child: Row(
+              children: [
                 Icon(
                   Symbols.calendar_today,
-                  size: 16,
-                  color: colorScheme.onSurfaceVariant,
+                  size: 20,
+                  color: hasValue
+                      ? colorScheme.primary
+                      : colorScheme.onSurfaceVariant,
                 ),
-            ],
+                const Gap(SolSpace.md),
+                Expanded(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        label,
+                        style: theme.textTheme.labelMedium?.copyWith(
+                          color: hasValue
+                              ? colorScheme.primary
+                              : colorScheme.onSurfaceVariant,
+                          fontWeight: hasValue
+                              ? FontWeight.w600
+                              : FontWeight.w500,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      const Gap(SolSpace.xxs),
+                      Text(
+                        formattedDate,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: hasValue
+                              ? colorScheme.onSurface
+                              : colorScheme.onSurfaceVariant.withValues(
+                                  alpha: 0.72,
+                                ),
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
+                  ),
+                ),
+                if (onClear != null)
+                  IconButton(
+                    icon: const Icon(Symbols.close, size: 18),
+                    visualDensity: VisualDensity.compact,
+                    onPressed: onClear,
+                  ),
+              ],
+            ),
           ),
         ),
       ),

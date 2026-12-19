@@ -327,6 +327,8 @@ class MultiViewDesktop {
 
   Rect getBounds() => Rect.zero;
 
+  Rect getPhysicalBounds() => Rect.zero;
+
   Size getSize() => Size.zero;
 
   Offset getPosition() => Offset.zero;

@@ -4,6 +4,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:island/core/desktop_overlay_passthrough.dart';
 import 'package:island/route.dart';
 import 'package:island/shared/widgets/empty_state.dart';
 import 'package:solar_network_foundation/solar_network_foundation.dart';
@@ -197,15 +198,18 @@ class TaskOverlay extends HookConsumerWidget {
           bottom:
               _taskOverlayBottomMargin + MediaQuery.paddingOf(context).bottom,
         ),
-        child: _TaskOverlayPill(
-          snapshot: shown,
-          unfold: CurvedAnimation(
-            parent: unfold,
-            curve: Curves.easeOutCubic,
-            reverseCurve: Curves.easeInCubic,
+        child: OverlayInteractiveRegion(
+          hitPadding: const EdgeInsets.all(2),
+          child: _TaskOverlayPill(
+            snapshot: shown,
+            unfold: CurvedAnimation(
+              parent: unfold,
+              curve: Curves.easeOutCubic,
+              reverseCurve: Curves.easeInCubic,
+            ),
+            isDesktop: isDesktop,
+            onTap: onTap,
           ),
-          isDesktop: isDesktop,
-          onTap: onTap,
         ),
       ),
     );

@@ -10,6 +10,7 @@ import 'package:flutter_localizations/flutter_localizations.dart'
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:island/core/config.dart';
 import 'package:island/core/desktop_multiview.dart';
+import 'package:island/core/desktop_overlay_passthrough.dart';
 import 'package:island/core/desktop_window_scope.dart';
 import 'package:island/core/notification.dart';
 import 'package:island/core/theme.dart';
@@ -61,6 +62,9 @@ class NotificationOverlayWindowController {
   bool _opening = false;
   int _lastItemCount = 0;
   bool _isShowing = false;
+  Timer? _warmUpTimer;
+  final OverlayHitTestRegistry _hitTestRegistry = OverlayHitTestRegistry();
+  DesktopOverlayPassthroughController? _passthrough;
 
   bool get isOpen => _windowId != null;
 
@@ -68,8 +72,21 @@ class NotificationOverlayWindowController {
 
   /// Pre-warms the hidden, click-through native overlay window so subsequent
   /// notifications never call `openWindow` or `show` and never steal focus.
-  Future<void> warmUp() async {
-    await _ensureWindowCreated();
+  Future<void> warmUp() {
+    // Defer off the current frame/build stack so native FFI `createWindow`
+    // never triggers `PlatformDispatcher._addView` -> `didChangeMetrics`
+    // during `WindowScaffold.build`.
+    _warmUpTimer?.cancel();
+    final completer = Completer<void>();
+    _warmUpTimer = Timer(Duration.zero, () async {
+      _warmUpTimer = null;
+      try {
+        await _ensureWindowCreated();
+      } finally {
+        if (!completer.isCompleted) completer.complete();
+      }
+    });
+    return completer.future;
   }
 
   /// Syncs the native overlay window visibility with [notifications].
@@ -105,7 +122,10 @@ class NotificationOverlayWindowController {
       final id = await mvd.openWindow(
         (context, viewId) => SecondaryWindowScope(
           viewId: viewId,
-          child: NotificationOverlayWindowApp(viewId: viewId),
+          child: NotificationOverlayWindowApp(
+            viewId: viewId,
+            hitTestRegistry: _hitTestRegistry,
+          ),
         ),
         options: mvd.WindowOptions(
           size: kTopOverlayWindowSize,
@@ -123,6 +143,11 @@ class NotificationOverlayWindowController {
         ),
       );
       _windowId = id;
+      _passthrough?.dispose();
+      _passthrough = DesktopOverlayPassthroughController(
+        viewId: id,
+        registry: _hitTestRegistry,
+      );
       _configureWindow(id);
       _applyVisibility(visible: _lastItemCount > 0);
       unawaited(_positionWindow(id, kTopOverlayWindowSize));
@@ -175,8 +200,9 @@ class NotificationOverlayWindowController {
       final win = mvd.MultiViewDesktop.fromId(id);
       if (visible) {
         win.setOpacity(1.0);
-        win.setIgnoreMouseEvents(false);
+        _passthrough?.start();
       } else {
+        _passthrough?.stop(ignoreMouseEvents: true);
         win.setIgnoreMouseEvents(true);
         win.setOpacity(0.0);
       }
@@ -229,8 +255,13 @@ class NotificationOverlayWindowController {
   }
 
   Future<void> close() async {
+    _warmUpTimer?.cancel();
+    _warmUpTimer = null;
     _lastItemCount = 0;
     _isShowing = false;
+    _passthrough?.dispose();
+    _passthrough = null;
+    _hitTestRegistry.clear();
     final id = _windowId;
     if (id == null) return;
     _windowId = null;
@@ -246,6 +277,9 @@ class NotificationOverlayWindowController {
   /// Called by [SolianWindowObserver] when a native window is disposed.
   void handleWindowClosed(int viewId) {
     if (_windowId != viewId) return;
+    _passthrough?.dispose();
+    _passthrough = null;
+    _hitTestRegistry.clear();
     _isShowing = false;
     _windowId = null;
   }
@@ -254,8 +288,13 @@ class NotificationOverlayWindowController {
 /// Root widget for the native desktop top overlay window.
 class NotificationOverlayWindowApp extends HookConsumerWidget {
   final int viewId;
+  final OverlayHitTestRegistry? hitTestRegistry;
 
-  const NotificationOverlayWindowApp({super.key, required this.viewId});
+  const NotificationOverlayWindowApp({
+    super.key,
+    required this.viewId,
+    this.hitTestRegistry,
+  });
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -319,7 +358,12 @@ class NotificationOverlayWindowApp extends HookConsumerWidget {
               ),
             );
           },
-          home: const _NotificationOverlayWindowBody(),
+          home: hitTestRegistry != null
+              ? OverlayHitTestScope(
+                  registry: hitTestRegistry!,
+                  child: const _NotificationOverlayWindowBody(),
+                )
+              : const _NotificationOverlayWindowBody(),
         ),
       ),
     );
@@ -332,6 +376,20 @@ class _NotificationOverlayWindowBody extends HookConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final isPaused = useState(false);
+    final registry = OverlayHitTestScope.maybeOf(context);
+    useEffect(() {
+      if (registry == null) return null;
+      void onInteractiveChanged() {
+        if (!registry.isInteractiveNotifier.value && isPaused.value) {
+          isPaused.value = false;
+        }
+      }
+
+      registry.isInteractiveNotifier.addListener(onInteractiveChanged);
+      return () =>
+          registry.isInteractiveNotifier.removeListener(onInteractiveChanged);
+    }, [registry]);
+
     final notifications = ref.watch(notificationStateProvider);
     final visibleItems = notifications
         .take(_kTopOverlayMaxVisibleRows)
@@ -358,29 +416,35 @@ class _NotificationOverlayWindowBody extends HookConsumerWidget {
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
                 for (final item in visibleItems)
-                  AnimatedNotificationItem<NotificationItem>(
+                  OverlayInteractiveRegion(
                     key: Key(item.id),
-                    item: item,
-                    itemBuilder:
-                        (context, item, onDismiss, isDesktop, progress) =>
-                            NotificationItemWidget(
-                              item: item,
-                              onDismiss: onDismiss,
-                              isDesktop: isDesktop,
-                              progress: progress,
-                            ),
-                    isDesktop: true,
-                    pauseAutoDismiss: isPaused.value,
-                    onDismiss: () {
-                      ref
-                          .read(notificationStateProvider.notifier)
-                          .dismiss(item.id);
-                    },
-                    onRemove: () {
-                      ref
-                          .read(notificationStateProvider.notifier)
-                          .remove(item.id);
-                    },
+                    hitPadding: const EdgeInsets.symmetric(
+                      vertical: 4,
+                      horizontal: 2,
+                    ),
+                    child: AnimatedNotificationItem<NotificationItem>(
+                      item: item,
+                      itemBuilder:
+                          (context, item, onDismiss, isDesktop, progress) =>
+                              NotificationItemWidget(
+                                item: item,
+                                onDismiss: onDismiss,
+                                isDesktop: isDesktop,
+                                progress: progress,
+                              ),
+                      isDesktop: true,
+                      pauseAutoDismiss: isPaused.value,
+                      onDismiss: () {
+                        ref
+                            .read(notificationStateProvider.notifier)
+                            .dismiss(item.id);
+                      },
+                      onRemove: () {
+                        ref
+                            .read(notificationStateProvider.notifier)
+                            .remove(item.id);
+                      },
+                    ),
                   ),
               ],
             ),

@@ -591,7 +591,7 @@ class _PostsSearchTab extends HookConsumerWidget {
         // behind it and the panel never reads as a card laid over the results.
         sidebarBackgroundColor: Colors.transparent,
         sidebarElevation: 0,
-        sidebarContent: Padding(
+        sidebarContent: SingleChildScrollView(
           padding: EdgeInsets.fromLTRB(
             _kWidePaneInset,
             band + _kWidePaneInset,

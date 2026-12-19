@@ -141,8 +141,8 @@ const EdgeInsets _kPageGutter = EdgeInsets.symmetric(horizontal: _kRowGutter);
 /// invisible, so the ink flips with the brightness while the hue stays put.
 Color _liveColor(BuildContext context) =>
     Theme.of(context).brightness == Brightness.dark
-        ? const Color(0xFF6FD39A)
-        : const Color(0xFF2E7D48);
+    ? const Color(0xFF6FD39A)
+    : const Color(0xFF2E7D48);
 
 IconData _platformIcon(int platform) {
   return switch (platform) {
@@ -226,39 +226,37 @@ class _MetaLine extends StatelessWidget {
   }
 }
 
-/// A rounded surface that holds a run of rows, separated by hairlines that
-/// start where the row text starts rather than at the card edge.
+/// A Material 3 Expressive segmented surface: outer corners at 20 dp, inner
+/// corners at 4 dp, and a 2 dp tonal gap between rows — no hairline dividers.
 class _GroupBox extends StatelessWidget {
   final List<Widget> children;
+  final Color? color;
 
-  const _GroupBox({required this.children});
+  const _GroupBox({required this.children, this.color});
 
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
-    final last = children.length - 1;
+    final tileColor = color ?? colorScheme.surfaceContainerLow;
+    const outer = Radius.circular(SolRadius.card);
+    const inner = Radius.circular(4);
 
-    return Container(
-      decoration: BoxDecoration(
-        color: colorScheme.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(SolRadius.card),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Column(
-        children: [
-          for (var i = 0; i < children.length; i++) ...[
-            children[i],
-            if (i != last)
-              Divider(
-                height: 1,
-                thickness: 1,
-                indent: 68,
-                endIndent: 12,
-                color: colorScheme.outlineVariant.withValues(alpha: 0.5),
+    return Column(
+      spacing: 2,
+      children: [
+        for (var i = 0; i < children.length; i++)
+          Material(
+            color: tileColor,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.vertical(
+                top: i == 0 ? outer : inner,
+                bottom: i == children.length - 1 ? outer : inner,
               ),
-          ],
-        ],
-      ),
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: children[i],
+          ),
+      ],
     );
   }
 }
@@ -276,7 +274,7 @@ class _SectionLabel extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
+      padding: const EdgeInsets.fromLTRB(4, 0, 4, SolSpace.sm),
       child: Row(
         children: [
           Expanded(
@@ -290,11 +288,19 @@ class _SectionLabel extends StatelessWidget {
             ),
           ),
           if (trailing != null)
-            Text(
-              trailing!,
-              style: textTheme.bodySmall?.copyWith(
-                color: colorScheme.outline,
-                fontFeatures: const [FontFeature.tabularFigures()],
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+              decoration: BoxDecoration(
+                color: colorScheme.surfaceContainerHigh,
+                borderRadius: SolRadius.pillRadius,
+              ),
+              child: Text(
+                trailing!,
+                style: textTheme.labelSmall?.copyWith(
+                  color: colorScheme.onSurfaceVariant,
+                  fontWeight: FontWeight.w600,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
               ),
             ),
         ],
@@ -491,28 +497,26 @@ class _DeviceRow extends StatelessWidget {
               .map((s) => s.lastGrantedAt)
               .reduce((a, b) => a.isAfter(b) ? a : b);
 
-    // The dots below already count the credentials, and the glyph says which
-    // platform this is, so the caption spends its slots on what neither can:
-    // whether this is the device you are holding, and when it was last used.
     final meta = <_Meta>[
       if (isCurrent) _Meta('authCurrentShort'.tr(), emphasized: true),
+      _Meta(_platformLabel(device.platform)),
       if (lastGranted != null) _Meta(lastGranted.formatRelative(context)),
     ];
 
     return InkWell(
       onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(_kRowGutter, 14, 8, 14),
+        padding: const EdgeInsets.fromLTRB(_kRowGutter, 14, SolSpace.md, 14),
         child: Row(
           children: [
             Container(
-              width: 40,
-              height: 40,
+              width: 42,
+              height: 42,
               decoration: BoxDecoration(
                 color: isCurrent
                     ? colorScheme.primaryContainer
-                    : colorScheme.surfaceContainerHighest,
-                borderRadius: BorderRadius.circular(SolRadius.sm),
+                    : colorScheme.surfaceContainerHigh,
+                borderRadius: BorderRadius.circular(SolRadius.md),
               ),
               child: Icon(
                 _platformIcon(device.platform),
@@ -522,7 +526,7 @@ class _DeviceRow extends StatelessWidget {
                     : colorScheme.onSurfaceVariant,
               ),
             ),
-            const Gap(12),
+            const Gap(SolSpace.md),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -543,16 +547,16 @@ class _DeviceRow extends StatelessWidget {
                       ),
                       if (device.trusted) ...[
                         const Gap(6),
-                        Icon(
-                          Symbols.verified,
-                          size: 14,
-                          color: colorScheme.tertiary,
+                        Tooltip(
+                          message: 'authTrusted'.tr(),
+                          child: Icon(
+                            Symbols.verified,
+                            size: 15,
+                            color: colorScheme.tertiary,
+                          ),
                         ),
                       ],
-                      if (device.isOnline) ...[
-                        const Gap(6),
-                        const _LiveDot(),
-                      ],
+                      if (device.isOnline) ...[const Gap(6), const _LiveDot()],
                     ],
                   ),
                   const Gap(3),
@@ -560,7 +564,7 @@ class _DeviceRow extends StatelessWidget {
                     children: [
                       Expanded(child: _MetaLine(meta)),
                       if (device.sessions.isNotEmpty) ...[
-                        const Gap(8),
+                        const Gap(SolSpace.sm),
                         _SessionDots(sessions: device.sessions),
                       ],
                     ],
@@ -568,11 +572,11 @@ class _DeviceRow extends StatelessWidget {
                 ],
               ),
             ),
-            const Gap(4),
+            const Gap(SolSpace.xs),
             Icon(
               Symbols.chevron_right,
               size: 20,
-              color: colorScheme.outline.withValues(alpha: 0.8),
+              color: colorScheme.onSurfaceVariant.withValues(alpha: 0.7),
             ),
           ],
         ),
@@ -635,45 +639,31 @@ class _SessionTile extends HookConsumerWidget {
           onTap: () => detailsExpanded.value = !detailsExpanded.value,
           child: Padding(
             padding: EdgeInsets.fromLTRB(
-              _kRowGutter + depth * 16,
-              12,
-              8,
-              12,
+              _kRowGutter + depth * 12,
+              13,
+              SolSpace.md,
+              13,
             ),
             child: Row(
               children: [
-                if (hasChildren)
-                  InkWell(
-                    onTap: () => ref
-                        .read(expandedSessionsProvider.notifier)
-                        .toggle(session.id),
-                    borderRadius: BorderRadius.circular(SolRadius.pill),
-                    child: Padding(
-                      padding: const EdgeInsets.all(4),
-                      child: AnimatedRotation(
-                        turns: childTurns,
-                        duration: reduceMotion
-                            ? Duration.zero
-                            : const Duration(milliseconds: 180),
-                        child: Icon(
-                          Symbols.expand_more,
-                          size: 18,
-                          color: colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ),
-                  )
-                else
-                  const SizedBox(width: 2),
-                const Gap(10),
-                Icon(
-                  _sessionTypeIcon(session.type),
-                  size: 16,
-                  color: isCurrent
-                      ? colorScheme.primary
-                      : colorScheme.onSurfaceVariant,
+                Container(
+                  width: 38,
+                  height: 38,
+                  decoration: BoxDecoration(
+                    color: isCurrent
+                        ? colorScheme.primaryContainer
+                        : colorScheme.surfaceContainerHigh,
+                    borderRadius: BorderRadius.circular(SolRadius.sm),
+                  ),
+                  child: Icon(
+                    _sessionTypeIcon(session.type),
+                    size: 18,
+                    color: isCurrent
+                        ? colorScheme.onPrimaryContainer
+                        : colorScheme.onSurfaceVariant,
+                  ),
                 ),
-                const Gap(12),
+                const Gap(SolSpace.md),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -694,10 +684,13 @@ class _SessionTile extends HookConsumerWidget {
                           ),
                           if (session.trusted) ...[
                             const Gap(6),
-                            Icon(
-                              Symbols.verified,
-                              size: 14,
-                              color: colorScheme.tertiary,
+                            Tooltip(
+                              message: 'authTrusted'.tr(),
+                              child: Icon(
+                                Symbols.verified,
+                                size: 15,
+                                color: colorScheme.tertiary,
+                              ),
                             ),
                           ],
                           if (session.isOnline) ...[
@@ -711,7 +704,59 @@ class _SessionTile extends HookConsumerWidget {
                     ],
                   ),
                 ),
-                const Gap(8),
+                if (hasChildren) ...[
+                  const Gap(SolSpace.xs),
+                  Material(
+                    color: childrenExpanded
+                        ? colorScheme.secondaryContainer
+                        : colorScheme.surfaceContainerHigh,
+                    borderRadius: SolRadius.pillRadius,
+                    clipBehavior: Clip.antiAlias,
+                    child: InkWell(
+                      onTap: () => ref
+                          .read(expandedSessionsProvider.notifier)
+                          .toggle(session.id),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 4,
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              '+${session.childrenCount}',
+                              style: textTheme.labelSmall?.copyWith(
+                                color: childrenExpanded
+                                    ? colorScheme.onSecondaryContainer
+                                    : colorScheme.onSurfaceVariant,
+                                fontWeight: FontWeight.w700,
+                                fontFeatures: const [
+                                  FontFeature.tabularFigures(),
+                                ],
+                              ),
+                            ),
+                            const Gap(2),
+                            AnimatedRotation(
+                              turns: childTurns,
+                              duration: reduceMotion
+                                  ? Duration.zero
+                                  : const Duration(milliseconds: 180),
+                              child: Icon(
+                                Symbols.expand_more,
+                                size: 16,
+                                color: childrenExpanded
+                                    ? colorScheme.onSecondaryContainer
+                                    : colorScheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+                const Gap(SolSpace.xs),
                 AnimatedRotation(
                   turns: chevronTurns,
                   duration: reduceMotion
@@ -720,7 +765,7 @@ class _SessionTile extends HookConsumerWidget {
                   child: Icon(
                     Symbols.expand_more,
                     size: 20,
-                    color: colorScheme.outline.withValues(alpha: 0.8),
+                    color: colorScheme.onSurfaceVariant.withValues(alpha: 0.7),
                   ),
                 ),
               ],
@@ -736,78 +781,76 @@ class _SessionTile extends HookConsumerWidget {
           child: detailsExpanded.value
               ? Padding(
                   padding: EdgeInsets.fromLTRB(
-                    _kRowGutter + depth * 16 + 28,
+                    _kRowGutter + depth * 12,
                     0,
                     _kRowGutter,
-                    12,
+                    SolSpace.md,
                   ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      _FieldLine(
-                        icon: Symbols.join,
-                        label: 'createdAt'.tr(args: ['']).trim(),
-                        value: session.createdAt.toLocal().formatSystem(),
-                      ),
-                      _FieldLine(
-                        icon: Symbols.pin_drop,
-                        label: 'location'.tr(),
-                        value: (location == null || location.isEmpty)
-                            ? 'unknown'.tr()
-                            : location,
-                      ),
-                      _FieldLine(
-                        icon: Symbols.dns,
-                        label: 'ipAddress'.tr(),
-                        value: session.ipAddress ?? 'unknown'.tr(),
-                      ),
-                      if (session.expiredAt != null)
+                  child: Container(
+                    padding: const EdgeInsets.all(SolSpace.md),
+                    decoration: BoxDecoration(
+                      color: colorScheme.surfaceContainer,
+                      borderRadius: BorderRadius.circular(SolRadius.md),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
                         _FieldLine(
-                          icon: Symbols.schedule,
-                          label: 'expiresAt'.tr(),
-                          value: session.expiredAt!.toLocal().formatSystem(),
+                          icon: Symbols.join,
+                          label: 'createdAt'.tr(args: ['']).trim(),
+                          value: session.createdAt.toLocal().formatSystem(),
                         ),
-                      if (!isCurrent) ...[
-                        const Gap(8),
-                        Align(
-                          alignment: Alignment.centerLeft,
-                          child: TextButton.icon(
-                            onPressed: () => logoutSession(session.id),
-                            icon: const Icon(Symbols.logout, size: 18),
-                            label: Text('authSessionLogout'.tr()),
-                            style: TextButton.styleFrom(
-                              foregroundColor: colorScheme.error,
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 12,
+                        _FieldLine(
+                          icon: Symbols.pin_drop,
+                          label: 'location'.tr(),
+                          value: (location == null || location.isEmpty)
+                              ? 'unknown'.tr()
+                              : location,
+                        ),
+                        _FieldLine(
+                          icon: Symbols.dns,
+                          label: 'ipAddress'.tr(),
+                          value: session.ipAddress ?? 'unknown'.tr(),
+                        ),
+                        if (session.expiredAt != null)
+                          _FieldLine(
+                            icon: Symbols.schedule,
+                            label: 'expiresAt'.tr(),
+                            value: session.expiredAt!.toLocal().formatSystem(),
+                          ),
+                        if (!isCurrent) ...[
+                          const Gap(SolSpace.sm),
+                          Align(
+                            alignment: Alignment.centerRight,
+                            child: FilledButton.tonalIcon(
+                              onPressed: () => logoutSession(session.id),
+                              icon: const Icon(Symbols.logout, size: 17),
+                              label: Text('authSessionLogout'.tr()),
+                              style: FilledButton.styleFrom(
+                                backgroundColor: colorScheme.errorContainer,
+                                foregroundColor: colorScheme.onErrorContainer,
+                                visualDensity: VisualDensity.compact,
                               ),
                             ),
                           ),
-                        ),
+                        ],
                       ],
-                    ],
+                    ),
                   ),
                 )
               : const SizedBox(width: double.infinity),
         ),
         if (hasChildren && childrenExpanded && childrenAsync != null)
           childrenAsync.when(
-            // Children stay flat inside the parent's group: an indent rail
-            // says "issued by this credential" without nesting another card.
-            data: (children) => Container(
-              decoration: BoxDecoration(
-                border: Border(
-                  left: BorderSide(
-                    color: colorScheme.outlineVariant.withValues(alpha: 0.7),
-                    width: 2,
-                  ),
-                ),
+            data: (children) => Padding(
+              padding: EdgeInsets.fromLTRB(
+                _kRowGutter + depth * 12 + SolSpace.sm,
+                0,
+                SolSpace.md,
+                SolSpace.md,
               ),
-              margin: EdgeInsets.only(
-                left: _kRowGutter + depth * 16 + 20,
-                right: 12,
-                bottom: 4,
-              ),
-              child: Column(
+              child: _GroupBox(
+                color: colorScheme.surfaceContainer,
                 children: [
                   for (final child in children)
                     _SessionTile(
@@ -820,7 +863,7 @@ class _SessionTile extends HookConsumerWidget {
               ),
             ),
             loading: () => const Padding(
-              padding: EdgeInsets.symmetric(vertical: 12),
+              padding: EdgeInsets.symmetric(vertical: SolSpace.md),
               child: Center(
                 child: SizedBox(
                   width: 18,
@@ -832,7 +875,7 @@ class _SessionTile extends HookConsumerWidget {
             error: (err, _) => Padding(
               padding: const EdgeInsets.fromLTRB(28, 4, 16, 12),
               child: Text(
-                'Error loading children',
+                'error'.tr(),
                 style: TextStyle(color: colorScheme.error, fontSize: 12),
               ),
             ),
@@ -870,7 +913,6 @@ class _DeviceDetailSheet extends HookConsumerWidget {
         longitudes.reduce((a, b) => a + b) / longitudes.length,
       );
     }, [sessionsWithLocation]);
-
 
     Future<void> logoutSession(String sessionId) async {
       final confirm = await showConfirmAlert(
@@ -1039,68 +1081,76 @@ class _DeviceHeader extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
     final isCurrent = device.isCurrent;
 
-    return Row(
-      children: [
-        Container(
-          width: 52,
-          height: 52,
-          decoration: BoxDecoration(
-            color: isCurrent
-                ? colorScheme.primaryContainer
-                : colorScheme.surfaceContainerHighest,
-            borderRadius: BorderRadius.circular(SolRadius.md),
+    return Container(
+      padding: const EdgeInsets.all(SolSpace.lg),
+      decoration: BoxDecoration(
+        color: colorScheme.surfaceContainerLow,
+        borderRadius: SolRadius.cardRadius,
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 52,
+            height: 52,
+            decoration: BoxDecoration(
+              color: isCurrent
+                  ? colorScheme.primaryContainer
+                  : colorScheme.surfaceContainerHigh,
+              borderRadius: BorderRadius.circular(SolRadius.md),
+            ),
+            child: Icon(
+              _platformIcon(device.platform),
+              size: 26,
+              color: isCurrent
+                  ? colorScheme.onPrimaryContainer
+                  : colorScheme.onSurfaceVariant,
+            ),
           ),
-          child: Icon(
-            _platformIcon(device.platform),
-            size: 26,
-            color: isCurrent
-                ? colorScheme.onPrimaryContainer
-                : colorScheme.onSurfaceVariant,
-          ),
-        ),
-        const Gap(14),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Row(
-                children: [
-                  Flexible(
-                    child: Text(
-                      device.deviceName,
-                      style: textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: -0.2,
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                  if (device.trusted) ...[
-                    const Gap(6),
-                    Tooltip(
-                      message: 'authTrusted'.tr(),
-                      child: Icon(
-                        Symbols.verified,
-                        size: 16,
-                        color: colorScheme.tertiary,
+          const Gap(14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
+                  children: [
+                    Flexible(
+                      child: Text(
+                        device.deviceName,
+                        style: textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: -0.2,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                       ),
                     ),
+                    if (device.trusted) ...[
+                      const Gap(6),
+                      Tooltip(
+                        message: 'authTrusted'.tr(),
+                        child: Icon(
+                          Symbols.verified,
+                          size: 16,
+                          color: colorScheme.tertiary,
+                        ),
+                      ),
+                    ],
+                    if (device.isOnline) ...[const Gap(6), const _LiveDot()],
                   ],
-                ],
-              ),
-              const Gap(4),
-              _MetaLine([
-                if (isCurrent)
-                  _Meta('authDeviceCurrent'.tr(), emphasized: true),
-                _Meta(_platformLabel(device.platform)),
-                _Meta('authSessionsCount'.plural(device.sessions.length)),
-              ]),
-            ],
+                ),
+                const Gap(4),
+                _MetaLine([
+                  if (isCurrent)
+                    _Meta('authDeviceCurrent'.tr(), emphasized: true),
+                  _Meta(_platformLabel(device.platform)),
+                  _Meta('authSessionsCount'.plural(device.sessions.length)),
+                ]),
+              ],
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }
@@ -1412,6 +1462,8 @@ class AccountSessionSheet extends HookConsumerWidget {
     }
 
     final wideScreen = isWideScreen(context);
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
     final tabController = useMaterialTabController(
       initialIndex: initialIndex,
       initialLength: 2,
@@ -1422,38 +1474,59 @@ class AccountSessionSheet extends HookConsumerWidget {
       child: Column(
         children: [
           Padding(
-            padding: _kPageGutter,
-            child: TabBar(
-              controller: tabController,
-              dividerColor: Colors.transparent,
-              labelPadding: EdgeInsets.zero,
-              tabs: [
-                Tab(
-                  height: 40,
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      const Icon(Symbols.devices, size: 17),
-                      const Gap(7),
-                      Text('authDevicesTab'.tr()),
-                    ],
-                  ),
+            padding: const EdgeInsets.fromLTRB(
+              _kRowGutter,
+              SolSpace.xs,
+              _kRowGutter,
+              SolSpace.sm,
+            ),
+            child: Material(
+              color: colorScheme.surfaceContainerLow,
+              borderRadius: SolRadius.menuRadius,
+              child: TabBar(
+                controller: tabController,
+                isScrollable: false,
+                tabAlignment: TabAlignment.fill,
+                dividerColor: Colors.transparent,
+                indicatorSize: TabBarIndicatorSize.tab,
+                indicator: BoxDecoration(
+                  color: colorScheme.primaryContainer,
+                  borderRadius: BorderRadius.circular(SolRadius.md),
                 ),
-                Tab(
-                  height: 40,
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      const Icon(Symbols.key, size: 17),
-                      const Gap(7),
-                      Text('authSessionsTab'.tr()),
-                    ],
-                  ),
+                labelColor: colorScheme.onPrimaryContainer,
+                unselectedLabelColor: colorScheme.onSurfaceVariant,
+                labelStyle: theme.textTheme.labelLarge?.copyWith(
+                  fontWeight: FontWeight.w700,
                 ),
-              ],
+                unselectedLabelStyle: theme.textTheme.labelLarge,
+                padding: const EdgeInsets.all(SolSpace.xs),
+                tabs: [
+                  Tab(
+                    height: 38,
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const Icon(Symbols.devices, size: 17),
+                        const Gap(7),
+                        Text('authDevicesTab'.tr()),
+                      ],
+                    ),
+                  ),
+                  Tab(
+                    height: 38,
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const Icon(Symbols.key, size: 17),
+                        const Gap(7),
+                        Text('authSessionsTab'.tr()),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
-          const Gap(4),
           Expanded(
             child: TabBarView(
               controller: tabController,
@@ -1472,8 +1545,9 @@ class AccountSessionSheet extends HookConsumerWidget {
                   logoutAllOtherSessions: logoutAllOtherSessions,
                   ref: ref,
                   selectedType: sessionType,
-                  onTypeChanged: (type) =>
-                      ref.read(sessionTypeFilterProvider.notifier).setType(type),
+                  onTypeChanged: (type) => ref
+                      .read(sessionTypeFilterProvider.notifier)
+                      .setType(type),
                 ),
               ],
             ),
@@ -1605,9 +1679,19 @@ class _DevicesTabState extends State<_DevicesTab> {
           onRefresh: () =>
               Future.sync(() => widget.ref.invalidate(authDevicesProvider)),
           child: ListView(
-            padding: EdgeInsets.only(top: 4, bottom: 24),
+            padding: const EdgeInsets.only(
+              top: SolSpace.xs,
+              bottom: SolSpace.xxl,
+            ),
             children: [
-              if (nativeDevices.isNotEmpty)
+              if (nativeDevices.isNotEmpty) ...[
+                Padding(
+                  padding: gutter,
+                  child: _SectionLabel(
+                    label: 'authDevicesTab'.tr(),
+                    trailing: '${nativeDevices.length}',
+                  ),
+                ),
                 Padding(
                   padding: gutter,
                   child: _GroupBox(
@@ -1617,79 +1701,112 @@ class _DevicesTabState extends State<_DevicesTab> {
                     ],
                   ),
                 ),
+              ],
 
               if (webDevices.isNotEmpty) ...[
                 Padding(
-                  padding: gutter.copyWith(top: 20, bottom: 8),
-                  child: InkWell(
-                    onTap: () => setState(() => _webExpanded = !_webExpanded),
-                    borderRadius: BorderRadius.circular(SolRadius.sm),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 4,
-                        vertical: 4,
-                      ),
-                      child: Row(
-                        children: [
-                          Icon(
-                            Symbols.public,
-                            size: 16,
-                            color: colorScheme.onSurfaceVariant,
-                          ),
-                          const Gap(8),
-                          Expanded(
-                            child: Text(
-                              'authWebBrowsers'.tr(),
-                              style: Theme.of(context).textTheme.labelLarge
-                                  ?.copyWith(
-                                    color: colorScheme.onSurfaceVariant,
-                                    fontWeight: FontWeight.w700,
-                                    letterSpacing: 0.2,
-                                  ),
-                            ),
-                          ),
-                          Text(
-                            '${webDevices.length}',
-                            style: Theme.of(context).textTheme.bodySmall
-                                ?.copyWith(
-                                  color: colorScheme.outline,
-                                  fontFeatures: const [
-                                    FontFeature.tabularFigures(),
-                                  ],
+                  padding: gutter.copyWith(
+                    top: nativeDevices.isNotEmpty ? SolSpace.xl : 0,
+                    bottom: SolSpace.sm,
+                  ),
+                  child: Material(
+                    color: colorScheme.surfaceContainerLow,
+                    borderRadius: SolRadius.cardRadius,
+                    clipBehavior: Clip.antiAlias,
+                    child: InkWell(
+                      onTap: () => setState(() => _webExpanded = !_webExpanded),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: SolSpace.lg,
+                          vertical: SolSpace.md,
+                        ),
+                        child: Row(
+                          children: [
+                            Container(
+                              width: 32,
+                              height: 32,
+                              decoration: BoxDecoration(
+                                color: colorScheme.surfaceContainerHigh,
+                                borderRadius: BorderRadius.circular(
+                                  SolRadius.sm,
                                 ),
-                          ),
-                          const Gap(4),
-                          AnimatedRotation(
-                            turns: _webExpanded ? 0.5 : 0,
-                            duration: MediaQuery.disableAnimationsOf(context)
-                                ? Duration.zero
-                                : const Duration(milliseconds: 180),
-                            child: Icon(
-                              Symbols.expand_more,
-                              size: 20,
-                              color: colorScheme.onSurfaceVariant,
+                              ),
+                              child: Icon(
+                                Symbols.public,
+                                size: 17,
+                                color: colorScheme.onSurfaceVariant,
+                              ),
                             ),
-                          ),
-                        ],
+                            const Gap(SolSpace.md),
+                            Expanded(
+                              child: Text(
+                                'authWebBrowsers'.tr(),
+                                style: Theme.of(context).textTheme.titleSmall
+                                    ?.copyWith(fontWeight: FontWeight.w600),
+                              ),
+                            ),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 3,
+                              ),
+                              decoration: BoxDecoration(
+                                color: colorScheme.surfaceContainerHigh,
+                                borderRadius: SolRadius.pillRadius,
+                              ),
+                              child: Text(
+                                '${webDevices.length}',
+                                style: Theme.of(context).textTheme.labelSmall
+                                    ?.copyWith(
+                                      color: colorScheme.onSurfaceVariant,
+                                      fontWeight: FontWeight.w600,
+                                      fontFeatures: const [
+                                        FontFeature.tabularFigures(),
+                                      ],
+                                    ),
+                              ),
+                            ),
+                            const Gap(SolSpace.xs),
+                            AnimatedRotation(
+                              turns: _webExpanded ? 0.5 : 0,
+                              duration: MediaQuery.disableAnimationsOf(context)
+                                  ? Duration.zero
+                                  : const Duration(milliseconds: 180),
+                              child: Icon(
+                                Symbols.expand_more,
+                                size: 20,
+                                color: colorScheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),
                 ),
-                if (_webExpanded)
-                  Padding(
-                    padding: gutter,
-                    child: _GroupBox(
-                      children: [
-                        for (final device in webDevices)
-                          _buildDeviceItem(context, device),
-                      ],
-                    ),
-                  ),
+                AnimatedSize(
+                  duration: MediaQuery.disableAnimationsOf(context)
+                      ? Duration.zero
+                      : const Duration(milliseconds: 200),
+                  curve: Curves.easeOutCubic,
+                  alignment: Alignment.topCenter,
+                  child: _webExpanded
+                      ? Padding(
+                          padding: gutter,
+                          child: _GroupBox(
+                            children: [
+                              for (final device in webDevices)
+                                _buildDeviceItem(context, device),
+                            ],
+                          ),
+                        )
+                      : const SizedBox(width: double.infinity),
+                ),
               ],
 
               if (data.hasMore)
                 Padding(
-                  padding: gutter.copyWith(top: 12),
+                  padding: gutter.copyWith(top: SolSpace.lg),
                   child: Center(
                     child: isLoadingMore
                         ? const SizedBox(
@@ -1697,7 +1814,7 @@ class _DevicesTabState extends State<_DevicesTab> {
                             height: 20,
                             child: CircularProgressIndicator(strokeWidth: 2),
                           )
-                        : TextButton(
+                        : FilledButton.tonal(
                             onPressed: () => widget.ref
                                 .read(authDevicesProvider.notifier)
                                 .fetchFurther(),
@@ -1782,13 +1899,22 @@ class _SessionsTab extends StatelessWidget {
   }
 
   Widget _filterChip(BuildContext context, String label, int? type) {
-    return FilterChip(
+    final colorScheme = Theme.of(context).colorScheme;
+    final isSelected = selectedType == type;
+    return ChoiceChip(
+      showCheckmark: false,
       side: BorderSide.none,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(SolRadius.pill),
+      backgroundColor: colorScheme.surfaceContainerLow,
+      selectedColor: colorScheme.primaryContainer,
+      shape: const RoundedRectangleBorder(borderRadius: SolRadius.pillRadius),
+      labelStyle: Theme.of(context).textTheme.labelMedium?.copyWith(
+        color: isSelected
+            ? colorScheme.onPrimaryContainer
+            : colorScheme.onSurfaceVariant,
+        fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
       ),
       label: Text(label),
-      selected: selectedType == type,
+      selected: isSelected,
       onSelected: (_) => onTypeChanged(type),
     );
   }
@@ -1809,25 +1935,48 @@ class _SessionsTab extends StatelessWidget {
     final online = sessions.where((s) => s.isOnline).length;
 
     return ListView(
-      padding: EdgeInsets.only(bottom: 24),
+      padding: const EdgeInsets.only(bottom: SolSpace.xxl),
       children: [
         Padding(
-          padding: gutter.copyWith(top: 12, bottom: 8),
+          padding: gutter.copyWith(top: SolSpace.md, bottom: SolSpace.sm),
           child: Row(
             children: [
-              Expanded(
-                child: Text(
-                  [
-                    'authSessionsCount'.plural(sessions.length),
-                    if (online > 0)
-                      'friendsOnlineCount'.tr(args: ['$online']),
-                  ].join('  ·  '),
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: colorScheme.onSurfaceVariant,
-                    fontFeatures: const [FontFeature.tabularFigures()],
-                  ),
+              Text(
+                'authSessionsCount'.plural(sessions.length),
+                style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                  color: colorScheme.onSurfaceVariant,
+                  fontWeight: FontWeight.w700,
+                  fontFeatures: const [FontFeature.tabularFigures()],
                 ),
               ),
+              if (online > 0) ...[
+                const Gap(SolSpace.sm),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 9,
+                    vertical: 3,
+                  ),
+                  decoration: BoxDecoration(
+                    color: colorScheme.surfaceContainerLow,
+                    borderRadius: SolRadius.pillRadius,
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const _LiveDot(),
+                      const Gap(6),
+                      Text(
+                        'friendsOnlineCount'.tr(args: ['$online']),
+                        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                          color: colorScheme.onSurfaceVariant,
+                          fontWeight: FontWeight.w600,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ],
           ),
         ),
@@ -1837,17 +1986,14 @@ class _SessionsTab extends StatelessWidget {
             child: _GroupBox(
               children: [
                 for (final session in deviceSessions)
-                  _SessionTile(
-                    session: session,
-                    logoutSession: logoutSession,
-                  ),
+                  _SessionTile(session: session, logoutSession: logoutSession),
               ],
             ),
           ),
 
         if (browserSessions.isNotEmpty) ...[
           Padding(
-            padding: gutter.copyWith(top: 20, bottom: 8),
+            padding: gutter.copyWith(top: SolSpace.xl, bottom: SolSpace.xs),
             child: _SectionLabel(
               label: 'authWebBrowsers'.tr(),
               trailing: 'authSessionsCount'.plural(browserSessions.length),
@@ -1858,10 +2004,7 @@ class _SessionsTab extends StatelessWidget {
             child: _GroupBox(
               children: [
                 for (final session in browserSessions)
-                  _SessionTile(
-                    session: session,
-                    logoutSession: logoutSession,
-                  ),
+                  _SessionTile(session: session, logoutSession: logoutSession),
               ],
             ),
           ),
@@ -1869,14 +2012,17 @@ class _SessionsTab extends StatelessWidget {
 
         if (others > 0)
           Padding(
-            padding: gutter.copyWith(top: 20),
-            child: Center(
-              child: TextButton.icon(
+            padding: gutter.copyWith(top: SolSpace.xl),
+            child: SizedBox(
+              width: double.infinity,
+              child: FilledButton.tonalIcon(
                 onPressed: logoutAllOtherSessions,
                 icon: const Icon(Symbols.logout, size: 18),
                 label: Text('authLogoutAllOtherSessions'.tr()),
-                style: TextButton.styleFrom(
-                  foregroundColor: colorScheme.error,
+                style: FilledButton.styleFrom(
+                  backgroundColor: colorScheme.errorContainer,
+                  foregroundColor: colorScheme.onErrorContainer,
+                  padding: const EdgeInsets.symmetric(vertical: SolSpace.md),
                 ),
               ),
             ),

@@ -10,6 +10,7 @@ import 'package:flutter_localizations/flutter_localizations.dart'
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:island/core/config.dart';
 import 'package:island/core/desktop_multiview.dart';
+import 'package:island/core/desktop_overlay_passthrough.dart';
 import 'package:island/core/desktop_window_scope.dart';
 import 'package:island/core/theme.dart';
 import 'package:island/shared/widgets/task_overlay.dart';
@@ -46,6 +47,9 @@ class TaskOverlayWindowController {
   bool _shouldBeVisible = false;
   bool _isShowing = false;
   Timer? _hideTimer;
+  Timer? _warmUpTimer;
+  final OverlayHitTestRegistry _hitTestRegistry = OverlayHitTestRegistry();
+  DesktopOverlayPassthroughController? _passthrough;
 
   bool get isOpen => _windowId != null;
 
@@ -53,8 +57,21 @@ class TaskOverlayWindowController {
 
   /// Pre-warms the hidden, click-through native overlay window so subsequent
   /// task appearances never call `openWindow` or `show` and never steal focus.
-  Future<void> warmUp() async {
-    await _ensureWindowCreated();
+  Future<void> warmUp() {
+    // Defer off the current frame/build stack so native FFI `createWindow`
+    // never triggers `PlatformDispatcher._addView` -> `didChangeMetrics`
+    // during `WindowScaffold.build`.
+    _warmUpTimer?.cancel();
+    final completer = Completer<void>();
+    _warmUpTimer = Timer(Duration.zero, () async {
+      _warmUpTimer = null;
+      try {
+        await _ensureWindowCreated();
+      } finally {
+        if (!completer.isCompleted) completer.complete();
+      }
+    });
+    return completer.future;
   }
 
   /// Syncs the native overlay window visibility with the current [tasks].
@@ -100,7 +117,10 @@ class TaskOverlayWindowController {
       final id = await mvd.openWindow(
         (context, viewId) => SecondaryWindowScope(
           viewId: viewId,
-          child: TaskOverlayWindowApp(viewId: viewId),
+          child: TaskOverlayWindowApp(
+            viewId: viewId,
+            hitTestRegistry: _hitTestRegistry,
+          ),
         ),
         options: mvd.WindowOptions(
           size: _kTaskOverlayWindowSize,
@@ -118,6 +138,11 @@ class TaskOverlayWindowController {
         ),
       );
       _windowId = id;
+      _passthrough?.dispose();
+      _passthrough = DesktopOverlayPassthroughController(
+        viewId: id,
+        registry: _hitTestRegistry,
+      );
       _configureWindow(id);
       _applyVisibility(visible: _shouldBeVisible);
       unawaited(_positionWindow(id));
@@ -168,8 +193,9 @@ class TaskOverlayWindowController {
       final win = mvd.MultiViewDesktop.fromId(id);
       if (visible) {
         win.setOpacity(1.0);
-        win.setIgnoreMouseEvents(false);
+        _passthrough?.start();
       } else {
+        _passthrough?.stop(ignoreMouseEvents: true);
         win.setIgnoreMouseEvents(true);
         win.setOpacity(0.0);
       }
@@ -221,10 +247,15 @@ class TaskOverlayWindowController {
   }
 
   Future<void> close() async {
+    _warmUpTimer?.cancel();
+    _warmUpTimer = null;
     _hideTimer?.cancel();
     _hideTimer = null;
     _shouldBeVisible = false;
     _isShowing = false;
+    _passthrough?.dispose();
+    _passthrough = null;
+    _hitTestRegistry.clear();
     final id = _windowId;
     if (id == null) return;
     _windowId = null;
@@ -240,6 +271,9 @@ class TaskOverlayWindowController {
     if (_windowId != viewId) return;
     _hideTimer?.cancel();
     _hideTimer = null;
+    _passthrough?.dispose();
+    _passthrough = null;
+    _hitTestRegistry.clear();
     _isShowing = false;
     _windowId = null;
   }
@@ -248,8 +282,13 @@ class TaskOverlayWindowController {
 /// Root widget for the native desktop task overlay window.
 class TaskOverlayWindowApp extends HookConsumerWidget {
   final int viewId;
+  final OverlayHitTestRegistry? hitTestRegistry;
 
-  const TaskOverlayWindowApp({super.key, required this.viewId});
+  const TaskOverlayWindowApp({
+    super.key,
+    required this.viewId,
+    this.hitTestRegistry,
+  });
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -313,7 +352,12 @@ class TaskOverlayWindowApp extends HookConsumerWidget {
               ),
             );
           },
-          home: _TaskOverlayWindowBody(),
+          home: hitTestRegistry != null
+              ? OverlayHitTestScope(
+                  registry: hitTestRegistry!,
+                  child: _TaskOverlayWindowBody(),
+                )
+              : _TaskOverlayWindowBody(),
         ),
       ),
     );

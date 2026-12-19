@@ -21,6 +21,7 @@ import 'package:island/chat/widgets/call_overlay.dart' show pushCallScreenOnce;
 import 'package:island/chat/widgets/call_window.dart' show createCallWindow;
 import 'package:island/core/config.dart';
 import 'package:island/core/desktop_multiview.dart';
+import 'package:island/core/desktop_overlay_passthrough.dart';
 import 'package:island/core/desktop_window_scope.dart';
 import 'package:island/core/theme.dart';
 import 'package:island/drive/widgets/cloud_files.dart'
@@ -65,6 +66,8 @@ class CallOverlayWindowController {
   int? _windowId;
   bool _opening = false;
   _CallOverlayWindowListener? _listener;
+  final OverlayHitTestRegistry _hitTestRegistry = OverlayHitTestRegistry();
+  DesktopOverlayPassthroughController? _passthrough;
 
   /// Reactive state for UI buttons (e.g. CallDock / CallScreen / CallWindow)
   /// to reflect whether the desktop overlay window is currently open.
@@ -95,7 +98,10 @@ class CallOverlayWindowController {
       final id = await mvd.openWindow(
         (context, viewId) => SecondaryWindowScope(
           viewId: viewId,
-          child: CallOverlayWindowApp(viewId: viewId),
+          child: CallOverlayWindowApp(
+            viewId: viewId,
+            hitTestRegistry: _hitTestRegistry,
+          ),
         ),
         options: mvd.WindowOptions(
           size: savedSize,
@@ -115,6 +121,11 @@ class CallOverlayWindowController {
       _windowId = id;
       isOpenNotifier.value = true;
       _configureWindow(id);
+      _passthrough?.dispose();
+      _passthrough = DesktopOverlayPassthroughController(
+        viewId: id,
+        registry: _hitTestRegistry,
+      )..start();
       _attachListener(id);
       unawaited(_positionWindow(id, prefs));
       Logger.root.info('[CallOverlayWindow] Opened desktop overlay window $id');
@@ -161,6 +172,9 @@ class CallOverlayWindowController {
   }
 
   void _clearWindowState() {
+    _passthrough?.dispose();
+    _passthrough = null;
+    _hitTestRegistry.clear();
     final id = _windowId;
     final listener = _listener;
     if (id != null && listener != null) {
@@ -340,8 +354,13 @@ class _CallOverlayWindowListener implements mvd.WindowListenerCallbacks {
 /// Root widget for the native desktop call overlay window.
 class CallOverlayWindowApp extends HookConsumerWidget {
   final int viewId;
+  final OverlayHitTestRegistry? hitTestRegistry;
 
-  const CallOverlayWindowApp({super.key, required this.viewId});
+  const CallOverlayWindowApp({
+    super.key,
+    required this.viewId,
+    this.hitTestRegistry,
+  });
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -405,7 +424,12 @@ class CallOverlayWindowApp extends HookConsumerWidget {
               ),
             );
           },
-          home: const DesktopCallOverlayBody(),
+          home: hitTestRegistry != null
+              ? OverlayHitTestScope(
+                  registry: hitTestRegistry!,
+                  child: const DesktopCallOverlayBody(),
+                )
+              : const DesktopCallOverlayBody(),
         ),
       ),
     );
@@ -465,6 +489,22 @@ class DesktopCallOverlayBody extends HookConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final isHovered = useState(false);
     final speakersOnly = useState(false);
+    final hitTestRegistry = OverlayHitTestScope.maybeOf(context);
+
+    useEffect(() {
+      if (hitTestRegistry == null) return null;
+      void onInteractiveChanged() {
+        if (!hitTestRegistry.isInteractiveNotifier.value && isHovered.value) {
+          hitTestRegistry.forceInteractive = false;
+          isHovered.value = false;
+        }
+      }
+
+      hitTestRegistry.isInteractiveNotifier.addListener(onInteractiveChanged);
+      return () => hitTestRegistry.isInteractiveNotifier.removeListener(
+        onInteractiveChanged,
+      );
+    }, [hitTestRegistry]);
 
     final callSlice = ref.watch(
       callProvider.select(
@@ -549,8 +589,14 @@ class DesktopCallOverlayBody extends HookConsumerWidget {
     }
 
     return MouseRegion(
-      onEnter: (_) => isHovered.value = true,
-      onExit: (_) => isHovered.value = false,
+      onEnter: (_) {
+        hitTestRegistry?.forceInteractive = true;
+        isHovered.value = true;
+      },
+      onExit: (_) {
+        hitTestRegistry?.forceInteractive = false;
+        isHovered.value = false;
+      },
       child: LayoutBuilder(
         builder: (context, constraints) {
           final size = Size(constraints.maxWidth, constraints.maxHeight);
@@ -591,12 +637,15 @@ class DesktopCallOverlayBody extends HookConsumerWidget {
                     height: isHorizontal ? 0 : 8,
                   ),
                   itemBuilder: (context, index) {
-                    return _StreamerParticipantBadge(
-                      live: visibleList[index],
-                      axis: axis,
-                      slimHorizontal: isSlimHorizontal,
-                      scale: overlayScale,
-                      opacity: overlayOpacity,
+                    return OverlayInteractiveRegion(
+                      hitPadding: const EdgeInsets.all(4),
+                      child: _StreamerParticipantBadge(
+                        live: visibleList[index],
+                        axis: axis,
+                        slimHorizontal: isSlimHorizontal,
+                        scale: overlayScale,
+                        opacity: overlayOpacity,
+                      ),
                     );
                   },
                 );
@@ -827,6 +876,7 @@ class _OverlayResizeHandle extends StatefulWidget {
 class _OverlayResizeHandleState extends State<_OverlayResizeHandle> {
   Rect? _startBounds;
   Offset? _startCursor;
+  OverlayHitTestRegistry? _lockedRegistry;
 
   bool get _affectsLeft =>
       widget.resizeEdge == mvd.ResizeEdge.left ||
@@ -853,6 +903,8 @@ class _OverlayResizeHandleState extends State<_OverlayResizeHandle> {
       final win = mvd.MultiViewDesktop.of(context);
       _startBounds = win.getBounds();
       _startCursor = mvd.MultiViewDesktop.screen.cursorPoint();
+      _lockedRegistry = OverlayHitTestScope.maybeOf(context);
+      _lockedRegistry?.lockInteractive();
     } catch (_) {
       _startBounds = null;
       _startCursor = null;
@@ -904,10 +956,28 @@ class _OverlayResizeHandleState extends State<_OverlayResizeHandle> {
     } catch (_) {}
   }
 
+  void _releaseGestureLock() {
+    _lockedRegistry?.unlockInteractive();
+    _lockedRegistry = null;
+  }
+
   void _onPanEnd(DragEndDetails _) {
     _startBounds = null;
     _startCursor = null;
+    _releaseGestureLock();
     unawaited(CallOverlayWindowController.instance.saveBounds());
+  }
+
+  void _onPanCancel() {
+    _startBounds = null;
+    _startCursor = null;
+    _releaseGestureLock();
+  }
+
+  @override
+  void dispose() {
+    _releaseGestureLock();
+    super.dispose();
   }
 
   @override
@@ -923,6 +993,7 @@ class _OverlayResizeHandleState extends State<_OverlayResizeHandle> {
         onPanStart: _onPanStart,
         onPanUpdate: _onPanUpdate,
         onPanEnd: _onPanEnd,
+        onPanCancel: _onPanCancel,
         child: content,
       );
     }

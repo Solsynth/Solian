@@ -301,6 +301,7 @@ class AccountSettingsScreen extends HookConsumerWidget {
           showModalBottomSheet(
             context: context,
             isScrollControlled: true,
+            useSafeArea: true,
             builder: (context) => const AccountSessionSheet(initialIndex: 0),
           );
         },
@@ -323,13 +324,14 @@ class AccountSettingsScreen extends HookConsumerWidget {
           showModalBottomSheet(
             context: context,
             isScrollControlled: true,
+            useSafeArea: true,
             builder: (context) => const AccountSessionSheet(initialIndex: 1),
           );
         },
       ),
       ListTile(
         minLeadingWidth: 44,
-        leading: _buildLeadingIcon(context, Symbols.connected_tv),
+        leading: _buildLeadingIcon(context, Symbols.apps),
         title: Text('authorizedApps').tr(),
         subtitle: Text('authorizedAppsDescription').tr().fontSize(12),
         contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 2),
@@ -338,6 +340,7 @@ class AccountSettingsScreen extends HookConsumerWidget {
           showModalBottomSheet(
             context: context,
             isScrollControlled: true,
+            useSafeArea: true,
             builder: (context) => const AccountAuthorizedAppsSheet(),
           );
         },

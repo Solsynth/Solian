@@ -671,9 +671,17 @@
   "authSessionsTab": "Sessions",
   "authenticateNow": "Authenticate Now",
   "authenticating": "Authenticating...",
+  "authorizedAppAddCustomScope": "Add custom scope",
   "authorizedAppDeauthorizeHint": "Are you sure you want to revoke access for this app? This app will no longer be able to access your account.",
+  "authorizedAppEditScopes": "Edit Permissions",
+  "authorizedAppScopes": "Permissions",
   "authorizedApps": "Authorized Apps",
+  "authorizedAppsCount": {
+    "one": "{} app",
+    "other": "{} apps"
+  },
   "authorizedAppsDescription": "Manage third-party apps with access to your account",
+  "scopesUpdated": "Permissions updated",
   "auto": "Auto",
   "autoTrackFrom": "Auto-Track From",
   "autoTrackingEnabled": "Auto-Tracking Enabled",
