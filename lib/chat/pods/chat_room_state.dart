@@ -289,7 +289,10 @@ class ChatRoomStateNotifier extends Notifier<ChatRoomState> {
 
     // Read fresh notifier each time to avoid using disposed instance
     final notifier = ref.read(messagesProvider(roomId).notifier);
-    notifier.loadMore().whenComplete(() {
+    final load = state.messageLoadGap != null
+        ? notifier.loadMoreBeforeOldest()
+        : notifier.loadMore();
+    load.whenComplete(() {
       _autoFillInProgress = false;
     });
   }
@@ -710,8 +713,12 @@ class ChatRoomStateNotifier extends Notifier<ChatRoomState> {
     state = state.copyWith(pendingJumpMessageId: messageId);
     _armPendingJumpWatchdog(messageId);
 
+    final existingGap = state.messageLoadGap;
     final before =
         ref.read(messagesProvider(roomId)).value ?? const <LocalChatMessage>[];
+    final beforeTopLevel = before
+        .where((message) => message.threadId == null)
+        .toList();
     // Already rendered: the list widget reveals it as soon as it resolves the id.
     if (before.any((message) => message.id == messageId)) return;
 
@@ -724,16 +731,20 @@ class ChatRoomStateNotifier extends Notifier<ChatRoomState> {
     state = state.copyWith(clearMessageLoadGap: true);
 
     // Record the hole the jump left between the previously loaded newest
-    // region and the window loaded around the target.
-    if (before.isEmpty) return;
-    final updated =
-        ref.read(messagesProvider(roomId)).value ?? const <LocalChatMessage>[];
-    final newerIndex = updated.indexWhere(
-      (message) => message.id == before.last.id,
+    // contiguous region and the window loaded around the target.
+    if (beforeTopLevel.isEmpty) return;
+    final newestSectionTailId =
+        existingGap?.newerMessageId ?? beforeTopLevel.last.id;
+    final updatedTopLevel =
+        (ref.read(messagesProvider(roomId)).value ?? const <LocalChatMessage>[])
+            .where((message) => message.threadId == null)
+            .toList();
+    final newerIndex = updatedTopLevel.indexWhere(
+      (message) => message.id == newestSectionTailId,
     );
-    if (newerIndex == -1 || newerIndex + 1 >= updated.length) return;
-    final newerMessageId = updated[newerIndex].id;
-    final olderMessageId = updated[newerIndex + 1].id;
+    if (newerIndex == -1 || newerIndex + 1 >= updatedTopLevel.length) return;
+    final newerMessageId = updatedTopLevel[newerIndex].id;
+    final olderMessageId = updatedTopLevel[newerIndex + 1].id;
     if (!await hasMessagesBetween(newerMessageId, olderMessageId) ||
         !ref.mounted) {
       return;
@@ -903,10 +914,13 @@ class ChatRoomStateNotifier extends Notifier<ChatRoomState> {
     final maxIdx = listController.numberOfItems - 1;
     if (maxIdx < 0) return false;
 
+    final olderVisibleCount = range.$2 - olderIdx;
+    final newerVisibleCount = newerIdx == -1 ? 0 : newerIdx - range.$1;
     final fromOlderSide =
         range.$2 >= olderIdx &&
         (newerIdx == -1 ||
             range.$1 >= newerIdx ||
+            olderVisibleCount >= newerVisibleCount ||
             olderIdx >= messages.length - 1);
     if (!fromOlderSide) return false;
 

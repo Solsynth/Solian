@@ -8,6 +8,7 @@ import 'package:island/chat/pods/chat_room.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:island/chat/messages_notifier.dart';
 import 'package:island/chat/pods/chat_outbox.dart';
+import 'package:island/chat/pods/chat_room_state.dart';
 import 'package:island/core/config.dart';
 import 'package:island/core/database.dart';
 import 'package:island/core/network.dart';
@@ -302,6 +303,16 @@ class _JumpTargetAdapter implements HttpClientAdapter {
         headers: {
           Headers.contentTypeHeader: ['application/json'],
           'x-total': ['0'],
+        },
+      );
+    }
+    // Legacy servers do not implement /messages/range.
+    if (options.path.endsWith('/messages/range')) {
+      return ResponseBody.fromString(
+        '{"message":"not found"}',
+        404,
+        headers: {
+          Headers.contentTypeHeader: ['application/json'],
         },
       );
     }
@@ -1161,6 +1172,140 @@ void main() {
     });
 
     test(
+      'jumpToMessage uses /messages/range in one request and loadMoreBeforeOldest uses cursor',
+      () async {
+        final now = DateTime.utc(2026, 1, 1, 12);
+        await _seedLocalHistory(database, 20, newest: now);
+
+        // Distant history: 40 old messages (old-0 newest .. old-39 oldest) far
+        // behind the newest 20 messages.
+        final distantHistory = List.generate(
+          40,
+          (index) => messageJson(
+            'old-$index',
+            now.subtract(Duration(days: 30, minutes: index)),
+          ),
+        );
+        final adapter = _RangeApiAdapter(
+          newestMessages: List.generate(
+            20,
+            (index) => messageJson(
+              'new-$index',
+              now.subtract(Duration(minutes: index)),
+            ),
+          ),
+          distantHistory: distantHistory,
+        );
+        container.read(apiClientProvider).httpClientAdapter = adapter;
+
+        final notifier = container.read(messagesProvider('room-1').notifier);
+        await notifier.loadInitial(forceRemoteRefresh: false);
+        adapter.offsetRequests = 0;
+
+        // Jump to old-15: should issue a single /messages/range?around=old-15
+        // request and zero offset-based requests.
+        expect(await notifier.jumpToMessage('old-15'), isTrue);
+        expect(adapter.rangeRequests, hasLength(1));
+        expect(adapter.rangeRequests.single['around'], 'old-15');
+        expect(adapter.offsetRequests, 0);
+
+        final afterJump = container.read(messagesProvider('room-1')).value!;
+        final afterJumpIds = afterJump.map((m) => m.id).toList();
+        expect(afterJumpIds, contains('new-0'));
+        expect(afterJumpIds, contains('new-19'));
+        expect(afterJumpIds, contains('old-15'));
+        expect(afterJumpIds, contains('old-10'));
+        expect(afterJumpIds, contains('old-20'));
+
+        // The jumped chunk is discontiguous from new-19, so a gap is reported.
+        expect(await notifier.hasMessagesBetween('new-19', 'old-10'), isTrue);
+
+        // Scroll older from the oldest loaded message (old-20): must use
+        // cursor pagination (?before=old-20) and NOT offset pagination.
+        await notifier.loadMoreBeforeOldest();
+        expect(adapter.offsetRequests, 0);
+        expect(adapter.rangeRequests, hasLength(2));
+        expect(adapter.rangeRequests.last['before'], 'old-20');
+        expect(adapter.rangeRequests.last['direction'], 'older');
+
+        final afterScroll = container.read(messagesProvider('room-1')).value!;
+        final afterScrollIds = afterScroll.map((m) => m.id).toList();
+        expect(afterScrollIds, contains('old-21'));
+        expect(afterScrollIds, contains('old-25'));
+        // Timeline remains strictly descending by createdAt.
+        for (var i = 0; i < afterScroll.length - 1; i++) {
+          expect(
+            afterScroll[i].createdAt.isBefore(afterScroll[i + 1].createdAt),
+            isFalse,
+            reason: 'timeline must stay ordered newest-first',
+          );
+        }
+      },
+    );
+
+    test(
+      'loadMessagesBetween expands a discontiguous gap from older side and closes it via /messages/range',
+      () async {
+        final now = DateTime.utc(2026, 1, 1, 12);
+        await _seedLocalHistory(database, 20, newest: now);
+
+        final distantHistory = List.generate(
+          25,
+          (index) => messageJson(
+            'old-$index',
+            now.subtract(Duration(days: 30, minutes: index)),
+          ),
+        );
+        final adapter = _RangeApiAdapter(
+          newestMessages: List.generate(
+            20,
+            (index) => messageJson(
+              'new-$index',
+              now.subtract(Duration(minutes: index)),
+            ),
+          ),
+          distantHistory: distantHistory,
+          gapPageSize: 5,
+        );
+        container.read(apiClientProvider).httpClientAdapter = adapter;
+
+        final notifier = container.read(messagesProvider('room-1').notifier);
+        await notifier.loadInitial(forceRemoteRefresh: false);
+        expect(await notifier.jumpToMessage('old-15'), isTrue);
+
+        // Initial gap is between new-19 and old-10 (old-0..old-9 remain in gap).
+        var gap = const MessageLoadGap(
+          newerMessageId: 'new-19',
+          olderMessageId: 'old-10',
+        );
+
+        // First expand from older side loads old-5..old-9 and shrinks gap.
+        final nextGap = await notifier.loadMessagesBetween(
+          gap,
+          fromOlderSide: true,
+        );
+        expect(nextGap, isNotNull);
+        expect(nextGap!.newerMessageId, 'new-19');
+        expect(nextGap.olderMessageId, 'old-5');
+        expect(
+          container.read(messagesProvider('room-1')).value!.map((m) => m.id),
+          containsAll(['old-5', 'old-9']),
+        );
+
+        // Second expand from older side loads old-0..old-4 and closes the gap.
+        final closedGap = await notifier.loadMessagesBetween(
+          nextGap,
+          fromOlderSide: true,
+        );
+        expect(closedGap, isNull);
+        expect(
+          container.read(messagesProvider('room-1')).value!.map((m) => m.id),
+          containsAll(['old-0', 'old-4']),
+        );
+      },
+    );
+
+    test(
       'editing a message updates it in place without leaving a pending bubble',
       () async {
         final original = message(
@@ -1325,6 +1470,156 @@ class _EditMessageAdapter implements HttpClientAdapter {
       200,
       headers: {
         Headers.contentTypeHeader: [Headers.jsonContentType],
+      },
+    );
+  }
+
+  @override
+  void close({bool force = false}) {}
+}
+
+class _RangeApiAdapter implements HttpClientAdapter {
+  final List<Map<String, dynamic>> newestMessages;
+  final List<Map<String, dynamic>> distantHistory;
+  final int aroundHalfWindow;
+  final int gapPageSize;
+
+  final List<Map<String, dynamic>> rangeRequests = [];
+  int offsetRequests = 0;
+
+  _RangeApiAdapter({
+    required this.newestMessages,
+    required this.distantHistory,
+    this.aroundHalfWindow = 5,
+    this.gapPageSize = 20,
+  });
+
+  List<Map<String, dynamic>> get _all => [...newestMessages, ...distantHistory];
+
+  @override
+  Future<ResponseBody> fetch(
+    RequestOptions options,
+    Stream<Uint8List>? requestStream,
+    Future<void>? cancelFuture,
+  ) async {
+    if (options.path.endsWith('/members')) {
+      return ResponseBody.fromString(
+        '[]',
+        200,
+        headers: {
+          Headers.contentTypeHeader: ['application/json'],
+          'x-total': ['0'],
+        },
+      );
+    }
+
+    if (options.path.endsWith('/messages/range')) {
+      final params = Map<String, dynamic>.from(options.queryParameters);
+      rangeRequests.add(params);
+
+      final all = _all;
+      final around = params['around']?.toString();
+      if (around != null) {
+        final idx = all.indexWhere((m) => m['id'] == around);
+        if (idx == -1) {
+          return ResponseBody.fromString(
+            '{"message":"not found"}',
+            404,
+            headers: {
+              Headers.contentTypeHeader: ['application/json'],
+            },
+          );
+        }
+        final start = (idx - aroundHalfWindow).clamp(0, all.length);
+        final end = (idx + aroundHalfWindow + 1).clamp(0, all.length);
+        final slice = all.sublist(start, end);
+        return ResponseBody.fromString(
+          jsonEncode({
+            'messages': slice,
+            'has_newer': start > 0,
+            'has_older': end < all.length,
+          }),
+          200,
+          headers: {
+            Headers.contentTypeHeader: ['application/json'],
+          },
+        );
+      }
+
+      final before = params['before']?.toString();
+      final after = params['after']?.toString();
+      final direction = params['direction']?.toString() ?? 'older';
+      final requestedTake =
+          int.tryParse(params['take']?.toString() ?? '') ?? gapPageSize;
+
+      final startBound = before == null
+          ? 0
+          : all.indexWhere((m) => m['id'] == before) + 1;
+      final endBound = after == null
+          ? all.length
+          : all.indexWhere((m) => m['id'] == after);
+
+      if (startBound < 0 || endBound < 0 || startBound > endBound) {
+        return ResponseBody.fromString(
+          jsonEncode({'messages': [], 'has_older': false, 'has_newer': false}),
+          200,
+          headers: {
+            Headers.contentTypeHeader: ['application/json'],
+          },
+        );
+      }
+
+      final window = all.sublist(startBound, endBound);
+      final take = (before != null && after != null)
+          ? gapPageSize.clamp(1, requestedTake)
+          : requestedTake;
+
+      if (direction == 'newer') {
+        final hasNewer = window.length > take;
+        final slice = hasNewer ? window.sublist(window.length - take) : window;
+        return ResponseBody.fromString(
+          jsonEncode({
+            'messages': slice,
+            'has_older': false,
+            'has_newer': hasNewer,
+          }),
+          200,
+          headers: {
+            Headers.contentTypeHeader: ['application/json'],
+          },
+        );
+      } else {
+        final hasOlder = window.length > take;
+        final slice = hasOlder ? window.sublist(0, take) : window;
+        return ResponseBody.fromString(
+          jsonEncode({
+            'messages': slice,
+            'has_older': hasOlder,
+            'has_newer': false,
+          }),
+          200,
+          headers: {
+            Headers.contentTypeHeader: ['application/json'],
+          },
+        );
+      }
+    }
+
+    offsetRequests += 1;
+    final offset =
+        int.tryParse(options.queryParameters['offset']?.toString() ?? '') ?? 0;
+    final take =
+        int.tryParse(options.queryParameters['take']?.toString() ?? '') ?? 20;
+    final all = _all;
+    final slice = offset >= all.length
+        ? const <Map<String, dynamic>>[]
+        : all.sublist(offset, (offset + take).clamp(0, all.length));
+    return ResponseBody.fromString(
+      jsonEncode(slice),
+      200,
+      headers: {
+        Headers.contentTypeHeader: ['application/json'],
+        'x-total': ['${all.length}'],
       },
     );
   }

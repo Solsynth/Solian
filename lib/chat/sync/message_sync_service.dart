@@ -40,6 +40,7 @@ class MessageSyncService {
   bool get allRemoteFetched => _allRemoteFetched;
   int? get totalRemoteCount => _totalRemoteCount;
   int get lastApiOffset => _lastApiOffset;
+  bool get hasDiscontiguousMessages => _discontiguousMessageIds.isNotEmpty;
   bool isDiscontiguous(String messageId) =>
       _discontiguousMessageIds.contains(messageId);
 
@@ -163,6 +164,123 @@ class MessageSyncService {
     return _loadFromCache(offset: currentCount, limit: take, filter: filter);
   }
 
+  /// Loads messages strictly older than [beforeMessageId] using cursor-based
+  /// range pagination when supported, falling back to offset pagination on
+  /// older servers.
+  Future<CursorLoadResult> loadBeforeMessage({
+    required String beforeMessageId,
+    required int take,
+    required MessageFilter filter,
+  }) async {
+    _logger.info('Loading messages before $beforeMessageId (take=$take)');
+    try {
+      final range = await _repository.fetchRemoteMessageRange(
+        before: beforeMessageId,
+        take: take,
+        direction: 'older',
+      );
+      if (range != null) {
+        final processed = _mergeAndDedupe(
+          await processRemoteMessages(range.messages),
+        );
+        final extendingDiscontiguous = _discontiguousMessageIds.contains(
+          beforeMessageId,
+        );
+        if (extendingDiscontiguous) {
+          for (final msg in processed) {
+            _discontiguousMessageIds.add(msg.id);
+          }
+        } else if (processed.isNotEmpty) {
+          final oldest = processed.last.createdAt;
+          if (_oldestContiguousRemoteTimestamp == null ||
+              oldest.isBefore(_oldestContiguousRemoteTimestamp!)) {
+            _oldestContiguousRemoteTimestamp = oldest;
+          }
+          for (final msg in processed) {
+            _discontiguousMessageIds.remove(msg.id);
+          }
+          if (!range.hasOlder) {
+            _allRemoteFetched = true;
+            _discontiguousMessageIds.clear();
+          }
+        } else if (!range.hasOlder && !extendingDiscontiguous) {
+          _allRemoteFetched = true;
+          _discontiguousMessageIds.clear();
+        }
+        return CursorLoadResult(
+          messages: _applyFilters(processed, filter),
+          hasMore: range.hasOlder,
+        );
+      }
+    } catch (e) {
+      _logger.warning(
+        'Range cursor loadBeforeMessage failed for $beforeMessageId: $e',
+      );
+      rethrow;
+    }
+
+    // Legacy offset fallback for servers without /messages/range.
+    final anchor = await _repository.getLocalMessage(beforeMessageId);
+    if (anchor == null) {
+      return const CursorLoadResult(messages: [], hasMore: false);
+    }
+    final offset =
+        await _repository.countMessagesNewerThan(anchor.createdAt) + 1;
+    final page = await loadMore(
+      currentCount: offset,
+      take: take,
+      filter: filter,
+    );
+    return CursorLoadResult(messages: page, hasMore: !_allRemoteFetched);
+  }
+
+  /// Loads one chunk strictly between [olderMessageId] and [newerMessageId]
+  /// using the server's range endpoint.
+  ///
+  /// Returns `null` when the server does not support `/messages/range`,
+  /// allowing the caller to fall back to offset-based gap loading.
+  Future<BetweenLoadResult?> loadBetweenMessages({
+    required String newerMessageId,
+    required String olderMessageId,
+    required int take,
+    required bool fromOlderSide,
+  }) async {
+    final range = await _repository.fetchRemoteMessageRange(
+      before: newerMessageId,
+      after: olderMessageId,
+      take: take,
+      direction: fromOlderSide ? 'newer' : 'older',
+    );
+    if (range == null) return null;
+
+    final processed = _mergeAndDedupe(
+      await processRemoteMessages(range.messages),
+    );
+    final hasMoreInGap = fromOlderSide ? range.hasNewer : range.hasOlder;
+
+    if (!hasMoreInGap) {
+      // Gap is closed: the older section is now contiguous with the newer side.
+      _discontiguousMessageIds.clear();
+    } else if (fromOlderSide) {
+      if (_discontiguousMessageIds.contains(olderMessageId)) {
+        for (final msg in processed) {
+          _discontiguousMessageIds.add(msg.id);
+        }
+      }
+    } else if (processed.isNotEmpty) {
+      final oldest = processed.last.createdAt;
+      if (_oldestContiguousRemoteTimestamp == null ||
+          oldest.isBefore(_oldestContiguousRemoteTimestamp!)) {
+        _oldestContiguousRemoteTimestamp = oldest;
+      }
+      for (final msg in processed) {
+        _discontiguousMessageIds.remove(msg.id);
+      }
+    }
+
+    return BetweenLoadResult(messages: processed, hasMoreInGap: hasMoreInGap);
+  }
+
   // ── Jump to Message ──────────────────────────────────────────────────────
 
   /// Loads messages around a specific message for jump-to functionality.
@@ -172,9 +290,98 @@ class MessageSyncService {
   }) async {
     _logger.info('Loading messages around $messageId');
 
-    // Try to find the message
+    // Fast local path: if the message is already in the contiguous local cache
+    // with surrounding older messages, return the cached window immediately.
     var message = await _repository.getLocalMessage(messageId);
     final wasInLocalDb = message != null;
+    if (message != null && !_discontiguousMessageIds.contains(message.id)) {
+      final newerCount = await _repository.countMessagesNewerThan(
+        message.createdAt,
+      );
+      final olderCached = await _loadFromCache(
+        offset: newerCount + 1,
+        limit: chunkSize ~/ 2,
+        filter: const MessageFilter(),
+      );
+      if (_allRemoteFetched || olderCached.length >= chunkSize ~/ 4) {
+        final offset = (newerCount - chunkSize ~/ 2)
+            .clamp(0, double.infinity)
+            .toInt();
+        final surroundingMessages = await _loadFromCache(
+          offset: offset,
+          limit: chunkSize,
+          filter: const MessageFilter(),
+        );
+        final hasTarget = surroundingMessages.any((m) => m.id == messageId);
+        final allMessages = hasTarget
+            ? surroundingMessages
+            : _mergeAndDedupe([message, ...surroundingMessages]);
+        final targetIndex = allMessages.indexWhere((m) => m.id == messageId);
+        return JumpResult(
+          messages: allMessages,
+          targetIndex: targetIndex,
+          targetMessage: message,
+          hasOlder: !_allRemoteFetched,
+          hasNewer: offset > 0,
+        );
+      }
+    }
+
+    // Fast single-request remote path via GET /messages/range?around=<id>.
+    final half = (chunkSize ~/ 2).clamp(1, 100);
+    try {
+      final range = await _repository.fetchRemoteMessageRange(
+        around: messageId,
+        beforeCount: half,
+        afterCount: half,
+      );
+      if (range != null && range.messages.isNotEmpty) {
+        final processed = _mergeAndDedupe(
+          await processRemoteMessages(range.messages),
+        );
+        final targetIndex = processed.indexWhere((m) => m.id == messageId);
+        if (targetIndex != -1) {
+          final targetMessage = processed[targetIndex];
+          final frontier = _oldestContiguousRemoteTimestamp;
+          final isContiguous =
+              _allRemoteFetched ||
+              !range.hasNewer ||
+              (frontier != null &&
+                  !processed.first.createdAt.isBefore(frontier));
+          if (isContiguous) {
+            for (final msg in processed) {
+              _discontiguousMessageIds.remove(msg.id);
+            }
+            if (frontier == null ||
+                processed.last.createdAt.isBefore(frontier)) {
+              _oldestContiguousRemoteTimestamp = processed.last.createdAt;
+            }
+            if (!range.hasOlder) {
+              _allRemoteFetched = true;
+              _discontiguousMessageIds.clear();
+            }
+          } else {
+            for (final msg in processed) {
+              _discontiguousMessageIds.add(msg.id);
+            }
+          }
+          return JumpResult(
+            messages: processed,
+            targetIndex: targetIndex,
+            targetMessage: targetMessage,
+            hasOlder: range.hasOlder,
+            hasNewer: range.hasNewer,
+            isDiscontiguous: !isContiguous,
+          );
+        }
+      }
+    } catch (e) {
+      _logger.warning(
+        'Range loadAroundMessage failed for $messageId, falling back: $e',
+      );
+    }
+
+    // Legacy fallback for servers that do not support /messages/range.
     int? contiguousNewerBeforeFetch;
 
     // If not in local DB, fetch from remote
@@ -254,9 +461,7 @@ class MessageSyncService {
             }
           }
         } catch (e) {
-          _logger.warning(
-            'Remote bridge around $messageId stopped early: $e',
-          );
+          _logger.warning('Remote bridge around $messageId stopped early: $e');
         }
       }
     }
@@ -269,6 +474,7 @@ class MessageSyncService {
         messages: [message],
         targetIndex: 0,
         targetMessage: message,
+        isDiscontiguous: true,
       );
     }
 
@@ -664,14 +870,36 @@ class JumpResult {
   final int targetIndex;
   final LocalChatMessage? targetMessage;
   final bool found;
+  final bool? hasOlder;
+  final bool? hasNewer;
+  final bool isDiscontiguous;
 
   const JumpResult({
     required this.messages,
     required this.targetIndex,
     this.targetMessage,
     this.found = true,
+    this.hasOlder,
+    this.hasNewer,
+    this.isDiscontiguous = false,
   });
 
   factory JumpResult.notFound() =>
       const JumpResult(messages: [], targetIndex: -1, found: false);
+}
+
+/// Result of a cursor-based older-message page load.
+class CursorLoadResult {
+  final List<LocalChatMessage> messages;
+  final bool hasMore;
+
+  const CursorLoadResult({required this.messages, required this.hasMore});
+}
+
+/// Result of loading a chunk inside a message gap.
+class BetweenLoadResult {
+  final List<LocalChatMessage> messages;
+  final bool hasMoreInGap;
+
+  const BetweenLoadResult({required this.messages, required this.hasMoreInGap});
 }

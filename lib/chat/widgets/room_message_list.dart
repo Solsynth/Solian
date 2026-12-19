@@ -298,14 +298,41 @@ class RoomMessageList extends HookConsumerWidget {
       ],
     );
 
+    final effectiveGapNewerMessageId = useMemoized(() {
+      final gap = messageLoadGap;
+      if (gap == null) return null;
+      if (messageIndexByServerId.containsKey(gap.newerMessageId)) {
+        return gap.newerMessageId;
+      }
+      if (displayMessages.isEmpty) return null;
+      // If the gap's newer boundary row was filtered out (for example a
+      // system message hidden by a plugin), attach the seam to the nearest
+      // visible message on the newer side so the expand marker never vanishes.
+      final sourceIndex = messages.indexWhere(
+        (m) => m.id == gap.newerMessageId,
+      );
+      if (sourceIndex != -1) {
+        for (var i = sourceIndex - 1; i >= 0; i--) {
+          final id = messages[i].id;
+          if (messageIndexByServerId.containsKey(id)) return id;
+        }
+        for (var i = sourceIndex + 1; i < messages.length; i++) {
+          final id = messages[i].id;
+          if (id == gap.olderMessageId) break;
+          if (messageIndexByServerId.containsKey(id)) return id;
+        }
+      }
+      return null;
+    }, [messageLoadGap, messages, displayMessages, messageIndexByServerId]);
+
     // Messages that carry a timeline marker directly above them. Each one also
     // ends the sender run it sits in.
     final markerBoundaryIds = useMemoized(
       () => <String>{
-        ?messageLoadGap?.newerMessageId,
+        ?effectiveGapNewerMessageId,
         ?effectiveLastReadAnchorMessageId,
       },
-      [messageLoadGap, effectiveLastReadAnchorMessageId],
+      [effectiveGapNewerMessageId, effectiveLastReadAnchorMessageId],
     );
 
     final pendingJumpMessageId = ref.watch(
@@ -418,7 +445,10 @@ class RoomMessageList extends HookConsumerWidget {
         /// whenever the boundary falls inside a group.
         Widget? markersBefore(LocalChatMessage item) {
           final gap = messageLoadGap;
-          final showGap = gap != null && gap.newerMessageId == item.id;
+          final showGap =
+              gap != null &&
+              effectiveGapNewerMessageId != null &&
+              effectiveGapNewerMessageId == item.id;
           final showRead =
               effectiveLastReadAnchorMessageId != null &&
               item.id == effectiveLastReadAnchorMessageId;
@@ -562,15 +592,28 @@ class _MessageLoadGapMarker extends StatefulWidget {
 
 class _MessageLoadGapMarkerState extends State<_MessageLoadGapMarker> {
   var _isLoading = false;
+  var _autoLoadTriggered = false;
 
   @override
   void initState() {
     super.initState();
-    if (widget.autoLoad) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted && widget.autoLoad) _load();
-      });
+    _scheduleAutoLoadIfNeeded();
+  }
+
+  @override
+  void didUpdateWidget(covariant _MessageLoadGapMarker oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!oldWidget.autoLoad && widget.autoLoad) {
+      _scheduleAutoLoadIfNeeded();
     }
+  }
+
+  void _scheduleAutoLoadIfNeeded() {
+    if (!widget.autoLoad || _autoLoadTriggered) return;
+    _autoLoadTriggered = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && widget.autoLoad) _load();
+    });
   }
 
   Future<void> _load() async {

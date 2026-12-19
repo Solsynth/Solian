@@ -146,6 +146,7 @@ class MessagesNotifier extends _$MessagesNotifier
   bool _hasMore = true;
   bool _isSyncing = false;
   bool _isJumping = false;
+  bool _isLoadingGap = false;
   bool _isUpdatingState = false;
   List<LocalChatMessage> _messages = [];
 
@@ -1584,6 +1585,9 @@ class MessagesNotifier extends _$MessagesNotifier
     if (_olderMessagesPrefetchScheduled ||
         _olderMessagesPrefetchOperation != null ||
         _allRemoteMessagesFetched ||
+        _isJumping ||
+        _isJumpPending ||
+        _syncService.hasDiscontiguousMessages ||
         !ref.mounted) {
       return;
     }
@@ -1778,12 +1782,53 @@ class MessagesNotifier extends _$MessagesNotifier
   }
 
   Future<void> loadMoreBeforeOldest() async {
+    await _waitForOlderMessagesPrefetch();
     final oldestMessage = _currentMessages.lastOrNull;
     if (oldestMessage == null) return loadMore();
 
-    final offset =
-        await _repository.countMessagesNewerThan(oldestMessage.createdAt) + 1;
-    return loadMore(offset: offset);
+    if (!_hasMore ||
+        state is AsyncLoading ||
+        _isLoadingMore ||
+        _isJumpPending) {
+      Logger.root.info(
+        'Skipping loadMoreBeforeOldest (hasMore=$_hasMore, isAsyncLoading=${state is AsyncLoading}, isLoadingMore=$_isLoadingMore, isJumpPending=$_isJumpPending)',
+      );
+      return;
+    }
+
+    _isLoadingMore = true;
+    final trace = developer.TimelineTask(filterKey: 'chat');
+    trace.start(
+      'chat.loadMoreBeforeOldest',
+      arguments: {'roomId': roomId, 'beforeMessageId': oldestMessage.id},
+    );
+    _setGlobalSyncing(true);
+
+    try {
+      final result = await _syncService.loadBeforeMessage(
+        beforeMessageId: oldestMessage.id,
+        take: _pageSize,
+        filter: _activeFilter,
+      );
+
+      _allRemoteMessagesFetched = _syncService.allRemoteFetched;
+      _lastApiFetchOffset = _syncService.lastApiOffset;
+      _hasMore = result.hasMore;
+
+      if (ref.mounted && result.messages.isNotEmpty) {
+        _emitMessages([..._currentMessages, ...result.messages]);
+      }
+      Logger.root.info(
+        'loadMoreBeforeOldest complete (fetched=${result.messages.length}, hasMore=$_hasMore, allRemoteFetched=$_allRemoteMessagesFetched)',
+      );
+    } catch (err, stackTrace) {
+      Logger.root.info('Error loading more before oldest', err, stackTrace);
+      showErrorAlert(err);
+    } finally {
+      _isLoadingMore = false;
+      _setGlobalSyncing(false);
+      trace.finish(arguments: {'messageCount': _currentMessages.length});
+    }
   }
 
   void _syncWeakInternetPolling(bool enabled) {
@@ -2634,20 +2679,33 @@ class MessagesNotifier extends _$MessagesNotifier
       }
 
       final loadedMessages = jump.messages;
+      final loadedIds = loadedMessages.map((m) => m.id).toSet();
 
-      // Check if loaded messages are already in current state
+      // When jumping to a distant discontiguous chunk, drop any previously
+      // loaded discontiguous chunk so the timeline never accumulates hidden
+      // gaps without a marker, while preserving the newest contiguous window.
       final currentMessages = _currentMessages;
-      final currentIds = currentMessages.map((m) => m.id).toSet();
+      final baseMessages = jump.isDiscontiguous
+          ? currentMessages
+                .where(
+                  (m) =>
+                      !_syncService.isDiscontiguous(m.id) ||
+                      loadedIds.contains(m.id),
+                )
+                .toList()
+          : currentMessages;
+      final baseIds = baseMessages.map((m) => m.id).toSet();
       final newMessages = loadedMessages
-          .where((m) => !currentIds.contains(m.id))
+          .where((m) => !baseIds.contains(m.id))
           .toList();
+      final droppedOldChunk = baseMessages.length != currentMessages.length;
       Logger.root.info(
-        'Loaded ${loadedMessages.length} messages, ${newMessages.length} are new',
+        'Loaded ${loadedMessages.length} messages, ${newMessages.length} are new (discontiguous=${jump.isDiscontiguous}, hasOlder=${jump.hasOlder})',
       );
 
-      if (newMessages.isNotEmpty) {
+      if (newMessages.isNotEmpty || droppedOldChunk) {
         // Merge with current messages more safely
-        final allMessages = [...currentMessages, ...newMessages];
+        final allMessages = [...baseMessages, ...newMessages];
         final uniqueMessages = <LocalChatMessage>[];
         final seenIds = <String>{};
         for (final message in allMessages) {
@@ -2659,6 +2717,28 @@ class MessagesNotifier extends _$MessagesNotifier
         Logger.root.info(
           'Updated state with ${uniqueMessages.length} total messages',
         );
+      }
+
+      // Sync pagination cursor state with the newly loaded tail so subsequent
+      // scroll-to-load-more continues accurately from the oldest loaded row.
+      _allRemoteMessagesFetched = _syncService.allRemoteFetched;
+      _lastApiFetchOffset = _syncService.lastApiOffset;
+      if (jump.hasOlder != null) {
+        final oldestLoaded = loadedMessages.lastOrNull;
+        final oldestInTimeline = _currentMessages.lastOrNull;
+        final jumpOwnsTail =
+            oldestLoaded != null &&
+            (oldestInTimeline == null ||
+                oldestLoaded.id == oldestInTimeline.id ||
+                !oldestLoaded.createdAt.isAfter(oldestInTimeline.createdAt));
+        if (jumpOwnsTail) {
+          _hasMore = jump.hasOlder!;
+        } else if (jump.hasOlder!) {
+          _hasMore = true;
+        }
+      } else if (jump.isDiscontiguous) {
+        // Legacy fallback without range metadata: allow scrolling older.
+        _hasMore = true;
       }
 
       if (_currentMessages.any((message) => message.id == messageId)) {
@@ -2683,92 +2763,143 @@ class MessagesNotifier extends _$MessagesNotifier
   }) async {
     // The gap marker auto-loads from the room screen's initState and inserts
     // rows in the middle of the list; that would fight the reveal.
-    if (_isJumpPending) return gap;
-    final newerMessage = await _repository.getLocalMessage(gap.newerMessageId);
-    final olderMessage = await _repository.getLocalMessage(gap.olderMessageId);
-    if (newerMessage == null || olderMessage == null) return gap;
+    if (_isJumpPending || _isLoadingGap) return gap;
+    _isLoadingGap = true;
+    try {
+      // Fast cursor/range path via GET /messages/range.
+      final between = await _syncService.loadBetweenMessages(
+        newerMessageId: gap.newerMessageId,
+        olderMessageId: gap.olderMessageId,
+        take: 100,
+        fromOlderSide: fromOlderSide,
+      );
+      if (between != null) {
+        final currentIds = _currentMessages
+            .map((message) => message.id)
+            .toSet();
+        final newMessages = between.messages
+            .where((message) => currentIds.add(message.id))
+            .toList();
+        if (newMessages.isNotEmpty) {
+          await _updateStateSafely([..._currentMessages, ...newMessages]);
+        }
 
-    final newerCount = await _repository.countMessagesNewerThan(
-      newerMessage.createdAt,
-    );
-    final olderCount = await _repository.countMessagesNewerThan(
-      olderMessage.createdAt,
-    );
-    final olderIsDiscontiguous = _syncService.isDiscontiguous(
-      gap.olderMessageId,
-    );
+        if (!between.hasMoreInGap || between.messages.isEmpty) {
+          return null;
+        }
 
-    final int offset;
-    final int take;
-    if (fromOlderSide && !olderIsDiscontiguous && olderCount > newerCount + 1) {
-      final gapSize = olderCount - newerCount - 1;
-      take = gapSize.clamp(1, 100);
-      offset = olderCount - take;
-    } else {
-      offset = newerCount + 1;
-      take = 100;
-    }
-
-    final page = await _syncService.loadMore(
-      currentCount: offset,
-      take: take,
-      filter: const MessageFilter(),
-    );
-    if (page.isEmpty) return gap;
-
-    final currentIds = _currentMessages.map((message) => message.id).toSet();
-    final newMessages = page
-        .where((message) => currentIds.add(message.id))
-        .toList();
-    if (newMessages.isNotEmpty) {
-      await _updateStateSafely([..._currentMessages, ...newMessages]);
-    }
-
-    final bridgeMessages = page
-        .where(
-          (message) =>
-              message.id != gap.newerMessageId &&
-              message.id != gap.olderMessageId &&
-              message.createdAt.isBefore(newerMessage.createdAt) &&
-              message.createdAt.isAfter(olderMessage.createdAt),
-        )
-        .toList();
-
-    if (!_syncService.isDiscontiguous(gap.olderMessageId)) {
-      if (page.any((message) => message.id == gap.olderMessageId)) {
-        return null;
+        if (fromOlderSide) {
+          return MessageLoadGap(
+            newerMessageId: gap.newerMessageId,
+            olderMessageId: between.messages.first.id,
+            isAutoManaged: gap.isAutoManaged,
+          );
+        }
+        return MessageLoadGap(
+          newerMessageId: between.messages.last.id,
+          olderMessageId: gap.olderMessageId,
+          isAutoManaged: gap.isAutoManaged,
+        );
       }
-      if (fromOlderSide && offset <= newerCount + 1) {
-        return null;
-      }
-    }
 
-    if (bridgeMessages.isEmpty) return gap;
-
-    if (fromOlderSide && !olderIsDiscontiguous) {
-      final stillHasGap = await hasMessagesBetween(
+      // Legacy offset fallback for servers without /messages/range.
+      final newerMessage = await _repository.getLocalMessage(
         gap.newerMessageId,
-        bridgeMessages.first.id,
+      );
+      final olderMessage = await _repository.getLocalMessage(
+        gap.olderMessageId,
+      );
+      if (newerMessage == null || olderMessage == null) return gap;
+
+      final newerCount = await _repository.countMessagesNewerThan(
+        newerMessage.createdAt,
+      );
+      final olderCount = await _repository.countMessagesNewerThan(
+        olderMessage.createdAt,
+      );
+      final olderIsDiscontiguous = _syncService.isDiscontiguous(
+        gap.olderMessageId,
+      );
+
+      final int offset;
+      final int take;
+      if (fromOlderSide &&
+          !olderIsDiscontiguous &&
+          olderCount > newerCount + 1) {
+        final gapSize = olderCount - newerCount - 1;
+        take = gapSize.clamp(1, 100);
+        offset = olderCount - take;
+      } else {
+        offset = newerCount + 1;
+        take = 100;
+      }
+
+      final page = await _syncService.loadMore(
+        currentCount: offset,
+        take: take,
+        filter: const MessageFilter(),
+      );
+      if (page.isEmpty) return gap;
+
+      final currentIds = _currentMessages.map((message) => message.id).toSet();
+      final newMessages = page
+          .where((message) => currentIds.add(message.id))
+          .toList();
+      if (newMessages.isNotEmpty) {
+        await _updateStateSafely([..._currentMessages, ...newMessages]);
+      }
+
+      final bridgeMessages = page
+          .where(
+            (message) =>
+                message.id != gap.newerMessageId &&
+                message.id != gap.olderMessageId &&
+                message.createdAt.isBefore(newerMessage.createdAt) &&
+                message.createdAt.isAfter(olderMessage.createdAt),
+          )
+          .toList();
+
+      if (!_syncService.isDiscontiguous(gap.olderMessageId)) {
+        if (page.any((message) => message.id == gap.olderMessageId)) {
+          return null;
+        }
+        if (fromOlderSide && offset <= newerCount + 1) {
+          return null;
+        }
+      }
+
+      if (bridgeMessages.isEmpty) return gap;
+
+      if (fromOlderSide && !olderIsDiscontiguous) {
+        final stillHasGap = await hasMessagesBetween(
+          gap.newerMessageId,
+          bridgeMessages.first.id,
+        );
+        if (!stillHasGap) return null;
+        return MessageLoadGap(
+          newerMessageId: gap.newerMessageId,
+          olderMessageId: bridgeMessages.first.id,
+          isAutoManaged: gap.isAutoManaged,
+        );
+      }
+
+      final stillHasGap = await hasMessagesBetween(
+        bridgeMessages.last.id,
+        gap.olderMessageId,
       );
       if (!stillHasGap) return null;
+
       return MessageLoadGap(
-        newerMessageId: gap.newerMessageId,
-        olderMessageId: bridgeMessages.first.id,
+        newerMessageId: bridgeMessages.last.id,
+        olderMessageId: gap.olderMessageId,
         isAutoManaged: gap.isAutoManaged,
       );
+    } catch (err, stackTrace) {
+      Logger.root.warning('Failed to load messages in gap', err, stackTrace);
+      return gap;
+    } finally {
+      _isLoadingGap = false;
     }
-
-    final stillHasGap = await hasMessagesBetween(
-      bridgeMessages.last.id,
-      gap.olderMessageId,
-    );
-    if (!stillHasGap) return null;
-
-    return MessageLoadGap(
-      newerMessageId: bridgeMessages.last.id,
-      olderMessageId: gap.olderMessageId,
-      isAutoManaged: gap.isAutoManaged,
-    );
   }
 
   Future<bool> hasMessagesBetween(
