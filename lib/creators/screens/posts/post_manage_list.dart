@@ -8,6 +8,7 @@ import 'package:gap/gap.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:island/core/services/time.dart';
 import 'package:island/core/network.dart';
+import 'package:island/creators/widgets/analytics_summary_view.dart';
 import 'package:island/posts/pods/post_list.dart';
 import 'package:island/posts/widgets/compose/post_card_tile.dart';
 import 'package:island/posts/widgets/compose/filters/post_filter.dart';
@@ -559,7 +560,9 @@ class _PostDetailSheet extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Analytics', style: Theme.of(context).textTheme.titleSmall),
+            PostAnalyticsSection(postId: post.id),
+            const Gap(12),
+            const Divider(height: 1),
             const Gap(12),
             Row(
               children: [

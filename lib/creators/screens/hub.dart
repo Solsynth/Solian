@@ -9,8 +9,11 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:island/accounts/widgets/account/account_picker.dart';
 import 'package:island/accounts/widgets/activitypub/actor_profile.dart';
 import 'package:island/creators/models/pub_quota_info.dart';
+import 'package:island/creators/models/publisher_content_stats.dart';
+import 'package:island/creators/pods/analytics.dart';
 import 'package:island/creators/screens/publishers_form.dart';
 import 'package:island/core/network.dart';
+import 'package:island/core/services/time.dart';
 import 'package:island/core/theme.dart';
 import 'package:island/discovery/widgets/pill_app_bar.dart';
 import 'package:island/core/services/responsive.dart';
@@ -34,6 +37,16 @@ import 'package:solar_network_sdk/solar_network_sdk.dart';
 part 'hub.g.dart';
 
 const publisherFeatureFlags = {'followRequiresApproval', 'postsRequireFollow'};
+
+/// Sphere's publisher member payload may omit the ModelBase timestamps while
+/// the SDK model requires them; fill the epoch instead of failing the parse.
+Map<String, dynamic> _publisherMemberJson(Object? raw) {
+  final json = Map<String, dynamic>.from(raw as Map);
+  const epoch = '1970-01-01T00:00:00.000Z';
+  json['created_at'] ??= epoch;
+  json['updated_at'] ??= epoch;
+  return json;
+}
 
 @riverpod
 Future<SnPublisherStats?> publisherStats(Ref ref, String? uname) async {
@@ -78,7 +91,7 @@ Future<SnPublisherMember?> publisherIdentity(Ref ref, String uname) async {
     final response = await apiClient.get(
       '/sphere/publishers/$uname/members/me',
     );
-    return SnPublisherMember.fromJson(response.data);
+    return SnPublisherMember.fromJson(_publisherMemberJson(response.data));
   } catch (err) {
     if (err is DioException && err.response?.statusCode == 404) {
       return null; // No identity found, user is not a member
@@ -133,7 +146,7 @@ Future<List<SnPublisherMember>> publisherInvites(Ref ref) async {
   final client = ref.watch(apiClientProvider);
   final resp = await client.get('/sphere/publishers/invites');
   return resp.data
-      .map((e) => SnPublisherMember.fromJson(e))
+      .map((e) => SnPublisherMember.fromJson(_publisherMemberJson(e)))
       .cast<SnPublisherMember>()
       .toList();
 }
@@ -336,7 +349,7 @@ class PublisherMemberListNotifier
 
     totalCount = int.parse(response.headers.value('X-Total') ?? '0');
     final members = response.data
-        .map((e) => SnPublisherMember.fromJson(e))
+        .map((e) => SnPublisherMember.fromJson(_publisherMemberJson(e)))
         .cast<SnPublisherMember>()
         .toList();
 
@@ -721,6 +734,10 @@ class CreatorHubContentWidget extends HookConsumerWidget {
       publisherFeaturesProvider(currentPublisher.value?.name),
     );
 
+    final publisherContentStats = ref.watch(
+      publisherContentStatsProvider(currentPublisher.value?.name),
+    );
+
     final publisherIdentity = currentPublisher.value != null
         ? ref.watch(publisherIdentityProvider(currentPublisher.value!.name))
         : null;
@@ -1015,6 +1032,10 @@ class CreatorHubContentWidget extends HookConsumerWidget {
                         stats: stats,
                         heatmap: publisherHeatmap.value,
                       ).padding(horizontal: 16),
+                    if (publisherContentStats.value != null)
+                      _PublisherContentStatsWidget(
+                        stats: publisherContentStats.value!,
+                      ).padding(horizontal: 16),
                     if (publisherRatingOverview.value != null)
                       _buildRatingCardStatic(
                         context,
@@ -1193,6 +1214,132 @@ class _PublisherStatsWidget extends StatelessWidget {
               ],
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class _PublisherContentStatsWidget extends StatelessWidget {
+  final PublisherContentStats stats;
+  const _PublisherContentStatsWidget({required this.stats});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final entries = <({IconData icon, String label, String value})>[
+      (
+        icon: Symbols.article,
+        label: 'publisherContentStatsPosts',
+        value: '${stats.postsCount}',
+      ),
+      (
+        icon: Symbols.text_fields,
+        label: 'publisherContentStatsWords',
+        value: '${stats.wordsCount}',
+      ),
+      (
+        icon: Symbols.attach_file,
+        label: 'publisherContentStatsAttachments',
+        value: '${stats.attachmentsCount}',
+      ),
+      (
+        icon: Symbols.calendar_month,
+        label: 'publisherContentStatsDaysPosted',
+        value: '${stats.daysPostedCount}',
+      ),
+      (
+        icon: Symbols.local_fire_department,
+        label: 'publisherContentStatsLongestStreak',
+        value: '${stats.longestStreakDays}',
+      ),
+    ];
+    return Card(
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'publisherContentStats'.tr(),
+              style: theme.textTheme.titleMedium,
+            ),
+            const Gap(12),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final entry in entries)
+                  Container(
+                    constraints: const BoxConstraints(minWidth: 112),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 10,
+                    ),
+                    decoration: BoxDecoration(
+                      color: theme.colorScheme.surfaceContainerHighest,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              entry.icon,
+                              size: 14,
+                              color: theme.colorScheme.primary,
+                            ),
+                            const Gap(6),
+                            Text(
+                              entry.label.tr(),
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                color: theme.colorScheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const Gap(4),
+                        Text(
+                          entry.value,
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
+            if (stats.firstPostedAt != null || stats.lastPostedAt != null) ...[
+              const Gap(12),
+              Row(
+                children: [
+                  if (stats.firstPostedAt != null)
+                    Expanded(
+                      child: Text(
+                        '${'publisherContentStatsFirstPosted'.tr()}: ${stats.firstPostedAt!.formatSystem()}',
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
+                  if (stats.lastPostedAt != null)
+                    Expanded(
+                      child: Text(
+                        '${'publisherContentStatsLastPosted'.tr()}: ${stats.lastPostedAt!.formatSystem()}',
+                        textAlign: TextAlign.end,
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ],
+          ],
         ),
       ),
     );
@@ -1406,49 +1553,35 @@ class _PublisherMemberListSheet extends HookConsumerWidget {
       }
     }
 
-    return Container(
-      constraints: BoxConstraints(
-        maxHeight: MediaQuery.of(context).size.height * 0.8,
-      ),
-      child: Column(
+    return SheetScaffold(
+      title: Row(
         children: [
-          Padding(
-            padding: EdgeInsets.only(top: 16, left: 20, right: 16, bottom: 12),
-            child: Row(
-              children: [
-                Text(
-                  'members'.plural(memberListState.value?.totalCount ?? 0),
-                  style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                    fontWeight: FontWeight.w600,
-                    letterSpacing: -0.5,
-                  ),
-                ),
-                const Spacer(),
-                IconButton(
-                  icon: const Icon(Symbols.person_add),
-                  onPressed: invitePerson,
-                  style: IconButton.styleFrom(minimumSize: const Size(36, 36)),
-                ),
-                IconButton(
-                  icon: const Icon(Symbols.refresh),
-                  onPressed: () {
-                    memberNotifier.refresh();
-                  },
-                ),
-                IconButton(
-                  icon: const Icon(Symbols.close),
-                  onPressed: () => Navigator.pop(context),
-                  style: IconButton.styleFrom(minimumSize: const Size(36, 36)),
-                ),
-              ],
+          Flexible(child: Text('publisherMembers'.tr())),
+          const Gap(8),
+          Text(
+            '${memberListState.value?.totalCount ?? 0}',
+            style: Theme.of(context).textTheme.labelMedium?.copyWith(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
           ),
-          const Divider(height: 1),
-          Expanded(
-            child: PaginationList(
-              provider: memberListProvider,
-              notifier: memberListProvider.notifier,
-              itemBuilder: (context, index, member) {
+        ],
+      ),
+      actions: [
+        IconButton(
+          icon: const Icon(Symbols.person_add),
+          onPressed: invitePerson,
+          style: IconButton.styleFrom(minimumSize: const Size(36, 36)),
+        ),
+        IconButton(
+          icon: const Icon(Symbols.refresh),
+          onPressed: () => memberNotifier.refresh(),
+        ),
+      ],
+      child: PaginationList(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+        provider: memberListProvider,
+        notifier: memberListProvider.notifier,
+        itemBuilder: (context, index, member) {
                 return ListTile(
                   contentPadding: EdgeInsets.only(left: 16, right: 12),
                   leading: ProfilePictureWidget(
@@ -1522,9 +1655,6 @@ class _PublisherMemberListSheet extends HookConsumerWidget {
                   ),
                 );
               },
-            ),
-          ),
-        ],
       ),
     );
   }
@@ -1545,100 +1675,66 @@ class _PublisherMemberRoleSheet extends HookConsumerWidget {
       text: member.role.toString(),
     );
 
-    return Container(
-      padding: EdgeInsets.only(
-        bottom: MediaQuery.of(context).viewInsets.bottom,
-      ),
-      child: SafeArea(
+    return SheetScaffold(
+      titleText: 'memberRoleEdit'.tr(args: [member.account?.name ?? '']),
+      heightFactor: 0.5,
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
         child: Column(
-          mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Padding(
-              padding: EdgeInsets.only(
-                top: 16,
-                left: 20,
-                right: 16,
-                bottom: 12,
-              ),
-              child: Row(
-                children: [
-                  Text(
-                    'memberRoleEdit'.tr(args: [member.account!.name]),
-                    style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                      fontWeight: FontWeight.w600,
-                      letterSpacing: -0.5,
-                    ),
-                  ),
-                  const Spacer(),
-                  IconButton(
-                    icon: const Icon(Symbols.close),
-                    onPressed: () => Navigator.pop(context),
-                    style: IconButton.styleFrom(
-                      minimumSize: const Size(36, 36),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const Divider(height: 1),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Autocomplete<int>(
-                  optionsBuilder: (TextEditingValue textEditingValue) {
-                    if (textEditingValue.text.isEmpty) {
-                      return const [100, 50, 0];
-                    }
-                    final int? value = int.tryParse(textEditingValue.text);
-                    if (value == null) return const [100, 50, 0];
-                    return [100, 50, 0].where(
-                      (option) =>
-                          option.toString().contains(textEditingValue.text),
+            Autocomplete<int>(
+              optionsBuilder: (TextEditingValue textEditingValue) {
+                if (textEditingValue.text.isEmpty) {
+                  return const [100, 50, 0];
+                }
+                final int? value = int.tryParse(textEditingValue.text);
+                if (value == null) return const [100, 50, 0];
+                return [100, 50, 0].where(
+                  (option) =>
+                      option.toString().contains(textEditingValue.text),
+                );
+              },
+              onSelected: (int selection) {
+                roleController.text = selection.toString();
+              },
+              fieldViewBuilder:
+                  (context, controller, focusNode, onFieldSubmitted) {
+                    return TextField(
+                      controller: controller,
+                      focusNode: focusNode,
+                      keyboardType: TextInputType.number,
+                      decoration: InputDecoration(
+                        labelText: 'memberRole'.tr(),
+                        helperText: 'memberRoleHint'.tr(),
+                      ),
+                      onTapOutside: (event) => focusNode.unfocus(),
                     );
                   },
-                  onSelected: (int selection) {
-                    roleController.text = selection.toString();
-                  },
-                  fieldViewBuilder:
-                      (context, controller, focusNode, onFieldSubmitted) {
-                        return TextField(
-                          controller: controller,
-                          focusNode: focusNode,
-                          keyboardType: TextInputType.number,
-                          decoration: InputDecoration(
-                            labelText: 'memberRole'.tr(),
-                            helperText: 'memberRoleHint'.tr(),
-                          ),
-                          onTapOutside: (event) => focusNode.unfocus(),
-                        );
-                      },
-                ),
-                const Gap(16),
-                FilledButton.icon(
-                  onPressed: () async {
-                    try {
-                      final newRole = int.parse(roleController.text);
-                      if (newRole < 0 || newRole > 100) {
-                        throw 'Role must be between 0 and 100';
-                      }
+            ),
+            const Gap(16),
+            FilledButton.icon(
+              onPressed: () async {
+                try {
+                  final newRole = int.parse(roleController.text);
+                  if (newRole < 0 || newRole > 100) {
+                    throw 'Role must be between 0 and 100';
+                  }
 
-                      final apiClient = ref.read(apiClientProvider);
-                      await apiClient.patch(
-                        '/sphere/publishers/$publisherUname/members/${member.accountId}/role',
-                        data: newRole,
-                      );
+                  final apiClient = ref.read(apiClientProvider);
+                  await apiClient.patch(
+                    '/sphere/publishers/$publisherUname/members/${member.accountId}/role',
+                    data: newRole,
+                  );
 
-                      if (context.mounted) Navigator.pop(context, true);
-                    } catch (err) {
-                      showErrorAlert(err);
-                    }
-                  },
-                  icon: const Icon(Symbols.save),
-                  label: const Text('saveChanges').tr(),
-                ),
-              ],
-            ).padding(vertical: 16, horizontal: 24),
+                  if (context.mounted) Navigator.pop(context, true);
+                } catch (err) {
+                  showErrorAlert(err);
+                }
+              },
+              icon: const Icon(Symbols.save),
+              label: const Text('saveChanges').tr(),
+            ),
           ],
         ),
       ),
@@ -2023,9 +2119,6 @@ class _PublisherSubscriberSheet extends HookConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final followRequests = ref.watch(
-      publisherFollowRequestsProvider(publisherUname),
-    );
     // Pending requests are produced by either gate: the publisher feature flag
     // or the fediverse actor lock (ActivityPub manuallyApprovesFollowers). Show
     // the section when either is on, otherwise locked actors would queue
@@ -2033,6 +2126,9 @@ class _PublisherSubscriberSheet extends HookConsumerWidget {
     final actorStatus = ref.watch(publisherActorStatusProvider(publisherUname));
     final requiresApproval = followRequiresApproval ||
         (actorStatus.value?.actor?.activitypub?.isLocked ?? false);
+    final followRequests = requiresApproval
+        ? ref.watch(publisherFollowRequestsProvider(publisherUname))
+        : null;
     final subscriberListProvider = publisherSubscriberListNotifierProvider(
       publisherUname,
     );
@@ -2055,72 +2151,10 @@ class _PublisherSubscriberSheet extends HookConsumerWidget {
     }
 
     Future<void> rejectFollow(String requestId) async {
-      final reasonController = useTextEditingController();
       final result = await showModalBottomSheet<String?>(
         context: context,
         isScrollControlled: true,
-        builder: (context) => Container(
-          padding: EdgeInsets.only(
-            bottom: MediaQuery.of(context).viewInsets.bottom,
-          ),
-          child: SafeArea(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Padding(
-                  padding: EdgeInsets.only(
-                    top: 16,
-                    left: 20,
-                    right: 16,
-                    bottom: 12,
-                  ),
-                  child: Row(
-                    children: [
-                      Text(
-                        'publisherRejectFollowRequest'.tr(),
-                        style: Theme.of(context).textTheme.headlineSmall
-                            ?.copyWith(
-                              fontWeight: FontWeight.w600,
-                              letterSpacing: -0.5,
-                            ),
-                      ),
-                      const Spacer(),
-                      IconButton(
-                        icon: const Icon(Symbols.close),
-                        onPressed: () => Navigator.pop(context),
-                        style: IconButton.styleFrom(
-                          minimumSize: const Size(36, 36),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const Divider(height: 1),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    TextField(
-                      controller: reasonController,
-                      decoration: InputDecoration(
-                        labelText: 'publisherRejectReason'.tr(),
-                        helperText: 'publisherRejectReasonHint'.tr(),
-                      ),
-                      maxLines: 3,
-                    ),
-                    const Gap(16),
-                    FilledButton.icon(
-                      onPressed: () =>
-                          Navigator.pop(context, reasonController.text),
-                      icon: const Icon(Symbols.close),
-                      label: const Text('publisherReject').tr(),
-                    ),
-                  ],
-                ).padding(vertical: 16, horizontal: 24),
-              ],
-            ),
-          ),
-        ),
+        builder: (context) => const _RejectFollowSheet(),
       );
 
       if (result == null) return;
@@ -2173,55 +2207,37 @@ class _PublisherSubscriberSheet extends HookConsumerWidget {
 
     final isManager = (publisherIdentity.value?.role ?? 0) >= 50;
 
-    return Container(
-      constraints: BoxConstraints(
-        maxHeight: MediaQuery.of(context).size.height * 0.8,
-      ),
-      child: Column(
+    return SheetScaffold(
+      title: Row(
         children: [
-          Padding(
-            padding: EdgeInsets.only(top: 16, left: 20, right: 16, bottom: 12),
-            child: Row(
-              children: [
-                Text(
-                  'members'.plural(subscriberListState.value?.totalCount ?? 0),
-                  style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                    fontWeight: FontWeight.w600,
-                    letterSpacing: -0.5,
-                  ),
-                ),
-                const Spacer(),
-                if (isManager)
-                  IconButton(
-                    icon: const Icon(Symbols.person_add),
-                    onPressed: addSubscriber,
-                    style: IconButton.styleFrom(
-                      minimumSize: const Size(36, 36),
-                    ),
-                  ),
-                IconButton(
-                  icon: const Icon(Symbols.refresh),
-                  onPressed: () {
-                    ref.invalidate(
-                      publisherFollowRequestsProvider(publisherUname),
-                    );
-                    subscriberNotifier.refresh();
-                  },
-                  style: IconButton.styleFrom(minimumSize: const Size(36, 36)),
-                ),
-                IconButton(
-                  icon: const Icon(Symbols.close),
-                  onPressed: () => Navigator.pop(context),
-                  style: IconButton.styleFrom(minimumSize: const Size(36, 36)),
-                ),
-              ],
+          Flexible(child: Text('publisherSubscribers'.tr())),
+          const Gap(8),
+          Text(
+            '${subscriberListState.value?.totalCount ?? 0}',
+            style: Theme.of(context).textTheme.labelMedium?.copyWith(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
           ),
-          const Divider(height: 1),
-          Expanded(
-            child: CustomScrollView(
+        ],
+      ),
+      actions: [
+        if (isManager)
+          IconButton(
+            icon: const Icon(Symbols.person_add),
+            onPressed: addSubscriber,
+            style: IconButton.styleFrom(minimumSize: const Size(36, 36)),
+          ),
+        IconButton(
+          icon: const Icon(Symbols.refresh),
+          onPressed: () {
+            ref.invalidate(publisherFollowRequestsProvider(publisherUname));
+            subscriberNotifier.refresh();
+          },
+        ),
+      ],
+      child: CustomScrollView(
               slivers: [
-                if (requiresApproval) ...[
+                if (followRequests != null) ...[
                   SliverToBoxAdapter(
                     child: Padding(
                       padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
@@ -2430,15 +2446,43 @@ class _PublisherSubscriberSheet extends HookConsumerWidget {
                     );
                   },
                 ),
-                SliverToBoxAdapter(
-                  child: SizedBox(
-                    height: MediaQuery.of(context).padding.bottom + 16,
-                  ),
-                ),
+                const SliverToBoxAdapter(child: SizedBox(height: 16)),
               ],
             ),
-          ),
-        ],
+    );
+  }
+}
+
+class _RejectFollowSheet extends HookConsumerWidget {
+  const _RejectFollowSheet();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final reasonController = useTextEditingController();
+    return SheetScaffold(
+      titleText: 'publisherRejectFollowRequest'.tr(),
+      heightFactor: 0.5,
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            TextField(
+              controller: reasonController,
+              decoration: InputDecoration(
+                labelText: 'publisherRejectReason'.tr(),
+                helperText: 'publisherRejectReasonHint'.tr(),
+              ),
+              maxLines: 3,
+            ),
+            const Gap(16),
+            FilledButton.icon(
+              onPressed: () => Navigator.pop(context, reasonController.text),
+              icon: const Icon(Symbols.close),
+              label: const Text('publisherReject').tr(),
+            ),
+          ],
+        ),
       ),
     );
   }
