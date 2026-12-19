@@ -892,8 +892,7 @@ class AppSettingsNotifier extends _$AppSettingsNotifier {
     final prefs = ref.read(sharedPreferencesProvider);
     state = state.copyWith(windowBounds: bounds, windowSize: bounds?.size);
     if (bounds != null) {
-      prefs.setString(kAppWindowPosition, '${bounds.left},${bounds.top}');
-      prefs.setString(kAppWindowSize, '${bounds.width},${bounds.height}');
+      await prefs.setString(kAppWindowPosition, '${bounds.left},${bounds.top}');
       await prefs.setString(kAppWindowSize, '${bounds.width},${bounds.height}');
     } else {
       await prefs.remove(kAppWindowPosition);

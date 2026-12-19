@@ -24,9 +24,8 @@ class TrayService {
     return true;
   }
 
-  Future<void> initialize(TrayListener listener) async {
-    if (!_checkPlatformAvalability()) return;
   Future<void> initialize(TrayListener listener, {VoidCallback? onExit}) async {
+    if (!_checkPlatformAvalability() || _initialized) return;
 
     _listener = listener;
     _onExit = onExit;
