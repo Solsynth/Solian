@@ -26,6 +26,7 @@ import 'package:island/shared/services/location_search_service.dart';
 import 'package:island/shared/widgets/app_wrapper.dart';
 import 'package:island/firebase_options.dart';
 import 'package:island/core/config.dart';
+import 'package:island/core/context_menu_context.dart';
 import 'package:island/core/lifecycle.dart';
 import 'package:island/core/auth_wiring.dart';
 import 'package:island/core/drive_wiring.dart';
@@ -364,6 +365,9 @@ void main(List<String> args) async {
         ),
       );
     }
+
+    // Must finish before the first ContextMenuWidget mounts; see the helper.
+    await ensureNativeContextMenuReady();
 
     final isDesktop =
         !kIsWeb && (Platform.isMacOS || Platform.isLinux || Platform.isWindows);

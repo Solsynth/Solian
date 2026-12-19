@@ -88,6 +88,9 @@ dependencies:
   image_picker_platform_interface: ^2.11.2
   image_picker_android: ^0.8.13+25
   super_context_menu: ^0.9.1
+  # Direct for `core/context_menu_context.dart`, which primes the native menu
+  # context before the first ContextMenuWidget mounts.
+  super_native_extensions: ^0.9.1
   # firebase_messaging 16.4.x refers to a removed FirebasePlugin API.
   firebase_messaging: ^17.1.0
   firebase_core: ^5.2.0
@@ -200,6 +203,7 @@ dev_dependencies:
   # macOS Dart implementation explicitly (the plugin registrant does not run
   # under flutter test), so the package must be a direct dependency.
   flutter_image_compress_macos: ^1.1.0
+  irondash_message_channel: ^0.7.0
 
   # The "flutter_lints" package below contains a set of recommended lints to
   # encourage good coding practices. The lint set provided by the package is
