@@ -6,7 +6,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:gap/gap.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:island/accounts/screens/check_in.dart';
+import 'package:island/core/ai_authorization_policy.dart';
 import 'package:island/core/check_in_debug.dart';
+import 'package:island/core/config.dart';
 import 'package:island/core/network.dart';
 import 'package:island/drive/widgets/cloud_files.dart';
 import 'package:island/route.gr.dart';
@@ -33,7 +35,11 @@ Future<void> showCheckInSheet(
 @riverpod
 Future<SnCheckInResult?> checkInResultToday(Ref ref) async {
   final client = ref.watch(solarNetworkClientProvider);
-  return await client.accounts.getCheckInResultToday();
+  final version = await resolveCheckInVersion(
+    preferences: ref.watch(sharedPreferencesProvider),
+    api: client.dio,
+  );
+  return await client.accounts.getCheckInResultToday(version: version);
 }
 
 @riverpod

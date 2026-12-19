@@ -12,7 +12,9 @@ import 'package:island/accounts/check_in.dart';
 import 'package:island/accounts/event_calendar.dart';
 import 'package:island/accounts/widgets/account/fortune_graph.dart';
 import 'package:island/auth/captcha.dart';
+import 'package:island/core/ai_authorization_policy.dart';
 import 'package:island/core/check_in_debug.dart';
+import 'package:island/core/config.dart';
 import 'package:island/core/network.dart';
 import 'package:island/core/utils/share_utils.dart';
 import 'package:island/shared/widgets/alert.dart';
@@ -142,8 +144,15 @@ class _CheckInScreenState extends ConsumerState<CheckInScreen> {
     }
     setState(() => _checkingInDays.add(target));
     final client = ref.read(solarNetworkClientProvider);
+    final version = await resolveCheckInVersion(
+      preferences: ref.read(sharedPreferencesProvider),
+      api: client.dio,
+    );
     try {
-      final result = await client.accounts.checkIn(backdated: day);
+      final result = await client.accounts.checkIn(
+        backdated: day,
+        version: version,
+      );
       if (!mounted) return;
       setState(() => _instantResults[target] = result);
       _markFresh(target);
@@ -151,7 +160,7 @@ class _CheckInScreenState extends ConsumerState<CheckInScreen> {
       // Backdated draws leave the daily streak and the wallet untouched, so
       // only a draw on its own day is worth refreshing the account for.
       if (day == null) await ref.read(userInfoProvider.notifier).fetchUser();
-      if (result.fortuneReport == null) {
+      if (version >= kCheckInVersionWithAI && result.fortuneReport == null) {
         unawaited(_refreshReport(client, target));
       }
     } on DioException catch (error) {
@@ -163,7 +172,9 @@ class _CheckInScreenState extends ConsumerState<CheckInScreen> {
                 fullscreenDialog: true,
               ),
             );
-        if (token != null) await _drawWithToken(token, day, target);
+        if (token != null) {
+          await _drawWithToken(token, day, target, version);
+        }
       } else if (mounted) {
         showErrorAlert(error);
       }
@@ -178,16 +189,17 @@ class _CheckInScreenState extends ConsumerState<CheckInScreen> {
     String token,
     DateTime? day,
     DateTime target,
+    int version,
   ) async {
     final result = await ref
         .read(solarNetworkClientProvider)
         .accounts
-        .checkIn(captchaToken: token, backdated: day);
+        .checkIn(captchaToken: token, backdated: day, version: version);
     if (!mounted) return;
     setState(() => _instantResults[target] = result);
     _markFresh(target);
     ref.invalidate(checkInResultTodayProvider);
-    if (result.fortuneReport == null) {
+    if (version >= kCheckInVersionWithAI && result.fortuneReport == null) {
       unawaited(_refreshReport(ref.read(solarNetworkClientProvider), target));
     }
   }

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:dio/dio.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:gap/gap.dart';
+import 'package:island/core/ai_authorization_policy.dart';
 import 'package:island/core/network/api_error.dart';
 import 'package:island/main.dart';
 import 'package:island/shared/widgets/alert.dart';
@@ -11,10 +12,11 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher_string.dart';
 
-const String kAIAuthorizationRequiredCode = 'AI_AUTHORIZATION_REQUIRED';
-const String kAIAuthorizationPromptDismissedKey =
-    'app_ai_authorization_prompt_dismissed';
-const String kDefaultAITermsUrl = 'https://solsynth.dev/terms/user-agreement';
+export 'package:island/core/ai_authorization_policy.dart'
+    show
+        kAIAuthorizationRequiredCode,
+        kAIAuthorizationPromptDismissedKey,
+        kDefaultAITermsUrl;
 
 @immutable
 class AIAuthorizationRequest {
