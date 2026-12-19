@@ -11,7 +11,7 @@ import 'package:island/core/network/api_error.dart';
 import 'package:island/core/session_cookie.dart';
 import 'package:island/core/network/media_proxy_server.dart';
 import 'package:island/core/network/relay.dart';
-import 'package:island/thoughts/ai_authorization.dart';
+import 'package:island/core/ai_authorization.dart';
 import 'package:logging/logging.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:dio/dio.dart';

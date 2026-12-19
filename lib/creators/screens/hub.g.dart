@@ -300,7 +300,7 @@ final class PublisherIdentityProvider
   }
 }
 
-String _$publisherIdentityHash() => r'299372f25fa4b2bf8e11a8ba2d645100fc38e76f';
+String _$publisherIdentityHash() => r'c7d9f0f1179a8d307a882a02cb330278cdc9e38f';
 
 final class PublisherIdentityFamily extends $Family
     with $FunctionalFamilyOverride<FutureOr<SnPublisherMember?>, String> {
@@ -478,7 +478,7 @@ final class PublisherInvitesProvider
   }
 }
 
-String _$publisherInvitesHash() => r'93aafc2f02af0a7a055ec1770b3999363dfaabdc';
+String _$publisherInvitesHash() => r'a854410073fc541e536db996e85e471affe2a1b5';
 
 @ProviderFor(publisherActorStatus)
 final publisherActorStatusProvider = PublisherActorStatusFamily._();

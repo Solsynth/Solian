@@ -160,7 +160,7 @@ final class AppSettingsNotifierProvider
 }
 
 String _$appSettingsNotifierHash() =>
-    r'19f13212ea7c4eb7a980ab849d2ac1835677b682';
+    r'05b202ffe439514aa52ad74d58372eb135f0fb69';
 
 abstract class _$AppSettingsNotifier extends $Notifier<AppSettings> {
   AppSettings build();
