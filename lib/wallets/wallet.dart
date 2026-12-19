@@ -31,6 +31,7 @@ import 'package:styled_widget/styled_widget.dart';
 import 'package:solar_network_sdk/solar_network_sdk.dart';
 import 'package:island/core/services/responsive.dart';
 import 'package:island/core/utils/text.dart';
+import 'package:island/wallets/invoice.dart';
 import 'package:island/wallets/pin_status.dart';
 import 'package:island/wallets/realtime_wallet.dart';
 import 'package:island/wallets/transaction_detail.dart';
@@ -43,12 +44,367 @@ PinTheme buildOutlinedPinTheme(BuildContext context) {
   return PinTheme(
     width: 48,
     height: 56,
-    textStyle: Theme.of(
-      context,
-    ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
+    textStyle: Theme.of(context).textTheme.titleMedium?.copyWith(
+      fontWeight: FontWeight.w700,
+      fontFeatures: const [FontFeature.tabularFigures()],
+    ),
     decoration: BoxDecoration(
-      borderRadius: BorderRadius.circular(12),
-      border: Border.all(color: colorScheme.outline),
+      color: colorScheme.surfaceContainerHigh,
+      borderRadius: BorderRadius.circular(SolRadius.md),
+    ),
+  );
+}
+
+InputDecoration _walletInputDecoration(
+  BuildContext context, {
+  String? labelText,
+  String? hintText,
+  String? suffixText,
+  bool alignLabelWithHint = false,
+  Color? fillColor,
+  EdgeInsetsGeometry? contentPadding,
+}) {
+  final colorScheme = Theme.of(context).colorScheme;
+  final border = OutlineInputBorder(
+    borderRadius: SolRadius.inputRadius,
+    borderSide: BorderSide.none,
+  );
+  return InputDecoration(
+    labelText: labelText,
+    hintText: hintText,
+    suffixText: suffixText,
+    alignLabelWithHint: alignLabelWithHint,
+    filled: true,
+    fillColor: fillColor ?? colorScheme.surfaceContainerLow,
+    contentPadding: contentPadding ?? SolInsets.input,
+    border: border,
+    enabledBorder: border,
+    focusedBorder: border,
+    disabledBorder: border,
+  );
+}
+
+class _WalletSectionCard extends StatelessWidget {
+  final String? title;
+  final List<Widget> children;
+  final EdgeInsetsGeometry padding;
+
+  const _WalletSectionCard({
+    this.title,
+    required this.children,
+    this.padding = const EdgeInsets.all(SolSpace.lg),
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    return Container(
+      padding: padding,
+      decoration: BoxDecoration(
+        color: colorScheme.surfaceContainerLow,
+        borderRadius: SolRadius.cardRadius,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (title != null) ...[
+            Text(
+              title!,
+              style: theme.textTheme.labelLarge?.copyWith(
+                color: colorScheme.onSurfaceVariant,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            const Gap(SolSpace.md),
+          ],
+          ...children,
+        ],
+      ),
+    );
+  }
+}
+
+class _WalletTonalSegment<T> {
+  final T value;
+  final String label;
+  final IconData? icon;
+
+  const _WalletTonalSegment({
+    required this.value,
+    required this.label,
+    this.icon,
+  });
+}
+
+class _WalletTonalSegmentBar<T> extends StatelessWidget {
+  final List<_WalletTonalSegment<T>> segments;
+  final T selected;
+  final ValueChanged<T>? onChanged;
+  final Color? trackColor;
+  final Color? activeColor;
+  final Color? activeForegroundColor;
+
+  const _WalletTonalSegmentBar({
+    required this.segments,
+    required this.selected,
+    required this.onChanged,
+    this.trackColor,
+    this.activeColor,
+    this.activeForegroundColor,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final resolvedTrack = trackColor ?? colorScheme.surfaceContainerLow;
+    final resolvedActive = activeColor ?? colorScheme.primaryContainer;
+    final resolvedActiveFg =
+        activeForegroundColor ?? colorScheme.onPrimaryContainer;
+
+    return Container(
+      padding: const EdgeInsets.all(SolSpace.xs),
+      decoration: BoxDecoration(
+        color: resolvedTrack,
+        borderRadius: SolRadius.menuRadius,
+      ),
+      child: Row(
+        children: [
+          for (var i = 0; i < segments.length; i++) ...[
+            if (i > 0) const Gap(SolSpace.xs),
+            Expanded(
+              child: _buildSegmentItem(
+                context,
+                theme,
+                colorScheme,
+                segments[i],
+                segments[i].value == selected,
+                resolvedActive,
+                resolvedActiveFg,
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSegmentItem(
+    BuildContext context,
+    ThemeData theme,
+    ColorScheme colorScheme,
+    _WalletTonalSegment<T> segment,
+    bool isSelected,
+    Color resolvedActive,
+    Color resolvedActiveFg,
+  ) {
+    final enabled = onChanged != null;
+    final fg = isSelected
+        ? resolvedActiveFg
+        : colorScheme.onSurfaceVariant.withValues(alpha: enabled ? 1.0 : 0.5);
+
+    return Material(
+      color: Colors.transparent,
+      borderRadius: BorderRadius.circular(SolRadius.md),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: enabled ? () => onChanged!(segment.value) : null,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          curve: Curves.easeOutCubic,
+          padding: const EdgeInsets.symmetric(
+            horizontal: SolSpace.md,
+            vertical: 10,
+          ),
+          decoration: BoxDecoration(
+            color: isSelected ? resolvedActive : Colors.transparent,
+            borderRadius: BorderRadius.circular(SolRadius.md),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (segment.icon != null) ...[
+                Icon(segment.icon, size: 16, color: fg),
+                const Gap(SolSpace.xs + 2),
+              ],
+              Flexible(
+                child: Text(
+                  segment.label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.labelLarge?.copyWith(
+                    color: fg,
+                    fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _WalletSheetFooter extends StatelessWidget {
+  final VoidCallback? onCancel;
+  final VoidCallback? onSubmit;
+  final String submitLabel;
+  final Widget? submitIcon;
+  final bool isSubmitting;
+
+  const _WalletSheetFooter({
+    required this.onCancel,
+    required this.onSubmit,
+    required this.submitLabel,
+    this.submitIcon,
+    this.isSubmitting = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    return ColoredBox(
+      color: colorScheme.surfaceContainerLow,
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(
+          SolSpace.xl,
+          SolSpace.md,
+          SolSpace.xl,
+          SolSpace.md + MediaQuery.viewPaddingOf(context).bottom,
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: FilledButton.tonal(
+                onPressed: isSubmitting ? null : onCancel,
+                child: Text('cancel'.tr()),
+              ),
+            ),
+            const Gap(SolSpace.md),
+            Expanded(
+              flex: 2,
+              child: submitIcon != null
+                  ? FilledButton.icon(
+                      onPressed: isSubmitting ? null : onSubmit,
+                      icon: submitIcon!,
+                      label: Text(submitLabel),
+                    )
+                  : FilledButton(
+                      onPressed: isSubmitting ? null : onSubmit,
+                      child: Text(submitLabel),
+                    ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+Future<String?> _showWalletPinVerificationSheet(
+  BuildContext context, {
+  required String subtitle,
+}) async {
+  String enteredPin = '';
+
+  return await showModalBottomSheet<String>(
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: Colors.transparent,
+    useSafeArea: true,
+    builder: (context) => StatefulBuilder(
+      builder: (context, setModalState) {
+        final theme = Theme.of(context);
+        final colorScheme = theme.colorScheme;
+        final defaultPinTheme = buildOutlinedPinTheme(context);
+
+        return Container(
+          decoration: BoxDecoration(
+            color: colorScheme.surface,
+            borderRadius: SolRadius.sheetRadius,
+          ),
+          child: Padding(
+            padding: EdgeInsets.only(
+              bottom: MediaQuery.of(context).viewInsets.bottom,
+            ),
+            child: SheetScaffold(
+              titleText: 'enterPin'.tr(),
+              heightFactor: 0.5,
+              child: Column(
+                children: [
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.all(SolSpace.xl),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Container(
+                            width: 48,
+                            height: 48,
+                            decoration: BoxDecoration(
+                              color: colorScheme.primaryContainer,
+                              shape: BoxShape.circle,
+                            ),
+                            child: Icon(
+                              Symbols.lock,
+                              color: colorScheme.onPrimaryContainer,
+                              size: 24,
+                            ),
+                          ),
+                          const Gap(SolSpace.lg),
+                          Text(
+                            subtitle,
+                            style: theme.textTheme.titleMedium?.copyWith(
+                              fontWeight: FontWeight.w600,
+                            ),
+                            textAlign: TextAlign.center,
+                          ),
+                          const Gap(SolSpace.xxl),
+                          Pinput(
+                            length: 6,
+                            obscureText: true,
+                            keyboardType: TextInputType.number,
+                            defaultPinTheme: defaultPinTheme,
+                            focusedPinTheme: defaultPinTheme.copyDecorationWith(
+                              color: colorScheme.primaryContainer,
+                              borderRadius: BorderRadius.circular(SolRadius.md),
+                            ),
+                            submittedPinTheme: defaultPinTheme
+                                .copyDecorationWith(
+                                  color: colorScheme.surfaceContainerHighest,
+                                  borderRadius: BorderRadius.circular(
+                                    SolRadius.md,
+                                  ),
+                                ),
+                            onSubmitted: (pin) {
+                              Navigator.of(context).pop(pin);
+                            },
+                            onChanged: (String code) {
+                              setModalState(() {
+                                enteredPin = code;
+                              });
+                            },
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  _WalletSheetFooter(
+                    onCancel: () => Navigator.of(context).pop(),
+                    onSubmit: enteredPin.length == 6
+                        ? () => Navigator.of(context).pop(enteredPin)
+                        : null,
+                    submitLabel: 'confirm'.tr(),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
     ),
   );
 }
@@ -148,15 +504,15 @@ class _ExchangeCurrencySheetState extends ConsumerState<ExchangeCurrencySheet> {
     final colorScheme = theme.colorScheme;
     final foregroundColor = emphasize
         ? colorScheme.onPrimaryContainer
-        : colorScheme.onSurfaceVariant;
+        : colorScheme.onSurface;
 
     return Container(
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.all(SolSpace.md),
       decoration: BoxDecoration(
         color: emphasize
             ? colorScheme.primaryContainer
-            : colorScheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(16),
+            : colorScheme.surfaceContainerLowest,
+        borderRadius: BorderRadius.circular(SolRadius.md),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -167,16 +523,18 @@ class _ExchangeCurrencySheetState extends ConsumerState<ExchangeCurrencySheet> {
             iconSize: 20,
             emphasized: emphasize,
           ),
-          const Gap(10),
+          const Gap(SolSpace.md),
           Text(
             walletCurrencyShort(currency),
             style: theme.textTheme.labelMedium?.copyWith(
-              color: foregroundColor,
+              color: emphasize
+                  ? colorScheme.onPrimaryContainer.withValues(alpha: 0.78)
+                  : colorScheme.onSurfaceVariant,
               fontWeight: FontWeight.w700,
               letterSpacing: 0.5,
             ),
           ),
-          const Gap(2),
+          const Gap(SolSpace.xxs),
           Text(
             amount,
             maxLines: 1,
@@ -184,6 +542,7 @@ class _ExchangeCurrencySheetState extends ConsumerState<ExchangeCurrencySheet> {
             style: theme.textTheme.titleMedium?.copyWith(
               color: foregroundColor,
               fontWeight: FontWeight.w700,
+              fontFeatures: const [FontFeature.tabularFigures()],
             ),
           ),
         ],
@@ -196,16 +555,18 @@ class _ExchangeCurrencySheetState extends ConsumerState<ExchangeCurrencySheet> {
     required List<SnWalletExchangeOption> options,
     required String effectiveSourceCurrency,
   }) {
+    final colorScheme = theme.colorScheme;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
           'walletExchangeRate'.tr(),
-          style: theme.textTheme.labelLarge?.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
+          style: theme.textTheme.labelMedium?.copyWith(
+            color: colorScheme.onSurfaceVariant,
+            fontWeight: FontWeight.w600,
           ),
         ),
-        const Gap(8),
+        const Gap(SolSpace.sm),
         DropdownButtonHideUnderline(
           child: DropdownButton2<String>(
             underline: const SizedBox.shrink(),
@@ -216,7 +577,7 @@ class _ExchangeCurrencySheetState extends ConsumerState<ExchangeCurrencySheet> {
                 child: Text(
                   '${option.sourceAmount} ${walletCurrencyShort(option.sourceCurrency)} → '
                   '${option.targetAmount} ${walletCurrencyShort(option.targetCurrency)}',
-                ).padding(left: 16, right: 8),
+                ).padding(left: SolSpace.lg, right: SolSpace.sm),
               );
             }).toList(),
             onChanged: (value) {
@@ -234,24 +595,26 @@ class _ExchangeCurrencySheetState extends ConsumerState<ExchangeCurrencySheet> {
               }).toList();
             },
             buttonStyleData: ButtonStyleData(
-              padding: const EdgeInsets.only(left: 16, right: 8),
-              height: 52,
+              padding: const EdgeInsets.only(
+                left: SolSpace.lg,
+                right: SolSpace.sm,
+              ),
+              height: SolSpace.control + 4,
               decoration: BoxDecoration(
-                color: theme.colorScheme.surface,
-                border: Border.all(color: theme.colorScheme.outline),
-                borderRadius: BorderRadius.circular(14),
+                color: colorScheme.surfaceContainerLowest,
+                borderRadius: BorderRadius.circular(SolRadius.md),
               ),
             ),
             iconStyleData: IconStyleData(
               icon: Icon(
                 Symbols.keyboard_arrow_down,
-                color: theme.colorScheme.onSurfaceVariant,
+                color: colorScheme.onSurfaceVariant,
               ),
             ),
             dropdownStyleData: DropdownStyleData(
               decoration: BoxDecoration(
-                color: theme.colorScheme.surfaceContainerHigh,
-                borderRadius: BorderRadius.circular(14),
+                color: colorScheme.surfaceContainerHigh,
+                borderRadius: SolRadius.menuRadius,
               ),
             ),
             menuItemStyleData: const MenuItemStyleData(
@@ -273,11 +636,10 @@ class _ExchangeCurrencySheetState extends ConsumerState<ExchangeCurrencySheet> {
     final hasAmount = amount != null && targetAmount != null;
 
     return Container(
-      padding: const EdgeInsets.all(18),
+      padding: const EdgeInsets.all(SolSpace.xl),
       decoration: BoxDecoration(
         color: colorScheme.primaryContainer,
-        borderRadius: BorderRadius.circular(kSolarRadius),
-        border: Border.all(color: colorScheme.primary.withOpacity(0.18)),
+        borderRadius: SolRadius.cardRadius,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -289,7 +651,7 @@ class _ExchangeCurrencySheetState extends ConsumerState<ExchangeCurrencySheet> {
                 size: 20,
                 color: colorScheme.onPrimaryContainer,
               ),
-              const Gap(8),
+              const Gap(SolSpace.sm),
               Expanded(
                 child: Text(
                   'walletExchangePreview'.tr(),
@@ -299,16 +661,27 @@ class _ExchangeCurrencySheetState extends ConsumerState<ExchangeCurrencySheet> {
                   ),
                 ),
               ),
-              Text(
-                '${option.sourceAmount} ${walletCurrencyShort(option.sourceCurrency)} = '
-                '${option.targetAmount} ${walletCurrencyShort(option.targetCurrency)}',
-                style: theme.textTheme.labelSmall?.copyWith(
-                  color: colorScheme.onPrimaryContainer.withOpacity(0.72),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: SolSpace.sm,
+                  vertical: SolSpace.xs,
+                ),
+                decoration: BoxDecoration(
+                  color: colorScheme.onPrimaryContainer.withValues(alpha: 0.1),
+                  borderRadius: SolRadius.pillRadius,
+                ),
+                child: Text(
+                  '${option.sourceAmount} ${walletCurrencyShort(option.sourceCurrency)} = '
+                  '${option.targetAmount} ${walletCurrencyShort(option.targetCurrency)}',
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: colorScheme.onPrimaryContainer,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ),
             ],
           ),
-          const Gap(16),
+          const Gap(SolSpace.lg),
           Row(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
@@ -319,12 +692,13 @@ class _ExchangeCurrencySheetState extends ConsumerState<ExchangeCurrencySheet> {
                   overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.headlineMedium?.copyWith(
                     color: colorScheme.onPrimaryContainer,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w800,
                     letterSpacing: -0.8,
+                    fontFeatures: const [FontFeature.tabularFigures()],
                   ),
                 ),
               ),
-              const Gap(8),
+              const Gap(SolSpace.sm),
               Text(
                 walletCurrencyShort(option.targetCurrency),
                 style: theme.textTheme.titleMedium?.copyWith(
@@ -334,13 +708,13 @@ class _ExchangeCurrencySheetState extends ConsumerState<ExchangeCurrencySheet> {
               ),
             ],
           ),
-          const Gap(4),
+          const Gap(SolSpace.xs),
           Text(
             hasAmount
                 ? '${_formatAmount(amount)} ${walletCurrencyShort(option.sourceCurrency)}'
                 : 'amount'.tr(),
             style: theme.textTheme.bodySmall?.copyWith(
-              color: colorScheme.onPrimaryContainer.withOpacity(0.72),
+              color: colorScheme.onPrimaryContainer.withValues(alpha: 0.72),
             ),
           ),
         ],
@@ -385,7 +759,7 @@ class _ExchangeCurrencySheetState extends ConsumerState<ExchangeCurrencySheet> {
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (error, _) => Center(
           child: Padding(
-            padding: const EdgeInsets.all(24),
+            padding: const EdgeInsets.all(SolSpace.xxl),
             child: Text(error.toString(), textAlign: TextAlign.center),
           ),
         ),
@@ -393,7 +767,7 @@ class _ExchangeCurrencySheetState extends ConsumerState<ExchangeCurrencySheet> {
           if (options.isEmpty) {
             return Center(
               child: Padding(
-                padding: const EdgeInsets.all(24),
+                padding: const EdgeInsets.all(SolSpace.xxl),
                 child: Text(
                   'walletExchangeUnavailable'.tr(),
                   textAlign: TextAlign.center,
@@ -424,52 +798,49 @@ class _ExchangeCurrencySheetState extends ConsumerState<ExchangeCurrencySheet> {
             children: [
               Expanded(
                 child: SingleChildScrollView(
-                  padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
+                  padding: const EdgeInsets.fromLTRB(
+                    SolSpace.xl,
+                    SolSpace.xs,
+                    SolSpace.xl,
+                    SolSpace.xl,
+                  ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
-                    spacing: 20,
+                    spacing: SolSpace.lg,
                     children: [
-                      Container(
-                        padding: const EdgeInsets.all(16),
-                        decoration: BoxDecoration(
-                          color: theme.colorScheme.surfaceContainerHigh,
-                          borderRadius: BorderRadius.circular(22),
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            Row(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Expanded(
-                                  child: _buildCurrencyBadge(
-                                    context: context,
-                                    currency: selectedOption.sourceCurrency,
-                                    amount:
-                                        '${selectedOption.sourceAmount} ${walletCurrencyShort(selectedOption.sourceCurrency)}',
-                                    emphasize: false,
-                                  ),
+                      _WalletSectionCard(
+                        children: [
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Expanded(
+                                child: _buildCurrencyBadge(
+                                  context: context,
+                                  currency: selectedOption.sourceCurrency,
+                                  amount:
+                                      '${selectedOption.sourceAmount} ${walletCurrencyShort(selectedOption.sourceCurrency)}',
+                                  emphasize: false,
                                 ),
-                                const Gap(16),
-                                Expanded(
-                                  child: _buildCurrencyBadge(
-                                    context: context,
-                                    currency: selectedOption.targetCurrency,
-                                    amount:
-                                        '${selectedOption.targetAmount} ${walletCurrencyShort(selectedOption.targetCurrency)}',
-                                    emphasize: true,
-                                  ),
+                              ),
+                              const Gap(SolSpace.md),
+                              Expanded(
+                                child: _buildCurrencyBadge(
+                                  context: context,
+                                  currency: selectedOption.targetCurrency,
+                                  amount:
+                                      '${selectedOption.targetAmount} ${walletCurrencyShort(selectedOption.targetCurrency)}',
+                                  emphasize: true,
                                 ),
-                              ],
-                            ),
-                            const Gap(16),
-                            _buildRateSelector(
-                              theme: theme,
-                              options: options,
-                              effectiveSourceCurrency: effectiveSourceCurrency,
-                            ),
-                          ],
-                        ),
+                              ),
+                            ],
+                          ),
+                          const Gap(SolSpace.lg),
+                          _buildRateSelector(
+                            theme: theme,
+                            options: options,
+                            effectiveSourceCurrency: effectiveSourceCurrency,
+                          ),
+                        ],
                       ),
                       TextField(
                         controller: amountController,
@@ -483,27 +854,15 @@ class _ExchangeCurrencySheetState extends ConsumerState<ExchangeCurrencySheet> {
                           ),
                         ],
                         style: theme.textTheme.headlineSmall?.copyWith(
-                          fontWeight: FontWeight.w600,
+                          fontWeight: FontWeight.w700,
+                          fontFeatures: const [FontFeature.tabularFigures()],
                         ),
-                        decoration: InputDecoration(
+                        decoration: _walletInputDecoration(
+                          context,
                           labelText: 'amount'.tr(),
                           hintText: '0.000',
                           suffixText: walletCurrencyShort(
                             selectedOption.sourceCurrency,
-                          ),
-                          contentPadding: const EdgeInsets.symmetric(
-                            vertical: 16,
-                            horizontal: 16,
-                          ),
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(14),
-                          ),
-                          focusedBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(14),
-                            borderSide: BorderSide(
-                              color: theme.colorScheme.primary,
-                              width: 2,
-                            ),
                           ),
                         ),
                         onChanged: (_) => setState(() {}),
@@ -523,54 +882,20 @@ class _ExchangeCurrencySheetState extends ConsumerState<ExchangeCurrencySheet> {
                   ),
                 ),
               ),
-              DecoratedBox(
-                decoration: BoxDecoration(
-                  color: theme.colorScheme.surface,
-                  border: Border(
-                    top: BorderSide(
-                      color: theme.colorScheme.outlineVariant.withOpacity(0.6),
-                    ),
-                  ),
-                ),
-                child: Padding(
-                  padding: EdgeInsets.fromLTRB(
-                    20,
-                    12,
-                    20,
-                    12 + MediaQuery.viewPaddingOf(context).bottom,
-                  ),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: OutlinedButton(
-                          onPressed: isSubmitting
-                              ? null
-                              : () => Navigator.of(context).pop(),
-                          child: Text('cancel'.tr()),
-                        ),
-                      ),
-                      const Gap(12),
-                      Expanded(
-                        flex: 2,
-                        child: FilledButton.icon(
-                          onPressed: canSubmit
-                              ? () => _submitExchange(selectedOption)
-                              : null,
-                          icon: isSubmitting
-                              ? const SizedBox(
-                                  width: 18,
-                                  height: 18,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                  ),
-                                )
-                              : const Icon(Symbols.swap_horiz),
-                          label: Text('walletExchangeSubmit'.tr()),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
+              _WalletSheetFooter(
+                isSubmitting: isSubmitting,
+                onCancel: () => Navigator.of(context).pop(),
+                onSubmit: canSubmit
+                    ? () => _submitExchange(selectedOption)
+                    : null,
+                submitIcon: isSubmitting
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Symbols.swap_horiz),
+                submitLabel: 'walletExchangeSubmit'.tr(),
               ),
             ],
           );
@@ -840,6 +1165,7 @@ class _CreateFundSheetState extends ConsumerState<CreateFundSheet> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
 
     return SheetScaffold(
       titleText: 'createFund'.tr(),
@@ -847,133 +1173,159 @@ class _CreateFundSheetState extends ConsumerState<CreateFundSheet> {
         children: [
           Expanded(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.fromLTRB(
+                SolSpace.xl,
+                SolSpace.xs,
+                SolSpace.xl,
+                SolSpace.xl,
+              ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
-                spacing: 16,
+                spacing: SolSpace.lg,
                 children: [
-                  TextField(
-                    controller: amountController,
-                    keyboardType: TextInputType.numberWithOptions(
-                      decimal: true,
-                    ),
-                    inputFormatters: [
-                      FilteringTextInputFormatter.allow(
-                        RegExp(r'^\d+\.?\d{0,2}'),
-                      ),
-                    ],
-                    decoration: InputDecoration(
-                      labelText: 'fundAmount'.tr(),
-                      hintText: '0.00',
-                      contentPadding: const EdgeInsets.symmetric(
-                        vertical: 9,
-                        horizontal: 16,
-                      ),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                    ),
-                    onTapOutside: (_) =>
-                        FocusManager.instance.primaryFocus?.unfocus(),
-                  ),
-                  DropdownButtonFormField2<String>(
-                    isExpanded: true,
-                    valueListenable: ValueNotifier(selectedCurrency),
-                    decoration: InputDecoration(
-                      labelText: 'currency'.tr(),
-                      contentPadding: const EdgeInsets.symmetric(vertical: 9),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                    ),
-                    items: kCurrencyIconData.keys.map((currency) {
-                      return DropdownItem(
-                        value: currency,
-                        child: Text(
-                          walletCurrencyShort(currency),
-                        ).padding(left: 16, right: 8),
-                      );
-                    }).toList(),
-                    onChanged: (value) {
-                      if (value != null) {
-                        setState(() => selectedCurrency = value);
-                      }
-                    },
-                    selectedItemBuilder: (context) {
-                      return kCurrencyIconData.keys.map((currency) {
-                        return Text(walletCurrencyShort(currency));
-                      }).toList();
-                    },
-                    buttonStyleData: const FormFieldButtonStyleData(
-                      padding: EdgeInsets.only(left: 16, right: 8),
-                      height: 40,
-                    ),
-                    menuItemStyleData: const MenuItemStyleData(
-                      padding: EdgeInsets.zero,
-                    ),
-                  ),
-                  TextField(
-                    controller: splitsController,
-                    keyboardType: TextInputType.number,
-                    inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                    decoration: InputDecoration(
-                      labelText: 'amountOfSplits'.tr(),
-                      hintText: '1',
-                      contentPadding: const EdgeInsets.symmetric(
-                        vertical: 9,
-                        horizontal: 16,
-                      ),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                    ),
-                    onTapOutside: (_) =>
-                        FocusManager.instance.primaryFocus?.unfocus(),
-                    onChanged: (value) {
-                      if (value.isEmpty && selectedRecipients.isNotEmpty) {
-                        splitsController.text = selectedRecipients.length
-                            .toString();
-                      }
-                    },
-                  ),
-                  SegmentedButton<int>(
-                    segments: [
-                      ButtonSegment(value: 0, label: Text('evenSplit'.tr())),
-                      ButtonSegment(value: 1, label: Text('randomSplit'.tr())),
-                    ],
-                    selected: {selectedSplitType},
-                    onSelectionChanged: (values) {
-                      setState(() => selectedSplitType = values.first);
-                    },
-                  ),
-                  // Raising mode toggle
-                  Container(
-                    decoration: BoxDecoration(
-                      color: theme.colorScheme.surfaceContainerLow,
-                      border: Border.all(
-                        color: theme.colorScheme.outline,
-                        width: 1,
-                      ),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      spacing: 12,
-                      children: [
-                        SwitchListTile(
-                          contentPadding: EdgeInsets.zero,
-                          title: Text('raisingMode'.tr()),
-                          subtitle: Text('raisingModeHint'.tr()),
-                          value: isRaising,
-                          onChanged: (value) {
-                            setState(() => isRaising = value);
-                          },
+                  _WalletSectionCard(
+                    children: [
+                      TextField(
+                        controller: amountController,
+                        keyboardType: const TextInputType.numberWithOptions(
+                          decimal: true,
                         ),
-                        if (isRaising) ...[
+                        inputFormatters: [
+                          FilteringTextInputFormatter.allow(
+                            RegExp(r'^\d+\.?\d{0,2}'),
+                          ),
+                        ],
+                        style: theme.textTheme.headlineSmall?.copyWith(
+                          fontWeight: FontWeight.w700,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
+                        decoration: _walletInputDecoration(
+                          context,
+                          labelText: 'fundAmount'.tr(),
+                          hintText: '0.00',
+                          suffixText: walletCurrencyShort(selectedCurrency),
+                          fillColor: colorScheme.surfaceContainerLowest,
+                        ),
+                        onTapOutside: (_) =>
+                            FocusManager.instance.primaryFocus?.unfocus(),
+                      ),
+                      const Gap(SolSpace.md),
+                      _WalletTonalSegmentBar<String>(
+                        trackColor: colorScheme.surfaceContainerLowest,
+                        selected: selectedCurrency,
+                        onChanged: (value) =>
+                            setState(() => selectedCurrency = value),
+                        segments: [
+                          for (final entry in kCurrencyIconData.entries)
+                            _WalletTonalSegment(
+                              value: entry.key,
+                              label: walletCurrencyShort(entry.key),
+                              icon: entry.value,
+                            ),
+                        ],
+                      ),
+                      const Gap(SolSpace.md),
+                      TextField(
+                        controller: splitsController,
+                        keyboardType: TextInputType.number,
+                        inputFormatters: [
+                          FilteringTextInputFormatter.digitsOnly,
+                        ],
+                        decoration: _walletInputDecoration(
+                          context,
+                          labelText: 'amountOfSplits'.tr(),
+                          hintText: '1',
+                          fillColor: colorScheme.surfaceContainerLowest,
+                        ),
+                        onTapOutside: (_) =>
+                            FocusManager.instance.primaryFocus?.unfocus(),
+                        onChanged: (value) {
+                          if (value.isEmpty && selectedRecipients.isNotEmpty) {
+                            splitsController.text = selectedRecipients.length
+                                .toString();
+                          }
+                        },
+                      ),
+                      const Gap(SolSpace.md),
+                      _WalletTonalSegmentBar<int>(
+                        trackColor: colorScheme.surfaceContainerLowest,
+                        selected: selectedSplitType,
+                        onChanged: (value) =>
+                            setState(() => selectedSplitType = value),
+                        segments: [
+                          _WalletTonalSegment(
+                            value: 0,
+                            label: 'evenSplit'.tr(),
+                            icon: Symbols.balance,
+                          ),
+                          _WalletTonalSegment(
+                            value: 1,
+                            label: 'randomSplit'.tr(),
+                            icon: Symbols.shuffle,
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                  _WalletSectionCard(
+                    children: [
+                      SwitchListTile(
+                        contentPadding: EdgeInsets.zero,
+                        title: Text(
+                          'raisingMode'.tr(),
+                          style: theme.textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        subtitle: Text('raisingModeHint'.tr()),
+                        value: isRaising,
+                        onChanged: (value) {
+                          setState(() => isRaising = value);
+                        },
+                      ),
+                      if (isRaising) ...[
+                        const Gap(SolSpace.md),
+                        TextField(
+                          controller: targetAmountController,
+                          keyboardType: const TextInputType.numberWithOptions(
+                            decimal: true,
+                          ),
+                          inputFormatters: [
+                            FilteringTextInputFormatter.allow(
+                              RegExp(r'^\d+\.?\d{0,2}'),
+                            ),
+                          ],
+                          decoration: _walletInputDecoration(
+                            context,
+                            labelText: 'targetAmount'.tr(),
+                            hintText: '0.00 (unlimited)',
+                            fillColor: colorScheme.surfaceContainerLowest,
+                          ),
+                          onTapOutside: (_) =>
+                              FocusManager.instance.primaryFocus?.unfocus(),
+                        ),
+                        const Gap(SolSpace.md),
+                        _WalletTonalSegmentBar<int>(
+                          trackColor: colorScheme.surfaceContainerLowest,
+                          selected: contributionType,
+                          onChanged: (value) =>
+                              setState(() => contributionType = value),
+                          segments: [
+                            _WalletTonalSegment(
+                              value: 0,
+                              label: 'freeContribution'.tr(),
+                            ),
+                            _WalletTonalSegment(
+                              value: 1,
+                              label: 'fixedContribution'.tr(),
+                            ),
+                          ],
+                        ),
+                        if (contributionType == 1) ...[
+                          const Gap(SolSpace.md),
                           TextField(
-                            controller: targetAmountController,
-                            keyboardType: TextInputType.numberWithOptions(
+                            controller: contributionAmountController,
+                            keyboardType: const TextInputType.numberWithOptions(
                               decimal: true,
                             ),
                             inputFormatters: [
@@ -981,229 +1333,225 @@ class _CreateFundSheetState extends ConsumerState<CreateFundSheet> {
                                 RegExp(r'^\d+\.?\d{0,2}'),
                               ),
                             ],
-                            decoration: InputDecoration(
-                              labelText: 'targetAmount'.tr(),
-                              hintText: '0.00 (unlimited)',
-                              contentPadding: const EdgeInsets.symmetric(
-                                vertical: 9,
-                                horizontal: 16,
-                              ),
-                              border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(12),
-                              ),
+                            decoration: _walletInputDecoration(
+                              context,
+                              labelText: 'contributionAmount'.tr(),
+                              hintText: '0.00',
+                              fillColor: colorScheme.surfaceContainerLowest,
                             ),
                             onTapOutside: (_) =>
                                 FocusManager.instance.primaryFocus?.unfocus(),
                           ),
-                          SegmentedButton<int>(
-                            segments: [
-                              ButtonSegment(
-                                value: 0,
-                                label: Text('freeContribution'.tr()),
-                              ),
-                              ButtonSegment(
-                                value: 1,
-                                label: Text('fixedContribution'.tr()),
-                              ),
-                            ],
-                            selected: {contributionType},
-                            onSelectionChanged: (values) {
-                              setState(() => contributionType = values.first);
-                            },
+                        ],
+                        const Gap(SolSpace.sm),
+                        SwitchListTile(
+                          contentPadding: EdgeInsets.zero,
+                          title: Text('openToAll'.tr()),
+                          subtitle: Text('openToAllHint'.tr()),
+                          value: isOpen,
+                          onChanged: (value) {
+                            setState(() => isOpen = value);
+                          },
+                        ),
+                        const Gap(SolSpace.xs),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: SolSpace.md,
+                            vertical: SolSpace.sm,
                           ),
-                          if (contributionType == 1)
-                            TextField(
-                              controller: contributionAmountController,
-                              keyboardType: TextInputType.numberWithOptions(
-                                decimal: true,
-                              ),
-                              inputFormatters: [
-                                FilteringTextInputFormatter.allow(
-                                  RegExp(r'^\d+\.?\d{0,2}'),
-                                ),
-                              ],
-                              decoration: InputDecoration(
-                                labelText: 'contributionAmount'.tr(),
-                                hintText: '0.00',
-                                contentPadding: const EdgeInsets.symmetric(
-                                  vertical: 9,
-                                  horizontal: 16,
-                                ),
-                                border: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                              ),
-                              onTapOutside: (_) =>
-                                  FocusManager.instance.primaryFocus?.unfocus(),
-                            ),
-                          SwitchListTile(
-                            contentPadding: EdgeInsets.zero,
-                            title: Text('openToAll'.tr()),
-                            subtitle: Text('openToAllHint'.tr()),
-                            value: isOpen,
-                            onChanged: (value) {
-                              setState(() => isOpen = value);
-                            },
+                          decoration: BoxDecoration(
+                            color: colorScheme.surfaceContainerLowest,
+                            borderRadius: BorderRadius.circular(SolRadius.md),
                           ),
-                          ListTile(
-                            contentPadding: EdgeInsets.zero,
-                            title: Text('deadline'.tr()),
-                            subtitle: Text(
-                              deadlineAt != null
-                                  ? DateFormat.yMMMd().add_Hm().format(
-                                      deadlineAt!,
-                                    )
-                                  : 'noDeadline'.tr(),
-                            ),
-                            trailing: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                if (deadlineAt != null)
-                                  IconButton(
-                                    icon: Icon(Icons.clear),
-                                    onPressed: () {
-                                      setState(() => deadlineAt = null);
-                                    },
-                                  ),
-                                IconButton(
-                                  icon: Icon(Icons.calendar_today),
-                                  onPressed: () async {
-                                    final date = await showDatePicker(
-                                      context: context,
-                                      initialDate:
-                                          deadlineAt ??
-                                          DateTime.now().add(
-                                            const Duration(days: 7),
+                          child: Row(
+                            children: [
+                              Icon(
+                                Symbols.calendar_today,
+                                size: 20,
+                                color: colorScheme.onSurfaceVariant,
+                              ),
+                              const Gap(SolSpace.md),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      'deadline'.tr(),
+                                      style: theme.textTheme.labelMedium
+                                          ?.copyWith(
+                                            color: colorScheme.onSurfaceVariant,
                                           ),
-                                      firstDate: DateTime.now(),
-                                      lastDate: DateTime.now().add(
-                                        const Duration(days: 365),
-                                      ),
-                                    );
-                                    if (date != null && context.mounted) {
-                                      final time = await showTimePicker(
-                                        context: context,
-                                        initialTime: TimeOfDay.fromDateTime(
-                                          deadlineAt ??
-                                              DateTime.now().add(
-                                                const Duration(hours: 1),
-                                              ),
-                                        ),
-                                      );
-                                      if (time != null && mounted) {
-                                        setState(() {
-                                          deadlineAt = DateTime(
-                                            date.year,
-                                            date.month,
-                                            date.day,
-                                            time.hour,
-                                            time.minute,
-                                          );
-                                        });
-                                      }
-                                    }
+                                    ),
+                                    Text(
+                                      deadlineAt != null
+                                          ? DateFormat.yMMMd().add_Hm().format(
+                                              deadlineAt!,
+                                            )
+                                          : 'noDeadline'.tr(),
+                                      style: theme.textTheme.bodyMedium
+                                          ?.copyWith(
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              if (deadlineAt != null)
+                                IconButton(
+                                  icon: const Icon(Symbols.close),
+                                  onPressed: () {
+                                    setState(() => deadlineAt = null);
                                   },
                                 ),
-                              ],
-                            ),
+                              IconButton.filledTonal(
+                                icon: const Icon(Symbols.edit_calendar),
+                                onPressed: () async {
+                                  final date = await showDatePicker(
+                                    context: context,
+                                    initialDate:
+                                        deadlineAt ??
+                                        DateTime.now().add(
+                                          const Duration(days: 7),
+                                        ),
+                                    firstDate: DateTime.now(),
+                                    lastDate: DateTime.now().add(
+                                      const Duration(days: 365),
+                                    ),
+                                  );
+                                  if (date != null && context.mounted) {
+                                    final time = await showTimePicker(
+                                      context: context,
+                                      initialTime: TimeOfDay.fromDateTime(
+                                        deadlineAt ??
+                                            DateTime.now().add(
+                                              const Duration(hours: 1),
+                                            ),
+                                      ),
+                                    );
+                                    if (time != null && mounted) {
+                                      setState(() {
+                                        deadlineAt = DateTime(
+                                          date.year,
+                                          date.month,
+                                          date.day,
+                                          time.hour,
+                                          time.minute,
+                                        );
+                                      });
+                                    }
+                                  }
+                                },
+                              ),
+                            ],
                           ),
-                        ],
+                        ),
                       ],
-                    ),
+                    ],
                   ),
-                  Container(
-                    decoration: BoxDecoration(
-                      color: theme.colorScheme.surfaceContainerLow,
-                      border: Border.all(
-                        color: theme.colorScheme.outline,
-                        width: 1,
-                      ),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      spacing: 12,
-                      children: [
-                        Text(
-                          isRaising && isOpen
-                              ? 'contributors'.tr()
-                              : 'recipients'.tr(),
-                          style: theme.textTheme.labelLarge,
+                  _WalletSectionCard(
+                    title: isRaising && isOpen
+                        ? 'contributors'.tr()
+                        : 'recipients'.tr(),
+                    children: [
+                      if (selectedRecipients.isNotEmpty) ...[
+                        Column(
+                          spacing: SolSpace.sm,
+                          children: [
+                            for (final recipient in selectedRecipients)
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: SolSpace.md,
+                                  vertical: SolSpace.sm,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: colorScheme.surfaceContainerLowest,
+                                  borderRadius: BorderRadius.circular(
+                                    SolRadius.md,
+                                  ),
+                                ),
+                                child: Row(
+                                  children: [
+                                    ProfilePictureWidget(
+                                      file: recipient.profile.picture,
+                                      fallbackName: recipient.nick,
+                                      radius: 18,
+                                    ),
+                                    const Gap(SolSpace.md),
+                                    Expanded(
+                                      child: Text(
+                                        recipient.nick,
+                                        style: theme.textTheme.titleSmall
+                                            ?.copyWith(
+                                              fontWeight: FontWeight.w600,
+                                            ),
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                    ),
+                                    IconButton(
+                                      icon: Icon(
+                                        Symbols.close,
+                                        size: 18,
+                                        color: colorScheme.error,
+                                      ),
+                                      onPressed: () => setState(
+                                        () => selectedRecipients.remove(
+                                          recipient,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                          ],
                         ),
-                        if (selectedRecipients.isNotEmpty)
-                          ...selectedRecipients.map(
-                            (recipient) => ListTile(
-                              contentPadding: EdgeInsets.zero,
-                              leading: ProfilePictureWidget(
-                                file: recipient.profile.picture,
-                                fallbackName: recipient.nick,
-                              ),
-                              title: Text(
-                                recipient.nick,
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                              trailing: IconButton(
-                                icon: Icon(
-                                  Icons.close,
-                                  color: theme.colorScheme.error,
-                                ),
-                                onPressed: () => setState(
-                                  () => selectedRecipients.remove(recipient),
-                                ),
-                              ),
-                            ),
-                          ),
-                        if (selectedRecipients.isEmpty)
-                          EmptyState(
-                            icon: Icons.people_outline,
-                            title: 'noRecipientsSelected'.tr(),
-                            description: 'selectRecipientsToSendFund'.tr(),
-                            compact: true,
-                          ),
-                        OutlinedButton.icon(
-                          onPressed: () async {
-                            final recipient =
-                                await showModalBottomSheet<SnAccount>(
-                                  context: context,
-                                  useRootNavigator: true,
-                                  isScrollControlled: true,
-                                  builder: (context) =>
-                                      const AccountPickerSheet(),
-                                );
-                            if (recipient != null &&
-                                !selectedRecipients.contains(recipient)) {
-                              setState(() => selectedRecipients.add(recipient));
-                            }
-                          },
-                          icon: const Icon(Icons.person_add),
-                          label: Text(
-                            selectedRecipients.isNotEmpty
-                                ? 'addMoreRecipients'.tr()
-                                : 'selectRecipients'.tr(),
-                          ),
-                          style: OutlinedButton.styleFrom(
-                            minimumSize: const Size(double.infinity, 48),
-                          ),
+                        const Gap(SolSpace.md),
+                      ] else ...[
+                        EmptyState(
+                          icon: Symbols.group,
+                          title: 'noRecipientsSelected'.tr(),
+                          description: 'selectRecipientsToSendFund'.tr(),
+                          compact: true,
                         ),
+                        const Gap(SolSpace.md),
                       ],
-                    ),
+                      FilledButton.tonalIcon(
+                        onPressed: () async {
+                          final recipient =
+                              await showModalBottomSheet<SnAccount>(
+                                context: context,
+                                useRootNavigator: true,
+                                isScrollControlled: true,
+                                builder: (context) =>
+                                    const AccountPickerSheet(),
+                              );
+                          if (recipient != null &&
+                              !selectedRecipients.contains(recipient)) {
+                            setState(() => selectedRecipients.add(recipient));
+                          }
+                        },
+                        icon: const Icon(Symbols.person_add),
+                        label: Text(
+                          selectedRecipients.isNotEmpty
+                              ? 'addMoreRecipients'.tr()
+                              : 'selectRecipients'.tr(),
+                        ),
+                        style: FilledButton.styleFrom(
+                          minimumSize: const Size(
+                            double.infinity,
+                            SolSpace.control,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                   TextField(
                     controller: messageController,
-                    decoration: InputDecoration(
+                    decoration: _walletInputDecoration(
+                      context,
                       labelText: 'personalMessage'.tr(),
                       hintText: 'addPersonalMessageForRecipients'.tr(),
                       alignLabelWithHint: true,
-                      contentPadding: const EdgeInsets.symmetric(
-                        vertical: 9,
-                        horizontal: 16,
-                      ),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
                     ),
                     maxLines: 3,
                     onTapOutside: (_) =>
@@ -1213,136 +1561,12 @@ class _CreateFundSheetState extends ConsumerState<CreateFundSheet> {
               ),
             ),
           ),
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton(
-                    onPressed: () => Navigator.of(context).pop(),
-                    child: Text('cancel'.tr()),
-                  ),
-                ),
-                const Gap(12),
-                Expanded(
-                  flex: 2,
-                  child: FilledButton(
-                    onPressed: _createFund,
-                    child: Text('createFund'.tr()),
-                  ),
-                ),
-              ],
-            ),
+          _WalletSheetFooter(
+            onCancel: () => Navigator.of(context).pop(),
+            onSubmit: _createFund,
+            submitLabel: 'createFund'.tr(),
           ),
         ],
-      ),
-    );
-  }
-
-  Future<String?> _showPinVerificationDialog(BuildContext context) async {
-    String enteredPin = '';
-
-    return await showModalBottomSheet<String>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      useSafeArea: true,
-      builder: (context) => StatefulBuilder(
-        builder: (context, setModalState) {
-          final colorScheme = Theme.of(context).colorScheme;
-          final defaultPinTheme = buildOutlinedPinTheme(context);
-
-          return Container(
-            decoration: BoxDecoration(
-              color: colorScheme.surface,
-              borderRadius: const BorderRadius.vertical(
-                top: Radius.circular(16),
-              ),
-            ),
-            child: Padding(
-              padding: EdgeInsets.only(
-                bottom: MediaQuery.of(context).viewInsets.bottom,
-              ),
-              child: SheetScaffold(
-                titleText: 'enterPin'.tr(),
-                heightFactor: 0.5,
-                child: Padding(
-                  padding: const EdgeInsets.all(20),
-                  child: Column(
-                    children: [
-                      Expanded(
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Text(
-                              'enterPinToConfirmPayment'.tr(),
-                              style: Theme.of(context).textTheme.titleMedium
-                                  ?.copyWith(fontWeight: FontWeight.w500),
-                              textAlign: TextAlign.center,
-                            ),
-                            const Gap(24),
-                            Pinput(
-                              length: 6,
-                              obscureText: true,
-                              keyboardType: TextInputType.number,
-                              defaultPinTheme: defaultPinTheme,
-                              focusedPinTheme: defaultPinTheme
-                                  .copyDecorationWith(
-                                    border: Border.all(
-                                      color: colorScheme.primary,
-                                      width: 2,
-                                    ),
-                                    borderRadius: BorderRadius.circular(12),
-                                  ),
-                              submittedPinTheme: defaultPinTheme
-                                  .copyDecorationWith(
-                                    color: colorScheme.surfaceContainerHighest,
-                                    border: Border.all(
-                                      color: colorScheme.outlineVariant,
-                                    ),
-                                    borderRadius: BorderRadius.circular(12),
-                                  ),
-                              onSubmitted: (pin) {
-                                Navigator.of(context).pop(pin);
-                              },
-                              onChanged: (String code) {
-                                setModalState(() {
-                                  enteredPin = code;
-                                });
-                              },
-                            ),
-                          ],
-                        ),
-                      ),
-                      const Gap(24),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: OutlinedButton(
-                              onPressed: () => Navigator.of(context).pop(),
-                              child: Text('cancel'.tr()),
-                            ),
-                          ),
-                          if (enteredPin.length == 6) ...[
-                            const Gap(12),
-                            Expanded(
-                              child: FilledButton(
-                                onPressed: () {
-                                  Navigator.of(context).pop(enteredPin);
-                                },
-                                child: Text('confirm'.tr()),
-                              ),
-                            ),
-                          ],
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          );
-        },
       ),
     );
   }
@@ -1390,7 +1614,10 @@ class _CreateFundSheetState extends ConsumerState<CreateFundSheet> {
       final pinStatus = await fetchWalletPinStatus(ref);
       if (pinStatus.validationRequired) {
         if (!mounted) return;
-        final enteredPin = await _showPinVerificationDialog(context);
+        final enteredPin = await _showWalletPinVerificationSheet(
+          context,
+          subtitle: 'enterPinToConfirmPayment'.tr(),
+        );
         if (enteredPin == null || enteredPin.isEmpty) return;
         data['pin_code'] = enteredPin;
       }
@@ -1507,6 +1734,7 @@ class _CreateTransferSheetState extends ConsumerState<CreateTransferSheet> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
 
     return SheetScaffold(
       titleText: 'createTransfer'.tr(),
@@ -1514,384 +1742,255 @@ class _CreateTransferSheetState extends ConsumerState<CreateTransferSheet> {
         children: [
           Expanded(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.fromLTRB(
+                SolSpace.xl,
+                SolSpace.xs,
+                SolSpace.xl,
+                SolSpace.xl,
+              ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
-                spacing: 16,
+                spacing: SolSpace.lg,
                 children: [
-                  TextField(
-                    controller: amountController,
-                    keyboardType: TextInputType.numberWithOptions(
-                      decimal: true,
-                    ),
-                    inputFormatters: [
-                      FilteringTextInputFormatter.allow(
-                        RegExp(r'^\d+\.?\d{0,2}'),
-                      ),
-                    ],
-                    decoration: InputDecoration(
-                      labelText: 'transferAmount'.tr(),
-                      hintText: '0.00',
-                      contentPadding: const EdgeInsets.symmetric(
-                        vertical: 9,
-                        horizontal: 16,
-                      ),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                    ),
-                    onTapOutside: (_) =>
-                        FocusManager.instance.primaryFocus?.unfocus(),
-                  ),
-                  DropdownButtonFormField2<String>(
-                    isExpanded: true,
-                    valueListenable: ValueNotifier(selectedCurrency),
-                    decoration: InputDecoration(
-                      labelText: 'currency'.tr(),
-                      contentPadding: const EdgeInsets.symmetric(vertical: 9),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                    ),
-                    items: kCurrencyIconData.keys.map((currency) {
-                      return DropdownItem(
-                        value: currency,
-                        child: Text(
-                          walletCurrencyShort(currency),
-                        ).padding(left: 16, right: 8),
-                      );
-                    }).toList(),
-                    onChanged: (value) {
-                      if (value != null) {
-                        setState(() => selectedCurrency = value);
-                      }
-                    },
-                    selectedItemBuilder: (context) {
-                      return kCurrencyIconData.keys.map((currency) {
-                        return Text(walletCurrencyShort(currency));
-                      }).toList();
-                    },
-                    buttonStyleData: const FormFieldButtonStyleData(
-                      padding: EdgeInsets.only(left: 16, right: 8),
-                      height: 40,
-                    ),
-                    menuItemStyleData: const MenuItemStyleData(
-                      padding: EdgeInsets.zero,
-                    ),
-                  ),
-                  Container(
-                    decoration: BoxDecoration(
-                      color: theme.colorScheme.surfaceContainerLow,
-                      border: Border.all(
-                        color: theme.colorScheme.outline,
-                        width: 1,
-                      ),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      spacing: 12,
-                      children: [
-                        Text('payee'.tr(), style: theme.textTheme.labelLarge),
-                        SegmentedButton<int>(
-                          segments: [
-                            ButtonSegment(
-                              value: 0,
-                              label: Text('account'.tr()),
-                            ),
-                            ButtonSegment(
-                              value: 1,
-                              label: Text('walletPublicId'.tr()),
-                            ),
-                          ],
-                          selected: {payeeType},
-                          onSelectionChanged: hasLockedPublicId
-                              ? null
-                              : (values) {
-                                  setState(() => payeeType = values.first);
-                                },
+                  _WalletSectionCard(
+                    children: [
+                      TextField(
+                        controller: amountController,
+                        readOnly: hasLockedAmount,
+                        keyboardType: const TextInputType.numberWithOptions(
+                          decimal: true,
                         ),
-                        if (payeeType == 0) ...[
-                          if (selectedPayee != null)
-                            ListTile(
-                              contentPadding: EdgeInsets.zero,
-                              leading: ProfilePictureWidget(
-                                file: selectedPayee!.profile.picture,
-                                fallbackName: selectedPayee!.nick,
-                              ),
-                              title: Text(
-                                selectedPayee!.nick,
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                              subtitle: Text('selectedPayee'.tr()),
-                              trailing: IconButton(
-                                icon: Icon(
-                                  Icons.close,
-                                  color: theme.colorScheme.error,
-                                ),
-                                onPressed: () =>
-                                    setState(() => selectedPayee = null),
-                              ),
-                            ),
-                          if (selectedPayee == null)
-                            EmptyState(
-                              icon: Icons.person_add_outlined,
-                              title: 'noPayeeSelected'.tr(),
-                              description: 'selectPayeeToTransfer'.tr(),
-                              compact: true,
-                            ),
-                          OutlinedButton.icon(
-                            onPressed: () async {
-                              final payee =
-                                  await showModalBottomSheet<SnAccount>(
-                                    context: context,
-                                    useRootNavigator: true,
-                                    isScrollControlled: true,
-                                    builder: (context) =>
-                                        const AccountPickerSheet(),
-                                  );
-                              if (payee != null) {
-                                setState(() => selectedPayee = payee);
-                              }
-                            },
-                            icon: const Icon(Icons.person_search),
-                            label: Text('selectPayee'.tr()),
-                            style: OutlinedButton.styleFrom(
-                              minimumSize: const Size(double.infinity, 48),
-                            ),
+                        inputFormatters: [
+                          FilteringTextInputFormatter.allow(
+                            RegExp(r'^\d+\.?\d{0,2}'),
                           ),
                         ],
-                        if (payeeType == 1)
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            spacing: 8,
-                            children: [
-                              TextField(
-                                controller: publicIdController,
-                                decoration: InputDecoration(
-                                  labelText: 'walletPublicId'.tr(),
-                                  hintText: 'DNW-XXXX-XXXX-XXXX',
-                                  contentPadding: const EdgeInsets.symmetric(
-                                    vertical: 9,
-                                    horizontal: 16,
-                                  ),
-                                  border: OutlineInputBorder(
-                                    borderRadius: BorderRadius.circular(12),
+                        style: theme.textTheme.headlineSmall?.copyWith(
+                          fontWeight: FontWeight.w700,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
+                        decoration: _walletInputDecoration(
+                          context,
+                          labelText: 'transferAmount'.tr(),
+                          hintText: '0.00',
+                          suffixText: walletCurrencyShort(selectedCurrency),
+                          fillColor: colorScheme.surfaceContainerLowest,
+                        ),
+                        onTapOutside: (_) =>
+                            FocusManager.instance.primaryFocus?.unfocus(),
+                      ),
+                      const Gap(SolSpace.md),
+                      _WalletTonalSegmentBar<String>(
+                        trackColor: colorScheme.surfaceContainerLowest,
+                        selected: selectedCurrency,
+                        onChanged: hasLockedCurrency
+                            ? null
+                            : (value) =>
+                                  setState(() => selectedCurrency = value),
+                        segments: [
+                          for (final entry in kCurrencyIconData.entries)
+                            _WalletTonalSegment(
+                              value: entry.key,
+                              label: walletCurrencyShort(entry.key),
+                              icon: entry.value,
+                            ),
+                        ],
+                      ),
+                    ],
+                  ),
+                  _WalletSectionCard(
+                    title: 'payee'.tr(),
+                    children: [
+                      _WalletTonalSegmentBar<int>(
+                        trackColor: colorScheme.surfaceContainerLowest,
+                        selected: payeeType,
+                        onChanged: hasLockedPublicId
+                            ? null
+                            : (value) => setState(() => payeeType = value),
+                        segments: [
+                          _WalletTonalSegment(
+                            value: 0,
+                            label: 'account'.tr(),
+                            icon: Symbols.person,
+                          ),
+                          _WalletTonalSegment(
+                            value: 1,
+                            label: 'walletPublicId'.tr(),
+                            icon: Symbols.tag,
+                          ),
+                        ],
+                      ),
+                      const Gap(SolSpace.md),
+                      if (payeeType == 0) ...[
+                        if (selectedPayee != null) ...[
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: SolSpace.md,
+                              vertical: SolSpace.sm,
+                            ),
+                            decoration: BoxDecoration(
+                              color: colorScheme.surfaceContainerLowest,
+                              borderRadius: BorderRadius.circular(SolRadius.md),
+                            ),
+                            child: Row(
+                              children: [
+                                ProfilePictureWidget(
+                                  file: selectedPayee!.profile.picture,
+                                  fallbackName: selectedPayee!.nick,
+                                  radius: 20,
+                                ),
+                                const Gap(SolSpace.md),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        selectedPayee!.nick,
+                                        style: theme.textTheme.titleSmall
+                                            ?.copyWith(
+                                              fontWeight: FontWeight.w600,
+                                            ),
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                      Text(
+                                        'selectedPayee'.tr(),
+                                        style: theme.textTheme.bodySmall
+                                            ?.copyWith(
+                                              color:
+                                                  colorScheme.onSurfaceVariant,
+                                            ),
+                                      ),
+                                    ],
                                   ),
                                 ),
-                                readOnly: hasLockedPublicId,
-                                textCapitalization:
-                                    TextCapitalization.characters,
+                                IconButton(
+                                  icon: Icon(
+                                    Symbols.close,
+                                    size: 18,
+                                    color: colorScheme.error,
+                                  ),
+                                  onPressed: () =>
+                                      setState(() => selectedPayee = null),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const Gap(SolSpace.md),
+                        ] else ...[
+                          EmptyState(
+                            icon: Symbols.person_add,
+                            title: 'noPayeeSelected'.tr(),
+                            description: 'selectPayeeToTransfer'.tr(),
+                            compact: true,
+                          ),
+                          const Gap(SolSpace.md),
+                        ],
+                        FilledButton.tonalIcon(
+                          onPressed: () async {
+                            final payee = await showModalBottomSheet<SnAccount>(
+                              context: context,
+                              useRootNavigator: true,
+                              isScrollControlled: true,
+                              builder: (context) => const AccountPickerSheet(),
+                            );
+                            if (payee != null) {
+                              setState(() => selectedPayee = payee);
+                            }
+                          },
+                          icon: const Icon(Symbols.person_search),
+                          label: Text('selectPayee'.tr()),
+                          style: FilledButton.styleFrom(
+                            minimumSize: const Size(
+                              double.infinity,
+                              SolSpace.control,
+                            ),
+                          ),
+                        ),
+                      ],
+                      if (payeeType == 1)
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          spacing: SolSpace.sm,
+                          children: [
+                            TextField(
+                              controller: publicIdController,
+                              decoration: _walletInputDecoration(
+                                context,
+                                labelText: 'walletPublicId'.tr(),
+                                hintText: 'DNW-XXXX-XXXX-XXXX',
+                                fillColor: colorScheme.surfaceContainerLowest,
                               ),
-                              if (widget.initialPayeeName != null &&
-                                  widget.initialPayeeName!.trim().isNotEmpty)
-                                Text(
+                              readOnly: hasLockedPublicId,
+                              textCapitalization: TextCapitalization.characters,
+                              onTapOutside: (_) =>
+                                  FocusManager.instance.primaryFocus?.unfocus(),
+                            ),
+                            if (widget.initialPayeeName != null &&
+                                widget.initialPayeeName!.trim().isNotEmpty)
+                              Padding(
+                                padding: const EdgeInsets.only(
+                                  left: SolSpace.xs,
+                                ),
+                                child: Text(
                                   widget.initialPayeeName!,
                                   style: theme.textTheme.bodySmall?.copyWith(
-                                    color: theme.colorScheme.onSurfaceVariant,
+                                    color: colorScheme.onSurfaceVariant,
                                   ),
                                 ),
-                            ],
-                          ),
-                      ],
-                    ),
+                              ),
+                          ],
+                        ),
+                    ],
                   ),
                   TextField(
                     controller: remarkController,
                     readOnly: hasLockedRemark,
-                    decoration: InputDecoration(
+                    decoration: _walletInputDecoration(
+                      context,
                       labelText: 'transferRemark'.tr(),
                       hintText: 'addRemarkForTransfer'.tr(),
                       alignLabelWithHint: true,
-                      contentPadding: const EdgeInsets.symmetric(
-                        vertical: 9,
-                        horizontal: 16,
-                      ),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
                     ),
                     maxLines: 3,
                     onTapOutside: (_) =>
                         FocusManager.instance.primaryFocus?.unfocus(),
                   ),
                   if (!widget.hideTransferOptions)
-                    Container(
-                      decoration: BoxDecoration(
-                        color: theme.colorScheme.surfaceContainerLow,
-                        border: Border.all(
-                          color: theme.colorScheme.outline,
-                          width: 1,
+                    _WalletSectionCard(
+                      title: 'transferOptions'.tr(),
+                      children: [
+                        SwitchListTile(
+                          contentPadding: EdgeInsets.zero,
+                          title: Text('freezeTransfer'.tr()),
+                          subtitle: Text('freezeTransferHint'.tr()),
+                          value: freezeTransfer,
+                          onChanged: (value) {
+                            setState(() => freezeTransfer = value);
+                          },
                         ),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      padding: const EdgeInsets.all(16),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        spacing: 12,
-                        children: [
-                          Text(
-                            'transferOptions'.tr(),
-                            style: theme.textTheme.labelLarge,
-                          ),
-                          SwitchListTile(
-                            contentPadding: EdgeInsets.zero,
-                            title: Text('freezeTransfer'.tr()),
-                            subtitle: Text('freezeTransferHint'.tr()),
-                            value: freezeTransfer,
-                            onChanged: (value) {
-                              setState(() => freezeTransfer = value);
-                            },
-                          ),
-                          SwitchListTile(
-                            contentPadding: EdgeInsets.zero,
-                            title: Text('requireConfirmation'.tr()),
-                            subtitle: Text('requireConfirmationHint'.tr()),
-                            value: requireConfirmation,
-                            onChanged: (value) {
-                              setState(() => requireConfirmation = value);
-                            },
-                          ),
-                        ],
-                      ),
+                        SwitchListTile(
+                          contentPadding: EdgeInsets.zero,
+                          title: Text('requireConfirmation'.tr()),
+                          subtitle: Text('requireConfirmationHint'.tr()),
+                          value: requireConfirmation,
+                          onChanged: (value) {
+                            setState(() => requireConfirmation = value);
+                          },
+                        ),
+                      ],
                     ),
                 ],
               ),
             ),
           ),
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton(
-                    onPressed: () => Navigator.of(context).pop(),
-                    child: Text('cancel'.tr()),
-                  ),
-                ),
-                const Gap(12),
-                Expanded(
-                  flex: 2,
-                  child: FilledButton(
-                    onPressed: _createTransfer,
-                    child: Text('createTransfer'.tr()),
-                  ),
-                ),
-              ],
-            ),
+          _WalletSheetFooter(
+            onCancel: () => Navigator.of(context).pop(),
+            onSubmit: _createTransfer,
+            submitLabel: 'createTransfer'.tr(),
           ),
         ],
-      ),
-    );
-  }
-
-  Future<String?> _showPinVerificationDialog(BuildContext context) async {
-    String enteredPin = '';
-
-    return await showModalBottomSheet<String>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      useSafeArea: true,
-      builder: (context) => StatefulBuilder(
-        builder: (context, setModalState) {
-          final colorScheme = Theme.of(context).colorScheme;
-          final defaultPinTheme = buildOutlinedPinTheme(context);
-
-          return Container(
-            decoration: BoxDecoration(
-              color: colorScheme.surface,
-              borderRadius: const BorderRadius.vertical(
-                top: Radius.circular(16),
-              ),
-            ),
-            child: Padding(
-              padding: EdgeInsets.only(
-                bottom: MediaQuery.of(context).viewInsets.bottom,
-              ),
-              child: SheetScaffold(
-                titleText: 'enterPin'.tr(),
-                heightFactor: 0.5,
-                child: Padding(
-                  padding: const EdgeInsets.all(20),
-                  child: Column(
-                    children: [
-                      Expanded(
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Text(
-                              'enterPinToConfirmTransfer'.tr(),
-                              style: Theme.of(context).textTheme.titleMedium
-                                  ?.copyWith(fontWeight: FontWeight.w500),
-                              textAlign: TextAlign.center,
-                            ),
-                            const Gap(24),
-                            Pinput(
-                              length: 6,
-                              obscureText: true,
-                              keyboardType: TextInputType.number,
-                              defaultPinTheme: defaultPinTheme,
-                              focusedPinTheme: defaultPinTheme
-                                  .copyDecorationWith(
-                                    border: Border.all(
-                                      color: colorScheme.primary,
-                                      width: 2,
-                                    ),
-                                    borderRadius: BorderRadius.circular(12),
-                                  ),
-                              submittedPinTheme: defaultPinTheme
-                                  .copyDecorationWith(
-                                    color: colorScheme.surfaceContainerHighest,
-                                    border: Border.all(
-                                      color: colorScheme.outlineVariant,
-                                    ),
-                                    borderRadius: BorderRadius.circular(12),
-                                  ),
-                              onSubmitted: (pin) {
-                                Navigator.of(context).pop(pin);
-                              },
-                              onChanged: (String code) {
-                                setModalState(() {
-                                  enteredPin = code;
-                                });
-                              },
-                            ),
-                          ],
-                        ),
-                      ),
-                      const Gap(24),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: OutlinedButton(
-                              onPressed: () => Navigator.of(context).pop(),
-                              child: Text('cancel'.tr()),
-                            ),
-                          ),
-                          if (enteredPin.length == 6) ...[
-                            const Gap(12),
-                            Expanded(
-                              child: FilledButton(
-                                onPressed: () {
-                                  Navigator.of(context).pop(enteredPin);
-                                },
-                                child: Text('confirm'.tr()),
-                              ),
-                            ),
-                          ],
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          );
-        },
       ),
     );
   }
@@ -1943,7 +2042,10 @@ class _CreateTransferSheetState extends ConsumerState<CreateTransferSheet> {
       final pinStatus = await fetchWalletPinStatus(ref);
       if (pinStatus.validationRequired) {
         if (!mounted) return;
-        final enteredPin = await _showPinVerificationDialog(context);
+        final enteredPin = await _showWalletPinVerificationSheet(
+          context,
+          subtitle: 'enterPinToConfirmTransfer'.tr(),
+        );
         if (enteredPin == null || enteredPin.isEmpty) return;
         data['pin_code'] = enteredPin;
       }
@@ -2088,209 +2190,224 @@ class TransactionDetailSheet extends ConsumerWidget {
     }
   }
 
-  Color _getStatusColor(int status) {
+  Color _getStatusColor(BuildContext context, int status) {
     switch (status) {
       case 0:
-        return Colors.orange;
+        return pendingColor(context);
       case 1:
-        return Colors.blue;
+        return frozenColor(context);
       case 2:
-        return Colors.green;
+        return incomeColor(context);
       case 3:
-        return Colors.red;
-      case 4:
-        return Colors.grey;
+        return expenseColor(context);
       default:
-        return Colors.grey;
+        return cancelledColor(context);
     }
   }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
     final isIncome = currentWalletId == transaction.payeeWalletId;
-    final amountColor = isIncome ? Colors.green : Colors.red;
+    final amountColor = isIncome ? incomeColor(context) : expenseColor(context);
+    final statusColor = _getStatusColor(context, transaction.status);
     final isPending = transaction.status == 0 || transaction.status == 1;
     final isPayee = currentWalletId == transaction.payeeWalletId;
 
-    return Container(
-      padding: const EdgeInsets.all(24),
+    return SingleChildScrollView(
+      padding: EdgeInsets.fromLTRB(
+        SolSpace.xl,
+        SolSpace.lg,
+        SolSpace.xl,
+        SolSpace.xxl + MediaQuery.viewPaddingOf(context).bottom,
+      ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: SolSpace.md,
         children: [
-          Row(
+          _WalletSectionCard(
+            padding: const EdgeInsets.all(SolSpace.xl),
             children: [
-              Container(
-                width: 48,
-                height: 48,
-                decoration: BoxDecoration(
-                  color: amountColor.withOpacity(0.15),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Icon(
-                  isIncome
-                      ? Symbols.arrow_circle_down
-                      : Symbols.arrow_circle_up,
-                  color: amountColor,
-                  size: 24,
-                ),
+              Row(
+                children: [
+                  Container(
+                    width: 48,
+                    height: 48,
+                    decoration: BoxDecoration(
+                      color: amountColor.withValues(alpha: 0.14),
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(
+                      isIncome
+                          ? Symbols.arrow_downward_alt
+                          : Symbols.arrow_upward_alt,
+                      color: amountColor,
+                      size: 24,
+                    ),
+                  ),
+                  const Gap(SolSpace.lg),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          isIncome ? 'income'.tr() : 'expense'.tr(),
+                          style: theme.textTheme.labelMedium?.copyWith(
+                            color: amountColor,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const Gap(SolSpace.xxs),
+                        Text(
+                          '${isIncome ? '+' : '-'}${formatAmountWithSuffix(transaction.amount)} ${walletCurrencyShort(transaction.currency)}',
+                          style: theme.textTheme.headlineSmall?.copyWith(
+                            fontWeight: FontWeight.w800,
+                            color: amountColor,
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
-              const Gap(16),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      isIncome ? 'income'.tr() : 'expense'.tr(),
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: amountColor,
-                        fontWeight: FontWeight.w500,
+              const Gap(SolSpace.lg),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: SolSpace.md,
+                    vertical: 6,
+                  ),
+                  decoration: BoxDecoration(
+                    color: statusColor.withValues(alpha: 0.14),
+                    borderRadius: SolRadius.pillRadius,
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        transaction.status == 0
+                            ? Symbols.hourglass_empty
+                            : transaction.status == 1
+                            ? Symbols.ac_unit
+                            : transaction.status == 2
+                            ? Symbols.check_circle
+                            : transaction.status == 3
+                            ? Symbols.undo
+                            : Symbols.cancel,
+                        size: 16,
+                        color: statusColor,
                       ),
-                    ),
-                    const Gap(2),
-                    Text(
-                      '${isIncome ? '+' : '-'}${formatAmountWithSuffix(transaction.amount)} ${transaction.currency}',
-                      style: theme.textTheme.titleLarge?.copyWith(
-                        fontWeight: FontWeight.bold,
-                        color: amountColor,
+                      const Gap(6),
+                      Text(
+                        _getStatusText(transaction.status),
+                        style: theme.textTheme.labelMedium?.copyWith(
+                          color: statusColor,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ],
           ),
-          const Gap(24),
-          // Status badge
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-            decoration: BoxDecoration(
-              color: _getStatusColor(transaction.status).withOpacity(0.15),
-              borderRadius: BorderRadius.circular(20),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(
-                  transaction.status == 0
-                      ? Symbols.hourglass_empty
-                      : transaction.status == 1
-                      ? Symbols.ac_unit
-                      : transaction.status == 2
-                      ? Symbols.check_circle
-                      : transaction.status == 3
-                      ? Symbols.undo
-                      : Symbols.cancel,
-                  size: 16,
-                  color: _getStatusColor(transaction.status),
+          _WalletSectionCard(
+            children: [
+              _DetailRow(
+                label: 'date'.tr(),
+                value: DateFormat.yMMMd().add_Hm().format(
+                  transaction.createdAt,
                 ),
-                const Gap(6),
-                Text(
-                  _getStatusText(transaction.status),
-                  style: TextStyle(
-                    color: _getStatusColor(transaction.status),
-                    fontWeight: FontWeight.w600,
-                    fontSize: 13,
-                  ),
+                theme: theme,
+              ),
+              const Gap(SolSpace.md),
+              _DetailRow(
+                label: 'transactionType'.tr(),
+                value: _getTransactionTypeText(transaction.type),
+                theme: theme,
+              ),
+              if (transaction.isFrozen) ...[
+                const Gap(SolSpace.md),
+                _DetailRow(
+                  label: 'frozenTransfer'.tr(),
+                  value: 'yes'.tr(),
+                  theme: theme,
                 ),
               ],
-            ),
+              if (transaction.requireConfirmation) ...[
+                const Gap(SolSpace.md),
+                _DetailRow(
+                  label: 'confirmationRequired'.tr(),
+                  value: 'yes'.tr(),
+                  theme: theme,
+                ),
+              ],
+              if (transaction.frozenAt != null) ...[
+                const Gap(SolSpace.md),
+                _DetailRow(
+                  label: 'frozenAt'.tr(),
+                  value: DateFormat.yMMMd().add_Hm().format(
+                    transaction.frozenAt!,
+                  ),
+                  theme: theme,
+                ),
+              ],
+              if (transaction.expiresAt != null) ...[
+                const Gap(SolSpace.md),
+                _DetailRow(
+                  label: 'expiresAt'.tr(),
+                  value: DateFormat.yMMMd().add_Hm().format(
+                    transaction.expiresAt!,
+                  ),
+                  theme: theme,
+                ),
+              ],
+              if (transaction.confirmedAt != null) ...[
+                const Gap(SolSpace.md),
+                _DetailRow(
+                  label: 'confirmedAt'.tr(),
+                  value: DateFormat.yMMMd().add_Hm().format(
+                    transaction.confirmedAt!,
+                  ),
+                  theme: theme,
+                ),
+              ],
+            ],
           ),
-          const Gap(16),
-          _DetailRow(
-            label: 'date'.tr(),
-            value: DateFormat.yMMMd().add_Hm().format(transaction.createdAt),
-            theme: theme,
-          ),
-          const Gap(12),
-          _DetailRow(
-            label: 'transactionType'.tr(),
-            value: _getTransactionTypeText(transaction.type),
-            theme: theme,
-          ),
-          if (transaction.isFrozen) ...[
-            const Gap(12),
-            _DetailRow(
-              label: 'frozenTransfer'.tr(),
-              value: 'yes'.tr(),
-              theme: theme,
-            ),
-          ],
-          if (transaction.requireConfirmation) ...[
-            const Gap(12),
-            _DetailRow(
-              label: 'confirmationRequired'.tr(),
-              value: 'yes'.tr(),
-              theme: theme,
-            ),
-          ],
-          if (transaction.frozenAt != null) ...[
-            const Gap(12),
-            _DetailRow(
-              label: 'frozenAt'.tr(),
-              value: DateFormat.yMMMd().add_Hm().format(transaction.frozenAt!),
-              theme: theme,
-            ),
-          ],
-          if (transaction.expiresAt != null) ...[
-            const Gap(12),
-            _DetailRow(
-              label: 'expiresAt'.tr(),
-              value: DateFormat.yMMMd().add_Hm().format(transaction.expiresAt!),
-              theme: theme,
-            ),
-          ],
-          if (transaction.confirmedAt != null) ...[
-            const Gap(12),
-            _DetailRow(
-              label: 'confirmedAt'.tr(),
-              value: DateFormat.yMMMd().add_Hm().format(
-                transaction.confirmedAt!,
+          _WalletSectionCard(
+            title: 'participants'.tr(),
+            children: [
+              _ParticipantRow(
+                label: 'from'.tr(),
+                account: transaction.payerWallet?.account,
+                icon: Symbols.arrow_outward,
+                theme: theme,
               ),
-              theme: theme,
-            ),
-          ],
-          const Gap(24),
-          Text(
-            'participants'.tr(),
-            style: theme.textTheme.titleSmall?.copyWith(
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-          const Gap(12),
-          _ParticipantRow(
-            label: 'from'.tr(),
-            account: transaction.payerWallet?.account,
-            icon: Symbols.arrow_outward,
-            theme: theme,
-          ),
-          const Gap(8),
-          _ParticipantRow(
-            label: 'to'.tr(),
-            account: transaction.payeeWallet?.account,
-            icon: Symbols.call_received,
-            theme: theme,
-          ),
-          if (transaction.remarks != null &&
-              transaction.remarks!.isNotEmpty) ...[
-            const Gap(24),
-            Text(
-              'remarks'.tr(),
-              style: theme.textTheme.titleSmall?.copyWith(
-                fontWeight: FontWeight.w600,
+              const Gap(SolSpace.sm),
+              _ParticipantRow(
+                label: 'to'.tr(),
+                account: transaction.payeeWallet?.account,
+                icon: Symbols.call_received,
+                theme: theme,
               ),
+            ],
+          ),
+          if (transaction.remarks != null && transaction.remarks!.isNotEmpty)
+            _WalletSectionCard(
+              title: 'remarks'.tr(),
+              children: [
+                Text(transaction.remarks!, style: theme.textTheme.bodyMedium),
+              ],
             ),
-            const Gap(8),
-            Text(transaction.remarks!, style: theme.textTheme.bodyMedium),
-          ],
-          // Confirm/Reject actions for pending transactions
-          if (isPending && isPayee) ...[
-            const Gap(24),
+          if (isPending && isPayee)
             Row(
               children: [
                 Expanded(
-                  child: OutlinedButton.icon(
+                  child: FilledButton.tonalIcon(
                     onPressed: () async {
                       final client = ref.read(solarNetworkClientProvider);
                       try {
@@ -2307,14 +2424,15 @@ class TransactionDetailSheet extends ConsumerWidget {
                         showErrorAlert(err);
                       }
                     },
-                    icon: Icon(Symbols.close, color: theme.colorScheme.error),
+                    icon: const Icon(Symbols.close),
                     label: Text('reject'.tr()),
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: theme.colorScheme.error,
+                    style: FilledButton.styleFrom(
+                      backgroundColor: colorScheme.errorContainer,
+                      foregroundColor: colorScheme.onErrorContainer,
                     ),
                   ),
                 ),
-                const Gap(12),
+                const Gap(SolSpace.md),
                 Expanded(
                   child: FilledButton.icon(
                     onPressed: () async {
@@ -2333,44 +2451,37 @@ class TransactionDetailSheet extends ConsumerWidget {
                         showErrorAlert(err);
                       }
                     },
-                    icon: Icon(Symbols.check),
+                    icon: const Icon(Symbols.check),
                     label: Text('confirm'.tr()),
                   ),
                 ),
               ],
             ),
-          ],
-          const Gap(24),
-          const Gap(1),
-          const Gap(16),
-          Text(
-            'technicalDetails'.tr(),
-            style: theme.textTheme.titleSmall?.copyWith(
-              fontWeight: FontWeight.w600,
-            ),
+          _WalletSectionCard(
+            title: 'technicalDetails'.tr(),
+            children: [
+              _DetailRow(
+                label: 'transactionId'.tr(),
+                value: transaction.id,
+                theme: theme,
+                copyable: true,
+              ),
+              const Gap(SolSpace.sm),
+              _DetailRow(
+                label: 'payerWalletId'.tr(),
+                value: transaction.payerWalletId ?? '-',
+                theme: theme,
+                copyable: true,
+              ),
+              const Gap(SolSpace.sm),
+              _DetailRow(
+                label: 'payeeWalletId'.tr(),
+                value: transaction.payeeWalletId ?? '-',
+                theme: theme,
+                copyable: true,
+              ),
+            ],
           ),
-          const Gap(12),
-          _DetailRow(
-            label: 'transactionId'.tr(),
-            value: transaction.id,
-            theme: theme,
-            copyable: true,
-          ),
-          const Gap(8),
-          _DetailRow(
-            label: 'payerWalletId'.tr(),
-            value: transaction.payerWalletId ?? '-',
-            theme: theme,
-            copyable: true,
-          ),
-          const Gap(8),
-          _DetailRow(
-            label: 'payeeWalletId'.tr(),
-            value: transaction.payeeWalletId ?? '-',
-            theme: theme,
-            copyable: true,
-          ),
-          const Gap(24),
         ],
       ),
     );
@@ -2524,6 +2635,9 @@ class WalletScreen extends HookConsumerWidget {
     final selectedWalletId = useState<String?>(null);
     final selectedTransactionId = useState<String?>(null);
     final selectedOrderId = useState<String?>(null);
+    final selectedInvoiceId = useState<String?>(null);
+    final ordersMode = useState<int>(0);
+    final invoiceStatusFilter = useState<String?>(null);
 
     final balanceAnimationController = useAnimationController(
       duration: const Duration(milliseconds: 1500),
@@ -2684,98 +2798,141 @@ class WalletScreen extends HookConsumerWidget {
           builder: (context) {
             final selected = useState<SnRealm?>(null);
             final theme = Theme.of(context);
+            final colorScheme = theme.colorScheme;
 
             return SheetScaffold(
               heightFactor: 0.7,
               titleText: 'walletCreateNew'.tr(),
-              child: Padding(
-                padding: const EdgeInsets.all(20),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    TextField(
-                      controller: nameController,
-                      decoration: InputDecoration(
-                        labelText: 'walletName'.tr(),
-                        hintText: 'walletNameHint'.tr(),
+              child: Column(
+                children: [
+                  Expanded(
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsets.fromLTRB(
+                        SolSpace.xl,
+                        SolSpace.xs,
+                        SolSpace.xl,
+                        SolSpace.xl,
                       ),
-                    ),
-                    const Gap(16),
-                    Row(
-                      children: [
-                        Text(
-                          'walletOwner'.tr(),
-                          style: theme.textTheme.titleSmall,
-                        ),
-                      ],
-                    ),
-                    const Gap(8),
-                    DropdownButtonHideUnderline(
-                      child: DropdownButton2<SnRealm?>(
-                        underline: const SizedBox.shrink(),
-                        isExpanded: true,
-                        hint: Text('selectWalletOwner'.tr()),
-                        valueListenable: selected,
-                        items: [
-                          DropdownItem<SnRealm?>(
-                            value: null,
-                            child: Row(children: [Text('personalWallet'.tr())]),
-                          ),
-                          ...realms.map(
-                            (realm) => DropdownItem<SnRealm?>(
-                              value: realm,
-                              child: Row(
-                                children: [
-                                  Expanded(
-                                    child: Text(
-                                      realm.name,
-                                      overflow: TextOverflow.ellipsis,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        spacing: SolSpace.lg,
+                        children: [
+                          _WalletSectionCard(
+                            children: [
+                              TextField(
+                                controller: nameController,
+                                decoration: _walletInputDecoration(
+                                  context,
+                                  labelText: 'walletName'.tr(),
+                                  hintText: 'walletNameHint'.tr(),
+                                  fillColor: colorScheme.surfaceContainerLowest,
+                                ),
+                                onTapOutside: (_) => FocusManager
+                                    .instance
+                                    .primaryFocus
+                                    ?.unfocus(),
+                              ),
+                              const Gap(SolSpace.lg),
+                              Text(
+                                'walletOwner'.tr(),
+                                style: theme.textTheme.labelMedium?.copyWith(
+                                  color: colorScheme.onSurfaceVariant,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              const Gap(SolSpace.sm),
+                              DropdownButtonHideUnderline(
+                                child: DropdownButton2<SnRealm?>(
+                                  underline: const SizedBox.shrink(),
+                                  isExpanded: true,
+                                  hint: Text('selectWalletOwner'.tr()),
+                                  valueListenable: selected,
+                                  items: [
+                                    DropdownItem<SnRealm?>(
+                                      value: null,
+                                      child: Row(
+                                        children: [
+                                          const Icon(Symbols.person, size: 18),
+                                          const Gap(SolSpace.sm),
+                                          Text('personalWallet'.tr()),
+                                        ],
+                                      ),
+                                    ),
+                                    ...realms.map(
+                                      (realm) => DropdownItem<SnRealm?>(
+                                        value: realm,
+                                        child: Row(
+                                          children: [
+                                            const Icon(
+                                              Symbols.workspaces,
+                                              size: 18,
+                                            ),
+                                            const Gap(SolSpace.sm),
+                                            Expanded(
+                                              child: Text(
+                                                realm.name,
+                                                overflow: TextOverflow.ellipsis,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                  onChanged: (value) {
+                                    selected.value = value;
+                                  },
+                                  buttonStyleData: ButtonStyleData(
+                                    height: SolSpace.control + 4,
+                                    padding: const EdgeInsets.only(
+                                      left: SolSpace.md,
+                                      right: SolSpace.sm,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: colorScheme.surfaceContainerLowest,
+                                      borderRadius: BorderRadius.circular(
+                                        SolRadius.md,
+                                      ),
                                     ),
                                   ),
-                                ],
+                                  iconStyleData: IconStyleData(
+                                    icon: Icon(
+                                      Symbols.keyboard_arrow_down,
+                                      color: colorScheme.onSurfaceVariant,
+                                    ),
+                                  ),
+                                  dropdownStyleData: DropdownStyleData(
+                                    decoration: BoxDecoration(
+                                      color: colorScheme.surfaceContainerHigh,
+                                      borderRadius: SolRadius.menuRadius,
+                                    ),
+                                  ),
+                                ),
                               ),
-                            ),
+                              const Gap(SolSpace.sm),
+                              Text(
+                                selected.value != null
+                                    ? 'realmWalletHint'.tr()
+                                    : 'personalWalletHint'.tr(),
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: colorScheme.onSurfaceVariant,
+                                ),
+                              ),
+                            ],
                           ),
                         ],
-                        onChanged: (value) {
-                          selected.value = value;
-                        },
-                        buttonStyleData: ButtonStyleData(
-                          padding: const EdgeInsets.symmetric(),
-                          decoration: BoxDecoration(
-                            border: Border.all(
-                              color: theme.colorScheme.outline,
-                            ),
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                        ),
-                        dropdownStyleData: DropdownStyleData(
-                          decoration: BoxDecoration(
-                            color: theme.colorScheme.surfaceContainerHigh,
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                        ),
                       ),
                     ),
-                    const Gap(8),
-                    Text(
-                      selected.value != null
-                          ? 'realmWalletHint'.tr()
-                          : 'personalWalletHint'.tr(),
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                    const Gap(20),
-                    FilledButton(
-                      onPressed: () => Navigator.pop(context, {
-                        'name': nameController.text,
-                        'realm_id': selected.value?.id,
-                      }),
-                      child: Text('create'.tr()),
-                    ),
-                  ],
-                ),
+                  ),
+                  _WalletSheetFooter(
+                    onCancel: () => Navigator.pop(context),
+                    onSubmit: () => Navigator.pop(context, {
+                      'name': nameController.text,
+                      'realm_id': selected.value?.id,
+                    }),
+                    submitLabel: 'create'.tr(),
+                  ),
+                ],
               ),
             );
           },
@@ -2922,23 +3079,67 @@ class WalletScreen extends HookConsumerWidget {
     final fade = useValueNotifier(0.0);
 
     Widget buildBody() {
+      final theme = Theme.of(context);
+      final colorScheme = theme.colorScheme;
+
       return wallets.when(
         data: (walletList) {
           if (walletList.isEmpty) {
-            return ConstrainedBox(
-              constraints: BoxConstraints(maxWidth: 280),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Text('walletNotFound').tr().fontSize(16).bold(),
-                  Text('walletCreateHint', textAlign: TextAlign.center).tr(),
-                  TextButton(
-                    onPressed: createWallet,
-                    child: Text('walletCreate').tr(),
+            return Center(
+              child: Padding(
+                padding: const EdgeInsets.all(SolSpace.xl),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 340),
+                  child: Container(
+                    padding: const EdgeInsets.all(SolSpace.xxl),
+                    decoration: BoxDecoration(
+                      color: colorScheme.surfaceContainerLow,
+                      borderRadius: SolRadius.cardRadius,
+                    ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          width: 56,
+                          height: 56,
+                          decoration: BoxDecoration(
+                            color: colorScheme.primaryContainer,
+                            shape: BoxShape.circle,
+                          ),
+                          child: Icon(
+                            Symbols.account_balance_wallet,
+                            color: colorScheme.onPrimaryContainer,
+                            size: 28,
+                          ),
+                        ),
+                        const Gap(SolSpace.lg),
+                        Text(
+                          'walletNotFound'.tr(),
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                          textAlign: TextAlign.center,
+                        ),
+                        const Gap(SolSpace.sm),
+                        Text(
+                          'walletCreateHint'.tr(),
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: colorScheme.onSurfaceVariant,
+                          ),
+                          textAlign: TextAlign.center,
+                        ),
+                        const Gap(SolSpace.xl),
+                        FilledButton.icon(
+                          onPressed: createWallet,
+                          icon: const Icon(Symbols.add),
+                          label: Text('walletCreate'.tr()),
+                        ),
+                      ],
+                    ),
                   ),
-                ],
+                ),
               ),
-            ).center();
+            );
           }
 
           if (selectedWallet == null) {
@@ -2954,91 +3155,87 @@ class WalletScreen extends HookConsumerWidget {
                 updatePillFade(notification, fade),
             child: NestedScrollView(
               headerSliverBuilder: (context, innerBoxIsScrolled) => [
-                // The pill floats over this list rather than occupying a row of
-                // its own, so its band is reserved as a leading sliver: the
-                // wallet switcher starts below the capsule and travels up
-                // underneath the glass as the user scrolls.
                 SliverToBoxAdapter(
                   child: SizedBox(height: statusTop + kPillAppBarHeight),
                 ),
                 SliverToBoxAdapter(
-                  child: Column(
-                    children: [
-                      _buildWalletSwitcher(
-                        context,
-                        ref,
-                        walletList,
-                        selectedWalletId,
-                        selectedCurrency.value,
-                        isBalanceVisible,
-                        setDefaultWallet,
-                        togglePublicId,
-                      ).padding(horizontal: 16, top: 16),
-                      _buildBalanceCard(
-                        context,
-                        allPockets,
-                        selectedCurrency,
-                        isBalanceVisible,
-                        isFullAmountVisible,
-                        balanceAnimationController,
-                        animatedBalance,
-                        selectedWallet,
-                      ).padding(horizontal: 16, top: 8),
-                      _buildBalanceStats(
-                        context,
-                        ref,
-                        selectedWallet,
-                        selectedCurrency,
-                      ),
-                    ],
-                  ),
-                ),
-
-                SliverToBoxAdapter(
-                  child: _buildQuickActionsGrid(
-                    context,
-                    createTransfer,
-                    createFund,
-                    exchangeCurrency,
-                  ).padding(horizontal: 16, bottom: 8, top: 8),
-                ),
-
-                // Tab Bar
-                SliverToBoxAdapter(
-                  child: Material(
-                    color: Theme.of(
-                      context,
-                    ).colorScheme.surfaceContainerHighest.withOpacity(0.55),
-                    borderRadius: BorderRadius.circular(16),
-                    child: TabBar(
-                      controller: tabController,
-                      isScrollable: false,
-                      tabAlignment: TabAlignment.fill,
-                      dividerColor: Colors.transparent,
-                      indicatorSize: TabBarIndicatorSize.tab,
-                      indicator: BoxDecoration(
-                        color: Theme.of(context).colorScheme.primaryContainer,
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      labelColor: Theme.of(
-                        context,
-                      ).colorScheme.onPrimaryContainer,
-                      unselectedLabelColor: Theme.of(
-                        context,
-                      ).colorScheme.onSurfaceVariant,
-                      labelStyle: Theme.of(context).textTheme.labelLarge
-                          ?.copyWith(fontWeight: FontWeight.w700),
-                      unselectedLabelStyle: Theme.of(
-                        context,
-                      ).textTheme.labelLarge,
-                      padding: const EdgeInsets.all(4),
-                      tabs: [
-                        Tab(text: 'transactions'.tr()),
-                        Tab(text: 'myFunds'.tr()),
-                        Tab(text: 'walletOrder'.tr()),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      SolSpace.lg,
+                      SolSpace.sm,
+                      SolSpace.lg,
+                      SolSpace.md,
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      spacing: SolSpace.md,
+                      children: [
+                        _buildBalanceCard(
+                          context,
+                          allPockets,
+                          selectedCurrency,
+                          isBalanceVisible,
+                          isFullAmountVisible,
+                          balanceAnimationController,
+                          animatedBalance,
+                          selectedWallet,
+                          onOpenWalletSwitcher: () => _showWalletSwitcherSheet(
+                            context,
+                            walletList,
+                            selectedWalletId,
+                            selectedCurrency.value,
+                            isBalanceVisible,
+                            setDefaultWallet,
+                            togglePublicId,
+                            createWallet,
+                          ),
+                          onSetDefault: () =>
+                              setDefaultWallet(selectedWallet.id),
+                          onTogglePublicId: (enable) =>
+                              togglePublicId(selectedWallet.id, enable),
+                        ),
+                        _buildBalanceStats(
+                          context,
+                          ref,
+                          selectedWallet,
+                          selectedCurrency,
+                        ),
+                        _buildQuickActionsGrid(
+                          context,
+                          createTransfer,
+                          createFund,
+                          exchangeCurrency,
+                        ),
+                        Material(
+                          color: colorScheme.surfaceContainerLow,
+                          borderRadius: SolRadius.menuRadius,
+                          child: TabBar(
+                            controller: tabController,
+                            isScrollable: false,
+                            tabAlignment: TabAlignment.fill,
+                            dividerColor: Colors.transparent,
+                            indicatorSize: TabBarIndicatorSize.tab,
+                            indicator: BoxDecoration(
+                              color: colorScheme.primaryContainer,
+                              borderRadius: BorderRadius.circular(SolRadius.md),
+                            ),
+                            labelColor: colorScheme.onPrimaryContainer,
+                            unselectedLabelColor: colorScheme.onSurfaceVariant,
+                            labelStyle: theme.textTheme.labelLarge?.copyWith(
+                              fontWeight: FontWeight.w700,
+                            ),
+                            unselectedLabelStyle: theme.textTheme.labelLarge,
+                            padding: const EdgeInsets.all(SolSpace.xs),
+                            tabs: [
+                              Tab(text: 'transactions'.tr()),
+                              Tab(text: 'myFunds'.tr()),
+                              Tab(text: 'walletOrder'.tr()),
+                            ],
+                          ),
+                        ),
                       ],
                     ),
-                  ).padding(horizontal: 16),
+                  ),
                 ),
               ],
               body: TabBarView(
@@ -3051,13 +3248,17 @@ class WalletScreen extends HookConsumerWidget {
                     transactionFilter,
                     selectedTransactionId,
                     selectedOrderId,
+                    selectedInvoiceId,
                     createTransfer,
                   ),
                   _buildFundsList(context, ref),
                   _buildOrdersList(
                     context,
                     ref,
+                    ordersMode,
+                    invoiceStatusFilter,
                     selectedOrderId,
+                    selectedInvoiceId,
                     selectedTransactionId,
                   ),
                 ],
@@ -3084,8 +3285,6 @@ class WalletScreen extends HookConsumerWidget {
           children: [
             const SolDrawerButton(),
             const Gap(SolSpace.sm),
-            // Same placement as the other root tabs: the title takes the brand
-            // slot and the actions stay flush right.
             Expanded(
               child: Align(
                 alignment: Alignment.centerLeft,
@@ -3106,32 +3305,29 @@ class WalletScreen extends HookConsumerWidget {
       body: isWide
           ? Row(
               children: [
-                // Left column - Wallet content
                 ConstrainedBox(
-                  constraints: BoxConstraints(
+                  constraints: const BoxConstraints(
                     maxWidth: walletContentMaxWidth,
                     minWidth: 360,
                   ),
                   child: buildBody(),
                 ),
-                const Gap(16),
-                // Right column - Transaction detail or placeholder.
-                //
-                // The left column reserves the pill's band inside its own
-                // header slivers so it can slide under the glass; this pane is
-                // a separate scrollable, so it keeps the band as plain padding
-                // instead of starting underneath the capsule.
+                const Gap(SolSpace.md),
                 Expanded(
                   child:
                       ColoredBox(
                         color: Theme.of(
                           context,
-                        ).colorScheme.surfaceContainerLowest,
+                        ).colorScheme.surfaceContainerLow,
                         child: Padding(
                           padding: EdgeInsets.only(
                             top: statusTop + kPillAppBarHeight,
                           ),
-                          child: selectedOrderId.value != null
+                          child: selectedInvoiceId.value != null
+                              ? WalletInvoiceDetailView(
+                                  invoiceId: selectedInvoiceId.value!,
+                                )
+                              : selectedOrderId.value != null
                               ? WalletOrderDetailView(
                                   orderId: selectedOrderId.value!,
                                 )
@@ -3167,74 +3363,73 @@ class WalletScreen extends HookConsumerWidget {
       )),
     );
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      child: stats.when(
-        data: (data) => Row(
-          children: [
-            Expanded(
-              child: _statCard(
-                label: 'income'.tr(),
-                amount: data.totalIncome,
-                currency: selectedCurrency.value,
-                icon: Symbols.arrow_circle_down,
-                color: Colors.green,
-              ),
-            ),
-            const Gap(12),
-            Expanded(
-              child: _statCard(
-                label: 'expense'.tr(),
-                amount: data.totalOutgoing,
-                currency: selectedCurrency.value,
-                icon: Symbols.arrow_circle_up,
-                color: Colors.red,
-              ),
-            ),
-          ],
-        ),
-        loading: () => Row(
-          children: [
-            Expanded(child: _statCardSkeleton(context)),
-            const Gap(12),
-            Expanded(child: _statCardSkeleton(context)),
-          ],
-        ),
-        error: (error, stack) => _StatsErrorCard(
-          error: error,
-          onRetry: () => ref.invalidate(
-            walletStatsFilteredProvider((
-              period: 30,
-              walletId: selectedWallet.id,
+    return stats.when(
+      data: (data) => Row(
+        children: [
+          Expanded(
+            child: _statCard(
+              context: context,
+              label: 'income'.tr(),
+              amount: data.totalIncome,
               currency: selectedCurrency.value,
-            )),
+              icon: Symbols.arrow_downward_alt,
+              color: incomeColor(context),
+            ),
           ),
+          const Gap(SolSpace.md),
+          Expanded(
+            child: _statCard(
+              context: context,
+              label: 'expense'.tr(),
+              amount: data.totalOutgoing,
+              currency: selectedCurrency.value,
+              icon: Symbols.arrow_upward_alt,
+              color: expenseColor(context),
+            ),
+          ),
+        ],
+      ),
+      loading: () => Row(
+        children: [
+          Expanded(child: _statCardSkeleton(context)),
+          const Gap(SolSpace.md),
+          Expanded(child: _statCardSkeleton(context)),
+        ],
+      ),
+      error: (error, stack) => _StatsErrorCard(
+        error: error,
+        onRetry: () => ref.invalidate(
+          walletStatsFilteredProvider((
+            period: 30,
+            walletId: selectedWallet.id,
+            currency: selectedCurrency.value,
+          )),
         ),
       ),
     );
   }
 
   Widget _statCardSkeleton(BuildContext context) {
-    final theme = Theme.of(context);
+    final colorScheme = Theme.of(context).colorScheme;
 
     return Container(
-      height: 64,
-      padding: const EdgeInsets.all(12),
+      height: 68,
+      padding: const EdgeInsets.all(SolSpace.md),
       decoration: BoxDecoration(
-        color: theme.colorScheme.surfaceContainerHighest.withOpacity(0.35),
-        borderRadius: BorderRadius.circular(12),
+        color: colorScheme.surfaceContainerLow,
+        borderRadius: SolRadius.cardRadius,
       ),
       child: Row(
         children: [
           Container(
-            width: 20,
-            height: 20,
+            width: 36,
+            height: 36,
             decoration: BoxDecoration(
-              color: theme.colorScheme.outline.withOpacity(0.2),
-              borderRadius: BorderRadius.circular(6),
+              color: colorScheme.surfaceContainerHigh,
+              shape: BoxShape.circle,
             ),
           ),
-          const Gap(8),
+          const Gap(SolSpace.md),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -3242,19 +3437,19 @@ class WalletScreen extends HookConsumerWidget {
               children: [
                 Container(
                   height: 10,
-                  width: 56,
+                  width: 52,
                   decoration: BoxDecoration(
-                    color: theme.colorScheme.outline.withOpacity(0.2),
-                    borderRadius: BorderRadius.circular(999),
+                    color: colorScheme.surfaceContainerHigh,
+                    borderRadius: SolRadius.pillRadius,
                   ),
                 ),
-                const Gap(8),
+                const Gap(SolSpace.sm),
                 Container(
-                  height: 12,
-                  width: 88,
+                  height: 14,
+                  width: 84,
                   decoration: BoxDecoration(
-                    color: theme.colorScheme.outline.withOpacity(0.2),
-                    borderRadius: BorderRadius.circular(999),
+                    color: colorScheme.surfaceContainerHigh,
+                    borderRadius: SolRadius.pillRadius,
                   ),
                 ),
               ],
@@ -3270,6 +3465,7 @@ class WalletScreen extends HookConsumerWidget {
     required List<SnWalletPocket> pockets,
     required ThemeData theme,
   }) {
+    final colorScheme = theme.colorScheme;
     return DropdownButtonHideUnderline(
       child: DropdownButton2<String>(
         underline: const SizedBox.shrink(),
@@ -3280,10 +3476,13 @@ class WalletScreen extends HookConsumerWidget {
           }
         },
         customButton: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+          padding: const EdgeInsets.symmetric(
+            horizontal: SolSpace.md,
+            vertical: 6,
+          ),
           decoration: BoxDecoration(
-            color: theme.colorScheme.onPrimaryContainer.withOpacity(0.1),
-            borderRadius: BorderRadius.circular(20),
+            color: colorScheme.onPrimaryContainer.withValues(alpha: 0.12),
+            borderRadius: SolRadius.pillRadius,
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
@@ -3292,35 +3491,35 @@ class WalletScreen extends HookConsumerWidget {
                 kCurrencyIconData[selectedCurrency.value] ??
                     Symbols.monetization_on,
                 size: 16,
-                color: theme.colorScheme.onPrimaryContainer,
+                color: colorScheme.onPrimaryContainer,
               ),
-              const Gap(4),
+              const Gap(SolSpace.xs + 2),
               Text(
                 walletCurrencyShort(selectedCurrency.value),
                 style: theme.textTheme.labelLarge?.copyWith(
-                  color: theme.colorScheme.onPrimaryContainer,
-                  fontWeight: FontWeight.w500,
+                  color: colorScheme.onPrimaryContainer,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
-              const Gap(4),
+              const Gap(SolSpace.xxs),
               Icon(
                 Symbols.keyboard_arrow_down,
                 size: 16,
-                color: theme.colorScheme.onPrimaryContainer,
+                color: colorScheme.onPrimaryContainer,
               ),
             ],
           ),
         ),
         dropdownStyleData: DropdownStyleData(
           decoration: BoxDecoration(
-            color: theme.colorScheme.surfaceContainerHighest,
-            borderRadius: BorderRadius.circular(12),
+            color: colorScheme.surfaceContainerHigh,
+            borderRadius: SolRadius.menuRadius,
           ),
           offset: const Offset(0, -4),
-          padding: const EdgeInsets.symmetric(vertical: 4),
+          padding: const EdgeInsets.symmetric(vertical: SolSpace.xs),
         ),
-        menuItemStyleData: MenuItemStyleData(
-          padding: const EdgeInsets.symmetric(horizontal: 8),
+        menuItemStyleData: const MenuItemStyleData(
+          padding: EdgeInsets.symmetric(horizontal: SolSpace.md),
         ),
         items: pockets.map((pocket) {
           return DropdownItem<String>(
@@ -3331,7 +3530,7 @@ class WalletScreen extends HookConsumerWidget {
                   kCurrencyIconData[pocket.currency] ?? Symbols.monetization_on,
                   size: 18,
                 ),
-                const Gap(8),
+                const Gap(SolSpace.sm),
                 Expanded(
                   child: Text(
                     walletCurrencyShort(pocket.currency),
@@ -3347,50 +3546,56 @@ class WalletScreen extends HookConsumerWidget {
   }
 
   Widget _statCard({
+    required BuildContext context,
     required String label,
     required double amount,
     required String currency,
     required IconData icon,
     required Color color,
   }) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+
     return Container(
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.all(SolSpace.md),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.08),
-        borderRadius: BorderRadius.circular(12),
+        color: colorScheme.surfaceContainerLow,
+        borderRadius: SolRadius.cardRadius,
       ),
       child: Row(
         children: [
           Container(
-            width: 32,
-            height: 32,
+            width: 36,
+            height: 36,
             decoration: BoxDecoration(
-              color: color.withOpacity(0.14),
+              color: color.withValues(alpha: 0.14),
               shape: BoxShape.circle,
             ),
             child: Icon(icon, color: color, size: 18),
           ),
-          const Gap(10),
+          const Gap(SolSpace.md),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   label,
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: color,
-                    fontWeight: FontWeight.w500,
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: colorScheme.onSurfaceVariant,
+                    fontWeight: FontWeight.w600,
                   ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
-                const Gap(2),
+                const Gap(SolSpace.xxs),
                 Text(
                   '${formatAmountWithSuffix(amount)} ${walletCurrencyShort(currency)}',
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.bold,
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w700,
                     color: color,
+                    fontFeatures: const [FontFeature.tabularFigures()],
                   ),
+                  maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
               ],
@@ -3409,10 +3614,26 @@ class WalletScreen extends HookConsumerWidget {
     ValueNotifier<bool> isFullAmountVisible,
     AnimationController balanceAnimationController,
     ValueNotifier<double> animatedBalance,
-    SnWallet wallet,
-  ) {
+    SnWallet wallet, {
+    required VoidCallback onOpenWalletSwitcher,
+    required VoidCallback onSetDefault,
+    required void Function(bool enable) onTogglePublicId,
+  }) {
     final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
     final isWide = isWideScreen(context);
+    final activePocket = pockets.firstWhere(
+      (p) => p.currency == selectedCurrency.value,
+      orElse: () => SnWalletPocket(
+        id: '',
+        currency: selectedCurrency.value,
+        amount: 0.0,
+        walletId: '',
+        createdAt: DateTime.now(),
+        updatedAt: DateTime.now(),
+        deletedAt: null,
+      ),
+    );
 
     String formatDisplayAmount(double amount) {
       if (!isBalanceVisible.value) {
@@ -3428,86 +3649,113 @@ class WalletScreen extends HookConsumerWidget {
 
     return TweenAnimationBuilder<double>(
       tween: Tween<double>(begin: 0, end: displayAmount),
-      duration: const Duration(milliseconds: 1200),
+      duration: const Duration(milliseconds: 900),
       curve: Curves.easeOutCubic,
       builder: (context, animatedValue, child) {
         return WalletGlow(
-          color: theme.colorScheme.primary,
-          intensity: 0.16,
+          color: colorScheme.primary,
+          intensity: 0.14,
           breathing: !MediaQuery.of(context).disableAnimations,
-          borderRadius: BorderRadius.circular(kSolarRadius),
-          child: Card(
-            margin: EdgeInsets.zero,
-            color: theme.colorScheme.primaryContainer,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(kSolarRadius),
-            ),
+          borderRadius: BorderRadius.circular(SolRadius.xl),
+          child: Material(
+            color: colorScheme.primaryContainer,
+            elevation: 0,
+            borderRadius: BorderRadius.circular(SolRadius.xl),
+            clipBehavior: Clip.antiAlias,
             child: Padding(
-              padding: EdgeInsets.all(isWide ? 20.0 : 16.0),
+              padding: EdgeInsets.all(isWide ? SolSpace.xxl : SolSpace.xl),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(
                     children: [
-                      Icon(
-                        Symbols.account_balance_wallet,
-                        color: theme.colorScheme.onPrimaryContainer,
-                        size: 20,
-                      ),
-                      const Gap(8),
-                      Expanded(
-                        child: Text(
-                          (wallet.name.isNotEmpty
-                                  ? wallet.name
-                                  : 'balance'.tr())
-                              .toUpperCase(),
-                          style: theme.textTheme.labelLarge?.copyWith(
-                            color: theme.colorScheme.onPrimaryContainer
-                                .withOpacity(0.72),
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: 0.8,
+                      Flexible(
+                        child: Material(
+                          color: colorScheme.onPrimaryContainer.withValues(
+                            alpha: 0.12,
                           ),
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                      if (wallet.isPrimary) ...[
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 2,
-                          ),
-                          decoration: BoxDecoration(
-                            color: theme.colorScheme.onPrimaryContainer
-                                .withOpacity(0.2),
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: Text(
-                            'walletIsDefault'.tr(),
-                            style: theme.textTheme.labelSmall?.copyWith(
-                              color: theme.colorScheme.onPrimaryContainer,
+                          borderRadius: SolRadius.pillRadius,
+                          clipBehavior: Clip.antiAlias,
+                          child: InkWell(
+                            onTap: onOpenWalletSwitcher,
+                            child: Padding(
+                              padding: const EdgeInsets.fromLTRB(
+                                SolSpace.md,
+                                6,
+                                SolSpace.sm,
+                                6,
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    wallet.realmId != null
+                                        ? Symbols.workspaces
+                                        : (wallet.isPrimary
+                                              ? Symbols.star
+                                              : Symbols.account_balance_wallet),
+                                    color: colorScheme.onPrimaryContainer,
+                                    size: 16,
+                                  ),
+                                  const Gap(SolSpace.sm),
+                                  Flexible(
+                                    child: Text(
+                                      wallet.name.isNotEmpty
+                                          ? wallet.name
+                                          : 'balance'.tr(),
+                                      style: theme.textTheme.labelLarge
+                                          ?.copyWith(
+                                            color:
+                                                colorScheme.onPrimaryContainer,
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ),
+                                  const Gap(SolSpace.xs),
+                                  Icon(
+                                    Symbols.unfold_more,
+                                    size: 16,
+                                    color: colorScheme.onPrimaryContainer
+                                        .withValues(alpha: 0.72),
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
                         ),
-                        const Gap(8),
-                      ],
+                      ),
+                      const Gap(SolSpace.sm),
+                      IconButton(
+                        icon: Icon(
+                          isBalanceVisible.value
+                              ? Symbols.visibility
+                              : Symbols.visibility_off,
+                          color: colorScheme.onPrimaryContainer,
+                          size: 20,
+                        ),
+                        tooltip: isBalanceVisible.value
+                            ? 'hideBalance'.tr()
+                            : 'showBalance'.tr(),
+                        visualDensity: VisualDensity.compact,
+                        onPressed: () {
+                          isBalanceVisible.value = !isBalanceVisible.value;
+                        },
+                      ),
                       PopupMenuButton<String>(
                         icon: Icon(
                           Symbols.more_horiz,
-                          color: theme.colorScheme.onPrimaryContainer,
+                          color: colorScheme.onPrimaryContainer,
                           size: 20,
                         ),
                         iconSize: 20,
-                        style: ButtonStyle(
-                          visualDensity: VisualDensity(
-                            vertical: -4,
-                            horizontal: -2,
-                          ),
+                        style: const ButtonStyle(
+                          visualDensity: VisualDensity.compact,
                         ),
                         padding: EdgeInsets.zero,
                         onSelected: (value) {
-                          if (value == 'visibility') {
-                            isBalanceVisible.value = !isBalanceVisible.value;
-                          } else if (value == 'full_amount') {
+                          if (value == 'full_amount') {
                             isFullAmountVisible.value =
                                 !isFullAmountVisible.value;
                           } else if (value == 'copy_wallet_id') {
@@ -3519,28 +3767,16 @@ class WalletScreen extends HookConsumerWidget {
                               ClipboardData(text: wallet.publicId!),
                             );
                             showSnackBar('walletPublicIdCopied'.tr());
+                          } else if (value == 'set_default' &&
+                              !wallet.isPrimary) {
+                            onSetDefault();
+                          } else if (value == 'enable_public_id') {
+                            onTogglePublicId(true);
+                          } else if (value == 'disable_public_id') {
+                            onTogglePublicId(false);
                           }
                         },
                         itemBuilder: (context) => [
-                          PopupMenuItem(
-                            value: 'visibility',
-                            child: Row(
-                              children: [
-                                Icon(
-                                  isBalanceVisible.value
-                                      ? Symbols.visibility_off
-                                      : Symbols.visibility,
-                                  size: 18,
-                                ),
-                                const Gap(8),
-                                Text(
-                                  isBalanceVisible.value
-                                      ? 'hideBalance'.tr()
-                                      : 'showBalance'.tr(),
-                                ),
-                              ],
-                            ),
-                          ),
                           if (isBalanceVisible.value)
                             PopupMenuItem(
                               value: 'full_amount',
@@ -3552,7 +3788,7 @@ class WalletScreen extends HookConsumerWidget {
                                         : Symbols.unfold_more,
                                     size: 18,
                                   ),
-                                  const Gap(8),
+                                  const Gap(SolSpace.sm),
                                   Text(
                                     isFullAmountVisible.value
                                         ? 'collapseAmount'.tr()
@@ -3561,12 +3797,23 @@ class WalletScreen extends HookConsumerWidget {
                                 ],
                               ),
                             ),
+                          if (!wallet.isPrimary && wallet.realmId == null)
+                            PopupMenuItem(
+                              value: 'set_default',
+                              child: Row(
+                                children: [
+                                  const Icon(Symbols.star, size: 18),
+                                  const Gap(SolSpace.sm),
+                                  Text('walletSetDefault'.tr()),
+                                ],
+                              ),
+                            ),
                           PopupMenuItem(
                             value: 'copy_wallet_id',
                             child: Row(
                               children: [
                                 const Icon(Symbols.key, size: 18),
-                                const Gap(8),
+                                const Gap(SolSpace.sm),
                                 Text('walletCopyId'.tr()),
                               ],
                             ),
@@ -3577,8 +3824,30 @@ class WalletScreen extends HookConsumerWidget {
                               child: Row(
                                 children: [
                                   const Icon(Symbols.content_copy, size: 18),
-                                  const Gap(8),
+                                  const Gap(SolSpace.sm),
                                   Text('walletCopyPublicId'.tr()),
+                                ],
+                              ),
+                            ),
+                          if (wallet.publicId == null)
+                            PopupMenuItem(
+                              value: 'enable_public_id',
+                              child: Row(
+                                children: [
+                                  const Icon(Symbols.tag, size: 18),
+                                  const Gap(SolSpace.sm),
+                                  Text('walletEnablePublicId'.tr()),
+                                ],
+                              ),
+                            )
+                          else
+                            PopupMenuItem(
+                              value: 'disable_public_id',
+                              child: Row(
+                                children: [
+                                  const Icon(Symbols.tag, size: 18),
+                                  const Gap(SolSpace.sm),
+                                  Text('walletDisablePublicId'.tr()),
                                 ],
                               ),
                             ),
@@ -3586,60 +3855,23 @@ class WalletScreen extends HookConsumerWidget {
                       ),
                     ],
                   ),
-                  if (wallet.publicId != null) ...[
-                    const Gap(8),
-                    InkWell(
-                      onTap: () {
-                        Clipboard.setData(
-                          ClipboardData(text: wallet.publicId!),
-                        );
-                        showSnackBar('walletPublicIdCopied'.tr());
-                      },
-                      borderRadius: BorderRadius.circular(4),
-                      child: Row(
-                        children: [
-                          Icon(
-                            Symbols.tag,
-                            size: 14,
-                            color: theme.colorScheme.onPrimaryContainer
-                                .withOpacity(0.7),
-                          ),
-                          const Gap(4),
-                          Text(
-                            wallet.publicId!,
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: theme.colorScheme.onPrimaryContainer
-                                  .withOpacity(0.7),
-                              fontFamily: 'monospace',
-                            ),
-                          ),
-                          const Gap(4),
-                          Icon(
-                            Symbols.content_copy,
-                            size: 12,
-                            color: theme.colorScheme.onPrimaryContainer
-                                .withOpacity(0.5),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                  const Gap(12),
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.baseline,
-                    textBaseline: TextBaseline.alphabetic,
+                  const Gap(SolSpace.lg),
+                  Wrap(
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: SolSpace.md,
+                    runSpacing: SolSpace.sm,
                     children: [
                       Text(
                         formatDisplayAmount(animatedValue),
-                        style: theme.textTheme.headlineMedium?.copyWith(
-                          color: theme.colorScheme.onPrimaryContainer,
+                        style: theme.textTheme.headlineLarge?.copyWith(
+                          color: colorScheme.onPrimaryContainer,
                           fontWeight: FontWeight.w800,
-                          fontSize: isWide ? 44 : 36,
-                          letterSpacing: -1.2,
+                          fontSize: isWide ? 44 : 38,
+                          letterSpacing: -1.4,
+                          height: 1.05,
                           fontFeatures: const [FontFeature.tabularFigures()],
                         ),
                       ),
-                      const Gap(8),
                       _currencyChip(
                         selectedCurrency: selectedCurrency,
                         pockets: pockets,
@@ -3647,6 +3879,103 @@ class WalletScreen extends HookConsumerWidget {
                       ),
                     ],
                   ),
+                  if ((activePocket.heldAmount > 0 && isBalanceVisible.value) ||
+                      wallet.publicId != null) ...[
+                    const Gap(SolSpace.md),
+                    Wrap(
+                      spacing: SolSpace.sm,
+                      runSpacing: SolSpace.xs,
+                      children: [
+                        if (wallet.publicId != null)
+                          Material(
+                            color: colorScheme.onPrimaryContainer.withValues(
+                              alpha: 0.1,
+                            ),
+                            borderRadius: SolRadius.pillRadius,
+                            clipBehavior: Clip.antiAlias,
+                            child: InkWell(
+                              onTap: () {
+                                Clipboard.setData(
+                                  ClipboardData(text: wallet.publicId!),
+                                );
+                                showSnackBar('walletPublicIdCopied'.tr());
+                              },
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: SolSpace.md,
+                                  vertical: SolSpace.xs + 1,
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(
+                                      Symbols.tag,
+                                      size: 13,
+                                      color: colorScheme.onPrimaryContainer
+                                          .withValues(alpha: 0.78),
+                                    ),
+                                    const Gap(SolSpace.xs),
+                                    Text(
+                                      wallet.publicId!,
+                                      style: theme.textTheme.labelSmall
+                                          ?.copyWith(
+                                            color: colorScheme
+                                                .onPrimaryContainer
+                                                .withValues(alpha: 0.85),
+                                            fontFamily: 'monospace',
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                    ),
+                                    const Gap(SolSpace.xs + 2),
+                                    Icon(
+                                      Symbols.content_copy,
+                                      size: 12,
+                                      color: colorScheme.onPrimaryContainer
+                                          .withValues(alpha: 0.65),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                        if (activePocket.heldAmount > 0 &&
+                            isBalanceVisible.value)
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: SolSpace.md,
+                              vertical: SolSpace.xs + 1,
+                            ),
+                            decoration: BoxDecoration(
+                              color: colorScheme.errorContainer.withValues(
+                                alpha: 0.85,
+                              ),
+                              borderRadius: SolRadius.pillRadius,
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Symbols.lock,
+                                  size: 13,
+                                  color: colorScheme.onErrorContainer,
+                                ),
+                                const Gap(SolSpace.xs),
+                                Text(
+                                  '${'held'.tr()}: ${formatAmountWithSuffix(activePocket.heldAmount)} ${walletCurrencyShort(activePocket.currency)}',
+                                  style: theme.textTheme.labelSmall?.copyWith(
+                                    color: colorScheme.onErrorContainer,
+                                    fontWeight: FontWeight.w700,
+                                    fontFeatures: const [
+                                      FontFeature.tabularFigures(),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                      ],
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -3658,71 +3987,97 @@ class WalletScreen extends HookConsumerWidget {
 
   Widget _buildQuickActionsGrid(
     BuildContext context,
-    Future<void> Function() onAddMoney,
-    Future<void> Function() onSendMoney,
+    Future<void> Function() onTransfer,
+    Future<void> Function() onCreateFund,
     Future<void> Function() onExchange,
   ) {
-    final color = Theme.of(context).colorScheme.primary;
-    return Column(
-      spacing: 12,
+    final colorScheme = Theme.of(context).colorScheme;
+    return Row(
       children: [
-        Row(
-          children: [
-            Expanded(
-              child: _buildActionButton(
-                context,
-                'transfer'.tr(),
-                Symbols.arrow_outward,
-                color,
-                onAddMoney,
-              ),
-            ),
-            const Gap(12),
-            Expanded(
-              child: _buildActionButton(
-                context,
-                'createFund'.tr(),
-                Symbols.money_bag,
-                color,
-                onSendMoney,
-              ),
-            ),
-          ],
+        Expanded(
+          child: _buildActionTile(
+            context: context,
+            label: 'transfer'.tr(),
+            icon: Symbols.arrow_outward,
+            badgeColor: colorScheme.primaryContainer,
+            iconColor: colorScheme.onPrimaryContainer,
+            onPressed: onTransfer,
+          ),
         ),
-        _buildActionButton(
-          context,
-          'walletExchangeTitle'.tr(),
-          Symbols.currency_exchange,
-          color,
-          onExchange,
+        const Gap(SolSpace.sm),
+        Expanded(
+          child: _buildActionTile(
+            context: context,
+            label: 'createFund'.tr(),
+            icon: Symbols.money_bag,
+            badgeColor: colorScheme.secondaryContainer,
+            iconColor: colorScheme.onSecondaryContainer,
+            onPressed: onCreateFund,
+          ),
+        ),
+        const Gap(SolSpace.sm),
+        Expanded(
+          child: _buildActionTile(
+            context: context,
+            label: 'walletExchangeTitle'.tr(),
+            icon: Symbols.currency_exchange,
+            badgeColor: colorScheme.tertiaryContainer,
+            iconColor: colorScheme.onTertiaryContainer,
+            onPressed: onExchange,
+          ),
         ),
       ],
     );
   }
 
-  Widget _buildActionButton(
-    BuildContext context,
-    String label,
-    IconData icon,
-    Color color,
-    VoidCallback onPressed,
-  ) {
-    return FilledButton(
-      onPressed: onPressed,
-      style: FilledButton.styleFrom(
-        padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 12),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(icon, size: 20),
-          const Gap(8),
-          Text(
-            label,
-            style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
+  Widget _buildActionTile({
+    required BuildContext context,
+    required String label,
+    required IconData icon,
+    required Color badgeColor,
+    required Color iconColor,
+    required VoidCallback onPressed,
+  }) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+
+    return Material(
+      color: colorScheme.surfaceContainerLow,
+      borderRadius: SolRadius.cardRadius,
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onPressed,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: SolSpace.sm,
+            vertical: SolSpace.md + 2,
           ),
-        ],
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: badgeColor,
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(icon, size: 20, color: iconColor),
+              ),
+              const Gap(SolSpace.sm),
+              Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
+                style: theme.textTheme.labelMedium?.copyWith(
+                  fontWeight: FontWeight.w700,
+                  color: colorScheme.onSurface,
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -3734,6 +4089,7 @@ class WalletScreen extends HookConsumerWidget {
     ValueNotifier<int> filter,
     ValueNotifier<String?> selectedTransactionId,
     ValueNotifier<String?> selectedOrderId,
+    ValueNotifier<String?> selectedInvoiceId,
     Future<void> Function() onCreateTransfer,
   ) {
     final direction = switch (filter.value) {
@@ -3755,35 +4111,30 @@ class WalletScreen extends HookConsumerWidget {
         data.hasValue &&
         data.isLoading == false &&
         data.hasError == false;
+    final isWide = isWideScreen(context);
 
     return Column(
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-          child: SizedBox(
-            width: double.infinity,
-            child: SegmentedButton<int>(
-              segments: [
-                ButtonSegment(value: 0, label: Text('all'.tr())),
-                ButtonSegment(value: 1, label: Text('income'.tr())),
-                ButtonSegment(value: 2, label: Text('expense'.tr())),
-              ],
-              selected: {filter.value},
-              showSelectedIcon: false,
-              style: SegmentedButton.styleFrom(
-                visualDensity: const VisualDensity(horizontal: 0, vertical: -2),
-                textStyle: Theme.of(
-                  context,
-                ).textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w600),
-              ),
-              onSelectionChanged: (values) {
-                final value = values.first;
-                if (value != filter.value) {
-                  filter.value = value;
-                  ref.invalidate(provider);
-                }
-              },
-            ),
+          padding: const EdgeInsets.fromLTRB(
+            SolSpace.lg,
+            SolSpace.xs,
+            SolSpace.lg,
+            SolSpace.md,
+          ),
+          child: _WalletTonalSegmentBar<int>(
+            selected: filter.value,
+            onChanged: (value) {
+              if (value != filter.value) {
+                filter.value = value;
+                ref.invalidate(provider);
+              }
+            },
+            segments: [
+              _WalletTonalSegment(value: 0, label: 'all'.tr()),
+              _WalletTonalSegment(value: 1, label: 'income'.tr()),
+              _WalletTonalSegment(value: 2, label: 'expense'.tr()),
+            ],
           ),
         ),
         Expanded(
@@ -3791,38 +4142,47 @@ class WalletScreen extends HookConsumerWidget {
               ? _buildEmptyTransactions(onCreateTransfer)
               : PaginationList(
                   padding: EdgeInsets.only(
-                    bottom: MediaQuery.paddingOf(context).bottom,
+                    bottom: SolSpace.lg + MediaQuery.paddingOf(context).bottom,
                   ),
                   provider: provider,
                   notifier: provider.notifier,
                   itemBuilder: (context, index, transaction) {
-                    final item = InkWell(
-                      onTap: () {
-                        if (isWideScreen(context)) {
-                          // On wide screens, update selected transaction for two-column layout
-                          selectedOrderId.value = null;
-                          selectedTransactionId.value = transaction.id;
-                        } else {
-                          // On narrow screens, navigate to detail page
-                          context.router.push(
-                            TransactionDetailRoute(
-                              transactionId: transaction.id,
-                              currentWalletId: wallet?.id,
-                            ),
-                          );
-                        }
-                      },
+                    final isSelected =
+                        isWide && selectedTransactionId.value == transaction.id;
+                    final item = Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: SolSpace.lg,
+                        vertical: SolSpace.xs,
+                      ),
                       child: _buildTransactionItem(
                         context,
                         transaction,
                         wallet?.id == transaction.payeeWalletId,
+                        isSelected: isSelected,
+                        onTap: () {
+                          if (isWide) {
+                            selectedOrderId.value = null;
+                            selectedInvoiceId.value = null;
+                            selectedTransactionId.value = transaction.id;
+                          } else {
+                            context.router.push(
+                              TransactionDetailRoute(
+                                transactionId: transaction.id,
+                                currentWalletId: wallet?.id,
+                              ),
+                            );
+                          }
+                        },
                       ),
                     );
                     final day = dayHeaders[index];
                     if (day == null) return item;
                     return Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [_buildDayHeader(context, day), item],
+                      children: [
+                        _buildDayHeader(context, day, isFirst: index == 0),
+                        item,
+                      ],
                     );
                   },
                 ),
@@ -3831,7 +4191,11 @@ class WalletScreen extends HookConsumerWidget {
     );
   }
 
-  Widget _buildDayHeader(BuildContext context, TransactionDayGroup day) {
+  Widget _buildDayHeader(
+    BuildContext context,
+    TransactionDayGroup day, {
+    bool isFirst = false,
+  }) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
 
@@ -3848,53 +4212,38 @@ class WalletScreen extends HookConsumerWidget {
     final netRow = <Widget>[];
     for (var i = 0; i < figures.length; i++) {
       if (i > 0) {
-        netRow.add(
-          Text(
-            ' · ',
-            style: theme.textTheme.labelSmall?.copyWith(
-              color: colorScheme.outline,
-            ),
-          ),
-        );
+        netRow.add(const Gap(SolSpace.sm));
       }
       netRow.add(figures[i]);
     }
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 2),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+      padding: EdgeInsets.fromLTRB(
+        SolSpace.xl,
+        isFirst ? SolSpace.xs : SolSpace.lg,
+        SolSpace.xl,
+        SolSpace.xs,
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.baseline,
-            textBaseline: TextBaseline.alphabetic,
-            children: [
-              Text(
-                DateFormat.MMMd().format(day.date).toUpperCase(),
-                style: theme.textTheme.labelSmall?.copyWith(
-                  color: colorScheme.onSurfaceVariant,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 1.1,
-                ),
-              ),
-              Expanded(
-                child: Align(
-                  alignment: Alignment.centerRight,
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: netRow,
-                    ),
-                  ),
-                ),
-              ),
-            ],
+          Text(
+            DateFormat.MMMd().format(day.date).toUpperCase(),
+            style: theme.textTheme.labelSmall?.copyWith(
+              color: colorScheme.onSurfaceVariant,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 1.0,
+            ),
           ),
-          const Gap(6),
-          Container(
-            height: 1,
-            color: colorScheme.outlineVariant.withOpacity(0.55),
+          const Gap(SolSpace.md),
+          Expanded(
+            child: Align(
+              alignment: Alignment.centerRight,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Row(mainAxisSize: MainAxisSize.min, children: netRow),
+              ),
+            ),
           ),
         ],
       ),
@@ -3909,27 +4258,37 @@ class WalletScreen extends HookConsumerWidget {
   ) {
     final theme = Theme.of(context);
     final color = sign == '+' ? incomeColor(context) : expenseColor(context);
-    return Text.rich(
-      TextSpan(
-        children: [
-          TextSpan(
-            text: '$sign${formatAmountWithSuffix(amount)} ',
-            style: TextStyle(
-              color: color,
-              fontSize: 12,
-              fontWeight: FontWeight.w700,
-              fontFeatures: const [FontFeature.tabularFigures()],
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: SolSpace.sm,
+        vertical: SolSpace.xxs + 1,
+      ),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.1),
+        borderRadius: SolRadius.pillRadius,
+      ),
+      child: Text.rich(
+        TextSpan(
+          children: [
+            TextSpan(
+              text: '$sign${formatAmountWithSuffix(amount)} ',
+              style: TextStyle(
+                color: color,
+                fontSize: 11.5,
+                fontWeight: FontWeight.w700,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
             ),
-          ),
-          TextSpan(
-            text: walletCurrencyShort(currency),
-            style: TextStyle(
-              color: theme.colorScheme.onSurfaceVariant,
-              fontSize: 11,
-              fontWeight: FontWeight.w600,
+            TextSpan(
+              text: walletCurrencyShort(currency),
+              style: TextStyle(
+                color: theme.colorScheme.onSurfaceVariant,
+                fontSize: 10.5,
+                fontWeight: FontWeight.w600,
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -3950,8 +4309,10 @@ class WalletScreen extends HookConsumerWidget {
   Widget _buildTransactionItem(
     BuildContext context,
     SnTransaction transaction,
-    bool isIncome,
-  ) {
+    bool isIncome, {
+    bool isSelected = false,
+    VoidCallback? onTap,
+  }) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final amountColor = isIncome ? incomeColor(context) : expenseColor(context);
@@ -3960,83 +4321,95 @@ class WalletScreen extends HookConsumerWidget {
         : (transaction.type == 0 ? 'transfer'.tr() : 'payment'.tr());
     final statusLabel = _buildTransactionStatusLabel(context, transaction);
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-      child: Row(
-        children: [
-          // Direction marker
-          Container(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(
-              color: amountColor.withOpacity(0.12),
-              shape: BoxShape.circle,
-            ),
-            child: Icon(
-              isIncome ? Symbols.arrow_downward_alt : Symbols.arrow_upward_alt,
-              size: 20,
-              color: amountColor,
-            ),
+    return Material(
+      color: isSelected
+          ? colorScheme.primaryContainer.withValues(alpha: 0.55)
+          : colorScheme.surfaceContainerLow,
+      borderRadius: SolRadius.cardRadius,
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: SolSpace.lg,
+            vertical: SolSpace.md,
           ),
-          const Gap(12),
-          // Counterparty and description
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  _transactionCounterparty(transaction, isIncome),
-                  style: theme.textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.w600,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                const Gap(2),
-                Text(
-                  '$description · ${DateFormat.Hm().format(transaction.createdAt)}',
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: colorScheme.onSurfaceVariant,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ],
-            ),
-          ),
-          const Gap(12),
-          // Amount and status
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
+          child: Row(
             children: [
-              Text.rich(
-                TextSpan(
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: amountColor.withValues(alpha: 0.14),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  isIncome
+                      ? Symbols.arrow_downward_alt
+                      : Symbols.arrow_upward_alt,
+                  size: 20,
+                  color: amountColor,
+                ),
+              ),
+              const Gap(SolSpace.md),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    TextSpan(
-                      text:
-                          '${isIncome ? '+' : '-'}${formatAmountWithSuffix(transaction.amount)} ',
-                      style: TextStyle(
-                        color: amountColor,
-                        fontSize: 15,
-                        fontWeight: FontWeight.w700,
-                        fontFeatures: const [FontFeature.tabularFigures()],
-                      ),
-                    ),
-                    TextSpan(
-                      text: walletCurrencyShort(transaction.currency),
-                      style: TextStyle(
-                        color: colorScheme.onSurfaceVariant,
-                        fontSize: 13,
+                    Text(
+                      _transactionCounterparty(transaction, isIncome),
+                      style: theme.textTheme.titleSmall?.copyWith(
                         fontWeight: FontWeight.w600,
                       ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    const Gap(SolSpace.xxs),
+                    Text(
+                      '$description · ${DateFormat.Hm().format(transaction.createdAt)}',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: colorScheme.onSurfaceVariant,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
                   ],
                 ),
               ),
-              if (statusLabel != null) ...[const Gap(3), statusLabel],
+              const Gap(SolSpace.md),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Text.rich(
+                    TextSpan(
+                      children: [
+                        TextSpan(
+                          text:
+                              '${isIncome ? '+' : '-'}${formatAmountWithSuffix(transaction.amount)} ',
+                          style: TextStyle(
+                            color: amountColor,
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
+                        ),
+                        TextSpan(
+                          text: walletCurrencyShort(transaction.currency),
+                          style: TextStyle(
+                            color: colorScheme.onSurfaceVariant,
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (statusLabel != null) ...[const Gap(3), statusLabel],
+                ],
+              ),
             ],
           ),
-        ],
+        ),
       ),
     );
   }
@@ -4052,12 +4425,71 @@ class WalletScreen extends HookConsumerWidget {
   Widget _buildOrdersList(
     BuildContext context,
     WidgetRef ref,
+    ValueNotifier<int> ordersMode,
+    ValueNotifier<String?> invoiceStatusFilter,
     ValueNotifier<String?> selectedOrderId,
+    ValueNotifier<String?> selectedInvoiceId,
+    ValueNotifier<String?> selectedTransactionId,
+  ) {
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(
+            SolSpace.lg,
+            SolSpace.xs,
+            SolSpace.lg,
+            SolSpace.md,
+          ),
+          child: _WalletTonalSegmentBar<int>(
+            selected: ordersMode.value,
+            onChanged: (value) => ordersMode.value = value,
+            segments: [
+              _WalletTonalSegment(
+                value: 0,
+                label: 'walletOrder'.tr(),
+                icon: Symbols.shopping_bag,
+              ),
+              _WalletTonalSegment(
+                value: 1,
+                label: 'walletInvoices'.tr(),
+                icon: Symbols.request_quote,
+              ),
+            ],
+          ),
+        ),
+        Expanded(
+          child: ordersMode.value == 0
+              ? _buildPurchaseOrdersList(
+                  context,
+                  ref,
+                  selectedOrderId,
+                  selectedInvoiceId,
+                  selectedTransactionId,
+                )
+              : _buildInvoicesList(
+                  context,
+                  ref,
+                  invoiceStatusFilter,
+                  selectedInvoiceId,
+                  selectedOrderId,
+                  selectedTransactionId,
+                ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildPurchaseOrdersList(
+    BuildContext context,
+    WidgetRef ref,
+    ValueNotifier<String?> selectedOrderId,
+    ValueNotifier<String?> selectedInvoiceId,
     ValueNotifier<String?> selectedTransactionId,
   ) {
     final provider = walletMyOrdersProvider;
     final orders = ref.watch(provider);
     final items = orders.value?.items ?? const <SnWalletOrder>[];
+    final isWide = isWideScreen(context);
 
     if (items.isEmpty &&
         orders.hasValue &&
@@ -4070,13 +4502,17 @@ class WalletScreen extends HookConsumerWidget {
     }
 
     return PaginationList(
-      padding: EdgeInsets.only(
-        top: 8,
-        bottom: 8 + MediaQuery.paddingOf(context).bottom,
+      padding: EdgeInsets.fromLTRB(
+        SolSpace.lg,
+        0,
+        SolSpace.lg,
+        SolSpace.lg + MediaQuery.paddingOf(context).bottom,
       ),
       provider: provider,
       notifier: provider.notifier,
       itemBuilder: (context, index, order) {
+        final theme = Theme.of(context);
+        final colorScheme = theme.colorScheme;
         final app = _walletOrderApp(order);
         final appIdentifier = order.appIdentifier.trim();
         final appName = app?.name.trim();
@@ -4093,7 +4529,7 @@ class WalletScreen extends HookConsumerWidget {
         final isInternalApp = appSlug == 'internal';
         final appIcon = isInternalApp && app?.picture == null
             ? ClipRRect(
-                borderRadius: BorderRadius.circular(20),
+                borderRadius: BorderRadius.circular(SolRadius.sm),
                 child: Image.asset(
                   'assets/icons/icon.webp',
                   width: 40,
@@ -4115,60 +4551,355 @@ class WalletScreen extends HookConsumerWidget {
           _ => 'order'.tr(),
         };
         final statusColor = switch (order.status) {
-          0 => Colors.orange,
-          1 => Colors.green,
-          2 => Colors.grey,
-          3 => Colors.blue,
-          4 => Colors.red,
-          _ => Theme.of(context).colorScheme.onSurfaceVariant,
+          0 => pendingColor(context),
+          1 => incomeColor(context),
+          2 => cancelledColor(context),
+          3 => frozenColor(context),
+          4 => expenseColor(context),
+          _ => colorScheme.onSurfaceVariant,
         };
+        final isSelected = isWide && selectedOrderId.value == order.id;
 
-        return ListTile(
-          leading: appIcon,
-          title: Text(
-            title.isEmpty ? 'order'.tr() : title,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontWeight: FontWeight.w600),
-          ),
-          subtitle: Text(
-            '${DateFormat.yMMMd().format(order.createdAt)} · ${order.id}',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-          trailing: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Text(
-                '${formatAmountWithSuffix(order.amount)} ${walletCurrencyShort(order.currency)}',
-                style: const TextStyle(fontWeight: FontWeight.w700),
-              ),
-              Text(
-                statusText,
-                style: TextStyle(
-                  color: statusColor,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
+        return Padding(
+          padding: const EdgeInsets.only(bottom: SolSpace.sm),
+          child: Material(
+            color: isSelected
+                ? colorScheme.primaryContainer.withValues(alpha: 0.55)
+                : colorScheme.surfaceContainerLow,
+            borderRadius: SolRadius.cardRadius,
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: () {
+                if (isWide) {
+                  selectedTransactionId.value = null;
+                  selectedInvoiceId.value = null;
+                  selectedOrderId.value = order.id;
+                } else {
+                  context.router.push(
+                    WalletOrderDetailRoute(orderId: order.id),
+                  );
+                }
+              },
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: SolSpace.lg,
+                  vertical: SolSpace.md,
+                ),
+                child: Row(
+                  children: [
+                    appIcon,
+                    const Gap(SolSpace.md),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            title.isEmpty ? 'order'.tr() : title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.titleSmall?.copyWith(
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          const Gap(SolSpace.xxs),
+                          Text(
+                            '${DateFormat.yMMMd().format(order.createdAt)} · ${order.id}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const Gap(SolSpace.md),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        Text(
+                          '${formatAmountWithSuffix(order.amount)} ${walletCurrencyShort(order.currency)}',
+                          style: theme.textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.w700,
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
+                        ),
+                        const Gap(SolSpace.xs),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: SolSpace.sm,
+                            vertical: SolSpace.xxs,
+                          ),
+                          decoration: BoxDecoration(
+                            color: statusColor.withValues(alpha: 0.14),
+                            borderRadius: SolRadius.pillRadius,
+                          ),
+                          child: Text(
+                            statusText,
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              color: statusColor,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
                 ),
               ),
-            ],
+            ),
           ),
-          onTap: () {
-            if (isWideScreen(context)) {
-              selectedTransactionId.value = null;
-              selectedOrderId.value = order.id;
-            } else {
-              context.router.push(WalletOrderDetailRoute(orderId: order.id));
-            }
-          },
         );
       },
     );
   }
 
+  Widget _buildInvoicesList(
+    BuildContext context,
+    WidgetRef ref,
+    ValueNotifier<String?> statusFilter,
+    ValueNotifier<String?> selectedInvoiceId,
+    ValueNotifier<String?> selectedOrderId,
+    ValueNotifier<String?> selectedTransactionId,
+  ) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final provider = walletMyInvoicesProvider((status: statusFilter.value));
+    final invoices = ref.watch(provider);
+    final items = invoices.value?.items ?? const <WalletInvoice>[];
+    final isWide = isWideScreen(context);
+    final isEmptyState =
+        items.isEmpty &&
+        invoices.hasValue &&
+        invoices.isLoading == false &&
+        invoices.hasError == false;
+
+    final filterOptions = <(String?, String)>[
+      (null, 'all'.tr()),
+      ('open', 'walletInvoiceStatusOpen'.tr()),
+      ('paid', 'walletInvoiceStatusPaid'.tr()),
+      ('void', 'walletInvoiceStatusVoid'.tr()),
+      ('refunded', 'walletInvoiceStatusRefunded'.tr()),
+    ];
+
+    return Column(
+      children: [
+        SizedBox(
+          height: 36,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: SolSpace.lg),
+            itemCount: filterOptions.length,
+            separatorBuilder: (_, _) => const Gap(SolSpace.sm),
+            itemBuilder: (context, index) {
+              final (value, label) = filterOptions[index];
+              final selected = statusFilter.value == value;
+              return Material(
+                color: selected
+                    ? colorScheme.primaryContainer
+                    : colorScheme.surfaceContainerLow,
+                borderRadius: SolRadius.pillRadius,
+                clipBehavior: Clip.antiAlias,
+                child: InkWell(
+                  onTap: () {
+                    if (statusFilter.value != value) {
+                      statusFilter.value = value;
+                    }
+                  },
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: SolSpace.md,
+                      vertical: SolSpace.sm,
+                    ),
+                    child: Center(
+                      child: Text(
+                        label,
+                        style: theme.textTheme.labelMedium?.copyWith(
+                          color: selected
+                              ? colorScheme.onPrimaryContainer
+                              : colorScheme.onSurfaceVariant,
+                          fontWeight: selected
+                              ? FontWeight.w700
+                              : FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+        const Gap(SolSpace.md),
+        Expanded(
+          child: isEmptyState
+              ? EmptyState(
+                  icon: Symbols.request_quote,
+                  title: 'walletInvoiceEmpty'.tr(),
+                  description: 'walletInvoiceEmptyHint'.tr(),
+                )
+              : PaginationList(
+                  padding: EdgeInsets.fromLTRB(
+                    SolSpace.lg,
+                    0,
+                    SolSpace.lg,
+                    SolSpace.lg + MediaQuery.paddingOf(context).bottom,
+                  ),
+                  provider: provider,
+                  notifier: provider.notifier,
+                  itemBuilder: (context, index, invoice) {
+                    final statusColor = walletInvoiceStatusColor(
+                      context,
+                      invoice.status,
+                    );
+                    final statusText = walletInvoiceStatusText(invoice.status);
+                    final isSelected =
+                        isWide && selectedInvoiceId.value == invoice.id;
+                    final subtitleParts = <String>[
+                      if (invoice.description?.trim().isNotEmpty == true &&
+                          invoice.reference.isNotEmpty)
+                        invoice.reference,
+                      if (invoice.createdAt != null)
+                        DateFormat.yMMMd().format(invoice.createdAt!),
+                      if (invoice.dueAt != null)
+                        '${'walletInvoiceDueAt'.tr()} ${DateFormat.MMMd().format(invoice.dueAt!)}',
+                    ];
+
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: SolSpace.sm),
+                      child: Material(
+                        color: isSelected
+                            ? colorScheme.primaryContainer.withValues(
+                                alpha: 0.55,
+                              )
+                            : colorScheme.surfaceContainerLow,
+                        borderRadius: SolRadius.cardRadius,
+                        clipBehavior: Clip.antiAlias,
+                        child: InkWell(
+                          onTap: () {
+                            if (isWide) {
+                              selectedTransactionId.value = null;
+                              selectedOrderId.value = null;
+                              selectedInvoiceId.value = invoice.id;
+                            } else {
+                              Navigator.of(context).push(
+                                MaterialPageRoute<void>(
+                                  builder: (_) => WalletInvoiceDetailScreen(
+                                    invoiceId: invoice.id,
+                                  ),
+                                ),
+                              );
+                            }
+                          },
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: SolSpace.lg,
+                              vertical: SolSpace.md,
+                            ),
+                            child: Row(
+                              children: [
+                                Container(
+                                  width: 40,
+                                  height: 40,
+                                  decoration: BoxDecoration(
+                                    color: invoice.isOpen
+                                        ? colorScheme.primaryContainer
+                                        : colorScheme.surfaceContainerHigh,
+                                    shape: BoxShape.circle,
+                                  ),
+                                  child: Icon(
+                                    Symbols.request_quote,
+                                    size: 20,
+                                    color: invoice.isOpen
+                                        ? colorScheme.onPrimaryContainer
+                                        : colorScheme.onSurfaceVariant,
+                                  ),
+                                ),
+                                const Gap(SolSpace.md),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        invoice.displayTitle,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: theme.textTheme.titleSmall
+                                            ?.copyWith(
+                                              fontWeight: FontWeight.w600,
+                                            ),
+                                      ),
+                                      const Gap(SolSpace.xxs),
+                                      Text(
+                                        subtitleParts.join(' · '),
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: theme.textTheme.bodySmall
+                                            ?.copyWith(
+                                              color: invoice.isOverdue
+                                                  ? expenseColor(context)
+                                                  : colorScheme
+                                                        .onSurfaceVariant,
+                                            ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                const Gap(SolSpace.md),
+                                Column(
+                                  crossAxisAlignment: CrossAxisAlignment.end,
+                                  children: [
+                                    Text(
+                                      '${formatAmountWithSuffix(invoice.amount)} ${walletCurrencyShort(invoice.currency)}',
+                                      style: theme.textTheme.titleSmall
+                                          ?.copyWith(
+                                            fontWeight: FontWeight.w700,
+                                            fontFeatures: const [
+                                              FontFeature.tabularFigures(),
+                                            ],
+                                          ),
+                                    ),
+                                    const Gap(SolSpace.xs),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: SolSpace.sm,
+                                        vertical: SolSpace.xxs,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: statusColor.withValues(
+                                          alpha: 0.14,
+                                        ),
+                                        borderRadius: SolRadius.pillRadius,
+                                      ),
+                                      child: Text(
+                                        statusText,
+                                        style: theme.textTheme.labelSmall
+                                            ?.copyWith(
+                                              color: statusColor,
+                                              fontWeight: FontWeight.w700,
+                                            ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    );
+                  },
+                ),
+        ),
+      ],
+    );
+  }
+
   Widget _buildFundsList(BuildContext context, WidgetRef ref) {
     final funds = ref.watch(walletFundsProvider);
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
 
     return funds.when(
       data: (fundList) {
@@ -4180,139 +4911,165 @@ class WalletScreen extends HookConsumerWidget {
           );
         }
 
-        return ListView.builder(
+        return ListView.separated(
           padding: EdgeInsets.fromLTRB(
-            16,
-            16,
-            16,
-            16 + MediaQuery.paddingOf(context).bottom,
+            SolSpace.lg,
+            SolSpace.xs,
+            SolSpace.lg,
+            SolSpace.lg + MediaQuery.paddingOf(context).bottom,
           ),
           itemCount: fundList.items.length,
+          separatorBuilder: (_, _) => const Gap(SolSpace.sm),
           itemBuilder: (context, index) {
             final fund = fundList.items[index];
             final claimedCount = fund.recipients
                 .where((r) => r.isReceived)
                 .length;
             final totalRecipients = fund.recipients.length;
+            final statusColor = _getFundStatusColor(context, fund.status);
 
-            return Card(
-              margin: const EdgeInsets.only(bottom: 8),
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Icon(
-                          Symbols.money_bag,
-                          color: Theme.of(context).colorScheme.primary,
+            return Container(
+              padding: const EdgeInsets.all(SolSpace.lg),
+              decoration: BoxDecoration(
+                color: colorScheme.surfaceContainerLow,
+                borderRadius: SolRadius.cardRadius,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        width: 40,
+                        height: 40,
+                        decoration: BoxDecoration(
+                          color: colorScheme.secondaryContainer,
+                          shape: BoxShape.circle,
                         ),
-                        const Gap(8),
-                        Expanded(
-                          child: Text(
-                            '${formatAmountWithSuffix(fund.totalAmount)} ${walletCurrencyShort(fund.currency)}',
-                            style: const TextStyle(
-                              fontSize: 18,
-                              fontWeight: FontWeight.bold,
+                        child: Icon(
+                          Symbols.money_bag,
+                          size: 20,
+                          color: colorScheme.onSecondaryContainer,
+                        ),
+                      ),
+                      const Gap(SolSpace.md),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              '${formatAmountWithSuffix(fund.totalAmount)} ${walletCurrencyShort(fund.currency)}',
+                              style: theme.textTheme.titleMedium?.copyWith(
+                                fontWeight: FontWeight.w800,
+                                fontFeatures: const [
+                                  FontFeature.tabularFigures(),
+                                ],
+                              ),
+                            ),
+                            Text(
+                              DateFormat.yMd().add_Hm().format(fund.createdAt),
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: colorScheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: SolSpace.md,
+                          vertical: SolSpace.xs,
+                        ),
+                        decoration: BoxDecoration(
+                          color: statusColor.withValues(alpha: 0.14),
+                          borderRadius: SolRadius.pillRadius,
+                        ),
+                        child: Text(
+                          _getFundStatusText(fund.status),
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            color: statusColor,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const Gap(SolSpace.md),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(SolSpace.md),
+                    decoration: BoxDecoration(
+                      color: colorScheme.surfaceContainerLowest,
+                      borderRadius: BorderRadius.circular(SolRadius.md),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      spacing: SolSpace.xs + 2,
+                      children: [
+                        if (fund.isRaising) ...[
+                          Text(
+                            '${'raised'.tr()}: ${formatAmountWithSuffix(fund.raisedAmount)} / ${fund.targetAmount > 0 ? formatAmountWithSuffix(fund.targetAmount) : '∞'} ${walletCurrencyShort(fund.currency)}',
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              fontWeight: FontWeight.w600,
+                              fontFeatures: const [
+                                FontFeature.tabularFigures(),
+                              ],
                             ),
                           ),
-                        ),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 4,
+                          if (fund.targetAmount > 0)
+                            ClipRRect(
+                              borderRadius: SolRadius.pillRadius,
+                              child: LinearProgressIndicator(
+                                minHeight: 6,
+                                value: (fund.raisedAmount / fund.targetAmount)
+                                    .clamp(0.0, 1.0),
+                                backgroundColor:
+                                    colorScheme.surfaceContainerHigh,
+                              ),
+                            ),
+                          Text(
+                            '${'contributors'.tr()}: $claimedCount/$totalRecipients',
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: colorScheme.onSurfaceVariant,
+                            ),
                           ),
-                          decoration: BoxDecoration(
-                            color: _getFundStatusColor(
-                              context,
-                              fund.status,
-                            ).withOpacity(0.1),
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: Text(
-                            _getFundStatusText(fund.status),
-                            style: TextStyle(
-                              color: _getFundStatusColor(context, fund.status),
-                              fontSize: 12,
+                          if (fund.deadlineAt != null)
+                            Text(
+                              '${'deadline'.tr()}: ${DateFormat.yMd().add_Hm().format(fund.deadlineAt!)}',
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: fund.deadlineAt!.isBefore(DateTime.now())
+                                    ? colorScheme.error
+                                    : colorScheme.onSurfaceVariant,
+                              ),
+                            ),
+                        ] else
+                          Text(
+                            '${'recipients'.tr()}: $claimedCount/$totalRecipients',
+                            style: theme.textTheme.bodyMedium?.copyWith(
                               fontWeight: FontWeight.w600,
                             ),
                           ),
-                        ),
-                      ],
-                    ),
-                    const Gap(8),
-                    if (fund.isRaising) ...[
-                      // Raising mode progress
-                      Text(
-                        '${'raised'.tr()}: ${formatAmountWithSuffix(fund.raisedAmount)} / ${fund.targetAmount > 0 ? formatAmountWithSuffix(fund.targetAmount) : '∞'} ${walletCurrencyShort(fund.currency)}',
-                        style: Theme.of(context).textTheme.bodyMedium,
-                      ),
-                      if (fund.targetAmount > 0) ...[
-                        const Gap(4),
-                        LinearProgressIndicator(
-                          value: (fund.raisedAmount / fund.targetAmount).clamp(
-                            0.0,
-                            1.0,
+                        if (fund.message != null && fund.message!.isNotEmpty)
+                          Text(
+                            fund.message!,
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: colorScheme.onSurfaceVariant,
+                            ),
                           ),
-                          backgroundColor: Theme.of(
-                            context,
-                          ).colorScheme.surfaceContainerHighest,
-                          borderRadius: BorderRadius.circular(4),
-                        ),
                       ],
-                      const Gap(4),
-                      Text(
-                        '${'contributors'.tr()}: $claimedCount/$totalRecipients',
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: Theme.of(context).colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                      if (fund.deadlineAt != null) ...[
-                        const Gap(4),
-                        Text(
-                          '${'deadline'.tr()}: ${DateFormat.yMd().add_Hm().format(fund.deadlineAt!)}',
-                          style: Theme.of(context).textTheme.bodySmall
-                              ?.copyWith(
-                                color: fund.deadlineAt!.isBefore(DateTime.now())
-                                    ? Theme.of(context).colorScheme.error
-                                    : Theme.of(
-                                        context,
-                                      ).colorScheme.onSurfaceVariant,
-                              ),
-                        ),
-                      ],
-                    ] else ...[
-                      Text(
-                        '${'recipients'.tr()}: $claimedCount/$totalRecipients',
-                        style: Theme.of(context).textTheme.bodyMedium,
-                      ),
-                    ],
-                    if (fund.message != null && fund.message!.isNotEmpty) ...[
-                      const Gap(4),
-                      Text(
-                        fund.message!,
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: Theme.of(context).colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ],
-                    const Gap(8),
-                    Text(
-                      DateFormat.yMd().add_Hm().format(fund.createdAt),
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: Theme.of(context).colorScheme.onSurfaceVariant,
-                      ),
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             );
           },
         );
       },
       loading: () => const Center(child: CircularProgressIndicator()),
-      error: (error, stack) => Center(child: Text('Error: $error')),
+      error: (error, stack) => ResponseErrorWidget(
+        error: error,
+        onRetry: () => ref.invalidate(walletFundsProvider),
+      ),
     );
   }
 
@@ -4392,332 +5149,277 @@ class WalletScreen extends HookConsumerWidget {
   Color _getFundStatusColor(BuildContext context, int status) {
     switch (status) {
       case 0:
-        return Colors.blue;
+        return frozenColor(context);
       case 1:
-        return Colors.orange;
+        return pendingColor(context);
       case 2:
-        return Colors.green;
+        return incomeColor(context);
       case 3:
-        return Colors.red;
+        return expenseColor(context);
       default:
         return Theme.of(context).colorScheme.primary;
     }
   }
 
-  Widget _buildWalletSwitcher(
+  Future<void> _showWalletSwitcherSheet(
     BuildContext context,
-    WidgetRef ref,
     List<SnWallet> wallets,
     ValueNotifier<String?> selectedWalletId,
     String selectedCurrency,
     ValueNotifier<bool> isBalanceVisible,
     Future<void> Function(String) setDefaultWallet,
     Future<void> Function(String, bool) togglePublicId,
-  ) {
-    final theme = Theme.of(context);
-    final selectedWallet = wallets.firstWhere(
-      (w) => w.id == selectedWalletId.value,
-      orElse: () => wallets.first,
-    );
-    final pocket = selectedWallet.pockets.firstWhere(
-      (p) => p.currency == selectedCurrency,
-      orElse: () => SnWalletPocket(
-        id: '',
-        currency: selectedCurrency,
-        amount: 0.0,
-        walletId: '',
-        createdAt: DateTime.now(),
-        updatedAt: DateTime.now(),
-        deletedAt: null,
-      ),
-    );
-    final hasMultipleWallets = wallets.length > 1;
+    Future<void> Function() createWallet,
+  ) async {
+    await showModalBottomSheet<void>(
+      context: context,
+      useRootNavigator: true,
+      isScrollControlled: true,
+      builder: (sheetContext) {
+        final theme = Theme.of(sheetContext);
+        final colorScheme = theme.colorScheme;
 
-    return Material(
-      color: theme.colorScheme.surfaceContainerLow,
-      borderRadius: BorderRadius.circular(kSolarRadiusSm),
-      clipBehavior: Clip.antiAlias,
-      child: DropdownButtonHideUnderline(
-        child: DropdownButton2<String>(
-          underline: const SizedBox.shrink(),
-          valueListenable: selectedWalletId,
-          onChanged: (value) {
-            if (value != null) {
-              selectedWalletId.value = value;
-            }
-          },
-          customButton: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-            child: Row(
-              children: [
-                Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(
-                    color: selectedWallet.realmId != null
-                        ? theme.colorScheme.secondaryContainer
-                        : theme.colorScheme.primaryContainer,
-                    borderRadius: BorderRadius.circular(8),
+        return SheetScaffold(
+          titleText: 'wallet'.tr(),
+          heightFactor: 0.65,
+          child: Column(
+            children: [
+              Expanded(
+                child: ListView.separated(
+                  padding: const EdgeInsets.fromLTRB(
+                    SolSpace.xl,
+                    SolSpace.xs,
+                    SolSpace.xl,
+                    SolSpace.xl,
                   ),
-                  child: Icon(
-                    selectedWallet.realmId != null
-                        ? Symbols.workspaces
-                        : (selectedWallet.isPrimary
-                              ? Symbols.star
-                              : Symbols.wallet),
-                    color: selectedWallet.realmId != null
-                        ? theme.colorScheme.onSecondaryContainer
-                        : theme.colorScheme.onPrimaryContainer,
-                  ),
-                ),
-                const Gap(12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Flexible(
-                            child: Text(
-                              selectedWallet.name.isNotEmpty
-                                  ? selectedWallet.name
-                                  : 'Default Wallet',
-                              style: theme.textTheme.titleSmall?.copyWith(
-                                fontWeight: FontWeight.w600,
-                              ),
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                          if (selectedWallet.isPrimary) ...[
-                            const Gap(8),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 6,
-                                vertical: 2,
-                              ),
-                              decoration: BoxDecoration(
-                                color: theme.colorScheme.tertiaryContainer,
-                                borderRadius: BorderRadius.circular(4),
-                              ),
-                              child: Text(
-                                selectedWallet.realmId != null
-                                    ? 'realmWallet'.tr()
-                                    : 'walletIsDefault'.tr(),
-                                style: theme.textTheme.labelSmall?.copyWith(
-                                  color: theme.colorScheme.onTertiaryContainer,
+                  itemCount: wallets.length,
+                  separatorBuilder: (_, _) => const Gap(SolSpace.sm),
+                  itemBuilder: (context, index) {
+                    final wallet = wallets[index];
+                    final isSelected = wallet.id == selectedWalletId.value;
+                    final wPocket = wallet.pockets.firstWhere(
+                      (p) => p.currency == selectedCurrency,
+                      orElse: () => SnWalletPocket(
+                        id: '',
+                        currency: selectedCurrency,
+                        amount: 0.0,
+                        walletId: '',
+                        createdAt: DateTime.now(),
+                        updatedAt: DateTime.now(),
+                        deletedAt: null,
+                      ),
+                    );
+
+                    return Material(
+                      color: isSelected
+                          ? colorScheme.primaryContainer
+                          : colorScheme.surfaceContainerLow,
+                      borderRadius: SolRadius.cardRadius,
+                      clipBehavior: Clip.antiAlias,
+                      child: InkWell(
+                        onTap: () {
+                          selectedWalletId.value = wallet.id;
+                          Navigator.of(sheetContext).pop();
+                        },
+                        child: Padding(
+                          padding: const EdgeInsets.all(SolSpace.lg),
+                          child: Row(
+                            children: [
+                              Container(
+                                width: 42,
+                                height: 42,
+                                decoration: BoxDecoration(
+                                  color: isSelected
+                                      ? colorScheme.onPrimaryContainer
+                                            .withValues(alpha: 0.14)
+                                      : (wallet.realmId != null
+                                            ? colorScheme.secondaryContainer
+                                            : colorScheme.surfaceContainerHigh),
+                                  shape: BoxShape.circle,
+                                ),
+                                child: Icon(
+                                  wallet.realmId != null
+                                      ? Symbols.workspaces
+                                      : (wallet.isPrimary
+                                            ? Symbols.star
+                                            : Symbols.account_balance_wallet),
+                                  size: 20,
+                                  color: isSelected
+                                      ? colorScheme.onPrimaryContainer
+                                      : (wallet.realmId != null
+                                            ? colorScheme.onSecondaryContainer
+                                            : colorScheme.onSurfaceVariant),
                                 ),
                               ),
-                            ),
-                          ],
-                        ],
-                      ),
-                      const Gap(2),
-                      Text(
-                        isBalanceVisible.value
-                            ? '${formatAmountWithSuffix(pocket.amount)} ${walletCurrencyShort(pocket.currency)}'
-                            : '••••••',
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                      if (pocket.heldAmount > 0 && isBalanceVisible.value)
-                        Text(
-                          '${'held'.tr()}: ${formatAmountWithSuffix(pocket.heldAmount)} ${walletCurrencyShort(pocket.currency)}',
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: theme.colorScheme.error,
-                            fontSize: 11,
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-                if (hasMultipleWallets)
-                  Icon(
-                    Symbols.unfold_more,
-                    size: 20,
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-              ],
-            ),
-          ),
-          dropdownStyleData: DropdownStyleData(
-            decoration: BoxDecoration(
-              color: theme.colorScheme.surfaceContainerHigh,
-              borderRadius: BorderRadius.circular(12),
-            ),
-            offset: const Offset(0, -4),
-            width: 300,
-          ),
-          menuItemStyleData: const MenuItemStyleData(padding: EdgeInsets.zero),
-          items: [
-            ...wallets.map((wallet) {
-              final wPocket = wallet.pockets.firstWhere(
-                (p) => p.currency == selectedCurrency,
-                orElse: () => SnWalletPocket(
-                  id: '',
-                  currency: selectedCurrency,
-                  amount: 0.0,
-                  walletId: '',
-                  createdAt: DateTime.now(),
-                  updatedAt: DateTime.now(),
-                  deletedAt: null,
-                ),
-              );
-              return DropdownItem<String>(
-                value: wallet.id,
-                height: 54,
-                child: StatefulBuilder(
-                  builder: (context, setState) {
-                    return Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 8,
-                      ),
-                      child: Row(
-                        children: [
-                          Container(
-                            width: 40,
-                            height: 40,
-                            decoration: BoxDecoration(
-                              color: wallet.realmId != null
-                                  ? theme.colorScheme.secondaryContainer
-                                  : theme.colorScheme.primaryContainer,
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            child: Icon(
-                              wallet.realmId != null
-                                  ? Symbols.workspaces
-                                  : (wallet.isPrimary
-                                        ? Symbols.star
-                                        : Symbols.wallet),
-                              color: wallet.realmId != null
-                                  ? theme.colorScheme.onSecondaryContainer
-                                  : theme.colorScheme.onPrimaryContainer,
-                            ),
-                          ),
-                          const Gap(12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Row(
+                              const Gap(SolSpace.md),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    Flexible(
-                                      child: Text(
-                                        wallet.name.isNotEmpty
-                                            ? wallet.name
-                                            : 'Default Wallet',
-                                        style: theme.textTheme.bodyMedium
-                                            ?.copyWith(
-                                              fontWeight: FontWeight.w600,
-                                            ),
-                                        overflow: TextOverflow.ellipsis,
-                                      ),
-                                    ),
-                                    if (wallet.isPrimary) ...[
-                                      const Gap(8),
-                                      Container(
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 4,
-                                          vertical: 1,
-                                        ),
-                                        decoration: BoxDecoration(
-                                          color: theme
-                                              .colorScheme
-                                              .tertiaryContainer,
-                                          borderRadius: BorderRadius.circular(
-                                            4,
+                                    Row(
+                                      children: [
+                                        Flexible(
+                                          child: Text(
+                                            wallet.name.isNotEmpty
+                                                ? wallet.name
+                                                : 'Default Wallet',
+                                            style: theme.textTheme.titleSmall
+                                                ?.copyWith(
+                                                  fontWeight: FontWeight.w700,
+                                                  color: isSelected
+                                                      ? colorScheme
+                                                            .onPrimaryContainer
+                                                      : colorScheme.onSurface,
+                                                ),
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
                                           ),
                                         ),
-                                        child: Text(
-                                          wallet.realmId != null
-                                              ? 'realmWallet'.tr()
-                                              : 'walletIsDefault'.tr(),
-                                          style: theme.textTheme.labelSmall
-                                              ?.copyWith(
-                                                color: theme
-                                                    .colorScheme
-                                                    .onTertiaryContainer,
-                                                fontSize: 10,
-                                              ),
-                                        ),
-                                      ),
-                                    ],
+                                        if (wallet.isPrimary ||
+                                            wallet.realmId != null) ...[
+                                          const Gap(SolSpace.sm),
+                                          Container(
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: SolSpace.sm,
+                                              vertical: SolSpace.xxs,
+                                            ),
+                                            decoration: BoxDecoration(
+                                              color: isSelected
+                                                  ? colorScheme
+                                                        .onPrimaryContainer
+                                                        .withValues(alpha: 0.14)
+                                                  : colorScheme
+                                                        .tertiaryContainer,
+                                              borderRadius:
+                                                  SolRadius.pillRadius,
+                                            ),
+                                            child: Text(
+                                              wallet.realmId != null
+                                                  ? 'realmWallet'.tr()
+                                                  : 'walletIsDefault'.tr(),
+                                              style: theme.textTheme.labelSmall
+                                                  ?.copyWith(
+                                                    color: isSelected
+                                                        ? colorScheme
+                                                              .onPrimaryContainer
+                                                        : colorScheme
+                                                              .onTertiaryContainer,
+                                                    fontWeight: FontWeight.w700,
+                                                  ),
+                                            ),
+                                          ),
+                                        ],
+                                      ],
+                                    ),
+                                    const Gap(SolSpace.xxs),
+                                    Text(
+                                      isBalanceVisible.value
+                                          ? '${formatAmountWithSuffix(wPocket.amount)} ${walletCurrencyShort(wPocket.currency)}'
+                                          : '••••••',
+                                      style: theme.textTheme.bodySmall
+                                          ?.copyWith(
+                                            color: isSelected
+                                                ? colorScheme.onPrimaryContainer
+                                                      .withValues(alpha: 0.78)
+                                                : colorScheme.onSurfaceVariant,
+                                            fontFeatures: const [
+                                              FontFeature.tabularFigures(),
+                                            ],
+                                          ),
+                                    ),
                                   ],
                                 ),
-                                const Gap(2),
-                                Text(
-                                  isBalanceVisible.value
-                                      ? '${formatAmountWithSuffix(wPocket.amount)} ${walletCurrencyShort(wPocket.currency)}'
-                                      : '••••••',
-                                  style: theme.textTheme.bodySmall?.copyWith(
-                                    color: theme.colorScheme.onSurfaceVariant,
-                                  ),
+                              ),
+                              PopupMenuButton<String>(
+                                icon: Icon(
+                                  Symbols.more_vert,
+                                  size: 20,
+                                  color: isSelected
+                                      ? colorScheme.onPrimaryContainer
+                                      : colorScheme.onSurfaceVariant,
                                 ),
-                              ],
-                            ),
-                          ),
-                          PopupMenuButton<String>(
-                            icon: Icon(
-                              Symbols.more_vert,
-                              size: 20,
-                              color: theme.colorScheme.onSurfaceVariant,
-                            ),
-                            onSelected: (value) {
-                              if (value == 'set_default' && !wallet.isPrimary) {
-                                setDefaultWallet(wallet.id);
-                              } else if (value == 'enable_public_id') {
-                                togglePublicId(wallet.id, true);
-                              } else if (value == 'disable_public_id') {
-                                togglePublicId(wallet.id, false);
-                              }
-                            },
-                            itemBuilder: (context) => [
-                              if (!wallet.isPrimary && wallet.realmId == null)
-                                PopupMenuItem(
-                                  value: 'set_default',
-                                  child: Row(
-                                    children: [
-                                      const Icon(Symbols.star, size: 18),
-                                      const Gap(8),
-                                      Text('walletSetDefault'.tr()),
-                                    ],
-                                  ),
-                                ),
-                              if (wallet.publicId == null)
-                                PopupMenuItem(
-                                  value: 'enable_public_id',
-                                  child: Row(
-                                    children: [
-                                      const Icon(Symbols.tag, size: 18),
-                                      const Gap(8),
-                                      Text('walletEnablePublicId'.tr()),
-                                    ],
-                                  ),
-                                ),
-                              if (wallet.publicId != null)
-                                PopupMenuItem(
-                                  value: 'disable_public_id',
-                                  child: Row(
-                                    children: [
-                                      const Icon(Symbols.tag, size: 18),
-                                      const Gap(8),
-                                      Text('walletDisablePublicId'.tr()),
-                                    ],
-                                  ),
-                                ),
+                                onSelected: (value) async {
+                                  Navigator.of(sheetContext).pop();
+                                  if (value == 'set_default' &&
+                                      !wallet.isPrimary) {
+                                    await setDefaultWallet(wallet.id);
+                                  } else if (value == 'enable_public_id') {
+                                    await togglePublicId(wallet.id, true);
+                                  } else if (value == 'disable_public_id') {
+                                    await togglePublicId(wallet.id, false);
+                                  }
+                                },
+                                itemBuilder: (context) => [
+                                  if (!wallet.isPrimary &&
+                                      wallet.realmId == null)
+                                    PopupMenuItem(
+                                      value: 'set_default',
+                                      child: Row(
+                                        children: [
+                                          const Icon(Symbols.star, size: 18),
+                                          const Gap(SolSpace.sm),
+                                          Text('walletSetDefault'.tr()),
+                                        ],
+                                      ),
+                                    ),
+                                  if (wallet.publicId == null)
+                                    PopupMenuItem(
+                                      value: 'enable_public_id',
+                                      child: Row(
+                                        children: [
+                                          const Icon(Symbols.tag, size: 18),
+                                          const Gap(SolSpace.sm),
+                                          Text('walletEnablePublicId'.tr()),
+                                        ],
+                                      ),
+                                    )
+                                  else
+                                    PopupMenuItem(
+                                      value: 'disable_public_id',
+                                      child: Row(
+                                        children: [
+                                          const Icon(Symbols.tag, size: 18),
+                                          const Gap(SolSpace.sm),
+                                          Text('walletDisablePublicId'.tr()),
+                                        ],
+                                      ),
+                                    ),
+                                ],
+                              ),
                             ],
                           ),
-                        ],
+                        ),
                       ),
                     );
                   },
                 ),
-              );
-            }),
-          ],
-        ),
-      ),
+              ),
+              ColoredBox(
+                color: colorScheme.surfaceContainerLow,
+                child: Padding(
+                  padding: EdgeInsets.fromLTRB(
+                    SolSpace.xl,
+                    SolSpace.md,
+                    SolSpace.xl,
+                    SolSpace.md + MediaQuery.viewPaddingOf(sheetContext).bottom,
+                  ),
+                  child: SizedBox(
+                    width: double.infinity,
+                    child: FilledButton.tonalIcon(
+                      onPressed: () {
+                        Navigator.of(sheetContext).pop();
+                        createWallet();
+                      },
+                      icon: const Icon(Symbols.add),
+                      label: Text('walletCreateNew'.tr()),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 }
@@ -4731,25 +5433,37 @@ class _StatsErrorCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
 
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.symmetric(
+        horizontal: SolSpace.lg,
+        vertical: SolSpace.md,
+      ),
       decoration: BoxDecoration(
-        color: theme.colorScheme.errorContainer.withOpacity(0.35),
-        borderRadius: BorderRadius.circular(12),
+        color: colorScheme.errorContainer.withValues(alpha: 0.6),
+        borderRadius: SolRadius.cardRadius,
       ),
       child: Row(
         children: [
-          Icon(Icons.error_outline, color: theme.colorScheme.error),
-          const Gap(12),
+          Icon(Symbols.error, color: colorScheme.onErrorContainer, size: 20),
+          const Gap(SolSpace.md),
           Expanded(
             child: Text(
               'Unable to load wallet stats.',
-              style: theme.textTheme.bodyMedium,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: colorScheme.onErrorContainer,
+              ),
             ),
           ),
-          TextButton(onPressed: onRetry, child: const Text('Retry')),
+          TextButton(
+            onPressed: onRetry,
+            style: TextButton.styleFrom(
+              foregroundColor: colorScheme.onErrorContainer,
+            ),
+            child: const Text('Retry'),
+          ),
         ],
       ),
     );

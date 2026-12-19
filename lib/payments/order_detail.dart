@@ -193,7 +193,7 @@ class _WalletOrderDetailViewState extends ConsumerState<WalletOrderDetailView> {
               order.meta['productIdentifier']?.toString();
     final developerName = info?.developer?.publisherName;
     final statusText = _statusText(order.status);
-    final statusColor = _statusColor(order.status);
+    final statusColor = _statusColor(context, order.status);
 
     final appIcon = app?.picture != null
         ? ProfilePictureWidget(
@@ -291,11 +291,10 @@ class _WalletOrderDetailViewState extends ConsumerState<WalletOrderDetailView> {
         const Gap(16),
         // Details ledger.
         Container(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(SolSpace.lg),
           decoration: BoxDecoration(
             color: scheme.surfaceContainerLow,
-            borderRadius: BorderRadius.circular(kSolarRadiusSm),
-            border: Border.all(color: scheme.outlineVariant.withOpacity(0.5)),
+            borderRadius: SolRadius.cardRadius,
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -423,14 +422,14 @@ class _WalletOrderDetailViewState extends ConsumerState<WalletOrderDetailView> {
     };
   }
 
-  Color _statusColor(int status) {
+  Color _statusColor(BuildContext context, int status) {
     return switch (status) {
-      0 => Colors.orange,
-      1 => Colors.green,
-      2 => Colors.grey,
-      3 => Colors.blue,
-      4 => Colors.red,
-      _ => Colors.grey,
+      0 => pendingColor(context),
+      1 => incomeColor(context),
+      2 => cancelledColor(context),
+      3 => frozenColor(context),
+      4 => expenseColor(context),
+      _ => Theme.of(context).colorScheme.onSurfaceVariant,
     };
   }
 }
