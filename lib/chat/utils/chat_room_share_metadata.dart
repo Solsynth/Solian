@@ -1,3 +1,6 @@
+import 'package:island/drive/widgets/cloud_files.dart' show avatarFallbackText;
+import 'package:solar_network_foundation/solar_network_foundation.dart'
+    show cloudFileReferenceUrl;
 import 'package:solar_network_sdk/solar_network_sdk.dart';
 
 String? getDirectChatCounterpartAccountName(
@@ -53,6 +56,16 @@ String? getDirectChatCounterpartAccountId(
   return null;
 }
 
+String? getChatRoomPictureUrl(SnChatRoom room, String serverUrl) {
+  final picture = room.picture;
+  if (picture == null) return null;
+  return cloudFileReferenceUrl(
+    serverUrl: serverUrl,
+    id: picture.id,
+    storageUrl: picture.storageUrl,
+  );
+}
+
 String? getDirectChatCounterpartPictureUrl(
   SnChatRoom room,
   String? currentUserId,
@@ -64,15 +77,24 @@ String? getDirectChatCounterpartPictureUrl(
   for (final member in others) {
     final picture = member.account.profile.picture;
     if (picture == null) continue;
-    return '$serverUrl/drive/files/${picture.id}';
+    final url = cloudFileReferenceUrl(
+      serverUrl: serverUrl,
+      id: picture.id,
+      storageUrl: picture.storageUrl,
+    );
+    if (url != null) return url;
   }
   return null;
 }
 
 String? getAccountPictureUrl(SnAccount? account, String serverUrl) {
-  final pictureId = account?.profile.picture?.id;
-  if (pictureId == null || pictureId.isEmpty) return null;
-  return '$serverUrl/drive/files/$pictureId';
+  final picture = account?.profile.picture;
+  if (picture == null) return null;
+  return cloudFileReferenceUrl(
+    serverUrl: serverUrl,
+    id: picture.id,
+    storageUrl: picture.storageUrl,
+  );
 }
 
 String getChatRoomSuggestionDisplayName(
@@ -95,4 +117,9 @@ String getChatRoomSuggestionDisplayName(
   }
 
   return room.type == 1 ? 'Direct Message' : 'Chat';
+}
+
+String getChatRoomSuggestionAvatarText(SnChatRoom room, String? currentUserId) {
+  final displayName = getChatRoomSuggestionDisplayName(room, currentUserId);
+  return avatarFallbackText(displayName) ?? (room.type == 1 ? 'DM' : 'CH');
 }

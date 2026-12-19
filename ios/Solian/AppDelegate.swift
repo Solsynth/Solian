@@ -639,6 +639,8 @@ import flutter_callkit_incoming
         }
 
         let isDirect = arguments["isDirect"] as? Bool ?? false
+        let roomPictureUrl = arguments["roomPictureUrl"] as? String
+        let avatarFallbackText = arguments["avatarFallbackText"] as? String
         let recipientAccountId = arguments["recipientAccountId"] as? String
         let recipientAccountName = arguments["recipientAccountName"] as? String
         let recipientNick = arguments["recipientNick"] as? String
@@ -647,7 +649,24 @@ import flutter_callkit_incoming
         let senderName = arguments["senderName"] as? String
         let senderPictureUrl = arguments["senderPictureUrl"] as? String
 
-        loadSuggestedImage(from: recipientPictureUrl) { recipientImage in
+        let primaryPictureUrl: String?
+        if let roomPictureUrl, !roomPictureUrl.isEmpty {
+            primaryPictureUrl = roomPictureUrl
+        } else if isDirect {
+            primaryPictureUrl = recipientPictureUrl
+        } else {
+            primaryPictureUrl = nil
+        }
+
+        let resolvedFallbackText = resolveWordAvatarText(
+            explicitText: avatarFallbackText,
+            displayName: displayName
+        )
+
+        loadSuggestedImage(from: primaryPictureUrl) { loadedConversationImage in
+            let conversationImage = loadedConversationImage
+                ?? self.makeWordAvatarImage(text: resolvedFallbackText, seed: roomId)
+
             self.loadSuggestedImage(from: senderPictureUrl) { senderImage in
                 let recipients: [INPerson]?
                 if isDirect,
@@ -667,7 +686,7 @@ import flutter_callkit_incoming
                             personHandle: handle,
                             nameComponents: components,
                             displayName: recipientNick ?? recipientDisplayName ?? recipientIdentifier,
-                            image: recipientImage,
+                            image: conversationImage,
                             contactIdentifier: nil,
                             customIdentifier: recipientAccountName ?? recipientIdentifier
                         )
@@ -700,6 +719,9 @@ import flutter_callkit_incoming
                     sender: sender,
                     attachments: nil
                 )
+                if let conversationImage {
+                    intent.setImage(conversationImage, forParameterNamed: \.speakableGroupName)
+                }
 
                 let interaction = INInteraction(intent: intent, response: nil)
                 interaction.direction = .outgoing
@@ -707,6 +729,104 @@ import flutter_callkit_incoming
                 completion()
             }
         }
+    }
+
+    private func resolveWordAvatarText(explicitText: String?, displayName: String) -> String {
+        if let explicitText = explicitText?.trimmingCharacters(in: .whitespacesAndNewlines),
+           !explicitText.isEmpty {
+            return explicitText
+        }
+
+        let trimmed = displayName.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let firstChar = trimmed.first else { return "?" }
+
+        if !firstChar.isASCII {
+            return String(firstChar).uppercased()
+        }
+
+        let words = trimmed.split(whereSeparator: { $0.isWhitespace })
+        if words.count >= 2 {
+            let initials = words.prefix(2).compactMap { $0.first.map(String.init) }.joined()
+            if !initials.isEmpty {
+                return initials.uppercased()
+            }
+        }
+
+        return String(trimmed.prefix(2)).uppercased()
+    }
+
+    private func makeWordAvatarImage(text: String, seed: String) -> INImage? {
+        let label = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !label.isEmpty else { return nil }
+
+        let palette: [UIColor] = [
+            UIColor(red: 0.31, green: 0.27, blue: 0.90, alpha: 1.0), // Indigo
+            UIColor(red: 0.15, green: 0.39, blue: 0.92, alpha: 1.0), // Blue
+            UIColor(red: 0.03, green: 0.57, blue: 0.70, alpha: 1.0), // Cyan
+            UIColor(red: 0.05, green: 0.58, blue: 0.53, alpha: 1.0), // Teal
+            UIColor(red: 0.09, green: 0.64, blue: 0.29, alpha: 1.0), // Green
+            UIColor(red: 0.85, green: 0.47, blue: 0.02, alpha: 1.0), // Amber
+            UIColor(red: 0.92, green: 0.35, blue: 0.05, alpha: 1.0), // Orange
+            UIColor(red: 0.88, green: 0.11, blue: 0.28, alpha: 1.0), // Rose
+            UIColor(red: 0.58, green: 0.20, blue: 0.92, alpha: 1.0), // Purple
+            UIColor(red: 0.28, green: 0.33, blue: 0.41, alpha: 1.0), // Slate
+        ]
+
+        var hash: UInt64 = 14695981039346656037
+        for scalar in seed.unicodeScalars {
+            hash ^= UInt64(scalar.value)
+            hash &*= 1099511628211
+        }
+        let backgroundColor = palette[Int(hash % UInt64(palette.count))]
+
+        let dimension: CGFloat = 256
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1.0
+        format.opaque = true
+
+        let renderer = UIGraphicsImageRenderer(
+            size: CGSize(width: dimension, height: dimension),
+            format: format
+        )
+
+        let image = renderer.image { context in
+            let rect = CGRect(x: 0, y: 0, width: dimension, height: dimension)
+            backgroundColor.setFill()
+            context.fill(rect)
+
+            let baseFontSize: CGFloat = label.count <= 1 ? 116 : 92
+            var font = roundedAvatarFont(size: baseFontSize)
+            var attributes: [NSAttributedString.Key: Any] = [
+                .font: font,
+                .foregroundColor: UIColor.white,
+            ]
+            var textSize = (label as NSString).size(withAttributes: attributes)
+            let maxWidth = dimension * 0.76
+            if textSize.width > maxWidth, textSize.width > 0 {
+                let scaledSize = max(24, floor(baseFontSize * (maxWidth / textSize.width)))
+                font = roundedAvatarFont(size: scaledSize)
+                attributes[.font] = font
+                textSize = (label as NSString).size(withAttributes: attributes)
+            }
+
+            let drawRect = CGRect(
+                x: (dimension - textSize.width) / 2,
+                y: (dimension - textSize.height) / 2,
+                width: textSize.width,
+                height: textSize.height
+            )
+            (label as NSString).draw(in: drawRect, withAttributes: attributes)
+        }
+
+        return image.pngData().map { INImage(imageData: $0) }
+    }
+
+    private func roundedAvatarFont(size: CGFloat) -> UIFont {
+        let base = UIFont.systemFont(ofSize: size, weight: .semibold)
+        if let descriptor = base.fontDescriptor.withDesign(.rounded) {
+            return UIFont(descriptor: descriptor, size: size)
+        }
+        return base
     }
 
     private func loadSuggestedImage(from urlString: String?, completion: @escaping (INImage?) -> Void) {

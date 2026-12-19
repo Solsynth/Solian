@@ -21,17 +21,21 @@ class IosShareSuggestionsService {
 
   bool get _isSupported => !kIsWeb && Platform.isIOS;
 
-  Future<void> donateChatRoom(
+  @visibleForTesting
+  static Map<String, Object?> buildDonationPayload(
     SnChatRoom room, {
     required String? currentUserId,
     required String? currentAccountName,
     required String? currentAccountNick,
     required SnAccount? currentUser,
     required String serverUrl,
-  }) async {
-    if (!_isSupported) return;
-
+  }) {
     final displayName = getChatRoomSuggestionDisplayName(room, currentUserId);
+    final roomPictureUrl = getChatRoomPictureUrl(room, serverUrl);
+    final avatarFallbackText = getChatRoomSuggestionAvatarText(
+      room,
+      currentUserId,
+    );
     final recipientAccountId = getDirectChatCounterpartAccountId(
       room,
       currentUserId,
@@ -52,19 +56,43 @@ class IosShareSuggestionsService {
     );
     final senderPictureUrl = getAccountPictureUrl(currentUser, serverUrl);
 
+    return {
+      'roomId': room.id,
+      'displayName': displayName,
+      'isDirect': room.type == 1,
+      'roomPictureUrl': roomPictureUrl,
+      'avatarFallbackText': avatarFallbackText,
+      'recipientAccountId': recipientAccountId,
+      'recipientAccountName': recipientAccountName,
+      'recipientNick': recipientNick,
+      'recipientFirstName': recipientFirstName,
+      'recipientPictureUrl': recipientPictureUrl,
+      'senderName': currentAccountNick ?? currentAccountName,
+      'senderPictureUrl': senderPictureUrl,
+    };
+  }
+
+  Future<void> donateChatRoom(
+    SnChatRoom room, {
+    required String? currentUserId,
+    required String? currentAccountName,
+    required String? currentAccountNick,
+    required SnAccount? currentUser,
+    required String serverUrl,
+  }) async {
+    if (!_isSupported) return;
+
+    final payload = buildDonationPayload(
+      room,
+      currentUserId: currentUserId,
+      currentAccountName: currentAccountName,
+      currentAccountNick: currentAccountNick,
+      currentUser: currentUser,
+      serverUrl: serverUrl,
+    );
+
     try {
-      await _channel.invokeMethod<void>('donateChatConversation', {
-        'roomId': room.id,
-        'displayName': displayName,
-        'isDirect': room.type == 1,
-        'recipientAccountId': recipientAccountId,
-        'recipientAccountName': recipientAccountName,
-        'recipientNick': recipientNick,
-        'recipientFirstName': recipientFirstName,
-        'recipientPictureUrl': recipientPictureUrl,
-        'senderName': currentAccountNick ?? currentAccountName,
-        'senderPictureUrl': senderPictureUrl,
-      });
+      await _channel.invokeMethod<void>('donateChatConversation', payload);
     } on PlatformException {
       // Best-effort integration.
     }
