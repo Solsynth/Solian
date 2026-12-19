@@ -151,6 +151,22 @@ void removeDesktopWindowListener(mvd.WindowListenerCallbacks listener) {
   } catch (_) {}
 }
 
+/// Closes every app window and lets the native runner quit its event loop.
+///
+/// Force destroy skips close handshakes so window prevent-close hooks cannot
+/// block an explicit tray quit. Returns false when multi-view is unavailable
+/// or the close cycle could not finish.
+Future<bool> desktopCloseAppWindows() async {
+  if (!desktopWindowAvailable) return false;
+  try {
+    return await mvd.MultiViewDesktop.closeApp(
+      closeMode: mvd.CloseMode.destroy,
+    );
+  } catch (_) {
+    return false;
+  }
+}
+
 /// Empty implementation of the library listener surface, so callers only
 /// override the events they care about.
 class DesktopWindowListenerAdapter implements mvd.WindowListenerCallbacks {

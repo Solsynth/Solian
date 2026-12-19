@@ -15,11 +15,24 @@ import 'dart:async';
 
 import 'package:flutter/widgets.dart';
 
+/// Close strategy when windows shut down. Mirrors `multiview_desktop` so shared
+/// code can name it on web.
+enum CloseMode { none, softCascade, forceSecondary, destroy }
+
 /// Native title-bar appearance for an OS window.
 enum TitleBarStyle { normal, hidden }
 
 /// Edge or corner used when starting a native resize drag.
-enum ResizeEdge { top, left, right, bottom, topLeft, bottomLeft, topRight, bottomRight }
+enum ResizeEdge {
+  top,
+  left,
+  right,
+  bottom,
+  topLeft,
+  bottomLeft,
+  topRight,
+  bottomRight,
+}
 
 /// Inert stand-in for `multiview_desktop`'s per-window options.
 class WindowOptions {
@@ -258,12 +271,13 @@ class MultiViewDesktop {
 
   static const MultiViewDesktop main = MultiViewDesktop._(_kMainViewId);
 
-  static const MultiViewDesktopScreen screen =
-      MultiViewDesktopScreen.instance;
+  static const MultiViewDesktopScreen screen = MultiViewDesktopScreen.instance;
 
   MultiViewDesktopMacos get macos => const MultiViewDesktopMacos();
 
   static int getIdByContext(BuildContext context) => _kMainViewId;
+
+  static Future<bool> closeApp({CloseMode? closeMode}) async => false;
 
   static void addListenerForView(
     int publicViewId,
@@ -293,10 +307,7 @@ class MultiViewDesktop {
 
   void setTitle(String title) {}
 
-  void setTitleBarStyle(
-    TitleBarStyle style, {
-    bool? windowButtonVisibility,
-  }) {}
+  void setTitleBarStyle(TitleBarStyle style, {bool? windowButtonVisibility}) {}
 
   void setOpacity(double opacity) {}
 

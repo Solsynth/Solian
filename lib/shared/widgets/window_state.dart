@@ -18,9 +18,9 @@ Future<void> saveWindowStateNow(WidgetRef ref) async {
   final maximized = desktopIsMainWindowMaximized();
   final notifier = ref.read(appSettingsProvider.notifier);
   if (maximized) {
-    notifier.setWindowMaximized(true);
+    await notifier.setWindowMaximized(true);
   } else {
-    notifier.setWindowBounds(bounds);
+    await notifier.setWindowBounds(bounds);
   }
 }
 

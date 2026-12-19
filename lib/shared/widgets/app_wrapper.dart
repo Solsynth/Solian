@@ -45,6 +45,7 @@ import 'package:material_symbols_icons/symbols.dart';
 import 'package:island/activity/activity_rpc.dart';
 import 'package:island/core/audio.dart';
 import 'package:island/core/config.dart';
+import 'package:island/core/database.dart';
 import 'package:island/core/network.dart';
 import 'package:island/core/websocket.dart';
 import 'package:island/plugins/plugin.dart';
@@ -673,6 +674,7 @@ class AppWrapper extends HookConsumerWidget {
           onTrayIconRightMouseUp: () => trayManager.popUpContextMenu(),
           onTrayMenuItemClick: (menuItem) => trayService.handleAction(menuItem),
         ),
+        onExit: () => unawaited(_quitDesktopApp(ref)),
       );
 
       Future(() {
@@ -727,13 +729,7 @@ class AppWrapper extends HookConsumerWidget {
       return () {
         ref.read(rpcServerProvider).stop();
         deeplinkService.dispose();
-        trayService.dispose(
-          _TrayListenerImpl(
-            onTrayIconMouseDown: () => {},
-            onTrayIconRightMouseUp: () => {},
-            onTrayMenuItemClick: (menuItem) => {},
-          ),
-        );
+        unawaited(trayService.dispose());
         ntySubs?.cancel();
         composeSheetSubs.cancel();
         notificationModalSubs.cancel();
@@ -1651,6 +1647,66 @@ class _DesktopWindowFocusListener extends DesktopWindowListenerAdapter {
   @override
   void onWindowBlur() {
     ref.read(desktopWindowFocusedProvider.notifier).set(false);
+  }
+}
+
+bool _desktopQuitting = false;
+
+/// Quits the desktop app in order: persist local state, stop background
+/// services, remove the tray icon, then close every native window so the
+/// runner's message loop exits cleanly instead of being killed by `exit(0)`
+/// with live windows/tray handles (which triggers Windows hard errors).
+Future<void> _quitDesktopApp(WidgetRef ref) async {
+  if (_desktopQuitting) return;
+  _desktopQuitting = true;
+  Logger.root.info('[AppWrapper] Quitting desktop app');
+
+  try {
+    await saveWindowStateNow(ref);
+  } catch (error) {
+    Logger.root.warning('[AppWrapper] Failed to save window state: $error');
+  }
+
+  try {
+    await ref.read(databaseProvider).close();
+  } catch (error) {
+    Logger.root.warning('[AppWrapper] Failed to close database: $error');
+  }
+
+  try {
+    await ref
+        .read(rpcServerProvider)
+        .stop()
+        .timeout(const Duration(seconds: 2));
+    ref.read(webAuthServerStateProvider.notifier).stop();
+  } catch (error) {
+    Logger.root.warning('[AppWrapper] Failed to stop local servers: $error');
+  }
+
+  try {
+    await TrayService.instance.dispose();
+  } catch (error) {
+    Logger.root.warning('[AppWrapper] Failed to dispose tray: $error');
+  }
+
+  try {
+    final closed = await desktopCloseAppWindows().timeout(
+      const Duration(seconds: 5),
+      onTimeout: () => false,
+    );
+    if (!closed) {
+      Logger.root.warning(
+        '[AppWrapper] Window close failed; exiting process directly',
+      );
+      exit(0);
+    } else if (!Platform.isWindows) {
+      // Windows posts WM_QUIT when the last window closes and lets its runner
+      // return; other desktops may keep the event loop alive after destroy.
+      exit(0);
+    }
+  } catch (error) {
+    Logger.root.warning('[AppWrapper] Failed to close windows: $error');
+    exit(0);
   }
 }
 

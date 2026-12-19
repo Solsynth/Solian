@@ -39,9 +39,12 @@ class TrayService {
 
   static TrayService get instance => _instance;
 
-  Future<void> initialize(TrayListener listener) async {}
+  Future<void> initialize(
+    TrayListener listener, {
+    void Function()? onExit,
+  }) async {}
 
-  Future<void> dispose(TrayListener listener) async {}
+  Future<void> dispose() async {}
 
   void handleAction(MenuItem item) {}
 }
