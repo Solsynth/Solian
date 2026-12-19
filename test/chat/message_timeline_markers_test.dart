@@ -134,7 +134,12 @@ SnChatMember _member(String id) {
   );
 }
 
-LocalChatMessage _message(String id, String senderId, DateTime at) {
+LocalChatMessage _message(
+  String id,
+  String senderId,
+  DateTime at, {
+  String? threadId,
+}) {
   return LocalChatMessage.fromRemoteMessage(
     SnChatMessage(
       createdAt: at,
@@ -145,6 +150,7 @@ LocalChatMessage _message(String id, String senderId, DateTime at) {
       senderId: senderId,
       sender: _member(senderId),
       chatRoomId: 'room-1',
+      threadId: threadId,
     ),
     MessageStatus.sent,
   );
@@ -352,4 +358,103 @@ void main() {
       },
     );
   }
+
+  testWidgets(
+    'read anchor skipped from rendering moves to the last visible message',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(420, 900));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      SharedPreferences.setMockInitialValues({
+        kAppMessageDisplayStyle: 'bubble',
+      });
+      final preferences = await SharedPreferences.getInstance();
+
+      final base = DateTime.utc(2026, 1, 1, 12);
+      // Newest first. The anchored row is an in-thread reply, which the
+      // timeline skips; its marker must land on the visible row above it.
+      final messages = [
+        _message('b0', 'bob', base),
+        _message(
+          'a1',
+          'alice',
+          base.subtract(const Duration(minutes: 1)),
+          threadId: 'a1',
+        ),
+        _message('c2', 'carol', base.subtract(const Duration(minutes: 2))),
+      ];
+
+      await tester.runAsync(() async {
+        await tester.pumpWidget(
+          EasyLocalization(
+            supportedLocales: const [Locale('en', 'US')],
+            path: 'assets/i18n',
+            saveLocale: false,
+            child: Builder(
+              builder: (context) => MaterialApp(
+                locale: const Locale('en', 'US'),
+                supportedLocales: const [Locale('en', 'US')],
+                localizationsDelegates: context.localizationDelegates,
+                home: ProviderScope(
+                  retry: (_, _) => null,
+                  overrides: [
+                    databaseProvider.overrideWithValue(database),
+                    sharedPreferencesProvider.overrideWithValue(preferences),
+                    tokenProvider.overrideWithValue(null),
+                    apiClientProvider.overrideWithValue(
+                      Dio()..httpClientAdapter = _EmptyResponseAdapter(),
+                    ),
+                    websocketProvider.overrideWithValue(ws),
+                    messagesProvider(
+                      'room-1',
+                    ).overrideWith(() => _FakeMessagesNotifier()),
+                    chatRoomProvider(
+                      'room-1',
+                    ).overrideWith(() => _FakeRoomNotifier()),
+                    chatRoomIdentityProvider(
+                      'room-1',
+                    ).overrideWith(() => _FakeIdentityNotifier()),
+                  ],
+                  child: Scaffold(
+                    body: RoomMessageList(
+                      roomId: 'room-1',
+                      messages: messages,
+                      roomAsync: const AsyncValue.data(null),
+                      chatIdentity: const AsyncValue.data(null),
+                      onJump: (_) {},
+                      onLoadMessageGap: (_) async {},
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        await Future<void>.delayed(const Duration(milliseconds: 200));
+      });
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pumpAndSettle();
+
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(RoomMessageList)),
+      );
+      final notifier = container.read(chatRoomStateProvider('room-1').notifier);
+
+      notifier.setLastReadAnchorMessageId('a1');
+      await tester.pumpAndSettle();
+
+      final readMarker = find.byWidgetPredicate(
+        (w) => w.runtimeType.toString() == '_LastReadMarker',
+      );
+      expect(readMarker, findsOneWidget);
+      expect(find.text('hello from a1'), findsNothing);
+
+      final markerRect = tester.getRect(readMarker);
+      final anchorText = tester.getRect(find.text('hello from b0'));
+      final olderText = tester.getRect(find.text('hello from c2'));
+      expect(markerRect.bottom, lessThanOrEqualTo(anchorText.top + 0.01));
+      expect(olderText.bottom, lessThanOrEqualTo(markerRect.top + 0.01));
+    },
+  );
 }

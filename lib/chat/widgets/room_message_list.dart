@@ -226,12 +226,6 @@ class RoomMessageList extends HookConsumerWidget {
     final messageLoadGap = ref.watch(
       chatRoomStateProvider(roomId).select((state) => state.messageLoadGap),
     );
-    // Messages that carry a timeline marker directly above them. Each one also
-    // ends the sender run it sits in.
-    final markerBoundaryIds = useMemoized(
-      () => <String>{?messageLoadGap?.newerMessageId, ?lastReadAnchorMessageId},
-      [messageLoadGap, lastReadAnchorMessageId],
-    );
     final chatStateNotifier = ref.read(chatRoomStateProvider(roomId).notifier);
     final skipInitialLoadMessageAnimations = useState(true);
     final previousMessageCount = useRef<int?>(null);
@@ -276,6 +270,43 @@ class RoomMessageList extends HookConsumerWidget {
     }, [displayMessages]);
     final messageIndexById = messageIndexes.byKey;
     final messageIndexByServerId = messageIndexes.byId;
+
+    final effectiveLastReadAnchorMessageId = useMemoized(
+      () {
+        final anchorId = lastReadAnchorMessageId;
+        if (anchorId == null) return null;
+        if (messageIndexByServerId.containsKey(anchorId)) return anchorId;
+        if (displayMessages.isEmpty) return null;
+        // The anchored message can be skipped from the rendered timeline (for
+        // example a system message cancelled by a display plugin). Move the
+        // marker to the last visible message before the skipped row so the
+        // boundary stays where the anchor sat instead of disappearing.
+        final sourceIndex = messages.indexWhere((m) => m.id == anchorId);
+        if (sourceIndex != -1) {
+          for (var i = sourceIndex - 1; i >= 0; i--) {
+            final id = messages[i].id;
+            if (messageIndexByServerId.containsKey(id)) return id;
+          }
+        }
+        return displayMessages.first.id;
+      },
+      [
+        lastReadAnchorMessageId,
+        messages,
+        displayMessages,
+        messageIndexByServerId,
+      ],
+    );
+
+    // Messages that carry a timeline marker directly above them. Each one also
+    // ends the sender run it sits in.
+    final markerBoundaryIds = useMemoized(
+      () => <String>{
+        ?messageLoadGap?.newerMessageId,
+        ?effectiveLastReadAnchorMessageId,
+      },
+      [messageLoadGap, effectiveLastReadAnchorMessageId],
+    );
 
     final pendingJumpMessageId = ref.watch(
       chatRoomStateProvider(
@@ -389,8 +420,8 @@ class RoomMessageList extends HookConsumerWidget {
           final gap = messageLoadGap;
           final showGap = gap != null && gap.newerMessageId == item.id;
           final showRead =
-              lastReadAnchorMessageId != null &&
-              item.id == lastReadAnchorMessageId;
+              effectiveLastReadAnchorMessageId != null &&
+              item.id == effectiveLastReadAnchorMessageId;
           if (!showGap && !showRead) return null;
 
           return Column(
