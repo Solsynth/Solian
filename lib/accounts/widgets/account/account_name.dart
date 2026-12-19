@@ -215,7 +215,6 @@ class AccountName extends StatelessWidget {
 
             return Row(
               mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: .center,
               spacing: 4,
               children: [
                 Flexible(
@@ -283,7 +282,6 @@ class AccountName extends StatelessWidget {
 
     return Row(
       mainAxisSize: MainAxisSize.min,
-      mainAxisAlignment: .center,
       spacing: 4,
       children: [
         Flexible(

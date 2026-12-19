@@ -387,11 +387,14 @@ class _AudioParticipant extends HookConsumerWidget {
                     color: theme.colorScheme.onSurface,
                   ),
                 )
-              : AccountName(
-                  account: account.value!,
-                  style: theme.textTheme.bodyMedium,
-                  hideOverlay: true,
-                ).center(),
+              : DefaultTextStyle.merge(
+                  textAlign: TextAlign.center,
+                  child: AccountName(
+                    account: account.value!,
+                    style: theme.textTheme.bodyMedium,
+                    hideOverlay: true,
+                  ).center(),
+                ),
         ),
       ],
     );
