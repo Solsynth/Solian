@@ -50,18 +50,14 @@ class UpcomingEventTimelineCard extends ConsumerWidget {
       return 'countdownNow'.tr();
     }
     if (remaining.inHours < 1) {
-      return 'countdownFuture'.tr(
-        args: ['countdownMinutesFuture'.tr(args: ['${remaining.inMinutes}'])],
+      return 'countdownMinutesFuture'.tr(
+        args: ['${remaining.inMinutes}'],
       );
     }
     if (remaining.inDays < 1) {
-      return 'countdownFuture'.tr(
-        args: ['countdownHoursFuture'.tr(args: ['${remaining.inHours}'])],
-      );
+      return 'countdownHoursFuture'.tr(args: ['${remaining.inHours}']);
     }
-    return 'countdownFuture'.tr(
-      args: ['countdownDaysFuture'.tr(args: ['${remaining.inDays}'])],
-    );
+    return 'countdownDaysFuture'.tr(args: ['${remaining.inDays}']);
   }
 
   @override
@@ -200,7 +196,9 @@ class UpcomingEventTimelineCard extends ConsumerWidget {
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                   ),
-                  if (description != null && description.isNotEmpty) ...[
+                  if (description != null &&
+                      description.isNotEmpty &&
+                      description != item.title.trim()) ...[
                     const Gap(2),
                     Text(
                       description,

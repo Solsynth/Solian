@@ -1072,13 +1072,15 @@ class _LiveCountdownState extends State<_LiveCountdown> {
   Widget build(BuildContext context) {
     final isPast = _isPast();
     final isOngoing = _isOngoing();
+    final showRelativeUnit = _displayMode != 0;
 
     return GestureDetector(
       onTap: _cycleMode,
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          if (!isPast && !isOngoing) Text('countdownFutureStatic'.tr()),
+          if (!isPast && !isOngoing && showRelativeUnit)
+            Text('countdownFutureStatic'.tr()),
           Text(
             _getDisplayText(),
             style: widget.theme.textTheme.headlineMedium?.copyWith(
@@ -1090,7 +1092,7 @@ class _LiveCountdownState extends State<_LiveCountdown> {
               fontWeight: FontWeight.bold,
             ),
           ),
-          if (isPast) Text('countdownPastStatic'.tr()),
+          if (isPast && showRelativeUnit) Text('countdownPastStatic'.tr()),
           if (isOngoing) Text('countdownOngoing'.tr()),
           Text(
             'countdownTapToSwitch'.tr(),
