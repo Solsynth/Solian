@@ -406,8 +406,8 @@ String _$notificationSubscriptionsHash() =>
 final hasFediverseIdentityProvider = HasFediverseIdentityProvider._();
 
 final class HasFediverseIdentityProvider
-    extends $FunctionalProvider<bool, bool, bool>
-    with $Provider<bool> {
+    extends $FunctionalProvider<AsyncValue<bool>, bool, FutureOr<bool>>
+    with $FutureModifier<bool>, $FutureProvider<bool> {
   HasFediverseIdentityProvider._()
     : super(
         from: null,
@@ -424,25 +424,17 @@ final class HasFediverseIdentityProvider
 
   @$internal
   @override
-  $ProviderElement<bool> $createElement($ProviderPointer pointer) =>
-      $ProviderElement(pointer);
+  $FutureProviderElement<bool> $createElement($ProviderPointer pointer) =>
+      $FutureProviderElement(pointer);
 
   @override
-  bool create(Ref ref) {
+  FutureOr<bool> create(Ref ref) {
     return hasFediverseIdentity(ref);
-  }
-
-  /// {@macro riverpod.override_with_value}
-  Override overrideWithValue(bool value) {
-    return $ProviderOverride(
-      origin: this,
-      providerOverride: $SyncValueProvider<bool>(value),
-    );
   }
 }
 
 String _$hasFediverseIdentityHash() =>
-    r'f81f8f33594f0e894ccd5e863a6a45d76d629070';
+    r'e770916a958d8b37f0cf17cd3a1e7550011c077f';
 
 @ProviderFor(securityPreferencesMode)
 final securityPreferencesModeProvider = SecurityPreferencesModeProvider._();

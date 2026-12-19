@@ -138,16 +138,11 @@ class PostActionableItem extends HookConsumerWidget {
           };
         case 'reply':
           return () async {
-            if (item.fediverseUri != null) {
-              final hasIdentity = ref.read(hasFediverseIdentityProvider);
-              if (!hasIdentity) {
-                await showFediverseInteractionHint(
-                  context,
-                  'fediverseInteractionHint',
-                );
-                return;
-              }
+            if (item.fediverseUri != null &&
+                !await ensureFediverseInteraction(context, ref)) {
+              return;
             }
+            if (!context.mounted) return;
             final result = await PostComposeScreen.show(
               context,
               initialState: PostComposeInitialState(replyingTo: item),
@@ -168,16 +163,11 @@ class PostActionableItem extends HookConsumerWidget {
           };
         case 'forward':
           return () async {
-            if (item.fediverseUri != null) {
-              final hasIdentity = ref.read(hasFediverseIdentityProvider);
-              if (!hasIdentity) {
-                await showFediverseInteractionHint(
-                  context,
-                  'fediverseInteractionHint',
-                );
-                return;
-              }
+            if (item.fediverseUri != null &&
+                !await ensureFediverseInteraction(context, ref)) {
+              return;
             }
+            if (!context.mounted) return;
             final result = await PostComposeScreen.show(
               context,
               initialState: PostComposeInitialState(forwardingTo: item),
@@ -228,16 +218,11 @@ class PostActionableItem extends HookConsumerWidget {
           };
         case 'boost':
           return () async {
-            if (item.fediverseUri != null) {
-              final hasIdentity = ref.read(hasFediverseIdentityProvider);
-              if (!hasIdentity) {
-                await showFediverseInteractionHint(
-                  context,
-                  'fediverseInteractionHint',
-                );
-                return;
-              }
+            if (item.fediverseUri != null &&
+                !await ensureFediverseInteraction(context, ref)) {
+              return;
             }
+            if (!context.mounted) return;
             final client = ref.read(solarNetworkClientProvider);
             try {
               if (context.mounted) showLoadingModal(context);
@@ -738,8 +723,7 @@ class PostItem extends HookConsumerWidget {
     final hasReplyReference =
         isShowReference && (item.repliedPost != null || item.repliedGone);
     final showHeaderUpperLine =
-        connectChainAbove ||
-        (hasReplyReference && !isReferenceCollapsed.value);
+        connectChainAbove || (hasReplyReference && !isReferenceCollapsed.value);
     final showChainRail = !hideAvatar && (hasChain || connectChainBelow);
     // The header and the chain rail are inset by renderingPadding.left (and
     // .right); the chain column then reserves a further 44px (32 avatar + 12
@@ -1517,19 +1501,12 @@ class PostReactionList extends HookConsumerWidget {
                 ),
                 onPressed: submitting.value
                     ? null
-                    : () {
-                        if (item.fediverseUri != null) {
-                          final hasIdentity = ref.read(
-                            hasFediverseIdentityProvider,
-                          );
-                          if (!hasIdentity) {
-                            showFediverseInteractionHint(
-                              context,
-                              'fediverseInteractionHint',
-                            );
-                            return;
-                          }
+                    : () async {
+                        if (item.fediverseUri != null &&
+                            !await ensureFediverseInteraction(context, ref)) {
+                          return;
                         }
+                        if (!context.mounted) return;
                         showModalBottomSheet(
                           context: context,
                           isScrollControlled: true,
@@ -1601,6 +1578,23 @@ class PostReactionList extends HookConsumerWidget {
       ),
     );
   }
+}
+
+/// Returns true when the current account has a Fediverse identity (a default
+/// publisher or any enabled actor). Otherwise shows the setup hint and returns
+/// false. Resolves the provider asynchronously: reading its value synchronously
+/// only sees the initial loading state of the backing settings/availability
+/// requests.
+Future<bool> ensureFediverseInteraction(
+  BuildContext context,
+  WidgetRef ref,
+) async {
+  final hasIdentity = await ref.read(hasFediverseIdentityProvider.future);
+  if (hasIdentity) return true;
+  if (context.mounted) {
+    await showFediverseInteractionHint(context, 'fediverseInteractionHint');
+  }
+  return false;
 }
 
 Future<void> showFediverseInteractionHint(

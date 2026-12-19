@@ -111,23 +111,23 @@ Future<List<SnNotificationPushSubscription>> notificationSubscriptions(
 }
 
 @riverpod
-bool hasFediverseIdentity(Ref ref) {
-  final publishingSettings = ref.watch(publishingSettingsProvider);
-  final fediverseAvailability = ref.watch(fediverseAvailabilityProvider);
+Future<bool> hasFediverseIdentity(Ref ref) async {
+  final results = await Future.wait<bool>([
+    ref
+        .watch(publishingSettingsProvider.future)
+        .then(
+          (settings) => settings.defaultFediversePublisherId != null,
+          onError: (Object error, StackTrace stackTrace) => false,
+        ),
+    ref
+        .watch(fediverseAvailabilityProvider.future)
+        .then(
+          (response) => response.publishers.any((p) => p.isEnabled),
+          onError: (Object error, StackTrace stackTrace) => false,
+        ),
+  ]);
 
-  final hasDefaultPublisher =
-      publishingSettings.whenOrNull(
-        data: (settings) => settings.defaultFediversePublisherId != null,
-      ) ??
-      false;
-
-  final hasAnyEnabledPublisher =
-      fediverseAvailability.whenOrNull(
-        data: (response) => response.publishers.any((p) => p.isEnabled),
-      ) ??
-      false;
-
-  return hasDefaultPublisher || hasAnyEnabledPublisher;
+  return results.any((value) => value);
 }
 
 @riverpod
