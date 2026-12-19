@@ -22,12 +22,11 @@ struct WatchAvatarView: View {
         return String(first).uppercased()
     }
 
-    private var resolvedURL: URL? {
+    private func resolveURL(serverUrl: String) -> URL? {
         guard let raw = urlString, !raw.isEmpty else { return nil }
         if raw.hasPrefix("http://") || raw.hasPrefix("https://") {
             return URL(string: raw)
         }
-        guard let serverUrl = AppState.shared.serverUrl else { return nil }
         return getAttachmentUrl(for: raw, serverUrl: serverUrl)
     }
 
@@ -37,6 +36,7 @@ struct WatchAvatarView: View {
                 image
                     .resizable()
                     .scaledToFill()
+                    .frame(width: size, height: size)
             } else {
                 Circle()
                     .fill(WatchTheme.avatarTint(for: name).gradient.opacity(0.85))
@@ -54,10 +54,11 @@ struct WatchAvatarView: View {
         .frame(width: size, height: size)
         .clipShape(Circle())
         .task(id: "\(urlString ?? "")-\(Int(size))") {
-            guard let url = resolvedURL else { return }
-            let token = AppState.shared.token ?? ""
+            guard let raw = urlString, !raw.isEmpty else { return }
+            guard let creds = await AppState.shared.waitForCredentials(),
+                  let url = resolveURL(serverUrl: creds.serverUrl) else { return }
             let target = CGSize(width: size * 1.5, height: size * 1.5)
-            await loader.loadImage(from: url, token: token, targetSize: target)
+            await loader.loadImage(from: url, token: creds.token, targetSize: target)
         }
     }
 }

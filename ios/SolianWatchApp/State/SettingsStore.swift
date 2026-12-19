@@ -98,7 +98,7 @@ final class SettingsStore {
 
     // MARK: - Background image persistence (Application Support)
 
-    private static var backgroundImageURL: URL? {
+    private nonisolated static var backgroundImageURL: URL? {
         guard let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first else {
             return nil
         }

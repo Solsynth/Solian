@@ -43,6 +43,9 @@ final class AppState {
     private var hasAttemptedConnection = false
 
     @ObservationIgnored
+    private var activationTask: Task<Void, Never>?
+
+    @ObservationIgnored
     private var credentialWaiters: [UUID: CheckedContinuation<(token: String, serverUrl: String)?, Never>] = [:]
 
     private init() {
@@ -55,11 +58,17 @@ final class AppState {
         if standaloneAuth.hasStoredSession, let url = standaloneAuth.serverUrl {
             serverUrl = url
             requiresSignIn = false
-            Task { [weak self] in
-                await self?.activateStandaloneSession(serverUrl: url)
-            }
+            startStandaloneActivation(serverUrl: url)
         } else {
             requiresSignIn = true
+        }
+    }
+
+    private func startStandaloneActivation(serverUrl: String) {
+        guard activationTask == nil else { return }
+        activationTask = Task { [weak self] in
+            defer { self?.activationTask = nil }
+            await self?.activateStandaloneSession(serverUrl: serverUrl)
         }
     }
 
@@ -72,6 +81,11 @@ final class AppState {
             return (token, serverUrl)
         }
         if requiresSignIn { return nil }
+
+        // If a previous launch activation failed transiently, kick off a fresh attempt.
+        if activationTask == nil, standaloneAuth.hasStoredSession, let url = standaloneAuth.serverUrl {
+            startStandaloneActivation(serverUrl: url)
+        }
 
         let id = UUID()
         return await withTaskCancellationHandler {
@@ -113,17 +127,23 @@ final class AppState {
     // MARK: - Standalone Session
 
     func finishStandaloneSignIn(auth: StandaloneAuthService, serverUrl: String) async {
-        self.serverUrl = serverUrl
-        self.requiresSignIn = false
         self.errorMessage = nil
         do {
             let access = try await auth.validAccessToken(serverUrl: serverUrl)
+            self.serverUrl = serverUrl
             self.token = access
-            let profile = try await networkService.fetchUserProfile(token: access, serverUrl: serverUrl)
-            auth.setProfile(name: profile.name, nick: profile.nick)
-            self.currentAccountId = profile.id
             self.isReady = true
+            self.requiresSignIn = false
             self.connectOnce(token: access, serverUrl: serverUrl)
+            // Fetch profile in an AppState-owned task so SignInView disappearing
+            // (and cancelling its pollTask) never aborts sign-in completion.
+            Task { @MainActor [weak self] in
+                guard let self else { return }
+                if let profile = try? await self.networkService.fetchUserProfile(token: access, serverUrl: serverUrl) {
+                    auth.setProfile(name: profile.name, nick: profile.nick)
+                    self.currentAccountId = profile.id
+                }
+            }
         } catch {
             self.errorMessage = error.localizedDescription
         }
@@ -154,6 +174,7 @@ final class AppState {
         } catch {
             isReady = false
             errorMessage = error.localizedDescription
+            cancelCredentialWaiters()
         }
     }
 

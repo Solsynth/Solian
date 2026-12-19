@@ -523,10 +523,15 @@ struct PostQueryListView<Header: View>: View {
     }
 
     private func load() async {
-        guard let token = appState.token, let serverUrl = appState.serverUrl else { return }
         isLoading = true
         errorMessage = nil
         defer { isLoading = false }
+        guard let creds = await appState.waitForCredentials() else {
+            if let authError = appState.errorMessage {
+                errorMessage = authError
+            }
+            return
+        }
         do {
             let response = try await networkService.fetchPosts(
                 take: pageSize,
@@ -537,11 +542,15 @@ struct PostQueryListView<Header: View>: View {
                 tags: tagSlugs,
                 shuffle: shuffle,
                 queryTerm: query,
-                token: token,
-                serverUrl: serverUrl
+                token: creds.token,
+                serverUrl: creds.serverUrl
             )
             posts = response.posts
             total = response.total
+        } catch is CancellationError {
+            return
+        } catch let urlError as URLError where urlError.code == .cancelled {
+            return
         } catch {
             errorMessage = error.localizedDescription
         }
@@ -549,7 +558,7 @@ struct PostQueryListView<Header: View>: View {
 
     private func loadMore() async {
         guard !isLoadingMore, hasMore else { return }
-        guard let token = appState.token, let serverUrl = appState.serverUrl else { return }
+        guard let creds = await appState.waitForCredentials() else { return }
         isLoadingMore = true
         defer { isLoadingMore = false }
         do {
@@ -562,8 +571,8 @@ struct PostQueryListView<Header: View>: View {
                 tags: tagSlugs,
                 shuffle: shuffle,
                 queryTerm: query,
-                token: token,
-                serverUrl: serverUrl
+                token: creds.token,
+                serverUrl: creds.serverUrl
             )
             posts.append(contentsOf: response.posts)
             total = response.total

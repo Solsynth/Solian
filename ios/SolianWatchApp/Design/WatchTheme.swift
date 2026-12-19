@@ -12,9 +12,7 @@ enum WatchTheme {
     enum PanelTint {
         static let explore = Color.indigo
         static let chat = Color.teal
-        static let agent = Color.purple
         static let notifications = Color.orange
-        static let wallet = Color.mint
         static let account = Color.blue
         static let checkIn = Color.yellow
         static let countdown = Color.pink

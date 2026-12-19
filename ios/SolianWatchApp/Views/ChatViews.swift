@@ -58,10 +58,11 @@ struct ChatView: View {
         case .group: base = chatRooms.filter { $0.type != 1 }
         }
         return base.sorted { lhs, rhs in
-            if lhs.isPinned != rhs.isPinned { return lhs.isPinned }
             let lDate = summaryStore.summary(for: lhs.id)?.lastMessage?.createdAt ?? lhs.updatedAt
             let rDate = summaryStore.summary(for: rhs.id)?.lastMessage?.createdAt ?? rhs.updatedAt
-            return lDate > rDate
+            if lDate != rDate { return lDate > rDate }
+            if lhs.createdAt != rhs.createdAt { return lhs.createdAt > rhs.createdAt }
+            return lhs.id < rhs.id
         }
     }
 
@@ -103,7 +104,7 @@ struct ChatView: View {
         .navigationBarTitleDisplayMode(.inline)
         .watchContainerBackground(WatchTheme.PanelTint.chat)
         .toolbar {
-            ToolbarItem(placement: .topBarLeading) {
+            ToolbarItem(placement: .bottomBar) {
                 Button {
                     Haptics.click()
                     showingFilterSheet = true
@@ -198,8 +199,11 @@ struct ChatView: View {
             self.chatRooms = roomsResp.rooms
             ChatCache.shared.saveRooms(roomsResp.rooms)
 
-            if let summaries = try? await summaryReq {
+            do {
+                let summaries = try await summaryReq
                 summaryStore.apply(summaries)
+            } catch {
+                print("[ChatView] fetchChatSummary failed: \(error)")
             }
             if let invitesResp = try? await invitesReq {
                 self.invites = invitesResp.invites
@@ -212,6 +216,44 @@ struct ChatView: View {
     }
 }
 
+// MARK: - Room Display Helpers
+
+private extension SnChatRoom {
+    func directPeerAccount(currentAccountId: String?) -> SnAccount? {
+        guard type == 1 else { return account }
+        if let members, !members.isEmpty {
+            if let currentId = currentAccountId,
+               let other = members.first(where: { $0.account?.id != currentId })?.account {
+                return other
+            }
+            if let first = members.first?.account {
+                return first
+            }
+        }
+        return account
+    }
+
+    func resolvedTitle(currentAccountId: String?) -> String {
+        if type == 1, let peer = directPeerAccount(currentAccountId: currentAccountId) {
+            if !peer.nick.isEmpty { return peer.nick }
+            if !peer.name.isEmpty { return peer.name }
+        }
+        if let name, !name.isEmpty { return name }
+        if let account {
+            if !account.nick.isEmpty { return account.nick }
+            if !account.name.isEmpty { return account.name }
+        }
+        return type == 1 ? L10n.chatDirectMessage : L10n.chatGroupChat
+    }
+
+    func resolvedAvatarPictureId(currentAccountId: String?) -> String? {
+        if type == 1, let peer = directPeerAccount(currentAccountId: currentAccountId) {
+            return peer.profile?.picture?.id ?? picture?.id
+        }
+        return picture?.id ?? account?.profile?.picture?.id
+    }
+}
+
 // MARK: - ChatRoomListItem
 
 private struct ChatRoomListItem: View {
@@ -219,15 +261,11 @@ private struct ChatRoomListItem: View {
     let summary: ChatSummary?
 
     private var title: String {
-        if let name = room.name, !name.isEmpty { return name }
-        if let account = room.account {
-            return account.nick.isEmpty ? account.name : account.nick
-        }
-        return L10n.chatUnknownChat
+        room.resolvedTitle(currentAccountId: AppState.shared.currentAccountId)
     }
 
     private var avatarURL: String? {
-        room.picture?.id ?? room.account?.avatar
+        room.resolvedAvatarPictureId(currentAccountId: AppState.shared.currentAccountId)
     }
 
     private var previewText: String? {
@@ -331,11 +369,7 @@ struct ChatRoomView: View {
     }
 
     private var roomTitle: String {
-        if let name = room.name, !name.isEmpty { return name }
-        if let account = room.account {
-            return account.nick.isEmpty ? account.name : account.nick
-        }
-        return L10n.chatUnknownChat
+        room.resolvedTitle(currentAccountId: AppState.shared.currentAccountId)
     }
 
     var body: some View {
@@ -557,16 +591,22 @@ struct ChatRoomView: View {
                     showingComposerActions = true
                 } label: {
                     Image(systemName: "plus")
-                        .font(.system(size: 14, weight: .semibold))
-                        .frame(width: 30, height: 30)
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(.primary)
+                        .frame(width: 34, height: 34)
+                        .background(.ultraThinMaterial, in: Circle())
                 }
-                .buttonStyle(.bordered)
-                .clipShape(Circle())
+                .buttonStyle(.plain)
                 .accessibilityLabel(L10n.chatRoomMoreComposeOptions)
 
-                TextField(L10n.chatRoomSendMessage, text: $localDraft)
+                TextField(L10n.chatRoomMessages, text: $localDraft)
                     .font(.caption)
+                    .textFieldStyle(.plain)
                     .submitLabel(.send)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 7)
+                    .frame(maxWidth: .infinity, minHeight: 34, alignment: .leading)
+                    .background(.ultraThinMaterial, in: Capsule())
                     .onChange(of: localDraft) { _, newValue in
                         viewModel.typingChanged(to: newValue)
                     }
@@ -580,12 +620,14 @@ struct ChatRoomView: View {
                         submitDraft()
                     } label: {
                         Image(systemName: viewModel.editingMessage != nil ? "checkmark" : "arrow.up")
-                            .font(.system(size: 13, weight: .bold))
-                            .frame(width: 30, height: 30)
+                            .font(.system(size: 14, weight: .bold))
+                            .foregroundStyle(.white)
+                            .frame(width: 34, height: 34)
+                            .background(Color.accentColor, in: Circle())
                     }
-                    .buttonStyle(.borderedProminent)
-                    .clipShape(Circle())
+                    .buttonStyle(.plain)
                     .disabled(viewModel.isSending)
+                    .accessibilityLabel(L10n.chatRoomSendMessage)
                 }
             }
         }
@@ -648,7 +690,7 @@ private struct MessageGroupView: View {
             if showsHeader, let first = messages.first, !isOwn {
                 HStack(spacing: 5) {
                     WatchAvatarView(
-                        urlString: first.sender.account?.avatar,
+                        urlString: first.sender.account?.profile?.picture?.id,
                         name: first.sender.displayName,
                         size: 16
                     )

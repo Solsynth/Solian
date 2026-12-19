@@ -52,11 +52,14 @@ struct AttachmentView: View {
             } label: {
                 ZStack {
                     if let image = imageLoader.image {
-                        image
-                            .resizable()
-                            .scaledToFill()
+                        Color.clear
                             .frame(maxWidth: .infinity)
                             .frame(height: previewHeight)
+                            .overlay {
+                                image
+                                    .resizable()
+                                    .scaledToFill()
+                            }
                             .clipped()
                     } else if imageLoader.isLoading {
                         placeholderBox(icon: "photo", loading: true)

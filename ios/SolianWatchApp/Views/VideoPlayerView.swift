@@ -7,6 +7,7 @@
 //
 
 import SwiftUI
+import AVFoundation
 import AVKit
 
 struct VideoPlayerView: View {

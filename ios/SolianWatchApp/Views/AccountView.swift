@@ -53,14 +53,9 @@ struct AccountView: View {
                     }
                     if let created = account.createdAt {
                         Section {
-                            HStack {
-                                Text(L10n.accountJoinedAt)
-                                    .font(.caption2)
-                                    .foregroundStyle(.secondary)
-                                Spacer()
-                                Text(WatchFormatters.shortDate.string(from: created))
-                                    .font(.caption2)
-                            }
+                            Text(String(format: L10n.accountJoinedAt, WatchFormatters.shortDate.string(from: created)))
+                                .font(.caption2)
+                                .foregroundStyle(.secondary)
                         }
                     }
                     Section {
@@ -142,7 +137,7 @@ struct AccountView: View {
     private var statusSection: some View {
         Section(L10n.accountStatus) {
             if let status, !status.label.isEmpty {
-                VStack(alignment: .leading, spacing: 6) {
+                VStack(alignment: .leading, spacing: 3) {
                     HStack(spacing: 6) {
                         if let sym = status.symbol, !sym.isEmpty {
                             Text(sym)
@@ -152,34 +147,26 @@ struct AccountView: View {
                             .lineLimit(2)
                     }
                     if let clearsAt = status.clearedAt {
-                        Text("\(L10n.accountClearsAt) \(WatchFormatters.shortTime.string(from: clearsAt))")
+                        Text(String(format: L10n.accountClearsAt, WatchFormatters.shortTime.string(from: clearsAt)))
                             .font(.system(size: 10))
                             .foregroundStyle(.secondary)
                     }
-                    HStack(spacing: 8) {
-                        Button {
-                            Haptics.click()
-                            showingStatusEditor = true
-                        } label: {
-                            Label(L10n.statusUpdateStatus, systemImage: "pencil")
-                                .font(.caption2)
-                                .frame(maxWidth: .infinity)
-                        }
-                        .buttonStyle(.bordered)
-                        .controlSize(.mini)
-
-                        Button(role: .destructive) {
-                            Haptics.click()
-                            showingClearStatusConfirm = true
-                        } label: {
-                            Image(systemName: "trash")
-                                .font(.caption2)
-                        }
-                        .buttonStyle(.bordered)
-                        .controlSize(.mini)
-                    }
                 }
                 .padding(.vertical, 2)
+
+                Button {
+                    Haptics.click()
+                    showingStatusEditor = true
+                } label: {
+                    Label(L10n.statusUpdateStatus, systemImage: "pencil")
+                }
+
+                Button(role: .destructive) {
+                    Haptics.click()
+                    showingClearStatusConfirm = true
+                } label: {
+                    Label(L10n.accountClearStatusButton, systemImage: "trash")
+                }
             } else {
                 Button {
                     Haptics.click()
@@ -194,13 +181,16 @@ struct AccountView: View {
     private func levelSection(_ profile: SnUserProfile) -> some View {
         Section {
             VStack(alignment: .leading, spacing: 6) {
-                HStack {
-                    Text("\(L10n.accountLevel) \(profile.level)")
+                HStack(alignment: .firstTextBaseline, spacing: 4) {
+                    Text(String(format: L10n.accountLevel, profile.level))
                         .font(.system(.caption, design: .rounded).bold())
-                    Spacer()
-                    Text("\(profile.experience) \(L10n.accountExperience)")
+                        .lineLimit(1)
+                    Spacer(minLength: 4)
+                    Text(String(format: L10n.accountExperience, profile.experience))
                         .font(.system(size: 10, design: .rounded))
                         .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
                 }
                 ProgressView(value: min(1, max(0, profile.levelingProgress)))
                     .tint(.accentColor)

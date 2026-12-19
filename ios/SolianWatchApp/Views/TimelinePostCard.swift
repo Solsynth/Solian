@@ -3,11 +3,9 @@
 //  Solian Watch App
 //
 //  Full-screen watchOS vertical-carousel post experience.
-//  Each post is a horizontal 3-page pager:
-//    - Page 0: Full post (author, full Markdown body, quoted post, attachments
-//      carousel, reactions, quick actions + Replies pill)
-//    - Page 1: Replies thread (lazily fetched when swiped into view)
-//    - Page 2: Details & Actions (tags, categories, embed link, stats, actions)
+//  Each post is a directly scrollable vertical page (no nested TabView so
+//  watchOS .verticalPage swipe & Digital Crown paging works natively), with
+//  push navigation to Replies and Details & Actions.
 //
 
 import SwiftUI
@@ -19,7 +17,8 @@ struct TimelinePostPagerItem: View {
     var onDeleted: ((String) -> Void)? = nil
     var onUpdated: (() -> Void)? = nil
 
-    @State private var subPage = 0
+    @State private var showReplies = false
+    @State private var showInfoActions = false
     @State private var refreshedPost: SnPost?
     @State private var isEngaging = false
 
@@ -62,25 +61,30 @@ struct TimelinePostPagerItem: View {
     }
 
     var body: some View {
-        TabView(selection: $subPage) {
-            postPage
-                .tag(0)
-            repliesPage
-                .tag(1)
-            infoActionsPage
-                .tag(2)
-        }
-        .tabViewStyle(.page(indexDisplayMode: .automatic))
-        .onChange(of: subPage) { _, newPage in
-            Haptics.click()
-            if newPage == 1 && !hasLoadedReplies {
-                Task { await loadReplies(force: false) }
+        postPage
+            .navigationDestination(isPresented: $showReplies) {
+                repliesPage
+                    .navigationTitle(L10n.postReplies)
+                    .navigationBarTitleDisplayMode(.inline)
+                    .watchContainerBackground(WatchTheme.PanelTint.explore)
+                    .task {
+                        if !hasLoadedReplies {
+                            await loadReplies(force: false)
+                        }
+                    }
             }
-            if newPage == 2 && !hasCheckedOwnership {
-                Task { await resolveOwnership() }
+            .navigationDestination(isPresented: $showInfoActions) {
+                infoActionsPage
+                    .navigationTitle(L10n.postActions)
+                    .navigationBarTitleDisplayMode(.inline)
+                    .watchContainerBackground(WatchTheme.PanelTint.explore)
+                    .task {
+                        if !hasCheckedOwnership {
+                            await resolveOwnership()
+                        }
+                    }
             }
-        }
-        .sheet(isPresented: $showReactionSheet) {
+            .sheet(isPresented: $showReactionSheet) {
             ReactionSheetView(post: currentPost)
         }
         .sheet(item: $composeSheetMode) { mode in
@@ -168,9 +172,10 @@ struct TimelinePostPagerItem: View {
 
                 quickActionBar
             }
-            .padding(.horizontal, 6)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 8)
             .padding(.top, 4)
-            .padding(.bottom, 18)
+            .padding(.bottom, 36)
         }
     }
 
@@ -203,12 +208,11 @@ struct TimelinePostPagerItem: View {
 
     private var quickActionBar: some View {
         VStack(spacing: 6) {
-            HStack(spacing: 6) {
-                // Jump straight to Replies (Page 1)
+            HStack(spacing: 5) {
+                // Push Replies thread
                 Button {
-                    withAnimation(.easeInOut(duration: 0.2)) {
-                        subPage = 1
-                    }
+                    Haptics.click()
+                    showReplies = true
                 } label: {
                     HStack(spacing: 4) {
                         Image(systemName: "bubble.left.and.bubble.right.fill")
@@ -216,9 +220,6 @@ struct TimelinePostPagerItem: View {
                         Text(replyCount > 0 ? "\(replyCount)" : L10n.postReplies)
                             .font(.system(size: 11, weight: .semibold, design: .rounded))
                             .lineLimit(1)
-                        Image(systemName: "chevron.right")
-                            .font(.system(size: 9, weight: .bold))
-                            .foregroundStyle(.secondary)
                     }
                     .padding(.horizontal, 8)
                     .padding(.vertical, 6)
@@ -233,8 +234,8 @@ struct TimelinePostPagerItem: View {
                     showReactionSheet = true
                 } label: {
                     Image(systemName: "face.smiling")
-                        .font(.system(size: 13))
-                        .frame(width: 30, height: 30)
+                        .font(.system(size: 12))
+                        .frame(width: 28, height: 28)
                         .background(.ultraThinMaterial, in: Circle())
                 }
                 .buttonStyle(.plain)
@@ -244,14 +245,26 @@ struct TimelinePostPagerItem: View {
                     Task { await toggleBookmark() }
                 } label: {
                     Image(systemName: isBookmarked ? "bookmark.fill" : "bookmark")
-                        .font(.system(size: 13))
+                        .font(.system(size: 12))
                         .foregroundStyle(isBookmarked ? .orange : .primary)
-                        .frame(width: 30, height: 30)
+                        .frame(width: 28, height: 28)
                         .background(.ultraThinMaterial, in: Circle())
                 }
                 .buttonStyle(.plain)
                 .disabled(isEngaging)
                 .accessibilityLabel(isBookmarked ? L10n.postRemoveBookmark : L10n.postBookmark)
+
+                Button {
+                    Haptics.click()
+                    showInfoActions = true
+                } label: {
+                    Image(systemName: "ellipsis")
+                        .font(.system(size: 12, weight: .semibold))
+                        .frame(width: 28, height: 28)
+                        .background(.ultraThinMaterial, in: Circle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(L10n.postActions)
             }
 
             if totalCount > 1 {
@@ -260,9 +273,6 @@ struct TimelinePostPagerItem: View {
                         .font(.system(size: 9, weight: .medium, design: .rounded))
                         .foregroundStyle(.tertiary)
                     Spacer()
-                    Label(L10n.postReplies, systemImage: "arrow.right")
-                        .font(.system(size: 9))
-                        .foregroundStyle(.tertiary)
                 }
                 .padding(.horizontal, 2)
             }

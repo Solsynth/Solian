@@ -68,7 +68,8 @@ final class ImageLoader {
         ]
 
         if let size = effectiveSize {
-            let processor = WebPProcessor.default |> DownsamplingImageProcessor(size: size)
+            let pixelSize = CGSize(width: size.width * scale, height: size.height * scale)
+            let processor = WebPProcessor.default |> ResizingImageProcessor(referenceSize: pixelSize, mode: .aspectFit)
             options.append(.processor(processor))
         } else {
             options.append(.processor(WebPProcessor.default))
@@ -91,16 +92,14 @@ final class ImageLoader {
                 self.isLoading = false
                 return
             }
-            // Fallback for formats WebPProcessor / DownsamplingImageProcessor can't decode directly
+            // Fallback for formats WebPProcessor / ResizingImageProcessor can't decode directly
             var fallbackOptions: KingfisherOptionsInfo = [
                 .requestModifier(modifier),
+                .processor(DefaultImageProcessor.default),
                 .backgroundDecode,
                 .scaleFactor(scale)
             ]
-            if let size = effectiveSize {
-                fallbackOptions.append(.processor(DownsamplingImageProcessor(size: size)))
-            } else {
-                fallbackOptions.append(.processor(DefaultImageProcessor.default))
+            if effectiveSize == nil {
                 fallbackOptions.append(.cacheOriginalImage)
             }
 
@@ -116,6 +115,7 @@ final class ImageLoader {
             case .failure(let fallbackError):
                 if !fallbackError.isTaskCancelled {
                     self.errorMessage = fallbackError.localizedDescription
+                    print("[ImageLoader] Failed to load \(initialUrl.absoluteString): \(fallbackError.localizedDescription)")
                 }
             }
             self.isLoading = false

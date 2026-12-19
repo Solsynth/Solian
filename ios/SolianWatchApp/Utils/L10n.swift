@@ -12,9 +12,7 @@ public enum L10n {
     // MARK: - ContentView (Sidebar / Navigation)
     static var panelExplore: String { NSLocalizedString("panel.explore", comment: "Explore panel title") }
     static var panelChat: String { NSLocalizedString("panel.chat", comment: "Chat panel title") }
-    static var panelAgent: String { NSLocalizedString("panel.agent", comment: "Agent panel title") }
     static var panelNotifications: String { NSLocalizedString("panel.notifications", comment: "Notifications panel title") }
-    static var panelWallet: String { NSLocalizedString("panel.wallet", comment: "Wallet panel title") }
     static var panelAccount: String { NSLocalizedString("panel.account", comment: "Account panel title") }
     static var panelCheckIn: String { NSLocalizedString("panel.checkIn", comment: "Check In panel title") }
     static var panelCountdown: String { NSLocalizedString("panel.countdown", comment: "Countdown panel title") }
@@ -117,29 +115,6 @@ public enum L10n {
     static var accountQr: String { NSLocalizedString("account.qr", comment: "Account QR row label") }
     static var accountQrTitle: String { NSLocalizedString("account.qr.title", comment: "Account QR navigation title") }
     static var accountQrShare: String { NSLocalizedString("account.qr.share", comment: "Share account QR link") }
-
-    // MARK: - WalletView
-    static var walletTitle: String { NSLocalizedString("wallet.title", comment: "Wallet navigation title") }
-    static var walletEmpty: String { NSLocalizedString("wallet.empty", comment: "No wallet found") }
-    static var walletPrimary: String { NSLocalizedString("wallet.primary", comment: "Primary wallet badge") }
-    static var walletRecentTransactions: String { NSLocalizedString("wallet.recentTransactions", comment: "Recent transactions header") }
-    static var walletAvailable: String { NSLocalizedString("wallet.available", comment: "Available amount label: %@") }
-    static var walletUnknown: String { NSLocalizedString("wallet.unknown", comment: "Unknown counterparty") }
-    static var walletStatusPending: String { NSLocalizedString("wallet.status.pending", comment: "Pending status") }
-    static var walletStatusFrozen: String { NSLocalizedString("wallet.status.frozen", comment: "Frozen status") }
-    static var walletStatusRefunded: String { NSLocalizedString("wallet.status.refunded", comment: "Refunded status") }
-    static var walletStatusCancelled: String { NSLocalizedString("wallet.status.cancelled", comment: "Cancelled status") }
-    static var walletCurrencyGolds: String { NSLocalizedString("wallet.currency.golds", comment: "Gold currency") }
-    static var walletCurrencyBits: String { NSLocalizedString("wallet.currency.bits", comment: "Bits currency") }
-    static var walletCurrencyCrystals: String { NSLocalizedString("wallet.currency.crystals", comment: "Crystal currency") }
-    static var walletCurrencyFlames: String { NSLocalizedString("wallet.currency.flames", comment: "Flame currency") }
-
-    // MARK: - WalletQrView
-    static var walletQrTitle: String { NSLocalizedString("wallet.qr.title", comment: "Wallet QR title") }
-    static var walletQrPublicIdNotEnabled: String { NSLocalizedString("wallet.qr.publicIdNotEnabled", comment: "Public ID not enabled") }
-    static var walletQrPublicIdNotEnabledHint: String { NSLocalizedString("wallet.qr.publicIdNotEnabledHint", comment: "Enable public ID hint") }
-    static var walletQrPublicIdLabel: String { NSLocalizedString("wallet.qr.publicIdLabel", comment: "Wallet Public ID label") }
-    static var walletQrCopyLink: String { NSLocalizedString("wallet.qr.shareLink", comment: "Share transfer link button") }
 
     // MARK: - CheckInView
     static var checkInTitle: String { NSLocalizedString("checkin.title", comment: "Check-in title") }
@@ -418,18 +393,6 @@ public enum L10n {
     static var fortuneStudy: String { NSLocalizedString("fortune.study", comment: "Study") }
     static var fortuneWork: String { NSLocalizedString("fortune.work", comment: "Work") }
     static var fortuneHealth: String { NSLocalizedString("fortune.health", comment: "Health") }
-
-    // MARK: - Agent Chat
-    static var agentTitle: String { NSLocalizedString("agent.title", comment: "Agent chat title") }
-    static var agentPickAgent: String { NSLocalizedString("agent.pickAgent", comment: "Pick agent") }
-    static var agentSelectAgent: String { NSLocalizedString("agent.selectAgent", comment: "Select agent") }
-    static var agentNewChat: String { NSLocalizedString("agent.newChat", comment: "New chat") }
-    static var agentMessagePlaceholder: String { NSLocalizedString("agent.messagePlaceholder", comment: "Message placeholder") }
-    static var agentThinking: String { NSLocalizedString("agent.thinking", comment: "Thinking indicator") }
-    static var agentThinkingDone: String { NSLocalizedString("agent.thinkingDone", comment: "Thinking done") }
-    static var agentError: String { NSLocalizedString("agent.error", comment: "Agent error") }
-    static var agentToolRunning: String { NSLocalizedString("agent.toolRunning", comment: "Tool running") }
-    static var agentToolDone: String { NSLocalizedString("agent.toolDone", comment: "Tool done") }
 
     // MARK: - Settings
     static var panelSettings: String { NSLocalizedString("panel.settings", comment: "Settings panel title") }

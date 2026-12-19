@@ -25,7 +25,10 @@ struct PostAuthorHeader: View {
     }
 
     private var pictureId: String? {
-        post.actor?.icon?.id ?? post.publisher?.picture?.id
+        post.actor?.icon?.url
+            ?? post.actor?.icon?.id
+            ?? post.publisher?.picture?.id
+            ?? post.publisher?.account?.profile?.picture?.id
     }
 
     var body: some View {

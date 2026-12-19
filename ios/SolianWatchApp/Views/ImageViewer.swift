@@ -53,22 +53,18 @@ struct ImageViewer: View {
                             }
                         }
                         .gesture(
-                            DragGesture()
+                            DragGesture(minimumDistance: 8)
                                 .onChanged { value in
-                                    guard scale > 1.01 else { return }
                                     let maxX = (geo.size.width * (scale - 1)) / 2
                                     let maxY = (geo.size.height * (scale - 1)) / 2
                                     let nextX = max(-maxX, min(maxX, lastOffset.width + value.translation.width))
                                     let nextY = max(-maxY, min(maxY, lastOffset.height + value.translation.height))
                                     offset = CGSize(width: nextX, height: nextY)
                                 }
-                                .onEnded { value in
-                                    if scale <= 1.01 && value.translation.height > 60 {
-                                        dismiss()
-                                    } else {
-                                        lastOffset = offset
-                                    }
-                                }
+                                .onEnded { _ in
+                                    lastOffset = offset
+                                },
+                            including: scale > 1.01 ? .all : .subviews
                         )
                 } else if imageLoader.isLoading {
                     WatchLoadingView(message: L10n.imageViewerLoading)
@@ -100,6 +96,15 @@ struct ImageViewer: View {
             }
         }
         .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button {
+                    Haptics.click()
+                    dismiss()
+                } label: {
+                    Image(systemName: "xmark")
+                }
+                .accessibilityLabel(L10n.accountCancel)
+            }
             if showChrome {
                 ToolbarItem(placement: .bottomBar) {
                     if abs(scale - 1.0) > 0.05 {

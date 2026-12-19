@@ -116,7 +116,7 @@ struct AccountSessionsView: View {
             HStack(spacing: 5) {
                 Image(systemName: deviceIcon(for: session))
                     .font(.caption)
-                    .foregroundStyle(session.isCurrent ? .tint : .secondary)
+                    .foregroundStyle(session.isCurrent ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
                 Text(session.label?.isEmpty == false ? session.label! : L10n.accountSessionsUnknownDevice)
                     .font(.caption.weight(.semibold))
                     .lineLimit(1)

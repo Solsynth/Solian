@@ -15,14 +15,13 @@ struct ContentView: View {
     private let settingsStore = SettingsStore.shared
 
     @State private var selection: Panel?
+    @State private var detailPath = NavigationPath()
     @State private var liveCancellable: AnyCancellable?
 
     enum Panel: String, Hashable, CaseIterable {
         case explore
         case chat
-        case agent
         case notifications
-        case wallet
         case account
         case checkIn
         case countdown
@@ -32,9 +31,7 @@ struct ContentView: View {
             switch self {
             case .explore: return "globe.americas.fill"
             case .chat: return "message.fill"
-            case .agent: return "sparkles"
             case .notifications: return "bell.fill"
-            case .wallet: return "banknote.fill"
             case .account: return "person.crop.circle.fill"
             case .checkIn: return "checkmark.seal.fill"
             case .countdown: return "hourglass"
@@ -46,9 +43,7 @@ struct ContentView: View {
             switch self {
             case .explore: return WatchTheme.PanelTint.explore
             case .chat: return WatchTheme.PanelTint.chat
-            case .agent: return WatchTheme.PanelTint.agent
             case .notifications: return WatchTheme.PanelTint.notifications
-            case .wallet: return WatchTheme.PanelTint.wallet
             case .account: return WatchTheme.PanelTint.account
             case .checkIn: return WatchTheme.PanelTint.checkIn
             case .countdown: return WatchTheme.PanelTint.countdown
@@ -60,9 +55,7 @@ struct ContentView: View {
             switch self {
             case .explore: return L10n.panelExplore
             case .chat: return L10n.panelChat
-            case .agent: return L10n.panelAgent
             case .notifications: return L10n.panelNotifications
-            case .wallet: return L10n.panelWallet
             case .account: return L10n.panelAccount
             case .checkIn: return L10n.panelCheckIn
             case .countdown: return L10n.panelCountdown
@@ -101,6 +94,7 @@ struct ContentView: View {
             liveCancellable = nil
         }
         .onChange(of: selection) { _, newValue in
+            detailPath = NavigationPath()
             if let newValue {
                 Haptics.click()
                 UserDefaults.standard.set(newValue.rawValue, forKey: "lastPanel")
@@ -117,8 +111,9 @@ struct ContentView: View {
                 .listRowInsets(EdgeInsets(top: 2, leading: 2, bottom: 6, trailing: 2))
 
             ForEach(Panel.allCases, id: \.self) { panel in
-                sidebarRow(for: panel)
-                    .tag(panel)
+                NavigationLink(value: panel) {
+                    sidebarRow(for: panel)
+                }
             }
         }
         .listStyle(.carousel)
@@ -158,17 +153,21 @@ struct ContentView: View {
 
     @ViewBuilder
     private var detail: some View {
+        NavigationStack(path: $detailPath) {
+            detailContent
+        }
+        .id(selection)
+    }
+
+    @ViewBuilder
+    private var detailContent: some View {
         switch selection {
         case .explore:
             ExploreView()
         case .chat:
             ChatView()
-        case .agent:
-            AgentChatView()
         case .notifications:
             NotificationView()
-        case .wallet:
-            WalletView()
         case .account:
             AccountView()
         case .checkIn:

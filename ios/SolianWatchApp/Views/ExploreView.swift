@@ -10,7 +10,6 @@
 import SwiftUI
 
 struct ExploreView: View {
-    private let appState = AppState.shared
     @State private var isComposing = false
     @State private var showToolsMenu = false
     @State private var showPublishers = false
@@ -19,48 +18,39 @@ struct ExploreView: View {
     @State private var showSearch = false
 
     var body: some View {
-        Group {
-            if appState.isReady {
-                PostQueryListView(title: L10n.activityExplore)
-                    .toolbar {
-                        ToolbarItem(placement: .topBarLeading) {
-                            Button {
-                                Haptics.click()
-                                showToolsMenu = true
-                            } label: {
-                                Image(systemName: "line.3.horizontal.decrease.circle")
-                            }
-                            .accessibilityLabel(L10n.activityExplore)
-                        }
-                        ToolbarItem(placement: .topBarTrailing) {
-                            Button {
-                                Haptics.click()
-                                isComposing = true
-                            } label: {
-                                Image(systemName: "square.and.pencil")
-                            }
-                            .accessibilityLabel(L10n.exploreCompose)
-                        }
+        PostQueryListView(title: L10n.activityExplore)
+            .toolbar {
+                ToolbarItem(placement: .bottomBar) {
+                    Button {
+                        Haptics.click()
+                        showToolsMenu = true
+                    } label: {
+                        Image(systemName: "line.3.horizontal.decrease.circle")
                     }
-                    .navigationDestination(isPresented: $showPublishers) {
-                        PublisherManagementView()
+                    .accessibilityLabel(L10n.activityExplore)
+                }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button {
+                        Haptics.click()
+                        isComposing = true
+                    } label: {
+                        Image(systemName: "square.and.pencil")
                     }
-                    .navigationDestination(isPresented: $showCategoriesTags) {
-                        CategoriesTagsView()
-                    }
-                    .navigationDestination(isPresented: $showShuffle) {
-                        PostQueryListView(title: L10n.exploreShuffle, shuffle: true)
-                    }
-                    .navigationDestination(isPresented: $showSearch) {
-                        SearchPostView()
-                    }
-            } else {
-                WatchLoadingView(message: L10n.exploreLoading)
-                    .navigationTitle(L10n.activityExplore)
-                    .navigationBarTitleDisplayMode(.inline)
-                    .watchContainerBackground(WatchTheme.PanelTint.explore)
+                    .accessibilityLabel(L10n.exploreCompose)
+                }
             }
-        }
+            .navigationDestination(isPresented: $showPublishers) {
+                PublisherManagementView()
+            }
+            .navigationDestination(isPresented: $showCategoriesTags) {
+                CategoriesTagsView()
+            }
+            .navigationDestination(isPresented: $showShuffle) {
+                PostQueryListView(title: L10n.exploreShuffle, shuffle: true)
+            }
+            .navigationDestination(isPresented: $showSearch) {
+                SearchPostView()
+            }
         .sheet(isPresented: $showToolsMenu) {
             NavigationStack {
                 List {
