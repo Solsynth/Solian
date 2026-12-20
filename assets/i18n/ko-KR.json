@@ -5583,7 +5583,6 @@
   "verifiedDomains": "인증된 도메인",
   "aiAuthorizationTitle": "Authorize Solar Network AI",
   "aiAuthorizationMessage": "Solar Network AI features use Persona. Authorize the Persona app for billing and accept the Terms of Usage to continue.",
-  "aiAuthorizationOpenTerms": "Read Terms of Usage",
   "aiAuthorizationAcceptTerms": "I have read and agree to the Terms of Usage.",
   "aiAuthorizationAuthorize": "Authorize",
   "aiAuthorizationNotNow": "Not now",

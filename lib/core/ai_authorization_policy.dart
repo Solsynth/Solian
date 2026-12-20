@@ -4,7 +4,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 const String kAIAuthorizationRequiredCode = 'AI_AUTHORIZATION_REQUIRED';
 const String kAIAuthorizationPromptDismissedKey =
     'app_ai_authorization_prompt_dismissed';
-const String kDefaultAITermsUrl = 'https://solsynth.dev/terms/user-agreement';
 
 /// Version 2 asks Stargate for the AI-written check-in fortune report.
 const int kCheckInVersionWithAI = 2;

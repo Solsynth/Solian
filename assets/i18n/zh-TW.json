@@ -5837,7 +5837,6 @@
   "surveyRatingRange": "{} – {}",
   "aiAuthorizationTitle": "授權 Solar Network AI",
   "aiAuthorizationMessage": "Solar Network AI 功能由 Persona 提供。請授權 Persona 應用程式以便計費，並同意使用條款後繼續。",
-  "aiAuthorizationOpenTerms": "閱讀使用條款",
   "aiAuthorizationAcceptTerms": "我已閱讀並同意使用條款。",
   "aiAuthorizationAuthorize": "授權",
   "aiAuthorizationNotNow": "暫不",

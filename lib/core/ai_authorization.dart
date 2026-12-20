@@ -13,22 +13,17 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher_string.dart';
 
 export 'package:island/core/ai_authorization_policy.dart'
-    show
-        kAIAuthorizationRequiredCode,
-        kAIAuthorizationPromptDismissedKey,
-        kDefaultAITermsUrl;
+    show kAIAuthorizationRequiredCode, kAIAuthorizationPromptDismissedKey;
 
 @immutable
 class AIAuthorizationRequest {
   const AIAuthorizationRequest({
     this.reason = '',
-    this.termsUrl = kDefaultAITermsUrl,
     this.termsVersion = '',
     this.message = '',
   });
 
   final String reason;
-  final String termsUrl;
   final String termsVersion;
   final String message;
 }
@@ -41,10 +36,8 @@ AIAuthorizationRequest? aiAuthorizationRequestFromError(Object error) {
     return null;
   }
   final meta = apiError.meta ?? const <String, dynamic>{};
-  final termsUrl = (meta['terms_url']?.toString() ?? '').trim();
   return AIAuthorizationRequest(
     reason: (meta['reason']?.toString() ?? '').trim(),
-    termsUrl: termsUrl.isEmpty ? kDefaultAITermsUrl : termsUrl,
     termsVersion: (meta['terms_version']?.toString() ?? '').trim(),
     message: apiError.displayMessage,
   );
@@ -142,9 +135,6 @@ class _AIAuthorizationDialogState extends State<_AIAuthorizationDialog> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final termsUrl = widget.request.termsUrl.isEmpty
-        ? kDefaultAITermsUrl
-        : widget.request.termsUrl;
     return ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: kDialogMaxWidth),
       child: AlertDialog(
@@ -171,14 +161,6 @@ class _AIAuthorizationDialogState extends State<_AIAuthorizationDialog> {
                 style: theme.textTheme.bodyMedium?.copyWith(height: 1.45),
               ),
               const Gap(12),
-              TextButton.icon(
-                onPressed: () => launchUrlString(
-                  termsUrl,
-                  mode: LaunchMode.externalApplication,
-                ),
-                icon: const Icon(Symbols.open_in_new_rounded, size: 18),
-                label: Text('aiAuthorizationOpenTerms'.tr()),
-              ),
               CheckboxListTile(
                 contentPadding: EdgeInsets.zero,
                 controlAffinity: ListTileControlAffinity.leading,

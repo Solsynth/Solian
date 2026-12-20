@@ -6032,7 +6032,6 @@
   "surveyRatingRange": "{} – {}",
   "aiAuthorizationTitle": "授权 Solar Network AI",
   "aiAuthorizationMessage": "Solar Network AI 功能由 Persona 提供。请授权 Persona 应用以便计费，并同意使用条款后继续。",
-  "aiAuthorizationOpenTerms": "阅读使用条款",
   "aiAuthorizationAcceptTerms": "我已阅读并同意使用条款。",
   "aiAuthorizationAuthorize": "授权",
   "aiAuthorizationNotNow": "暂不",
