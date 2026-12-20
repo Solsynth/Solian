@@ -158,6 +158,11 @@
       document.oncontextmenu = (evt) => evt.preventDefault();
     </script>
 
+    <!-- Registers the iframe bridge used by flutter_inappwebview on web. Must
+         run before Flutter starts so load callbacks (onLoadStart/onLoadStop)
+         reach the Dart side. -->
+    <script src="assets/packages/flutter_inappwebview_web/assets/web/web_support.js"></script>
+
     <script src="flutter_bootstrap.js" async></script>
   </body>
 </html>
