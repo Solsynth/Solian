@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:gap/gap.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:island/core/network.dart';
+import 'package:island/core/utils/currency.dart';
 import 'package:island/drive/screens/file_list.dart' show billingQuotaProvider;
 import 'package:island/payments/payment_overlay.dart';
 import 'package:island/shared/widgets/alert.dart';
@@ -107,7 +108,7 @@ class _QuotaPurchaseSheetState extends ConsumerState<QuotaPurchaseSheet> {
         namedArgs: {
           'quantity': '$quantityGb',
           'price': _formatAmount(total),
-          'currency': config.currency,
+          'currency': walletCurrencyShort(config.currency),
         },
       ),
       'quotaPurchaseConfirmTitle'.tr(),
@@ -308,7 +309,7 @@ class _QuotaPurchaseSheetState extends ConsumerState<QuotaPurchaseSheet> {
                     ),
                     const Spacer(),
                     Text(
-                      '${_formatAmount(total)} ${config.currency}',
+                      '${_formatAmount(total)} ${walletCurrencyShort(config.currency)}',
                       style: Theme.of(context).textTheme.titleMedium?.copyWith(
                         fontWeight: FontWeight.w700,
                       ),
@@ -499,7 +500,7 @@ class _QuotaPurchaseSheetState extends ConsumerState<QuotaPurchaseSheet> {
           ).textTheme.bodySmall?.copyWith(color: colorScheme.onSurfaceVariant),
         ),
         trailing: Text(
-          '${_formatAmount(config.pricePerGb)} ${config.currency}/GB',
+          '${_formatAmount(config.pricePerGb)} ${walletCurrencyShort(config.currency)}/GB',
           style: Theme.of(
             context,
           ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),

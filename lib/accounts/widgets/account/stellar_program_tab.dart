@@ -16,6 +16,7 @@ import 'package:island/accounts/widgets/account/restore_purchase_sheet.dart';
 import 'package:island/accounts/widgets/name_change_card_sheet.dart';
 import 'package:island/wallets/wallet.dart';
 import 'package:island/core/network.dart';
+import 'package:island/core/utils/currency.dart';
 import 'package:island/accounts/account_pod.dart';
 import 'package:island/core/services/time.dart';
 import 'package:island/shared/widgets/alert.dart';
@@ -3051,8 +3052,8 @@ class _GoldPurchaseSheet extends HookConsumerWidget {
                       ),
                       Text(
                         isApple
-                            ? '$receivedPoints Golden Points'
-                            : '${goldOffer.pointsFor(PaymentMethodTab.afdian)} Golden Points / pack',
+                            ? '$receivedPoints ${walletCurrencyShort('golds')}'
+                            : '${goldOffer.pointsFor(PaymentMethodTab.afdian)} ${walletCurrencyShort('golds')} / pack',
                         style: theme.textTheme.titleMedium?.copyWith(
                           fontWeight: FontWeight.w800,
                           color: const Color(0xFFB8860B),
@@ -3065,7 +3066,7 @@ class _GoldPurchaseSheet extends HookConsumerWidget {
                     Align(
                       alignment: Alignment.centerLeft,
                       child: Text(
-                        '$pointsPerUnit points per unit · $unitPriceLabel each',
+                        '$pointsPerUnit ${walletCurrencyShort('golds')} per unit · $unitPriceLabel each',
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: scheme.onSurfaceVariant,
                         ),
@@ -3707,10 +3708,10 @@ class _MembershipTierCard extends StatelessWidget {
       return '$applePrice/mo';
     }
     if (effectiveMethod == 2 && tier.providerMappings.afdian.isNotEmpty) {
-      return '${tier.basePrice} ${tier.currency}/mo';
+      return '${tier.basePrice} ${walletCurrencyShort(tier.currency)}/mo';
     }
     if (effectiveMethod == 0) {
-      return '${tier.basePrice} ${tier.currency}/mo';
+      return '${tier.basePrice} ${walletCurrencyShort(tier.currency)}/mo';
     }
     return 'pricingAtCheckout'.tr();
   }

@@ -1,4 +1,4 @@
-import 'package:island/core/utils/text.dart';
+import 'package:island/core/utils/currency.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:gap/gap.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
@@ -575,9 +575,7 @@ class _PaymentContentState extends ConsumerState<_PaymentContent> {
   }
 
   String _formatCurrency(num amount, String currency) {
-    final localizationKey =
-        'walletCurrencyShort${currency.capitalizeEachWord()}';
-    return '${amount.toStringAsFixed(2)} ${localizationKey.tr()}';
+    return '${amount.toStringAsFixed(2)} ${walletCurrencyShort(currency)}';
   }
 
   String _formatProductIdentifier(String value) {

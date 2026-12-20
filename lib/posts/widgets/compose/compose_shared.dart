@@ -23,6 +23,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:island/core/database.dart';
 import 'package:island/data/database.dart';
 import 'package:island/core/network.dart';
+import 'package:island/core/utils/currency.dart';
 import 'package:island/tasks/app_task.dart';
 import 'package:island/tasks/tasks_notifier.dart';
 import 'package:solar_network_foundation/solar_network_foundation.dart';
@@ -1560,7 +1561,7 @@ class ComposeLogic {
       'type': 'fund',
       'id': fund.id,
       'title': (message == null || message.isEmpty)
-          ? '${fund.totalAmount} ${fund.currency}'
+          ? '${fund.totalAmount} ${walletCurrencyShort(fund.currency)}'
           : message,
     });
   }

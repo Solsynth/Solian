@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:island/accounts/widgets/account/stellar_program_tab.dart';
 import 'package:island/core/network.dart';
+import 'package:island/core/utils/currency.dart';
 import 'package:island/shared/widgets/alert.dart';
 import 'package:island/shared/widgets/layouts/sheet_scaffold.dart';
 import 'package:island/shared/widgets/pagination_list.dart';
@@ -170,7 +171,7 @@ class StoreBillingSheet extends ConsumerWidget {
                   children: [
                     if (order != null)
                       Text(
-                        '${order.amount.toStringAsFixed(2)} ${order.currency.toUpperCase()}',
+                        '${order.amount.toStringAsFixed(2)} ${walletCurrencyShort(order.currency)}',
                         style: const TextStyle(fontWeight: FontWeight.w700),
                       ),
                     if (statusText != null)

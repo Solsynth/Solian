@@ -22,6 +22,7 @@ import 'package:island/auth/widgets/auth_consent.dart';
 import 'package:island/core/config.dart';
 import 'package:island/core/network.dart';
 import 'package:island/core/network/api_error.dart';
+import 'package:island/core/utils/currency.dart';
 import 'package:island/core/services/deeplink_service.dart';
 import 'package:island/core/services/event_bus.dart';
 import 'package:island/core/theme.dart';
@@ -379,7 +380,9 @@ class AccountQrScreen extends HookConsumerWidget {
                   namedArgs: {
                     'amount': activeTransferRequest.value!.amount
                         .toStringAsFixed(2),
-                    'currency': activeTransferRequest.value!.currency,
+                    'currency': walletCurrencyShort(
+                      activeTransferRequest.value!.currency,
+                    ),
                     'expiry': DateFormat.yMd().add_Hm().format(
                       activeTransferRequest.value!.expiresAt,
                     ),
@@ -397,7 +400,7 @@ class AccountQrScreen extends HookConsumerWidget {
                     data: transferQrData,
                     embedImage: const AssetImage('assets/icons/icon.webp'),
                     caption: hasRequest
-                        ? '${activeTransferRequest.value!.amount.toStringAsFixed(2)} ${activeTransferRequest.value!.currency}'
+                        ? '${activeTransferRequest.value!.amount.toStringAsFixed(2)} ${walletCurrencyShort(activeTransferRequest.value!.currency)}'
                         : currentWallet.publicId,
                   ),
                 ),

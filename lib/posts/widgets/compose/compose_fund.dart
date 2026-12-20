@@ -6,6 +6,7 @@ import 'package:gap/gap.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:island/wallets/wallet.dart';
 import 'package:island/core/network.dart';
+import 'package:island/core/utils/currency.dart';
 import 'package:island/shared/widgets/alert.dart';
 import 'package:island/shared/widgets/layouts/sheet_scaffold.dart';
 import 'package:material_symbols_icons/symbols.dart';
@@ -91,7 +92,7 @@ class ComposeFundSheet extends HookConsumerWidget {
                                             const Gap(8),
                                             Expanded(
                                               child: Text(
-                                                '${fund.totalAmount.toStringAsFixed(2)} ${fund.currency}',
+                                                '${fund.totalAmount.toStringAsFixed(2)} ${walletCurrencyShort(fund.currency)}',
                                                 style: TextStyle(
                                                   fontSize: 18,
                                                   fontWeight: FontWeight.bold,

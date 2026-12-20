@@ -30,7 +30,7 @@ import 'package:island/shared/widgets/pagination_list.dart';
 import 'package:styled_widget/styled_widget.dart';
 import 'package:solar_network_sdk/solar_network_sdk.dart';
 import 'package:island/core/services/responsive.dart';
-import 'package:island/core/utils/text.dart';
+import 'package:island/core/utils/currency.dart';
 import 'package:island/wallets/invoice.dart';
 import 'package:island/wallets/pin_status.dart';
 import 'package:island/wallets/realtime_wallet.dart';
@@ -2659,7 +2659,7 @@ class WalletScreen extends HookConsumerWidget {
             'transactionConfirmedNotification'.tr(
               namedArgs: {
                 'amount': formatAmountWithSuffix(event.transaction.amount),
-                'currency': event.transaction.currency,
+                'currency': walletCurrencyShort(event.transaction.currency),
               },
             ),
           );
@@ -2672,7 +2672,7 @@ class WalletScreen extends HookConsumerWidget {
             'transactionRefundedNotification'.tr(
               namedArgs: {
                 'amount': formatAmountWithSuffix(event.transaction.amount),
-                'currency': event.transaction.currency,
+                'currency': walletCurrencyShort(event.transaction.currency),
               },
             ),
           );
@@ -2685,7 +2685,7 @@ class WalletScreen extends HookConsumerWidget {
             'fundContributedNotification'.tr(
               namedArgs: {
                 'amount': formatAmountWithSuffix(event.amount),
-                'currency': event.currency,
+                'currency': walletCurrencyShort(event.currency),
               },
             ),
           );
@@ -3039,9 +3039,9 @@ class WalletScreen extends HookConsumerWidget {
         'walletExchangeSuccess'.tr(
           namedArgs: {
             'sourceAmount': result.sourceAmount.toStringAsFixed(3),
-            'sourceCurrency': result.sourceCurrency,
+            'sourceCurrency': walletCurrencyShort(result.sourceCurrency),
             'targetAmount': result.targetAmount.toStringAsFixed(3),
-            'targetCurrency': result.targetCurrency,
+            'targetCurrency': walletCurrencyShort(result.targetCurrency),
           },
         ),
       );
@@ -5492,15 +5492,6 @@ String formatAmountWithSuffix(double amount) {
   } else {
     return amount.toStringAsFixed(2);
   }
-}
-
-/// Short localized currency name (e.g. "Gold", "Bits"), falling back to the
-/// raw currency code when no translation exists.
-String walletCurrencyShort(String currency) {
-  if (currency.isEmpty) return currency;
-  final key = 'walletCurrencyShort${currency.capitalizeEachWord()}';
-  final localized = key.tr();
-  return localized == key ? currency : localized;
 }
 
 /// A single day in the transaction ledger, with per-currency in/out sums.

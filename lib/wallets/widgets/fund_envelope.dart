@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:island/core/network.dart';
+import 'package:island/core/utils/currency.dart';
 import 'package:island/accounts/account_pod.dart';
 import 'package:island/shared/widgets/alert.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -99,7 +100,7 @@ class FundEnvelopeWidget extends HookConsumerWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            '${fund.totalAmount.toStringAsFixed(2)} ${fund.currency}',
+                            '${fund.totalAmount.toStringAsFixed(2)} ${walletCurrencyShort(fund.currency)}',
                             style: Theme.of(context).textTheme.headlineSmall
                                 ?.copyWith(
                                   fontWeight: FontWeight.bold,
@@ -112,7 +113,7 @@ class FundEnvelopeWidget extends HookConsumerWidget {
                               'fundEnvelopeRemaining'.tr(
                                 args: [
                                   fund.remainingAmount.toStringAsFixed(2),
-                                  fund.currency,
+                                  walletCurrencyShort(fund.currency),
                                 ],
                               ),
                               style: Theme.of(context).textTheme.bodySmall
@@ -444,7 +445,7 @@ class FundClaimDialog extends HookConsumerWidget {
           children: [
             // Fund info
             Text(
-              '${fund.totalAmount.toStringAsFixed(2)} ${fund.currency}',
+              '${fund.totalAmount.toStringAsFixed(2)} ${walletCurrencyShort(fund.currency)}',
               style: Theme.of(context).textTheme.headlineSmall?.copyWith(
                 fontWeight: FontWeight.bold,
                 color: Theme.of(context).colorScheme.primary,
@@ -456,7 +457,7 @@ class FundClaimDialog extends HookConsumerWidget {
               'fundEnvelopeRemainingWithSplits'.tr(
                 args: [
                   fund.remainingAmount.toStringAsFixed(2),
-                  fund.currency,
+                  walletCurrencyShort(fund.currency),
                   remainingSplits.toString(),
                 ],
               ),
@@ -523,7 +524,7 @@ class FundClaimDialog extends HookConsumerWidget {
                         ),
                       ),
                       Text(
-                        '${recipient.amount.toStringAsFixed(2)} ${fund.currency}',
+                        '${recipient.amount.toStringAsFixed(2)} ${walletCurrencyShort(fund.currency)}',
                         style: Theme.of(context).textTheme.bodySmall?.copyWith(
                           fontWeight: FontWeight.w500,
                           color: Theme.of(context).colorScheme.primary,
@@ -566,7 +567,7 @@ class FundClaimDialog extends HookConsumerWidget {
                         ),
                       ),
                       Text(
-                        '${recipient.amount.toStringAsFixed(2)} ${fund.currency}',
+                        '${recipient.amount.toStringAsFixed(2)} ${walletCurrencyShort(fund.currency)}',
                         style: Theme.of(context).textTheme.bodySmall?.copyWith(
                           fontWeight: FontWeight.w500,
                           color: Theme.of(context).colorScheme.primary,

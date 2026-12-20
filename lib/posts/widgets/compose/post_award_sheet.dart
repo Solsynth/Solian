@@ -4,6 +4,7 @@ import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:gap/gap.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:island/core/network.dart';
+import 'package:island/core/utils/currency.dart';
 import 'package:island/shared/widgets/alert.dart';
 import 'package:island/drive/widgets/cloud_files.dart';
 import 'package:island/core/theme.dart';
@@ -218,7 +219,7 @@ class PostAwardSheet extends HookConsumerWidget {
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
           decoration: InputDecoration(
             hintText: 'awardAmountHint'.tr(),
-            suffixText: 'Bits',
+            suffixText: walletCurrencyShort('points'),
             filled: true,
             fillColor: colorScheme.surfaceContainerLow,
             border: const OutlineInputBorder(
@@ -266,7 +267,7 @@ class PostAwardSheet extends HookConsumerWidget {
           decoration: InputDecoration(
             hintText: 'sponsorAmountHint'.tr(),
             helperText: 'sponsorMinAmount'.tr(),
-            suffixText: 'walletCurrencyShortGolds'.tr(),
+            suffixText: walletCurrencyShort('golds'),
             filled: true,
             fillColor: colorScheme.surfaceContainerLow,
             border: const OutlineInputBorder(

@@ -6,6 +6,7 @@ import 'package:island/accounts/widgets/account/account_picker.dart';
 import 'package:island/accounts/widgets/account/account_name.dart';
 import 'package:island/accounts/widgets/account/status.dart';
 import 'package:island/chat/widgets/chat_room_list_tile.dart';
+import 'package:island/core/utils/currency.dart';
 import 'package:island/core/utils/text.dart';
 import 'package:island/payments/payment_overlay.dart';
 import 'package:island/posts/pods/post_list.dart';
@@ -3439,8 +3440,8 @@ class _RealmBoostSheet extends HookConsumerWidget {
             const Gap(12),
             DropdownButtonFormField<String>(
               value: currency,
-              decoration: const InputDecoration(
-                labelText: 'Currency',
+              decoration: InputDecoration(
+                labelText: 'currency'.tr(),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.all(Radius.circular(12)),
                 ),
@@ -3449,9 +3450,7 @@ class _RealmBoostSheet extends HookConsumerWidget {
                   .map(
                     (item) => DropdownMenuItem<String>(
                       value: item,
-                      child: Text(
-                        'walletCurrencyShort${item.capitalizeEachWord()}',
-                      ).tr(),
+                      child: Text(walletCurrencyShort(item)),
                     ),
                   )
                   .toList(),
@@ -3482,7 +3481,7 @@ class _RealmBoostSheet extends HookConsumerWidget {
                               ?.copyWith(fontWeight: FontWeight.w700),
                         ),
                         Text(
-                          '$amount $currency',
+                          '$amount ${walletCurrencyShort(currency)}',
                           style: Theme.of(context).textTheme.bodyMedium,
                         ),
                       ],
@@ -3698,7 +3697,7 @@ class _RealmBoostLeaderboardSheet extends ConsumerWidget {
                         crossAxisAlignment: CrossAxisAlignment.end,
                         children: [
                           Text(
-                            '${entry.amountGolds.toStringAsFixed(0)} golds',
+                            '${entry.amountGolds.toStringAsFixed(0)} ${walletCurrencyShort('golds')}',
                             style: TextStyle(
                               color: Theme.of(context).colorScheme.primary,
                               fontWeight: FontWeight.w700,
@@ -3706,7 +3705,7 @@ class _RealmBoostLeaderboardSheet extends ConsumerWidget {
                           ),
                           if (entry.amountPoints > 0)
                             Text(
-                              '${entry.amountPoints.toStringAsFixed(0)} points',
+                              '${entry.amountPoints.toStringAsFixed(0)} ${walletCurrencyShort('points')}',
                               style: Theme.of(context).textTheme.bodySmall,
                             ),
                           Text(
