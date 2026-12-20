@@ -65,12 +65,17 @@ class ConditionalBottomNav extends StatefulWidget {
   /// [ScrollHideBottomNav.hideDuration].
   final Duration hideDuration;
 
+  /// Whether the bar slides out of the way while the page scrolls down.
+  /// `false` keeps it fixed in place.
+  final bool hideOnScroll;
+
   const ConditionalBottomNav({
     super.key,
     required this.child,
     this.routes,
     this.hideThreshold = kBottomNavHideScrollThreshold,
     this.hideDuration = kBottomNavHideDuration,
+    this.hideOnScroll = true,
   });
 
   @override
@@ -142,7 +147,7 @@ class _ConditionalBottomNavState extends State<ConditionalBottomNav>
         // Route changes collapse the slot; within it, ScrollHideBottomNav
         // slides the bar down out of its clipped band.
         child: ScrollHideBottomNav(
-          enabled: _isVisible,
+          enabled: _isVisible && widget.hideOnScroll,
           resetToken: _normalizeRoutePath(context.router.root.currentPath),
           hideThreshold: widget.hideThreshold,
           hideDuration: widget.hideDuration,
@@ -185,7 +190,7 @@ const Duration kBottomNavHideDuration = Duration(milliseconds: 200);
 /// cannot move the bar.
 class ScrollHideBottomNav extends StatefulWidget {
   /// Whether the bar may leave. `false` forces it back in, for callers that
-  /// collapse the slot themselves.
+  /// collapse the slot themselves or turn scroll hiding off.
   final bool enabled;
 
   /// Re-shows the bar whenever it changes, so a newly opened page starts with

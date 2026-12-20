@@ -221,7 +221,10 @@ class SettingsScreen extends HookConsumerWidget {
           'menu button',
           'burger menu',
           'drawer button',
+          'hide on scroll',
+          'scroll hide',
           'settingsBottomNavMenuButton',
+          'settingsBottomNavHideOnScroll',
         ],
         children: [
           ListTile(
@@ -749,6 +752,25 @@ class SettingsScreen extends HookConsumerWidget {
                   ref
                       .read(bottomNavMenuButtonVisibleProvider.notifier)
                       .setVisible(value);
+                  showSnackBar('settingsApplied'.tr());
+                },
+              ),
+            ),
+          if (!isWide)
+            ListTile(
+              minLeadingWidth: 48,
+              title: Text('settingsBottomNavHideOnScroll').tr(),
+              subtitle: Text(
+                'settingsBottomNavHideOnScrollHelper',
+              ).tr().fontSize(12),
+              contentPadding: _kSettingsTilePadding,
+              leading: const Icon(Symbols.swap_vert),
+              trailing: Switch(
+                value: ref.watch(bottomNavHideOnScrollProvider),
+                onChanged: (value) {
+                  ref
+                      .read(bottomNavHideOnScrollProvider.notifier)
+                      .setEnabled(value);
                   showSnackBar('settingsApplied'.tr());
                 },
               ),

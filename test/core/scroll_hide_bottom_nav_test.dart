@@ -375,6 +375,22 @@ void _shellWiringTests() {
     expect(_barOffset(tester), 1.0);
   });
 
+  testWidgets('a disabled shell bar stays visible while the page scrolls', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp.router(
+        routerConfig: _ShellRouter(hideOnScroll: false).config(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(_barOffset(tester), 0.0);
+    await tester.drag(find.byType(ListView), const Offset(0, -200));
+    await tester.pumpAndSettle();
+    expect(_barOffset(tester), 0.0);
+  });
+
   testWidgets('a route without the bar slides the slot shut', (tester) async {
     await tester.pumpWidget(
       MaterialApp.router(
@@ -404,8 +420,9 @@ void _shellWiringTests() {
 /// bar, exactly as `TabsScreen` mounts `ConditionalBottomNav`.
 class _ShellRouter extends RootStackRouter {
   final List<String> navRoutes;
+  final bool hideOnScroll;
 
-  _ShellRouter({this.navRoutes = const ['/']});
+  _ShellRouter({this.navRoutes = const ['/'], this.hideOnScroll = true});
 
   @override
   List<AutoRoute> get routes => [
@@ -417,6 +434,7 @@ class _ShellRouter extends RootStackRouter {
           body: _tallList(),
           bottomNavigationBar: ConditionalBottomNav(
             routes: navRoutes,
+            hideOnScroll: hideOnScroll,
             child: const SizedBox(height: _barHeight, child: Text('bar')),
           ),
         ),

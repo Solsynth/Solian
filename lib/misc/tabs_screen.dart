@@ -157,6 +157,7 @@ class _TabsScreenContentState extends ConsumerState<_TabsScreenContent> {
     final dashboardEnabled = ref.watch(
       appSettingsProvider.select((settings) => settings.dashboardEnabled),
     );
+    final hideBottomNavOnScroll = ref.watch(bottomNavHideOnScrollProvider);
     // A disabled dashboard is not reachable, so it is not a destination.
     final allDestinations = reachableTabDestinations(dashboardEnabled);
     final navCustomization = ref.watch(navCustomizationProvider);
@@ -621,6 +622,7 @@ class _TabsScreenContentState extends ConsumerState<_TabsScreenContent> {
       body: mobileTabBody,
       bottomNavigationBar: ConditionalBottomNav(
         routes: bottomNavRoutes,
+        hideOnScroll: hideBottomNavOnScroll,
         // The drawer's only entry point is the app bar's leading slot, so the
         // tab bar no longer carries a leading menu destination.
         child: pillBar,

@@ -3359,6 +3359,8 @@
   "settingsBehavior": "Behavior",
   "settingsBottomNavMenuButton": "Bottom Navigation Menu Button",
   "settingsBottomNavMenuButtonHelper": "Show the menu button in the bottom navigation bar. The navigation drawer can still be opened by swiping from the screen edge.",
+  "settingsBottomNavHideOnScroll": "Hide Bottom Navigation on Scroll",
+  "settingsBottomNavHideOnScrollHelper": "Slide the bottom navigation bar away while scrolling down and bring it back when scrolling up.",
   "settingsWeatherNoGeolocation": "No Geolocation for Weather",
   "settingsWeatherNoGeolocationHelper": "Estimate your location from your IP address instead of using the device location services.",
   "settingsAutoUploadAttachments": "Auto Upload Attachments",
