@@ -121,6 +121,9 @@ class _CreateAccountEmailScreen extends HookConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final isBusy = useState(false);
+    useListenable(affiliationSpellController);
+    final hasAffiliationSpell =
+        affiliationSpellController.text.trim().isNotEmpty;
 
     useEffect(() {
       onBusy.call(isBusy.value);
@@ -129,25 +132,25 @@ class _CreateAccountEmailScreen extends HookConsumerWidget {
 
     Future<void> performNext() async {
       final email = emailController.text.trim();
-      if (email.isEmpty) {
+      final spell = affiliationSpellController.text.trim();
+      if (email.isEmpty && spell.isEmpty) {
         showErrorAlert('fieldCannotBeEmpty'.tr());
         return;
       }
-      if (!EmailValidator.validate(email)) {
+      if (email.isNotEmpty && !EmailValidator.validate(email)) {
         showErrorAlert('fieldEmailAddressMustBeValid'.tr());
         return;
       }
 
-      // Validate email availability with API
+      // Validate email and/or affiliation spell with API
       isBusy.value = true;
       try {
         final client = ref.watch(apiClientProvider);
         await client.post(
           '/stargate/accounts/validate',
           data: {
-            'email': email,
-            if (affiliationSpellController.text.isNotEmpty)
-              'affiliation_spell': affiliationSpellController.text.trim(),
+            if (email.isNotEmpty) 'email': email,
+            if (spell.isNotEmpty) 'affiliation_spell': spell,
           },
         );
         onNext();
@@ -175,7 +178,11 @@ class _CreateAccountEmailScreen extends HookConsumerWidget {
           keyboardType: TextInputType.emailAddress,
           textInputAction: TextInputAction.next,
           autofillHints: const [AutofillHints.email],
-          decoration: InputDecoration(labelText: 'email'.tr()),
+          decoration: InputDecoration(
+            labelText: hasAffiliationSpell
+                ? '${'email'.tr()} (${'optional'.tr()})'
+                : 'email'.tr(),
+          ),
           onTapOutside: (_) => FocusManager.instance.primaryFocus?.unfocus(),
           onSubmitted: isBusy.value ? null : (_) => performNext(),
         ),
@@ -390,12 +397,14 @@ class _CreateAccountProfileScreen extends HookConsumerWidget {
 
 // Stage 4: Terms Review
 class _CreateAccountTermsScreen extends HookConsumerWidget {
+  final bool hasEmail;
   final VoidCallback onNext;
   final VoidCallback onBack;
   final Function(bool) onBusy;
 
   const _CreateAccountTermsScreen({
     super.key,
+    required this.hasEmail,
     required this.onNext,
     required this.onBack,
     required this.onBusy,
@@ -459,7 +468,8 @@ class _CreateAccountTermsScreen extends HookConsumerWidget {
                 ),
               ],
             ),
-            _BulletPoint(children: [Text('createAccountConfirmEmail'.tr())]),
+            if (hasEmail)
+              _BulletPoint(children: [Text('createAccountConfirmEmail'.tr())]),
             _BulletPoint(children: [Text('createAccountNoAltAccounts'.tr())]),
           ],
         ),
@@ -518,11 +528,11 @@ class _CreateAccountCompleteScreen extends HookConsumerWidget {
     return json.decode(decoded);
   }
 
-  void showPostCreateModal(BuildContext context) {
+  void showPostCreateModal(BuildContext context, {required bool hasEmail}) {
     showModalBottomSheet(
       isScrollControlled: true,
       context: context,
-      builder: (context) => _PostCreateModal(),
+      builder: (context) => _PostCreateModal(hasEmail: hasEmail),
     );
   }
 
@@ -553,10 +563,14 @@ class _CreateAccountCompleteScreen extends HookConsumerWidget {
         data['captcha_token'] = captchaTk;
         data['name'] = usernameController.text;
         data['nick'] = nicknameController.text;
-        if (affiliationSpellController.text.isNotEmpty) {
-          data['affiliation_spell'] = affiliationSpellController.text;
+        final email = emailController.text.trim();
+        final spell = affiliationSpellController.text.trim();
+        if (spell.isNotEmpty) {
+          data['affiliation_spell'] = spell;
         }
-        data['email'] = emailController.text;
+        if (email.isNotEmpty) {
+          data['email'] = email;
+        }
         data['password'] = passwordController.text;
         data['language'] =
             kServerSupportedLanguages[EasyLocalization.of(
@@ -595,7 +609,10 @@ class _CreateAccountCompleteScreen extends HookConsumerWidget {
         } else {
           if (!context.mounted) return;
           hideLoadingModal(context);
-          showPostCreateModal(context);
+          showPostCreateModal(
+            context,
+            hasEmail: emailController.text.trim().isNotEmpty,
+          );
         }
       } catch (err) {
         if (context.mounted) hideLoadingModal(context);
@@ -764,6 +781,7 @@ class CreateAccountContent extends HookConsumerWidget {
                 ),
                 3 => _CreateAccountTermsScreen(
                   key: const ValueKey(3),
+                  hasEmail: emailController.text.trim().isNotEmpty,
                   onNext: () => period.value++,
                   onBack: () => period.value--,
                   onBusy: (value) => isBusy.value = value,
@@ -797,7 +815,9 @@ class CreateAccountContent extends HookConsumerWidget {
 }
 
 class _PostCreateModal extends HookConsumerWidget {
-  const _PostCreateModal();
+  final bool hasEmail;
+
+  const _PostCreateModal({required this.hasEmail});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -833,7 +853,8 @@ class _PostCreateModal extends HookConsumerWidget {
                   ),
                 ),
                 const Gap(8),
-                _BulletPoint(children: [Text('postCreateAccountNext1'.tr())]),
+                if (hasEmail)
+                  _BulletPoint(children: [Text('postCreateAccountNext1'.tr())]),
                 _BulletPoint(children: [Text('postCreateAccountNext2'.tr())]),
                 const Gap(24),
                 FilledButton.icon(
