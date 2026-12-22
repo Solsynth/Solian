@@ -451,6 +451,17 @@ class IslandApp extends HookConsumerWidget {
         } finally {
           if (!cancelled) {
             desktopCompleteShowMainWindow();
+            // Windows recalculates the non-client area once the window is
+            // shown, which can restore the system title bar after the startup
+            // options hid it. Re-assert the chosen frame after the first
+            // post-show frame so the customized title bar is not doubled.
+            final nativeFrame = ref.read(desktopNativeWindowFrameProvider);
+            desktopSetMainWindowTitleBarStyle(nativeFrame);
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (!cancelled) {
+                desktopSetMainWindowTitleBarStyle(nativeFrame);
+              }
+            });
             if (opacity < 1.0) {
               // `completeShow` resets opacity to 1.0 when showing the window,
               // so re-apply a custom translucent preference on the next frame.

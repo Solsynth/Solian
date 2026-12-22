@@ -59,7 +59,7 @@ class MvdWindowFrame extends HookWidget {
                   children: [
                     SafeArea(
                       bottom: false,
-                      child: _dragArea(_buildTitleBar(context, isMaximized)),
+                      child: _buildTitleBar(context, isMaximized),
                     ),
                     Expanded(child: child),
                   ],
@@ -91,9 +91,11 @@ class MvdWindowFrame extends HookWidget {
 
   Widget _buildTitleBar(BuildContext context, ValueNotifier<bool> isMaximized) {
     if (Platform.isMacOS) {
-      return SizedBox(
-        height: 32,
-        child: Stack(alignment: Alignment.center, children: [?title]),
+      return _dragArea(
+        SizedBox(
+          height: 32,
+          child: Stack(alignment: Alignment.center, children: [?title]),
+        ),
       );
     }
 
@@ -102,9 +104,16 @@ class MvdWindowFrame extends HookWidget {
       mainAxisAlignment: MainAxisAlignment.start,
       children: [
         Expanded(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-            child: Row(children: [if (title != null) Expanded(child: title!)]),
+          // Only the title strip drags. Keeping the buttons outside the
+          // DragToMoveArea lets their taps win the gesture arena on desktop
+          // pointers, where pan slop is a single pixel.
+          child: _dragArea(
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+              child: Row(
+                children: [if (title != null) Expanded(child: title!)],
+              ),
+            ),
           ),
         ),
         if (additionalTitleBarActions != null)
@@ -143,21 +152,25 @@ class SecondaryWindowTitleBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    Widget dragArea(Widget child) =>
+        multiViewDesktopEnabled ? mvd.DragToMoveArea(child: child) : child;
     final bar = Material(
       color: theme.colorScheme.surfaceContainer,
       child: SizedBox(
         height: 32,
         width: double.infinity,
         child: Platform.isMacOS
-            ? Stack(alignment: Alignment.center, children: [?title])
+            ? dragArea(Stack(alignment: Alignment.center, children: [?title]))
             : Row(
                 children: [
                   Expanded(
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 12),
-                      child: Align(
-                        alignment: Alignment.centerLeft,
-                        child: title ?? const SizedBox.shrink(),
+                    child: dragArea(
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        child: Align(
+                          alignment: Alignment.centerLeft,
+                          child: title ?? const SizedBox.shrink(),
+                        ),
                       ),
                     ),
                   ),
@@ -186,8 +199,7 @@ class SecondaryWindowTitleBar extends StatelessWidget {
               ),
       ),
     );
-    if (!multiViewDesktopEnabled) return bar;
-    return mvd.DragToMoveArea(child: bar);
+    return bar;
   }
 }
 

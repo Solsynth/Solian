@@ -4,6 +4,7 @@ import 'package:flutter_localizations/flutter_localizations.dart'
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:island/core/config.dart';
 import 'package:island/core/desktop_multiview.dart';
+import 'package:island/core/desktop_window.dart';
 import 'package:island/core/desktop_window_scope.dart';
 import 'package:island/core/theme.dart';
 import 'package:island/core/widgets/content/cloud_file_lightbox.dart';
@@ -30,7 +31,7 @@ Future<int> openCloudFileLightboxWindow({
 }) async {
   if (!multiViewDesktopEnabled || items.isEmpty) return -1;
   final title = items[initialIndex].name;
-  return mvd.openWindow(
+  final viewId = await mvd.openWindow(
     (context, viewId) => SecondaryWindowScope(
       viewId: viewId,
       child: CloudFileLightboxWindow(
@@ -52,6 +53,8 @@ Future<int> openCloudFileLightboxWindow({
       ),
     ),
   );
+  desktopSetWindowTitleBarStyle(viewId, false, windowButtonVisibility: false);
+  return viewId;
 }
 
 class CloudFileLightboxWindow extends HookConsumerWidget {

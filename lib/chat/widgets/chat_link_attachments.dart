@@ -140,12 +140,12 @@ class ChatLinkAttachment extends HookConsumerWidget {
                               }
 
                               try {
-                                final client = ref.read(apiClientProvider);
-                                final response = await client.get(
-                                  '/fs/files/$fileId/info',
+                                final driveApi = ref
+                                    .read(solarNetworkClientProvider)
+                                    .drive;
+                                final cloudFile = await driveApi.getFileInfo(
+                                  fileId,
                                 );
-                                final SnCloudFile cloudFile =
-                                    SnCloudFile.fromJson(response.data);
 
                                 if (context.mounted) {
                                   Navigator.of(context).pop(cloudFile);

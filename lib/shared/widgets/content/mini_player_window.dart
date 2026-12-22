@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:island/core/desktop_multiview.dart';
+import 'package:island/core/desktop_window.dart';
 import 'package:island/core/desktop_window_scope.dart';
 import 'package:island/core/services/time.dart';
 import 'package:island/core/theme.dart';
@@ -69,6 +70,7 @@ class MiniPlayerWindowController {
       opened = true;
       _windowId = id;
       _kind = kind;
+      desktopSetWindowTitleBarStyle(id, false, windowButtonVisibility: false);
       _configureWindow(id, kind);
       unawaited(_positionWindow(id));
 
@@ -277,89 +279,95 @@ class _VideoMiniPlayer extends StatelessWidget {
               left: 0,
               right: 0,
               top: 0,
-              child: DragToMoveArea(
-                child: MouseRegion(
-                  cursor: SystemMouseCursors.move,
-                  child: Container(
-                    height: 36,
-                    padding: const EdgeInsets.only(left: 10, right: 4),
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: [
-                          Colors.black.withValues(alpha: 0.7),
-                          Colors.transparent,
-                        ],
+              child: Container(
+                height: 36,
+                padding: const EdgeInsets.only(left: 10, right: 4),
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      Colors.black.withValues(alpha: 0.7),
+                      Colors.transparent,
+                    ],
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: DragToMoveArea(
+                        child: MouseRegion(
+                          cursor: SystemMouseCursors.move,
+                          child: Row(
+                            children: [
+                              const Icon(
+                                Symbols.drag_indicator,
+                                size: 16,
+                                fill: 1,
+                                color: Colors.white54,
+                              ),
+                              const SizedBox(width: 6),
+                              Expanded(
+                                child: Text(
+                                  playback.title.isEmpty
+                                      ? 'Video'
+                                      : playback.title,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
                       ),
                     ),
-                    child: Row(
-                      children: [
-                        const Icon(
-                          Symbols.drag_indicator,
+                    IconButton(
+                      onPressed: controller.toggleMute,
+                      icon: Icon(
+                        playback.muted ? Symbols.volume_off : Symbols.volume_up,
+                        size: 16,
+                        fill: 1,
+                        color: Colors.white70,
+                      ),
+                      visualDensity: VisualDensity.compact,
+                      tooltip: playback.muted ? 'Unmute' : 'Mute',
+                    ),
+                    if (canRestoreViewer)
+                      IconButton(
+                        onPressed: () {
+                          try {
+                            final main = MultiViewDesktop.main;
+                            main.show();
+                            main.focus();
+                          } catch (_) {}
+                          controller.restoreViewer();
+                        },
+                        icon: const Icon(
+                          Symbols.open_in_full,
                           size: 16,
                           fill: 1,
-                          color: Colors.white54,
+                          color: Colors.white70,
                         ),
-                        const SizedBox(width: 6),
-                        Expanded(
-                          child: Text(
-                            playback.title.isEmpty ? 'Video' : playback.title,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 12,
-                              fontWeight: FontWeight.w500,
-                            ),
-                          ),
-                        ),
-                        IconButton(
-                          onPressed: controller.toggleMute,
-                          icon: Icon(
-                            playback.muted
-                                ? Symbols.volume_off
-                                : Symbols.volume_up,
-                            size: 16,
-                            fill: 1,
-                            color: Colors.white70,
-                          ),
-                          visualDensity: VisualDensity.compact,
-                          tooltip: playback.muted ? 'Unmute' : 'Mute',
-                        ),
-                        if (canRestoreViewer)
-                          IconButton(
-                            onPressed: () {
-                              try {
-                                final main = MultiViewDesktop.main;
-                                main.show();
-                                main.focus();
-                              } catch (_) {}
-                              controller.restoreViewer();
-                            },
-                            icon: const Icon(
-                              Symbols.open_in_full,
-                              size: 16,
-                              fill: 1,
-                              color: Colors.white70,
-                            ),
-                            visualDensity: VisualDensity.compact,
-                            tooltip: 'openInFullscreenViewer'.tr(),
-                          ),
-                        IconButton(
-                          onPressed: controller.close,
-                          icon: const Icon(
-                            Symbols.close,
-                            size: 16,
-                            fill: 1,
-                            color: Colors.white70,
-                          ),
-                          visualDensity: VisualDensity.compact,
-                          tooltip: 'Close',
-                        ),
-                      ],
+                        visualDensity: VisualDensity.compact,
+                        tooltip: 'openInFullscreenViewer'.tr(),
+                      ),
+                    IconButton(
+                      onPressed: controller.close,
+                      icon: const Icon(
+                        Symbols.close,
+                        size: 16,
+                        fill: 1,
+                        color: Colors.white70,
+                      ),
+                      visualDensity: VisualDensity.compact,
+                      tooltip: 'Close',
                     ),
-                  ),
+                  ],
                 ),
               ),
             ),

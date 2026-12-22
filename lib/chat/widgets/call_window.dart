@@ -21,6 +21,7 @@ import 'package:island/chat/widgets/call_invite_sheet.dart';
 import 'package:island/chat/widgets/call_overlay.dart' show CallControlsBar;
 import 'package:island/chat/widgets/call_overlay_window.dart';
 import 'package:island/core/config.dart';
+import 'package:island/core/desktop_window.dart';
 import 'package:island/core/desktop_window_scope.dart';
 import 'package:island/core/network.dart';
 import 'package:island/core/theme.dart';
@@ -144,6 +145,7 @@ Future<int> createCallWindow(
     ),
   );
   _callWindowViewId = id;
+  desktopSetWindowTitleBarStyle(id, !usesCustomFrame);
   callWindowOpenNotifier.value = true;
   Logger.root.info('[CallWindow] Created call window for room ${room.id}');
   return id;

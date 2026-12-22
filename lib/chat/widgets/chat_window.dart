@@ -166,6 +166,7 @@ Future<int> createChatWindow(SnChatRoom room) async {
     ),
   );
   _chatWindowViewIds[room.id] = id;
+  desktopSetWindowTitleBarStyle(id, useNativeFrame);
   Logger.root.info('[ChatWindow] Opened window $id for room ${room.id}');
   return id;
 }

@@ -22,6 +22,7 @@ import 'package:island/chat/widgets/call_window.dart' show createCallWindow;
 import 'package:island/core/config.dart';
 import 'package:island/core/desktop_multiview.dart';
 import 'package:island/core/desktop_overlay_passthrough.dart';
+import 'package:island/core/desktop_window.dart';
 import 'package:island/core/desktop_window_scope.dart';
 import 'package:island/core/theme.dart';
 import 'package:island/drive/widgets/cloud_files.dart'
@@ -119,6 +120,7 @@ class CallOverlayWindowController {
         ),
       );
       _windowId = id;
+      desktopSetWindowTitleBarStyle(id, false, windowButtonVisibility: false);
       isOpenNotifier.value = true;
       _configureWindow(id);
       _passthrough?.dispose();

@@ -1634,12 +1634,18 @@ class ChatRoomScreen extends HookConsumerWidget {
                                                 .cancelAttachmentUpload(index);
                                             if (attachment.isOnCloud &&
                                                 !attachment.isLink) {
-                                              final client = ref.read(
-                                                apiClientProvider,
-                                              );
-                                              await client.delete(
-                                                '/fs/files/${attachment.data.id}',
-                                              );
+                                              try {
+                                                final client = ref.read(
+                                                  solarNetworkClientProvider,
+                                                );
+                                                await client.drive.deleteFile(
+                                                  attachment.data.id,
+                                                );
+                                              } catch (_) {
+                                                // Best effort: the attachment
+                                                // is detached from the composer
+                                                // even when the cleanup fails.
+                                              }
                                             }
                                             final clone = List.of(
                                               inputState.attachments,

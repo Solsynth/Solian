@@ -106,6 +106,27 @@ void desktopSetMainWindowTitleBarStyle(bool nativeFrame) {
   } catch (_) {}
 }
 
+/// Reapplies the native frame style to a secondary window.
+///
+/// Windows only recalculates the non-client area reliably once the window is
+/// visible, so a style set while it was still hidden can leave the native
+/// title bar on screen next to the in-app frame.
+void desktopSetWindowTitleBarStyle(
+  int viewId,
+  bool nativeFrame, {
+  bool windowButtonVisibility = true,
+}) {
+  if (!multiViewDesktopEnabled) return;
+  try {
+    mvd.MultiViewDesktop.fromId(viewId).setTitleBarStyle(
+      nativeFrame ? mvd.TitleBarStyle.normal : mvd.TitleBarStyle.hidden,
+      closeVisibility: windowButtonVisibility,
+      maximizeVisibility: windowButtonVisibility,
+      minimizeVisibility: windowButtonVisibility,
+    );
+  } catch (_) {}
+}
+
 void desktopSetMainWindowOpacity(double opacity) {
   try {
     _mainWindow?.setOpacity(opacity.clamp(0.0, 1.0).toDouble());

@@ -11,6 +11,7 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:island/core/config.dart';
 import 'package:island/core/desktop_multiview.dart';
 import 'package:island/core/desktop_overlay_passthrough.dart';
+import 'package:island/core/desktop_window.dart';
 import 'package:island/core/desktop_window_scope.dart';
 import 'package:island/core/theme.dart';
 import 'package:island/shared/widgets/task_overlay.dart';
@@ -138,6 +139,7 @@ class TaskOverlayWindowController {
         ),
       );
       _windowId = id;
+      desktopSetWindowTitleBarStyle(id, false, windowButtonVisibility: false);
       _passthrough?.dispose();
       _passthrough = DesktopOverlayPassthroughController(
         viewId: id,
