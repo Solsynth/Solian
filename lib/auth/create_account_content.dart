@@ -27,6 +27,34 @@ import 'captcha.dart';
 
 const kServerSupportedLanguages = {'en-US': 'en-us', 'zh-CN': 'zh-hans'};
 
+const _createAccountProviders = {
+  'github': 'GitHub',
+  'google': 'Google',
+  'apple': 'Apple',
+};
+
+String _suggestUsername(String email) {
+  final prefix = email.trim().split('@').first;
+  final cleaned = prefix.replaceAll(RegExp(r'[^A-Za-z0-9_-]'), '');
+  if (cleaned.length < 2) return '';
+  return cleaned.length > 32 ? cleaned.substring(0, 32) : cleaned;
+}
+
+int _passwordStrength(String value) {
+  if (value.isEmpty) return 0;
+  if (value.length < 8) return 1;
+  var score = 1;
+  if (value.length >= 12) score++;
+  final classes = [
+    RegExp(r'[a-z]'),
+    RegExp(r'[A-Z]'),
+    RegExp(r'\d'),
+    RegExp(r'[^A-Za-z0-9]'),
+  ].where((pattern) => pattern.hasMatch(value)).length;
+  if (classes >= 2) score++;
+  return score > 3 ? 3 : score;
+}
+
 Widget getProviderIcon(String provider, {double size = 24, Color? color}) {
   final providerLower = provider.toLowerCase();
 
@@ -121,9 +149,24 @@ class _CreateAccountEmailScreen extends HookConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final isBusy = useState(false);
+    final showInviteCode = useState(false);
+    useListenable(emailController);
     useListenable(affiliationSpellController);
-    final hasAffiliationSpell =
-        affiliationSpellController.text.trim().isNotEmpty;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+
+    final email = emailController.text.trim();
+    final spell = affiliationSpellController.text.trim();
+    final hasEmail = email.isNotEmpty;
+    final hasAffiliationSpell = spell.isNotEmpty;
+    final emailProblem = !hasEmail
+        ? null
+        : email.contains('+')
+        ? 'createAccountEmailPlusProblem'.tr()
+        : !EmailValidator.validate(email)
+        ? 'fieldEmailAddressMustBeValid'.tr()
+        : null;
+    final emailValid = hasEmail ? emailProblem == null : hasAffiliationSpell;
 
     useEffect(() {
       onBusy.call(isBusy.value);
@@ -131,16 +174,7 @@ class _CreateAccountEmailScreen extends HookConsumerWidget {
     }, [isBusy]);
 
     Future<void> performNext() async {
-      final email = emailController.text.trim();
-      final spell = affiliationSpellController.text.trim();
-      if (email.isEmpty && spell.isEmpty) {
-        showErrorAlert('fieldCannotBeEmpty'.tr());
-        return;
-      }
-      if (email.isNotEmpty && !EmailValidator.validate(email)) {
-        showErrorAlert('fieldEmailAddressMustBeValid'.tr());
-        return;
-      }
+      if (!emailValid) return;
 
       // Validate email and/or affiliation spell with API
       isBusy.value = true;
@@ -149,8 +183,8 @@ class _CreateAccountEmailScreen extends HookConsumerWidget {
         await client.post(
           '/stargate/accounts/validate',
           data: {
-            if (email.isNotEmpty) 'email': email,
-            if (spell.isNotEmpty) 'affiliation_spell': spell,
+            if (hasEmail) 'email': email,
+            if (hasAffiliationSpell) 'affiliation_spell': spell,
           },
         );
         onNext();
@@ -161,8 +195,6 @@ class _CreateAccountEmailScreen extends HookConsumerWidget {
       }
     }
 
-    final methodIconColor = Theme.of(context).colorScheme.onSecondaryContainer;
-
     return AuthFormColumn(
       columnKey: const ValueKey<int>(0),
       children: [
@@ -171,6 +203,29 @@ class _CreateAccountEmailScreen extends HookConsumerWidget {
           title: 'createAccount'.tr(),
           subtitle: 'createAccountDescription'.tr(),
         ),
+        if (!kIsWeb) ...[
+          for (final entry in _createAccountProviders.entries)
+            OutlinedButton.icon(
+              onPressed: isBusy.value ? null : () => onOidc(entry.key),
+              icon: getProviderIcon(entry.key, size: 18),
+              label: Text('createAccountContinueWith'.tr(args: [entry.value])),
+            ),
+          Row(
+            children: [
+              const Expanded(child: Divider()),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                child: Text(
+                  'createAccountOrWithEmail'.tr(),
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
+              const Expanded(child: Divider()),
+            ],
+          ),
+        ],
         TextField(
           controller: emailController,
           autocorrect: false,
@@ -182,55 +237,41 @@ class _CreateAccountEmailScreen extends HookConsumerWidget {
             labelText: hasAffiliationSpell
                 ? '${'email'.tr()} (${'optional'.tr()})'
                 : 'email'.tr(),
+            errorText: emailProblem,
           ),
           onTapOutside: (_) => FocusManager.instance.primaryFocus?.unfocus(),
-          onSubmitted: isBusy.value ? null : (_) => performNext(),
+          onSubmitted: isBusy.value || !emailValid
+              ? null
+              : (_) => performNext(),
         ),
-        TextField(
-          controller: affiliationSpellController,
-          autocorrect: false,
-          textInputAction: TextInputAction.done,
-          decoration: InputDecoration(
-            labelText: 'affiliationSpell'.tr(),
-            helperText: 'affiliationSpellHint'.tr(),
+        if (showInviteCode.value || hasAffiliationSpell)
+          TextField(
+            controller: affiliationSpellController,
+            autocorrect: false,
+            textInputAction: TextInputAction.done,
+            decoration: InputDecoration(
+              labelText: 'affiliationSpell'.tr(),
+              helperText: 'affiliationSpellHint'.tr(),
+            ),
+            onTapOutside: (_) => FocusManager.instance.primaryFocus?.unfocus(),
+            onSubmitted: isBusy.value || !emailValid
+                ? null
+                : (_) => performNext(),
+          )
+        else
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton(
+              onPressed: isBusy.value
+                  ? null
+                  : () => showInviteCode.value = true,
+              child: Text('createAccountHaveInviteCode'.tr()),
+            ),
           ),
-          onTapOutside: (_) => FocusManager.instance.primaryFocus?.unfocus(),
-          onSubmitted: isBusy.value ? null : (_) => performNext(),
+        AuthFormActions(
+          isBusy: isBusy.value || !emailValid,
+          onNext: performNext,
         ),
-        if (!kIsWeb)
-          AuthAltMethodsRow(
-            label: 'orCreateWith'.tr(),
-            children: [
-              AuthMethodIconButton(
-                onPressed: () => onOidc('github'),
-                icon: getProviderIcon(
-                  'github',
-                  size: 18,
-                  color: methodIconColor,
-                ),
-                tooltip: 'GitHub',
-              ),
-              AuthMethodIconButton(
-                onPressed: () => onOidc('google'),
-                icon: getProviderIcon(
-                  'google',
-                  size: 18,
-                  color: methodIconColor,
-                ),
-                tooltip: 'Google',
-              ),
-              AuthMethodIconButton(
-                onPressed: () => onOidc('apple'),
-                icon: getProviderIcon(
-                  'apple',
-                  size: 18,
-                  color: methodIconColor,
-                ),
-                tooltip: 'Apple Account',
-              ),
-            ],
-          ),
-        AuthFormActions(isBusy: isBusy.value, onNext: performNext),
       ],
     );
   }
@@ -254,6 +295,32 @@ class _CreateAccountPasswordScreen extends HookConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final isBusy = useState(false);
+    final showPassword = useState(false);
+    useListenable(passwordController);
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+
+    final password = passwordController.text;
+    final passwordProblem = password.isEmpty
+        ? null
+        : password.length < 4
+        ? 'createAccountPasswordTooShort'.tr()
+        : password.length > 128
+        ? 'createAccountPasswordTooLong'.tr()
+        : null;
+    final passwordValid = password.isNotEmpty && passwordProblem == null;
+    final strength = _passwordStrength(password);
+    final strengthLabel = switch (strength) {
+      1 => 'createAccountPasswordWeak'.tr(),
+      2 => 'createAccountPasswordFair'.tr(),
+      3 => 'createAccountPasswordStrong'.tr(),
+      _ => '',
+    };
+    final strengthColor = switch (strength) {
+      1 => scheme.error,
+      2 => scheme.tertiary,
+      _ => scheme.primary,
+    };
 
     useEffect(() {
       onBusy.call(isBusy.value);
@@ -261,9 +328,10 @@ class _CreateAccountPasswordScreen extends HookConsumerWidget {
     }, [isBusy]);
 
     void performNext() {
-      final password = passwordController.text;
-      if (password.isEmpty) {
-        showErrorAlert('fieldCannotBeEmpty'.tr());
+      if (!passwordValid) {
+        if (password.isEmpty) {
+          showErrorAlert('fieldCannotBeEmpty'.tr());
+        }
         return;
       }
       onNext();
@@ -277,20 +345,70 @@ class _CreateAccountPasswordScreen extends HookConsumerWidget {
           title: 'password'.tr(),
           subtitle: 'authFactorPasswordDescription'.tr(),
         ),
-        TextField(
-          controller: passwordController,
-          obscureText: true,
-          autocorrect: false,
-          enableSuggestions: false,
-          textInputAction: TextInputAction.done,
-          autofillHints: const [AutofillHints.newPassword],
-          decoration: InputDecoration(labelText: 'password'.tr()),
-          onTapOutside: (_) => FocusManager.instance.primaryFocus?.unfocus(),
-          onSubmitted: isBusy.value ? null : (_) => performNext(),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: kAuthGapSm,
+          children: [
+            TextField(
+              controller: passwordController,
+              obscureText: !showPassword.value,
+              autocorrect: false,
+              enableSuggestions: false,
+              textInputAction: TextInputAction.done,
+              autofillHints: const [AutofillHints.newPassword],
+              decoration: InputDecoration(
+                labelText: 'password'.tr(),
+                errorText: passwordProblem,
+                suffixIcon: IconButton(
+                  onPressed: () => showPassword.value = !showPassword.value,
+                  tooltip: showPassword.value
+                      ? 'createAccountHidePassword'.tr()
+                      : 'createAccountShowPassword'.tr(),
+                  icon: Icon(
+                    showPassword.value
+                        ? Symbols.visibility_off
+                        : Symbols.visibility,
+                    size: 20,
+                  ),
+                ),
+              ),
+              onTapOutside: (_) =>
+                  FocusManager.instance.primaryFocus?.unfocus(),
+              onSubmitted: isBusy.value ? null : (_) => performNext(),
+            ),
+            if (password.isNotEmpty && passwordProblem == null) ...[
+              Row(
+                spacing: 4,
+                children: [
+                  for (var bar = 1; bar <= 3; bar++)
+                    Expanded(
+                      child: Container(
+                        height: 4,
+                        decoration: BoxDecoration(
+                          color: bar <= strength
+                              ? strengthColor
+                              : scheme.outlineVariant,
+                          borderRadius: BorderRadius.circular(2),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  strengthLabel,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
+            ],
+          ],
         ),
         AuthFormActions(
           showBack: true,
-          isBusy: isBusy.value,
+          isBusy: isBusy.value || !passwordValid,
           onBack: onBack,
           onNext: performNext,
         ),
@@ -321,6 +439,22 @@ class _CreateAccountProfileScreen extends HookConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final isBusy = useState(false);
+    useListenable(usernameController);
+    useListenable(nicknameController);
+
+    final username = usernameController.text.trim();
+    final nickname = nicknameController.text.trim();
+    final usernameProblem = username.isEmpty
+        ? null
+        : !RegExp(r'^[A-Za-z0-9_-]{2,256}$').hasMatch(username)
+        ? 'createAccountUsernameProblem'.tr()
+        : null;
+    final usernamePreview =
+        username.isNotEmpty && usernameProblem == null && username.length >= 2
+        ? 'createAccountUsernamePreview'.tr(args: [username])
+        : null;
+    final canContinue =
+        username.isNotEmpty && nickname.isNotEmpty && usernameProblem == null;
 
     useEffect(() {
       onBusy.call(isBusy.value);
@@ -328,12 +462,11 @@ class _CreateAccountProfileScreen extends HookConsumerWidget {
     }, [isBusy]);
 
     Future<void> performNext() async {
-      final username = usernameController.text.trim();
-      final nickname = nicknameController.text.trim();
       if (username.isEmpty || nickname.isEmpty) {
         showErrorAlert('fieldCannotBeEmpty'.tr());
         return;
       }
+      if (usernameProblem != null) return;
 
       // Validate username availability with API
       isBusy.value = true;
@@ -370,7 +503,8 @@ class _CreateAccountProfileScreen extends HookConsumerWidget {
           ],
           decoration: InputDecoration(
             labelText: 'username'.tr(),
-            helperText: 'usernameCannotChangeHint'.tr(),
+            helperText: usernamePreview ?? 'usernameCannotChangeHint'.tr(),
+            errorText: usernameProblem,
           ),
           onTapOutside: (_) => FocusManager.instance.primaryFocus?.unfocus(),
           onSubmitted: isBusy.value ? null : (_) => performNext(),
@@ -386,7 +520,7 @@ class _CreateAccountProfileScreen extends HookConsumerWidget {
         ),
         AuthFormActions(
           showBack: true,
-          isBusy: isBusy.value,
+          isBusy: isBusy.value || !canContinue,
           onBack: onBack,
           onNext: performNext,
         ),
@@ -422,7 +556,7 @@ class _CreateAccountTermsScreen extends HookConsumerWidget {
 
     void performNext() {
       if (!termsAccepted.value) {
-        showErrorAlert('Please accept the terms of service to continue');
+        showErrorAlert('createAccountAgreeTermsRequired'.tr());
         return;
       }
       onNext();
@@ -801,7 +935,15 @@ class CreateAccountContent extends HookConsumerWidget {
                   key: const ValueKey(0),
                   emailController: emailController,
                   affiliationSpellController: affiliationSpellController,
-                  onNext: () => period.value++,
+                  onNext: () {
+                    if (usernameController.text.trim().isEmpty) {
+                      final suggested = _suggestUsername(emailController.text);
+                      if (suggested.isNotEmpty) {
+                        usernameController.text = suggested;
+                      }
+                    }
+                    period.value++;
+                  },
                   onBusy: (value) => isBusy.value = value,
                   onOidc: withOidc,
                 ),

@@ -1,5 +1,9 @@
 import 'dart:convert';
+import 'dart:io' show Platform;
 
+import 'package:device_info_plus/device_info_plus.dart';
+// ignore: depend_on_referenced_packages
+import 'package:device_info_plus_platform_interface/device_info_plus_platform_interface.dart';
 import 'package:dio/dio.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/services.dart';
@@ -79,9 +83,9 @@ Map<String, dynamic> _challengeJson(String id) => {
   'updated_at': DateTime.utc(2026).toIso8601String(),
 };
 
-Map<String, dynamic> _factorJson(String id) => {
+Map<String, dynamic> _factorJson(String id, {int type = 0}) => {
   'id': id,
-  'type': 0,
+  'type': type,
   'created_at': DateTime.utc(2026).toIso8601String(),
   'updated_at': DateTime.utc(2026).toIso8601String(),
   'deleted_at': null,
@@ -91,10 +95,26 @@ Map<String, dynamic> _factorJson(String id) => {
   'created_response': null,
 };
 
+class _FakeLinuxDeviceInfoPlatform extends DeviceInfoPlatform {
+  @override
+  Future<BaseDeviceInfo> deviceInfo() async => LinuxDeviceInfo(
+    name: 'Linux',
+    id: 'linux',
+    prettyName: 'Linux',
+    machineId: 'test-guid',
+  );
+}
+
 /// Builds the challenge request payload, which reads the device identity
 /// through the device_info plugin; the test host answers it with a canned
-/// macOS payload so the lookup step can reach the network.
+/// payload so the lookup step can reach the network.
 void _mockMacOsDeviceInfo() {
+  // On Linux, device_info_plus casts the method-channel result to
+  // LinuxDeviceInfo, which a plain map cannot satisfy.
+  if (Platform.isLinux) {
+    DeviceInfoPlatform.instance = _FakeLinuxDeviceInfoPlatform();
+    return;
+  }
   final messenger =
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
   const channel = MethodChannel('dev.fluttercommunity.plus/device_info');
@@ -222,7 +242,10 @@ void main() {
         // The first read is refused the way a challenge that no longer matches
         // the caller's IP / user agent is.
         if (id == 'challenge-1') return _json(_challengeNotFound, 404);
-        return _json([_factorJson('factor-1')], 200);
+        return _json([
+          _factorJson('factor-1'),
+          _factorJson('factor-2', type: 3),
+        ], 200);
       }
       return _json(<String, dynamic>{}, 200);
     });
@@ -245,46 +268,108 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
   });
 
-  testWidgets(
-    'surfaces the error when the factor read keeps being refused',
-    (tester) async {
-      _mockMacOsDeviceInfo();
-      var created = 0;
-      final factorReads = <String>[];
-      final adapter = await _pumpLookup(
-        tester,
-        (options) {
-          if (options.method == 'POST' &&
-              options.path == '/stargate/auth/challenge') {
-            created++;
-            return _json(_challengeJson('challenge-$created'), 200);
-          }
-          final factors = _factorsPath.firstMatch(options.path);
-          if (factors != null) {
-            factorReads.add(factors.group(1)!);
-            return _json(_challengeNotFound, 404);
-          }
-          return _json(<String, dynamic>{}, 200);
-        },
-        withOverlay: true,
-      );
+  testWidgets('auto-selects the only usable factor', (tester) async {
+    _mockMacOsDeviceInfo();
+    final adapter = await _pumpLookup(tester, (options) {
+      if (options.method == 'POST' &&
+          options.path == '/stargate/auth/challenge') {
+        return _json(_challengeJson('challenge-1'), 200);
+      }
+      final factors = _factorsPath.firstMatch(options.path);
+      if (factors != null) {
+        return _json([_factorJson('factor-1')], 200);
+      }
+      return _json(<String, dynamic>{}, 200);
+    });
 
-      // The retry happens exactly once — the recovery must never loop.
-      expect(created, 2);
-      expect(factorReads, ['challenge-1', 'challenge-2']);
+    // The picker is skipped for a single factor and its credential screen is
+    // shown directly. No code request is sent for a password factor.
+    expect(find.text('Pick a factor'), findsNothing);
+    expect(find.text('Password'), findsWidgets);
+    expect(find.text('Use another method'), findsNothing);
+    expect(
+      adapter.requests.where(
+        (r) => r.method == 'POST' && r.path.contains('/factors/'),
+      ),
+      isEmpty,
+    );
 
-      // The flow stayed on the lookup step and raised the usual error alert.
-      expect(find.text('Welcome back!'), findsOneWidget);
-      expect(find.text('Pick a factor'), findsNothing);
-      expect(find.byType(AlertDialog), findsOneWidget);
-      expect(find.text('Something went wrong'), findsOneWidget);
-      expect(
-        adapter.requests.last.path,
-        '/stargate/auth/challenge/challenge-2/factors',
-      );
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(seconds: 1));
+  });
 
-      await tester.pumpWidget(const SizedBox.shrink());
-      await tester.pump(const Duration(seconds: 1));
-    },
-  );
+  testWidgets('offers another method when more than one factor is usable', (
+    tester,
+  ) async {
+    _mockMacOsDeviceInfo();
+    await _pumpLookup(tester, (options) {
+      if (options.method == 'POST' &&
+          options.path == '/stargate/auth/challenge') {
+        return _json(_challengeJson('challenge-1'), 200);
+      }
+      final factors = _factorsPath.firstMatch(options.path);
+      if (factors != null) {
+        return _json([
+          _factorJson('factor-1'),
+          _factorJson('factor-2', type: 3),
+        ], 200);
+      }
+      return _json(<String, dynamic>{}, 200);
+    });
+
+    expect(find.text('Pick a factor'), findsOneWidget);
+    await tester.tap(find.text('Password').first);
+    await tester.pump();
+    await tester.tap(find.widgetWithText(FilledButton, 'Next'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    expect(find.text('Use another method'), findsOneWidget);
+    await tester.tap(find.text('Use another method'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    expect(find.text('Pick a factor'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(seconds: 1));
+  });
+
+  testWidgets('surfaces the error when the factor read keeps being refused', (
+    tester,
+  ) async {
+    _mockMacOsDeviceInfo();
+    var created = 0;
+    final factorReads = <String>[];
+    final adapter = await _pumpLookup(tester, (options) {
+      if (options.method == 'POST' &&
+          options.path == '/stargate/auth/challenge') {
+        created++;
+        return _json(_challengeJson('challenge-$created'), 200);
+      }
+      final factors = _factorsPath.firstMatch(options.path);
+      if (factors != null) {
+        factorReads.add(factors.group(1)!);
+        return _json(_challengeNotFound, 404);
+      }
+      return _json(<String, dynamic>{}, 200);
+    }, withOverlay: true);
+
+    // The retry happens exactly once — the recovery must never loop.
+    expect(created, 2);
+    expect(factorReads, ['challenge-1', 'challenge-2']);
+
+    // The flow stayed on the lookup step and raised the usual error alert.
+    expect(find.text('Welcome back!'), findsOneWidget);
+    expect(find.text('Pick a factor'), findsNothing);
+    expect(find.byType(AlertDialog), findsOneWidget);
+    expect(find.text('Something went wrong'), findsOneWidget);
+    expect(
+      adapter.requests.last.path,
+      '/stargate/auth/challenge/challenge-2/factors',
+    );
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(seconds: 1));
+  });
 }

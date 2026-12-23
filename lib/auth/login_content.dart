@@ -114,6 +114,17 @@ List<SnAuthFactor> _filterLoginFactors(Iterable<SnAuthFactor> factors) {
 /// TOTP, NFC, passwords and passkeys need no request.
 bool _factorNeedsCodeRequest(SnAuthFactor factor) => factor.type == 1;
 
+/// Factors a picker can actually act on: platform-capable and not already
+/// consumed by the challenge.
+List<SnAuthFactor> _selectableLoginFactors(
+  Iterable<SnAuthFactor>? factors, {
+  List<String> blacklistedIds = const [],
+}) {
+  return _filterLoginFactors(
+    factors ?? const [],
+  ).where((factor) => !blacklistedIds.contains(factor.id)).toList();
+}
+
 class _QrLoginChallenge {
   final String qrChallengeId;
   final String authChallengeId;
@@ -284,6 +295,8 @@ class _LoginCheckScreen extends HookConsumerWidget {
   final Function(SnAuthChallenge?) onChallenge;
   final Function(List<SnAuthFactor>) onFactors;
   final VoidCallback onNext;
+  final VoidCallback? onTryAnotherWay;
+  final bool canTryAnotherWay;
   final Function(bool) onBusy;
 
   const _LoginCheckScreen({
@@ -293,12 +306,15 @@ class _LoginCheckScreen extends HookConsumerWidget {
     required this.onChallenge,
     required this.onFactors,
     required this.onNext,
+    this.onTryAnotherWay,
+    this.canTryAnotherWay = false,
     required this.onBusy,
   });
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final isBusy = useState(false);
+    final isSendingCode = useState(false);
     final passwordController = useTextEditingController();
     final isScanning = useState(false);
     final scanError = useState<String?>(null);
@@ -375,6 +391,27 @@ class _LoginCheckScreen extends HookConsumerWidget {
         return;
       } finally {
         isBusy.value = false;
+      }
+    }
+
+    Future<void> requestCode() async {
+      if (isSendingCode.value) return;
+      isSendingCode.value = true;
+      try {
+        final client = ref.read(solarNetworkClientProvider);
+        await client.dio.post(
+          '/stargate/auth/challenge/${challenge!.id}/factors/${factor!.id}',
+        );
+        if (!context.mounted) return;
+        showSnackBar(
+          'loginCodeSent'.tr(
+            args: [(kFactorTypes[factor!.type]?.$1 ?? 'unknown').tr()],
+          ),
+        );
+      } catch (err) {
+        showErrorAlert(err);
+      } finally {
+        isSendingCode.value = false;
       }
     }
 
@@ -537,11 +574,11 @@ class _LoginCheckScreen extends HookConsumerWidget {
             : const Icon(Symbols.fingerprint),
         label: Text('passkeyAuthenticate'.tr()),
       );
-    } else if ([0].contains(factor!.type)) {
+    } else if (factor!.type == 0 || factor!.type == 5) {
       credentialInput = AuthFactorTextInput(
         controller: passwordController,
-        label: 'password'.tr(),
-        obscureText: true,
+        label: factor!.type == 0 ? 'password'.tr() : 'recoveryCode'.tr(),
+        obscureText: factor!.type == 0,
         onSubmitted: isBusy.value ? null : (_) => performCheckTicket(),
       );
     } else {
@@ -554,25 +591,51 @@ class _LoginCheckScreen extends HookConsumerWidget {
       );
     }
 
+    final factorInfo = kFactorTypes[factor!.type];
     return AuthFormColumn(
       children: [
         AuthFormHeader(
-          icon: Symbols.asterisk,
-          title: 'loginEnterPassword'.tr(),
+          icon: factorInfo?.$3 ?? Symbols.asterisk,
+          title: (factorInfo?.$1 ?? 'unknown').tr(),
+          subtitle: (factorInfo?.$2 ?? 'unknown').tr(),
         ),
+        if (factor!.type == 1 || canTryAnotherWay)
+          Wrap(
+            alignment: WrapAlignment.end,
+            spacing: kAuthGapSm,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              if (factor!.type == 1)
+                TextButton.icon(
+                  onPressed: isBusy.value || isSendingCode.value
+                      ? null
+                      : requestCode,
+                  icon: isSendingCode.value
+                      ? const SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Symbols.mail, size: 18),
+                  label: Text('loginResendCode'.tr()),
+                  style: TextButton.styleFrom(
+                    visualDensity: VisualDensity.compact,
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
+                ),
+              if (canTryAnotherWay)
+                TextButton.icon(
+                  onPressed: isBusy.value ? null : onTryAnotherWay,
+                  icon: const Icon(Symbols.swap_horiz, size: 18),
+                  label: Text('loginUseAnotherMethod'.tr()),
+                  style: TextButton.styleFrom(
+                    visualDensity: VisualDensity.compact,
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
+                ),
+            ],
+          ),
         credentialInput,
-        AuthSectionCard(
-          children: [
-            ListTile(
-              leading: Icon(
-                kFactorTypes[factor!.type]?.$3 ?? Symbols.question_mark,
-                color: scheme.primary,
-              ),
-              title: Text(kFactorTypes[factor!.type]?.$1 ?? 'unknown').tr(),
-              subtitle: Text(kFactorTypes[factor!.type]?.$2 ?? 'unknown').tr(),
-            ),
-          ],
-        ),
         if (factor!.type != 6 && factor!.type != 7)
           AuthFormActions(isBusy: isBusy.value, onNext: performCheckTicket),
       ],
@@ -652,6 +715,7 @@ class LoginContent extends HookConsumerWidget {
             } catch (_) {
               // Best-effort refill; the picker also re-fetches on rebuild.
             }
+            factorPicked.value = null;
             period.value = 1;
           }
         } catch (_) {
@@ -671,6 +735,10 @@ class LoginContent extends HookConsumerWidget {
         : 1 -
               (currentTicket.value!.stepRemain /
                   currentTicket.value!.stepTotal);
+    final selectableFactorCount = _selectableLoginFactors(
+      factors.value,
+      blacklistedIds: currentTicket.value?.blacklistFactors ?? const [],
+    ).length;
 
     return Column(
       children: [
@@ -715,7 +783,15 @@ class LoginContent extends HookConsumerWidget {
                   onChallenge: (SnAuthChallenge? p0) =>
                       currentTicket.value = p0,
                   onFactors: (p0) => factors.value = p0,
-                  onNext: () => period.value = 1,
+                  onNext: () {
+                    factorPicked.value = null;
+                    period.value = 1;
+                  },
+                  onTryAnotherWay: () {
+                    factorPicked.value = null;
+                    period.value = 1;
+                  },
+                  canTryAnotherWay: selectableFactorCount > 1,
                   onBusy: (value) => isBusy.value = value,
                 ),
                 _ => _LoginLookupScreen(
@@ -759,6 +835,7 @@ class _LoginPickerScreen extends HookConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final isBusy = useState(false);
     final factorPicked = useState<SnAuthFactor?>(null);
+    final autoPickedKey = useRef<String?>(null);
 
     useEffect(() {
       onBusy.call(isBusy.value);
@@ -774,9 +851,9 @@ class _LoginPickerScreen extends HookConsumerWidget {
       return null;
     }, [challenge]);
 
-    void performGetFactorCode() async {
-      final picked = factorPicked.value;
-      if (picked == null) return;
+    Future<void> selectFactor(SnAuthFactor picked) async {
+      if (isBusy.value) return;
+      factorPicked.value = picked;
 
       // Stargate issues a code only for the email factor; TOTP, NFC, passkeys
       // and the password need no request (and reject one). Go straight to
@@ -788,21 +865,21 @@ class _LoginPickerScreen extends HookConsumerWidget {
       }
 
       isBusy.value = true;
-      final client = ref.watch(solarNetworkClientProvider);
+      final client = ref.read(solarNetworkClientProvider);
 
       try {
         await client.dio.post(
           '/stargate/auth/challenge/${challenge!.id}/factors/${picked.id}',
         );
+        if (!context.mounted) return;
         onPickFactor(picked);
         onNext();
       } catch (err) {
         if (err is DioException && err.response?.statusCode == 400) {
-          onPickFactor(factors!.where((x) => x == factorPicked.value).first);
+          if (!context.mounted) return;
+          onPickFactor(picked);
           onNext();
-          if (context.mounted) {
-            showSnackBar(err.response!.data.toString());
-          }
+          showSnackBar(err.response!.data.toString());
           return;
         }
         showErrorAlert(err);
@@ -812,6 +889,41 @@ class _LoginPickerScreen extends HookConsumerWidget {
       }
     }
 
+    void performGetFactorCode() {
+      final picked = factorPicked.value;
+      if (picked == null) return;
+      selectFactor(picked);
+    }
+
+    final blacklistedIds = challenge?.blacklistFactors ?? const <String>[];
+    final selectableFactors = _selectableLoginFactors(
+      factors,
+      blacklistedIds: blacklistedIds,
+    );
+    final displayFactors = _filterLoginFactors(factors ?? const []);
+
+    // With one usable factor there is nothing to choose: go straight to it,
+    // issuing a code when that factor needs one. Guarded per challenge/factor
+    // so polling rebuilds cannot request the same code twice.
+    useEffect(() {
+      final current = challenge;
+      if (current == null || current.stepRemain <= 0) return null;
+      final usable = _selectableLoginFactors(
+        factors,
+        blacklistedIds: current.blacklistFactors,
+      );
+      if (usable.length != 1) return null;
+      final only = usable.single;
+      final key = '${current.id}:${only.id}';
+      if (autoPickedKey.value == key) return null;
+      autoPickedKey.value = key;
+      Future.microtask(() {
+        if (!context.mounted) return;
+        selectFactor(only);
+      });
+      return null;
+    }, [challenge?.id, factors]);
+
     return AuthFormColumn(
       columnKey: const ValueKey<int>(1),
       children: [
@@ -820,14 +932,40 @@ class _LoginPickerScreen extends HookConsumerWidget {
           title: 'loginPickFactor'.tr(),
           subtitle: 'loginMultiFactor'.plural(challenge!.stepRemain),
         ),
-        AuthFactorRadioList(
-          factors: _filterLoginFactors(factors ?? const []),
-          selected: factorPicked.value,
-          blacklistedIds: challenge!.blacklistFactors,
-          onSelected: (value) => factorPicked.value = value,
-        ),
+        if (displayFactors.isEmpty)
+          AuthSectionCard(
+            padding: const EdgeInsets.all(16),
+            children: [
+              Row(
+                children: [
+                  const SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  ),
+                  const Gap(12),
+                  Expanded(
+                    child: Text(
+                      'loginWaitingOtherDevice'.tr(),
+                      style: Theme.of(context).textTheme.bodyMedium,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          )
+        else
+          AuthFactorRadioList(
+            factors: displayFactors,
+            selected: factorPicked.value,
+            blacklistedIds: blacklistedIds,
+            onSelected: (value) => factorPicked.value = value,
+          ),
         AuthFormActions(
-          isBusy: isBusy.value || factorPicked.value == null,
+          isBusy:
+              isBusy.value ||
+              factorPicked.value == null ||
+              !selectableFactors.any((factor) => factor == factorPicked.value),
           onNext: performGetFactorCode,
         ),
       ],
