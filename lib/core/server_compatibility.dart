@@ -26,27 +26,76 @@ class ServerCapability {
       );
 }
 
-/// Capabilities advertised by the server via `/meta`, keyed by feature name.
-/// Used to gate optional product sections behind server `ApiFeature` flags.
+/// Capabilities advertised by the server, keyed by feature name.
+///
+/// Blade's `/meta` aggregates each service's gRPC capability registry, which
+/// only lists the legacy `ApiFeature` names. Stargate's module-declared
+/// capabilities (e.g. `affiliations`) are reported by `/api/modules`
+/// (through the gateway: `/stargate/modules`), so both documents are merged.
+/// Either request may be unavailable on older servers; the other still
+/// contributes its entries.
 final serverCapabilitiesProvider =
     FutureProvider<Map<String, ServerCapability>>((ref) async {
-      final client = ref.watch(solarNetworkClientProvider);
-      final response = await client.dio.get<Map<String, dynamic>>(
-        '/meta',
-        options: Options(validateStatus: (_) => true),
-      );
-      final data = response.data;
-      if (response.statusCode != 200 || data is! Map) return const {};
-      final raw = data?['capabilities'] ?? {};
-      if (raw is! Map) return const {};
-      return {
-        for (final entry in raw.entries)
-          if (entry.key is String && entry.value is Map)
-            entry.key as String: ServerCapability.fromJson(
-              Map<String, dynamic>.from(entry.value as Map),
-            ),
-      };
+      final dio = ref.watch(solarNetworkClientProvider).dio;
+      final results = await Future.wait<Object?>([
+        _fetchMetaCapabilities(dio),
+        _fetchModuleCapabilities(dio),
+      ]);
+      final meta = results[0] as Map<String, ServerCapability>?;
+      final modules = results[1] as List<String>?;
+      if (meta == null && modules == null) {
+        throw StateError('Unable to read server capabilities');
+      }
+      final capabilities = <String, ServerCapability>{...?meta};
+      for (final name in modules ?? const <String>[]) {
+        capabilities.putIfAbsent(
+          name,
+          () => const ServerCapability(enabled: true),
+        );
+      }
+      return capabilities;
     });
+
+Future<Map<String, ServerCapability>?> _fetchMetaCapabilities(Dio dio) async {
+  try {
+    final response = await dio.get<Map<String, dynamic>>(
+      '/meta',
+      options: Options(validateStatus: (_) => true),
+    );
+    final data = response.data;
+    if (response.statusCode != 200 || data == null) return null;
+    final raw = data['capabilities'];
+    if (raw is! Map) return null;
+    return {
+      for (final entry in raw.entries)
+        if (entry.key is String && entry.value is Map)
+          entry.key as String: ServerCapability.fromJson(
+            Map<String, dynamic>.from(entry.value as Map),
+          ),
+    };
+  } catch (_) {
+    return null;
+  }
+}
+
+Future<List<String>?> _fetchModuleCapabilities(Dio dio) async {
+  try {
+    final response = await dio.get<Map<String, dynamic>>(
+      '/stargate/modules',
+      options: Options(validateStatus: (_) => true),
+    );
+    final data = response.data;
+    if (response.statusCode != 200 || data == null) return null;
+    final raw = data['capabilities'];
+    if (raw is! List) return null;
+    return [
+      for (final item in raw)
+        if (item is String && item.isNotEmpty) item,
+    ];
+  } catch (_) {
+    return null;
+  }
+}
 
 /// Whether [feature] is enabled according to the server capabilities.
 ///
@@ -57,11 +106,7 @@ bool serverFeatureEnabled(
   String feature,
 ) => capabilities == null || capabilities[feature]?.enabled == true;
 
-enum ServerCompatibilityIssue {
-  invalidMetadata,
-  incomplete,
-  missingCapability,
-}
+enum ServerCompatibilityIssue { invalidMetadata, incomplete, missingCapability }
 
 class ServerCompatibility {
   final ServerCompatibilityIssue? issue;
