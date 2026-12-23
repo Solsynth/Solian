@@ -437,7 +437,9 @@ ThemeData createAppTheme(Brightness brightness, AppSettings settings) {
       extendedIconLabelSpacing: SolSpace.md,
     ),
     dialogTheme: DialogThemeData(
-      backgroundColor: colorScheme.surfaceContainerLow,
+      // Sheets and dialogs carry the mid tier: their contents are commonly
+      // filled cards on surfaceContainerLow, which must stay visible on them.
+      backgroundColor: colorScheme.surfaceContainer,
       surfaceTintColor: Colors.transparent,
       shadowColor: colorScheme.shadow.withValues(alpha: 0.18),
       elevation: 3,
@@ -464,8 +466,8 @@ ThemeData createAppTheme(Brightness brightness, AppSettings settings) {
       iconColor: colorScheme.primary,
     ),
     bottomSheetTheme: BottomSheetThemeData(
-      backgroundColor: colorScheme.surfaceContainerLow,
-      modalBackgroundColor: colorScheme.surfaceContainerLow,
+      backgroundColor: colorScheme.surfaceContainer,
+      modalBackgroundColor: colorScheme.surfaceContainer,
       surfaceTintColor: Colors.transparent,
       elevation: 0,
       modalElevation: 0,
@@ -716,11 +718,14 @@ ColorScheme _seedPaper(
     surface: shade(isDark ? 7.5 : 97.5, 0.7),
     surfaceDim: shade(isDark ? 5 : 87),
     surfaceBright: shade(isDark ? 25 : 99, 0.5),
+    // The container ladder is deliberately wide: cards are filled with the
+    // lower tiers, so each step has to stay distinguishable from the one
+    // below it on both light and dark surfaces.
     surfaceContainerLowest: shade(isDark ? 4 : 100, 0.3),
-    surfaceContainerLow: shade(isDark ? 11 : 96),
-    surfaceContainer: shade(isDark ? 14 : 93),
-    surfaceContainerHigh: shade(isDark ? 19 : 90),
-    surfaceContainerHighest: shade(isDark ? 24 : 87),
+    surfaceContainerLow: shade(isDark ? 10 : 96),
+    surfaceContainer: shade(isDark ? 15 : 92.5),
+    surfaceContainerHigh: shade(isDark ? 20.5 : 89),
+    surfaceContainerHighest: shade(isDark ? 26.5 : 85.5),
     onSurface: shade(isDark ? 93 : 12, 1.1),
     onSurfaceVariant: shade(isDark ? 80 : 32, 1.25),
     outline: shade(isDark ? 62 : 52, 1.4),
