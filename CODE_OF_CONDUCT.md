@@ -11,7 +11,8 @@ Before you continue, please read and agree to the Solsynth's CLA:
 <https://solsynth.dev/legal/contributor-license>
 
 Besides, we're not accepting pure AI contribution,
-you at least need have the ability to code that language in order to review AI changes.
+you at least need have the ability to code in at least one programming language
+in order to review AI changes.
 
 We won't enforcing any human edit percentage in your PR,
 that will be inappropriate these days.
