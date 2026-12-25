@@ -11,6 +11,7 @@ import 'package:island/core/network/api_error.dart';
 import 'package:island/core/session_cookie.dart';
 import 'package:island/core/network/media_proxy_server.dart';
 import 'package:island/core/network/relay.dart';
+import 'package:island/core/risk_captcha.dart';
 import 'package:island/core/ai_authorization.dart';
 import 'package:logging/logging.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -721,6 +722,7 @@ final stargateApiClientProvider = Provider<Dio>((ref) {
             if (userAgent.value != null) {
               options.headers['User-Agent'] = userAgent.value;
             }
+            attachRiskCaptchaHeader(ref, options);
 
             return handler.next(options);
           },
@@ -781,6 +783,14 @@ final stargateApiClientProvider = Provider<Dio>((ref) {
             return handler.resolve(retried);
           }
         }
+        final riskRetried = await retryAfterRiskCaptcha(
+          ref: ref,
+          dio: dio,
+          error: error,
+        );
+        if (riskRetried != null) {
+          return handler.resolve(riskRetried);
+        }
         if (error.response?.statusCode == 503) {
           final networkStatusNotifier = ref.read(
             networkStatusProvider.notifier,
@@ -805,7 +815,8 @@ final stargateApiClientProvider = Provider<Dio>((ref) {
       ],
       retryEvaluator: (err, _) =>
           err.requestOptions.method == 'GET' &&
-          err.response?.statusCode != 401,
+          err.response?.statusCode != 401 &&
+          err.response?.statusCode != 423,
     ),
   ]);
 
@@ -850,6 +861,7 @@ final apiClientProvider = Provider<Dio>((ref) {
             if (userAgent.value != null) {
               options.headers['User-Agent'] = userAgent.value;
             }
+            attachRiskCaptchaHeader(ref, options);
 
             return handler.next(options);
           },
@@ -912,6 +924,14 @@ final apiClientProvider = Provider<Dio>((ref) {
             return handler.resolve(retried);
           }
         }
+        final riskRetried = await retryAfterRiskCaptcha(
+          ref: ref,
+          dio: dio,
+          error: error,
+        );
+        if (riskRetried != null) {
+          return handler.resolve(riskRetried);
+        }
         if (error.response?.statusCode == 503) {
           final networkStatusNotifier = ref.read(
             networkStatusProvider.notifier,
@@ -935,7 +955,8 @@ final apiClientProvider = Provider<Dio>((ref) {
       ],
       retryEvaluator: (err, _) =>
           err.requestOptions.method == 'GET' &&
-          err.response?.statusCode != 401,
+          err.response?.statusCode != 401 &&
+          err.response?.statusCode != 423,
     ),
   ]);
 

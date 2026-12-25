@@ -40,4 +40,4 @@ final class CaptchaUrlProvider
   }
 }
 
-String _$captchaUrlHash() => r'5d59de4f26a0544bf4fbd5209943f0b111959ce6';
+String _$captchaUrlHash() => r'087e207eb87e7119b7c998b037475539ddf899f2';
