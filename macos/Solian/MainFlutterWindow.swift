@@ -25,6 +25,7 @@ private final class MainViewPluginRegistrar: NSObject, FlutterPluginRegistrar {
     self.mainViewController = viewController
   }
 
+  var engineIdentifier: Int64 { base.engineIdentifier }
   var messenger: FlutterBinaryMessenger { base.messenger }
   var textures: FlutterTextureRegistry { base.textures }
   var view: NSView? { mainView ?? base.view }
@@ -44,6 +45,10 @@ private final class MainViewPluginRegistrar: NSObject, FlutterPluginRegistrar {
 
   func publish(_ value: NSObject) {
     base.publish(value)
+  }
+
+  func valuePublished(byPlugin pluginKey: String) -> NSObject? {
+    base.valuePublished(byPlugin: pluginKey)
   }
 
   func lookupKey(forAsset asset: String) -> String {
