@@ -7,7 +7,7 @@ are not obvious from a single file.
 
 ## Toolchain
 
-- Flutter **3.47.9**, Dart SDK `>3.10.0` (pinned in `.mise.toml`).
+- Flutter **3.50.4**, Dart SDK `>3.10.0` (pinned in `.mise.toml`).
 - `socommon/` is a git submodule containing the shared Solsynth packages
   (`solar_network_sdk`, `solar_network_foundation`, `island_editor`,
   `island_ui_foundation`, `island_plugin_foundation`, `solsynth_express`,

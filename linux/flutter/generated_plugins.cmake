@@ -15,7 +15,6 @@ list(APPEND FLUTTER_PLUGIN_LIST
   island_desktop_presence
   livekit_client
   media_kit_libs_linux
-  media_kit_video
   multiview_desktop
   open_file_linux
   pasteboard
@@ -23,6 +22,7 @@ list(APPEND FLUTTER_PLUGIN_LIST
   screen_retriever_linux
   super_native_extensions
   url_launcher_linux
+  media_kit_video
   window_manager
 )
 

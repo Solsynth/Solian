@@ -6,19 +6,24 @@
 #include "utils.h"
 
 #include <multiview_desktop/multi_view_desktop_plugin.h>
-#include <protocol_handler_windows/protocol_handler_windows_plugin_c_api.h>
+#include <protocol_handler/protocol_handler_plugin_c_api.h>
 
 int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
                       _In_ wchar_t *command_line, _In_ int show_command)
 {
+  // A link opened while the app runs starts a second process: hand its URL to
+  // the running instance and quit before creating a window.
+  if (ProtocolHandlerForwardToRunningInstance())
+  {
+    return EXIT_SUCCESS;
+  }
+
   HWND hwnd = ::FindWindow(L"FLUTTER_RUNNER_WIN32_WINDOW", L"Solian");
   if (hwnd != NULL)
   {
-    DispatchToProtocolHandler(hwnd);
-
     ::ShowWindow(hwnd, SW_NORMAL);
     ::SetForegroundWindow(hwnd);
-    return EXIT_FAILURE;
+    return EXIT_SUCCESS;
   }
 
   // Attach to console when present (e.g., 'flutter run') or create a
