@@ -20,6 +20,7 @@ import flutter_inappwebview_macos
 import flutter_js
 import flutter_local_notifications
 import flutter_secure_storage_darwin
+import flutter_sharing_intent
 import flutter_timezone
 import flutter_webrtc
 import gal
@@ -69,6 +70,7 @@ func RegisterGeneratedPlugins(registry: FlutterPluginRegistry) {
   FlutterJsPlugin.register(with: registry.registrar(forPlugin: "FlutterJsPlugin"))
   FlutterLocalNotificationsPlugin.register(with: registry.registrar(forPlugin: "FlutterLocalNotificationsPlugin"))
   FlutterSecureStorageDarwinPlugin.register(with: registry.registrar(forPlugin: "FlutterSecureStorageDarwinPlugin"))
+  FlutterSharingIntentMacOSPlugin.register(with: registry.registrar(forPlugin: "FlutterSharingIntentMacOSPlugin"))
   FlutterTimezonePlugin.register(with: registry.registrar(forPlugin: "FlutterTimezonePlugin"))
   FlutterWebRTCPlugin.register(with: registry.registrar(forPlugin: "FlutterWebRTCPlugin"))
   GalPlugin.register(with: registry.registrar(forPlugin: "GalPlugin"))
