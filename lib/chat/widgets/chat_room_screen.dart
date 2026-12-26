@@ -790,10 +790,11 @@ class ChatRoomScreen extends HookConsumerWidget {
       final list = messages.asData?.value;
       if (list == null || list.isEmpty) return null;
 
+      final positions = scrollControllerRef.value.positions;
       final atBottom =
           scrollControllerRef.value.hasClients &&
-          scrollControllerRef.value.positions.isNotEmpty &&
-          scrollControllerRef.value.position.pixels <= 80;
+          positions.isNotEmpty &&
+          positions.last.pixels <= 80;
       if (!atBottom) return null;
 
       // The list is newest-first (reverse: true), so the chronologically

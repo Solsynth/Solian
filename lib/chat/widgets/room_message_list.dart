@@ -221,9 +221,8 @@ class RoomMessageList extends HookConsumerWidget {
         roomId,
       ).select((state) => state.lastReadAnchorMessageId),
     );
-    final roomOpenTime = ref.watch(
-      chatRoomStateProvider(roomId).select((state) => state.roomOpenTime),
-    );
+    final roomOpenTime = useMemoized(DateTime.now, [roomId]);
+    final anchorScope = useMemoized(Object.new);
     final messageLoadGap = ref.watch(
       chatRoomStateProvider(roomId).select((state) => state.messageLoadGap),
     );
@@ -504,9 +503,10 @@ class RoomMessageList extends HookConsumerWidget {
             );
           }
 
-          final groupAvatarAnchorKey = GlobalObjectKey<State<StatefulWidget>>(
-            'group-avatar-$roomId-${message.clientMessageId ?? message.id}',
-          );
+          final groupAvatarAnchorKey = GlobalObjectKey<State<StatefulWidget>>((
+            anchorScope,
+            message.clientMessageId ?? message.id,
+          ));
 
           final grouped = useStickyGroupedDisplay && groupedMessages.length > 1;
           final groupChildren = <Widget>[];
