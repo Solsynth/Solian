@@ -19,14 +19,14 @@ PODS:
   - Firebase/Messaging (12.19.3):
     - Firebase/CoreOnly
     - FirebaseMessaging (~> 12.19.0)
-  - firebase_analytics (13.1.0):
+  - firebase_analytics (13.2.0):
     - firebase_core
     - FirebaseAnalytics (~> 12.19.0)
     - FlutterMacOS
-  - firebase_core (5.2.0):
+  - firebase_core (5.3.0):
     - Firebase/CoreOnly (~> 12.19.0)
     - FlutterMacOS
-  - firebase_messaging (17.1.0):
+  - firebase_messaging (17.2.0):
     - Firebase/CoreOnly (~> 12.19.0)
     - Firebase/Messaging (~> 12.19.0)
     - firebase_core
@@ -81,13 +81,15 @@ PODS:
   - flutter_secure_storage_darwin (10.0.0):
     - Flutter
     - FlutterMacOS
+  - flutter_sharing_intent (1.0.1):
+    - FlutterMacOS
   - flutter_timezone (0.1.0):
     - FlutterMacOS
-  - flutter_webrtc (1.7.0):
+  - flutter_webrtc (1.8.0):
     - FlutterMacOS
     - WebRTC-SDK (= 150.7871.09)
   - FlutterMacOS (1.0.0)
-  - gal (3.0.1):
+  - gal (3.0.2):
     - Flutter
     - FlutterMacOS
   - geocoding_darwin (0.0.1):
@@ -160,7 +162,7 @@ PODS:
   - just_audio (0.0.1):
     - Flutter
     - FlutterMacOS
-  - livekit_client (2.15.0):
+  - livekit_client (2.16.0):
     - flutter_webrtc
     - FlutterMacOS
     - WebRTC-SDK (= 150.7871.09)
@@ -191,11 +193,11 @@ PODS:
     - FlutterMacOS
   - pasteboard (0.0.1):
     - FlutterMacOS
-  - pdfium_flutter (0.4.3):
+  - pdfium_flutter (0.4.4):
     - Flutter
     - FlutterMacOS
   - PromisesObjC (2.4.1)
-  - protocol_handler_macos (0.0.1):
+  - protocol_handler (0.3.0):
     - FlutterMacOS
   - record_darwin (2.0.0):
     - Flutter
@@ -239,6 +241,7 @@ DEPENDENCIES:
   - flutter_js (from `Flutter/ephemeral/.symlinks/plugins/flutter_js/macos`)
   - flutter_local_notifications (from `Flutter/ephemeral/.symlinks/plugins/flutter_local_notifications/macos`)
   - flutter_secure_storage_darwin (from `Flutter/ephemeral/.symlinks/plugins/flutter_secure_storage_darwin/darwin`)
+  - flutter_sharing_intent (from `Flutter/ephemeral/.symlinks/plugins/flutter_sharing_intent/macos`)
   - flutter_timezone (from `Flutter/ephemeral/.symlinks/plugins/flutter_timezone/macos`)
   - flutter_webrtc (from `Flutter/ephemeral/.symlinks/plugins/flutter_webrtc/macos`)
   - FlutterMacOS (from `Flutter/ephemeral`)
@@ -261,7 +264,7 @@ DEPENDENCIES:
   - passkeys_darwin (from `Flutter/ephemeral/.symlinks/plugins/passkeys_darwin/darwin`)
   - pasteboard (from `Flutter/ephemeral/.symlinks/plugins/pasteboard/macos`)
   - pdfium_flutter (from `Flutter/ephemeral/.symlinks/plugins/pdfium_flutter/darwin`)
-  - protocol_handler_macos (from `Flutter/ephemeral/.symlinks/plugins/protocol_handler_macos/macos`)
+  - protocol_handler (from `Flutter/ephemeral/.symlinks/plugins/protocol_handler/macos`)
   - record_darwin (from `Flutter/ephemeral/.symlinks/plugins/record_darwin/darwin`)
   - screen_retriever_macos (from `Flutter/ephemeral/.symlinks/plugins/screen_retriever_macos/macos`)
   - share_plus (from `Flutter/ephemeral/.symlinks/plugins/share_plus/macos`)
@@ -320,6 +323,8 @@ EXTERNAL SOURCES:
     :path: Flutter/ephemeral/.symlinks/plugins/flutter_local_notifications/macos
   flutter_secure_storage_darwin:
     :path: Flutter/ephemeral/.symlinks/plugins/flutter_secure_storage_darwin/darwin
+  flutter_sharing_intent:
+    :path: Flutter/ephemeral/.symlinks/plugins/flutter_sharing_intent/macos
   flutter_timezone:
     :path: Flutter/ephemeral/.symlinks/plugins/flutter_timezone/macos
   flutter_webrtc:
@@ -364,8 +369,8 @@ EXTERNAL SOURCES:
     :path: Flutter/ephemeral/.symlinks/plugins/pasteboard/macos
   pdfium_flutter:
     :path: Flutter/ephemeral/.symlinks/plugins/pdfium_flutter/darwin
-  protocol_handler_macos:
-    :path: Flutter/ephemeral/.symlinks/plugins/protocol_handler_macos/macos
+  protocol_handler:
+    :path: Flutter/ephemeral/.symlinks/plugins/protocol_handler/macos
   record_darwin:
     :path: Flutter/ephemeral/.symlinks/plugins/record_darwin/darwin
   screen_retriever_macos:
@@ -396,9 +401,9 @@ SPEC CHECKSUMS:
   file_saver: 41061028a994eb4fc9a53c5d7ce13d61d03b6ac3
   file_selector_macos: 3af0fddc391c32a6a3956a7d3898ca3a86057a4f
   Firebase: e3c5ab38229ae085490d02398d97b9f5374bbe6e
-  firebase_analytics: fd5977ba91f517fac57d530f30a47b8b2a9413da
-  firebase_core: 30a4fe384d41850a765d4e9b3f80ad865f6bf460
-  firebase_messaging: 4332ed5682154d398a7d3b3cf3698a770396d92b
+  firebase_analytics: 332f3a8415a3d7c088a7f2f150dec9057b72e8cd
+  firebase_core: cb890b5714b9c9306d2429082a4e1fe9936013a4
+  firebase_messaging: e4e0bd4668d8ca924e4975ea24f9664cc92ce115
   FirebaseAnalytics: e9f8c369447e453da23f0455a06e4910bad10de0
   FirebaseCore: ab948de5d99e69aeed3cd6f5ace263ce795b2559
   FirebaseCoreInternal: 656b1c2fd5a1c5976183dc54b73deda78fb26ee3
@@ -409,10 +414,11 @@ SPEC CHECKSUMS:
   flutter_js: 79c3c70d33ba464c67d8eb88639a61aa718cd8b8
   flutter_local_notifications: 1fc7ffb10a83d6a2eeeeddb152d43f1944b0aad0
   flutter_secure_storage_darwin: 46e401699982ee74142909676535e0f6a7321e58
+  flutter_sharing_intent: 0cd5793d7561439b21cf437ec42e21605d8a3249
   flutter_timezone: d272288c69082ad571630e0d17140b3d6b93dc0c
-  flutter_webrtc: e02a78eeadabfe8e907f317e725ef60397fb1e8f
+  flutter_webrtc: 75e5462177b4e2a19c719c9afdb4fced38570ac9
   FlutterMacOS: c232990155153907050900a2e175c7773903ba4e
-  gal: 49b4e48d0ffca13a414561eff9716a990c6260b6
+  gal: 4496df24182942847dc02a746898630bd2d49c2e
   geocoding_darwin: 968545604e6896deeef55517d53a81b3b9801971
   geolocator_apple: ab36aa0e8b7d7a2d7639b3b4e48308394e8cef5e
   GoogleAppMeasurement: f2f676480e4c97936df934aa181bc29caea46975
@@ -423,7 +429,7 @@ SPEC CHECKSUMS:
   irondash_engine_context: 893c7d96d20ce361d7e996f39d360c4c2f9869ba
   island_desktop_presence: 2360e0ca57129a334b22a67b4ba876861f680ba7
   just_audio: 4e391f57b79cad2b0674030a00453ca5ce817eed
-  livekit_client: 69ca4c9e9e14257aa44f7c9647a6501ce968a3e7
+  livekit_client: d3aa4ff6b382afbba93c390e48bbe008b6055054
   local_auth_darwin: c3ee6cce0a8d56be34c8ccb66ba31f7f180aaebb
   media_kit_libs_macos_video: 85a23e549b5f480e72cae3e5634b5514bc692f65
   media_kit_video: fa6564e3799a0a28bff39442334817088b7ca758
@@ -435,9 +441,9 @@ SPEC CHECKSUMS:
   package_info_plus: f0052d280d17aa382b932f399edf32507174e870
   passkeys_darwin: 2be7a22a6015e2581c19edfb8d8e8730abec9444
   pasteboard: b594eaf838d930b276d7a35a44a32b4f489170cb
-  pdfium_flutter: 1421e02734c9961cbdae55f61747a7364a27d73e
+  pdfium_flutter: b4d44e8bf29a21472edacd3c64ba13fc5204c6ea
   PromisesObjC: 752c3227f599e3467650e47ea36f433eeb10c273
-  protocol_handler_macos: f9cd7b13bcaf6b0425f7410cbe52376cb843a936
+  protocol_handler: 5217d74e96508cea8b8a3d363ad93b3a9c29269b
   record_darwin: 4af4f79edec94b4b8356a7a43b0def39d807d3ea
   screen_retriever_macos: c5508cc3c66ff0d4db650480cf0ab691e220d933
   share_plus: 510bf0af1a42cd602274b4629920c9649c52f4cc

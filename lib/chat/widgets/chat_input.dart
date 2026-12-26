@@ -24,6 +24,7 @@ import "package:island/posts/widgets/compose/compose_survey.dart";
 import "package:island/stickers/widgets/stickers/sticker_picker.dart";
 import "package:island/stickers/models/sticker.dart";
 import "package:island/core/config.dart";
+import "package:island/core/theme.dart";
 import "package:island/accounts/account_pod.dart";
 import "package:island/discovery/discovery_service.dart";
 import "package:island/chat/pods/chat_room.dart";
@@ -649,22 +650,25 @@ class _ExpandedSectionState extends State<_ExpandedSection>
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    final colorScheme = Theme.of(context).colorScheme;
+    return Padding(
       key: const ValueKey('expanded'),
-      decoration: BoxDecoration(
-        border: Border.all(width: 1, color: Theme.of(context).dividerColor),
-        borderRadius: const BorderRadius.all(Radius.circular(32)),
-      ),
-      margin: const EdgeInsets.only(top: 8, bottom: 3),
-      child: ClipRRect(
-        borderRadius: const BorderRadius.all(Radius.circular(32)),
+      padding: const EdgeInsets.only(top: SolSpace.sm, bottom: SolSpace.xxs),
+      child: Material(
+        color: colorScheme.surfaceContainerLow,
+        elevation: 0,
+        surfaceTintColor: Colors.transparent,
+        clipBehavior: Clip.antiAlias,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.all(Radius.circular(SolRadius.xl)),
+        ),
         child: Column(
           children: [
             PreferredSize(
               preferredSize: const Size.fromHeight(kExpandedSectionTabHeight),
               child: TabBar(
                 controller: _tabController,
-                splashBorderRadius: const BorderRadius.all(Radius.circular(40)),
+                splashBorderRadius: SolRadius.pillRadius,
                 tabs: [
                   Tab(text: 'features'.tr(), height: kExpandedSectionTabHeight),
                   Tab(
@@ -681,16 +685,14 @@ class _ExpandedSectionState extends State<_ExpandedSection>
                               vertical: 1,
                             ),
                             decoration: BoxDecoration(
-                              color: Theme.of(context).colorScheme.primary,
-                              borderRadius: BorderRadius.circular(999),
+                              color: colorScheme.primary,
+                              borderRadius: SolRadius.pillRadius,
                             ),
                             child: Text(
                               widget.attachments.length.toString(),
                               style: Theme.of(context).textTheme.labelSmall
                                   ?.copyWith(
-                                    color: Theme.of(
-                                      context,
-                                    ).colorScheme.onPrimary,
+                                    color: colorScheme.onPrimary,
                                     fontWeight: FontWeight.w600,
                                   ),
                             ),
@@ -711,22 +713,17 @@ class _ExpandedSectionState extends State<_ExpandedSection>
                   SizedBox(
                     height: kInputDrawerExpandedHeight,
                     child: GridView(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 12,
-                      ),
+                      padding: const EdgeInsets.all(SolSpace.md),
                       gridDelegate:
                           const SliverGridDelegateWithMaxCrossAxisExtent(
                             maxCrossAxisExtent: 120,
                             childAspectRatio: 1, // 1:1 aspect ratio
-                            mainAxisSpacing: 8,
-                            crossAxisSpacing: 8,
+                            mainAxisSpacing: SolSpace.sm,
+                            crossAxisSpacing: SolSpace.sm,
                           ),
                       children: [
                         InkWell(
-                          borderRadius: const BorderRadius.all(
-                            Radius.circular(8),
-                          ),
+                          borderRadius: SolRadius.cardRadius,
                           onTap: () async {
                             final survey = await showModalBottomSheet<SnSurvey>(
                               context: context,
@@ -761,9 +758,7 @@ class _ExpandedSectionState extends State<_ExpandedSection>
                           ),
                         ),
                         InkWell(
-                          borderRadius: const BorderRadius.all(
-                            Radius.circular(8),
-                          ),
+                          borderRadius: SolRadius.cardRadius,
                           onTap: widget.onEnableVoiceMode,
                           child: Card(
                             margin: EdgeInsets.zero,
@@ -784,9 +779,7 @@ class _ExpandedSectionState extends State<_ExpandedSection>
                           ),
                         ),
                         InkWell(
-                          borderRadius: const BorderRadius.all(
-                            Radius.circular(8),
-                          ),
+                          borderRadius: SolRadius.cardRadius,
                           onTap: () async {
                             final fund =
                                 await showModalBottomSheet<SnWalletFund>(
@@ -824,9 +817,7 @@ class _ExpandedSectionState extends State<_ExpandedSection>
                         ),
                         if (!widget.isE2eeRoom)
                           InkWell(
-                            borderRadius: const BorderRadius.all(
-                              Radius.circular(8),
-                            ),
+                            borderRadius: SolRadius.cardRadius,
                             onTap: () async {
                               final location =
                                   await showModalBottomSheet<
@@ -875,9 +866,7 @@ class _ExpandedSectionState extends State<_ExpandedSection>
                             ),
                           ),
                         InkWell(
-                          borderRadius: const BorderRadius.all(
-                            Radius.circular(8),
-                          ),
+                          borderRadius: SolRadius.cardRadius,
                           onTap: () async {
                             final event =
                                 await showModalBottomSheet<SnUserCalendarEvent>(
@@ -914,9 +903,7 @@ class _ExpandedSectionState extends State<_ExpandedSection>
                           ),
                         ),
                         InkWell(
-                          borderRadius: const BorderRadius.all(
-                            Radius.circular(8),
-                          ),
+                          borderRadius: SolRadius.cardRadius,
                           onTap: () async {
                             final workStatus =
                                 await showModalBottomSheet<
@@ -1095,7 +1082,7 @@ class _AttachmentsExpandedTab extends StatelessWidget {
                 width: shouldShareWidth ? sharedWidth : minCardWidth,
                 height: actionCardHeight,
                 child: InkWell(
-                  borderRadius: const BorderRadius.all(Radius.circular(8)),
+                  borderRadius: SolRadius.cardRadius,
                   onTap: action.onTap,
                   child: Card(
                     margin: EdgeInsets.zero,
