@@ -1357,7 +1357,6 @@ class _LoginLookupScreen extends HookConsumerWidget {
         ),
         AuthAltMethodsRow(
           label: 'loginOr'.tr(),
-          showDivider: !kIsWeb,
           children: [
             AuthMethodIconButton(
               onPressed: () => showModalBottomSheet(

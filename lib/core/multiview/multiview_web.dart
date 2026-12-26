@@ -307,7 +307,12 @@ class MultiViewDesktop {
 
   void setTitle(String title) {}
 
-  void setTitleBarStyle(TitleBarStyle style, {bool? windowButtonVisibility}) {}
+  void setTitleBarStyle(
+    TitleBarStyle style, {
+    bool closeVisibility = true,
+    bool maximizeVisibility = true,
+    bool minimizeVisibility = true,
+  }) {}
 
   void setOpacity(double opacity) {}
 
