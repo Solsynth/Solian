@@ -14,6 +14,7 @@ import 'package:island/chat/widgets/sticky_avatar_box.dart';
 import 'package:island/core/config.dart';
 import 'package:island/data/message.dart';
 import 'package:island/drive/widgets/cloud_files.dart';
+import 'package:island/shared/widgets/scroll_edge_fade.dart';
 import 'package:island_plugin_foundation/island_plugin_foundation.dart';
 import 'package:super_sliver_list/super_sliver_list.dart';
 import 'package:solar_network_sdk/solar_network_sdk.dart';
@@ -364,212 +365,216 @@ class RoomMessageList extends HookConsumerWidget {
       return null;
     }, [displayMessages, messageIndexByServerId]);
 
-    final listWidget = SuperListView.builder(
-      listController: chatStateNotifier.listController,
+    final listWidget = ScrollEdgeFade(
       controller: chatStateNotifier.scrollController,
-      reverse: true,
-      // Padding is visual, not scroll-relative: even with `reverse: true` the
-      // `top` inset sits above the newest rows and the `bottom` inset below
-      // the oldest. The floating header covers the top band and the composer
-      // the bottom one, so each side pads by the height the page measured for
-      // that chrome. Without it the newest message would rest under the
-      // composer, and scrolled-to-the-top rows under the header.
-      padding: EdgeInsets.only(top: topInset, bottom: bottomInset + 8),
-      itemCount: displayMessages.length,
-      findChildIndexCallback: (key) {
-        if (displayMessages.isEmpty) return null;
+      builder: (context, scrollController) => SuperListView.builder(
+        listController: chatStateNotifier.listController,
+        controller: scrollController,
+        reverse: true,
+        // Padding is visual, not scroll-relative: even with `reverse: true` the
+        // `top` inset sits above the newest rows and the `bottom` inset below
+        // the oldest. The floating header covers the top band and the composer
+        // the bottom one, so each side pads by the height the page measured for
+        // that chrome. Without it the newest message would rest under the
+        // composer, and scrolled-to-the-top rows under the header.
+        padding: EdgeInsets.only(top: topInset, bottom: bottomInset + 8),
+        itemCount: displayMessages.length,
+        findChildIndexCallback: (key) {
+          if (displayMessages.isEmpty) return null;
 
-        if (key is! ValueKey<String>) return null;
+          if (key is! ValueKey<String>) return null;
 
-        final keyString = key.value;
-        if (!keyString.startsWith(messageKeyPrefix)) return null;
+          final keyString = key.value;
+          if (!keyString.startsWith(messageKeyPrefix)) return null;
 
-        final messageId = keyString.substring(messageKeyPrefix.length);
+          final messageId = keyString.substring(messageKeyPrefix.length);
 
-        return messageIndexById[messageId];
-      },
-      extentEstimation: (_, _) => 40,
-      itemBuilder: (context, index) {
-        final message = displayMessages[index];
+          return messageIndexById[messageId];
+        },
+        extentEstimation: (_, _) => 40,
+        itemBuilder: (context, index) {
+          final message = displayMessages[index];
 
-        final nextMessage = index < displayMessages.length - 1
-            ? displayMessages[index + 1]
-            : null;
-        final previousMessage = index > 0 ? displayMessages[index - 1] : null;
-        // A timeline marker sits directly above the message it precedes, so it
-        // also ends the run of bubbles it lands in: the reader gets a fresh
-        // sender header and free corners on the far side of the seam instead of
-        // one connected block with a rule punched through it.
-        bool hasMarkerAbove(LocalChatMessage item) =>
-            markerBoundaryIds.contains(item.id);
-        bool isSameSenderGroup(LocalChatMessage? other) {
-          return other != null &&
-              other.senderId == message.senderId &&
-              other.createdAt.difference(message.createdAt).inMinutes.abs() <=
-                  3;
-        }
-
-        final isLastInGroup =
-            !isSameSenderGroup(nextMessage) || hasMarkerAbove(message);
-        final isFirstInGroup =
-            !isSameSenderGroup(previousMessage) ||
-            (previousMessage != null && hasMarkerAbove(previousMessage));
-        final key = Key(
-          '$messageKeyPrefix${message.clientMessageId ?? message.id}',
-        );
-        if (useStickyGroupedDisplay && !isFirstInGroup) {
-          return SizedBox.shrink(key: key);
-        }
-
-        final groupedMessages = <LocalChatMessage>[message];
-        if (useStickyGroupedDisplay) {
-          for (var i = index + 1; i < displayMessages.length; i++) {
-            final groupedMessage = displayMessages[i];
-            if (groupedMessage.senderId != message.senderId ||
-                hasMarkerAbove(groupedMessages.last) ||
-                groupedMessage.createdAt
-                        .difference(groupedMessages.last.createdAt)
-                        .inMinutes
-                        .abs() >
-                    3) {
-              break;
-            }
-            groupedMessages.add(groupedMessage);
+          final nextMessage = index < displayMessages.length - 1
+              ? displayMessages[index + 1]
+              : null;
+          final previousMessage = index > 0 ? displayMessages[index - 1] : null;
+          // A timeline marker sits directly above the message it precedes, so it
+          // also ends the run of bubbles it lands in: the reader gets a fresh
+          // sender header and free corners on the far side of the seam instead of
+          // one connected block with a rule punched through it.
+          bool hasMarkerAbove(LocalChatMessage item) =>
+              markerBoundaryIds.contains(item.id);
+          bool isSameSenderGroup(LocalChatMessage? other) {
+            return other != null &&
+                other.senderId == message.senderId &&
+                other.createdAt.difference(message.createdAt).inMinutes.abs() <=
+                    3;
           }
-        }
 
-        /// The "messages skipped" seam and the "new messages" rule belong to
-        /// the message they precede. A group renders every bubble of its
-        /// sender from one item, so the markers have to be offered to each of
-        /// those bubbles — attaching them to the item alone would drop them
-        /// whenever the boundary falls inside a group.
-        Widget? markersBefore(LocalChatMessage item) {
-          final gap = messageLoadGap;
-          final showGap =
-              gap != null &&
-              effectiveGapNewerMessageId != null &&
-              effectiveGapNewerMessageId == item.id;
-          final showRead =
-              effectiveLastReadAnchorMessageId != null &&
-              item.id == effectiveLastReadAnchorMessageId;
-          if (!showGap && !showRead) return null;
+          final isLastInGroup =
+              !isSameSenderGroup(nextMessage) || hasMarkerAbove(message);
+          final isFirstInGroup =
+              !isSameSenderGroup(previousMessage) ||
+              (previousMessage != null && hasMarkerAbove(previousMessage));
+          final key = Key(
+            '$messageKeyPrefix${message.clientMessageId ?? message.id}',
+          );
+          if (useStickyGroupedDisplay && !isFirstInGroup) {
+            return SizedBox.shrink(key: key);
+          }
 
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (showGap)
-                _MessageLoadGapMarker(
-                  key: ValueKey(
-                    'message-gap-${gap.newerMessageId}-${gap.olderMessageId}',
+          final groupedMessages = <LocalChatMessage>[message];
+          if (useStickyGroupedDisplay) {
+            for (var i = index + 1; i < displayMessages.length; i++) {
+              final groupedMessage = displayMessages[i];
+              if (groupedMessage.senderId != message.senderId ||
+                  hasMarkerAbove(groupedMessages.last) ||
+                  groupedMessage.createdAt
+                          .difference(groupedMessages.last.createdAt)
+                          .inMinutes
+                          .abs() >
+                      3) {
+                break;
+              }
+              groupedMessages.add(groupedMessage);
+            }
+          }
+
+          /// The "messages skipped" seam and the "new messages" rule belong to
+          /// the message they precede. A group renders every bubble of its
+          /// sender from one item, so the markers have to be offered to each of
+          /// those bubbles — attaching them to the item alone would drop them
+          /// whenever the boundary falls inside a group.
+          Widget? markersBefore(LocalChatMessage item) {
+            final gap = messageLoadGap;
+            final showGap =
+                gap != null &&
+                effectiveGapNewerMessageId != null &&
+                effectiveGapNewerMessageId == item.id;
+            final showRead =
+                effectiveLastReadAnchorMessageId != null &&
+                item.id == effectiveLastReadAnchorMessageId;
+            if (!showGap && !showRead) return null;
+
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (showGap)
+                  _MessageLoadGapMarker(
+                    key: ValueKey(
+                      'message-gap-${gap.newerMessageId}-${gap.olderMessageId}',
+                    ),
+                    autoLoad: pendingJumpMessageId == null,
+                    onLoad: () => onLoadMessageGap(gap),
                   ),
-                  autoLoad: pendingJumpMessageId == null,
-                  onLoad: () => onLoadMessageGap(gap),
-                ),
-              if (showRead) const _LastReadMarker(),
-            ],
-          );
-        }
-
-        Widget buildMessage(
-          LocalChatMessage item,
-          int itemIndex, {
-          required bool isFirstInGroup,
-          required bool isLastInGroup,
-          required bool drawBubbleAvatar,
-          required bool drawColumnAvatar,
-          GlobalKey<State<StatefulWidget>>? avatarAnchorKey,
-        }) {
-          return MessageItemWrapper(
-            message: item,
-            index: itemIndex,
-            roomId: roomId,
-            isLastInGroup: isLastInGroup,
-            isFirstInGroup: isFirstInGroup,
-            showBubbleAvatar: drawBubbleAvatar,
-            showColumnAvatar: drawColumnAvatar,
-            avatarAnchorKey: avatarAnchorKey,
-            chatIdentity: chatIdentity,
-            toggleSelectionMode: chatStateNotifier.toggleSelectionMode,
-            toggleMessageSelection: chatStateNotifier.toggleMessageSelection,
-            onMessageAction: chatStateNotifier.onMessageAction,
-            onJump: onJump,
-            disableAnimation:
-                disableAnimationSetting ||
-                skipInitialLoadMessageAnimations.value ||
-                skipBatchMessageAnimations,
-            roomOpenTime: roomOpenTime,
-          );
-        }
-
-        final groupAvatarAnchorKey = GlobalObjectKey<State<StatefulWidget>>(
-          'group-avatar-$roomId-${message.clientMessageId ?? message.id}',
-        );
-
-        final grouped = useStickyGroupedDisplay && groupedMessages.length > 1;
-        final groupChildren = <Widget>[];
-        if (grouped) {
-          // Oldest first: the group reads top to bottom in the order it was
-          // written, and each marker lands directly above its own bubble.
-          for (var i = groupedMessages.length - 1; i >= 0; i--) {
-            final groupedMessage = groupedMessages[i];
-            final markers = markersBefore(groupedMessage);
-            if (markers != null) groupChildren.add(markers);
-            groupChildren.add(
-              buildMessage(
-                groupedMessage,
-                index + i,
-                isFirstInGroup: i == 0,
-                isLastInGroup: i == groupedMessages.length - 1,
-                drawBubbleAvatar: false,
-                drawColumnAvatar: false,
-                avatarAnchorKey: i == groupedMessages.length - 1
-                    ? groupAvatarAnchorKey
-                    : null,
-              ),
+                if (showRead) const _LastReadMarker(),
+              ],
             );
           }
-        }
 
-        final rowMarkers = markersBefore(message);
-        final messageContent = grouped
-            ? _StickyBubbleMessageGroup(
-                key: ValueKey(
-                  'sticky-group-${message.clientMessageId ?? message.id}',
+          Widget buildMessage(
+            LocalChatMessage item,
+            int itemIndex, {
+            required bool isFirstInGroup,
+            required bool isLastInGroup,
+            required bool drawBubbleAvatar,
+            required bool drawColumnAvatar,
+            GlobalKey<State<StatefulWidget>>? avatarAnchorKey,
+          }) {
+            return MessageItemWrapper(
+              message: item,
+              index: itemIndex,
+              roomId: roomId,
+              isLastInGroup: isLastInGroup,
+              isFirstInGroup: isFirstInGroup,
+              showBubbleAvatar: drawBubbleAvatar,
+              showColumnAvatar: drawColumnAvatar,
+              avatarAnchorKey: avatarAnchorKey,
+              chatIdentity: chatIdentity,
+              toggleSelectionMode: chatStateNotifier.toggleSelectionMode,
+              toggleMessageSelection: chatStateNotifier.toggleMessageSelection,
+              onMessageAction: chatStateNotifier.onMessageAction,
+              onJump: onJump,
+              disableAnimation:
+                  disableAnimationSetting ||
+                  skipInitialLoadMessageAnimations.value ||
+                  skipBatchMessageAnimations,
+              roomOpenTime: roomOpenTime,
+            );
+          }
+
+          final groupAvatarAnchorKey = GlobalObjectKey<State<StatefulWidget>>(
+            'group-avatar-$roomId-${message.clientMessageId ?? message.id}',
+          );
+
+          final grouped = useStickyGroupedDisplay && groupedMessages.length > 1;
+          final groupChildren = <Widget>[];
+          if (grouped) {
+            // Oldest first: the group reads top to bottom in the order it was
+            // written, and each marker lands directly above its own bubble.
+            for (var i = groupedMessages.length - 1; i >= 0; i--) {
+              final groupedMessage = groupedMessages[i];
+              final markers = markersBefore(groupedMessage);
+              if (markers != null) groupChildren.add(markers);
+              groupChildren.add(
+                buildMessage(
+                  groupedMessage,
+                  index + i,
+                  isFirstInGroup: i == 0,
+                  isLastInGroup: i == groupedMessages.length - 1,
+                  drawBubbleAvatar: false,
+                  drawColumnAvatar: false,
+                  avatarAnchorKey: i == groupedMessages.length - 1
+                      ? groupAvatarAnchorKey
+                      : null,
                 ),
-                roomId: roomId,
-                sender: message.toRemoteMessage().sender,
-                // The grouped overlay draws the same avatar the row would,
-                // so it has to take the radius from the renderer rather than
-                // its own copy: a mismatch shows up as the avatar jumping
-                // size when a group gains its second message.
-                avatarRadius: useColumnDisplay
-                    ? 12
-                    : MessageItemDisplayBubble.avatarRadius,
-                avatarAnchorKey: groupAvatarAnchorKey,
-                stickyEnabled: !disableAnimationSetting,
-                // The header floats over the list, so a pinned avatar has to
-                // stop below it instead of under it.
-                stickyTopMargin: topInset + _StickyBubbleMessageGroup.kRestGap,
-                children: groupChildren,
-              )
-            : buildMessage(
-                message,
-                index,
-                isFirstInGroup: isFirstInGroup,
-                isLastInGroup: isLastInGroup,
-                drawBubbleAvatar: true,
-                drawColumnAvatar: true,
               );
+            }
+          }
 
-        return Column(
-          key: key,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (!grouped && rowMarkers != null) rowMarkers,
-            messageContent,
-          ],
-        );
-      },
+          final rowMarkers = markersBefore(message);
+          final messageContent = grouped
+              ? _StickyBubbleMessageGroup(
+                  key: ValueKey(
+                    'sticky-group-${message.clientMessageId ?? message.id}',
+                  ),
+                  roomId: roomId,
+                  sender: message.toRemoteMessage().sender,
+                  // The grouped overlay draws the same avatar the row would,
+                  // so it has to take the radius from the renderer rather than
+                  // its own copy: a mismatch shows up as the avatar jumping
+                  // size when a group gains its second message.
+                  avatarRadius: useColumnDisplay
+                      ? 12
+                      : MessageItemDisplayBubble.avatarRadius,
+                  avatarAnchorKey: groupAvatarAnchorKey,
+                  stickyEnabled: !disableAnimationSetting,
+                  // The header floats over the list, so a pinned avatar has to
+                  // stop below it instead of under it.
+                  stickyTopMargin:
+                      topInset + _StickyBubbleMessageGroup.kRestGap,
+                  children: groupChildren,
+                )
+              : buildMessage(
+                  message,
+                  index,
+                  isFirstInGroup: isFirstInGroup,
+                  isLastInGroup: isLastInGroup,
+                  drawBubbleAvatar: true,
+                  drawColumnAvatar: true,
+                );
+
+          return Column(
+            key: key,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (!grouped && rowMarkers != null) rowMarkers,
+              messageContent,
+            ],
+          );
+        },
+      ),
     );
 
     return listWidget;

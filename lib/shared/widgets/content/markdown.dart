@@ -23,6 +23,7 @@ import 'package:island/shared/widgets/alert.dart';
 import 'package:island/shared/widgets/content/markdown_latex.dart';
 import 'package:island/shared/widgets/content/markdown_remote_image.dart';
 import 'package:island/shared/widgets/content/sticker_sheet.dart';
+import 'package:island/shared/widgets/scroll_edge_fade.dart';
 import 'package:island/stickers/models/sticker.dart';
 import 'package:markdown/markdown.dart' as markdown;
 import 'package:material_symbols_icons/symbols.dart';
@@ -987,15 +988,19 @@ class _MarkdownCodeBlockViewState extends State<_MarkdownCodeBlockView> {
               ],
             ),
           ),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
-            child: Text.rich(
-              highlightSolarCode(
-                widget.code,
-                language: widget.language,
-                baseStyle: widget.baseCodeStyle,
-                brightness: theme.brightness,
+          ScrollEdgeFade(
+            axis: Axis.horizontal,
+            builder: (context, scrollController) => SingleChildScrollView(
+              controller: scrollController,
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
+              child: Text.rich(
+                highlightSolarCode(
+                  widget.code,
+                  language: widget.language,
+                  baseStyle: widget.baseCodeStyle,
+                  brightness: theme.brightness,
+                ),
               ),
             ),
           ),

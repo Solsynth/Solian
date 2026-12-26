@@ -6,6 +6,7 @@ import 'package:gap/gap.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:island/shared/widgets/extended_refresh_indicator.dart';
 import 'package:island/shared/widgets/response.dart';
+import 'package:island/shared/widgets/scroll_edge_fade.dart';
 import 'package:material_symbols_icons/material_symbols_icons.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:skeletonizer/skeletonizer.dart';
@@ -147,36 +148,39 @@ class PaginationList<T> extends HookConsumerWidget {
         return SizedBox(key: const ValueKey('error'), child: content);
       }
 
-      final listView = SuperListView.separated(
-        padding: padding,
-        itemCount: (data.value?.items.length ?? 0) + 1,
-        itemBuilder: (context, idx) {
-          if (idx == data.value?.items.length) {
-            return PaginationListFooter(
-              noti: noti,
-              data: data,
-              skeletonChild: footerSkeletonChild,
-              skeletonMaxWidth: footerSkeletonMaxWidth,
-            );
-          }
-          final entry = data.value?.items[idx];
-          if (entry != null) return itemBuilder(context, idx, entry);
-          return null;
-        },
-        separatorBuilder: (context, index) {
-          if (seperatorBuilder != null) {
-            final entry = data.value?.items[index];
-            if (entry != null) {
-              return seperatorBuilder!(context, index, entry) ??
-                  const SizedBox();
+      final listView = ScrollEdgeFade(
+        builder: (context, scrollController) => SuperListView.separated(
+          controller: scrollController,
+          padding: padding,
+          itemCount: (data.value?.items.length ?? 0) + 1,
+          itemBuilder: (context, idx) {
+            if (idx == data.value?.items.length) {
+              return PaginationListFooter(
+                noti: noti,
+                data: data,
+                skeletonChild: footerSkeletonChild,
+                skeletonMaxWidth: footerSkeletonMaxWidth,
+              );
+            }
+            final entry = data.value?.items[idx];
+            if (entry != null) return itemBuilder(context, idx, entry);
+            return null;
+          },
+          separatorBuilder: (context, index) {
+            if (seperatorBuilder != null) {
+              final entry = data.value?.items[index];
+              if (entry != null) {
+                return seperatorBuilder!(context, index, entry) ??
+                    const SizedBox();
+              }
+              return const SizedBox();
+            }
+            if (spacing != null && spacing! > 0) {
+              return Gap(spacing!);
             }
             return const SizedBox();
-          }
-          if (spacing != null && spacing! > 0) {
-            return Gap(spacing!);
-          }
-          return const SizedBox();
-        },
+          },
+        ),
       );
 
       return SizedBox(

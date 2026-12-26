@@ -25,6 +25,7 @@ import 'package:island/shared/widgets/page_app_bar.dart';
 import 'package:island/shared/widgets/confuse_spinner.dart';
 import 'package:island/shared/widgets/extended_refresh_indicator.dart';
 import 'package:island/shared/widgets/pagination_list.dart';
+import 'package:island/shared/widgets/scroll_edge_fade.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:island/discovery/widgets/discovery_feedback_widget.dart';
 import 'package:island/discovery/widgets/explore_card.dart';
@@ -859,117 +860,123 @@ class _DiscoveryActivityItem extends ConsumerWidget {
     };
 
     final contentWidget = switch (type) {
-      'post' => SuperListView.separated(
-        scrollDirection: Axis.horizontal,
-        itemCount: items.length,
-        separatorBuilder: (context, index) => const Gap(SolSpace.md),
-        padding: const EdgeInsets.symmetric(vertical: SolSpace.xxs),
-        itemBuilder: (context, index) {
-          final item = Map<String, dynamic>.from(items[index]);
-          final itemData = _extractDiscoveryItemData(item);
-          final post = SnPost.fromJson(itemData);
-          final rank = item['rank'] as String?;
+      'post' => ScrollEdgeFade(
+        axis: Axis.horizontal,
+        builder: (context, scrollController) => SuperListView.separated(
+          controller: scrollController,
+          scrollDirection: Axis.horizontal,
+          itemCount: items.length,
+          separatorBuilder: (context, index) => const Gap(SolSpace.md),
+          padding: const EdgeInsets.symmetric(vertical: SolSpace.xxs),
+          itemBuilder: (context, index) {
+            final item = Map<String, dynamic>.from(items[index]);
+            final itemData = _extractDiscoveryItemData(item);
+            final post = SnPost.fromJson(itemData);
+            final rank = item['rank'] as String?;
 
-          return Container(
-            width: 320,
-            clipBehavior: Clip.antiAlias,
-            decoration: BoxDecoration(
-              color: Theme.of(context).colorScheme.surfaceContainerLowest,
-              borderRadius: const BorderRadius.all(
-                Radius.circular(SolRadius.card),
+            return Container(
+              width: 320,
+              clipBehavior: Clip.antiAlias,
+              decoration: BoxDecoration(
+                color: Theme.of(context).colorScheme.surfaceContainerLowest,
+                borderRadius: const BorderRadius.all(
+                  Radius.circular(SolRadius.card),
+                ),
               ),
-            ),
-            child: Stack(
-              children: [
-                Positioned.fill(
-                  child: SingleChildScrollView(
-                    child: PostActionableItem(
-                      item: post,
-                      isCompact: true,
-                      padding: const EdgeInsets.fromLTRB(
-                        SolSpace.lg,
-                        SolSpace.md + 2,
-                        SolSpace.lg,
-                        SolSpace.md,
+              child: Stack(
+                children: [
+                  Positioned.fill(
+                    child: SingleChildScrollView(
+                      child: PostActionableItem(
+                        item: post,
+                        isCompact: true,
+                        padding: const EdgeInsets.fromLTRB(
+                          SolSpace.lg,
+                          SolSpace.md + 2,
+                          SolSpace.lg,
+                          SolSpace.md,
+                        ),
                       ),
                     ),
                   ),
-                ),
-                Positioned(
-                  top: 8,
-                  left: 8,
-                  child: Row(
-                    children: [
-                      if (rank == 'highest')
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 6,
-                            vertical: 2,
+                  Positioned(
+                    top: 8,
+                    left: 8,
+                    child: Row(
+                      children: [
+                        if (rank == 'highest')
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: Theme.of(
+                                context,
+                              ).colorScheme.primaryContainer,
+                              borderRadius: BorderRadius.circular(SolRadius.xs),
+                            ),
+                            child: Text(
+                              'discoveryTopPick'.tr(),
+                              style: Theme.of(context).textTheme.labelSmall
+                                  ?.copyWith(
+                                    color: Theme.of(
+                                      context,
+                                    ).colorScheme.onPrimaryContainer,
+                                  ),
+                            ),
                           ),
-                          decoration: BoxDecoration(
-                            color: Theme.of(
-                              context,
-                            ).colorScheme.primaryContainer,
-                            borderRadius: BorderRadius.circular(SolRadius.xs),
+                        if (rank == 'lowest')
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: Theme.of(
+                                context,
+                              ).colorScheme.errorContainer,
+                              borderRadius: BorderRadius.circular(SolRadius.xs),
+                            ),
+                            child: Text(
+                              'discoveryNotRecommended'.tr(),
+                              style: Theme.of(context).textTheme.labelSmall
+                                  ?.copyWith(
+                                    color: Theme.of(
+                                      context,
+                                    ).colorScheme.onErrorContainer,
+                                  ),
+                            ),
                           ),
-                          child: Text(
-                            'discoveryTopPick'.tr(),
-                            style: Theme.of(context).textTheme.labelSmall
-                                ?.copyWith(
-                                  color: Theme.of(
-                                    context,
-                                  ).colorScheme.onPrimaryContainer,
-                                ),
-                          ),
-                        ),
-                      if (rank == 'lowest')
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 6,
-                            vertical: 2,
-                          ),
-                          decoration: BoxDecoration(
-                            color: Theme.of(context).colorScheme.errorContainer,
-                            borderRadius: BorderRadius.circular(SolRadius.xs),
-                          ),
-                          child: Text(
-                            'discoveryNotRecommended'.tr(),
-                            style: Theme.of(context).textTheme.labelSmall
-                                ?.copyWith(
-                                  color: Theme.of(
-                                    context,
-                                  ).colorScheme.onErrorContainer,
-                                ),
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-                Positioned(
-                  bottom: 8,
-                  right: 8,
-                  child: Container(
-                    decoration: BoxDecoration(
-                      color: Theme.of(
-                        context,
-                      ).colorScheme.surfaceContainerHighest,
-                      borderRadius: BorderRadius.circular(SolRadius.sm),
-                    ),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: SolSpace.xs,
-                      vertical: SolSpace.xxs,
-                    ),
-                    child: DiscoveryFeedbackWidget(
-                      kind: 'post',
-                      referenceId: post.id,
-                      showNotInterested: false,
+                      ],
                     ),
                   ),
-                ),
-              ],
-            ),
-          );
-        },
+                  Positioned(
+                    bottom: 8,
+                    right: 8,
+                    child: Container(
+                      decoration: BoxDecoration(
+                        color: Theme.of(
+                          context,
+                        ).colorScheme.surfaceContainerHighest,
+                        borderRadius: BorderRadius.circular(SolRadius.sm),
+                      ),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: SolSpace.xs,
+                        vertical: SolSpace.xxs,
+                      ),
+                      child: DiscoveryFeedbackWidget(
+                        kind: 'post',
+                        referenceId: post.id,
+                        showNotInterested: false,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            );
+          },
+        ),
       ),
       _ when isSingleSuggestion => () {
         final item = Map<String, dynamic>.from(items.single);

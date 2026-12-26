@@ -110,99 +110,107 @@ class PostQuickReply extends HookConsumerWidget {
 
     const kInputChipHeight = 54.0;
     const radius = BorderRadius.all(Radius.circular(28));
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
 
     return publishers.when(
       data: (data) => _GlassReplySurface(
         radius: radius,
-        child: Container(
-          constraints: BoxConstraints(minHeight: kInputChipHeight),
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              GestureDetector(
-                child: ProfilePictureWidget(
-                  file: currentPublisher.value?.picture,
-                  fallbackName: currentPublisher.value?.nick,
-                  radius: (kInputChipHeight * 0.5) - 6,
-                ),
-                onTap: () {
-                  showModalBottomSheet(
-                    isScrollControlled: true,
-                    context: context,
-                    builder: (context) => PublisherModal(),
-                  ).then((value) {
-                    if (value is SnPublisher) {
-                      currentPublisher.value = value;
-                    }
-                  });
-                },
-              ).padding(right: 12),
-              Expanded(
-                child: TextField(
-                  controller: contentController,
-                  decoration: InputDecoration(
-                    hintText: isChain
-                        ? 'postChainPlaceholder'.tr()
-                        : 'postReplyPlaceholder'.tr(),
-                    border: InputBorder.none,
-                    filled: false,
-                    isDense: true,
-                    isCollapsed: true,
-                    contentPadding: EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 14,
-                    ),
-                    visualDensity: VisualDensity.compact,
+        child: AnimatedSize(
+          duration: reduceMotion
+              ? Duration.zero
+              : const Duration(milliseconds: 160),
+          curve: Curves.easeOutCubic,
+          alignment: Alignment.bottomCenter,
+          child: Container(
+            constraints: BoxConstraints(minHeight: kInputChipHeight),
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                GestureDetector(
+                  child: ProfilePictureWidget(
+                    file: currentPublisher.value?.picture,
+                    fallbackName: currentPublisher.value?.nick,
+                    radius: (kInputChipHeight * 0.5) - 6,
                   ),
-                  style: TextStyle(fontSize: 14),
-                  minLines: 1,
-                  maxLines: 5,
-                  onTapOutside: (_) =>
-                      FocusManager.instance.primaryFocus?.unfocus(),
-                ),
-              ),
-              const Gap(8),
-              // One action button, typed by ownership: chain on the user's own
-              // posts, reply everywhere else.
-              IconButton(
-                onPressed: () async {
-                  onLaunch?.call();
-                  final value = await PostComposeScreen.show(
-                    context,
-                    initialState: PostComposeInitialState(
-                      content: contentController.text,
-                      replyingTo: isChain ? null : parent,
-                      chainingTo: isChain ? parent : null,
+                  onTap: () {
+                    showModalBottomSheet(
+                      isScrollControlled: true,
+                      context: context,
+                      builder: (context) => PublisherModal(),
+                    ).then((value) {
+                      if (value is SnPublisher) {
+                        currentPublisher.value = value;
+                      }
+                    });
+                  },
+                ).padding(right: 12),
+                Expanded(
+                  child: TextField(
+                    controller: contentController,
+                    decoration: InputDecoration(
+                      hintText: isChain
+                          ? 'postChainPlaceholder'.tr()
+                          : 'postReplyPlaceholder'.tr(),
+                      border: InputBorder.none,
+                      filled: false,
+                      isDense: true,
+                      isCollapsed: true,
+                      contentPadding: EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 14,
+                      ),
+                      visualDensity: VisualDensity.compact,
                     ),
-                  );
-                  if (value != null) onPosted?.call();
-                },
-                icon: Icon(isChain ? Symbols.link : Symbols.reply, size: 20),
-                tooltip: isChain ? 'chainPost'.tr() : 'reply'.tr(),
-                visualDensity: VisualDensity.compact,
-                constraints: BoxConstraints(
-                  maxHeight: kInputChipHeight - 6,
-                  minHeight: kInputChipHeight - 6,
+                    style: TextStyle(fontSize: 14),
+                    minLines: 1,
+                    maxLines: 5,
+                    onTapOutside: (_) =>
+                        FocusManager.instance.primaryFocus?.unfocus(),
+                  ),
                 ),
-              ),
-              IconButton(
-                icon: submitting.value
-                    ? SizedBox(
-                        width: 28,
-                        height: 28,
-                        child: CircularProgressIndicator(strokeWidth: 3),
-                      )
-                    : Icon(Symbols.send, size: 20),
-                color: Theme.of(context).colorScheme.primary,
-                onPressed: submitting.value ? null : performAction,
-                visualDensity: VisualDensity.compact,
-                constraints: BoxConstraints(
-                  maxHeight: kInputChipHeight - 6,
-                  minHeight: kInputChipHeight - 6,
+                const Gap(8),
+                // One action button, typed by ownership: chain on the user's own
+                // posts, reply everywhere else.
+                IconButton(
+                  onPressed: () async {
+                    onLaunch?.call();
+                    final value = await PostComposeScreen.show(
+                      context,
+                      initialState: PostComposeInitialState(
+                        content: contentController.text,
+                        replyingTo: isChain ? null : parent,
+                        chainingTo: isChain ? parent : null,
+                      ),
+                    );
+                    if (value != null) onPosted?.call();
+                  },
+                  icon: Icon(isChain ? Symbols.link : Symbols.reply, size: 20),
+                  tooltip: isChain ? 'chainPost'.tr() : 'reply'.tr(),
+                  visualDensity: VisualDensity.compact,
+                  constraints: BoxConstraints(
+                    maxHeight: kInputChipHeight - 6,
+                    minHeight: kInputChipHeight - 6,
+                  ),
                 ),
-              ),
-            ],
+                IconButton(
+                  icon: submitting.value
+                      ? SizedBox(
+                          width: 28,
+                          height: 28,
+                          child: CircularProgressIndicator(strokeWidth: 3),
+                        )
+                      : Icon(Symbols.send, size: 20),
+                  color: Theme.of(context).colorScheme.primary,
+                  onPressed: submitting.value ? null : performAction,
+                  visualDensity: VisualDensity.compact,
+                  constraints: BoxConstraints(
+                    maxHeight: kInputChipHeight - 6,
+                    minHeight: kInputChipHeight - 6,
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),

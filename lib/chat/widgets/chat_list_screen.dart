@@ -47,6 +47,7 @@ import 'package:skeletonizer/skeletonizer.dart';
 import 'package:island/shared/widgets/empty_state.dart';
 import 'package:island/shared/widgets/hover_horizontal_scroll_list.dart';
 import 'package:island/shared/widgets/response.dart';
+import 'package:island/shared/widgets/scroll_edge_fade.dart';
 import 'package:logging/logging.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:styled_widget/styled_widget.dart';
@@ -355,8 +356,7 @@ class _PinnedChatRoomTile extends HookConsumerWidget {
                 Text(
                   titleText,
                   style: theme.textTheme.labelSmall?.copyWith(
-                    fontWeight:
-                        hasUnread || presenceFriend != null || isActive
+                    fontWeight: hasUnread || presenceFriend != null || isActive
                         ? FontWeight.w600
                         : FontWeight.w500,
                     color: isActive
@@ -378,6 +378,7 @@ class _PinnedChatRoomTile extends HookConsumerWidget {
     );
   }
 }
+
 int _totalUnreadForRooms(
   Iterable<SnChatRoom> rooms,
   Map<String, SnChatSummary> summaries,
@@ -479,8 +480,9 @@ class _ChatListSkeleton extends StatelessWidget {
                       const SizedBox(height: 4),
                       Text(
                         'Friend',
-                        style:
-                            theme.textTheme.labelSmall?.copyWith(height: 1.1),
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          height: 1.1,
+                        ),
                       ),
                     ],
                   );
@@ -489,59 +491,56 @@ class _ChatListSkeleton extends StatelessWidget {
             ),
           ),
           SliverList(
-            delegate: SliverChildBuilderDelegate(
-              (context, index) {
-                return Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: SolSpace.xl,
-                    vertical: SolSpace.md,
-                  ),
-                  child: Row(
-                    children: [
-                      const CircleAvatar(radius: 22),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: Text(
-                                    'Room title placeholder',
-                                    maxLines: 1,
-                                    style: theme.textTheme.titleSmall?.copyWith(
-                                      fontWeight: FontWeight.w600,
-                                      letterSpacing: -0.1,
-                                    ),
+            delegate: SliverChildBuilderDelegate((context, index) {
+              return Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: SolSpace.xl,
+                  vertical: SolSpace.md,
+                ),
+                child: Row(
+                  children: [
+                    const CircleAvatar(radius: 22),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  'Room title placeholder',
+                                  maxLines: 1,
+                                  style: theme.textTheme.titleSmall?.copyWith(
+                                    fontWeight: FontWeight.w600,
+                                    letterSpacing: -0.1,
                                   ),
                                 ),
-                                const SizedBox(width: 8),
-                                Text(
-                                  '12:00 PM',
-                                  style: theme.textTheme.labelSmall,
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              'Latest chat message preview that fits in the tile line',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: theme.textTheme.bodyMedium?.copyWith(
-                                color: colorScheme.onSurfaceVariant,
                               ),
+                              const SizedBox(width: 8),
+                              Text(
+                                '12:00 PM',
+                                style: theme.textTheme.labelSmall,
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            'Latest chat message preview that fits in the tile line',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              color: colorScheme.onSurfaceVariant,
                             ),
-                          ],
-                        ),
+                          ),
+                        ],
                       ),
-                    ],
-                  ),
-                );
-              },
-              childCount: 8,
-            ),
+                    ),
+                  ],
+                ),
+              );
+            }, childCount: 8),
           ),
           const SliverGap(96),
         ],
@@ -711,369 +710,382 @@ class ChatListBodyWidget extends HookConsumerWidget {
                   data: Theme.of(
                     context,
                   ).copyWith(dividerColor: Colors.transparent),
-                  child: CustomScrollView(
-                    slivers: [
-                      // The bar floats over this list, so its band has to be
-                      // reserved here: a CustomScrollView ignores MediaQuery
-                      // padding, so nothing else pushes the first room below the
-                      // capsule.
-                      if (headerGap > 0)
-                        SliverToBoxAdapter(child: SizedBox(height: headerGap)),
-                      // Global notification status indicator
-                      if (accountStatus
-                              .whenData((data) => data)
-                              .value
-                              ?.pushNotificationsMaySendForUnsubscribedRooms ==
-                          false)
-                        SliverToBoxAdapter(
-                          child: Material(
-                            color: Theme.of(
-                              context,
-                            ).colorScheme.errorContainer.withOpacity(0.35),
-                            child: Padding(
-                              padding: const EdgeInsets.fromLTRB(
-                                14,
-                                10,
-                                14,
-                                10,
+                  child: ScrollEdgeFade(
+                    builder: (context, scrollController) => CustomScrollView(
+                      controller: scrollController,
+                      slivers: [
+                        // The bar floats over this list, so its band has to be
+                        // reserved here: a CustomScrollView ignores MediaQuery
+                        // padding, so nothing else pushes the first room below the
+                        // capsule.
+                        if (headerGap > 0)
+                          SliverToBoxAdapter(
+                            child: SizedBox(height: headerGap),
+                          ),
+                        // Global notification status indicator
+                        if (accountStatus
+                                .whenData((data) => data)
+                                .value
+                                ?.pushNotificationsMaySendForUnsubscribedRooms ==
+                            false)
+                          SliverToBoxAdapter(
+                            child: Material(
+                              color: Theme.of(
+                                context,
+                              ).colorScheme.errorContainer.withOpacity(0.35),
+                              child: Padding(
+                                padding: const EdgeInsets.fromLTRB(
+                                  14,
+                                  10,
+                                  14,
+                                  10,
+                                ),
+                                child: Row(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Icon(
+                                      Symbols.notifications_off,
+                                      size: 18,
+                                      color: Theme.of(
+                                        context,
+                                      ).colorScheme.error,
+                                    ),
+                                    const SizedBox(width: 10),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            'Limited Notifications',
+                                            style: Theme.of(context)
+                                                .textTheme
+                                                .labelLarge
+                                                ?.copyWith(
+                                                  color: Theme.of(
+                                                    context,
+                                                  ).colorScheme.error,
+                                                  fontWeight: FontWeight.w600,
+                                                ),
+                                          ),
+                                          const SizedBox(height: 2),
+                                          Text(
+                                            'Push notifications are disabled for unsubscribed rooms',
+                                            style: Theme.of(context)
+                                                .textTheme
+                                                .bodySmall
+                                                ?.copyWith(
+                                                  color: Theme.of(context)
+                                                      .colorScheme
+                                                      .onSurfaceVariant,
+                                                  height: 1.25,
+                                                ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                ),
                               ),
-                              child: Row(
-                                crossAxisAlignment: CrossAxisAlignment.start,
+                            ),
+                          ),
+                        // Quick access, styled like the explore feed's friend
+                        // strip but without its floating card: the chat list is
+                        // already one continuous surface, so the avatars sit
+                        // straight on it, inset by the feed's 12px gutter and
+                        // separated from the room list by one card gap instead
+                        // of a rule. Pinned rooms and DMs with an online peer
+                        // both land here; rooms still appear in the list below.
+                        if (pinnedItems.isNotEmpty) ...[
+                          SliverToBoxAdapter(
+                            // Height: 10 top + 56 avatar + 4 gap + ~14 label
+                            // + 8 bottom.
+                            child: SizedBox(
+                              height: 92,
+                              child: HoverHorizontalScrollList(
+                                padding: const EdgeInsets.fromLTRB(
+                                  12,
+                                  10,
+                                  12,
+                                  8,
+                                ),
+                                itemCount: pinnedItems.length,
+                                separatorWidth: 2,
+                                itemBuilder: (context, index) {
+                                  final room = pinnedItems[index];
+                                  return Align(
+                                    alignment: Alignment.topCenter,
+                                    child: _PinnedChatRoomTile(
+                                      room: room,
+                                      isActive: activeChatId == room.id,
+                                      isDirect: room.type == 1,
+                                      onTap: () {
+                                        ref
+                                            .read(chatSummaryProvider.future)
+                                            .then((summary) {
+                                              if (summary[room.id]?.hasUnread ??
+                                                  false) {
+                                                ref
+                                                    .read(
+                                                      chatSummaryProvider
+                                                          .notifier,
+                                                    )
+                                                    .clearUnreadCount(room.id);
+                                              }
+                                            });
+                                        if (isWideScreen(context)) {
+                                          context.router.navigate(
+                                            ChatRoomRoute(id: room.id),
+                                          );
+                                        } else {
+                                          context.router.push(
+                                            ChatRoomRoute(id: room.id),
+                                          );
+                                        }
+                                      },
+                                      chatGroups: chatGroups,
+                                      onChatGroupsChanged: onChatGroupsChanged,
+                                      accountId: accountId,
+                                    ),
+                                  );
+                                },
+                              ),
+                            ),
+                          ),
+                        ],
+                        Builder(
+                          builder: (context) {
+                            final theme = Theme.of(context);
+                            final colorScheme = theme.colorScheme;
+
+                            Widget buildSectionHeader({
+                              required Widget leading,
+                              required String title,
+                              required int totalUnread,
+                            }) {
+                              return Row(
                                 children: [
-                                  Icon(
-                                    Symbols.notifications_off,
-                                    size: 18,
-                                    color: Theme.of(context).colorScheme.error,
-                                  ),
-                                  const SizedBox(width: 10),
+                                  leading,
+                                  const SizedBox(width: 12),
                                   Expanded(
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
+                                    child: Text(
+                                      title,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: theme.textTheme.titleSmall
+                                          ?.copyWith(
+                                            fontWeight: FontWeight.w600,
+                                            letterSpacing: -0.1,
+                                          ),
+                                    ),
+                                  ),
+                                  if (totalUnread > 0)
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 7,
+                                        vertical: 2,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: colorScheme.primary,
+                                        borderRadius: BorderRadius.circular(8),
+                                      ),
+                                      child: Text(
+                                        totalUnread > 99
+                                            ? '99+'
+                                            : totalUnread.toString(),
+                                        style: theme.textTheme.labelSmall
+                                            ?.copyWith(
+                                              color: colorScheme.onPrimary,
+                                              fontWeight: FontWeight.w700,
+                                              height: 1.1,
+                                            ),
+                                      ),
+                                    ),
+                                ],
+                              );
+                            }
+
+                            if (settings.groupedChatList &&
+                                selectedTabValue == 0) {
+                              final children = <Widget>[];
+
+                              for (final section
+                                  in groupedSections.customGroups) {
+                                final rooms = section.rooms;
+                                final totalUnread = _totalUnreadForRooms(
+                                  rooms,
+                                  summariesData,
+                                );
+                                final groupColor =
+                                    chatGroupColorFromHex(
+                                      section.group.color,
+                                    ) ??
+                                    colorScheme.primary;
+
+                                children.add(
+                                  Theme(
+                                    data: theme.copyWith(
+                                      dividerColor: Colors.transparent,
+                                    ),
+                                    child: ExpansionTile(
+                                      backgroundColor: colorScheme
+                                          .surfaceContainerHighest
+                                          .withOpacity(0.28),
+                                      collapsedBackgroundColor:
+                                          Colors.transparent,
+                                      collapsedShape:
+                                          const RoundedRectangleBorder(
+                                            borderRadius: BorderRadius.all(
+                                              Radius.circular(
+                                                SolRadius.control,
+                                              ),
+                                            ),
+                                          ),
+                                      shape: const RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.all(
+                                          Radius.circular(SolRadius.control),
+                                        ),
+                                      ),
+                                      tilePadding: const EdgeInsets.fromLTRB(
+                                        28,
+                                        2,
+                                        20,
+                                        2,
+                                      ),
+                                      childrenPadding: EdgeInsets.zero,
+                                      title: buildSectionHeader(
+                                        leading: CircleAvatar(
+                                          radius: 15,
+                                          backgroundColor: groupColor
+                                              .withOpacity(0.14),
+                                          foregroundColor: groupColor,
+                                          child: buildChatGroupIconWidget(
+                                            section.group.icon,
+                                            color: groupColor,
+                                          ),
+                                        ),
+                                        title: section.group.name,
+                                        totalUnread: totalUnread,
+                                      ),
                                       children: [
-                                        Text(
-                                          'Limited Notifications',
-                                          style: Theme.of(context)
-                                              .textTheme
-                                              .labelLarge
-                                              ?.copyWith(
-                                                color: Theme.of(
-                                                  context,
-                                                ).colorScheme.error,
-                                                fontWeight: FontWeight.w600,
-                                              ),
-                                        ),
-                                        const SizedBox(height: 2),
-                                        Text(
-                                          'Push notifications are disabled for unsubscribed rooms',
-                                          style: Theme.of(context)
-                                              .textTheme
-                                              .bodySmall
-                                              ?.copyWith(
-                                                color: Theme.of(
-                                                  context,
-                                                ).colorScheme.onSurfaceVariant,
-                                                height: 1.25,
-                                              ),
-                                        ),
+                                        for (final room in rooms)
+                                          buildRoomTile(room),
+                                        if (rooms.isEmpty)
+                                          const EmptyState(
+                                            icon: Symbols.inbox,
+                                            title: 'No rooms assigned yet',
+                                            compact: true,
+                                          ),
                                       ],
                                     ),
                                   ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
-                      // Quick access, styled like the explore feed's friend
-                      // strip but without its floating card: the chat list is
-                      // already one continuous surface, so the avatars sit
-                      // straight on it, inset by the feed's 12px gutter and
-                      // separated from the room list by one card gap instead
-                      // of a rule. Pinned rooms and DMs with an online peer
-                      // both land here; rooms still appear in the list below.
-                      if (pinnedItems.isNotEmpty) ...[
-                        SliverToBoxAdapter(
-                          // Height: 10 top + 56 avatar + 4 gap + ~14 label
-                          // + 8 bottom.
-                          child: SizedBox(
-                            height: 92,
-                            child: HoverHorizontalScrollList(
-                              padding: const EdgeInsets.fromLTRB(
-                                12,
-                                10,
-                                12,
-                                8,
-                              ),
-                              itemCount: pinnedItems.length,
-                              separatorWidth: 2,
-                              itemBuilder: (context, index) {
-                                final room = pinnedItems[index];
-                                return Align(
-                                  alignment: Alignment.topCenter,
-                                  child: _PinnedChatRoomTile(
-                                    room: room,
-                                    isActive: activeChatId == room.id,
-                                    isDirect: room.type == 1,
-                                    onTap: () {
-                                      ref
-                                          .read(chatSummaryProvider.future)
-                                          .then((summary) {
-                                            if (summary[room.id]?.hasUnread ??
-                                                false) {
-                                              ref
-                                                  .read(
-                                                    chatSummaryProvider
-                                                        .notifier,
-                                                  )
-                                                  .clearUnreadCount(room.id);
-                                            }
-                                          });
-                                      if (isWideScreen(context)) {
-                                        context.router.navigate(
-                                          ChatRoomRoute(id: room.id),
-                                        );
-                                      } else {
-                                        context.router.push(
-                                          ChatRoomRoute(id: room.id),
-                                        );
-                                      }
-                                    },
-                                    chatGroups: chatGroups,
-                                    onChatGroupsChanged: onChatGroupsChanged,
-                                    accountId: accountId,
+                                );
+                              }
+
+                              for (final section
+                                  in groupedSections.realmGroups) {
+                                final realm = section.realm;
+                                final rooms = section.rooms;
+                                final realmName =
+                                    realm?.name ?? 'Unknown Realm';
+                                final totalUnread = _totalUnreadForRooms(
+                                  rooms,
+                                  summariesData,
+                                );
+
+                                children.add(
+                                  Theme(
+                                    data: theme.copyWith(
+                                      dividerColor: Colors.transparent,
+                                    ),
+                                    child: ExpansionTile(
+                                      backgroundColor: colorScheme
+                                          .surfaceContainerHighest
+                                          .withOpacity(0.28),
+                                      collapsedBackgroundColor:
+                                          Colors.transparent,
+                                      collapsedShape: RoundedRectangleBorder(
+                                        borderRadius: const BorderRadius.all(
+                                          Radius.circular(SolRadius.control),
+                                        ),
+                                      ),
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: const BorderRadius.all(
+                                          Radius.circular(SolRadius.control),
+                                        ),
+                                      ),
+                                      tilePadding: const EdgeInsets.fromLTRB(
+                                        28,
+                                        2,
+                                        20,
+                                        2,
+                                      ),
+                                      childrenPadding: EdgeInsets.zero,
+                                      title: buildSectionHeader(
+                                        leading: ProfilePictureWidget(
+                                          file: realm?.picture,
+                                          fallbackName: realm?.name,
+                                          radius: 15,
+                                        ),
+                                        title: realmName,
+                                        totalUnread: totalUnread,
+                                      ),
+                                      children: [
+                                        for (final room in rooms)
+                                          buildRoomTile(room),
+                                      ],
+                                    ),
                                   ),
                                 );
-                              },
-                            ),
-                          ),
+                              }
+
+                              if (groupedSections.ungroupedRooms.isNotEmpty) {
+                                children.addAll(
+                                  groupedSections.ungroupedRooms.map(
+                                    buildRoomTile,
+                                  ),
+                                );
+                              }
+
+                              if (children.isEmpty) {
+                                return SliverFillRemaining(
+                                  hasScrollBody: false,
+                                  child: EmptyState(
+                                    icon: Symbols.chat_bubble_outline,
+                                    title: 'noChatRoomsAvailable'.tr(),
+                                    compact: true,
+                                  ),
+                                );
+                              }
+
+                              return SliverList(
+                                delegate: SliverChildListDelegate(children),
+                              );
+                            } else {
+                              if (filteredItems.isEmpty) {
+                                return SliverFillRemaining(
+                                  hasScrollBody: false,
+                                  child: EmptyState(
+                                    icon: Symbols.chat_bubble_outline,
+                                    title: 'noChatRoomsAvailable'.tr(),
+                                    compact: true,
+                                  ),
+                                );
+                              }
+
+                              return SuperSliverList.builder(
+                                itemCount: filteredItems.length,
+                                itemBuilder: (context, index) {
+                                  final item = filteredItems[index];
+                                  return buildRoomTile(item);
+                                },
+                              );
+                            }
+                          },
                         ),
+                        const SliverGap(96),
                       ],
-                      Builder(
-                        builder: (context) {
-                          final theme = Theme.of(context);
-                          final colorScheme = theme.colorScheme;
-
-                          Widget buildSectionHeader({
-                            required Widget leading,
-                            required String title,
-                            required int totalUnread,
-                          }) {
-                            return Row(
-                              children: [
-                                leading,
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: Text(
-                                    title,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: theme.textTheme.titleSmall?.copyWith(
-                                      fontWeight: FontWeight.w600,
-                                      letterSpacing: -0.1,
-                                    ),
-                                  ),
-                                ),
-                                if (totalUnread > 0)
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 7,
-                                      vertical: 2,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: colorScheme.primary,
-                                      borderRadius: BorderRadius.circular(8),
-                                    ),
-                                    child: Text(
-                                      totalUnread > 99
-                                          ? '99+'
-                                          : totalUnread.toString(),
-                                      style: theme.textTheme.labelSmall
-                                          ?.copyWith(
-                                            color: colorScheme.onPrimary,
-                                            fontWeight: FontWeight.w700,
-                                            height: 1.1,
-                                          ),
-                                    ),
-                                  ),
-                              ],
-                            );
-                          }
-
-                          if (settings.groupedChatList &&
-                              selectedTabValue == 0) {
-                            final children = <Widget>[];
-
-                            for (final section
-                                in groupedSections.customGroups) {
-                              final rooms = section.rooms;
-                              final totalUnread = _totalUnreadForRooms(
-                                rooms,
-                                summariesData,
-                              );
-                              final groupColor =
-                                  chatGroupColorFromHex(section.group.color) ??
-                                  colorScheme.primary;
-
-                              children.add(
-                                Theme(
-                                  data: theme.copyWith(
-                                    dividerColor: Colors.transparent,
-                                  ),
-                                  child: ExpansionTile(
-                                    backgroundColor: colorScheme
-                                        .surfaceContainerHighest
-                                        .withOpacity(0.28),
-                                    collapsedBackgroundColor:
-                                        Colors.transparent,
-                                    collapsedShape:
-                                        const RoundedRectangleBorder(
-                                          borderRadius: BorderRadius.all(
-                                            Radius.circular(SolRadius.control),
-                                          ),
-                                        ),
-                                    shape: const RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.all(
-                                        Radius.circular(SolRadius.control),
-                                      ),
-                                    ),
-                                    tilePadding: const EdgeInsets.fromLTRB(
-                                      28,
-                                      2,
-                                      20,
-                                      2,
-                                    ),
-                                    childrenPadding: EdgeInsets.zero,
-                                    title: buildSectionHeader(
-                                      leading: CircleAvatar(
-                                        radius: 15,
-                                        backgroundColor: groupColor.withOpacity(
-                                          0.14,
-                                        ),
-                                        foregroundColor: groupColor,
-                                        child: buildChatGroupIconWidget(
-                                          section.group.icon,
-                                          color: groupColor,
-                                        ),
-                                      ),
-                                      title: section.group.name,
-                                      totalUnread: totalUnread,
-                                    ),
-                                    children: [
-                                      for (final room in rooms)
-                                        buildRoomTile(room),
-                                      if (rooms.isEmpty)
-                                        const EmptyState(
-                                          icon: Symbols.inbox,
-                                          title: 'No rooms assigned yet',
-                                          compact: true,
-                                        ),
-                                    ],
-                                  ),
-                                ),
-                              );
-                            }
-
-                            for (final section in groupedSections.realmGroups) {
-                              final realm = section.realm;
-                              final rooms = section.rooms;
-                              final realmName = realm?.name ?? 'Unknown Realm';
-                              final totalUnread = _totalUnreadForRooms(
-                                rooms,
-                                summariesData,
-                              );
-
-                              children.add(
-                                Theme(
-                                  data: theme.copyWith(
-                                    dividerColor: Colors.transparent,
-                                  ),
-                                  child: ExpansionTile(
-                                    backgroundColor: colorScheme
-                                        .surfaceContainerHighest
-                                        .withOpacity(0.28),
-                                    collapsedBackgroundColor:
-                                        Colors.transparent,
-                                    collapsedShape: RoundedRectangleBorder(
-                                      borderRadius: const BorderRadius.all(
-                                        Radius.circular(SolRadius.control),
-                                      ),
-                                    ),
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: const BorderRadius.all(
-                                        Radius.circular(SolRadius.control),
-                                      ),
-                                    ),
-                                    tilePadding: const EdgeInsets.fromLTRB(
-                                      28,
-                                      2,
-                                      20,
-                                      2,
-                                    ),
-                                    childrenPadding: EdgeInsets.zero,
-                                    title: buildSectionHeader(
-                                      leading: ProfilePictureWidget(
-                                        file: realm?.picture,
-                                        fallbackName: realm?.name,
-                                        radius: 15,
-                                      ),
-                                      title: realmName,
-                                      totalUnread: totalUnread,
-                                    ),
-                                    children: [
-                                      for (final room in rooms)
-                                        buildRoomTile(room),
-                                    ],
-                                  ),
-                                ),
-                              );
-                            }
-
-                            if (groupedSections.ungroupedRooms.isNotEmpty) {
-                              children.addAll(
-                                groupedSections.ungroupedRooms.map(
-                                  buildRoomTile,
-                                ),
-                              );
-                            }
-
-                            if (children.isEmpty) {
-                              return SliverFillRemaining(
-                                hasScrollBody: false,
-                                child: EmptyState(
-                                  icon: Symbols.chat_bubble_outline,
-                                  title: 'noChatRoomsAvailable'.tr(),
-                                  compact: true,
-                                ),
-                              );
-                            }
-
-                            return SliverList(
-                              delegate: SliverChildListDelegate(children),
-                            );
-                          } else {
-                            if (filteredItems.isEmpty) {
-                              return SliverFillRemaining(
-                                hasScrollBody: false,
-                                child: EmptyState(
-                                  icon: Symbols.chat_bubble_outline,
-                                  title: 'noChatRoomsAvailable'.tr(),
-                                  compact: true,
-                                ),
-                              );
-                            }
-
-                            return SuperSliverList.builder(
-                              itemCount: filteredItems.length,
-                              itemBuilder: (context, index) {
-                                final item = filteredItems[index];
-                                return buildRoomTile(item);
-                              },
-                            );
-                          }
-                        },
-                      ),
-                      const SliverGap(96),
-                    ],
+                    ),
                   ),
                 ),
               );
@@ -1482,7 +1494,8 @@ class _ChatSplitBar extends ConsumerWidget implements PreferredSizeWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final hasUnread = (ref.watch(chatUnreadCountProvider).value ?? 0) > 0 ||
+    final hasUnread =
+        (ref.watch(chatUnreadCountProvider).value ?? 0) > 0 ||
         ref.watch(chatReadSyncProvider).isLoading;
 
     return PillSplitBar(
@@ -1512,7 +1525,8 @@ class _ChatListFloatingButtons extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final hasUnread = (ref.watch(chatUnreadCountProvider).value ?? 0) > 0 ||
+    final hasUnread =
+        (ref.watch(chatUnreadCountProvider).value ?? 0) > 0 ||
         ref.watch(chatReadSyncProvider).isLoading;
 
     return PillSplitBar(
@@ -1534,7 +1548,8 @@ class ChatListWidget extends HookConsumerWidget {
     final selectedTab = useState(
       0,
     ); // 0 for All, 1 for Direct Messages, 2 for Group Chats
-    final isSyncing = ref.watch(chatSyncingProvider) ||
+    final isSyncing =
+        ref.watch(chatSyncingProvider) ||
         ref.watch(chatSummaryProvider).isLoading;
     final lifecycleState = ref.watch(appLifecycleStateProvider);
     final previousLifecycleState = useRef<AppLifecycleState?>(null);

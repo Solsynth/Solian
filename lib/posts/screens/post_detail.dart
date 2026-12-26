@@ -38,6 +38,7 @@ import 'package:island/posts/widgets/compose/post_pin_sheet.dart';
 import 'package:island/posts/widgets/compose/post_quick_reply.dart';
 import 'package:island/posts/widgets/compose/post_replies.dart';
 import 'package:island/posts/widgets/compose/post_interactions.dart';
+import 'package:island/shared/widgets/scroll_edge_fade.dart';
 import 'package:island/posts/widgets/post_detail_content.dart';
 import 'package:island/posts/widgets/publisher_collection_info.dart';
 import 'package:island/posts/widgets/article_toc.dart';
@@ -910,20 +911,23 @@ class _PublicCollectionBrowserSheet extends StatelessWidget {
     return AttentionModalScaffold(
       titleText: 'postCollections'.tr(),
       onDismiss: onDismiss,
-      child: ListView.separated(
-        padding: const EdgeInsets.all(16),
-        itemCount: collections.length,
-        separatorBuilder: (_, _) => const Gap(16),
-        itemBuilder: (context, index) {
-          final collection = collections[index];
-          return _PublicCollectionBrowserCard(
-            post: post,
-            collection: collection,
-            onTap: () {
-              showPostCollectionAttentionModal(post, collection);
-            },
-          );
-        },
+      child: ScrollEdgeFade(
+        builder: (context, scrollController) => ListView.separated(
+          controller: scrollController,
+          padding: const EdgeInsets.all(16),
+          itemCount: collections.length,
+          separatorBuilder: (_, _) => const Gap(16),
+          itemBuilder: (context, index) {
+            final collection = collections[index];
+            return _PublicCollectionBrowserCard(
+              post: post,
+              collection: collection,
+              onTap: () {
+                showPostCollectionAttentionModal(post, collection);
+              },
+            );
+          },
+        ),
       ),
     );
   }
@@ -1465,29 +1469,32 @@ class _PostThreadSheetState extends ConsumerState<_PostThreadSheet> {
     );
     final rootNodes = childrenByParentId[null] ?? const [];
 
-    return ListView(
-      padding: EdgeInsets.zero,
-      children: [
-        for (final node in rootNodes)
-          _buildThreadNode(
-            node: node,
-            childrenByParentId: childrenByParentId,
-            isCurrent: node.post.id == widget.post.id,
-          ),
-        if (thread.hasMore) ...[
-          const Gap(8),
-          FilledButton.tonal(
-            onPressed: _loadingMore ? null : _loadMore,
-            child: _loadingMore
-                ? const SizedBox(
-                    width: 16,
-                    height: 16,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : Text('loadMoreThread'.tr()),
-          ),
+    return ScrollEdgeFade(
+      builder: (context, scrollController) => ListView(
+        controller: scrollController,
+        padding: EdgeInsets.zero,
+        children: [
+          for (final node in rootNodes)
+            _buildThreadNode(
+              node: node,
+              childrenByParentId: childrenByParentId,
+              isCurrent: node.post.id == widget.post.id,
+            ),
+          if (thread.hasMore) ...[
+            const Gap(8),
+            FilledButton.tonal(
+              onPressed: _loadingMore ? null : _loadMore,
+              child: _loadingMore
+                  ? const SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : Text('loadMoreThread'.tr()),
+            ),
+          ],
         ],
-      ],
+      ),
     );
   }
 
