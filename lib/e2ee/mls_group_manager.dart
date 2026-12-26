@@ -439,14 +439,10 @@ class MlsGroupManager {
         return await getGroupState(mlsGroupId);
       }
 
-      // Use identity manager for clean signer access
-      final signerBytes = await _identityManager.getOrCreateSignerBytes();
-
       _mlsLog('Joining MLS group from Welcome for room $mlsGroupId...');
       final joinResult = await engine.joinGroupFromWelcome(
         config: MlsGroupConfig.defaultConfig(ciphersuite: defaultCiphersuite),
         welcomeBytes: welcomeBytes,
-        signerBytes: signerBytes,
       );
 
       final groupIdBytes = joinResult.groupId;
