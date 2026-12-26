@@ -28,6 +28,7 @@ import 'package:island/chat/widgets/chat_search_screen.dart';
 import 'package:island/chat/widgets/chat_thread_panel.dart';
 import 'package:island/chat/widgets/pinned_messages_sheet.dart';
 import 'package:island/shared/widgets/responsive_sidebar.dart';
+import 'package:island/chat/widgets/chat_room_join_bar.dart';
 import 'package:island/chat/widgets/public_room_preview.dart';
 import 'package:island/accounts/account_pod.dart';
 import 'package:island/chat/widgets/room_app_bar.dart';
@@ -59,7 +60,6 @@ import 'package:island/shared/widgets/measure_height.dart';
 import 'package:island/shared/widgets/response.dart';
 import 'package:material_symbols_icons/material_symbols_icons.dart';
 import 'package:island/core/multiview/multiview.dart' as mvd;
-import 'package:styled_widget/styled_widget.dart';
 import 'package:solar_network_sdk/solar_network_sdk.dart';
 
 bool _isMainChatWindow(BuildContext context) {
@@ -225,7 +225,11 @@ class ChatRoomScreen extends HookConsumerWidget {
       return () {
         // Deferred: modifying a provider during a lifecycle is forbidden.
         scheduleMicrotask(() {
-          if (controller.isChatVoiceOf(id)) controller.close();
+          try {
+            if (controller.isChatVoiceOf(id)) controller.close();
+          } catch (_) {
+            // ProviderContainer may already be disposed during teardown.
+          }
         });
       };
     }, [id]);
@@ -301,189 +305,128 @@ class ChatRoomScreen extends HookConsumerWidget {
       return null;
     }, [chatRoom.value]);
 
-    if (chatIdentity.isLoading || chatRoom.isLoading) {
+    Widget buildUnjoinedShell({
+      required SnChatRoom? room,
+      required Widget body,
+      bool bodyHandlesTopInset = false,
+    }) {
       return AppScaffold(
         appBarOverContent: true,
         appBar: _RoomPillAppBar(
           roomId: id,
           statusTop: MediaQuery.paddingOf(context).top,
-          room: chatRoom.value,
+          room: room,
+          showCallAction: false,
+          onOpenDetail: room == null
+              ? null
+              : () => context.router.push(ChatDetailRoute(id: id)),
         ),
-        body: Column(
-          children: [
-            _roomHeaderBand(context),
-            Expanded(
-              child: Center(
-                child: ConfuseSpinner(
-                  size: 40,
-                  speed: 6,
-                  color: Theme.of(
-                    context,
-                  ).colorScheme.onSurfaceVariant.withOpacity(0.65),
-                ),
+        body: bodyHandlesTopInset
+            ? body
+            : Column(
+                children: [
+                  _roomHeaderBand(context),
+                  Expanded(child: body),
+                ],
               ),
-            ),
-          ],
+      );
+    }
+
+    if (chatIdentity.isLoading || chatRoom.isLoading) {
+      return buildUnjoinedShell(
+        room: chatRoom.value,
+        body: Center(
+          child: ConfuseSpinner(
+            size: 40,
+            speed: 6,
+            color: Theme.of(
+              context,
+            ).colorScheme.onSurfaceVariant.withValues(alpha: 0.65),
+          ),
         ),
       );
     } else if (chatIdentity.value == null) {
-      return chatRoom.when(
-        data: (room) {
-          final currentUserId = ref.read(userInfoProvider).value?.id;
-          if (room == null) return const SizedBox.shrink();
-          final blockedDirectMember = room.members
-              ?.where(
-                (member) =>
-                    room.type == 1 &&
-                    member.accountId == currentUserId &&
-                    member.leaveAt != null &&
-                    member.confirmedAt == null,
-              )
-              .firstOrNull;
-          if (blockedDirectMember != null) {
-            return AppScaffold(
-              appBarOverContent: true,
-              appBar: _RoomPillAppBar(
-                roomId: id,
-                statusTop: MediaQuery.paddingOf(context).top,
-              ),
-              body: Column(
-                children: [
-                  _roomHeaderBand(context),
-                  Expanded(
-                    child: Center(
-                      child: FilledButton.tonalIcon(
-                        onPressed: () async {
-                          try {
-                            showLoadingModal(context);
-                            final client = ref.read(solarNetworkClientProvider);
-                            await client.chat.unblockDirectChat(room.id);
-                            ref.invalidate(chatRoomJoinedProvider);
-                            ref.invalidate(chatRoomProvider(id));
-                            ref.invalidate(chatRoomIdentityProvider(id));
-                          } catch (err) {
-                            showErrorAlert(err);
-                          } finally {
-                            if (context.mounted) hideLoadingModal(context);
-                          }
-                        },
-                        label: Text('chatJoin').tr(),
-                        icon: const Icon(Icons.add),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            );
-          }
-          if (room.isPublic) {
-            return PublicRoomPreview(id: id, room: room);
-          } else {
-            return AppScaffold(
-              appBarOverContent: true,
-              appBar: _RoomPillAppBar(
-                roomId: id,
-                statusTop: MediaQuery.paddingOf(context).top,
-              ),
-              body: Column(
-                children: [
-                  _roomHeaderBand(context),
-                  Expanded(
-                    child: Center(
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 280),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.center,
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(
-                              room.isCommunity == true
-                                  ? Icons.person_add
-                                  : Icons.person_remove,
-                              size: 36,
-                              fill: 1,
-                            ).padding(bottom: 4),
-                            Text('chatNotJoined').tr(),
-                            if (room.isCommunity != true)
-                              Text(
-                                'chatUnableJoin',
-                                textAlign: TextAlign.center,
-                              ).tr().bold()
-                            else
-                              FilledButton.tonalIcon(
-                                onPressed: () async {
-                                  try {
-                                    showLoadingModal(context);
-                                    final apiClient = ref.read(
-                                      apiClientProvider,
-                                    );
-                                    await apiClient.post(
-                                      '/messager/chat/${room.id}/members/me',
-                                    );
-                                    ref.invalidate(
-                                      chatRoomIdentityProvider(id),
-                                    );
-                                  } catch (err) {
-                                    showErrorAlert(err);
-                                  } finally {
-                                    if (context.mounted) {
-                                      hideLoadingModal(context);
-                                    }
-                                  }
-                                },
-                                label: Text('chatJoin').tr(),
-                                icon: const Icon(Icons.add),
-                              ).padding(top: 8),
-                          ],
-                        ),
-                      ).center(),
-                    ),
-                  ),
-                ],
-              ),
-            );
-          }
-        },
-        loading: () => AppScaffold(
-          appBarOverContent: true,
-          appBar: _RoomPillAppBar(
-            roomId: id,
-            statusTop: MediaQuery.paddingOf(context).top,
+      if (chatRoom.hasError) {
+        return buildUnjoinedShell(
+          room: null,
+          body: ResponseErrorWidget(
+            error: chatRoom.error!,
+            onRetry: () => ref.refresh(chatRoomProvider(id)),
           ),
-          body: Column(
-            children: [
-              _roomHeaderBand(context),
-              Expanded(
-                child: Center(
-                  child: ConfuseSpinner(
-                    size: 40,
-                    speed: 6,
-                    color: Theme.of(
-                      context,
-                    ).colorScheme.onSurfaceVariant.withOpacity(0.65),
-                  ),
-                ),
+        );
+      }
+
+      final room = chatRoom.value;
+      if (room == null) return const SizedBox.shrink();
+
+      final currentUserId = ref.read(userInfoProvider).value?.id;
+      final blockedDirectMember = room.members
+          ?.where(
+            (member) =>
+                room.type == 1 &&
+                member.accountId == currentUserId &&
+                member.leaveAt != null &&
+                member.confirmedAt == null,
+          )
+          .firstOrNull;
+      if (blockedDirectMember != null) {
+        return buildUnjoinedShell(
+          room: room,
+          body: Center(
+            child: FilledButton.tonalIcon(
+              onPressed: () async {
+                try {
+                  showLoadingModal(context);
+                  final client = ref.read(solarNetworkClientProvider);
+                  await client.chat.unblockDirectChat(room.id);
+                  ref.invalidate(chatRoomJoinedProvider);
+                  ref.invalidate(chatRoomProvider(id));
+                  ref.invalidate(chatRoomIdentityProvider(id));
+                } catch (err) {
+                  showErrorAlert(err);
+                } finally {
+                  if (context.mounted) hideLoadingModal(context);
+                }
+              },
+              label: Text('chatJoin').tr(),
+              icon: const Icon(Icons.add),
+            ),
+          ),
+        );
+      }
+
+      if (room.isPublic) {
+        return buildUnjoinedShell(
+          room: room,
+          bodyHandlesTopInset: true,
+          body: PublicRoomPreview(
+            id: id,
+            room: room,
+            topInset: MediaQuery.paddingOf(context).top + kPillAppBarHeight,
+          ),
+        );
+      }
+
+      return buildUnjoinedShell(
+        room: room,
+        body: Stack(
+          children: [
+            Center(
+              child: EmptyState(
+                compact: true,
+                icon: room.isCommunity == true
+                    ? Symbols.group_add
+                    : Symbols.lock,
+                title: 'chatNotJoined'.tr(),
               ),
-            ],
-          ),
-        ),
-        error: (error, _) => AppScaffold(
-          appBarOverContent: true,
-          appBar: _RoomPillAppBar(
-            roomId: id,
-            statusTop: MediaQuery.paddingOf(context).top,
-          ),
-          body: Column(
-            children: [
-              _roomHeaderBand(context),
-              Expanded(
-                child: ResponseErrorWidget(
-                  error: error,
-                  onRetry: () => ref.refresh(chatRoomProvider(id)),
-                ),
-              ),
-            ],
-          ),
+            ),
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              child: ChatRoomJoinBar(room: room),
+            ),
+          ],
         ),
       );
     }
@@ -1787,6 +1730,9 @@ class _RoomPillAppBar extends ConsumerWidget implements PreferredSizeWidget {
   /// knows which room it is describing.
   final VoidCallback? onOpenDetail;
 
+  /// Whether to show the audio call action. Suppressed in unjoined rooms.
+  final bool showCallAction;
+
   /// Status-bar inset. Taken at the call site because the scaffold needs the
   /// bar's [preferredSize] before it can lay the bar out.
   final double statusTop;
@@ -1796,6 +1742,7 @@ class _RoomPillAppBar extends ConsumerWidget implements PreferredSizeWidget {
     required this.statusTop,
     this.room,
     this.onOpenDetail,
+    this.showCallAction = true,
   });
 
   @override
@@ -1824,11 +1771,12 @@ class _RoomPillAppBar extends ConsumerWidget implements PreferredSizeWidget {
                   ),
           ),
           if (currentRoom != null) ...[
-            AudioCallButton(room: currentRoom),
-            IconButton(
-              icon: const Icon(Icons.more_vert),
-              onPressed: onOpenDetail,
-            ),
+            if (showCallAction) AudioCallButton(room: currentRoom),
+            if (onOpenDetail != null)
+              IconButton(
+                icon: const Icon(Icons.more_vert),
+                onPressed: onOpenDetail,
+              ),
           ],
         ],
       ),
@@ -1964,21 +1912,27 @@ class _ChatRoomLeading extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isWindow = SecondaryWindowScope.isSecondary(context);
+    Widget fallback() => isWindow
+        ? IconButton(
+            tooltip: 'close'.tr(),
+            onPressed: () => closeSecondaryWindow(context),
+            icon: const Icon(Symbols.close),
+          )
+        : IconButton(
+            onPressed: () {
+              StackRouterScope.of(
+                context,
+              )?.controller.navigate(const ChatListRoute());
+            },
+            icon: const Icon(Symbols.home),
+          );
+
+    if (StackRouterScope.of(context) == null) {
+      return fallback();
+    }
+
     return AutoLeadingButton.builder(
-      builder: (context, leading) =>
-          leading ??
-          (isWindow
-              ? IconButton(
-                  tooltip: 'close'.tr(),
-                  onPressed: () => closeSecondaryWindow(context),
-                  icon: const Icon(Symbols.close),
-                )
-              : IconButton(
-                  onPressed: () {
-                    context.router.navigate(const ChatListRoute());
-                  },
-                  icon: const Icon(Symbols.home),
-                )),
+      builder: (context, leading) => leading ?? fallback(),
     );
   }
 }

@@ -1,38 +1,42 @@
-import "package:auto_route/auto_route.dart";
 import "package:easy_localization/easy_localization.dart";
 import "package:material_ui/material_ui.dart";
 import "package:flutter_hooks/flutter_hooks.dart";
-import "package:gap/gap.dart";
 import "package:hooks_riverpod/hooks_riverpod.dart";
 import "package:island/chat/widgets/message_item.dart";
 import "package:island/chat/messages_notifier.dart";
 import "package:island/chat/widgets/chat_room_join_bar.dart";
 import "package:island/data/message.dart";
-import "package:island/core/services/responsive.dart";
-import "package:island/route.gr.dart";
-import "package:island/shared/widgets/app_scaffold.dart" hide PageBackButton;
-import "package:island/drive/widgets/cloud_files.dart";
+import "package:island/shared/widgets/confuse_spinner.dart";
+import "package:island/shared/widgets/measure_height.dart";
 import "package:island/shared/widgets/response.dart";
 import "package:logging/logging.dart";
-import "package:material_symbols_icons/material_symbols_icons.dart";
-import "package:styled_widget/styled_widget.dart";
 import "package:super_sliver_list/super_sliver_list.dart";
-import "package:material_symbols_icons/symbols.dart";
 import 'package:solar_network_sdk/solar_network_sdk.dart';
 
+/// Read-only timeline preview for a public room the user has not joined yet.
+///
+/// Rendered inside [ChatRoomScreen]'s shared pill-header scaffold so the
+/// titlebar matches the joined room, while the floating glass [ChatRoomJoinBar]
+/// sits in the same bottom slot as [ChatInput].
 class PublicRoomPreview extends HookConsumerWidget {
   final String id;
   final SnChatRoom room;
+  final double topInset;
 
-  const PublicRoomPreview({super.key, required this.id, required this.room});
+  const PublicRoomPreview({
+    super.key,
+    required this.id,
+    required this.room,
+    this.topInset = 0,
+  });
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final messages = ref.watch(messagesProvider(id));
     final messagesNotifier = ref.read(messagesProvider(id).notifier);
     final scrollController = useScrollController();
-
     final listController = useMemoized(() => ListController(), []);
+    final bottomChromeHeight = useState(0.0);
 
     var isLoading = false;
 
@@ -60,7 +64,10 @@ class PublicRoomPreview extends HookConsumerWidget {
     Widget chatMessageListWidget(List<LocalChatMessage> messageList) =>
         SuperListView.builder(
           listController: listController,
-          padding: EdgeInsets.symmetric(vertical: 16),
+          padding: EdgeInsets.only(
+            top: topInset + 16,
+            bottom: bottomChromeHeight.value + 8,
+          ),
           controller: scrollController,
           reverse: true, // Show newest messages at the bottom
           itemCount: messageList.length,
@@ -102,111 +109,44 @@ class PublicRoomPreview extends HookConsumerWidget {
           },
         );
 
-    final compactHeader = isWideScreen(context);
-
-    Widget comfortHeaderWidget() => Column(
-      spacing: 4,
-      mainAxisAlignment: MainAxisAlignment.center,
-      crossAxisAlignment: CrossAxisAlignment.center,
+    return Stack(
       children: [
-        SizedBox(
-          height: 26,
-          width: 26,
-          child: (room.type == 1 && room.picture == null)
-              ? SplitAvatarWidget(
-                  files: room.members!
-                      .map((e) => e.account.profile.picture)
-                      .toList(),
-                )
-              : room.picture != null
-              ? ProfilePictureWidget(
-                  file: room.picture,
-                  fallbackName: room.name,
-                  fallbackIcon: Symbols.chat,
-                )
-              : CircleAvatar(
-                  child: Text(
-                    avatarFallbackText(room.name) ?? '?',
-                    style: const TextStyle(fontSize: 12),
-                  ),
-                ),
-        ),
-        Text(
-          (room.type == 1 && room.name == null)
-              ? room.members!.map((e) => e.account.nick).join(', ')
-              : room.name!,
-        ).fontSize(15),
-      ],
-    );
-
-    Widget compactHeaderWidget() => Row(
-      spacing: 8,
-      crossAxisAlignment: CrossAxisAlignment.center,
-      children: [
-        SizedBox(
-          height: 26,
-          width: 26,
-          child: (room.type == 1 && room.picture == null)
-              ? SplitAvatarWidget(
-                  files: room.members!
-                      .map((e) => e.account.profile.picture)
-                      .toList(),
-                )
-              : room.picture != null
-              ? ProfilePictureWidget(
-                  file: room.picture,
-                  fallbackName: room.name,
-                  fallbackIcon: Symbols.chat,
-                )
-              : CircleAvatar(
-                  child: Text(
-                    avatarFallbackText(room.name) ?? '?',
-                    style: const TextStyle(fontSize: 12),
-                  ),
-                ),
-        ),
-        Text(
-          (room.type == 1 && room.name == null)
-              ? room.members!.map((e) => e.account.nick).join(', ')
-              : room.name!,
-        ).fontSize(19),
-      ],
-    );
-
-    return AppScaffold(
-      appBar: AppBar(
-        leading: !compactHeader ? Center(child: AutoLeadingButton()) : null,
-        automaticallyImplyLeading: false,
-        toolbarHeight: compactHeader ? null : 64,
-        title: compactHeader ? compactHeaderWidget() : comfortHeaderWidget(),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.more_vert),
-            onPressed: () {
-              context.router.push(ChatDetailRoute(id: id));
-            },
-          ),
-          const Gap(8),
-        ],
-      ),
-      body: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Expanded(
-            child: messages.when(
-              data: (messageList) => messageList.isEmpty
-                  ? Center(child: Text('No messages yet'.tr()))
-                  : chatMessageListWidget(messageList),
-              loading: () => const Center(child: CircularProgressIndicator()),
-              error: (error, _) => ResponseErrorWidget(
+        Positioned.fill(
+          child: messages.when(
+            data: (messageList) => messageList.isEmpty
+                ? Center(child: Text('No messages yet'.tr()))
+                : chatMessageListWidget(messageList),
+            loading: () => Center(
+              child: ConfuseSpinner(
+                size: 40,
+                speed: 6,
+                color: Theme.of(
+                  context,
+                ).colorScheme.onSurfaceVariant.withValues(alpha: 0.65),
+              ),
+            ),
+            error: (error, _) => Padding(
+              padding: EdgeInsets.only(
+                top: topInset,
+                bottom: bottomChromeHeight.value,
+              ),
+              child: ResponseErrorWidget(
                 error: error,
                 onRetry: () => messagesNotifier.loadInitial(),
               ),
             ),
           ),
-          ChatRoomJoinBar(room: room),
-        ],
-      ),
+        ),
+        Positioned(
+          left: 0,
+          right: 0,
+          bottom: 0,
+          child: MeasureHeight(
+            onHeight: (height) => bottomChromeHeight.value = height,
+            child: ChatRoomJoinBar(room: room),
+          ),
+        ),
+      ],
     );
   }
 }

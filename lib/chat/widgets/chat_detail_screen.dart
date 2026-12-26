@@ -337,7 +337,7 @@ class _ChatBasisWidget extends HookConsumerWidget {
                   data: (identity) {
                     if (identity == null) {
                       // Not joined - show join bar (handles realm prerequisite)
-                      return ChatRoomJoinBar(room: data);
+                      return ChatRoomJoinBar(room: data, floating: false);
                     }
                     return const SizedBox.shrink();
                   },
