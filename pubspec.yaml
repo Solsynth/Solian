@@ -131,7 +131,7 @@ dependencies:
   native_exif: ^0.8.0
   local_auth: ^3.0.4
   flutter_secure_storage: ^11.2.0
-  openmls: ^4.2.0
+  openmls: ^5.0.0
   # Vendored to declare KaTeX fonts as assets (not pubspec `fonts:`) so they
   # load lazily on web instead of being fetched at startup.
   flutter_math_fork:
@@ -224,8 +224,8 @@ dev_dependencies:
 # following page: https://dart.dev/tools/pub/pubspec
 
 # The following section is specific to Flutter packages.
-  device_info_plus_platform_interface: any
-  riverpod: any
+  device_info_plus_platform_interface: ^8.1.0
+  riverpod: ^3.5.0
 flutter:
   # The following line ensures that the Material Icons font is
   # included with your application, so that you can use the icons in

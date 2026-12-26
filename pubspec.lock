@@ -261,10 +261,10 @@ packages:
     dependency: transitive
     description:
       name: cnativeapi
-      sha256: "7b613385dc74dac10025854848317b8eff61b933e407d2f2dd9cad9e0a43e879"
+      sha256: "90bacc85253ff161313648910bb3f5ee06176fc60fe9809fe5eb0b43d7106bbe"
       url: "https://pub.dev"
     source: hosted
-    version: "0.6.3"
+    version: "0.6.4"
   code_assets:
     dependency: transitive
     description:
@@ -1996,18 +1996,18 @@ packages:
     dependency: transitive
     description:
       name: nativeapi
-      sha256: "0b27c3f31b3e41ba4e2d5484df5e7c5fc53f5e4836698d2643a3e41edd851b04"
+      sha256: "8703d6038e2195dfe32c68a0479f68572c8dc387c8a3890ca7b569c0770ec2ed"
       url: "https://pub.dev"
     source: hosted
-    version: "0.6.3"
+    version: "0.6.4"
   nativeapi_flutter:
     dependency: transitive
     description:
       name: nativeapi_flutter
-      sha256: "6d2ffc61d0ccd02dd8f569954e1558ecd3287296baa39eb599fdb287e898fa34"
+      sha256: "7144f7e50ca3f887d90a0a7645e83cbe6581af7b5ab40b0e3e79663063f14ea8"
       url: "https://pub.dev"
     source: hosted
-    version: "0.6.3"
+    version: "0.6.4"
   ndef:
     dependency: "direct main"
     description:
@@ -2140,10 +2140,10 @@ packages:
     dependency: "direct main"
     description:
       name: openmls
-      sha256: c3b7fb98c1b99d0a7dc394dca6200968829f98a893cdc3c407547aea35aa246f
+      sha256: "1fd1605fa5d5c808b2caa0d590bd2107cf96ecf00971573fb46d9d369ab78c2b"
       url: "https://pub.dev"
     source: hosted
-    version: "4.2.0"
+    version: "5.0.0"
   package_config:
     dependency: transitive
     description:
@@ -2332,18 +2332,18 @@ packages:
     dependency: transitive
     description:
       name: pdfrx
-      sha256: add56301b0520348c0327c8c5dc7670b4a45d75bcce079c7dfaf79947113ad23
+      sha256: "490368b7b798902b0c977561d6cbf7c1a9a407dfa71b644f4566e9ebb94ada34"
       url: "https://pub.dev"
     source: hosted
-    version: "3.9.0"
+    version: "3.9.1"
   pdfrx_engine:
     dependency: transitive
     description:
       name: pdfrx_engine
-      sha256: "1be419d9c68df03fc085314fb8d88fa7567f8eadb3cc3bad78b442a8bbe3efda"
+      sha256: "090fa03f1cc0c20c55e3026c587c92662d1587b85cd8da2e73dffa21dd1c6dfb"
       url: "https://pub.dev"
     source: hosted
-    version: "0.11.0"
+    version: "0.11.1"
   permission_handler:
     dependency: "direct main"
     description:
