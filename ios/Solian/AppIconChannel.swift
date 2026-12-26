@@ -5,10 +5,20 @@ import UIKit
 /// to the Flutter side over the `dev.solsynth.solian/app_icon` channel.
 final class AppIconChannel {
     static let channelName = "dev.solsynth.solian/app_icon"
+    /// Alternate retired when the Cuite artwork became the primary icon.
+    static let retiredIconName = "AppIcon-Cuite"
 
     private init() {}
 
     static func install(binaryMessenger: FlutterBinaryMessenger) {
+        // Clear a selection of the retired Cuite alternate; its bundle is gone
+        // and the primary icon now carries that artwork.
+        DispatchQueue.main.async {
+            let application = UIApplication.shared
+            if application.alternateIconName == retiredIconName {
+                application.setAlternateIconName(nil)
+            }
+        }
         let channel = FlutterMethodChannel(
             name: channelName,
             binaryMessenger: binaryMessenger

@@ -12,6 +12,8 @@ import FlutterMacOS
 final class AppIconChannel {
   static let channelName = "dev.solsynth.solian/app_icon"
   static let storedIconNameKey = "app_icon_name"
+  /// Alternate retired when the Cuite artwork became the primary icon.
+  static let retiredIconName = "AppIcon-Cuite"
 
   private init() {}
 
@@ -58,6 +60,13 @@ final class AppIconChannel {
   /// re-syncs the running session's Dock tile.
   static func applyPersistedIconIfNeeded() {
     guard let name = UserDefaults.standard.string(forKey: storedIconNameKey) else {
+      return
+    }
+    if name == retiredIconName {
+      // The old alternate bundle is gone; restore the new default icon and
+      // drop the stale choice.
+      UserDefaults.standard.removeObject(forKey: storedIconNameKey)
+      applyIcon(name: nil)
       return
     }
     applyIcon(name: name)

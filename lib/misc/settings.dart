@@ -3610,9 +3610,23 @@ class _AppIconSheet extends HookConsumerWidget {
           ),
           Center(
             child: iconTile(
-              name: AppIconService.cuiteIconName,
-              asset: AppIconService.cuiteIconAsset,
-              label: 'settingsAppIconCuite'.tr(),
+              name: AppIconService.legacyIconName,
+              asset: AppIconService.legacyIconAsset,
+              label: 'settingsAppIconLegacy'.tr(),
+            ),
+          ),
+          Center(
+            child: iconTile(
+              name: AppIconService.christmasIconName,
+              asset: AppIconService.christmasIconAsset,
+              label: 'settingsAppIconChristmas'.tr(),
+            ),
+          ),
+          Center(
+            child: iconTile(
+              name: AppIconService.newYearIconName,
+              asset: AppIconService.newYearIconAsset,
+              label: 'settingsAppIconNewYear'.tr(),
             ),
           ),
         ],

@@ -137,9 +137,7 @@ class WindowScaffold extends HookConsumerWidget {
                 : Row(
                     children: [
                       Image.asset(
-                        Theme.of(context).brightness == Brightness.dark
-                            ? 'assets/icons/icon-dark.webp'
-                            : 'assets/icons/icon.webp',
+                        'assets/icons/icon.webp',
                         width: 20,
                         height: 20,
                       ),

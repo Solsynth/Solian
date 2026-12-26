@@ -282,7 +282,6 @@ flutter_launcher_icons:
   ios: true
   image_path: "assets/icons/icon.png"
   min_sdk_android: 21
-  image_path_ios_dark_transparent: "assets/icons/icon-dark.png"
   remove_alpha_ios: true
   desaturate_tinted_to_grayscale_ios: true
   background_color_ios: "#ffffff"
@@ -293,15 +292,14 @@ flutter_launcher_icons:
     theme_color: "#7d80ba"
   windows:
     generate: true
-    image_path: "assets/icons/icon.png"
+    image_path: "assets/icons/icon-padded.png"
     icon_size: 256
   macos:
     generate: true
     image_path: "assets/icons/icon-padded.png"
 
 flutter_native_splash:
-  image: "assets/icons/icon.png"
-  image_dark: "assets/icons/icon-dark.png"
+  image: "assets/icons/splash.png"
   color: "#ffffff"
   color_dark: "#121212"
 

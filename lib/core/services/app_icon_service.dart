@@ -26,13 +26,22 @@ class AppIconService {
   static const _channel = MethodChannel('dev.solsynth.solian/app_icon');
 
   /// Alternate icon names bundled with the app.
-  static const String cuiteIconName = 'AppIcon-Cuite';
+  static const String legacyIconName = 'AppIcon-Legacy';
+  static const String christmasIconName = 'AppIcon-Christmas';
+  static const String newYearIconName = 'AppIcon-NewYear';
 
   /// Preview asset for the primary (default) icon.
   static const String defaultIconAsset = 'assets/icons/app-icon-default.png';
 
-  /// Preview asset for the Cuite alternate icon.
-  static const String cuiteIconAsset = 'assets/icons/app-icon-cuite.png';
+  /// Preview asset for the Legacy alternate icon.
+  static const String legacyIconAsset = 'assets/icons/app-icon-legacy.png';
+
+  /// Preview asset for the Christmas alternate icon.
+  static const String christmasIconAsset =
+      'assets/icons/app-icon-christmas.png';
+
+  /// Preview asset for the New Year alternate icon.
+  static const String newYearIconAsset = 'assets/icons/app-icon-new-year.png';
 
   bool get _isSupported =>
       !kIsWeb && (Platform.isIOS || Platform.isMacOS);
