@@ -16,6 +16,7 @@ on:
           - windows
           - linux
           - android
+          - web
       msstore:
         description: "Submit the Windows build to Microsoft Store (draft = refresh the Partner Center draft only)"
         required: true
@@ -276,6 +277,33 @@ jobs:
         with:
           name: build-output-android
           path: build/app/outputs/flutter-apk/app-*-release.apk
+
+  # Deploys the Flutter web build to the `solian` Cloudflare Pages project.
+  # Requires repository secrets CLOUDFLARE_API_TOKEN (Pages: Edit) and
+  # CLOUDFLARE_ACCOUNT_ID.
+  deploy-web:
+    if: github.event_name == 'push' || github.event.inputs.platform == 'all' || github.event.inputs.platform == 'web'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Clone repository
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.50.4
+          cache: true
+      - run: flutter pub get
+      - name: Build web
+        run: flutter build web --base-href=/ --release --dart-define=DISTRIBUTION_API_BASE_URL="${{ vars.DISTRIBUTION_API_BASE_URL }}" --dart-define=DISTRIBUTION_PRODUCT_ID="${{ vars.DISTRIBUTION_PRODUCT_ID }}"
+      - name: Deploy to Cloudflare Pages
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy build/web --project-name=solian --branch=main
 
   # Configure repository variables DISTRIBUTION_API_BASE_URL and
   # DISTRIBUTION_PRODUCT_ID, plus secret DISTRIBUTION_UPLOAD_KEY.
