@@ -29,7 +29,6 @@ import 'package:island/accounts/screens/me/settings_contacts.dart';
 import 'package:island/accounts/screens/me/settings_webdav.dart';
 import 'package:island/activity/pulsar_models.dart';
 import 'package:island/activity/pulsar_pod.dart';
-import 'package:island/auth/captcha.dart';
 import 'package:solar_network_foundation/solar_network_foundation.dart';
 import 'package:island/chat/widgets/chat_groups_manager.dart';
 import 'package:island/core/config.dart';

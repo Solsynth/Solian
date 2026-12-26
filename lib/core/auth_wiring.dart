@@ -1,7 +1,9 @@
 import 'package:solar_network_foundation/solar_network_foundation.dart';
 
+import 'package:island/core/config.dart';
 import 'package:island/core/network.dart';
 import 'package:island/core/passkey_ceremony.dart';
+import 'package:island/route.dart';
 import 'package:island/shared/widgets/alert.dart';
 
 /// Binds the shared elevation flow (`solar_network_foundation`) to Island's
@@ -17,6 +19,10 @@ authHostOverrides() {
   return [
     authClientProvider.overrideWith(
       (ref) => ref.watch(solarNetworkClientProvider),
+    ),
+    authServerUrlProvider.overrideWith((ref) => ref.watch(serverUrlProvider)),
+    authNavigatorKeyProvider.overrideWith(
+      (ref) => ref.watch(routerProvider).navigatorKey,
     ),
     authErrorReporterProvider.overrideWithValue(showErrorAlert),
     // The elevation sheet never lists a passkey as a pickable factor: Stargate

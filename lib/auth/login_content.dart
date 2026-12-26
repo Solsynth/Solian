@@ -28,7 +28,6 @@ import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 import 'package:url_launcher/url_launcher_string.dart';
 import 'package:solar_network_sdk/solar_network_sdk.dart';
 
-import 'captcha.dart';
 import 'oidc_pkce.dart';
 import 'web_sign_in.dart';
 import 'widgets/device_code_dialog.dart';

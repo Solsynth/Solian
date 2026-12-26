@@ -11,7 +11,6 @@ import 'package:island/accounts/account_pod.dart';
 import 'package:island/accounts/check_in.dart';
 import 'package:island/accounts/event_calendar.dart';
 import 'package:island/accounts/widgets/account/fortune_graph.dart';
-import 'package:island/auth/captcha.dart';
 import 'package:island/core/ai_authorization_policy.dart';
 import 'package:island/core/check_in_debug.dart';
 import 'package:island/core/config.dart';
@@ -21,6 +20,7 @@ import 'package:island/shared/widgets/alert.dart';
 import 'package:island/shared/widgets/layouts/sheet_scaffold.dart';
 import 'package:lunar/lunar.dart';
 import 'package:material_symbols_icons/symbols.dart';
+import 'package:solar_network_foundation/solar_network_foundation.dart';
 import 'package:solar_network_sdk/solar_network_sdk.dart';
 
 TextStyle checkInSerif(

@@ -8,7 +8,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:island/accounts/account_pod.dart';
 import 'package:island/accounts/screens/me/account_settings.dart';
-import 'package:island/auth/captcha.config.dart';
 import 'package:island/auth/login_content.dart';
 import 'package:solar_network_foundation/solar_network_foundation.dart';
 import 'package:island/core/config.dart';
