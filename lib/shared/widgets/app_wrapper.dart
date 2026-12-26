@@ -1177,7 +1177,9 @@ class AppWrapper extends HookConsumerWidget {
           // rootScaffoldKey.
           context.router.navigatePath('/chat/${room.id}');
         } else {
-          showSnackBar('chatRoomNotFound'.tr());
+          // The room is gone (404) — don't trap the link in the app; let the
+          // browser resolve it (the web redirects stale links to the home page).
+          await handleActionUri(ref.read(routerProvider), uri.toString());
         }
       } catch (err) {
         if (context.mounted) hideLoadingModal(context);
