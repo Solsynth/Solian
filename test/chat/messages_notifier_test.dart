@@ -1490,9 +1490,8 @@ class _RangeApiAdapter implements HttpClientAdapter {
   _RangeApiAdapter({
     required this.newestMessages,
     required this.distantHistory,
-    this.aroundHalfWindow = 5,
     this.gapPageSize = 20,
-  });
+  }) : aroundHalfWindow = 5;
 
   List<Map<String, dynamic>> get _all => [...newestMessages, ...distantHistory];
 

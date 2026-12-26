@@ -1,8 +1,7 @@
 import 'dart:async';
 
-import 'package:easy_localization/easy_localization.dart';
 import 'package:auto_route/auto_route.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:gap/gap.dart';
@@ -11,16 +10,18 @@ import 'package:island/accounts/account_pod.dart';
 import 'package:island/core/network.dart';
 import 'package:island/core/server_compatibility.dart';
 import 'package:island/core/services/time.dart';
-import 'package:island/payments/payment_overlay.dart';
-import 'package:island/route.gr.dart';
 import 'package:island/core/theme.dart';
 import 'package:island/discovery/widgets/pill_app_bar.dart';
-import 'package:island/shared/widgets/app_scaffold.dart';
-import 'package:island/shared/widgets/pagination_list.dart';
+import 'package:island/payments/payment_overlay.dart';
+import 'package:island/route.gr.dart';
 import 'package:island/shared/widgets/alert.dart';
+import 'package:island/shared/widgets/app_scaffold.dart';
+import 'package:island/shared/widgets/empty_state.dart';
+import 'package:island/shared/widgets/pagination_list.dart';
 import 'package:island/wallets/wallet.dart';
 import 'package:island_ui_foundation/island_ui_foundation.dart';
 import 'package:material_symbols_icons/symbols.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:solar_network_sdk/solar_network_sdk.dart';
 
 final affiliationsNotifierProvider = AsyncNotifierProvider.autoDispose(
@@ -66,6 +67,16 @@ class AffiliationsNotifier
   }
 }
 
+enum _SpellStatus { active, used, expired }
+
+_SpellStatus _resolveSpellStatus(SnAffiliationSpell spell) {
+  if (spell.affectedAt != null) return _SpellStatus.used;
+  if (spell.expiresAt != null && !spell.expiresAt!.isAfter(DateTime.now())) {
+    return _SpellStatus.expired;
+  }
+  return _SpellStatus.active;
+}
+
 @RoutePage()
 class AffiliationScreen extends HookConsumerWidget {
   const AffiliationScreen({super.key});
@@ -81,31 +92,40 @@ class AffiliationScreen extends HookConsumerWidget {
     // superusers.
     final canManage = ref.watch(userInfoProvider).value?.isSuperuser == true;
     final statusTop = MediaQuery.paddingOf(context).top;
+    final statusBottom = MediaQuery.paddingOf(context).bottom;
+    final pagePadding = solPagePadding(context);
     // The spell list sliding under the pill drives its glass; at rest the
     // capsule is invisible and the page is just its cards.
     final fade = useValueNotifier(0.0);
+    final sortOrder = useState(notifier.currentFilter);
 
     if (!serverFeatureEnabled(capabilities, 'affiliations')) {
       return AppScaffold(
-        appBar: AppBar(title: Text('affiliations').tr()),
-        body: Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
+        appBarOverContent: true,
+        appBar: PillAppBar(
+          statusTop: statusTop,
+          child: Row(
             children: [
-              Icon(
-                Symbols.block,
-                size: 48,
-                color: colorScheme.onSurfaceVariant,
-              ),
-              const SizedBox(height: 16),
-              Text(
-                'affiliationFeatureUnavailable',
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                  color: colorScheme.onSurfaceVariant,
+              if (StackRouterScope.of(context) != null) ...[
+                const AutoLeadingButton(),
+                const Gap(SolSpace.sm),
+              ],
+              Expanded(
+                child: Text(
+                  'affiliations'.tr(),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).appBarTheme.titleTextStyle,
                 ),
-              ).tr(),
+              ),
             ],
+          ),
+        ),
+        body: Padding(
+          padding: EdgeInsets.only(top: statusTop + kPillAppBarHeight),
+          child: EmptyState(
+            icon: Symbols.block,
+            title: 'affiliationFeatureUnavailable'.tr(),
           ),
         ),
       );
@@ -120,195 +140,106 @@ class AffiliationScreen extends HookConsumerWidget {
         statusTop: statusTop,
         child: Row(
           children: [
-            const AutoLeadingButton(),
-            const Gap(SolSpace.sm),
+            if (StackRouterScope.of(context) != null) ...[
+              const AutoLeadingButton(),
+              const Gap(SolSpace.sm),
+            ],
             Expanded(
               child: Align(
                 alignment: Alignment.centerLeft,
                 child: Text(
                   'affiliations'.tr(),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: Theme.of(context).appBarTheme.titleTextStyle,
                 ),
               ),
             ),
             PopupMenuButton<String>(
               icon: const Icon(Symbols.sort),
+              tooltip: 'affiliationSortByDate'.tr(),
               onSelected: (value) {
+                sortOrder.value = value;
                 notifier.applyFilter(value);
               },
               itemBuilder: (context) => [
                 PopupMenuItem(
                   value: 'date',
-                  child: Text('affiliationSortByDate').tr(),
+                  child: Row(
+                    children: [
+                      Icon(
+                        Symbols.check,
+                        size: 18,
+                        color: sortOrder.value == 'date'
+                            ? colorScheme.primary
+                            : Colors.transparent,
+                      ),
+                      const Gap(SolSpace.md),
+                      Text('affiliationSortByDate').tr(),
+                    ],
+                  ),
                 ),
                 PopupMenuItem(
                   value: 'usage',
-                  child: Text('affiliationSortByUsage').tr(),
+                  child: Row(
+                    children: [
+                      Icon(
+                        Symbols.check,
+                        size: 18,
+                        color: sortOrder.value == 'usage'
+                            ? colorScheme.primary
+                            : Colors.transparent,
+                      ),
+                      const Gap(SolSpace.md),
+                      Text('affiliationSortByUsage').tr(),
+                    ],
+                  ),
                 ),
               ],
             ),
-            const Gap(8),
+            const Gap(SolSpace.xs),
           ],
         ),
       ),
-      floatingActionButton: FloatingActionButton(
+      floatingActionButton: FloatingActionButton.extended(
         onPressed: () =>
             _showCreateSpellSheet(context, ref, canManage: canManage),
-        child: const Icon(Symbols.add),
+        icon: Icon(canManage ? Symbols.add : Symbols.card_giftcard),
+        label: Text(
+          canManage ? 'affiliationCreate'.tr() : 'affiliationPurchase'.tr(),
+        ),
       ),
       body: NotificationListener<ScrollNotification>(
         onNotification: (notification) => updatePillFade(notification, fade),
         child: PaginationList(
-          // The pill's band, so the first card starts below the capsule.
+          // The pill's band, so the first card starts below the capsule,
+          // with extra bottom clearance for the extended FAB.
           padding: EdgeInsets.fromLTRB(
-            16,
-            statusTop + kPillAppBarHeight,
-            16,
-            16,
+            pagePadding.left,
+            statusTop + kPillAppBarHeight + SolSpace.sm,
+            pagePadding.right,
+            statusBottom + 88,
           ),
           provider: affiliationsNotifierProvider,
           notifier: affiliationsNotifierProvider.notifier,
           itemBuilder: (context, idx, spell) {
-            return Card(
-              margin: const EdgeInsets.only(bottom: 12),
-              elevation: 0,
-              color: colorScheme.surfaceContainerLow,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
-              ),
-              child: InkWell(
-                borderRadius: BorderRadius.circular(16),
-                onTap: () {
-                  context.router.push(AffiliationDetailRoute(id: spell.id));
-                },
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 48,
-                        height: 48,
-                        decoration: BoxDecoration(
-                          color: colorScheme.primaryContainer,
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Icon(
-                          spell.isRegistrationInvite
-                              ? Symbols.card_giftcard
-                              : Symbols.auto_fix_high,
-                          color: colorScheme.onPrimaryContainer,
-                          size: 24,
-                        ),
-                      ),
-                      const SizedBox(width: 16),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              children: [
-                                Flexible(
-                                  child: Text(
-                                    spell.spell,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: Theme.of(context)
-                                        .textTheme
-                                        .titleMedium
-                                        ?.copyWith(fontWeight: FontWeight.w600),
-                                  ),
-                                ),
-                                if (spell.isRegistrationInvite) ...[
-                                  const SizedBox(width: 8),
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 8,
-                                      vertical: 2,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: colorScheme.secondaryContainer,
-                                      borderRadius: BorderRadius.circular(999),
-                                    ),
-                                    child: Text(
-                                      'affiliationTypeInvite',
-                                      style: Theme.of(context)
-                                          .textTheme
-                                          .labelSmall
-                                          ?.copyWith(
-                                            color: colorScheme
-                                                .onSecondaryContainer,
-                                          ),
-                                    ).tr(),
-                                  ),
-                                ],
-                              ],
-                            ),
-                            const SizedBox(height: 4),
-                            Row(
-                              children: [
-                                Icon(
-                                  Symbols.schedule,
-                                  size: 14,
-                                  color: colorScheme.onSurfaceVariant,
-                                ),
-                                const SizedBox(width: 6),
-                                Text(
-                                  spell.createdAt.toLocal().formatSystem(),
-                                  style: Theme.of(context).textTheme.bodySmall
-                                      ?.copyWith(
-                                        color: colorScheme.onSurfaceVariant,
-                                      ),
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
-                      ),
-                      PopupMenuButton<String>(
-                        icon: Icon(
-                          Symbols.more_vert,
-                          color: colorScheme.onSurfaceVariant,
-                        ),
-                        itemBuilder: (context) => [
-                          PopupMenuItem(
-                            value: 'copy',
-                            child: ListTile(
-                              leading: const Icon(Symbols.content_copy),
-                              title: Text('affiliationCopy').tr(),
-                              dense: true,
-                              contentPadding: EdgeInsets.zero,
-                            ),
-                          ),
-                          if (canManage)
-                            PopupMenuItem(
-                              value: 'delete',
-                              child: ListTile(
-                                leading: Icon(
-                                  Symbols.delete,
-                                  color: colorScheme.error,
-                                ),
-                                title: Text('affiliationDelete').tr(),
-                                dense: true,
-                                contentPadding: EdgeInsets.zero,
-                              ),
-                            ),
-                        ],
-                        onSelected: (value) async {
-                          if (value == 'copy') {
-                            await Clipboard.setData(
-                              ClipboardData(text: spell.spell),
-                            );
-                            if (context.mounted) {
-                              showSnackBar('affiliationCopied'.tr());
-                            }
-                          } else if (value == 'delete') {
-                            _confirmDelete(context, ref, spell);
-                          }
-                        },
-                      ),
-                    ],
-                  ),
-                ),
-              ),
+            return _AffiliationSpellCard(
+              spell: spell,
+              canManage: canManage,
+              onTap: () {
+                StackRouterScope.of(
+                  context,
+                )?.controller.push(AffiliationDetailRoute(id: spell.id));
+              },
+              onCopy: () async {
+                await Clipboard.setData(ClipboardData(text: spell.spell));
+                if (context.mounted) {
+                  showSnackBar('affiliationCopied'.tr());
+                }
+              },
+              onDelete: canManage
+                  ? () => _confirmDelete(context, ref, spell)
+                  : null,
             );
           },
         ),
@@ -316,37 +247,24 @@ class AffiliationScreen extends HookConsumerWidget {
     );
   }
 
-  void _confirmDelete(
+  Future<void> _confirmDelete(
     BuildContext context,
     WidgetRef ref,
     SnAffiliationSpell spell,
-  ) {
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text('affiliationDelete').tr(),
-        content: Text('affiliationDeleteConfirm').tr(),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: Text('cancel').tr(),
-          ),
-          TextButton(
-            onPressed: () async {
-              Navigator.pop(context);
-              try {
-                final client = ref.read(solarNetworkClientProvider);
-                await client.accounts.deleteAffiliationSpell(spell.id);
-                ref.invalidate(affiliationsNotifierProvider);
-              } catch (e) {
-                if (context.mounted) showErrorAlert(e);
-              }
-            },
-            child: Text('delete').tr(),
-          ),
-        ],
-      ),
+  ) async {
+    final confirmed = await showConfirmAlert(
+      'affiliationDeleteConfirm'.tr(),
+      'affiliationDelete'.tr(),
+      isDanger: true,
     );
+    if (!confirmed) return;
+    try {
+      final client = ref.read(solarNetworkClientProvider);
+      await client.accounts.deleteAffiliationSpell(spell.id);
+      ref.invalidate(affiliationsNotifierProvider);
+    } catch (e) {
+      if (context.mounted) showErrorAlert(e);
+    }
   }
 
   void _showCreateSpellSheet(
@@ -360,6 +278,196 @@ class AffiliationScreen extends HookConsumerWidget {
       useSafeArea: true,
       useRootNavigator: true,
       builder: (context) => CreateSpellSheet(canManage: canManage),
+    );
+  }
+}
+
+class _AffiliationSpellCard extends StatelessWidget {
+  final SnAffiliationSpell spell;
+  final bool canManage;
+  final VoidCallback onTap;
+  final VoidCallback onCopy;
+  final VoidCallback? onDelete;
+
+  const _AffiliationSpellCard({
+    required this.spell,
+    required this.canManage,
+    required this.onTap,
+    required this.onCopy,
+    this.onDelete,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final status = _resolveSpellStatus(spell);
+    final isActive = status == _SpellStatus.active;
+
+    final (statusLabel, statusBg, statusFg) = switch (status) {
+      _SpellStatus.active => (
+        'affiliationStatusActive'.tr(),
+        colorScheme.primaryContainer,
+        colorScheme.onPrimaryContainer,
+      ),
+      _SpellStatus.used => (
+        'affiliationStatusUsed'.tr(),
+        colorScheme.surfaceContainerHigh,
+        colorScheme.onSurfaceVariant,
+      ),
+      _SpellStatus.expired => (
+        'affiliationStatusExpired'.tr(),
+        colorScheme.errorContainer,
+        colorScheme.onErrorContainer,
+      ),
+    };
+
+    final typeLabel = spell.isRegistrationInvite
+        ? 'affiliationTypeInvite'.tr()
+        : 'affiliationKindTracking'.tr();
+
+    return Card(
+      margin: const EdgeInsets.only(bottom: SolSpace.md),
+      elevation: 0,
+      color: colorScheme.surfaceContainerLow,
+      shape: const RoundedRectangleBorder(borderRadius: SolRadius.cardRadius),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        borderRadius: SolRadius.cardRadius,
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(SolSpace.lg),
+          child: Row(
+            children: [
+              Container(
+                width: 48,
+                height: 48,
+                decoration: BoxDecoration(
+                  color: isActive
+                      ? colorScheme.primaryContainer
+                      : colorScheme.surfaceContainerHigh,
+                  borderRadius: BorderRadius.circular(SolRadius.sm),
+                ),
+                child: Icon(
+                  spell.isRegistrationInvite
+                      ? Symbols.card_giftcard
+                      : Symbols.auto_fix_high,
+                  color: isActive
+                      ? colorScheme.onPrimaryContainer
+                      : colorScheme.onSurfaceVariant,
+                  size: 24,
+                ),
+              ),
+              const Gap(SolSpace.lg),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            spell.spell,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.titleMedium?.copyWith(
+                              fontWeight: FontWeight.w700,
+                              fontFeatures: const [
+                                FontFeature.tabularFigures(),
+                              ],
+                              color: isActive
+                                  ? colorScheme.onSurface
+                                  : colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ),
+                        const Gap(SolSpace.sm),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: SolSpace.sm,
+                            vertical: SolSpace.xxs,
+                          ),
+                          decoration: BoxDecoration(
+                            color: statusBg,
+                            borderRadius: SolRadius.pillRadius,
+                          ),
+                          child: Text(
+                            statusLabel,
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              color: statusFg,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const Gap(SolSpace.xs),
+                    Text(
+                      typeLabel,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                    const Gap(SolSpace.xxs),
+                    Row(
+                      children: [
+                        Icon(
+                          Symbols.schedule,
+                          size: 14,
+                          color: colorScheme.onSurfaceVariant,
+                        ),
+                        const Gap(SolSpace.xs),
+                        Flexible(
+                          child: Text(
+                            spell.createdAt.toLocal().formatSystem(),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              color: colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              IconButton(
+                icon: const Icon(Symbols.content_copy, size: 20),
+                tooltip: 'affiliationCopy'.tr(),
+                color: colorScheme.onSurfaceVariant,
+                visualDensity: VisualDensity.compact,
+                onPressed: onCopy,
+              ),
+              if (onDelete != null)
+                PopupMenuButton<String>(
+                  icon: Icon(
+                    Symbols.more_vert,
+                    color: colorScheme.onSurfaceVariant,
+                  ),
+                  itemBuilder: (context) => [
+                    PopupMenuItem(
+                      value: 'delete',
+                      child: ListTile(
+                        leading: Icon(Symbols.delete, color: colorScheme.error),
+                        title: Text(
+                          'affiliationDelete'.tr(),
+                          style: TextStyle(color: colorScheme.error),
+                        ),
+                        dense: true,
+                        contentPadding: EdgeInsets.zero,
+                      ),
+                    ),
+                  ],
+                  onSelected: (value) {
+                    if (value == 'delete') onDelete?.call();
+                  },
+                ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
@@ -492,10 +600,20 @@ class _CreateSpellSheetState extends State<CreateSpellSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+
     return SheetScaffold(
-      titleText: 'affiliationCreate'.tr(),
+      titleText: widget.canManage
+          ? 'affiliationCreate'.tr()
+          : 'affiliationPurchase'.tr(),
       child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
+        padding: const EdgeInsets.fromLTRB(
+          SolSpace.xl,
+          SolSpace.sm,
+          SolSpace.xl,
+          SolSpace.xxl,
+        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -518,7 +636,7 @@ class _CreateSpellSheetState extends State<CreateSpellSheet> {
                   setState(() => _kind = selection.first);
                 },
               ),
-              const SizedBox(height: 16),
+              const Gap(SolSpace.lg),
             ],
             if (_kind == _SpellKind.tracking) ...[
               TextField(
@@ -528,14 +646,14 @@ class _CreateSpellSheetState extends State<CreateSpellSheet> {
                   hintText: 'affiliationCustomWordHint'.tr(),
                 ),
               ),
-              const SizedBox(height: 8),
+              const Gap(SolSpace.sm),
               Text(
                 'affiliationCustomWordDescription',
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: colorScheme.onSurfaceVariant,
                 ),
               ).tr(),
-              const SizedBox(height: 16),
+              const Gap(SolSpace.lg),
               TextField(
                 controller: _maxUsagesController,
                 keyboardType: TextInputType.number,
@@ -546,14 +664,25 @@ class _CreateSpellSheetState extends State<CreateSpellSheet> {
                   hintText: 'affiliationMaxUsagesHint'.tr(),
                 ),
               ),
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                title: Text('affiliationSkipTests').tr(),
-                subtitle: Text('affiliationSkipTestsDescription').tr(),
-                value: _skipTests,
-                onChanged: (value) => setState(() => _skipTests = value),
+              const Gap(SolSpace.lg),
+              Material(
+                color: colorScheme.surfaceContainerLow,
+                shape: const RoundedRectangleBorder(
+                  borderRadius: SolRadius.cardRadius,
+                ),
+                clipBehavior: Clip.antiAlias,
+                child: SwitchListTile(
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: SolSpace.lg,
+                    vertical: SolSpace.xs,
+                  ),
+                  title: Text('affiliationSkipTests').tr(),
+                  subtitle: Text('affiliationSkipTestsDescription').tr(),
+                  value: _skipTests,
+                  onChanged: (value) => setState(() => _skipTests = value),
+                ),
               ),
-              const SizedBox(height: 16),
+              const Gap(SolSpace.xl),
               FilledButton(
                 onPressed: _isLoading || !_maxUsagesValid ? null : _createSpell,
                 child: _isLoading
@@ -565,13 +694,33 @@ class _CreateSpellSheetState extends State<CreateSpellSheet> {
                     : Text('create').tr(),
               ),
             ] else ...[
-              Text(
-                'affiliationInviteDescription',
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
-                ),
-              ).tr(),
-              const SizedBox(height: 24),
+              _InvitePurchaseHeaderCard(colorScheme: colorScheme, theme: theme),
+              const Gap(SolSpace.md),
+              SegmentedListSection(
+                children: [
+                  ListTile(
+                    leading: const Icon(Symbols.payments, size: 20),
+                    title: Text('affiliationPurchaseCost').tr(),
+                    subtitle: Text('affiliationPurchaseCostValue').tr(),
+                  ),
+                  ListTile(
+                    leading: const Icon(Symbols.event_repeat, size: 20),
+                    title: Text('affiliationPurchaseLimit').tr(),
+                    subtitle: Text('affiliationPurchaseLimitValue').tr(),
+                  ),
+                  ListTile(
+                    leading: const Icon(Symbols.verified_user, size: 20),
+                    title: Text('affiliationPurchaseUsage').tr(),
+                    subtitle: Text('affiliationPurchaseUsageValue').tr(),
+                  ),
+                ],
+              ),
+              const Gap(SolSpace.md),
+              _InviteResponsibilityBanner(
+                colorScheme: colorScheme,
+                theme: theme,
+              ),
+              const Gap(SolSpace.xl),
               FilledButton.icon(
                 onPressed: _isLoading ? null : _purchaseInvite,
                 icon: _isLoading
@@ -586,6 +735,132 @@ class _CreateSpellSheetState extends State<CreateSpellSheet> {
             ],
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _InvitePurchaseHeaderCard extends StatelessWidget {
+  final ColorScheme colorScheme;
+  final ThemeData theme;
+
+  const _InvitePurchaseHeaderCard({
+    required this.colorScheme,
+    required this.theme,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(SolSpace.lg),
+      decoration: BoxDecoration(
+        color: colorScheme.surfaceContainerLow,
+        borderRadius: SolRadius.cardRadius,
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(
+              color: colorScheme.primaryContainer,
+              borderRadius: BorderRadius.circular(SolRadius.sm),
+            ),
+            child: Icon(
+              Symbols.card_giftcard,
+              color: colorScheme.onPrimaryContainer,
+            ),
+          ),
+          const Gap(SolSpace.md),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'affiliationTypeInvite'.tr(),
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const Gap(SolSpace.xxs),
+                Text(
+                  'affiliationPurchaseLimitValue'.tr(),
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const Gap(SolSpace.sm),
+          Container(
+            padding: const EdgeInsets.symmetric(
+              horizontal: SolSpace.md,
+              vertical: SolSpace.xs,
+            ),
+            decoration: BoxDecoration(
+              color: colorScheme.secondaryContainer,
+              borderRadius: SolRadius.pillRadius,
+            ),
+            child: Text(
+              'affiliationPurchasePrice'.tr(),
+              style: theme.textTheme.labelMedium?.copyWith(
+                color: colorScheme.onSecondaryContainer,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _InviteResponsibilityBanner extends StatelessWidget {
+  final ColorScheme colorScheme;
+  final ThemeData theme;
+
+  const _InviteResponsibilityBanner({
+    required this.colorScheme,
+    required this.theme,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(SolSpace.lg),
+      decoration: BoxDecoration(
+        color: colorScheme.errorContainer.withValues(alpha: 0.45),
+        borderRadius: SolRadius.cardRadius,
+        border: Border.all(color: colorScheme.error.withValues(alpha: 0.25)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Symbols.warning, size: 18, color: colorScheme.error),
+              const Gap(SolSpace.sm),
+              Expanded(
+                child: Text(
+                  'affiliationInviteNoticeTitle'.tr(),
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w700,
+                    color: colorScheme.onErrorContainer,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const Gap(SolSpace.sm),
+          Text(
+            'affiliationInviteNoticeBody'.tr(),
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: colorScheme.onErrorContainer,
+              height: 1.45,
+            ),
+          ),
+        ],
       ),
     );
   }
