@@ -29,8 +29,25 @@ void main() {
         settings: idleSettings,
         domains: const [],
         serverUrl: 'https://api.solian.app',
+        pinsByHost: const {},
       ),
       isNull,
+    );
+  });
+
+  test('pins the API and distribution hosts by default', () {
+    expect(
+      kAppCertificatePins.keys,
+      containsAll(['api.solian.app', 'dx.solian.app']),
+    );
+    expect(
+      createAppHttpOverrides(
+        mode: IpOverrideMode.off,
+        settings: idleSettings,
+        domains: const [],
+        serverUrl: 'https://api.solian.app',
+      ),
+      isA<ConnectionFactoryHttpOverrides>(),
     );
   });
 
@@ -52,6 +69,7 @@ void main() {
         domains: const [],
         serverUrl: 'https://api.solian.app',
         relay: () => const RelayRoute(id: 'broken', host: '', port: 0),
+        pinsByHost: const {},
       ),
       isNull,
       reason: 'an unusable route must not install anything',
