@@ -12,6 +12,7 @@ import 'package:gap/gap.dart';
 import 'package:island/chat/pods/call.dart';
 import 'package:island/core/config.dart';
 import 'package:island/core/network.dart';
+import 'package:island/core/theme.dart';
 import 'package:island/shared/widgets/content/markdown.dart';
 import 'package:island/shared/widgets/content/media_playback.dart';
 import 'package:material_symbols_icons/material_symbols_icons.dart';
@@ -233,7 +234,7 @@ class MessageContent extends StatelessWidget {
       case 'voice':
         return _VoiceMessageContent(item: item);
       case 'placeholder':
-        return _PlaceholderMessageContent(item: item);
+        return _PlaceholderMessageContent(item: item, textStyle: textStyle);
       case 'text':
       default:
         if (resolved.isEncrypted && resolved.decryptFailed) {
@@ -810,10 +811,87 @@ class _MessageContentCall extends StatelessWidget {
   }
 }
 
+/// Single, unified inline upload progress indicator shared by uploading
+/// placeholder messages and direct/E2EE pending attachment uploads.
+class MessageUploadProgressBar extends StatelessWidget {
+  /// Overall upload progress in `[0.0, 1.0]`, or `null` when indeterminate.
+  final double? progress;
+  final Color textColor;
+  final bool hasContent;
+
+  const MessageUploadProgressBar({
+    super.key,
+    required this.progress,
+    required this.textColor,
+    this.hasContent = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final clamped = progress?.clamp(0.0, 1.0);
+    final hasDeterminateProgress = clamped != null && clamped > 0;
+    final label = 'chatPlaceholderUploading'.tr(args: ['']).trim();
+    final mutedTextColor = textColor.withValues(alpha: 0.78);
+
+    return Padding(
+      padding: EdgeInsets.only(top: hasContent ? SolSpace.sm : 0),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 220),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Icon(Symbols.cloud_upload, size: 15, color: mutedTextColor),
+                const Gap(SolSpace.xs + 2),
+                Expanded(
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(
+                      context,
+                    ).textTheme.labelMedium?.copyWith(color: mutedTextColor),
+                  ),
+                ),
+                if (hasDeterminateProgress) ...[
+                  const Gap(SolSpace.sm),
+                  Text(
+                    '${(clamped * 100).round()}%',
+                    style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                      color: mutedTextColor,
+                      fontWeight: FontWeight.w600,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                  ),
+                ],
+              ],
+            ),
+            const Gap(SolSpace.xs + 2),
+            ClipRRect(
+              borderRadius: SolRadius.pillRadius,
+              child: LinearProgressIndicator(
+                value: hasDeterminateProgress ? clamped : null,
+                minHeight: 4,
+                backgroundColor: textColor.withValues(alpha: 0.14),
+                valueColor: AlwaysStoppedAnimation<Color>(colorScheme.primary),
+                trackGap: 0,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class _PlaceholderMessageContent extends StatelessWidget {
   final SnChatMessage item;
+  final TextStyle? textStyle;
 
-  const _PlaceholderMessageContent({required this.item});
+  const _PlaceholderMessageContent({required this.item, this.textStyle});
 
   @override
   Widget build(BuildContext context) {
@@ -857,61 +935,21 @@ class _PlaceholderMessageContent extends StatelessWidget {
         item.meta['placeholder_progress'],
       );
       final content = item.meta['placeholder_content']?.toString() ?? '';
+      final effectiveStyle =
+          textStyle ??
+          Theme.of(context).textTheme.bodyMedium?.copyWith(
+            color: colorScheme.onSurfaceVariant.withValues(alpha: 0.8),
+          );
       return Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (content.isNotEmpty) ...[
-            Text(
-              content,
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                color: colorScheme.onSurfaceVariant.withOpacity(0.8),
-              ),
-            ),
-            const Gap(6),
-          ],
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              SizedBox.square(
-                dimension: 14,
-                child: Theme(
-                  data: Theme.of(context).copyWith(
-                    progressIndicatorTheme: const ProgressIndicatorThemeData(
-                      circularTrackPadding: EdgeInsets.zero,
-                    ),
-                  ),
-                  child: CircularProgressIndicator(
-                    value: progress > 0 ? progress : null,
-                    strokeWidth: 2,
-                    color: colorScheme.primary.withOpacity(0.7),
-                  ),
-                ),
-              ),
-              const Gap(8),
-              Text(
-                'chatPlaceholderUploading'.tr(
-                  args: ['${(progress * 100).toInt()}%'],
-                ),
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  color: colorScheme.onSurfaceVariant.withOpacity(0.8),
-                ),
-              ),
-            ],
+          if (content.isNotEmpty) Text(content, style: effectiveStyle),
+          MessageUploadProgressBar(
+            progress: progress > 0 ? progress : null,
+            textColor: effectiveStyle?.color ?? colorScheme.onSurfaceVariant,
+            hasContent: content.isNotEmpty,
           ),
-          if (progress > 0) ...[
-            const Gap(6),
-            SizedBox(
-              width: 180,
-              child: LinearProgressIndicator(
-                value: progress,
-                minHeight: 3,
-                borderRadius: BorderRadius.circular(2),
-                color: colorScheme.primary,
-                backgroundColor: colorScheme.surfaceContainerHighest,
-              ),
-            ),
-          ],
         ],
       );
     }

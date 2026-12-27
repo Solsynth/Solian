@@ -25,6 +25,7 @@ class MessageIndicators extends StatelessWidget {
   final String? senderId;
   final Color textColor;
   final EdgeInsets padding;
+  final bool hidePendingIndicator;
 
   const MessageIndicators({
     super.key,
@@ -36,6 +37,7 @@ class MessageIndicators extends StatelessWidget {
     this.senderId,
     required this.textColor,
     this.padding = const EdgeInsets.only(left: 6),
+    this.hidePendingIndicator = false,
   });
 
   @override
@@ -51,7 +53,10 @@ class MessageIndicators extends StatelessWidget {
       );
     }
 
-    if (isCurrentUser && status != null && status != MessageStatus.sent) {
+    if (isCurrentUser &&
+        status != null &&
+        status != MessageStatus.sent &&
+        !(hidePendingIndicator && status == MessageStatus.pending)) {
       children.add(
         _buildStatusIcon(
           context,

@@ -1762,7 +1762,13 @@ class MessageItemDisplayBubble extends HookConsumerWidget {
         (!isRedirect && MessageContent.hasContent(remoteMessage)) ||
         (remoteMessage.meta['embeds'] != null &&
             kMessageEnableEmbedTypes.contains(message.type));
-    final hasProgress = progress != null && progress!.isNotEmpty;
+    final isUploadingPlaceholder =
+        remoteMessage.type == 'placeholder' &&
+        remoteMessage.meta['placeholder_kind']?.toString() == 'uploading';
+    final effectiveProgress = isUploadingPlaceholder ? null : progress;
+    final hasProgress =
+        effectiveProgress != null && effectiveProgress.isNotEmpty;
+    final hasInlineUploadProgress = isUploadingPlaceholder || hasProgress;
     // Files are clipped a second time inside [CloudFileList]. That inner
     // rounding must never round a corner the block keeps square: the notch
     // would expose the bubble fill exactly where the block meets the body or
@@ -1887,7 +1893,7 @@ class MessageItemDisplayBubble extends HookConsumerWidget {
                         maxWidth: 480,
                       ),
                     FileUploadProgressWidget(
-                      progress: progress,
+                      progress: effectiveProgress,
                       textColor: textColor,
                       hasContent: MessageContent.hasContent(remoteMessage),
                     ),
@@ -1948,6 +1954,7 @@ class MessageItemDisplayBubble extends HookConsumerWidget {
                     messageId: message.id,
                     senderId: message.senderId,
                     textColor: textColor,
+                    hidePendingIndicator: hasInlineUploadProgress,
                   ),
                 ],
               ),
@@ -2170,6 +2177,13 @@ class MessageItemDisplayIRC extends HookConsumerWidget {
     final colorScheme = Theme.of(context).colorScheme;
     final textColor = colorScheme.onSurface;
     final isRedirect = remoteMessage.meta['redirect'] is Map;
+    final isUploadingPlaceholder =
+        remoteMessage.type == 'placeholder' &&
+        remoteMessage.meta['placeholder_kind']?.toString() == 'uploading';
+    final effectiveProgress = isUploadingPlaceholder ? null : progress;
+    final hasInlineUploadProgress =
+        isUploadingPlaceholder ||
+        (effectiveProgress != null && effectiveProgress.isNotEmpty);
     final currentUserId = ref.watch(userInfoProvider).value?.id;
     final isMentioningCurrentUser =
         currentUserId != null &&
@@ -2311,7 +2325,7 @@ class MessageItemDisplayIRC extends HookConsumerWidget {
                               maxWidth: 480,
                             ),
                           FileUploadProgressWidget(
-                            progress: progress,
+                            progress: effectiveProgress,
                             textColor: textColor,
                             hasContent: MessageContent.hasContent(
                               remoteMessage,
@@ -2330,6 +2344,7 @@ class MessageItemDisplayIRC extends HookConsumerWidget {
                       messageId: message.id,
                       senderId: message.senderId,
                       textColor: textColor,
+                      hidePendingIndicator: hasInlineUploadProgress,
                     ),
                   ],
                 ),
@@ -2378,6 +2393,13 @@ class MessageItemDisplayDiscord extends HookConsumerWidget {
     final remoteMessage = message.toRemoteMessage();
     final sender = remoteMessage.sender;
     final isRedirect = remoteMessage.meta['redirect'] is Map;
+    final isUploadingPlaceholder =
+        remoteMessage.type == 'placeholder' &&
+        remoteMessage.meta['placeholder_kind']?.toString() == 'uploading';
+    final effectiveProgress = isUploadingPlaceholder ? null : progress;
+    final hasInlineUploadProgress =
+        isUploadingPlaceholder ||
+        (effectiveProgress != null && effectiveProgress.isNotEmpty);
     final currentUserId = ref.watch(userInfoProvider).value?.id;
     final isMentioningCurrentUser =
         currentUserId != null &&
@@ -2515,7 +2537,7 @@ class MessageItemDisplayDiscord extends HookConsumerWidget {
                               maxWidth: 480,
                             ),
                           FileUploadProgressWidget(
-                            progress: progress,
+                            progress: effectiveProgress,
                             textColor: textColor,
                             hasContent: MessageContent.hasContent(
                               remoteMessage,
@@ -2534,6 +2556,7 @@ class MessageItemDisplayDiscord extends HookConsumerWidget {
                       messageId: message.id,
                       senderId: message.senderId,
                       textColor: textColor,
+                      hidePendingIndicator: hasInlineUploadProgress,
                     ),
                   ],
                 ),
@@ -2643,7 +2666,7 @@ class MessageItemDisplayDiscord extends HookConsumerWidget {
                                 maxWidth: 480,
                               ),
                             FileUploadProgressWidget(
-                              progress: progress,
+                              progress: effectiveProgress,
                               textColor: textColor,
                               hasContent: MessageContent.hasContent(
                                 remoteMessage,
@@ -2662,6 +2685,7 @@ class MessageItemDisplayDiscord extends HookConsumerWidget {
                         messageId: message.id,
                         senderId: message.senderId,
                         textColor: textColor,
+                        hidePendingIndicator: hasInlineUploadProgress,
                       ),
                     ],
                   ),
@@ -3309,46 +3333,21 @@ class FileUploadProgressWidget extends StatelessWidget {
     required this.hasContent,
   });
 
+  double? _overallProgress(Map<int, double?> entries) {
+    final values = entries.values.whereType<double>().toList();
+    if (values.isEmpty) return null;
+    final sum = values.fold<double>(0, (acc, v) => acc + v.clamp(0.0, 1.0));
+    return (sum / entries.length).clamp(0.0, 1.0);
+  }
+
   @override
   Widget build(BuildContext context) {
     if (progress == null || progress!.isEmpty) return const SizedBox.shrink();
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: 8,
-      children: [
-        if (hasContent) const Gap(0),
-        for (var entry in progress!.entries)
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'fileUploadingProgress'.tr(
-                  args: [
-                    (entry.key + 1).toString(),
-                    entry.value != null
-                        ? (entry.value! * 100).toStringAsFixed(1)
-                        : '0.0',
-                  ],
-                ),
-                style: TextStyle(
-                  fontSize: 12,
-                  color: textColor.withOpacity(0.8),
-                ),
-              ),
-              const Gap(4),
-              LinearProgressIndicator(
-                value: entry.value,
-                backgroundColor: Theme.of(context).colorScheme.surfaceVariant,
-                valueColor: AlwaysStoppedAnimation<Color>(
-                  Theme.of(context).colorScheme.primary,
-                ),
-                trackGap: 0,
-              ),
-            ],
-          ),
-        const Gap(0),
-      ],
+    return MessageUploadProgressBar(
+      progress: _overallProgress(progress!),
+      textColor: textColor,
+      hasContent: hasContent,
     );
   }
 }

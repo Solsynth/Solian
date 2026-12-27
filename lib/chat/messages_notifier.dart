@@ -1245,9 +1245,11 @@ class MessagesNotifier extends _$MessagesNotifier
         if (pending != null) {
           updatePendingMessageProgress(pending.id, event.progress);
         }
-        ref
-            .read(chatRoomStateProvider(roomId).notifier)
-            .updateAttachmentProgress(event.messageId, event.progress);
+        if (pending?.type != 'placeholder') {
+          ref
+              .read(chatRoomStateProvider(roomId).notifier)
+              .updateAttachmentProgress(event.messageId, event.progress);
+        }
       case ChatOutboxCompletedEvent():
         final sent = event.message;
         _pendingMessages.remove(event.pendingMessageId);
