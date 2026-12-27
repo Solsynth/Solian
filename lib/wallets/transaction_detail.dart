@@ -1,7 +1,6 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:auto_route/auto_route.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter/services.dart';
 import 'package:gap/gap.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:island/core/network.dart';
@@ -12,6 +11,7 @@ import 'package:island/shared/widgets/alert.dart';
 import 'package:island/shared/widgets/app_scaffold.dart' hide PageBackButton;
 import 'package:island/shared/widgets/response.dart';
 import 'package:island/wallets/wallet.dart';
+import 'package:island/wallets/wallet_display.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:solar_network_sdk/solar_network_sdk.dart';
@@ -432,14 +432,14 @@ class _TransactionDetailContent extends ConsumerWidget {
       title: 'participants'.tr(),
       children: [
         _ParticipantRow(
-          label: 'from'.tr(),
+          label: 'fromLabel'.tr(),
           account: transaction.payerWallet?.account,
           icon: Symbols.arrow_outward,
           theme: theme,
         ),
         const Gap(12),
         _ParticipantRow(
-          label: 'to'.tr(),
+          label: 'toLabel'.tr(),
           account: transaction.payeeWallet?.account,
           icon: Symbols.call_received,
           theme: theme,
@@ -521,29 +521,24 @@ class _TransactionDetailContent extends ConsumerWidget {
   }
 
   Widget _buildTechnicalSection(BuildContext context, ThemeData theme) {
-    return _SectionCard(
-      title: 'technicalDetails'.tr(),
-      children: [
-        _DetailRow(
+    return WalletReferenceDisclosure(
+      entries: [
+        WalletReferenceEntry(
           label: 'transactionId'.tr(),
           value: transaction.id,
-          theme: theme,
-          copyable: true,
         ),
-        const Gap(12),
-        _DetailRow(
-          label: 'payerWalletId'.tr(),
-          value: transaction.payerWalletId ?? '-',
-          theme: theme,
-          copyable: true,
-        ),
-        const Gap(12),
-        _DetailRow(
-          label: 'payeeWalletId'.tr(),
-          value: transaction.payeeWalletId ?? '-',
-          theme: theme,
-          copyable: true,
-        ),
+        if (transaction.payerWalletId != null &&
+            transaction.payerWalletId!.isNotEmpty)
+          WalletReferenceEntry(
+            label: 'payerWalletId'.tr(),
+            value: transaction.payerWalletId!,
+          ),
+        if (transaction.payeeWalletId != null &&
+            transaction.payeeWalletId!.isNotEmpty)
+          WalletReferenceEntry(
+            label: 'payeeWalletId'.tr(),
+            value: transaction.payeeWalletId!,
+          ),
       ],
     );
   }
@@ -561,23 +556,22 @@ class _SectionCard extends StatelessWidget {
 
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(SolSpace.lg),
       decoration: BoxDecoration(
-        color: theme.colorScheme.surfaceContainerHighest.withOpacity(0.3),
-        borderRadius: BorderRadius.circular(12),
+        color: theme.colorScheme.surfaceContainerLow,
+        borderRadius: SolRadius.cardRadius,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             title,
-            style: theme.textTheme.titleSmall?.copyWith(
-              fontWeight: FontWeight.w600,
+            style: theme.textTheme.labelLarge?.copyWith(
+              fontWeight: FontWeight.w700,
               color: theme.colorScheme.onSurfaceVariant,
-              letterSpacing: 0.5,
             ),
           ),
-          const Gap(12),
+          const Gap(SolSpace.md),
           ...children,
         ],
       ),
@@ -645,14 +639,12 @@ class _DetailRow extends StatelessWidget {
   final String label;
   final String value;
   final ThemeData theme;
-  final bool copyable;
   final bool isExpired;
 
   const _DetailRow({
     required this.label,
     required this.value,
     required this.theme,
-    this.copyable = false,
     this.isExpired = false,
   });
 
@@ -671,40 +663,12 @@ class _DetailRow extends StatelessWidget {
           ),
         ),
         Expanded(
-          child: copyable && value != '-'
-              ? InkWell(
-                  onTap: () {
-                    Clipboard.setData(ClipboardData(text: value));
-                    showSnackBar('copiedToClipboard'.tr());
-                  },
-                  borderRadius: BorderRadius.circular(4),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Flexible(
-                        child: Text(
-                          value,
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            color: theme.colorScheme.primary,
-                          ),
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                      const Gap(4),
-                      Icon(
-                        Symbols.content_copy,
-                        size: 14,
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                    ],
-                  ),
-                )
-              : Text(
-                  value,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: isExpired ? theme.colorScheme.error : null,
-                  ),
-                ),
+          child: Text(
+            value,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: isExpired ? theme.colorScheme.error : null,
+            ),
+          ),
         ),
       ],
     );

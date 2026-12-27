@@ -35,6 +35,7 @@ import 'package:island/wallets/invoice.dart';
 import 'package:island/wallets/pin_status.dart';
 import 'package:island/wallets/realtime_wallet.dart';
 import 'package:island/wallets/transaction_detail.dart';
+import 'package:island/wallets/wallet_display.dart';
 import 'package:island/route.gr.dart';
 
 part 'wallet.g.dart';
@@ -1298,7 +1299,7 @@ class _CreateFundSheetState extends ConsumerState<CreateFundSheet> {
                           decoration: _walletInputDecoration(
                             context,
                             labelText: 'targetAmount'.tr(),
-                            hintText: '0.00 (unlimited)',
+                            hintText: 'targetAmountUnlimitedHint'.tr(),
                             fillColor: colorScheme.surfaceContainerLowest,
                           ),
                           onTapOutside: (_) =>
@@ -2382,14 +2383,14 @@ class TransactionDetailSheet extends ConsumerWidget {
             title: 'participants'.tr(),
             children: [
               _ParticipantRow(
-                label: 'from'.tr(),
+                label: 'fromLabel'.tr(),
                 account: transaction.payerWallet?.account,
                 icon: Symbols.arrow_outward,
                 theme: theme,
               ),
               const Gap(SolSpace.sm),
               _ParticipantRow(
-                label: 'to'.tr(),
+                label: 'toLabel'.tr(),
                 account: transaction.payeeWallet?.account,
                 icon: Symbols.call_received,
                 theme: theme,
@@ -2457,29 +2458,24 @@ class TransactionDetailSheet extends ConsumerWidget {
                 ),
               ],
             ),
-          _WalletSectionCard(
-            title: 'technicalDetails'.tr(),
-            children: [
-              _DetailRow(
+          WalletReferenceDisclosure(
+            entries: [
+              WalletReferenceEntry(
                 label: 'transactionId'.tr(),
                 value: transaction.id,
-                theme: theme,
-                copyable: true,
               ),
-              const Gap(SolSpace.sm),
-              _DetailRow(
-                label: 'payerWalletId'.tr(),
-                value: transaction.payerWalletId ?? '-',
-                theme: theme,
-                copyable: true,
-              ),
-              const Gap(SolSpace.sm),
-              _DetailRow(
-                label: 'payeeWalletId'.tr(),
-                value: transaction.payeeWalletId ?? '-',
-                theme: theme,
-                copyable: true,
-              ),
+              if (transaction.payerWalletId != null &&
+                  transaction.payerWalletId!.isNotEmpty)
+                WalletReferenceEntry(
+                  label: 'payerWalletId'.tr(),
+                  value: transaction.payerWalletId!,
+                ),
+              if (transaction.payeeWalletId != null &&
+                  transaction.payeeWalletId!.isNotEmpty)
+                WalletReferenceEntry(
+                  label: 'payeeWalletId'.tr(),
+                  value: transaction.payeeWalletId!,
+                ),
             ],
           ),
         ],
@@ -2559,13 +2555,11 @@ class _DetailRow extends StatelessWidget {
   final String label;
   final String value;
   final ThemeData theme;
-  final bool copyable;
 
   const _DetailRow({
     required this.label,
     required this.value,
     required this.theme,
-    this.copyable = false,
   });
 
   @override
@@ -2582,37 +2576,7 @@ class _DetailRow extends StatelessWidget {
             ),
           ),
         ),
-        Expanded(
-          child: copyable && value != '-'
-              ? InkWell(
-                  onTap: () {
-                    Clipboard.setData(ClipboardData(text: value));
-                    showSnackBar('copiedToClipboard'.tr());
-                  },
-                  borderRadius: BorderRadius.circular(4),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Flexible(
-                        child: Text(
-                          value,
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            color: theme.colorScheme.primary,
-                          ),
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                      const Gap(4),
-                      Icon(
-                        Symbols.content_copy,
-                        size: 14,
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                    ],
-                  ),
-                )
-              : Text(value, style: theme.textTheme.bodyMedium),
-        ),
+        Expanded(child: Text(value, style: theme.textTheme.bodyMedium)),
       ],
     );
   }
@@ -3229,7 +3193,7 @@ class WalletScreen extends HookConsumerWidget {
                             tabs: [
                               Tab(text: 'transactions'.tr()),
                               Tab(text: 'myFunds'.tr()),
-                              Tab(text: 'walletOrder'.tr()),
+                              Tab(text: 'walletOrders'.tr()),
                             ],
                           ),
                         ),
@@ -3329,17 +3293,21 @@ class WalletScreen extends HookConsumerWidget {
                                   )
                                 : selectedTransactionId.value != null
                                 ? TransactionDetailEmbedded(
-                                    transactionId:
-                                        selectedTransactionId.value!,
+                                    transactionId: selectedTransactionId.value!,
                                     currentWalletId: selectedWalletId.value,
                                   )
-                                : _buildEmptyDetailPlaceholder(),
+                                : _buildEmptyDetailPlaceholder(
+                                    currentTabIndex.value,
+                                    ordersMode.value,
+                                  ),
                           )
                           .clipRRect(
                             topLeft: SolRadius.card,
                             bottomLeft: SolRadius.card,
                           )
-                          .padding(top: statusTop + kPillAppBarHeight + SolSpace.md),
+                          .padding(
+                            top: statusTop + kPillAppBarHeight + SolSpace.md,
+                          ),
                 ),
               ],
             )
@@ -4412,7 +4380,21 @@ class WalletScreen extends HookConsumerWidget {
     );
   }
 
-  Widget _buildEmptyDetailPlaceholder() {
+  Widget _buildEmptyDetailPlaceholder(int tabIndex, int ordersMode) {
+    if (tabIndex == 2) {
+      if (ordersMode == 1) {
+        return EmptyState(
+          icon: Symbols.request_quote,
+          title: 'walletSelectInvoice'.tr(),
+          description: 'walletSelectInvoiceHint'.tr(),
+        );
+      }
+      return EmptyState(
+        icon: Symbols.shopping_bag,
+        title: 'walletSelectOrder'.tr(),
+        description: 'walletSelectOrderHint'.tr(),
+      );
+    }
     return EmptyState(
       icon: Symbols.receipt_long,
       title: 'selectTransaction'.tr(),
@@ -4444,7 +4426,7 @@ class WalletScreen extends HookConsumerWidget {
             segments: [
               _WalletTonalSegment(
                 value: 0,
-                label: 'walletOrder'.tr(),
+                label: 'walletOrders'.tr(),
                 icon: Symbols.shopping_bag,
               ),
               _WalletTonalSegment(
@@ -4494,8 +4476,9 @@ class WalletScreen extends HookConsumerWidget {
         orders.isLoading == false &&
         orders.hasError == false) {
       return EmptyState(
-        icon: Symbols.receipt_long,
-        title: 'noPurchasesToRestore'.tr(),
+        icon: Symbols.shopping_bag,
+        title: 'walletOrdersEmpty'.tr(),
+        description: 'walletOrdersEmptyHint'.tr(),
       );
     }
 
@@ -4512,51 +4495,60 @@ class WalletScreen extends HookConsumerWidget {
         final theme = Theme.of(context);
         final colorScheme = theme.colorScheme;
         final app = _walletOrderApp(order);
-        final appIdentifier = order.appIdentifier.trim();
-        final appName = app?.name.trim();
-        final productIdentifier =
-            order.meta['product_identifier']?.toString() ??
-            order.meta['productIdentifier']?.toString();
-        final title = [
-          if (appName != null && appName.isNotEmpty) appName,
-          if (app == null && appIdentifier.isNotEmpty) appIdentifier,
-          if (productIdentifier != null && productIdentifier.isNotEmpty)
-            productIdentifier,
-        ].join(' · ');
-        final appSlug = (app?.slug ?? appIdentifier).trim().toLowerCase();
+        final summary = describeWalletOrder(order, app: app);
+        final appSlug = (app?.slug ?? order.appIdentifier).trim().toLowerCase();
         final isInternalApp = appSlug == 'internal';
-        final appIcon = isInternalApp && app?.picture == null
-            ? ClipRRect(
-                borderRadius: BorderRadius.circular(SolRadius.sm),
-                child: Image.asset(
-                  'assets/icons/icon.webp',
-                  width: 40,
-                  height: 40,
-                  fit: BoxFit.cover,
-                ),
-              )
-            : ProfilePictureWidget(
-                file: app?.picture,
-                radius: 20,
-                fallbackIcon: Symbols.apps,
-              );
-        final statusText = switch (order.status) {
-          0 => 'pending'.tr(),
-          1 => 'paymentSuccess'.tr(),
-          2 => 'cancel'.tr(),
-          3 => 'done'.tr(),
-          4 => 'expired'.tr(),
-          _ => 'order'.tr(),
-        };
-        final statusColor = switch (order.status) {
-          0 => pendingColor(context),
-          1 => incomeColor(context),
-          2 => cancelledColor(context),
-          3 => frozenColor(context),
-          4 => expenseColor(context),
-          _ => colorScheme.onSurfaceVariant,
-        };
+        final isPayable =
+            order.status == 0 &&
+            (order.expiredAt == null ||
+                order.expiredAt!.isAfter(DateTime.now()));
+        final Widget appIcon;
+        if (isInternalApp && app?.picture == null) {
+          appIcon = ClipRRect(
+            borderRadius: BorderRadius.circular(SolRadius.sm),
+            child: Image.asset(
+              'assets/icons/icon.webp',
+              width: 40,
+              height: 40,
+              fit: BoxFit.cover,
+            ),
+          );
+        } else if (app?.picture != null) {
+          appIcon = ProfilePictureWidget(
+            file: app!.picture,
+            radius: 20,
+            fallbackIcon: Symbols.apps,
+          );
+        } else {
+          appIcon = Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              color: isPayable
+                  ? colorScheme.primaryContainer
+                  : colorScheme.surfaceContainerHigh,
+              shape: BoxShape.circle,
+            ),
+            child: Icon(
+              Symbols.shopping_bag,
+              size: 20,
+              color: isPayable
+                  ? colorScheme.onPrimaryContainer
+                  : colorScheme.onSurfaceVariant,
+            ),
+          );
+        }
+
+        final statusText = walletOrderStatusText(order.status);
+        final statusColor = walletOrderStatusColor(context, order.status);
         final isSelected = isWide && selectedOrderId.value == order.id;
+        final subtitleParts = <String>[
+          if (summary.merchant != null) summary.merchant!,
+          if (isPayable && order.expiredAt != null)
+            '${'expiresAt'.tr()} ${DateFormat.MMMd().add_Hm().format(order.expiredAt!)}'
+          else
+            DateFormat.yMMMd().add_Hm().format(order.createdAt),
+        ];
 
         return Padding(
           padding: const EdgeInsets.only(bottom: SolSpace.sm),
@@ -4592,7 +4584,7 @@ class WalletScreen extends HookConsumerWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            title.isEmpty ? 'order'.tr() : title,
+                            summary.title,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: theme.textTheme.titleSmall?.copyWith(
@@ -4601,11 +4593,13 @@ class WalletScreen extends HookConsumerWidget {
                           ),
                           const Gap(SolSpace.xxs),
                           Text(
-                            '${DateFormat.yMMMd().format(order.createdAt)} · ${order.id}',
+                            subtitleParts.join(' · '),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: theme.textTheme.bodySmall?.copyWith(
-                              color: colorScheme.onSurfaceVariant,
+                              color: isPayable
+                                  ? pendingColor(context)
+                                  : colorScheme.onSurfaceVariant,
                             ),
                           ),
                         ],
@@ -4623,22 +4617,10 @@ class WalletScreen extends HookConsumerWidget {
                           ),
                         ),
                         const Gap(SolSpace.xs),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: SolSpace.sm,
-                            vertical: SolSpace.xxs,
-                          ),
-                          decoration: BoxDecoration(
-                            color: statusColor.withValues(alpha: 0.14),
-                            borderRadius: SolRadius.pillRadius,
-                          ),
-                          child: Text(
-                            statusText,
-                            style: theme.textTheme.labelSmall?.copyWith(
-                              color: statusColor,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
+                        WalletStatusPill(
+                          text: statusText,
+                          color: statusColor,
+                          dense: true,
                         ),
                       ],
                     ),
@@ -4753,15 +4735,11 @@ class WalletScreen extends HookConsumerWidget {
                     final statusText = walletInvoiceStatusText(invoice.status);
                     final isSelected =
                         isWide && selectedInvoiceId.value == invoice.id;
-                    final subtitleParts = <String>[
-                      if (invoice.description?.trim().isNotEmpty == true &&
-                          invoice.reference.isNotEmpty)
-                        invoice.reference,
-                      if (invoice.createdAt != null)
-                        DateFormat.yMMMd().format(invoice.createdAt!),
-                      if (invoice.dueAt != null)
-                        '${'walletInvoiceDueAt'.tr()} ${DateFormat.MMMd().format(invoice.dueAt!)}',
-                    ];
+                    final title = formatInvoiceDisplayTitle(invoice);
+                    final subtitle = formatInvoiceListSubtitle(invoice);
+                    final hasPaymentError =
+                        invoice.isOpen &&
+                        formatInvoicePaymentError(invoice.paymentError) != null;
 
                     return Padding(
                       padding: const EdgeInsets.only(bottom: SolSpace.sm),
@@ -4800,17 +4778,24 @@ class WalletScreen extends HookConsumerWidget {
                                   width: 40,
                                   height: 40,
                                   decoration: BoxDecoration(
-                                    color: invoice.isOpen
-                                        ? colorScheme.primaryContainer
-                                        : colorScheme.surfaceContainerHigh,
+                                    color: invoice.isOverdue || hasPaymentError
+                                        ? colorScheme.errorContainer
+                                        : (invoice.isOpen
+                                              ? colorScheme.primaryContainer
+                                              : colorScheme
+                                                    .surfaceContainerHigh),
                                     shape: BoxShape.circle,
                                   ),
                                   child: Icon(
-                                    Symbols.request_quote,
+                                    invoice.isOverdue || hasPaymentError
+                                        ? Symbols.warning
+                                        : Symbols.request_quote,
                                     size: 20,
-                                    color: invoice.isOpen
-                                        ? colorScheme.onPrimaryContainer
-                                        : colorScheme.onSurfaceVariant,
+                                    color: invoice.isOverdue || hasPaymentError
+                                        ? colorScheme.onErrorContainer
+                                        : (invoice.isOpen
+                                              ? colorScheme.onPrimaryContainer
+                                              : colorScheme.onSurfaceVariant),
                                   ),
                                 ),
                                 const Gap(SolSpace.md),
@@ -4820,7 +4805,7 @@ class WalletScreen extends HookConsumerWidget {
                                         CrossAxisAlignment.start,
                                     children: [
                                       Text(
-                                        invoice.displayTitle,
+                                        title,
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
                                         style: theme.textTheme.titleSmall
@@ -4828,19 +4813,34 @@ class WalletScreen extends HookConsumerWidget {
                                               fontWeight: FontWeight.w600,
                                             ),
                                       ),
-                                      const Gap(SolSpace.xxs),
-                                      Text(
-                                        subtitleParts.join(' · '),
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: theme.textTheme.bodySmall
-                                            ?.copyWith(
-                                              color: invoice.isOverdue
-                                                  ? expenseColor(context)
-                                                  : colorScheme
-                                                        .onSurfaceVariant,
-                                            ),
-                                      ),
+                                      if (subtitle.isNotEmpty) ...[
+                                        const Gap(SolSpace.xxs),
+                                        Text(
+                                          subtitle,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: theme.textTheme.bodySmall
+                                              ?.copyWith(
+                                                color: invoice.isOverdue
+                                                    ? expenseColor(context)
+                                                    : colorScheme
+                                                          .onSurfaceVariant,
+                                              ),
+                                        ),
+                                      ],
+                                      if (hasPaymentError) ...[
+                                        const Gap(SolSpace.xxs),
+                                        Text(
+                                          'walletInvoicePaymentFailed'.tr(),
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: theme.textTheme.labelSmall
+                                              ?.copyWith(
+                                                color: expenseColor(context),
+                                                fontWeight: FontWeight.w600,
+                                              ),
+                                        ),
+                                      ],
                                     ],
                                   ),
                                 ),
@@ -4859,25 +4859,10 @@ class WalletScreen extends HookConsumerWidget {
                                           ),
                                     ),
                                     const Gap(SolSpace.xs),
-                                    Container(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: SolSpace.sm,
-                                        vertical: SolSpace.xxs,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        color: statusColor.withValues(
-                                          alpha: 0.14,
-                                        ),
-                                        borderRadius: SolRadius.pillRadius,
-                                      ),
-                                      child: Text(
-                                        statusText,
-                                        style: theme.textTheme.labelSmall
-                                            ?.copyWith(
-                                              color: statusColor,
-                                              fontWeight: FontWeight.w700,
-                                            ),
-                                      ),
+                                    WalletStatusPill(
+                                      text: statusText,
+                                      color: statusColor,
+                                      dense: true,
                                     ),
                                   ],
                                 ),
@@ -5260,7 +5245,7 @@ class WalletScreen extends HookConsumerWidget {
                                           child: Text(
                                             wallet.name.isNotEmpty
                                                 ? wallet.name
-                                                : 'Default Wallet',
+                                                : 'walletDefaultName'.tr(),
                                             style: theme.textTheme.titleSmall
                                                 ?.copyWith(
                                                   fontWeight: FontWeight.w700,
@@ -5449,7 +5434,7 @@ class _StatsErrorCard extends StatelessWidget {
           const Gap(SolSpace.md),
           Expanded(
             child: Text(
-              'Unable to load wallet stats.',
+              'walletStatsLoadFailed'.tr(),
               style: theme.textTheme.bodyMedium?.copyWith(
                 color: colorScheme.onErrorContainer,
               ),
@@ -5460,7 +5445,7 @@ class _StatsErrorCard extends StatelessWidget {
             style: TextButton.styleFrom(
               foregroundColor: colorScheme.onErrorContainer,
             ),
-            child: const Text('Retry'),
+            child: Text('retry'.tr()),
           ),
         ],
       ),

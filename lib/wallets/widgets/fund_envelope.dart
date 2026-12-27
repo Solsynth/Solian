@@ -309,7 +309,7 @@ class FundEnvelopeWidget extends HookConsumerWidget {
         border: Border.all(color: Colors.green.withOpacity(0.3)),
       ),
       child: Text(
-        'Open Fund'.tr(),
+        'fundEnvelopeOpen'.tr(),
         style: const TextStyle(
           fontSize: 10,
           color: Colors.green,
@@ -435,7 +435,7 @@ class FundClaimDialog extends HookConsumerWidget {
             color: Theme.of(context).colorScheme.primary,
           ),
           const SizedBox(width: 8),
-          Text('Claim Fund'.tr()),
+          Text('fundEnvelopeClaimTitle'.tr()),
         ],
       ),
       content: SingleChildScrollView(
@@ -483,7 +483,9 @@ class FundClaimDialog extends HookConsumerWidget {
                 ),
               ),
               child: Text(
-                fund.isOpen ? 'Open Fund'.tr() : 'Invite Only'.tr(),
+                fund.isOpen
+                    ? 'fundEnvelopeOpen'.tr()
+                    : 'fundEnvelopeInviteOnly'.tr(),
                 style: TextStyle(
                   fontSize: 12,
                   color: fund.isOpen ? Colors.green : Colors.blue,
@@ -497,7 +499,7 @@ class FundClaimDialog extends HookConsumerWidget {
             // Claimed recipients section
             if (claimedRecipients.isNotEmpty) ...[
               Text(
-                'Already Claimed'.tr(),
+                'fundEnvelopeAlreadyClaimed'.tr(),
                 style: Theme.of(
                   context,
                 ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600),
@@ -540,7 +542,7 @@ class FundClaimDialog extends HookConsumerWidget {
             // Unclaimed recipients section
             if (unclaimedRecipients.isNotEmpty) ...[
               Text(
-                'Available to Claim'.tr(),
+                'fundEnvelopeAvailableToClaim'.tr(),
                 style: Theme.of(
                   context,
                 ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600),
@@ -584,12 +586,12 @@ class FundClaimDialog extends HookConsumerWidget {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: Text('Cancel'.tr()),
+          child: Text('cancel'.tr()),
         ),
         if (canClaim)
           FilledButton.icon(
             icon: const Icon(Icons.account_balance_wallet),
-            label: Text('Claim'.tr()),
+            label: Text('fundEnvelopeClaimAction'.tr()),
             onPressed: onClaim,
           ),
       ],

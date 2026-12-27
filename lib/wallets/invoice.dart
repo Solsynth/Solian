@@ -1,16 +1,16 @@
 import 'package:dio/dio.dart';
 import 'package:easy_localization/easy_localization.dart';
-import 'package:flutter/services.dart';
 import 'package:gap/gap.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:island/core/network.dart';
-import 'package:island/core/utils/currency.dart';
 import 'package:island/core/theme.dart';
+import 'package:island/core/utils/currency.dart';
 import 'package:island/discovery/widgets/pill_app_bar.dart';
 import 'package:island/shared/widgets/alert.dart';
 import 'package:island/shared/widgets/app_scaffold.dart';
 import 'package:island/shared/widgets/response.dart';
 import 'package:island/wallets/wallet.dart';
+import 'package:island/wallets/wallet_display.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:solar_network_sdk/solar_network_sdk.dart';
@@ -347,8 +347,16 @@ class _WalletInvoiceDetailViewState
 
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    final wallets = ref.watch(walletListProvider).value;
     final statusText = walletInvoiceStatusText(invoice.status);
     final statusColor = walletInvoiceStatusColor(context, invoice.status);
+    final title = formatInvoiceDisplayTitle(invoice);
+    final issuer = formatInvoiceIssuer(invoice);
+    final payerWalletName = resolveWalletDisplayName(
+      invoice.payerWalletId,
+      wallets,
+    );
+    final paymentErrorText = formatInvoicePaymentError(invoice.paymentError);
 
     return ListView(
       padding: EdgeInsets.fromLTRB(
@@ -393,48 +401,36 @@ class _WalletInvoiceDetailViewState
                       ),
                       const Gap(SolSpace.md),
                       Expanded(
-                        child: Text(
-                          invoice.displayTitle,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.titleMedium?.copyWith(
-                            color: scheme.onPrimaryContainer,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ),
-                      const Gap(SolSpace.sm),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: SolSpace.md,
-                          vertical: 5,
-                        ),
-                        decoration: BoxDecoration(
-                          color: statusColor.withValues(alpha: 0.18),
-                          borderRadius: SolRadius.pillRadius,
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Container(
-                              width: 6,
-                              height: 6,
-                              decoration: BoxDecoration(
-                                color: statusColor,
-                                shape: BoxShape.circle,
-                              ),
-                            ),
-                            const Gap(5),
                             Text(
-                              statusText,
-                              style: theme.textTheme.labelSmall?.copyWith(
-                                color: statusColor,
+                              title,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.titleMedium?.copyWith(
+                                color: scheme.onPrimaryContainer,
                                 fontWeight: FontWeight.w700,
                               ),
                             ),
+                            if (issuer != null && issuer != title) ...[
+                              const Gap(2),
+                              Text(
+                                issuer,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: scheme.onPrimaryContainer.withValues(
+                                    alpha: 0.78,
+                                  ),
+                                ),
+                              ),
+                            ],
                           ],
                         ),
                       ),
+                      const Gap(SolSpace.sm),
+                      WalletStatusPill(text: statusText, color: statusColor),
                     ],
                   ),
                   const Gap(SolSpace.lg),
@@ -499,7 +495,9 @@ class _WalletInvoiceDetailViewState
                                 ),
                                 const Gap(SolSpace.xs),
                                 Text(
-                                  '${'walletInvoiceDueAt'.tr()}: ${DateFormat.yMMMd().add_Hm().format(invoice.dueAt!)}',
+                                  invoice.isOverdue
+                                      ? '${'walletInvoiceOverdue'.tr()} · ${DateFormat.yMMMd().format(invoice.dueAt!)}'
+                                      : '${'walletInvoiceDueAt'.tr()}: ${DateFormat.yMMMd().add_Hm().format(invoice.dueAt!)}',
                                   style: theme.textTheme.labelSmall?.copyWith(
                                     color: invoice.isOverdue
                                         ? scheme.onErrorContainer
@@ -549,138 +547,145 @@ class _WalletInvoiceDetailViewState
             ),
           ),
         ),
-        if (invoice.items.isNotEmpty) ...[
+        if (paymentErrorText != null && invoice.isOpen) ...[
           const Gap(SolSpace.lg),
           Container(
             padding: const EdgeInsets.all(SolSpace.lg),
             decoration: BoxDecoration(
-              color: scheme.surfaceContainerLow,
+              color: scheme.errorContainer.withValues(alpha: 0.72),
               borderRadius: SolRadius.cardRadius,
             ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  'walletInvoiceItems'.tr(),
-                  style: theme.textTheme.labelLarge?.copyWith(
-                    color: scheme.onSurfaceVariant,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
+                Icon(Symbols.warning, size: 20, color: scheme.onErrorContainer),
                 const Gap(SolSpace.md),
-                Column(
-                  spacing: SolSpace.sm,
-                  children: [
-                    for (final item in invoice.items)
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: SolSpace.md,
-                          vertical: SolSpace.md,
-                        ),
-                        decoration: BoxDecoration(
-                          color: scheme.surfaceContainerLowest,
-                          borderRadius: BorderRadius.circular(SolRadius.md),
-                        ),
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Expanded(
-                              child: Text(
-                                item.description,
-                                style: theme.textTheme.bodyMedium?.copyWith(
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                            ),
-                            const Gap(SolSpace.md),
-                            Text(
-                              '${formatAmountWithSuffix(item.amount)} ${walletCurrencyShort(invoice.currency)}',
-                              style: theme.textTheme.bodyMedium?.copyWith(
-                                fontWeight: FontWeight.w700,
-                                fontFeatures: const [
-                                  FontFeature.tabularFigures(),
-                                ],
-                              ),
-                            ),
-                          ],
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'walletInvoicePaymentFailed'.tr(),
+                        style: theme.textTheme.labelLarge?.copyWith(
+                          color: scheme.onErrorContainer,
+                          fontWeight: FontWeight.w700,
                         ),
                       ),
-                  ],
+                      const Gap(2),
+                      Text(
+                        paymentErrorText,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: scheme.onErrorContainer,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ],
             ),
           ),
         ],
-        const Gap(SolSpace.lg),
-        Container(
-          padding: const EdgeInsets.all(SolSpace.lg),
-          decoration: BoxDecoration(
-            color: scheme.surfaceContainerLow,
-            borderRadius: SolRadius.cardRadius,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+        if (invoice.items.isNotEmpty) ...[
+          const Gap(SolSpace.lg),
+          WalletDetailSectionCard(
+            title: 'walletInvoiceItems'.tr(),
             children: [
-              Text(
-                'details'.tr(),
-                style: theme.textTheme.labelLarge?.copyWith(
-                  color: scheme.onSurfaceVariant,
-                  fontWeight: FontWeight.w700,
-                ),
+              Column(
+                spacing: SolSpace.sm,
+                children: [
+                  for (final item in invoice.items)
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: SolSpace.md,
+                        vertical: SolSpace.md,
+                      ),
+                      decoration: BoxDecoration(
+                        color: scheme.surfaceContainerLowest,
+                        borderRadius: BorderRadius.circular(SolRadius.md),
+                      ),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            child: Text(
+                              item.description,
+                              style: theme.textTheme.bodyMedium?.copyWith(
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                          const Gap(SolSpace.md),
+                          Text(
+                            '${formatAmountWithSuffix(item.amount)} ${walletCurrencyShort(invoice.currency)}',
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              fontWeight: FontWeight.w700,
+                              fontFeatures: const [
+                                FontFeature.tabularFigures(),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                ],
               ),
-              const Gap(SolSpace.md),
-              _InvoiceDetailRow(
-                label: 'status'.tr(),
-                value: statusText,
-                color: statusColor,
-              ),
-              if (invoice.reference.isNotEmpty)
-                _InvoiceDetailRow(
-                  label: 'walletInvoiceReference'.tr(),
-                  value: invoice.reference,
-                  copyable: true,
-                ),
-              _InvoiceDetailRow(
-                label: 'walletInvoiceId'.tr(),
-                value: invoice.id,
-                copyable: true,
-              ),
-              if (invoice.transactionId != null &&
-                  invoice.transactionId!.isNotEmpty)
-                _InvoiceDetailRow(
-                  label: 'transactionId'.tr(),
-                  value: invoice.transactionId!,
-                  copyable: true,
-                ),
-              if (invoice.createdAt != null)
-                _InvoiceDetailRow(
-                  label: 'date'.tr(),
-                  value: DateFormat.yMMMd().add_Hm().format(invoice.createdAt!),
-                ),
-              if (invoice.dueAt != null)
-                _InvoiceDetailRow(
-                  label: 'walletInvoiceDueAt'.tr(),
-                  value: DateFormat.yMMMd().add_Hm().format(invoice.dueAt!),
-                  color: invoice.isOverdue ? expenseColor(context) : null,
-                ),
-              _InvoiceDetailRow(
-                label: 'walletInvoiceAutoCharge'.tr(),
-                value: invoice.autoCharge ? 'yes'.tr() : 'no'.tr(),
-              ),
-              if (invoice.payerWalletId.isNotEmpty)
-                _InvoiceDetailRow(
-                  label: 'payerWalletId'.tr(),
-                  value: invoice.payerWalletId,
-                  copyable: true,
-                ),
-              if (invoice.payeeWalletId.isNotEmpty)
-                _InvoiceDetailRow(
-                  label: 'payeeWalletId'.tr(),
-                  value: invoice.payeeWalletId,
-                  copyable: true,
-                ),
             ],
           ),
+        ],
+        const Gap(SolSpace.lg),
+        WalletDetailSectionCard(
+          title: 'details'.tr(),
+          children: [
+            WalletDetailInfoRow(
+              label: 'status'.tr(),
+              value: statusText,
+              valueColor: statusColor,
+            ),
+            if (issuer != null)
+              WalletDetailInfoRow(label: 'walletIssuedBy'.tr(), value: issuer),
+            if (payerWalletName != null)
+              WalletDetailInfoRow(
+                label: 'walletPaymentSource'.tr(),
+                value: payerWalletName,
+              ),
+            if (invoice.createdAt != null)
+              WalletDetailInfoRow(
+                label: 'date'.tr(),
+                value: DateFormat.yMMMd().add_Hm().format(invoice.createdAt!),
+              ),
+            if (invoice.dueAt != null)
+              WalletDetailInfoRow(
+                label: 'walletInvoiceDueAt'.tr(),
+                value: DateFormat.yMMMd().add_Hm().format(invoice.dueAt!),
+                valueColor: invoice.isOverdue ? expenseColor(context) : null,
+              ),
+            WalletDetailInfoRow(
+              label: 'walletInvoiceBillingMode'.tr(),
+              value: invoice.autoCharge
+                  ? 'walletInvoiceAutoChargeEnabled'.tr()
+                  : 'walletInvoiceManualPayment'.tr(),
+            ),
+          ],
+        ),
+        const Gap(SolSpace.md),
+        WalletReferenceDisclosure(
+          entries: [
+            if (invoice.reference.isNotEmpty)
+              WalletReferenceEntry(
+                label: 'walletInvoiceReference'.tr(),
+                value: invoice.reference,
+              ),
+            WalletReferenceEntry(
+              label: 'walletInvoiceId'.tr(),
+              value: invoice.id,
+            ),
+            if (invoice.transactionId != null &&
+                invoice.transactionId!.isNotEmpty)
+              WalletReferenceEntry(
+                label: 'transactionId'.tr(),
+                value: invoice.transactionId!,
+              ),
+          ],
         ),
         if (invoice.isOpen) ...[
           const Gap(SolSpace.xl),
@@ -700,81 +705,6 @@ class _WalletInvoiceDetailViewState
           ),
         ],
       ],
-    );
-  }
-}
-
-class _InvoiceDetailRow extends StatelessWidget {
-  final String label;
-  final String value;
-  final bool copyable;
-  final Color? color;
-
-  const _InvoiceDetailRow({
-    required this.label,
-    required this.value,
-    this.copyable = false,
-    this.color,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: SolSpace.xs),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SizedBox(
-            width: 120,
-            child: Text(
-              label,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: scheme.onSurfaceVariant,
-              ),
-            ),
-          ),
-          const Gap(SolSpace.sm),
-          Expanded(
-            child: copyable
-                ? InkWell(
-                    onTap: () {
-                      Clipboard.setData(ClipboardData(text: value));
-                      showSnackBar('copiedToClipboard'.tr());
-                    },
-                    borderRadius: BorderRadius.circular(SolRadius.xs),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Flexible(
-                          child: Text(
-                            value,
-                            style: theme.textTheme.bodyMedium?.copyWith(
-                              color: scheme.primary,
-                            ),
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                        const Gap(SolSpace.xs),
-                        Icon(
-                          Symbols.content_copy,
-                          size: 13,
-                          color: scheme.onSurfaceVariant,
-                        ),
-                      ],
-                    ),
-                  )
-                : Text(
-                    value,
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: color,
-                      fontWeight: color != null ? FontWeight.w600 : null,
-                    ),
-                  ),
-          ),
-        ],
-      ),
     );
   }
 }

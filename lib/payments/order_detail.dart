@@ -1,21 +1,21 @@
 import 'package:auto_route/auto_route.dart';
 import 'package:easy_localization/easy_localization.dart';
-import 'package:flutter/services.dart';
 import 'package:gap/gap.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:island/core/network.dart';
+import 'package:island/core/theme.dart';
 import 'package:island/core/utils/currency.dart';
+import 'package:island/discovery/widgets/pill_app_bar.dart';
 import 'package:island/drive/widgets/cloud_files.dart';
 import 'package:island/payments/payment_overlay.dart';
 import 'package:island/shared/widgets/alert.dart';
 import 'package:island/shared/widgets/app_scaffold.dart';
 import 'package:island/shared/widgets/response.dart';
 import 'package:island/wallets/wallet.dart';
+import 'package:island/wallets/wallet_display.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:solar_network_sdk/solar_network_sdk.dart';
-import 'package:island/core/theme.dart';
-import 'package:island/discovery/widgets/pill_app_bar.dart';
 
 @RoutePage()
 class WalletOrderDetailScreen extends ConsumerStatefulWidget {
@@ -56,8 +56,6 @@ class _WalletOrderDetailScreenState
           ],
         ),
       ),
-      // The pill floats over the body; its band is reserved inside the list so
-      // the order scrolls under the glass.
       body: WalletOrderDetailView(
         orderId: widget.orderId,
         topInset: statusTop + kPillAppBarHeight,
@@ -185,54 +183,85 @@ class _WalletOrderDetailViewState extends ConsumerState<WalletOrderDetailView> {
   Widget _buildDetail(BuildContext context, SnWalletOrder order) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    final wallets = ref.watch(walletListProvider).value;
     final info = _orderInfo;
     final app = info?.app;
-    final appName = app?.name.isNotEmpty == true ? app!.name : null;
-    final productIdentifier = info?.productIdentifier?.isNotEmpty == true
-        ? info!.productIdentifier
-        : order.meta['product_identifier']?.toString() ??
-              order.meta['productIdentifier']?.toString();
-    final developerName = info?.developer?.publisherName;
-    final statusText = _statusText(order.status);
-    final statusColor = _statusColor(context, order.status);
+    final developerName = info?.developer?.publisherName.trim();
+    final statusText = walletOrderStatusText(order.status);
+    final statusColor = walletOrderStatusColor(context, order.status);
+    final summary = describeWalletOrder(
+      order,
+      app: app,
+      productIdentifier: info?.productIdentifier,
+      developerName: developerName,
+    );
 
-    final appIcon = app?.picture != null
-        ? ProfilePictureWidget(
-            file: app!.picture,
-            radius: 24,
-            fallbackIcon: Symbols.apps,
-          )
-        : WalletCurrencyMedallion(
-            currency: order.currency,
-            size: 48,
-            iconSize: 26,
-            emphasized: true,
-          );
+    final appSlug = (app?.slug ?? order.appIdentifier).trim().toLowerCase();
+    final isInternalApp = appSlug == 'internal' || (info?.isSystemApp ?? false);
+    final Widget appIcon;
+    if (app?.picture != null) {
+      appIcon = ProfilePictureWidget(
+        file: app!.picture,
+        radius: 22,
+        fallbackIcon: Symbols.apps,
+      );
+    } else if (isInternalApp) {
+      appIcon = ClipRRect(
+        borderRadius: BorderRadius.circular(SolRadius.sm),
+        child: Image.asset(
+          'assets/icons/icon.webp',
+          width: 44,
+          height: 44,
+          fit: BoxFit.cover,
+        ),
+      );
+    } else {
+      appIcon = Container(
+        width: 44,
+        height: 44,
+        decoration: BoxDecoration(
+          color: scheme.onPrimaryContainer.withValues(alpha: 0.12),
+          shape: BoxShape.circle,
+        ),
+        child: Icon(
+          Symbols.shopping_bag,
+          color: scheme.onPrimaryContainer,
+          size: 22,
+        ),
+      );
+    }
 
-    final title = [
-      if (appName != null && appName.isNotEmpty) appName,
-      if (productIdentifier != null && productIdentifier.isNotEmpty)
-        productIdentifier,
-    ].join(' · ');
+    final payerWalletName = resolveWalletDisplayName(
+      order.payerWalletId,
+      wallets,
+    );
+    final isExpired =
+        order.expiredAt != null && order.expiredAt!.isBefore(DateTime.now());
+    final showRemarks =
+        order.remarks != null &&
+        order.remarks!.trim().isNotEmpty &&
+        order.remarks!.trim() != summary.title;
 
     return ListView(
-      padding: EdgeInsets.fromLTRB(16, 16 + widget.topInset, 16, 32),
+      padding: EdgeInsets.fromLTRB(
+        SolSpace.lg,
+        SolSpace.lg + widget.topInset,
+        SolSpace.lg,
+        SolSpace.xxxl + MediaQuery.paddingOf(context).bottom,
+      ),
       children: [
-        // Solar Core hero: the order's value as a core of light.
         WalletGlow(
           color: scheme.primary,
-          intensity: 0.16,
+          intensity: 0.14,
           breathing: !MediaQuery.of(context).disableAnimations,
-          borderRadius: BorderRadius.circular(kSolarRadius),
-          child: Card(
-            margin: EdgeInsets.zero,
-            elevation: 0,
+          borderRadius: BorderRadius.circular(SolRadius.xl),
+          child: Material(
             color: scheme.primaryContainer,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(kSolarRadius),
-            ),
+            elevation: 0,
+            borderRadius: BorderRadius.circular(SolRadius.xl),
+            clipBehavior: Clip.antiAlias,
             child: Padding(
-              padding: const EdgeInsets.all(20),
+              padding: const EdgeInsets.all(SolSpace.xl),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -240,23 +269,41 @@ class _WalletOrderDetailViewState extends ConsumerState<WalletOrderDetailView> {
                     crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
                       appIcon,
-                      const Gap(12),
+                      const Gap(SolSpace.md),
                       Expanded(
-                        child: Text(
-                          title.isEmpty ? 'walletOrder'.tr() : title,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.titleMedium?.copyWith(
-                            color: scheme.onPrimaryContainer,
-                            fontWeight: FontWeight.w700,
-                          ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              summary.title,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.titleMedium?.copyWith(
+                                color: scheme.onPrimaryContainer,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            if (summary.merchant != null) ...[
+                              const Gap(2),
+                              Text(
+                                summary.merchant!,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: scheme.onPrimaryContainer.withValues(
+                                    alpha: 0.78,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ],
                         ),
                       ),
-                      const Gap(8),
-                      _StatusChip(text: statusText, color: statusColor),
+                      const Gap(SolSpace.sm),
+                      WalletStatusPill(text: statusText, color: statusColor),
                     ],
                   ),
-                  const Gap(16),
+                  const Gap(SolSpace.lg),
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.baseline,
                     textBaseline: TextBaseline.alphabetic,
@@ -274,7 +321,7 @@ class _WalletOrderDetailViewState extends ConsumerState<WalletOrderDetailView> {
                           ),
                         ),
                       ),
-                      const Gap(8),
+                      const Gap(SolSpace.sm),
                       Text(
                         walletCurrencyShort(order.currency),
                         style: theme.textTheme.titleMedium?.copyWith(
@@ -284,93 +331,124 @@ class _WalletOrderDetailViewState extends ConsumerState<WalletOrderDetailView> {
                       ),
                     ],
                   ),
+                  if (order.expiredAt != null && order.status == 0) ...[
+                    const Gap(SolSpace.md),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: SolSpace.md,
+                        vertical: SolSpace.xs + 1,
+                      ),
+                      decoration: BoxDecoration(
+                        color: isExpired
+                            ? scheme.errorContainer.withValues(alpha: 0.85)
+                            : scheme.onPrimaryContainer.withValues(alpha: 0.1),
+                        borderRadius: SolRadius.pillRadius,
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Symbols.schedule,
+                            size: 13,
+                            color: isExpired
+                                ? scheme.onErrorContainer
+                                : scheme.onPrimaryContainer,
+                          ),
+                          const Gap(SolSpace.xs),
+                          Text(
+                            '${'expiresAt'.tr()}: ${DateFormat.yMMMd().add_Hm().format(order.expiredAt!)}',
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              color: isExpired
+                                  ? scheme.onErrorContainer
+                                  : scheme.onPrimaryContainer,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),
           ),
         ),
-        const Gap(16),
-        // Details ledger.
-        Container(
-          padding: const EdgeInsets.all(SolSpace.lg),
-          decoration: BoxDecoration(
-            color: scheme.surfaceContainerLow,
-            borderRadius: SolRadius.cardRadius,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+        if (info != null && info.items.isNotEmpty) ...[
+          const Gap(SolSpace.lg),
+          WalletDetailSectionCard(
+            title: 'paymentSummary'.tr(),
             children: [
-              Text(
-                'details'.tr(),
-                style: theme.textTheme.titleSmall?.copyWith(
-                  fontWeight: FontWeight.w700,
-                ),
+              Column(
+                spacing: SolSpace.sm,
+                children: [
+                  for (final item in info.items) _buildItemRow(context, item),
+                ],
               ),
-              const Gap(12),
-              _DetailRow(
-                label: 'status'.tr(),
-                value: statusText,
-                color: statusColor,
-              ),
-              _DetailRow(
-                label: 'orderId'.tr(),
-                value: order.id,
-                copyable: true,
-              ),
-              if (order.transactionId != null &&
-                  order.transactionId!.isNotEmpty)
-                _DetailRow(
-                  label: 'transactionId'.tr(),
-                  value: order.transactionId!,
-                  copyable: true,
-                ),
-              _DetailRow(
-                label: 'date'.tr(),
-                value: DateFormat.yMMMd().add_Hm().format(order.createdAt),
-              ),
-              if (order.expiredAt != null)
-                _DetailRow(
-                  label: 'expiresAt'.tr(),
-                  value: DateFormat.yMMMd().add_Hm().format(order.expiredAt!),
-                ),
-              if (developerName != null && developerName.isNotEmpty)
-                _DetailRow(
-                  label: 'developerBadgeName'.tr(),
-                  value: developerName,
-                ),
-              _DetailRow(
-                label: 'payerWalletId'.tr(),
-                value: order.payerWalletId ?? '-',
-                copyable: order.payerWalletId != null,
-              ),
-              _DetailRow(
-                label: 'payeeWalletId'.tr(),
-                value: order.payeeWalletId ?? '-',
-                copyable: order.payeeWalletId != null,
-              ),
-              if (order.remarks?.isNotEmpty ?? false)
-                _DetailRow(label: 'remarks'.tr(), value: order.remarks!),
-              if (info != null && info.items.isNotEmpty) ...[
-                const Gap(10),
-                Text(
-                  'paymentSummary'.tr(),
-                  style: theme.textTheme.labelLarge?.copyWith(
-                    color: scheme.onSurfaceVariant,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const Gap(6),
-                ...info.items.map((item) => _buildItemRow(context, item)),
-              ],
             ],
           ),
+        ],
+        const Gap(SolSpace.lg),
+        WalletDetailSectionCard(
+          title: 'details'.tr(),
+          children: [
+            WalletDetailInfoRow(
+              label: 'status'.tr(),
+              value: statusText,
+              valueColor: statusColor,
+            ),
+            if (summary.merchant != null)
+              WalletDetailInfoRow(
+                label: 'walletMerchant'.tr(),
+                value: summary.merchant!,
+              ),
+            if (developerName != null &&
+                developerName.isNotEmpty &&
+                developerName != summary.merchant)
+              WalletDetailInfoRow(
+                label: 'developerBadgeName'.tr(),
+                value: developerName,
+              ),
+            if (payerWalletName != null)
+              WalletDetailInfoRow(
+                label: 'walletPaymentSource'.tr(),
+                value: payerWalletName,
+              ),
+            WalletDetailInfoRow(
+              label: 'date'.tr(),
+              value: DateFormat.yMMMd().add_Hm().format(order.createdAt),
+            ),
+            if (order.expiredAt != null)
+              WalletDetailInfoRow(
+                label: 'expiresAt'.tr(),
+                value: DateFormat.yMMMd().add_Hm().format(order.expiredAt!),
+                valueColor: isExpired && order.status == 0
+                    ? expenseColor(context)
+                    : null,
+              ),
+            if (showRemarks)
+              WalletDetailInfoRow(
+                label: 'remarks'.tr(),
+                value: order.remarks!.trim(),
+              ),
+          ],
+        ),
+        const Gap(SolSpace.md),
+        WalletReferenceDisclosure(
+          entries: [
+            WalletReferenceEntry(label: 'orderId'.tr(), value: order.id),
+            if (order.transactionId != null && order.transactionId!.isNotEmpty)
+              WalletReferenceEntry(
+                label: 'transactionId'.tr(),
+                value: order.transactionId!,
+              ),
+          ],
         ),
         if (_isPayable) ...[
-          const Gap(20),
+          const Gap(SolSpace.xl),
           FilledButton.icon(
             onPressed: _pay,
-            icon: const Icon(Symbols.shopping_bag),
-            label: Text('complete'.tr()),
+            icon: const Icon(Symbols.payments),
+            label: Text('walletOrderPayNow'.tr()),
             style: FilledButton.styleFrom(
               minimumSize: const Size(double.infinity, 52),
             ),
@@ -386,158 +464,53 @@ class _WalletOrderDetailViewState extends ConsumerState<WalletOrderDetailView> {
     final currency = item.currency.isEmpty
         ? (_order?.currency ?? item.currency)
         : item.currency;
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(
-              item.productIdentifier,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.bodyMedium?.copyWith(
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ),
-          const Gap(8),
-          Text(
-            '${item.quantity} × ${item.unitPrice} ${walletCurrencyShort(currency)}',
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: scheme.onSurfaceVariant,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+    final itemTitle =
+        humanizeWalletIdentifier(item.productIdentifier) ??
+        item.productIdentifier;
+    final lineTotal = item.quantity * item.unitPrice;
 
-  String _statusText(int status) {
-    return switch (status) {
-      0 => 'pending'.tr(),
-      1 => 'paymentSuccess'.tr(),
-      2 => 'cancel'.tr(),
-      3 => 'done'.tr(),
-      4 => 'expired'.tr(),
-      _ => 'order'.tr(),
-    };
-  }
-
-  Color _statusColor(BuildContext context, int status) {
-    return switch (status) {
-      0 => pendingColor(context),
-      1 => incomeColor(context),
-      2 => cancelledColor(context),
-      3 => frozenColor(context),
-      4 => expenseColor(context),
-      _ => Theme.of(context).colorScheme.onSurfaceVariant,
-    };
-  }
-}
-
-class _StatusChip extends StatelessWidget {
-  final String text;
-  final Color color;
-
-  const _StatusChip({required this.text, required this.color});
-
-  @override
-  Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      padding: const EdgeInsets.symmetric(
+        horizontal: SolSpace.md,
+        vertical: SolSpace.md,
+      ),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.16),
-        borderRadius: BorderRadius.circular(999),
+        color: scheme.surfaceContainerLowest,
+        borderRadius: BorderRadius.circular(SolRadius.md),
       ),
       child: Row(
-        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          Container(
-            width: 6,
-            height: 6,
-            decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-          ),
-          const Gap(5),
-          Text(
-            text,
-            style: TextStyle(
-              color: color,
-              fontSize: 11,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 0.4,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _DetailRow extends StatelessWidget {
-  final String label;
-  final String value;
-  final bool copyable;
-  final Color? color;
-
-  const _DetailRow({
-    required this.label,
-    required this.value,
-    this.copyable = false,
-    this.color,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SizedBox(
-            width: 120,
-            child: Text(
-              label,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: scheme.onSurfaceVariant,
-              ),
-            ),
-          ),
-          const Gap(8),
           Expanded(
-            child: copyable
-                ? InkWell(
-                    onTap: () {
-                      Clipboard.setData(ClipboardData(text: value));
-                      showSnackBar('copiedToClipboard'.tr());
-                    },
-                    borderRadius: BorderRadius.circular(4),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Flexible(
-                          child: Text(
-                            value,
-                            style: theme.textTheme.bodyMedium?.copyWith(
-                              color: scheme.primary,
-                            ),
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                        const Gap(4),
-                        Icon(
-                          Symbols.content_copy,
-                          size: 13,
-                          color: scheme.onSurfaceVariant,
-                        ),
-                      ],
-                    ),
-                  )
-                : Text(
-                    value,
-                    style: theme.textTheme.bodyMedium?.copyWith(color: color),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  itemTitle,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    fontWeight: FontWeight.w600,
                   ),
+                ),
+                const Gap(2),
+                Text(
+                  '${item.quantity} × ${item.unitPrice} ${walletCurrencyShort(currency)}',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const Gap(SolSpace.md),
+          Text(
+            '$lineTotal ${walletCurrencyShort(currency)}',
+            style: theme.textTheme.bodyMedium?.copyWith(
+              fontWeight: FontWeight.w700,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
           ),
         ],
       ),
