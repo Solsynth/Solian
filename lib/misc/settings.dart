@@ -885,56 +885,27 @@ class SettingsScreen extends HookConsumerWidget {
               },
             ),
           ],
-          if (isIos || (!kIsWeb && Platform.isMacOS)) ...[
-            Builder(
-              builder: (context) {
-                final stellarAsync = ref.watch(
-                  accountStellarSubscriptionProvider,
-                );
-                if (stellarAsync.isLoading) {
-                  return const SizedBox.shrink();
-                }
-                final isMacOs = !kIsWeb && Platform.isMacOS;
-                final isMember = stellarAsync.value?.isActive == true;
-                final subtitle = isMacOs
+          if (isIos || (!kIsWeb && Platform.isMacOS))
+            ListTile(
+              minLeadingWidth: 48,
+              title: Text('settingsAppIcon').tr(),
+              subtitle: Text(
+                (!kIsWeb && Platform.isMacOS)
                     ? 'settingsAppIconHelperMac'.tr()
-                    : 'settingsAppIconHelper'.tr();
-                if (!isMember) {
-                  return Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      const _AppIconLockedBanner(),
-                      ListTile(
-                        minLeadingWidth: 48,
-                        enabled: false,
-                        title: Text('settingsAppIcon').tr(),
-                        subtitle: Text(subtitle),
-                        contentPadding: _kSettingsTilePadding,
-                        leading: const Icon(Symbols.app_shortcut),
-                        trailing: const Icon(Symbols.lock),
-                      ),
-                    ],
-                  );
-                }
-                return ListTile(
-                  minLeadingWidth: 48,
-                  title: Text('settingsAppIcon').tr(),
-                  subtitle: Text(subtitle),
-                  contentPadding: _kSettingsTilePadding,
-                  leading: const Icon(Symbols.app_shortcut),
-                  trailing: const Icon(Symbols.chevron_right),
-                  onTap: () {
-                    showModalBottomSheet(
-                      context: context,
-                      isScrollControlled: true,
-                      useSafeArea: true,
-                      builder: (_) => const _AppIconSheet(),
-                    );
-                  },
+                    : 'settingsAppIconHelper'.tr(),
+              ),
+              contentPadding: _kSettingsTilePadding,
+              leading: const Icon(Symbols.app_shortcut),
+              trailing: const Icon(Symbols.chevron_right),
+              onTap: () {
+                showModalBottomSheet(
+                  context: context,
+                  isScrollControlled: true,
+                  useSafeArea: true,
+                  builder: (_) => const _AppIconSheet(),
                 );
               },
             ),
-          ],
         ],
       ),
     );
@@ -3465,17 +3436,19 @@ class _IpOverrideModeSheet extends StatelessWidget {
   }
 }
 
-/// Upsell banner shown above the disabled app-icon tile when the user is not
-/// a Stellar Program member.
+/// Upsell banner shown inside the app-icon picker when the user is not a
+/// Stellar Program member and the seasonal variants are locked.
 class _AppIconLockedBanner extends StatelessWidget {
-  const _AppIconLockedBanner();
+  const _AppIconLockedBanner({required this.onGetStellar});
+
+  final VoidCallback onGetStellar;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     return Container(
-      margin: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+      margin: const EdgeInsets.fromLTRB(24, 16, 24, 0),
       padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
       decoration: BoxDecoration(
         color: scheme.secondaryContainer,
@@ -3494,7 +3467,7 @@ class _AppIconLockedBanner extends StatelessWidget {
             ),
           ),
           TextButton(
-            onPressed: () => context.router.push(const StoreRoute()),
+            onPressed: onGetStellar,
             child: Text('settingsAppIconGetStellar'.tr()),
           ),
         ],
@@ -3510,6 +3483,8 @@ class _AppIconSheet extends HookConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final currentIcon = useState<String?>(null);
+    final isStellarMember =
+        ref.watch(accountStellarSubscriptionProvider).value?.isActive == true;
 
     useEffect(() {
       AppIconService.instance.getState().then((state) {
@@ -3534,46 +3509,78 @@ class _AppIconSheet extends HookConsumerWidget {
       }
     }
 
+    void openStore() {
+      context.pop();
+      context.router.navigatePath('/account/me/store');
+    }
+
     Widget iconTile({
       required String? name,
       required String asset,
       required String label,
+      bool stellarOnly = false,
     }) {
+      final locked = stellarOnly && !isStellarMember;
       final selected = name == currentIcon.value;
       return InkWell(
-        onTap: () => select(name),
+        onTap: () => locked ? openStore() : select(name),
         borderRadius: BorderRadius.circular(18),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Container(
-              width: 72,
-              height: 72,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(17),
-                border: Border.all(
-                  color: selected
-                      ? theme.colorScheme.primary
-                      : theme.colorScheme.outlineVariant,
-                  width: selected ? 3 : 1,
-                ),
-              ),
-              padding: const EdgeInsets.all(2),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(13),
-                child: Image.asset(
-                  asset,
-                  fit: BoxFit.cover,
-                  errorBuilder: (context, error, stack) => Container(
-                    color: theme.colorScheme.surfaceContainerHighest,
-                    child: Icon(
-                      Symbols.app_shortcut,
-                      size: 28,
-                      color: theme.colorScheme.onSurfaceVariant,
+            Stack(
+              clipBehavior: Clip.none,
+              children: [
+                Opacity(
+                  opacity: locked ? 0.45 : 1,
+                  child: Container(
+                    width: 72,
+                    height: 72,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(17),
+                      border: Border.all(
+                        color: selected
+                            ? theme.colorScheme.primary
+                            : theme.colorScheme.outlineVariant,
+                        width: selected ? 3 : 1,
+                      ),
+                    ),
+                    padding: const EdgeInsets.all(2),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(13),
+                      child: Image.asset(
+                        asset,
+                        fit: BoxFit.cover,
+                        errorBuilder: (context, error, stack) => Container(
+                          color: theme.colorScheme.surfaceContainerHighest,
+                          child: Icon(
+                            Symbols.app_shortcut,
+                            size: 28,
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ),
                     ),
                   ),
                 ),
-              ),
+                if (locked)
+                  Positioned(
+                    right: -2,
+                    top: -2,
+                    child: Container(
+                      padding: const EdgeInsets.all(4),
+                      decoration: BoxDecoration(
+                        color: theme.colorScheme.secondaryContainer,
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(
+                        Symbols.lock,
+                        size: 14,
+                        color: theme.colorScheme.onSecondaryContainer,
+                      ),
+                    ),
+                  ),
+              ],
             ),
             const SizedBox(height: 6),
             Text(
@@ -3581,8 +3588,10 @@ class _AppIconSheet extends HookConsumerWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: theme.textTheme.bodySmall?.copyWith(
-                color: selected ? theme.colorScheme.primary : null,
-                fontWeight: selected ? FontWeight.w600 : null,
+                color: locked
+                    ? theme.colorScheme.onSurfaceVariant
+                    : (selected ? theme.colorScheme.primary : null),
+                fontWeight: !locked && selected ? FontWeight.w600 : null,
               ),
             ),
           ],
@@ -3592,41 +3601,51 @@ class _AppIconSheet extends HookConsumerWidget {
 
     return SheetScaffold(
       titleText: 'settingsAppIcon'.tr(),
-      child: GridView.count(
-        crossAxisCount: 2,
-        shrinkWrap: true,
-        physics: const NeverScrollableScrollPhysics(),
-        mainAxisSpacing: 16,
-        crossAxisSpacing: 12,
-        childAspectRatio: 1.0,
-        padding: const EdgeInsets.fromLTRB(24, 24, 24, 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Center(
-            child: iconTile(
-              name: null,
-              asset: AppIconService.defaultIconAsset,
-              label: 'settingsAppIconDefault'.tr(),
-            ),
-          ),
-          Center(
-            child: iconTile(
-              name: AppIconService.legacyIconName,
-              asset: AppIconService.legacyIconAsset,
-              label: 'settingsAppIconLegacy'.tr(),
-            ),
-          ),
-          Center(
-            child: iconTile(
-              name: AppIconService.christmasIconName,
-              asset: AppIconService.christmasIconAsset,
-              label: 'settingsAppIconChristmas'.tr(),
-            ),
-          ),
-          Center(
-            child: iconTile(
-              name: AppIconService.newYearIconName,
-              asset: AppIconService.newYearIconAsset,
-              label: 'settingsAppIconNewYear'.tr(),
+          if (!isStellarMember) _AppIconLockedBanner(onGetStellar: openStore),
+          Expanded(
+            child: GridView.count(
+              crossAxisCount: 2,
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              mainAxisSpacing: 16,
+              crossAxisSpacing: 12,
+              childAspectRatio: 1.0,
+              padding: const EdgeInsets.fromLTRB(24, 24, 24, 8),
+              children: [
+                Center(
+                  child: iconTile(
+                    name: null,
+                    asset: AppIconService.defaultIconAsset,
+                    label: 'settingsAppIconDefault'.tr(),
+                  ),
+                ),
+                Center(
+                  child: iconTile(
+                    name: AppIconService.legacyIconName,
+                    asset: AppIconService.legacyIconAsset,
+                    label: 'settingsAppIconLegacy'.tr(),
+                  ),
+                ),
+                Center(
+                  child: iconTile(
+                    name: AppIconService.christmasIconName,
+                    asset: AppIconService.christmasIconAsset,
+                    label: 'settingsAppIconChristmas'.tr(),
+                    stellarOnly: true,
+                  ),
+                ),
+                Center(
+                  child: iconTile(
+                    name: AppIconService.newYearIconName,
+                    asset: AppIconService.newYearIconAsset,
+                    label: 'settingsAppIconNewYear'.tr(),
+                    stellarOnly: true,
+                  ),
+                ),
+              ],
             ),
           ),
         ],
