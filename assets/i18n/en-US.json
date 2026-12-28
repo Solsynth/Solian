@@ -869,6 +869,10 @@
   "chatMentionedYou": "Mentioned you",
   "chatMessageHint": "Message in {}",
   "chatNoContent": "No content",
+  "chatNoMessagesYet": "No messages yet",
+  "chatNoMessagesYetHint": "Send a message to start the conversation.",
+  "chatNoVisibleMessages": "No visible messages",
+  "chatNoVisibleMessagesHint": "System and event messages are currently hidden.",
   "chatNotJoined": "You have not joined this chat yet.",
   "chatNotifyLevel": "Notify Level",
   "chatNotifyLevelAll": "All",
@@ -6226,5 +6230,9 @@
   "fundEnvelopeInviteOnly": "Invite Only",
   "fundEnvelopeAlreadyClaimed": "Already Claimed",
   "fundEnvelopeAvailableToClaim": "Available to Claim",
-  "fundEnvelopeClaimAction": "Claim"
+  "fundEnvelopeClaimAction": "Claim",
+  "settingsDirectBackgroundPush": "Direct background notifications (No Firebase)",
+  "settingsDirectBackgroundPushHelper": "Deregister Firebase Push and receive notifications through a mixed SSE streaming and polling background service.",
+  "settingsDirectBackgroundPushEnabled": "Firebase Push deregistered; direct background notification service started.",
+  "settingsDirectBackgroundPushDisabled": "Switched back to Firebase Push notifications."
 }

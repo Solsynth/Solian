@@ -1155,14 +1155,23 @@ class ChatRoomScreen extends HookConsumerWidget {
                           },
                       child: filteredMessages.when(
                         data: (messageList) => messageList.isEmpty
-                            ? Center(
+                            ? EmptyState(
                                 key: const ValueKey('empty-messages'),
-                                child: Text(
-                                  chatEventMessageMode ==
-                                          kChatEventMessageModeNone
-                                      ? 'No visible messages (event/system hidden)'
-                                      : 'No messages yet'.tr(),
-                                ),
+                                icon:
+                                    chatEventMessageMode ==
+                                        kChatEventMessageModeNone
+                                    ? Symbols.visibility_off
+                                    : Symbols.chat_bubble_outline,
+                                title:
+                                    chatEventMessageMode ==
+                                        kChatEventMessageModeNone
+                                    ? 'chatNoVisibleMessages'.tr()
+                                    : 'chatNoMessagesYet'.tr(),
+                                description:
+                                    chatEventMessageMode ==
+                                        kChatEventMessageModeNone
+                                    ? 'chatNoVisibleMessagesHint'.tr()
+                                    : 'chatNoMessagesYetHint'.tr(),
                               )
                             : IgnorePointer(
                                 key: const ValueKey('message-list'),
