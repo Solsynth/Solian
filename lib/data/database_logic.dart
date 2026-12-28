@@ -25,6 +25,7 @@ class AppDatabase {
   final Map<String, SnSticker> _webStickerLookupStore = {};
   final Map<String, LocalChatMessage> _webMessageStore = {};
   final Map<String, Map<String, dynamic>> _webMessageJsonStore = {};
+  final Map<String, Set<String>> _webRoomMessageIds = {};
 
   /// Serialization boundary shared with the native Drift adapter.
   ///
@@ -59,10 +60,8 @@ class AppDatabase {
       _restoreMessages(messages);
 
   void evictRoomMessages(String roomId) {
-    final ids = _webMessageStore.entries
-        .where((entry) => entry.value.roomId == roomId)
-        .map((entry) => entry.key)
-        .toList();
+    final ids = _webRoomMessageIds.remove(roomId);
+    if (ids == null) return;
     for (final id in ids) {
       _webMessageStore.remove(id);
       _webMessageJsonStore.remove(id);
@@ -77,6 +76,80 @@ class AppDatabase {
     } catch (_) {
       return null;
     }
+  }
+
+  Map<String, dynamic> serializeMessagePayload(LocalChatMessage message) =>
+      _messageToJson(message);
+
+  bool upsertCachedMember(SnChatMember member) => _upsertMember(member);
+
+  LocalChatMessage mergeMessageForSave(
+    LocalChatMessage message, {
+    LocalChatMessage? existing,
+  }) {
+    if (existing == null ||
+        message.deletedAt != null ||
+        message.isDeleted == true) {
+      return message;
+    }
+    final preservedContent =
+        (message.content != null && message.content!.isNotEmpty)
+        ? message.content
+        : existing.content;
+    final mergedMeta = Map<String, dynamic>.from(existing.meta)
+      ..addAll(message.meta);
+    if (mergedMeta['e2ee_decrypted_content'] == null &&
+        existing.meta['e2ee_decrypted_content'] != null) {
+      mergedMeta['e2ee_decrypted_content'] =
+          existing.meta['e2ee_decrypted_content'];
+    }
+    final incomingSender = message.sender;
+    final existingSender = existing.sender;
+    final preservedSender =
+        incomingSender == null ||
+            (LocalChatMessage.isDegradedMember(incomingSender) &&
+                existingSender != null &&
+                !LocalChatMessage.isDegradedMember(existingSender))
+        ? existingSender
+        : incomingSender;
+    if (preservedContent != message.content ||
+        !identical(preservedSender, message.sender) ||
+        (message.repliedMessageId == null &&
+            existing.repliedMessageId != null) ||
+        (message.forwardedMessageId == null &&
+            existing.forwardedMessageId != null) ||
+        (message.threadId == null && existing.threadId != null)) {
+      return LocalChatMessage(
+        id: message.id,
+        roomId: message.roomId,
+        senderId: message.senderId,
+        sender: preservedSender,
+        data: message.data,
+        createdAt: message.createdAt,
+        clientMessageId: message.clientMessageId ?? existing.clientMessageId,
+        nonce: message.nonce ?? existing.nonce,
+        status: message.status,
+        content: preservedContent,
+        isDeleted: message.isDeleted ?? existing.isDeleted,
+        updatedAt: message.updatedAt ?? existing.updatedAt,
+        deletedAt: message.deletedAt,
+        type: message.type,
+        meta: mergedMeta,
+        membersMentioned: message.membersMentioned,
+        editedAt: message.editedAt ?? existing.editedAt,
+        attachments:
+            message.attachments.isEmpty && existing.attachments.isNotEmpty
+            ? existing.attachments
+            : message.attachments,
+        reactions: message.reactions,
+        repliedMessageId: message.repliedMessageId ?? existing.repliedMessageId,
+        threadId: message.threadId ?? existing.threadId,
+        forwardedMessageId:
+            message.forwardedMessageId ?? existing.forwardedMessageId,
+        localAttachments: message.localAttachments ?? existing.localAttachments,
+      );
+    }
+    return message;
   }
 
   Map<String, dynamic>? getMessagePayload(String id) =>
@@ -204,8 +277,10 @@ class AppDatabase {
       final id = entry.key.toString();
       final json = Map<String, dynamic>.from(entry.value as Map);
       try {
-        _webMessageStore[id] = _messageFromJson(json);
+        final parsed = _messageFromJson(json);
+        _webMessageStore[id] = parsed;
         _webMessageJsonStore[id] = json;
+        (_webRoomMessageIds[parsed.roomId] ??= <String>{}).add(id);
       } catch (_) {
         // A corrupt cache record should never prevent the app from syncing.
       }
@@ -226,6 +301,7 @@ class AppDatabase {
     _webStickerLookupStore.clear();
     _webMessageStore.clear();
     _webMessageJsonStore.clear();
+    _webRoomMessageIds.clear();
   }
 
   Future<Map<String, int>> getDatabaseStats() async {
@@ -246,15 +322,20 @@ class AppDatabase {
       .map((message) => message.createdAt.millisecondsSinceEpoch)
       .fold<int>(0, (latest, value) => value > latest ? value : latest);
 
-  Future<int> countMessagesNewerThan(String roomId, DateTime createdAt) async =>
-      _webMessageStore.values
-          .where(
-            (message) =>
-                message.roomId == roomId &&
-                message.threadId == null &&
-                message.createdAt.isAfter(createdAt),
-          )
-          .length;
+  Future<int> countMessagesNewerThan(String roomId, DateTime createdAt) async {
+    final ids = _webRoomMessageIds[roomId];
+    if (ids == null || ids.isEmpty) return 0;
+    var count = 0;
+    for (final id in ids) {
+      final message = _webMessageStore[id];
+      if (message != null &&
+          message.threadId == null &&
+          message.createdAt.isAfter(createdAt)) {
+        count += 1;
+      }
+    }
+    return count;
+  }
 
   Future<List<LocalChatMessage>> getMessagesForRoom(
     String roomId, {
@@ -263,86 +344,48 @@ class AppDatabase {
   }) async {
     // The main timeline only shows top-level messages and regular (direct)
     // replies; in-thread replies live in the thread panel.
-    final messages =
-        _webMessageStore.values
-            .where(
-              (message) => message.roomId == roomId && message.threadId == null,
-            )
-            .toList()
-          ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    final ids = _webRoomMessageIds[roomId];
+    if (ids == null || ids.isEmpty) return const <LocalChatMessage>[];
+    final messages = <LocalChatMessage>[];
+    for (final id in ids) {
+      final message = _webMessageStore[id];
+      if (message != null && message.threadId == null) {
+        messages.add(message);
+      }
+    }
+    messages.sort((a, b) => b.createdAt.compareTo(a.createdAt));
     return messages.skip(offset).take(limit).toList();
   }
 
   Future<LocalChatMessage?> getMessageById(String id) async =>
       _webMessageStore[id];
 
-  Future<int> saveMessage(LocalChatMessage message) async {
-    var toSave = message;
-    final existing = _webMessageStore[message.id];
-    if (existing != null &&
-        message.deletedAt == null &&
-        message.isDeleted != true) {
-      final preservedContent =
-          (message.content != null && message.content!.isNotEmpty)
-          ? message.content
-          : existing.content;
-      final mergedMeta = Map<String, dynamic>.from(existing.meta)
-        ..addAll(message.meta);
-      if (mergedMeta['e2ee_decrypted_content'] == null &&
-          existing.meta['e2ee_decrypted_content'] != null) {
-        mergedMeta['e2ee_decrypted_content'] =
-            existing.meta['e2ee_decrypted_content'];
-      }
-      final incomingSender = message.sender;
-      final existingSender = existing.sender;
-      final preservedSender =
-          incomingSender == null ||
-              (LocalChatMessage.isDegradedMember(incomingSender) &&
-                  existingSender != null &&
-                  !LocalChatMessage.isDegradedMember(existingSender))
-          ? existingSender
-          : incomingSender;
-      if (preservedContent != message.content ||
-          !identical(preservedSender, message.sender) ||
-          (message.repliedMessageId == null &&
-              existing.repliedMessageId != null) ||
-          (message.forwardedMessageId == null &&
-              existing.forwardedMessageId != null) ||
-          (message.threadId == null && existing.threadId != null)) {
-        toSave = LocalChatMessage(
-          id: message.id,
-          roomId: message.roomId,
-          senderId: message.senderId,
-          sender: preservedSender,
-          data: message.data,
-          createdAt: message.createdAt,
-          clientMessageId: message.clientMessageId ?? existing.clientMessageId,
-          nonce: message.nonce ?? existing.nonce,
-          status: message.status,
-          content: preservedContent,
-          isDeleted: message.isDeleted ?? existing.isDeleted,
-          updatedAt: message.updatedAt ?? existing.updatedAt,
-          deletedAt: message.deletedAt,
-          type: message.type,
-          meta: mergedMeta,
-          membersMentioned: message.membersMentioned,
-          editedAt: message.editedAt ?? existing.editedAt,
-          attachments:
-              message.attachments.isEmpty && existing.attachments.isNotEmpty
-              ? existing.attachments
-              : message.attachments,
-          reactions: message.reactions,
-          repliedMessageId:
-              message.repliedMessageId ?? existing.repliedMessageId,
-          threadId: message.threadId ?? existing.threadId,
-          forwardedMessageId:
-              message.forwardedMessageId ?? existing.forwardedMessageId,
-          localAttachments:
-              message.localAttachments ?? existing.localAttachments,
-        );
-      }
+  Future<Set<String>> getExistingMessageIds(Iterable<String> ids) async {
+    final found = <String>{};
+    for (final id in ids) {
+      if (_webMessageStore.containsKey(id)) found.add(id);
     }
+    return found;
+  }
+
+  Future<Map<String, LocalChatMessage>> getMessagesByIds(
+    Iterable<String> ids,
+  ) async {
+    final result = <String, LocalChatMessage>{};
+    for (final id in ids) {
+      final msg = _webMessageStore[id];
+      if (msg != null) result[id] = msg;
+    }
+    return result;
+  }
+
+  Future<int> saveMessage(LocalChatMessage message) async {
+    final toSave = mergeMessageForSave(
+      message,
+      existing: _webMessageStore[message.id],
+    );
     _webMessageStore[toSave.id] = toSave;
+    (_webRoomMessageIds[toSave.roomId] ??= <String>{}).add(toSave.id);
     final sender = toSave.sender;
     if (sender != null) {
       _upsertMember(sender);
@@ -362,14 +405,15 @@ class AppDatabase {
   Future<int> deleteMessage(String id) async {
     final removed = _webMessageStore.remove(id);
     _webMessageJsonStore.remove(id);
+    if (removed != null) {
+      _webRoomMessageIds[removed.roomId]?.remove(id);
+    }
     return removed == null ? 0 : 1;
   }
 
   Future<int> deleteMessagesForRoom(String roomId) async {
-    final ids = _webMessageStore.values
-        .where((message) => message.roomId == roomId)
-        .map((message) => message.id)
-        .toList();
+    final ids = _webRoomMessageIds.remove(roomId);
+    if (ids == null || ids.isEmpty) return 0;
     for (final id in ids) {
       _webMessageStore.remove(id);
       _webMessageJsonStore.remove(id);
@@ -389,13 +433,12 @@ class AppDatabase {
       _webChatMemberJsonStore.remove(memberId);
     }
 
-    final messageIds = _webMessageStore.values
-        .where((message) => message.roomId == roomId)
-        .map((message) => message.id)
-        .toList();
-    for (final messageId in messageIds) {
-      _webMessageStore.remove(messageId);
-      _webMessageJsonStore.remove(messageId);
+    final messageIds = _webRoomMessageIds.remove(roomId);
+    if (messageIds != null) {
+      for (final messageId in messageIds) {
+        _webMessageStore.remove(messageId);
+        _webMessageJsonStore.remove(messageId);
+      }
     }
 
     _webChatGroupStore.updateAll(
@@ -410,10 +453,18 @@ class AppDatabase {
     _webKvStore.remove('chat_room_encryption_mode_$roomId');
   }
 
-  Future<int> getTotalMessagesForRoom(String roomId) async => _webMessageStore
-      .values
-      .where((message) => message.roomId == roomId && message.threadId == null)
-      .length;
+  Future<int> getTotalMessagesForRoom(String roomId) async {
+    final ids = _webRoomMessageIds[roomId];
+    if (ids == null || ids.isEmpty) return 0;
+    var count = 0;
+    for (final id in ids) {
+      final message = _webMessageStore[id];
+      if (message != null && message.threadId == null) {
+        count += 1;
+      }
+    }
+    return count;
+  }
 
   Future<Map<String, int>> getChatRoomMessageStats() async {
     final stats = <String, int>{};
@@ -558,10 +609,13 @@ class AppDatabase {
         _webChatMemberJsonStore.removeWhere(
           (id, _) => !_webChatMemberStore.containsKey(id),
         );
-        _webMessageStore.removeWhere((_, message) => message.roomId == roomId);
-        _webMessageJsonStore.removeWhere(
-          (id, _) => !_webMessageStore.containsKey(id),
-        );
+        final removedMsgIds = _webRoomMessageIds.remove(roomId);
+        if (removedMsgIds != null) {
+          for (final id in removedMsgIds) {
+            _webMessageStore.remove(id);
+            _webMessageJsonStore.remove(id);
+          }
+        }
         _webKvStore.remove('chat_room_encryption_mode_$roomId');
       }
       _webChatGroupStore.updateAll(

@@ -230,26 +230,96 @@ class AppDatabase {
     return _memory.parseMessagePayload(payload);
   }
 
+  Future<Set<String>> getExistingMessageIds(Iterable<String> ids) async {
+    await _ensureReady();
+    final found = <String>{};
+    final missing = <String>[];
+    for (final id in ids) {
+      if (_memory.hasMessage(id)) {
+        found.add(id);
+      } else {
+        missing.add(id);
+      }
+    }
+    if (missing.isNotEmpty) {
+      found.addAll(await (await _store).readExistingMessageIds(missing));
+    }
+    return found;
+  }
+
+  Future<Map<String, LocalChatMessage>> getMessagesByIds(
+    Iterable<String> ids,
+  ) async {
+    await _ensureReady();
+    final result = <String, LocalChatMessage>{};
+    final missing = <String>[];
+    for (final id in ids) {
+      final cached = await _memory.getMessageById(id);
+      if (cached != null) {
+        result[id] = cached;
+      } else {
+        missing.add(id);
+      }
+    }
+    if (missing.isNotEmpty) {
+      final payloads = await (await _store).readMessagePayloadsByIds(missing);
+      for (final entry in payloads.entries) {
+        final parsed = _memory.parseMessagePayload(entry.value);
+        if (parsed != null) {
+          result[entry.key] = parsed;
+        }
+      }
+    }
+    return result;
+  }
+
   Future<int> saveMessage(LocalChatMessage message) async {
-    await _ensureRoomMessagesLoaded(message.roomId);
+    await _ensureReady();
+    final store = await _store;
     final senderId = message.sender?.id;
     final previousMemberPayload = senderId == null
         ? null
         : _memory.getMemberPayload(senderId);
-    final result = await _memory.saveMessage(message);
-    await _writeMessage(message.id);
+
+    if (_loadedMessageRooms.contains(message.roomId)) {
+      final result = await _memory.saveMessage(message);
+      await _writeMessage(message.id);
+      if (senderId != null) {
+        final nextMemberPayload = _memory.getMemberPayload(senderId);
+        if (nextMemberPayload != null &&
+            !identical(previousMemberPayload, nextMemberPayload)) {
+          await store.writeEntity('chat_members', senderId, nextMemberPayload);
+        }
+      }
+      return result;
+    }
+
+    // Room is not loaded into RAM: merge against only this message's existing
+    // row in SQLite instead of loading the entire room history and evicting
+    // another active room from the LRU cache.
+    final existingPayload = await store.readMessagePayloadById(message.id);
+    final existing = existingPayload == null
+        ? null
+        : _memory.parseMessagePayload(existingPayload);
+    final toSave = _memory.mergeMessageForSave(message, existing: existing);
+    final sender = toSave.sender;
+    if (sender != null) {
+      _memory.upsertCachedMember(sender);
+    }
+    final payloadMap = _memory.serializeMessagePayload(toSave);
+    await store.writeMessagePayload(
+      toSave.id,
+      toSave.roomId,
+      jsonEncode(payloadMap),
+    );
     if (senderId != null) {
       final nextMemberPayload = _memory.getMemberPayload(senderId);
       if (nextMemberPayload != null &&
           !identical(previousMemberPayload, nextMemberPayload)) {
-        await (await _store).writeEntity(
-          'chat_members',
-          senderId,
-          nextMemberPayload,
-        );
+        await store.writeEntity('chat_members', senderId, nextMemberPayload);
       }
     }
-    return result;
+    return 1;
   }
 
   Future<int> updateMessageStatus(String id, MessageStatus status) async {
@@ -356,33 +426,84 @@ class AppDatabase {
       saveMessage(message);
 
   Future<int> saveMessagesWithSenders(List<LocalChatMessage> messages) async {
+    if (messages.isEmpty) return 0;
     await _ensureReady();
-    final roomIds = messages.map((m) => m.roomId).toSet();
-    for (final roomId in roomIds) {
-      await _ensureRoomMessagesLoaded(roomId);
-    }
+    final store = await _store;
+
     final previousMemberPayloads = <String, Map<String, dynamic>?>{};
+    final unloadedIds = <String>[];
     for (final message in messages) {
       final senderId = message.sender?.id;
       if (senderId != null && !previousMemberPayloads.containsKey(senderId)) {
         previousMemberPayloads[senderId] = _memory.getMemberPayload(senderId);
       }
+      if (!_loadedMessageRooms.contains(message.roomId)) {
+        unloadedIds.add(message.id);
+      }
     }
-    final result = await _memory.saveMessagesWithSenders(messages);
+
+    // For rooms not currently loaded into RAM, batch-fetch only the existing
+    // rows for IDs in this batch instead of loading full room histories and
+    // thrashing the 3-room LRU cache.
+    final existingUnloadedById = unloadedIds.isEmpty
+        ? const <String, Map<String, dynamic>>{}
+        : await store.readMessagePayloadsByIds(unloadedIds);
+
+    final batchToWrite = <({String id, String roomId, String payload})>[];
+    final latestPayloadById = <String, ({String roomId, String payload})>{};
+
     for (final message in messages) {
-      await _writeMessage(message.id);
+      if (_loadedMessageRooms.contains(message.roomId)) {
+        await _memory.saveMessage(message);
+        final payload = _memory.getMessagePayload(message.id);
+        if (payload != null) {
+          latestPayloadById[message.id] = (
+            roomId: message.roomId,
+            payload: jsonEncode(payload),
+          );
+        }
+      } else {
+        final existingRaw = existingUnloadedById[message.id];
+        final existing = existingRaw == null
+            ? null
+            : _memory.parseMessagePayload(existingRaw);
+        final toSave = _memory.mergeMessageForSave(message, existing: existing);
+        final sender = toSave.sender;
+        if (sender != null) {
+          _memory.upsertCachedMember(sender);
+        }
+        final payloadMap = _memory.serializeMessagePayload(toSave);
+        latestPayloadById[toSave.id] = (
+          roomId: toSave.roomId,
+          payload: jsonEncode(payloadMap),
+        );
+      }
     }
+
+    for (final entry in latestPayloadById.entries) {
+      batchToWrite.add((
+        id: entry.key,
+        roomId: entry.value.roomId,
+        payload: entry.value.payload,
+      ));
+    }
+
+    await store.writeMessagePayloadsBatch(batchToWrite);
+
     if (previousMemberPayloads.isNotEmpty) {
-      final store = await _store;
+      final changedMembers = <String, Object>{};
       for (final entry in previousMemberPayloads.entries) {
         final nextMemberPayload = _memory.getMemberPayload(entry.key);
         if (nextMemberPayload != null &&
             !identical(entry.value, nextMemberPayload)) {
-          await store.writeEntity('chat_members', entry.key, nextMemberPayload);
+          changedMembers[entry.key] = nextMemberPayload;
         }
       }
+      if (changedMembers.isNotEmpty) {
+        await store.writeEntitiesBatch('chat_members', changedMembers);
+      }
     }
-    return result;
+    return messages.length;
   }
 
   Future<void> _writeMessage(String id) async {

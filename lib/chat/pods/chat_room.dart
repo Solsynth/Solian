@@ -1098,6 +1098,7 @@ class ChatGlobalSyncNotifier extends _$ChatGlobalSyncNotifier {
           );
 
           // Save normal messages in one write transaction to avoid UI jank.
+          final normalCandidates = <SnChatMessage>[];
           final normalMessages = <LocalChatMessage>[];
           final updateMessages = <SnChatMessage>[];
           final deleteMessages = <SnChatMessage>[];
@@ -1119,7 +1120,18 @@ class ChatGlobalSyncNotifier extends _$ChatGlobalSyncNotifier {
               reactionMessages.add(msg);
               continue;
             }
+            normalCandidates.add(msg);
+          }
 
+          // Batch-check which synced messages already exist locally in one
+          // SQLite query instead of running one SELECT per message.
+          final existingIds = normalCandidates.isEmpty
+              ? const <String>{}
+              : await db.getExistingMessageIds(
+                  normalCandidates.map((msg) => msg.id),
+                );
+
+          for (final msg in normalCandidates) {
             // Decrypt E2EE messages if needed
             final decryptedMsg = await _decryptSyncMessage(msg, db);
             if (decryptedMsg == null) {
@@ -1127,8 +1139,7 @@ class ChatGlobalSyncNotifier extends _$ChatGlobalSyncNotifier {
               continue;
             }
 
-            final newToStore =
-                await _fetchMessageFromDb(db, msg.id, msg.chatRoomId) == null;
+            final newToStore = !existingIds.contains(msg.id);
             normalMessages.add(
               LocalChatMessage.fromRemoteMessage(
                 decryptedMsg,
@@ -1159,7 +1170,7 @@ class ChatGlobalSyncNotifier extends _$ChatGlobalSyncNotifier {
 
           // Sync event rows are append-only records. Save them together before
           // applying their target mutations, rather than opening one database
-          // transaction for every edit or delete in a large catch-up.
+          // transaction for every edit, delete, or reaction in a large catch-up.
           final eventRows = <LocalChatMessage>[
             ...updateMessages
                 .where((message) => message.type == 'messages.update')
@@ -1170,6 +1181,12 @@ class ChatGlobalSyncNotifier extends _$ChatGlobalSyncNotifier {
                   ),
                 ),
             ...deleteMessages.map(
+              (message) => LocalChatMessage.fromRemoteMessage(
+                message,
+                MessageStatus.sent,
+              ),
+            ),
+            ...reactionMessages.map(
               (message) => LocalChatMessage.fromRemoteMessage(
                 message,
                 MessageStatus.sent,
@@ -1208,9 +1225,6 @@ class ChatGlobalSyncNotifier extends _$ChatGlobalSyncNotifier {
           for (final msg in reactionMessages) {
             try {
               await _applyReactionUpdate(db, msg, currentUserId: currentUserId);
-              await db.saveMessageWithSender(
-                LocalChatMessage.fromRemoteMessage(msg, MessageStatus.sent),
-              );
               updatedRoomIds.add(msg.chatRoomId);
               roundSynced += 1;
             } catch (e) {
@@ -1318,19 +1332,22 @@ class ChatRoomJoinedNotifier extends _$ChatRoomJoinedNotifier {
       try {
         final client = ref.read(apiClientProvider);
         final savedCursor = prefs.getInt(_chatRoomSyncCursorStoreKey) ?? 0;
-        final syncCursor = localRooms.isEmpty ? 0 : savedCursor;
+        var syncCursor = localRooms.isEmpty ? 0 : savedCursor;
+        final currentAccountId = userInfo.value?.id;
 
-        final resp = await client.post(
-          '/messager/chat/rooms/sync',
-          data: {'last_sync_timestamp': syncCursor},
-        );
-        final body = resp.data as Map<String, dynamic>;
-        final rawChanges = (body['changes'] as List?) ?? const [];
-        final rawSummaries = (body['summaries'] as List?) ?? const [];
-        final rawGroups = (body['groups'] as List?) ?? const [];
-        final currentTimestampRaw =
-            body['current_timestamp'] ?? body['currentTimestamp'];
-        final currentTimestamp = _parseSyncTimestamp(currentTimestampRaw);
+        // Identify historical DM rooms already in local storage that have no
+        // peer member cached (so they would otherwise render as "Direct
+        // Message"). Ask the server to re-hydrate them in the same sync call.
+        final missingMemberQueue = <String>[
+          for (final room in localRooms)
+            if (room.type == 1 &&
+                !(room.members ?? const <SnChatMember>[]).any(
+                  (m) =>
+                      currentAccountId == null ||
+                      m.accountId != currentAccountId,
+                ))
+              room.id,
+        ];
 
         final roomsById = {
           for (final room in await db.getAllChatRooms()) room.id: room,
@@ -1338,42 +1355,100 @@ class ChatRoomJoinedNotifier extends _$ChatRoomJoinedNotifier {
         final removedRoomIds = <String>{};
         final membersToSave = <SnChatMember>[];
         final secretsToSave = <String, String>{};
+        final allRawSummaries = <dynamic>[];
+        List<dynamic> latestRawGroups = const [];
+        DateTime? latestTimestamp;
 
-        for (final rawChange in rawChanges.whereType<Map>()) {
-          final change = Map<String, dynamic>.from(rawChange);
-          final roomId = change['room_id']?.toString();
-          final changeType = change['type']?.toString();
+        const pageLimit = 500;
+        const maxPages = 20;
+        const repairChunkSize = 200;
+        var repairOffset = 0;
 
-          if (roomId != null && changeType == 'removed') {
-            roomsById.remove(roomId);
-            removedRoomIds.add(roomId);
+        for (var page = 0; page < maxPages; page++) {
+          final repairBatch = repairOffset < missingMemberQueue.length
+              ? missingMemberQueue.sublist(
+                  repairOffset,
+                  (repairOffset + repairChunkSize).clamp(
+                    0,
+                    missingMemberQueue.length,
+                  ),
+                )
+              : const <String>[];
+          repairOffset += repairBatch.length;
+
+          final resp = await client.post(
+            '/messager/chat/rooms/sync',
+            data: {
+              'last_sync_timestamp': syncCursor,
+              if (repairBatch.isNotEmpty)
+                'missing_member_room_ids': repairBatch,
+            },
+          );
+          final body = resp.data as Map<String, dynamic>;
+          final rawChanges = (body['changes'] as List?) ?? const [];
+          final rawSummaries = (body['summaries'] as List?) ?? const [];
+          final rawGroups = (body['groups'] as List?) ?? const [];
+          final currentTimestampRaw =
+              body['current_timestamp'] ?? body['currentTimestamp'];
+          final currentTimestamp = _parseSyncTimestamp(currentTimestampRaw);
+          latestTimestamp = currentTimestamp;
+          latestRawGroups = rawGroups;
+          allRawSummaries.addAll(rawSummaries);
+
+          for (final rawChange in rawChanges.whereType<Map>()) {
+            final change = Map<String, dynamic>.from(rawChange);
+            final roomId = change['room_id']?.toString();
+            final changeType = change['type']?.toString();
+
+            if (roomId != null && changeType == 'removed') {
+              roomsById.remove(roomId);
+              removedRoomIds.add(roomId);
+              continue;
+            }
+
+            final rawRoom = change['room'];
+            if (rawRoom is Map) {
+              final roomJson = Map<String, dynamic>.from(rawRoom);
+              final encRoomId = roomJson['id']?.toString();
+              if (encRoomId != null) {
+                final encMode = _safeToInt(roomJson['encryption_mode']);
+                secretsToSave[_chatRoomEncryptionModeStoreKey(encRoomId)] =
+                    encMode.toString();
+              }
+              final parsedRoom = SnChatRoom.fromJson(roomJson);
+              roomsById[parsedRoom.id] = parsedRoom;
+              final roomMembers = parsedRoom.members;
+              if (roomMembers != null && roomMembers.isNotEmpty) {
+                membersToSave.addAll(roomMembers);
+              }
+            }
+
+            final rawMember = change['member'];
+            if (rawMember is Map) {
+              try {
+                membersToSave.add(
+                  SnChatMember.fromJson(Map<String, dynamic>.from(rawMember)),
+                );
+              } catch (e) {
+                Logger.root.info('Skipping invalid synced chat member: $e');
+              }
+            }
+          }
+
+          final nextCursor = currentTimestamp.millisecondsSinceEpoch;
+          final hitPageLimit =
+              rawChanges.length >= pageLimit ||
+              rawSummaries.length >= pageLimit;
+          final hasMoreRepairs = repairOffset < missingMemberQueue.length;
+          if (hitPageLimit && nextCursor > syncCursor) {
+            syncCursor = nextCursor;
             continue;
           }
-
-          final rawRoom = change['room'];
-          if (rawRoom is Map) {
-            final roomJson = Map<String, dynamic>.from(rawRoom);
-            final encRoomId = roomJson['id']?.toString();
-            if (encRoomId != null) {
-              final encMode = _safeToInt(roomJson['encryption_mode']);
-              secretsToSave[_chatRoomEncryptionModeStoreKey(encRoomId)] =
-                  encMode.toString();
-            }
-            roomsById[SnChatRoom.fromJson(roomJson).id] = SnChatRoom.fromJson(
-              roomJson,
-            );
+          if (hasMoreRepairs) {
+            syncCursor = nextCursor > syncCursor ? nextCursor : syncCursor;
+            continue;
           }
-
-          final rawMember = change['member'];
-          if (rawMember is Map) {
-            try {
-              membersToSave.add(
-                SnChatMember.fromJson(Map<String, dynamic>.from(rawMember)),
-              );
-            } catch (e) {
-              Logger.root.info('Skipping invalid synced chat member: $e');
-            }
-          }
+          break;
         }
 
         await db.transaction(() async {
@@ -1385,7 +1460,7 @@ class ChatRoomJoinedNotifier extends _$ChatRoomJoinedNotifier {
             await db.saveMembers(membersToSave);
           }
           if (userInfo.value != null) {
-            final groups = rawGroups
+            final groups = latestRawGroups
                 .whereType<Map>()
                 .map(
                   (group) =>
@@ -1396,17 +1471,56 @@ class ChatRoomJoinedNotifier extends _$ChatRoomJoinedNotifier {
           }
         });
 
+        // Fallback for older servers that ignore `missing_member_room_ids`:
+        // repair a bounded batch of DM rooms that still lack peer members.
+        final hydratedAfterSync = await db.getAllChatRoomsWithDetails();
+        final stillMissingDms = hydratedAfterSync
+            .where(
+              (room) =>
+                  room.type == 1 &&
+                  !(room.members ?? const <SnChatMember>[]).any(
+                    (m) =>
+                        currentAccountId == null ||
+                        m.accountId != currentAccountId,
+                  ),
+            )
+            .take(25)
+            .toList();
+        if (stillMissingDms.isNotEmpty) {
+          final repairedRooms = <SnChatRoom>[];
+          for (final dm in stillMissingDms) {
+            try {
+              final detailResp = await client.get('/messager/chat/${dm.id}');
+              if (detailResp.data is Map) {
+                final roomJson = Map<String, dynamic>.from(
+                  detailResp.data as Map,
+                );
+                await _persistRoomEncryptionModeFromJson(db, roomJson);
+                repairedRooms.add(SnChatRoom.fromJson(roomJson));
+              }
+            } catch (_) {}
+          }
+          if (repairedRooms.isNotEmpty) {
+            await db.saveChatRooms(repairedRooms);
+          }
+        }
+
         if (userInfo.value != null) {
           eventBus.fire(const ChatGroupsRefreshEvent());
         }
         if (!ref.mounted) return;
         ref
             .read(chatSummaryProvider.notifier)
-            .applySyncedSummaries(rawSummaries, removedRoomIds: removedRoomIds);
-        await prefs.setInt(
-          _chatRoomSyncCursorStoreKey,
-          currentTimestamp.millisecondsSinceEpoch,
-        );
+            .applySyncedSummaries(
+              allRawSummaries,
+              removedRoomIds: removedRoomIds,
+            );
+        if (latestTimestamp != null) {
+          await prefs.setInt(
+            _chatRoomSyncCursorStoreKey,
+            latestTimestamp.millisecondsSinceEpoch,
+          );
+        }
       } finally {
         syncing.end();
       }
@@ -1469,9 +1583,10 @@ class ChatRoomNotifier extends _$ChatRoomNotifier {
               Map<String, dynamic>.from(resp.data as Map),
             );
             final remoteRoom = SnChatRoom.fromJson(resp.data);
-            // Update state with fresh data directly without saving to DB
-            // DB will be updated by ChatRoomJoinedNotifier's full sync
-            state = AsyncData(remoteRoom);
+            await db.saveChatRooms([remoteRoom]);
+            if (ref.mounted) {
+              state = AsyncData(remoteRoom);
+            }
           } catch (_) {}
         }).ignore();
 

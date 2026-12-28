@@ -244,9 +244,11 @@ class _PinnedChatRoomTile extends HookConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
-    final summary = ref
-        .watch(chatSummaryProvider)
-        .whenData((summaries) => summaries[room.id]);
+    final summary = ref.watch(
+      chatSummaryProvider.select(
+        (summaries) => summaries.whenData((items) => items[room.id]),
+      ),
+    );
     final unreadCount = summary.value?.unreadCount ?? 0;
     final hasUnread = summary.value?.hasUnread ?? unreadCount > 0;
 

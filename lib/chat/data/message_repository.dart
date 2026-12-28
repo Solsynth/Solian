@@ -48,6 +48,30 @@ class MessageRepository {
     return message;
   }
 
+  /// Gets multiple messages from local database in one batched lookup.
+  Future<Map<String, LocalChatMessage>> getLocalMessagesByIds(
+    Iterable<String> messageIds,
+  ) async {
+    final result = <String, LocalChatMessage>{};
+    final missing = <String>[];
+    for (final id in messageIds) {
+      final cached = _messageCache.get(id);
+      if (cached != null) {
+        result[id] = cached;
+      } else {
+        missing.add(id);
+      }
+    }
+    if (missing.isNotEmpty) {
+      final fetched = await _database.getMessagesByIds(missing);
+      for (final entry in fetched.entries) {
+        _messageCache.put(entry.value);
+        result[entry.key] = entry.value;
+      }
+    }
+    return result;
+  }
+
   /// Searches messages in local database.
   Future<List<LocalChatMessage>> searchMessages(
     String query, {

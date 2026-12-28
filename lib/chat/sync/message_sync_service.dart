@@ -515,12 +515,16 @@ class MessageSyncService {
   Future<List<LocalChatMessage>> processRemoteMessages(
     List<SnChatMessage> remoteMessages,
   ) async {
+    if (remoteMessages.isEmpty) return const <LocalChatMessage>[];
     final localMessages = <LocalChatMessage>[];
     final toBatchSave = <LocalChatMessage>[];
+    final existingById = await _repository.getLocalMessagesByIds(
+      remoteMessages.map((remote) => remote.id),
+    );
 
     for (final remote in remoteMessages) {
       // Check for existing
-      final existing = await _repository.getLocalMessage(remote.id);
+      final existing = existingById[remote.id];
       if (existing != null &&
           existing.content?.isNotEmpty == true &&
           !_needsAttachmentRefresh(existing, remote)) {

@@ -27,6 +27,12 @@ class DriftStore {
 
   Future<void> _open() => _opening ??= () async {
     await _connection.executor.ensureOpen(_DriftStoreSchema());
+    try {
+      await _connection.executor.runCustom('PRAGMA journal_mode = WAL');
+      await _connection.executor.runCustom('PRAGMA synchronous = NORMAL');
+    } catch (_) {
+      // Ephemeral/in-memory or web backends may not support WAL pragmas.
+    }
     // The old snapshot is intentionally not migrated. This is a cache and
     // remote sync is the source of truth for all non-secret data.
     final legacySnapshot = await _connection.executor.runSelect(
@@ -256,6 +262,25 @@ class DriftStore {
     await _writeEntity(table, id, value);
   }
 
+  Future<void> writeEntitiesBatch(
+    String table,
+    Map<String, Object> items,
+  ) async {
+    if (items.isEmpty) return;
+    await _open();
+    final tx = _connection.executor.beginTransaction();
+    await tx.ensureOpen(_DriftStoreSchema());
+    try {
+      for (final entry in items.entries) {
+        await _writeEntity(table, entry.key, entry.value, executor: tx);
+      }
+      await tx.send();
+    } catch (_) {
+      await tx.rollback();
+      rethrow;
+    }
+  }
+
   Future<void> deleteEntity(String table, String id) async {
     await _open();
     await _connection.executor.runCustom('DELETE FROM $table WHERE id = ?', [
@@ -319,6 +344,58 @@ class DriftStore {
     } on FormatException {
       return null;
     }
+  }
+
+  Future<Set<String>> readExistingMessageIds(List<String> ids) async {
+    if (ids.isEmpty) return const <String>{};
+    await _open();
+    final found = <String>{};
+    const chunkSize = 400;
+    for (var start = 0; start < ids.length; start += chunkSize) {
+      final end = (start + chunkSize).clamp(0, ids.length);
+      final chunk = ids.sublist(start, end);
+      final placeholders = List.filled(chunk.length, '?').join(', ');
+      final rows = await _connection.executor.runSelect(
+        'SELECT id FROM chat_messages WHERE id IN ($placeholders)',
+        chunk,
+      );
+      for (final row in rows) {
+        if (row['id'] is String) found.add(row['id'] as String);
+      }
+    }
+    return found;
+  }
+
+  Future<Map<String, Map<String, dynamic>>> readMessagePayloadsByIds(
+    List<String> ids,
+  ) async {
+    if (ids.isEmpty) return const <String, Map<String, dynamic>>{};
+    await _open();
+    final result = <String, Map<String, dynamic>>{};
+    const chunkSize = 400;
+    for (var start = 0; start < ids.length; start += chunkSize) {
+      final end = (start + chunkSize).clamp(0, ids.length);
+      final chunk = ids.sublist(start, end);
+      final placeholders = List.filled(chunk.length, '?').join(', ');
+      final rows = await _connection.executor.runSelect(
+        'SELECT id, payload FROM chat_messages WHERE id IN ($placeholders)',
+        chunk,
+      );
+      for (final row in rows) {
+        final id = row['id'];
+        final payload = row['payload'];
+        if (id is! String || payload is! String) continue;
+        try {
+          final decoded = jsonDecode(payload);
+          if (decoded is Map) {
+            result[id] = Map<String, dynamic>.from(decoded);
+          }
+        } on FormatException {
+          // Ignore corrupt cache rows.
+        }
+      }
+    }
+    return result;
   }
 
   Future<int> countMessages() async {
@@ -439,67 +516,32 @@ class DriftStore {
       'ON CONFLICT(id) DO UPDATE SET room_id = excluded.room_id, payload = excluded.payload',
       [id, roomId, payload],
     );
-    final decoded = jsonDecode(payload);
-    if (decoded is Map) {
-      await _replaceMessageChildren(
-        id,
-        'message_attachments',
-        decoded['attachments'],
-      );
-      await _replaceMessageChildren(
-        id,
-        'message_reactions',
-        decoded['reactions'],
-      );
-      await _replaceMessageChildren(
-        id,
-        'message_mentions',
-        decoded['membersMentioned'],
-      );
-    }
   }
 
-  Future<void> _replaceMessageChildren(
-    String messageId,
-    String table,
-    dynamic values,
+  Future<void> writeMessagePayloadsBatch(
+    List<({String id, String roomId, String payload})> items,
   ) async {
-    // Upsert (rather than delete-then-insert) so concurrent writes of the
-    // same message id (local save racing the realtime MessageNew save)
-    // cannot trip the (message_id, position) UNIQUE constraint.
-    if (values is! List) {
-      await _connection.executor.runCustom(
-        'DELETE FROM $table WHERE message_id = ?',
-        [messageId],
-      );
-      return;
+    if (items.isEmpty) return;
+    await _open();
+    final tx = _connection.executor.beginTransaction();
+    await tx.ensureOpen(_DriftStoreSchema());
+    try {
+      for (final item in items) {
+        await tx.runCustom(
+          'INSERT INTO chat_messages(id, room_id, payload) VALUES (?, ?, ?) '
+          'ON CONFLICT(id) DO UPDATE SET room_id = excluded.room_id, payload = excluded.payload',
+          [item.id, item.roomId, item.payload],
+        );
+      }
+      await tx.send();
+    } catch (_) {
+      await tx.rollback();
+      rethrow;
     }
-    for (var index = 0; index < values.length; index++) {
-      await _connection.executor.runCustom(
-        'INSERT INTO $table(message_id, position, payload) VALUES (?, ?, ?) '
-        'ON CONFLICT(message_id, position) DO UPDATE SET payload = excluded.payload',
-        [messageId, index, jsonEncode(values[index])],
-      );
-    }
-    // Drop any leftover rows beyond the current list (positions shrunk).
-    await _connection.executor.runCustom(
-      'DELETE FROM $table WHERE message_id = ? AND position >= ?',
-      [messageId, values.length],
-    );
   }
 
   Future<void> deleteMessage(String id) async {
     await _open();
-    for (final table in const [
-      'message_attachments',
-      'message_reactions',
-      'message_mentions',
-    ]) {
-      await _connection.executor.runCustom(
-        'DELETE FROM $table WHERE message_id = ?',
-        [id],
-      );
-    }
     await _connection.executor.runCustom(
       'DELETE FROM chat_messages WHERE id = ?',
       [id],
@@ -508,13 +550,6 @@ class DriftStore {
 
   Future<void> deleteMessagesForRoom(String roomId) async {
     await _open();
-    final rows = await _connection.executor.runSelect(
-      'SELECT id FROM chat_messages WHERE room_id = ?',
-      [roomId],
-    );
-    for (final row in rows) {
-      if (row['id'] is String) await deleteMessage(row['id'] as String);
-    }
     await _connection.executor.runCustom(
       'DELETE FROM chat_messages WHERE room_id = ?',
       [roomId],

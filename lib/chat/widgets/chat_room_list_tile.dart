@@ -106,7 +106,7 @@ class ChatRoomListTile extends HookConsumerWidget {
 
     String titleText;
     if (isDirect && room.name == null) {
-      if (room.members?.isNotEmpty ?? false) {
+      if (validMembers.isNotEmpty) {
         final memberNames = <String>[];
         for (final member in validMembers) {
           final aliasAsync = ref.watch(
@@ -328,12 +328,7 @@ class _ChatRoomCallStatusBadge extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            Icon(
-              Symbols.call,
-              size: 12,
-              fill: 1,
-              color: foregroundColor,
-            ),
+            Icon(Symbols.call, size: 12, fill: 1, color: foregroundColor),
             const SizedBox(width: 3),
             Text(
               '$participantCount',
