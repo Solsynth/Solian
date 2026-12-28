@@ -21,6 +21,8 @@ import 'package:island/core/widgets/content/network_status_sheet.dart';
 import 'package:island/accounts/account_pod.dart';
 import 'package:island/accounts/widgets/account/stellar_program_tab.dart';
 import 'package:island/core/services/app_icon_service.dart';
+import 'package:island/core/services/background_notification_service.dart';
+import 'package:island/core/services/push_provider.dart';
 import 'package:island/core/services/cache_service.dart';
 import 'package:island/core/services/color_extraction.dart';
 import 'package:island/core/services/responsive.dart';
@@ -93,6 +95,8 @@ class SettingsScreen extends HookConsumerWidget {
     ).colorScheme.surfaceContainerHighest.withOpacity(0.55);
     final pools = ref.watch(poolsProvider);
     final user = ref.watch(userInfoProvider);
+    final pushDeliveryMode = ref.watch(pushDeliveryModeProvider);
+    final isSwitchingPushMode = useState(false);
     final docBasepath = useState<String?>(null);
     final updateChecksEnabled = ref.watch(updateChecksEnabledProvider);
     final updateChannel = ref.watch(updateChannelProvider);
@@ -1327,10 +1331,16 @@ class SettingsScreen extends HookConsumerWidget {
           'vibration',
           'friend status',
           'desktop notification',
+          'firebase',
+          'push',
+          'background service',
+          'sse',
+          'polling',
           'settingsSoundEffects',
           'settingsFestivalFeatures',
           'settingsNotifyWithHaptic',
           'settingsFriendStatusDesktopNotification',
+          'settingsDirectBackgroundPush',
         ],
         children: [
           ListTile(
@@ -1389,6 +1399,49 @@ class SettingsScreen extends HookConsumerWidget {
                       .read(appSettingsProvider.notifier)
                       .setFriendStatusDesktopNotification(value);
                 },
+              ),
+            ),
+          if (supportsBackgroundPushService)
+            ListTile(
+              minLeadingWidth: 48,
+              title: Text('settingsDirectBackgroundPush').tr(),
+              subtitle: Text(
+                'settingsDirectBackgroundPushHelper'.tr(),
+              ).fontSize(12),
+              contentPadding: _kSettingsTilePadding,
+              leading: const Icon(Symbols.stream),
+              trailing: Switch(
+                value: pushDeliveryMode == PushDeliveryMode.backgroundStream,
+                onChanged: isSwitchingPushMode.value
+                    ? null
+                    : (enabled) async {
+                        isSwitchingPushMode.value = true;
+                        try {
+                          if (enabled) {
+                            await deregisterFirebaseAndEnableBackgroundPush(
+                              ref,
+                            );
+                            if (context.mounted) {
+                              showSnackBar(
+                                'settingsDirectBackgroundPushEnabled'.tr(),
+                              );
+                            }
+                          } else {
+                            await restoreFirebasePush(context, ref);
+                            if (context.mounted) {
+                              showSnackBar(
+                                'settingsDirectBackgroundPushDisabled'.tr(),
+                              );
+                            }
+                          }
+                        } catch (err) {
+                          showErrorAlert(err);
+                        } finally {
+                          if (context.mounted) {
+                            isSwitchingPushMode.value = false;
+                          }
+                        }
+                      },
               ),
             ),
         ],

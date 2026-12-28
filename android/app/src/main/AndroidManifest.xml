@@ -148,6 +148,21 @@
             android:exported="true" />
 
         <service
+            android:name=".push.NotificationPushService"
+            android:enabled="true"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
+
+        <receiver
+            android:name=".push.BootReceiver"
+            android:enabled="true"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
+
+        <service
             android:name="io.wazo.callkeep.VoiceConnectionService"
             android:exported="true"
             android:foregroundServiceType="camera|microphone"

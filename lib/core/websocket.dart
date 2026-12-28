@@ -33,7 +33,7 @@ export 'package:solar_network_sdk/solar_network_sdk.dart'
 /// supplies the app-specific inputs and exposes the service as Riverpod
 /// providers.
 class WebSocketService extends SolarWebSocketService {
-  WebSocketService(Ref ref)
+  WebSocketService._(Ref ref, this._networkMonitor)
     : super(
         uri: () => gatewayUri(ref),
         token: () => getValidAuthToken(ref),
@@ -42,8 +42,41 @@ class WebSocketService extends SolarWebSocketService {
             ? WebSocketAuthTransport.query
             : WebSocketAuthTransport.header,
         channelFactory: (uri, headers) => _dial(ref, uri, headers),
-        networkMonitor: _AppNetworkMonitor(ref),
+        networkMonitor: _networkMonitor,
       );
+
+  factory WebSocketService(Ref ref) {
+    final monitor = _AppNetworkMonitor(ref);
+    return WebSocketService._(ref, monitor);
+  }
+
+  final _AppNetworkMonitor _networkMonitor;
+
+  bool get isSuspendedForBackground => _networkMonitor.isSuspended;
+
+  /// Temporarily disconnects the active WebSocket and pauses heartbeats and
+  /// reconnect timers (used when mobile apps move to the background) without
+  /// closing the broadcast streams so listeners stay attached.
+  void suspendForBackground() {
+    if (_networkMonitor.isSuspended) return;
+    Logger.root.info('[WebSocket] Suspending connection for mobile background');
+    _networkMonitor.setSuspended(true);
+  }
+
+  /// Re-enables connectivity monitoring and reconnects when returning to the
+  /// foreground on mobile.
+  Future<void> resumeFromBackground() async {
+    if (!_networkMonitor.isSuspended) return;
+    Logger.root.info('[WebSocket] Resuming connection from mobile background');
+    await _networkMonitor.setSuspended(false);
+    await connect();
+  }
+
+  @override
+  void close() {
+    _networkMonitor.dispose();
+    super.close();
+  }
 }
 
 /// The gateway URL for the configured server, in the product's namespace.
@@ -96,11 +129,59 @@ String _relayLogSuffix(Ref ref, Uri uri) {
   }
 }
 
-/// The app's connectivity as the SDK's transport signal.
+/// The app's connectivity as the SDK's transport signal, with a programmatic
+/// suspend gate for mobile background power-saving.
 class _AppNetworkMonitor implements NetworkMonitor {
-  _AppNetworkMonitor(this._ref);
+  _AppNetworkMonitor(this._ref) {
+    _controller = StreamController<NetworkChange>.broadcast(
+      onListen: _ensureUpstreamSubscription,
+    );
+  }
 
   final Ref _ref;
+  late final StreamController<NetworkChange> _controller;
+  StreamSubscription<List<ConnectivityResult>>? _upstreamSub;
+  bool _suspended = false;
+
+  static const _suspendedChange = NetworkChange(
+    connected: false,
+    fingerprint: 'background_suspended',
+  );
+
+  bool get isSuspended => _suspended;
+
+  void _ensureUpstreamSubscription() {
+    if (_upstreamSub != null) return;
+    _upstreamSub = _ref
+        .read(connectivityProvider)
+        .onConnectivityChanged
+        .listen(
+          (results) {
+            if (_suspended || _controller.isClosed) return;
+            _controller.add(_change(results));
+          },
+          onError: (Object error) {
+            if (!_controller.isClosed) {
+              _controller.addError(error);
+            }
+          },
+        );
+  }
+
+  Future<void> setSuspended(bool value) async {
+    if (_suspended == value) return;
+    _suspended = value;
+    if (_controller.isClosed) return;
+    if (value) {
+      _controller.add(_suspendedChange);
+      return;
+    }
+    final connectivity = _ref.read(connectivityProvider);
+    final results = await connectivity.checkConnectivity();
+    if (!_suspended && !_controller.isClosed) {
+      _controller.add(_change(results));
+    }
+  }
 
   NetworkChange _change(List<ConnectivityResult> results) => NetworkChange(
     connected: hasNetworkConnectivity(results),
@@ -110,13 +191,21 @@ class _AppNetworkMonitor implements NetworkMonitor {
 
   @override
   Future<NetworkChange> current() async {
+    if (_suspended) return _suspendedChange;
     final connectivity = _ref.read(connectivityProvider);
     return _change(await connectivity.checkConnectivity());
   }
 
   @override
-  Stream<NetworkChange> get changes =>
-      _ref.read(connectivityProvider).onConnectivityChanged.map(_change);
+  Stream<NetworkChange> get changes => _controller.stream;
+
+  void dispose() {
+    _upstreamSub?.cancel();
+    _upstreamSub = null;
+    if (!_controller.isClosed) {
+      _controller.close();
+    }
+  }
 }
 
 /// The app's gateway client.
@@ -182,6 +271,9 @@ class WebSocketStateNotifier extends Notifier<WebSocketState> {
 
   Future<void> connect() async {
     final service = ref.read(websocketProvider);
+    if (service is WebSocketService && service.isSuspendedForBackground) {
+      return;
+    }
     await service.connect();
   }
 
@@ -194,6 +286,22 @@ class WebSocketStateNotifier extends Notifier<WebSocketState> {
     final service = ref.read(websocketProvider);
     service.close();
     state = const WebSocketState.disconnected();
+  }
+
+  void suspendForBackground() {
+    final service = ref.read(websocketProvider);
+    if (service is WebSocketService) {
+      service.suspendForBackground();
+    }
+  }
+
+  Future<void> resumeFromBackground() async {
+    final service = ref.read(websocketProvider);
+    if (service is WebSocketService) {
+      await service.resumeFromBackground();
+    } else {
+      await service.connect();
+    }
   }
 
   void manualReconnect() {

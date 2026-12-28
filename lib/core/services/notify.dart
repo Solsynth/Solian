@@ -10,6 +10,7 @@ import 'package:island/core/config.dart';
 // Conditional imports based on platform
 import 'notify.windows.dart' as windows_notify;
 import 'notify.universal.dart' as universal_notify;
+import 'background_notification_service.dart';
 import 'push_provider.dart';
 
 // Platform-specific delegation
@@ -100,10 +101,17 @@ Future<void> subscribePushNotification(
     );
   }
 
-  final prefs = ProviderScope.containerOf(
+  final container = ProviderScope.containerOf(
     effectiveContext,
     listen: false,
-  ).read(sharedPreferencesProvider);
+  );
+  final prefs = container.read(sharedPreferencesProvider);
+  if (readPushDeliveryMode(prefs) == PushDeliveryMode.backgroundStream) {
+    await container
+        .read(backgroundNotificationServiceProvider)
+        .syncWithCurrentMode();
+    return;
+  }
   await resolvePushProvider(effectiveContext, prefs);
 
   if (Platform.isWindows) {

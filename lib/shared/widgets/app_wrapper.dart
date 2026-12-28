@@ -52,6 +52,8 @@ import 'package:island/plugins/plugin.dart';
 import 'package:island/auth/login_content.dart';
 import 'package:island/misc/tray_manager.dart';
 import 'package:island/core/services/notify.dart';
+import 'package:island/core/services/background_notification_service.dart';
+import 'package:island/core/services/push_provider.dart';
 import 'package:island/core/services/sharing_intent.dart';
 import 'package:island/accounts/widgets/account/account_nameplate.dart';
 import 'package:island/shared/widgets/layouts/sheet_scaffold.dart';
@@ -109,6 +111,8 @@ class AppWrapper extends HookConsumerWidget {
     }
     final networkStateShowing = useState(false);
     final websocketState = ref.watch(websocketStateProvider);
+    final mobileBgState = ref.watch(mobileBackgroundStateProvider);
+    final pushDeliveryMode = ref.watch(pushDeliveryModeProvider);
     final apiState = ref.watch(networkStatusProvider);
     final connectivityStatus = ref.watch(connectivityStatusProvider);
     final hasConnectivity = hasNetworkConnectivityValue(connectivityStatus);
@@ -560,7 +564,51 @@ class AppWrapper extends HookConsumerWidget {
       return sub.close;
     }, []);
 
+    // Keep the mixed SSE + polling background service synchronized with login
+    // state and the user's selected push delivery mode.
     useEffect(() {
+      if (!supportsBackgroundPushService) return null;
+      unawaited(
+        ref.read(backgroundNotificationServiceProvider).syncWithCurrentMode(),
+      );
+      return null;
+    }, [token, pushDeliveryMode]);
+
+    // Mobile-only background power-saving: disconnect WebSocket (when not in
+    // an active call) and freeze Flutter ticking while in the background.
+    useEffect(() {
+      if (!isMobilePlatform) return null;
+      unawaited(AndroidBackgroundPushBridge.setForeground(true));
+      final sub = ref.listenManual(appLifecycleStateProvider, (previous, next) {
+        final state = next.value;
+        if (state == null) return;
+        ref
+            .read(mobileBackgroundStateProvider.notifier)
+            .onLifecycleChanged(state);
+
+        if (state == AppLifecycleState.paused ||
+            state == AppLifecycleState.hidden) {
+          unawaited(AndroidBackgroundPushBridge.setForeground(false));
+          final callState = ref.read(callProvider);
+          final hasActiveCall =
+              callState.isConnected || callState.isReconnecting;
+          if (!hasActiveCall) {
+            ref.read(websocketStateProvider.notifier).suspendForBackground();
+          }
+        } else if (state == AppLifecycleState.resumed) {
+          unawaited(AndroidBackgroundPushBridge.setForeground(true));
+          if (ref.read(tokenProvider) != null) {
+            unawaited(
+              ref.read(websocketStateProvider.notifier).resumeFromBackground(),
+            );
+          }
+        }
+      });
+      return sub.close;
+    }, const []);
+
+    useEffect(() {
+      if (mobileBgState.isInBackground) return null;
       bool triedOpen = false;
       if (!hasConnectivity && !networkStateShowing.value && !triedOpen) {
         networkStateShowing.value = true;
@@ -606,9 +654,10 @@ class AppWrapper extends HookConsumerWidget {
         triedOpen = true;
       }
       return null;
-    }, [websocketState, apiState, hasConnectivity]);
+    }, [websocketState, apiState, hasConnectivity, mobileBgState.isInBackground]);
 
     useEffect(() {
+      if (mobileBgState.isInBackground) return null;
       if (!hasConnectivity) {
         Future.microtask(() {
           ref.read(networkStatusProvider.notifier).setOffline();
@@ -627,7 +676,7 @@ class AppWrapper extends HookConsumerWidget {
         Future(() => ref.read(websocketStateProvider.notifier).connect());
       }
       return null;
-    }, [hasConnectivity, token, websocketState]);
+    }, [hasConnectivity, token, websocketState, mobileBgState.isInBackground]);
 
     useEffect(() {
       final ntySubs = setupNotificationListener(context, ref);
@@ -914,56 +963,59 @@ class AppWrapper extends HookConsumerWidget {
       return null;
     }, [shouldShowStartupSplash, token]);
 
-    return Container(
-      key: appWrapperKey,
-      child: TourTriggerWidget(
-        key: const Key("app_tour_trigger"),
-        child: AnimatedSwitcher(
-          duration: const Duration(milliseconds: 500),
-          reverseDuration: const Duration(milliseconds: 500),
-          switchInCurve: Curves.easeOut,
-          switchOutCurve: Curves.easeOut,
-          transitionBuilder: (widget, animation) {
-            return FadeTransition(opacity: animation, child: widget);
-          },
-          child: shouldShowStartupSplash
-              ? KeyedSubtree(
-                  key: ValueKey('bootstrap_splash'),
-                  child: StartupSplashScreen(
-                    runBootstrap: shouldRunBootstrap,
-                    showCompleted: ref
-                        .read(forcedStartupSplashProvider.notifier)
-                        .showAfterDone,
-                    onCompleted: () {
-                      ref
+    return TickerMode(
+      enabled: !mobileBgState.isTickingFrozen,
+      child: Container(
+        key: appWrapperKey,
+        child: TourTriggerWidget(
+          key: const Key("app_tour_trigger"),
+          child: AnimatedSwitcher(
+            duration: const Duration(milliseconds: 500),
+            reverseDuration: const Duration(milliseconds: 500),
+            switchInCurve: Curves.easeOut,
+            switchOutCurve: Curves.easeOut,
+            transitionBuilder: (widget, animation) {
+              return FadeTransition(opacity: animation, child: widget);
+            },
+            child: shouldShowStartupSplash
+                ? KeyedSubtree(
+                    key: ValueKey('bootstrap_splash'),
+                    child: StartupSplashScreen(
+                      runBootstrap: shouldRunBootstrap,
+                      showCompleted: ref
                           .read(forcedStartupSplashProvider.notifier)
-                          .setVisible(false);
-                      bootstrapCompleted.value = true;
-                    },
-                  ),
-                )
-              : KeyedSubtree(
-                  key: const ValueKey('main_content'),
-                  child: Stack(
-                    children: [
-                      _AppWrapperBackdrop(child: child),
-                      if (doesShowSnow && !isSnowGone.value)
-                        IgnorePointer(
-                          child: AnimatedOpacity(
-                            opacity: isShowSnow.value ? 1 : 00,
-                            duration: const Duration(seconds: 3),
-                            child: SnowFallAnimation(
-                              key: const Key("app_snow_animation"),
-                              config: SnowfallConfig(
-                                numberOfSnowflakes: 50,
-                                speed: 1.0,
+                          .showAfterDone,
+                      onCompleted: () {
+                        ref
+                            .read(forcedStartupSplashProvider.notifier)
+                            .setVisible(false);
+                        bootstrapCompleted.value = true;
+                      },
+                    ),
+                  )
+                : KeyedSubtree(
+                    key: const ValueKey('main_content'),
+                    child: Stack(
+                      children: [
+                        _AppWrapperBackdrop(child: child),
+                        if (doesShowSnow && !isSnowGone.value)
+                          IgnorePointer(
+                            child: AnimatedOpacity(
+                              opacity: isShowSnow.value ? 1 : 00,
+                              duration: const Duration(seconds: 3),
+                              child: SnowFallAnimation(
+                                key: const Key("app_snow_animation"),
+                                config: SnowfallConfig(
+                                  numberOfSnowflakes: 50,
+                                  speed: 1.0,
+                                ),
                               ),
                             ),
                           ),
-                        ),
-                    ],
+                      ],
+                    ),
                   ),
-                ),
+          ),
         ),
       ),
     );

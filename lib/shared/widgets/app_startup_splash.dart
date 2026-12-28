@@ -16,6 +16,7 @@ import 'package:island/core/config.dart';
 import 'package:island/core/network.dart';
 import 'package:island/core/services/landing_splash_service.dart';
 import 'package:island/core/services/notify.dart';
+import 'package:island/core/services/push_provider.dart';
 import 'package:island/core/websocket.dart';
 import 'package:island_plugin_foundation/island_plugin_foundation.dart';
 import 'package:island/shared/widgets/app_startup_progress.dart';
@@ -127,7 +128,11 @@ class StartupSplashScreen extends HookConsumerWidget {
           label: 'startupStagePushNotifications'.tr(),
           isCritical: false,
           action: () async {
-            if (Firebase.apps.isEmpty) return;
+            final prefs = ref.read(sharedPreferencesProvider);
+            final isDirectBg =
+                readPushDeliveryMode(prefs) ==
+                PushDeliveryMode.backgroundStream;
+            if (!isDirectBg && Firebase.apps.isEmpty) return;
             final user = await ref.read(userInfoProvider.future);
             if (!context.mounted || user == null) return;
             final apiClient = ref.read(solarNetworkClientProvider).dio;
