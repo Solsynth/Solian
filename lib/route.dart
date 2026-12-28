@@ -100,6 +100,7 @@ class AppRouter extends RootStackRouter {
     ),
 
     AutoRoute(page: RealmDetailRoute.page, path: '/realms/:slug'),
+    AutoRoute(page: RealmManageRoute.page, path: '/realms/:slug/manage'),
     AutoRoute(page: SurveySubmitRoute.page, path: '/surveys/:id'),
     AutoRoute(
       page: TransactionDetailRoute.page,

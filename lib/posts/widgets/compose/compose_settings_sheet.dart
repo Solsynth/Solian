@@ -10,6 +10,8 @@ import 'package:island/creators/screens/posts/post_collections_manage.dart';
 import 'package:island/posts/pods/post_categories.dart';
 import 'package:island/posts/widgets/compose/compose_schedule.dart';
 import 'package:island/posts/widgets/compose/compose_shared.dart';
+import 'package:island/realms/models/realm_permissions.dart';
+import 'package:island/realms/pods/realm_detail_pods.dart';
 import 'package:island/realms/screens/realms.dart';
 import 'package:island/core/network.dart';
 import 'package:island/drive/widgets/cloud_files.dart';
@@ -64,6 +66,9 @@ class ComposeSettingsSheet extends HookConsumerWidget {
     final currentCollectionIds = useValueListenable(state.collectionIds);
     final postCategories = ref.watch(postCategoriesProvider);
     final userRealms = ref.watch(realmsJoinedProvider);
+    final realmPermissions =
+        ref.watch(myRealmEffectivePermissionsProvider).asData?.value ??
+        const <String, RealmEffectivePermissions>{};
     final publisherName = state.currentPublisher.value?.name;
     final isIndividualPublisher = state.currentPublisher.value?.type == 0;
     final publisherCollections =
@@ -540,22 +545,61 @@ class ComposeSettingsSheet extends HookConsumerWidget {
                   ).padding(left: 16, right: 8),
                 ),
               if (userRealms.hasValue)
-                ...(userRealms.value ?? []).map(
-                  (realm) => DropdownItem<SnRealm?>(
+                ...(userRealms.value ?? []).map((realm) {
+                  final canPost =
+                      realmPermissions[realm.id]?.canPostCreate ?? true;
+                  return DropdownItem<SnRealm?>(
                     value: realm,
+                    enabled: canPost,
                     child: Row(
                       children: [
-                        ProfilePictureWidget(
-                          file: realm.picture,
-                          fallbackIcon: Symbols.workspaces,
-                          radius: 16,
+                        Opacity(
+                          opacity: canPost ? 1.0 : 0.45,
+                          child: ProfilePictureWidget(
+                            file: realm.picture,
+                            fallbackIcon: Symbols.workspaces,
+                            radius: 16,
+                          ),
                         ),
                         const SizedBox(width: 12),
-                        Text(realm.name),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                realm.name,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  color: canPost
+                                      ? null
+                                      : Theme.of(context).disabledColor,
+                                ),
+                              ),
+                              if (!canPost)
+                                Text(
+                                  'realmNoPostPermission'.tr(),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    color: Theme.of(context).disabledColor,
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                        if (!canPost)
+                          Icon(
+                            Symbols.lock,
+                            size: 16,
+                            color: Theme.of(context).disabledColor,
+                          ),
                       ],
                     ).padding(left: 16, right: 8),
-                  ),
-                ),
+                  );
+                }),
             ],
             valueListenable: ValueNotifier(currentRealm),
             onChanged: (value) {

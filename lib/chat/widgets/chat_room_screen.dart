@@ -30,6 +30,9 @@ import 'package:island/chat/widgets/pinned_messages_sheet.dart';
 import 'package:island/shared/widgets/responsive_sidebar.dart';
 import 'package:island/chat/widgets/chat_room_join_bar.dart';
 import 'package:island/chat/widgets/public_room_preview.dart';
+import 'package:island/core/services/responsive.dart';
+import 'package:island/realms/pods/realm_detail_pods.dart';
+import 'package:island/shared/widgets/pill_surface.dart';
 import 'package:island/accounts/account_pod.dart';
 import 'package:island/chat/widgets/room_app_bar.dart';
 import 'package:island/chat/widgets/room_message_list.dart';
@@ -1500,6 +1503,20 @@ class ChatRoomScreen extends HookConsumerWidget {
                                     key: const ValueKey('chat-input'),
                                     child: Consumer(
                                       builder: (context, ref, _) {
+                                        final canSendInRealm =
+                                            room.realmId == null ||
+                                            (ref
+                                                    .watch(
+                                                      myRealmEffectivePermissionsProvider,
+                                                    )
+                                                    .asData
+                                                    ?.value[room.realmId]
+                                                    ?.canChatSend ??
+                                                true);
+                                        if (!canSendInRealm) {
+                                          return const _ChatRealmSendDisabledBar();
+                                        }
+
                                         final inputState = ref.watch(
                                           chatRoomStateProvider(id).select(
                                             (state) => (
@@ -1934,6 +1951,54 @@ class _ChatRoomLeading extends StatelessWidget {
 
     return AutoLeadingButton.builder(
       builder: (context, leading) => leading ?? fallback(),
+    );
+  }
+}
+
+/// Floating glass banner shown in the composer slot when the user belongs to
+/// the room's realm but lacks the `chat.send` permission.
+class _ChatRealmSendDisabledBar extends StatelessWidget {
+  const _ChatRealmSendDisabledBar();
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final double horizontalMargin = isWideScreen(context) ? 8 : 16;
+    final double bottomMargin = 16 + MediaQuery.paddingOf(context).bottom;
+
+    return Container(
+      key: const ValueKey('chat-realm-send-disabled'),
+      margin: EdgeInsets.only(
+        top: 10,
+        left: horizontalMargin,
+        right: horizontalMargin,
+        bottom: bottomMargin,
+      ),
+      child: PillSurface(
+        radius: BorderRadius.circular(32),
+        contentPadding: const EdgeInsets.symmetric(
+          vertical: 12,
+          horizontal: 16,
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(Symbols.lock, size: 18, color: colorScheme.onSurfaceVariant),
+            const Gap(10),
+            Flexible(
+              child: Text(
+                'chatRealmSendPermissionDenied'.tr(),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

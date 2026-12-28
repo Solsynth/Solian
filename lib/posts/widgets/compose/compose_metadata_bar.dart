@@ -11,6 +11,8 @@ import 'package:island/posts/pods/post_categories.dart';
 import 'package:island/posts/widgets/compose/compose_settings_sheet.dart';
 import 'package:island/posts/widgets/compose/compose_shared.dart';
 import 'package:island/posts/widgets/compose/publishers_modal.dart';
+import 'package:island/realms/models/realm_permissions.dart';
+import 'package:island/realms/pods/realm_detail_pods.dart';
 import 'package:island/realms/screens/realms.dart';
 import 'package:island/shared/widgets/typeahead_enter_handler.dart';
 import 'package:material_symbols_icons/symbols.dart';
@@ -111,6 +113,9 @@ class ComposeAudienceBar extends HookConsumerWidget {
     final realm = useValueListenable(state.realm);
     final scheduledAt = useValueListenable(state.scheduledAt);
     final userRealms = ref.watch(realmsJoinedProvider);
+    final realmPermissions =
+        ref.watch(myRealmEffectivePermissionsProvider).asData?.value ??
+        const <String, RealmEffectivePermissions>{};
 
     final isIndividualPublisher = publisher?.type == 0;
     final currentVisOption = _visibilityOptions.firstWhere(
@@ -219,6 +224,7 @@ class ComposeAudienceBar extends HookConsumerWidget {
         _RealmSelectorChip(
           currentRealm: realm,
           joinedRealms: userRealms.value ?? const [],
+          realmPermissions: realmPermissions,
           onChanged: (value) => state.realm.value = value,
         ),
 
@@ -246,11 +252,13 @@ class ComposeAudienceBar extends HookConsumerWidget {
 class _RealmSelectorChip extends StatelessWidget {
   final SnRealm? currentRealm;
   final List<SnRealm> joinedRealms;
+  final Map<String, RealmEffectivePermissions> realmPermissions;
   final ValueChanged<SnRealm?> onChanged;
 
   const _RealmSelectorChip({
     required this.currentRealm,
     required this.joinedRealms,
+    required this.realmPermissions,
     required this.onChanged,
   });
 
@@ -309,28 +317,56 @@ class _RealmSelectorChip extends StatelessWidget {
         if (allRealms.isNotEmpty) const PopupMenuDivider(),
         ...allRealms.map((realm) {
           final isSelected = currentRealm?.id == realm.id;
+          final canPost = realmPermissions[realm.id]?.canPostCreate ?? true;
           return PopupMenuItem<String>(
             value: realm.id,
+            enabled: canPost,
             child: Row(
               children: [
-                ProfilePictureWidget(
-                  file: realm.picture,
-                  fallbackIcon: Symbols.workspaces,
-                  radius: 12,
+                Opacity(
+                  opacity: canPost ? 1.0 : 0.45,
+                  child: ProfilePictureWidget(
+                    file: realm.picture,
+                    fallbackIcon: Symbols.workspaces,
+                    radius: 12,
+                  ),
                 ),
                 const Gap(SolSpace.md),
                 Expanded(
-                  child: Text(
-                    realm.name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      fontWeight: isSelected ? FontWeight.w600 : null,
-                      color: isSelected ? colorScheme.primary : null,
-                    ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        realm.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          fontWeight: isSelected ? FontWeight.w600 : null,
+                          color: !canPost
+                              ? theme.disabledColor
+                              : isSelected
+                              ? colorScheme.primary
+                              : null,
+                        ),
+                      ),
+                      if (!canPost)
+                        Text(
+                          'realmNoPostPermission'.tr(),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            fontSize: 11,
+                            color: theme.disabledColor,
+                          ),
+                        ),
+                    ],
                   ),
                 ),
-                if (isSelected) ...[
+                if (!canPost) ...[
+                  const Gap(SolSpace.sm),
+                  Icon(Symbols.lock, size: 15, color: theme.disabledColor),
+                ] else if (isSelected) ...[
                   const Gap(SolSpace.sm),
                   Icon(Symbols.check, size: 16, color: colorScheme.primary),
                 ],
