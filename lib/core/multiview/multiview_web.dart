@@ -85,6 +85,8 @@ class ViewShellOverrides {
 class ViewAnimationConfig {
   const ViewAnimationConfig();
 
+  static const disabled = ViewAnimationConfig();
+
   factory ViewAnimationConfig.openClose({
     int? fps,
     Curve curve = Curves.easeIn,

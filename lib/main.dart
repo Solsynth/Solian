@@ -132,7 +132,8 @@ void main(List<String> args) async {
     // Native builds have no cookie jar; the helper is a no-op there.
     await adoptSharedSession(
       prefs: prefs,
-      serverUrl: prefs.getString(kNetworkServerStoreKey) ?? kNetworkServerDefault,
+      serverUrl:
+          prefs.getString(kNetworkServerStoreKey) ?? kNetworkServerDefault,
     );
 
     try {
@@ -392,16 +393,23 @@ void main(List<String> args) async {
             // Driving the fade from a timer (fps) rather than display frames
             // avoids the alpha=0 stall seen on macOS: a fully transparent
             // window drives no frames, so a display-frame fade never advances.
-            animation: mvd.ViewAnimationConfig.openClose(
-              fps: 60,
-              curve: Curves.easeOutCubic,
-              windowOpenDuration: const Duration(milliseconds: 160),
-              windowCloseDuration: const Duration(milliseconds: 120),
-              modelessFadeInOnOpen: false,
-              modelessFadeOutOnClose: false,
-              popupFadeInOnOpen: false,
-              popupFadeOutOnClose: false,
-            ),
+            //
+            // On Windows, multiview_desktop implements the fade by toggling
+            // WS_EX_LAYERED via SetWindowLong without SWP_FRAMECHANGED, which
+            // causes DWM to paint a non-functional native title bar over
+            // TitleBarStyle.hidden windows after the fade completes.
+            animation: Platform.isWindows
+                ? mvd.ViewAnimationConfig.disabled
+                : mvd.ViewAnimationConfig.openClose(
+                    fps: 60,
+                    curve: Curves.easeOutCubic,
+                    windowOpenDuration: const Duration(milliseconds: 160),
+                    windowCloseDuration: const Duration(milliseconds: 120),
+                    modelessFadeInOnOpen: false,
+                    modelessFadeOutOnClose: false,
+                    popupFadeInOnOpen: false,
+                    popupFadeOutOnClose: false,
+                  ),
           ),
           macosParams: const mvd.MacosPlatformParams(
             saveLastWindowToReopen: true,
@@ -520,11 +528,7 @@ class IslandApp extends HookConsumerWidget {
         Logger.root.info(
           '[relay] Route changed from ${previous ?? 'direct'} to '
           '${next ?? 'direct'}'
-          '${next == null ? '' : ' — ${describeRelayConfig(
-              route: next,
-              serverHost: server.host,
-              serverPort: relayRequestPort(server),
-            )}'}',
+          '${next == null ? '' : ' — ${describeRelayConfig(route: next, serverHost: server.host, serverPort: relayRequestPort(server))}'}',
         );
         // The route changed, so every client built under the old overrides has
         // to be rebuilt (and flushed — see [refreshNetworkClients]).

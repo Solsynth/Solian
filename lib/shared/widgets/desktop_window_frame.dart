@@ -20,6 +20,7 @@ class MvdWindowFrame extends HookWidget {
   )?
   additionalTitleBarActions;
   final VoidCallback? onClose;
+  final VoidCallback? onToggleMaximize;
   final bool isDesktopPlatform;
 
   const MvdWindowFrame({
@@ -29,6 +30,7 @@ class MvdWindowFrame extends HookWidget {
     this.overlays = const [],
     this.additionalTitleBarActions,
     this.onClose,
+    this.onToggleMaximize,
     this.isDesktopPlatform = false,
   });
 
@@ -84,9 +86,11 @@ class MvdWindowFrame extends HookWidget {
     );
   }
 
+  VoidCallback get _toggleMaximize =>
+      onToggleMaximize ?? desktopToggleMainWindowMaximize;
+
   Widget _dragArea(Widget child) {
-    if (!multiViewDesktopEnabled) return child;
-    return mvd.DragToMoveArea(child: child);
+    return _TitleBarDragArea(onDoubleTap: _toggleMaximize, child: child);
   }
 
   Widget _buildTitleBar(BuildContext context, ValueNotifier<bool> isMaximized) {
@@ -126,7 +130,7 @@ class MvdWindowFrame extends HookWidget {
           icon: isMaximized.value
               ? Symbols.fullscreen_exit
               : Symbols.fullscreen,
-          onPressed: desktopToggleMainWindowMaximize,
+          onPressed: _toggleMaximize,
         ),
         _WindowButton(
           icon: Symbols.close,
@@ -146,14 +150,31 @@ class MvdWindowFrame extends HookWidget {
 /// runs under the window controls.
 class SecondaryWindowTitleBar extends StatelessWidget {
   final Widget? title;
+  final VoidCallback? onToggleMaximize;
 
-  const SecondaryWindowTitleBar({super.key, this.title});
+  const SecondaryWindowTitleBar({super.key, this.title, this.onToggleMaximize});
+
+  void _toggleMaximize(BuildContext context) {
+    if (onToggleMaximize != null) {
+      onToggleMaximize!();
+      return;
+    }
+    if (!multiViewDesktopEnabled) return;
+    final window = mvd.MultiViewDesktop.of(context);
+    if (window.isMaximized()) {
+      window.unmaximize();
+    } else {
+      window.maximize();
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    Widget dragArea(Widget child) =>
-        multiViewDesktopEnabled ? mvd.DragToMoveArea(child: child) : child;
+    Widget dragArea(Widget child) => _TitleBarDragArea(
+      onDoubleTap: () => _toggleMaximize(context),
+      child: child,
+    );
     final bar = Material(
       color: theme.colorScheme.surfaceContainer,
       child: SizedBox(
@@ -176,30 +197,51 @@ class SecondaryWindowTitleBar extends StatelessWidget {
                   ),
                   _WindowButton(
                     icon: Symbols.minimize,
-                    onPressed: () =>
-                        mvd.MultiViewDesktop.of(context).minimize(),
-                  ),
-                  _WindowButton(
-                    icon: Symbols.fullscreen,
                     onPressed: () {
-                      final window = mvd.MultiViewDesktop.of(context);
-                      if (window.isMaximized()) {
-                        window.unmaximize();
-                      } else {
-                        window.maximize();
-                      }
+                      if (!multiViewDesktopEnabled) return;
+                      mvd.MultiViewDesktop.of(context).minimize();
                     },
                   ),
                   _WindowButton(
+                    icon: Symbols.fullscreen,
+                    onPressed: () => _toggleMaximize(context),
+                  ),
+                  _WindowButton(
                     icon: Symbols.close,
-                    onPressed: () =>
-                        mvd.MultiViewDesktop.of(context).closeWindow(),
+                    onPressed: () {
+                      if (!multiViewDesktopEnabled) return;
+                      mvd.MultiViewDesktop.of(context).closeWindow();
+                    },
                   ),
                 ],
               ),
       ),
     );
     return bar;
+  }
+}
+
+/// Draggable title bar strip that also supports double-click to maximize.
+///
+/// `multiview_desktop`'s built-in `DragToMoveArea` binds an empty `onDoubleTap`
+/// callback that absorbs double-clicks, so custom title bars use this widget
+/// instead.
+class _TitleBarDragArea extends StatelessWidget {
+  final Widget child;
+  final VoidCallback onDoubleTap;
+
+  const _TitleBarDragArea({required this.child, required this.onDoubleTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      behavior: HitTestBehavior.translucent,
+      onPanStart: multiViewDesktopEnabled
+          ? (_) => mvd.MultiViewDesktop.of(context).startDragging()
+          : null,
+      onDoubleTap: onDoubleTap,
+      child: child,
+    );
   }
 }
 
