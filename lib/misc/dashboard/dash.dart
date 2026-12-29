@@ -34,6 +34,7 @@ import 'package:slide_countdown/slide_countdown.dart';
 import 'package:styled_widget/styled_widget.dart';
 import 'package:island/misc/dashboard/dash_customize.dart';
 import 'package:island/misc/dashboard/dashboard_layout.dart';
+import 'package:island/misc/dashboard/onboarding_card.dart';
 import 'package:island/misc/dashboard/weather.dart';
 import 'package:island/core/config.dart';
 import 'package:island/core/theme.dart';
@@ -244,6 +245,7 @@ class _DashboardGridWide extends HookConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final userInfo = ref.watch(userInfoProvider);
     final appSettings = ref.watch(appSettingsProvider);
+    final onboardingState = ref.watch(dashboardOnboardingProvider);
     final scrollController = useScrollController();
     final canScrollDown = useState(false);
 
@@ -255,6 +257,11 @@ class _DashboardGridWide extends HookConsumerWidget {
     // Always include account unactivated card if user is not activated
     if (userInfo.value != null && userInfo.value?.activatedAt == null) {
       cards.add(const AccountUnactivatedCard());
+    }
+
+    // Suggest starter progression milestones for new users.
+    if (onboardingState != null) {
+      cards.add(DashboardOnboardingCard(state: onboardingState));
     }
 
     // Desktop waterfall: individual cards from horizontalLayouts (migrated).
@@ -435,12 +442,18 @@ class _DashboardGridNarrow extends HookConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final userInfo = ref.watch(userInfoProvider);
     final appSettings = ref.watch(appSettingsProvider);
+    final onboardingState = ref.watch(dashboardOnboardingProvider);
 
     final List<Widget> children = [];
 
     // Always include account unactivated card if user is not activated
     if (userInfo.value != null && userInfo.value?.activatedAt == null) {
       children.add(AccountUnactivatedCard());
+    }
+
+    // Suggest starter progression milestones for new users.
+    if (onboardingState != null) {
+      children.add(DashboardOnboardingCard(state: onboardingState));
     }
 
     // Mobile single-column: individual cards from verticalLayouts.
@@ -455,31 +468,32 @@ class _DashboardGridNarrow extends HookConsumerWidget {
     // Add customize button at the end
     children.add(
       Center(
-        child: FilledButton.tonalIcon(
-          onPressed: () {
-            showModalBottomSheet(
-              context: context,
-              isScrollControlled: true,
-              useRootNavigator: true,
-              builder: (context) => const DashboardCustomizationSheet(),
-            );
-          },
-          icon: const Icon(Symbols.tune, size: 18),
-          label: Text('customize').tr(),
-          style: FilledButton.styleFrom(
-            padding: const EdgeInsets.symmetric(
-              horizontal: SolSpace.xl,
-              vertical: SolSpace.md,
+        child:
+            FilledButton.tonalIcon(
+              onPressed: () {
+                showModalBottomSheet(
+                  context: context,
+                  isScrollControlled: true,
+                  useRootNavigator: true,
+                  builder: (context) => const DashboardCustomizationSheet(),
+                );
+              },
+              icon: const Icon(Symbols.tune, size: 18),
+              label: Text('customize').tr(),
+              style: FilledButton.styleFrom(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: SolSpace.xl,
+                  vertical: SolSpace.md,
+                ),
+                minimumSize: const Size(0, 42),
+                shape: const RoundedRectangleBorder(
+                  borderRadius: SolRadius.pillRadius,
+                ),
+              ),
+            ).padding(
+              top: SolSpace.sm,
+              bottom: MediaQuery.paddingOf(context).bottom + _kBlockGap,
             ),
-            minimumSize: const Size(0, 42),
-            shape: const RoundedRectangleBorder(
-              borderRadius: SolRadius.pillRadius,
-            ),
-          ),
-        ).padding(
-          top: SolSpace.sm,
-          bottom: MediaQuery.paddingOf(context).bottom + _kBlockGap,
-        ),
       ),
     );
 
@@ -1139,7 +1153,9 @@ class FortuneCard extends HookConsumerWidget {
       child: fortuneAsync.when(
         loading: () => Center(
           child: Padding(
-            padding: EdgeInsets.symmetric(vertical: unlimited ? SolSpace.xl : 0),
+            padding: EdgeInsets.symmetric(
+              vertical: unlimited ? SolSpace.xl : 0,
+            ),
             child: ConfuseSpinner(
               size: unlimited ? 36 : 24,
               speed: 6,
@@ -1365,7 +1381,9 @@ class TodayOracleCard extends ConsumerWidget {
                                 const Gap(SolSpace.sm),
                                 Expanded(
                                   child: Text(
-                                    positiveTips.map((t) => t.title).join(' · '),
+                                    positiveTips
+                                        .map((t) => t.title)
+                                        .join(' · '),
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: theme.textTheme.bodySmall,
@@ -1384,7 +1402,9 @@ class TodayOracleCard extends ConsumerWidget {
                                 const Gap(SolSpace.sm),
                                 Expanded(
                                   child: Text(
-                                    negativeTips.map((t) => t.title).join(' · '),
+                                    negativeTips
+                                        .map((t) => t.title)
+                                        .join(' · '),
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: theme.textTheme.bodySmall,

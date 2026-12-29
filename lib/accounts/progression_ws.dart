@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:island/accounts/screens/progress.dart';
 import 'package:island/core/notification.dart';
 import 'package:island/core/websocket.dart';
 import 'package:island_ui_foundation/island_ui_foundation.dart';
@@ -44,6 +45,12 @@ class ProgressionWebSocketNotifier extends Notifier<void> {
         packet.data!,
       );
       showCompletion(completedPacket);
+      if (completedPacket.kind == 'quest') {
+        ref.invalidate(questsProvider);
+      } else {
+        ref.invalidate(achievementsProvider);
+        ref.invalidate(achievementStatsProvider);
+      }
     } catch (_) {
       // Handle parse error silently.
     }
