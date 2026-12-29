@@ -83,6 +83,7 @@ const kAppChatEventMessageMode = 'app_chat_event_message_mode';
 const kAppPushProvider = 'app_push_provider';
 const kAppPushDeliveryMode = 'app_push_delivery_mode';
 const kBackgroundPushLastSeenAt = 'app_bg_push_last_seen_at';
+const kAppFirebaseFallbackSuggested = 'app_firebase_fallback_suggested';
 const kAppRealmDisplayMode = 'app_realm_display_mode';
 const kChatEventMessageModeVerbose = 'verbose';
 const kChatEventMessageModeImportant = 'important';

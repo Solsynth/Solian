@@ -123,6 +123,7 @@ class AppWrapper extends HookConsumerWidget {
     final bootstrapCompleted = useState(false);
     final startupGateResolved = useState(false);
     final startupTasksChecked = useState(false);
+    final firebaseProbeChecked = useRef(false);
     final activeInviteKey = useRef<String?>(null);
     final recentlyHandledInvites = useRef(<String, DateTime>{});
     final lastHandledAcceptedRoomId = useRef<String?>(null);
@@ -962,6 +963,50 @@ class AppWrapper extends HookConsumerWidget {
       });
       return null;
     }, [shouldShowStartupSplash, token]);
+
+    // When Solar Network is online on Android but Firebase Push cannot be
+    // reached (e.g. Mainland China or devices without GMS), suggest switching
+    // to the direct SSE + polling background service via a one-time dialog.
+    useEffect(() {
+      if (firebaseProbeChecked.value || shouldShowStartupSplash) return null;
+      final prefs = ref.read(sharedPreferencesProvider);
+      final shouldProbe = shouldProbeFirebaseReachability(
+        isSupportedPlatform: !kIsWeb && Platform.isAndroid,
+        deliveryMode: pushDeliveryMode,
+        alreadySuggested: prefs.getBool(kAppFirebaseFallbackSuggested) ?? false,
+        hasConnectivity: hasConnectivity,
+        isServerOnline: apiState == NetworkStatus.online,
+        hasToken: token != null,
+      );
+      if (!shouldProbe) return null;
+
+      firebaseProbeChecked.value = true;
+      var cancelled = false;
+      unawaited(() async {
+        final reachable = await isFirebasePushReachable();
+        if (cancelled || reachable) return;
+
+        for (var attempt = 0; attempt < 16; attempt++) {
+          if (cancelled) return;
+          final ctx = ref.read(routerProvider).navigatorKey.currentContext;
+          if (ctx != null && ctx.mounted) {
+            await showFirebaseUnreachableSseDialog(ctx, ref);
+            return;
+          }
+          await Future<void>.delayed(const Duration(milliseconds: 250));
+        }
+      }());
+
+      return () {
+        cancelled = true;
+      };
+    }, [
+      shouldShowStartupSplash,
+      token,
+      pushDeliveryMode,
+      hasConnectivity,
+      apiState,
+    ]);
 
     return TickerMode(
       enabled: !mobileBgState.isTickingFrozen,

@@ -1,8 +1,11 @@
-import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:island/core/config.dart';
 import 'package:island/core/lifecycle.dart';
 import 'package:island/core/services/background_notification_service.dart';
 import 'package:island/core/services/push_provider.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   group('computeMobileBackgroundTransition', () {
@@ -115,5 +118,118 @@ void main() {
         PushDeliveryMode.firebase,
       );
     });
+  });
+
+  group('shouldProbeFirebaseReachability', () {
+    test('only probes when Android, Firebase mode, online, logged in, and not yet suggested', () {
+      expect(
+        shouldProbeFirebaseReachability(
+          isSupportedPlatform: true,
+          deliveryMode: PushDeliveryMode.firebase,
+          alreadySuggested: false,
+          hasConnectivity: true,
+          isServerOnline: true,
+          hasToken: true,
+        ),
+        isTrue,
+      );
+
+      expect(
+        shouldProbeFirebaseReachability(
+          isSupportedPlatform: false,
+          deliveryMode: PushDeliveryMode.firebase,
+          alreadySuggested: false,
+          hasConnectivity: true,
+          isServerOnline: true,
+          hasToken: true,
+        ),
+        isFalse,
+      );
+
+      expect(
+        shouldProbeFirebaseReachability(
+          isSupportedPlatform: true,
+          deliveryMode: PushDeliveryMode.backgroundStream,
+          alreadySuggested: false,
+          hasConnectivity: true,
+          isServerOnline: true,
+          hasToken: true,
+        ),
+        isFalse,
+      );
+
+      expect(
+        shouldProbeFirebaseReachability(
+          isSupportedPlatform: true,
+          deliveryMode: PushDeliveryMode.firebase,
+          alreadySuggested: true,
+          hasConnectivity: true,
+          isServerOnline: true,
+          hasToken: true,
+        ),
+        isFalse,
+      );
+
+      expect(
+        shouldProbeFirebaseReachability(
+          isSupportedPlatform: true,
+          deliveryMode: PushDeliveryMode.firebase,
+          alreadySuggested: false,
+          hasConnectivity: false,
+          isServerOnline: true,
+          hasToken: true,
+        ),
+        isFalse,
+      );
+
+      expect(
+        shouldProbeFirebaseReachability(
+          isSupportedPlatform: true,
+          deliveryMode: PushDeliveryMode.firebase,
+          alreadySuggested: false,
+          hasConnectivity: true,
+          isServerOnline: false,
+          hasToken: true,
+        ),
+        isFalse,
+      );
+    });
+  });
+
+  testWidgets('showFirebaseUnreachableSseDialog renders and persists dismissal', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
+        child: MaterialApp(
+          home: Consumer(
+            builder: (context, ref, _) => Scaffold(
+              body: ElevatedButton(
+                onPressed: () => showFirebaseUnreachableSseDialog(context, ref),
+                child: const Text('Trigger'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Trigger'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(AlertDialog), findsOneWidget);
+    expect(find.text('firebaseUnreachableDialogTitle'), findsOneWidget);
+    expect(find.text('firebaseUnreachableDialogSwitch'), findsOneWidget);
+    expect(find.text('firebaseUnreachableDialogDismiss'), findsOneWidget);
+
+    await tester.tap(find.text('firebaseUnreachableDialogDismiss'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(prefs.getBool(kAppFirebaseFallbackSuggested), isTrue);
   });
 }

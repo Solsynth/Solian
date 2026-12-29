@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:dio/dio.dart';
+import 'package:easy_localization/easy_localization.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
@@ -14,7 +15,9 @@ import 'package:island/core/notification.dart';
 import 'package:island/core/services/notify.dart';
 import 'package:island/core/services/push_provider.dart';
 import 'package:island/core/utils/bounded_id_set.dart';
+import 'package:island/shared/widgets/alert.dart';
 import 'package:logging/logging.dart';
+import 'package:material_symbols_icons/symbols.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:solar_network_sdk/solar_network_sdk.dart';
@@ -513,5 +516,88 @@ Future<void> _deleteCurrentFcmSubscriptionsFallback(Dio apiClient) async {
     Logger.root.warning(
       '[BackgroundPush] Fallback FCM subscription removal failed: $err',
     );
+  }
+}
+
+/// Decides whether the app should probe Firebase Cloud Messaging reachability
+/// to offer switching to the direct SSE + polling background service.
+///
+/// Only runs when the Solar Network API is online (so offline devices do not
+/// trigger a false positive), the user is currently on Firebase Push, and the
+/// dialog has not already been shown/dismissed.
+bool shouldProbeFirebaseReachability({
+  required bool isSupportedPlatform,
+  required PushDeliveryMode deliveryMode,
+  required bool alreadySuggested,
+  required bool hasConnectivity,
+  required bool isServerOnline,
+  required bool hasToken,
+}) {
+  return isSupportedPlatform &&
+      deliveryMode == PushDeliveryMode.firebase &&
+      !alreadySuggested &&
+      hasConnectivity &&
+      isServerOnline &&
+      hasToken;
+}
+
+/// Probes whether Firebase Cloud Messaging is reachable on this device.
+///
+/// Returns `false` if Firebase failed to initialize (e.g., missing GMS) or if
+/// requesting the FCM token fails/times out (e.g., Google services blocked in
+/// Mainland China).
+Future<bool> isFirebasePushReachable({
+  Duration timeout = const Duration(seconds: 6),
+}) async {
+  if (Firebase.apps.isEmpty) return false;
+  try {
+    final token = await FirebaseMessaging.instance.getToken().timeout(timeout);
+    return token != null && token.isNotEmpty;
+  } catch (err) {
+    Logger.root.info('[BackgroundPush] Firebase reachability probe failed: $err');
+    return false;
+  }
+}
+
+/// Shows a dialog suggesting that the user switch to the direct SSE + polling
+/// background notification service when Firebase Push cannot be reached.
+Future<void> showFirebaseUnreachableSseDialog(
+  BuildContext context,
+  WidgetRef ref,
+) async {
+  final prefs = ref.read(sharedPreferencesProvider);
+  final shouldSwitch = await showDialog<bool>(
+    context: context,
+    useRootNavigator: true,
+    builder: (dialogContext) {
+      return AlertDialog(
+        icon: const Icon(Symbols.cloud_off),
+        title: Text('firebaseUnreachableDialogTitle'.tr()),
+        content: Text('firebaseUnreachableDialogBody'.tr()),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text('firebaseUnreachableDialogDismiss'.tr()),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text('firebaseUnreachableDialogSwitch'.tr()),
+          ),
+        ],
+      );
+    },
+  );
+
+  await prefs.setBool(kAppFirebaseFallbackSuggested, true);
+
+  if (shouldSwitch == true) {
+    try {
+      await deregisterFirebaseAndEnableBackgroundPush(ref);
+      if (context.mounted) {
+        showSnackBar('settingsDirectBackgroundPushEnabled'.tr());
+      }
+    } catch (err) {
+      showErrorAlert(err);
+    }
   }
 }

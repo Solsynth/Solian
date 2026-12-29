@@ -6234,5 +6234,9 @@
   "settingsDirectBackgroundPush": "Direct background notifications (No Firebase)",
   "settingsDirectBackgroundPushHelper": "Deregister Firebase Push and receive notifications through a mixed SSE streaming and polling background service.",
   "settingsDirectBackgroundPushEnabled": "Firebase Push deregistered; direct background notification service started.",
-  "settingsDirectBackgroundPushDisabled": "Switched back to Firebase Push notifications."
+  "settingsDirectBackgroundPushDisabled": "Switched back to Firebase Push notifications.",
+  "firebaseUnreachableDialogTitle": "Unable to Reach Firebase Push",
+  "firebaseUnreachableDialogBody": "Firebase Cloud Messaging cannot be reached on your current network (for example, in Mainland China or on devices without Google Play Services). Would you like to switch to the direct SSE streaming and polling background notification service instead?",
+  "firebaseUnreachableDialogSwitch": "Switch to Direct Service",
+  "firebaseUnreachableDialogDismiss": "Not Now"
 }

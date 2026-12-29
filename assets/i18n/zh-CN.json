@@ -6113,5 +6113,13 @@
   "walletSelectInvoice": "选择账单",
   "walletSelectInvoiceHint": "从列表中选择账单以查看明细和支付状态。",
   "walletSelectOrder": "选择订单",
-  "walletSelectOrderHint": "从列表中选择订单以查看摘要和收据。"
+  "walletSelectOrderHint": "从列表中选择订单以查看摘要和收据。",
+  "settingsDirectBackgroundPush": "直连后台通知服务（不使用 Firebase）",
+  "settingsDirectBackgroundPushHelper": "注销 Firebase 推送，改用 SSE 流式推送与定时轮询混合的后台服务接收通知。",
+  "settingsDirectBackgroundPushEnabled": "已注销 Firebase 推送并启动直连后台通知服务。",
+  "settingsDirectBackgroundPushDisabled": "已切换回 Firebase 推送通知。",
+  "firebaseUnreachableDialogTitle": "无法连接到 Firebase 推送服务",
+  "firebaseUnreachableDialogBody": "当前网络环境无法访问 Firebase 云消息推送（例如中国大陆地区或未安装 Google Play 服务的设备）。是否切换为直连 SSE 流式与轮询混合的后台通知服务？",
+  "firebaseUnreachableDialogSwitch": "切换为直连服务",
+  "firebaseUnreachableDialogDismiss": "暂不切换"
 }
