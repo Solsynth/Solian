@@ -43,6 +43,7 @@ import 'package:island/wallets/wallet.dart';
 import 'package:logging/logging.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:island/activity/activity_rpc.dart';
+import 'package:island/activity/work_detail_screen.dart';
 import 'package:island/core/audio.dart';
 import 'package:island/core/config.dart';
 import 'package:island/core/database.dart';
@@ -1290,6 +1291,53 @@ class AppWrapper extends HookConsumerWidget {
       return;
     }
 
+    final segments = solianLinkPathSegments(uri);
+    final mediaRef = parseShareMediaRef(uri);
+    if (mediaRef != null) {
+      final opened = await _openSharedMedia(context, ref, mediaRef);
+      if (!opened) {
+        await handleActionUri(ref.read(routerProvider), uri.toString());
+        return;
+      }
+      if (!kIsWeb &&
+          (Platform.isWindows || Platform.isLinux || Platform.isMacOS)) {
+        desktopShowMainWindow();
+      }
+      return;
+    }
+
+    // Chat room deep links (`solian://chat/<roomId>`,
+    // `https://solian.app/chat/<roomId>`).
+    if (segments != null &&
+        segments.length == 2 &&
+        segments.first == 'chat') {
+      final roomId = segments[1].trim();
+      if (roomId.isNotEmpty && roomId != 'search') {
+        context.router.navigatePath('/chat/${Uri.encodeComponent(roomId)}');
+        if (!kIsWeb &&
+            (Platform.isWindows || Platform.isLinux || Platform.isMacOS)) {
+          desktopShowMainWindow();
+        }
+        return;
+      }
+    }
+
+    // Realm detail deep links (`solian://realms/<slug>`,
+    // `https://solian.app/realms/<slug>`).
+    if (segments != null &&
+        segments.length == 2 &&
+        segments.first == 'realms') {
+      final slug = segments[1].trim();
+      if (slug.isNotEmpty) {
+        context.router.navigatePath('/realms/${Uri.encodeComponent(slug)}');
+        if (!kIsWeb &&
+            (Platform.isWindows || Platform.isLinux || Platform.isMacOS)) {
+          desktopShowMainWindow();
+        }
+        return;
+      }
+    }
+
     final bottomNavRoutes = ['/', '/explore', '/chat', '/realms', '/account'];
     if (bottomNavRoutes.contains(path)) {
       context.router.navigatePath(path);
@@ -1314,6 +1362,39 @@ class AppWrapper extends HookConsumerWidget {
     if (!kIsWeb &&
         (Platform.isWindows || Platform.isLinux || Platform.isMacOS)) {
       desktopShowMainWindow();
+    }
+  }
+
+  Future<bool> _openSharedMedia(
+    BuildContext context,
+    WidgetRef ref,
+    String refId,
+  ) async {
+    try {
+      showLoadingModal(context);
+      final client = ref.read(solarNetworkClientProvider);
+      final response = await client.dio.get(
+        '/pulsar/m/${Uri.encodeComponent(refId)}',
+      );
+      final data = response.data is Map
+          ? Map<String, dynamic>.from(response.data as Map)
+          : null;
+      final catalogId = data?['id']?.toString().trim() ?? '';
+      if (context.mounted) hideLoadingModal(context);
+      if (catalogId.isEmpty) return false;
+      final navigator = ref.read(routerProvider).navigatorKey.currentState;
+      if (navigator == null) return false;
+      unawaited(
+        navigator.push(
+          MaterialPageRoute<void>(
+            builder: (_) => WorkDetailScreen(catalogId: catalogId),
+          ),
+        ),
+      );
+      return true;
+    } catch (_) {
+      if (context.mounted) hideLoadingModal(context);
+      return false;
     }
   }
 

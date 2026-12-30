@@ -353,7 +353,10 @@ Future<bool> handleActionUri(StackRouter router, String rawValue) async {
   if (uri == null) return false;
 
   final solianWebUrl = solianLinkWebUrl(uri);
-  final launchUri = !kIsWeb && Platform.isAndroid && solianWebUrl != null
+  // Use the `www` host on every native platform: `solian.app` is claimed by
+  // app links / universal links, so opening it externally can route straight
+  // back into this app instead of the browser.
+  final launchUri = !kIsWeb && solianWebUrl != null
       ? solianLinkBrowserUrl(uri)
       : solianWebUrl ?? uri;
   if (launchUri == null) return false;
@@ -409,6 +412,20 @@ String? parsePostLinkId(Uri uri) {
   }
   final id = segments[1].trim();
   return id.isEmpty ? null : id;
+}
+
+/// The media ref in a Pulsar share page link — `https://solian.app/share/m/<id>`
+/// or `solian://share/m/<id>`. Returns null for anything else, or an empty ref.
+String? parseShareMediaRef(Uri uri) {
+  final segments = solianLinkPathSegments(uri);
+  if (segments == null ||
+      segments.length != 3 ||
+      segments[0] != 'share' ||
+      segments[1] != 'm') {
+    return null;
+  }
+  final ref = segments[2].trim();
+  return ref.isEmpty ? null : ref;
 }
 
 /// Parses a chat room share link produced by [buildChatRoomShareUrl].

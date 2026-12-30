@@ -56,6 +56,27 @@ void main() {
     });
   });
 
+  test('parseShareMediaRef reads Pulsar share page links', () {
+    expect(
+      parseShareMediaRef(Uri.parse('https://solian.app/share/m/abc')),
+      'abc',
+    );
+    expect(parseShareMediaRef(Uri.parse('solian://share/m/abc')), 'abc');
+    expect(
+      parseShareMediaRef(Uri.parse('https://www.solian.app/share/m/abc/?x=1')),
+      'abc',
+    );
+    expect(parseShareMediaRef(Uri.parse('solian://share/m/')), isNull);
+    expect(
+      parseShareMediaRef(Uri.parse('https://solian.app/share/x/abc')),
+      isNull,
+    );
+    expect(
+      parseShareMediaRef(Uri.parse('https://evil.example/share/m/abc')),
+      isNull,
+    );
+  });
+
   test('solianLinkWebUrl maps custom-scheme links to the web app', () {
     expect(
       solianLinkWebUrl(Uri.parse('solian://posts/123'))?.toString(),
