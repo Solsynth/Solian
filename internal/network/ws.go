@@ -205,21 +205,91 @@ func (w *WSClient) UnsubscribeRoom(roomID string) error {
 	})
 }
 
-// SendTyping emits a typing indicator for roomID.
-func (w *WSClient) SendTyping(roomID string) error {
+// SendReadReceipt tells the messager endpoint that the signed-in account has
+// read roomID up to now.
+func (w *WSClient) SendReadReceipt(roomID string) error {
 	if roomID == "" {
 		return nil
 	}
-	data, _ := json.Marshal(map[string]any{
+	data, _ := json.Marshal(map[string]string{"chat_room_id": roomID})
+	return w.Send(WSPacket{
+		Type:     "messages.read",
+		Data:     data,
+		Endpoint: "messager",
+	})
+}
+
+// SendActivity emits a room activity indicator ("typing", "speaking", or
+// "uploading") for roomID. When progress is non-nil it is clamped to [0, 1].
+func (w *WSClient) SendActivity(roomID, activityType string, progress *float64) error {
+	if roomID == "" {
+		return nil
+	}
+	kind := strings.ToLower(strings.TrimSpace(activityType))
+	if kind == "" {
+		kind = "typing"
+	}
+	switch kind {
+	case "typing", "speaking", "uploading":
+	default:
+		return errors.New("activity type must be typing, speaking, or uploading")
+	}
+	payload := map[string]any{
 		"chat_room_id": roomID,
 		"ts":           time.Now().UTC().UnixMilli(),
-		"type":         "typing",
-	})
+		"type":         kind,
+	}
+	if progress != nil {
+		p := *progress
+		if p < 0 {
+			p = 0
+		} else if p > 1 {
+			p = 1
+		}
+		payload["progress"] = p
+	}
+	data, _ := json.Marshal(payload)
 	return w.Send(WSPacket{
 		Type:     "messages.typing",
 		Data:     data,
 		Endpoint: "messager",
 	})
+}
+
+// SendTyping emits a typing indicator for roomID.
+func (w *WSClient) SendTyping(roomID string) error {
+	return w.SendActivity(roomID, "typing", nil)
+}
+
+// ParseChatTimestamp parses a timestamp sent inside chat WebSocket payloads:
+// RFC3339/RFC3339Nano strings or Unix millisecond numbers.
+func ParseChatTimestamp(raw json.RawMessage) (time.Time, bool) {
+	trimmed := strings.TrimSpace(string(raw))
+	if trimmed == "" || trimmed == "null" {
+		return time.Time{}, false
+	}
+	var s string
+	if err := json.Unmarshal(raw, &s); err == nil {
+		s = strings.TrimSpace(s)
+		if s == "" {
+			return time.Time{}, false
+		}
+		for _, layout := range []string{time.RFC3339Nano, time.RFC3339, "2006-01-02T15:04:05.999999999", "2006-01-02T15:04:05"} {
+			if t, err := time.Parse(layout, s); err == nil {
+				return t.UTC(), true
+			}
+		}
+		return time.Time{}, false
+	}
+	var ms int64
+	if err := json.Unmarshal(raw, &ms); err == nil {
+		return time.UnixMilli(ms).UTC(), true
+	}
+	var fms float64
+	if err := json.Unmarshal(raw, &fms); err == nil {
+		return time.UnixMilli(int64(fms)).UTC(), true
+	}
+	return time.Time{}, false
 }
 
 func (w *WSClient) runLoop() {
@@ -278,10 +348,7 @@ func (w *WSClient) runSession() (terminal bool, connected bool) {
 	}
 
 	dialCtx, dialCancel := context.WithTimeout(w.ctx, 15*time.Second)
-	conn, resp, err := websocket.Dial(dialCtx, endpoint, &websocket.DialOptions{
-		HTTPHeader: headers,
-		HTTPClient: w.opts.HTTPClient,
-	})
+	conn, resp, err := dialWS(dialCtx, endpoint, headers, w.opts.HTTPClient)
 	dialCancel()
 	if err != nil {
 		if resp != nil && resp.StatusCode == http.StatusUnauthorized {

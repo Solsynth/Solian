@@ -190,3 +190,128 @@ func TestWSClientGatewayURL(t *testing.T) {
 	}
 	_ = context.Background()
 }
+
+func TestWSClientReadReceiptAndActivityFrames(t *testing.T) {
+	readCh := make(chan string, 1)
+	actCh := make(chan map[string]any, 2)
+
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		c, err := websocket.Accept(w, r, nil)
+		if err != nil {
+			return
+		}
+		defer c.Close(websocket.StatusNormalClosure, "")
+		for {
+			_, raw, err := c.Read(r.Context())
+			if err != nil {
+				return
+			}
+			var pkt WSPacket
+			if err := json.Unmarshal(raw, &pkt); err != nil {
+				continue
+			}
+			switch pkt.Type {
+			case "messages.read":
+				var d struct {
+					RoomID string `json:"chat_room_id"`
+				}
+				_ = json.Unmarshal(pkt.Data, &d)
+				if pkt.Endpoint == "messager" {
+					readCh <- d.RoomID
+				}
+			case "messages.typing":
+				var d map[string]any
+				_ = json.Unmarshal(pkt.Data, &d)
+				if pkt.Endpoint == "messager" {
+					actCh <- d
+				}
+			}
+		}
+	}))
+	defer srv.Close()
+
+	connectedCh := make(chan struct{}, 1)
+	ws := NewWSClient(WSOptions{
+		Server:            srv.URL,
+		Token:             "tok",
+		HeartbeatInterval: time.Hour,
+		OnState: func(st WSState) {
+			if st == WSStateConnected {
+				select {
+				case connectedCh <- struct{}{}:
+				default:
+				}
+			}
+		},
+	})
+	ws.Start()
+	defer ws.Close()
+
+	select {
+	case <-connectedCh:
+	case <-time.After(3 * time.Second):
+		t.Fatal("timed out waiting for WSStateConnected")
+	}
+
+	if err := ws.SendReadReceipt("r-42"); err != nil {
+		t.Fatalf("SendReadReceipt: %v", err)
+	}
+	if err := ws.SendTyping("r-42"); err != nil {
+		t.Fatalf("SendTyping: %v", err)
+	}
+	progress := 1.4 // should be clamped to 1
+	if err := ws.SendActivity("r-42", "uploading", &progress); err != nil {
+		t.Fatalf("SendActivity uploading: %v", err)
+	}
+	if err := ws.SendActivity("r-42", "invalid", nil); err == nil {
+		t.Fatal("expected error for invalid activity type")
+	}
+
+	select {
+	case roomID := <-readCh:
+		if roomID != "r-42" {
+			t.Fatalf("messages.read room = %q, want r-42", roomID)
+		}
+	case <-time.After(3 * time.Second):
+		t.Fatal("timed out waiting for messages.read")
+	}
+
+	var gotTyping, gotUpload bool
+	for i := 0; i < 2; i++ {
+		select {
+		case d := <-actCh:
+			if d["chat_room_id"] != "r-42" {
+				t.Fatalf("chat_room_id = %v, want r-42", d["chat_room_id"])
+			}
+			switch d["type"] {
+			case "typing":
+				gotTyping = true
+			case "uploading":
+				if p, ok := d["progress"].(float64); !ok || p != 1 {
+					t.Fatalf("clamped progress = %v, want 1", d["progress"])
+				}
+				gotUpload = true
+			}
+		case <-time.After(3 * time.Second):
+			t.Fatal("timed out waiting for messages.typing")
+		}
+	}
+	if !gotTyping || !gotUpload {
+		t.Fatalf("gotTyping=%v gotUpload=%v, want true, true", gotTyping, gotUpload)
+	}
+}
+
+func TestParseChatTimestamp(t *testing.T) {
+	ts, ok := ParseChatTimestamp(json.RawMessage(`"2026-12-31T10:20:30Z"`))
+	if !ok || ts.Year() != 2026 || ts.Second() != 30 {
+		t.Fatalf("RFC3339 parse failed: %v, %v", ts, ok)
+	}
+	ms := time.Date(2026, 12, 31, 10, 20, 30, 0, time.UTC).UnixMilli()
+	ts2, ok := ParseChatTimestamp(json.RawMessage(`1798712430000`))
+	if !ok || ts2.UnixMilli() != ms {
+		t.Fatalf("UnixMilli parse failed: %v (want %d), %v", ts2.UnixMilli(), ms, ok)
+	}
+	if _, ok := ParseChatTimestamp(json.RawMessage(`null`)); ok {
+		t.Fatal("null should not parse")
+	}
+}

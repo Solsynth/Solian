@@ -116,71 +116,6 @@ func (a *App) chatPage(wide func() bool) {
 			})
 		})
 
-		// Top-center floating WebSocket connection status pill, matching Solian's
-		// AppScaffold indicator (slides in while connecting/reconnecting/offline).
-		a.chatWSStatusPill(st)
-	})
-}
-
-func (a *App) chatWSStatusPill(st *chatStore) {
-	visible := func() bool {
-		if !st.wsEnabled {
-			return false
-		}
-		return st.wsState.Get() != network.WSStateConnected
-	}
-	ui.Show(visible, func() {
-		host := ui.Box().Style(s.Of(
-			s.Position(s.Absolute), s.Top(8), s.Left(0), s.Right(0), s.ZIndex(60),
-			s.Align(s.Center),
-			floatMotion,
-			s.Enter(s.Opacity(0), s.Y(-20), s.Scale(0.75)),
-			s.Exit(s.Opacity(0), s.Y(-20), s.Scale(0.75)),
-		)).PassThrough(true)
-		host.Children(func() {
-			ui.Dynamic(func() {
-				wsSt := st.wsState.Get()
-				var (
-					bg          s.Color
-					fg          s.Color
-					label       string
-					interactive bool
-				)
-				switch wsSt {
-				case network.WSStateConnecting, network.WSStateReconnecting:
-					bg = s.Hex("#009688")
-					fg = s.Hex("#ffffff")
-					label = locales.WsReconnecting()
-					icon = iui.RefreshIcon
-				case network.WSStateUnauthorized:
-					bg = iui.Error
-					fg = iui.ErrorContent
-					label = locales.WsUnauthorized()
-					icon = iui.WarningIcon
-					interactive = true
-				default:
-					bg = iui.Error
-					fg = iui.ErrorContent
-					label = locales.WsDisconnected()
-					icon = iui.WarningIcon
-					interactive = true
-				}
-
-				pill := ui.ButtonBase().Label(label).Style(s.Of(
-					s.Direction(s.Horizontal), s.Align(s.Center), s.Justify(s.Center),
-					s.Padding(7, 16), s.Gap(8), s.Radius(iui.RadiusCapsule),
-					s.Background(bg), s.TextColor(fg),
-					s.Font(iui.FontSans), s.FontSize(13), s.FontWeight(s.Semibold),
-					s.Shadow(s.BoxShadow{Y: 6, Blur: 18, Spread: -4, Color: s.RGBA(0, 0, 0, 0.45)}),
-				))
-				if interactive {
-					pill.OnClick(st.reconnectWS)
-				}
-				pill.Children(func() {
-					ui.Text(label)
-				})
-			})
-		})
 	})
 }
 
@@ -834,7 +769,19 @@ func (a *App) chatRoomPane(st *chatStore, showBack bool) {
 
 									connectsAbove := prev != nil && sameSenderGroup(prev.msg, entry.msg)
 									connectsBelow := next != nil && sameSenderGroup(entry.msg, next.msg)
+									msgID := entry.msg.ID
 									a.chatMessageBubble(st, roomID, entry, byID, connectsAbove, connectsBelow, now)
+									// Read-receipt avatars update independently so WS receipts
+									// never rebuild the message list or drop focus.
+									if msgID != "" && entry.state == chatStateSent {
+										ui.Dynamic(func() {
+											readMap := st.readReceiptsByRoom.Get()[roomID]
+											readers := computeReadReceiptsForMessage(*room, entries, msgID, myID, readMap)
+											if len(readers) > 0 {
+												a.chatReadReceiptAvatars(readers)
+											}
+										})
+									}
 								}
 							},
 							func(a, b []chatEntry) bool { return reflect.DeepEqual(a, b) },
@@ -849,6 +796,9 @@ func (a *App) chatRoomPane(st *chatStore, showBack bool) {
 						}
 						if st.composerExpanded.Get() {
 							h += 216
+						}
+						if hasVisibleChatActivity(st.activitiesByRoom.Get()[roomID]) {
+							h += 26
 						}
 						return h
 					}))
@@ -885,7 +835,7 @@ func (a *App) chatRoomPane(st *chatStore, showBack bool) {
 			})
 
 			// 5. Floating full-width PillSurface composer at bottom.
-			a.chatComposerPill(st, roomTitle)
+			a.chatComposerPill(st, room.ID, roomTitle)
 		})
 	})
 }
@@ -1102,7 +1052,11 @@ func (a *App) chatMessageBubble(
 				s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(6),
 				s.Padding(0, 0, 4, chatBubbleAvatarSz+chatBubbleAvatarGp),
 			)).Children(func() {
-				ui.Text(m.SenderName()).Style(s.Of(
+				var senderAcc *network.Account
+				if m.Sender != nil {
+					senderAcc = m.Sender.Account
+				}
+				accountNameForAccount(senderAcc, m.SenderName(), s.Of(
 					s.Font(iui.FontSans), s.FontSize(12.5), s.FontWeight(s.Semibold),
 					s.TextColor(iui.Dim), s.SingleLine(true),
 				))
@@ -1437,11 +1391,198 @@ func (a *App) chatMessageReactions(st *chatStore, roomID string, m network.ChatM
 	})
 }
 
-func (a *App) chatComposerPill(st *chatStore, roomTitle string) {
-	host := ui.Box().Style(s.Of(
+func hasVisibleChatActivity(activities []chatActivityStatus) bool {
+	for _, act := range activities {
+		if act.activityType == "typing" || act.activityType == "speaking" {
+			return true
+		}
+	}
+	return false
+}
+
+type chatActivityGroup struct {
+	activityType string
+	items        []chatActivityStatus
+}
+
+func groupChatActivities(activities []chatActivityStatus) []chatActivityGroup {
+	byType := map[string][]chatActivityStatus{}
+	for _, act := range activities {
+		if act.activityType == "uploading" {
+			continue
+		}
+		if act.activityType != "typing" && act.activityType != "speaking" {
+			continue
+		}
+		byType[act.activityType] = append(byType[act.activityType], act)
+	}
+	if len(byType) == 0 {
+		return nil
+	}
+	order := []string{"typing", "speaking"}
+	groups := make([]chatActivityGroup, 0, len(byType))
+	for _, kind := range order {
+		if items := byType[kind]; len(items) > 0 {
+			groups = append(groups, chatActivityGroup{activityType: kind, items: items})
+		}
+	}
+	return groups
+}
+
+func formatChatActivityLine(activityType string, items []chatActivityStatus) string {
+	names := make([]string, 0, len(items))
+	for _, it := range items {
+		names = append(names, it.senderName())
+	}
+	joined := strings.Join(names, ", ")
+	if activityType == "speaking" {
+		if len(items) > 1 {
+			return locales.ChatSpeakingMany(joined)
+		}
+		return locales.ChatSpeakingOne(joined)
+	}
+	if len(items) > 1 {
+		return locales.ChatTypingMany(joined)
+	}
+	return locales.ChatTypingOne(joined)
+}
+
+func computeReadReceiptsForMessage(
+	room network.ChatRoom,
+	entries []chatEntry,
+	targetMsgID string,
+	myID string,
+	readMap map[string]time.Time,
+) []network.ChatMember {
+	if !room.ReadReceiptsPublic() || targetMsgID == "" || len(room.Members) == 0 || len(entries) == 0 {
+		return nil
+	}
+	var readers []network.ChatMember
+	for _, m := range room.Members {
+		if m.AccountID == "" || m.AccountID == myID {
+			continue
+		}
+		var lastReadAt time.Time
+		if ts, ok := readMap[m.AccountID]; ok && !ts.IsZero() {
+			lastReadAt = ts
+		} else if m.LastReadAt != nil && !m.LastReadAt.IsZero() {
+			lastReadAt = m.LastReadAt.UTC()
+		} else {
+			continue
+		}
+		boundary := ""
+		for _, e := range entries {
+			if e.state != chatStateSent || e.msg.ID == "" || e.msg.CreatedAt.IsZero() {
+				continue
+			}
+			if !e.msg.CreatedAt.UTC().After(lastReadAt) {
+				boundary = e.msg.ID
+			}
+		}
+		if boundary == targetMsgID {
+			readers = append(readers, m)
+		}
+	}
+	return readers
+}
+
+func (a *App) chatReadReceiptAvatars(readers []network.ChatMember) {
+	const (
+		maxAvatars = 2
+		avatarPx   = float32(16)
+		overlap    = float32(4)
+	)
+	names := make([]string, 0, len(readers))
+	for _, m := range readers {
+		names = append(names, m.DisplayName())
+	}
+	tip := locales.ChatReadBy(strings.Join(names, ", "))
+
+	visible := readers
+	extra := 0
+	if len(readers) > maxAvatars {
+		visible = readers[:maxAvatars]
+		extra = len(readers) - maxAvatars
+	}
+	row := ui.Row().Style(s.Of(
+		s.Direction(s.Horizontal), s.Align(s.Center),
+		s.Padding(2, 0, 2, chatBubbleAvatarSz+chatBubbleAvatarGp),
+	)).Tooltip(tip)
+	row.Children(func() {
+		for i, m := range visible {
+			ml := float32(0)
+			if i > 0 {
+				ml = -overlap
+			}
+			name := m.DisplayName()
+			url := chatFileURL(a.server, m.AvatarFile())
+			ui.Box().Style(s.Of(
+				s.MarginLeft(ml), s.Width(avatarPx), s.Height(avatarPx),
+				s.Radius(avatarPx/2), s.Overflow(s.Clip), s.NoShrink(true),
+				s.BorderWidth(1), s.BorderColor(iui.ChatCanvasBg),
+			)).Children(func() {
+				dashCircleAvatar(name, url, avatarPx)
+			})
+		}
+		if extra > 0 {
+			ui.Box().Style(s.Of(
+				s.MarginLeft(-overlap), s.MinWidth(avatarPx), s.Height(avatarPx),
+				s.Padding(0, 4), s.Radius(avatarPx/2), s.NoShrink(true),
+				s.Background(iui.Base200), s.Align(s.Center), s.Justify(s.Center),
+				s.BorderWidth(1), s.BorderColor(iui.ChatCanvasBg),
+			)).Children(func() {
+				ui.Textf("+%d", extra).Style(s.Of(
+					s.Font(iui.FontSans), s.FontSize(9.5), s.FontWeight(s.Bold), s.TextColor(iui.Dim),
+				))
+			})
+		}
+	})
+}
+
+func (a *App) chatActivityIndicator(st *chatStore, roomID string) {
+	ui.Show(func() bool {
+		return hasVisibleChatActivity(st.activitiesByRoom.Get()[roomID])
+	}, func() {
+		bar := ui.Column().Style(s.Of(
+			s.Width(s.Fill), s.Padding(0, 12, 2, 12), s.Gap(2),
+			floatMotion,
+			s.Enter(s.Opacity(0), s.Y(6)),
+			s.Exit(s.Opacity(0), s.Y(6)),
+		))
+		bar.Children(func() {
+			ui.Dynamic(func() {
+				groups := groupChatActivities(st.activitiesByRoom.Get()[roomID])
+				for _, g := range groups {
+					ui.Row().Style(s.Of(
+						s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(6),
+					)).Children(func() {
+						ui.Row().Style(s.Of(
+							s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(2), s.NoShrink(true),
+						)).Children(func() {
+							for i := 0; i < 3; i++ {
+								ui.Box().Style(s.Of(
+									s.Width(4), s.Height(4), s.Radius(2), s.Background(iui.Dim),
+								))
+							}
+						})
+						ui.Text(formatChatActivityLine(g.activityType, g.items)).Style(s.Of(
+							s.Font(iui.FontSans), s.FontSize(11.5), s.FontWeight(s.Medium),
+							s.TextColor(iui.Dim), s.SingleLine(true),
+						))
+					})
+				}
+			})
+		})
+	})
+}
+
+func (a *App) chatComposerPill(st *chatStore, roomID, roomTitle string) {
+	host := ui.Column().Style(s.Of(
 		s.Position(s.Absolute), s.Left(12), s.Right(12), s.Bottom(12), s.ZIndex(30),
+		s.Gap(4),
 	)).PassThrough(true)
 	host.Children(func() {
+		a.chatActivityIndicator(st, roomID)
 		ui.Column().Style(s.Of(
 			s.Width(s.Fill), s.Radius(24), chatFloatSurface,
 			s.Padding(6, 8), s.Gap(6),
@@ -1518,6 +1659,11 @@ func (a *App) chatComposerPill(st *chatStore, roomTitle string) {
 
 				ui.TextInput(st.draft).
 					Placeholder(locales.ChatMessageHint(roomTitle)).
+					OnChange(func() {
+						if strings.TrimSpace(st.draft.Peek()) != "" {
+							st.sendTypingStatus(roomID)
+						}
+					}).
 					OnSubmit(st.submitComposer).
 					Style(s.Of(
 						s.Grow(1), s.MinWidth(0), s.Height(36),
@@ -1870,9 +2016,4 @@ func reactionDisplaySymbol(sym string) string {
 	default:
 		return sym
 	}
-}
-
-func isStubSource(src any) bool {
-	_, isClient := src.(*network.Client)
-	return !isClient
 }

@@ -44,7 +44,27 @@ const (
 	chatFilterGroup  = 2
 
 	chatMessagePageSize = 40
+
+	chatActivityTTL           = 6 * time.Second
+	chatTypingCleanupInterval = 5 * time.Second
+	chatTypingSendCooldown    = 850 * time.Millisecond
+	chatUploadThrottle        = 1 * time.Second
+	chatSubscribeRefresh      = 4 * time.Minute
 )
+
+// chatActivityStatus is one active peer typing/speaking/uploading indicator,
+// mirroring Solian's ChatActivityStatus in lib/chat/pods/chat_subscribe.dart.
+type chatActivityStatus struct {
+	roomID       string
+	sender       network.ChatMember
+	timestamp    time.Time
+	activityType string
+	progress     float64
+}
+
+func (a chatActivityStatus) senderName() string {
+	return a.sender.DisplayName()
+}
 
 type chatSendState uint8
 
@@ -105,22 +125,26 @@ type chatStore struct {
 	cs   ChatSource
 	rich RichChatSource // nil when source only implements ChatSource
 
-	ctx       context.Context
-	cancel    context.CancelFunc
-	ws        *network.WSClient
-	wsEnabled bool
+	ctx          context.Context
+	cancel       context.CancelFunc
+	ws           *network.WSClient // optional override for standalone unit tests
+	wsEnabled    bool
+	unsubWS      func()
+	unsubWSState func()
 
-	wsState         *ui.Signal[network.WSState]
-	rooms           *ui.Signal[[]network.ChatRoom]
-	groups          *ui.Signal[[]network.ChatGroup]
-	summaries       *ui.Signal[map[string]network.ChatSummary]
-	activeRoomID    *ui.Signal[string]
-	messagesByRoom  *ui.Signal[map[string][]chatEntry]
-	hasMoreOlder    *ui.Signal[map[string]bool]
-	onlineByRoom    *ui.Signal[map[string]network.ChatOnlineStatus]
-	myMemberByRoom  *ui.Signal[map[string]network.ChatMember]
-	pinnedRoomIDs   *ui.Signal[map[string]bool]
-	collapsedGroups *ui.Signal[map[string]bool]
+	wsState            *ui.Signal[network.WSState]
+	rooms              *ui.Signal[[]network.ChatRoom]
+	groups             *ui.Signal[[]network.ChatGroup]
+	summaries          *ui.Signal[map[string]network.ChatSummary]
+	activeRoomID       *ui.Signal[string]
+	messagesByRoom     *ui.Signal[map[string][]chatEntry]
+	hasMoreOlder       *ui.Signal[map[string]bool]
+	onlineByRoom       *ui.Signal[map[string]network.ChatOnlineStatus]
+	myMemberByRoom     *ui.Signal[map[string]network.ChatMember]
+	activitiesByRoom   *ui.Signal[map[string][]chatActivityStatus]
+	readReceiptsByRoom *ui.Signal[map[string]map[string]time.Time]
+	pinnedRoomIDs      *ui.Signal[map[string]bool]
+	collapsedGroups    *ui.Signal[map[string]bool]
 
 	filterTab        *ui.Signal[int]
 	filterMenuOpen   *ui.Signal[bool]
@@ -141,55 +165,175 @@ type chatStore struct {
 	listScroll *ui.ScrollState
 	msgScroll  *ui.ScrollState
 
-	roomGen int
+	seenUnreadIDs    *boundedIDSet
+	lastTypingSentAt time.Time
+	lastUploadSentAt time.Time
+	lastUploadPct    int
+	hasLastUpload    bool
+	nowFn            func() time.Time
+	roomGen          int
+}
+
+// boundedIDSet tracks up to cap recently seen message IDs in insertion order,
+// mirroring Solian's BoundedIdSet for at-least-once WebSocket delivery dedupe.
+type boundedIDSet struct {
+	cap   int
+	order []string
+	set   map[string]struct{}
+}
+
+func newBoundedIDSet(cap int) *boundedIDSet {
+	if cap <= 0 {
+		cap = 512
+	}
+	return &boundedIDSet{
+		cap: cap,
+		set: make(map[string]struct{}, cap),
+	}
+}
+
+func (s *boundedIDSet) add(id string) bool {
+	if s == nil || id == "" {
+		return false
+	}
+	if _, exists := s.set[id]; exists {
+		return false
+	}
+	if len(s.order) >= s.cap {
+		oldest := s.order[0]
+		s.order = s.order[1:]
+		delete(s.set, oldest)
+	}
+	s.order = append(s.order, id)
+	s.set[id] = struct{}{}
+	return true
+}
+
+// chatAffectsUnreadState mirrors Solian's _affectsUnreadState in
+// lib/chat/pods/chat_summary.dart: skips upload placeholders and messages.*
+// mutation rows except messages.sync.finalize, which completes a placeholder.
+func chatAffectsUnreadState(msg network.ChatMessage) bool {
+	if msg.Type == "placeholder" {
+		return false
+	}
+	if msg.Type == "messages.sync.finalize" {
+		return true
+	}
+	return !strings.HasPrefix(msg.Type, "messages.")
+}
+
+// chatArrivalMessageID returns the logical message ID used for unread dedupe
+// (meta["message_id"] for messages.sync.finalize, else msg.ID).
+func chatArrivalMessageID(msg network.ChatMessage) string {
+	if msg.Type == "messages.sync.finalize" {
+		if target, ok := msg.Meta["message_id"].(string); ok && target != "" {
+			return target
+		}
+	}
+	return msg.ID
+}
+
+// chatCountsForNotification mirrors Solian's _countsForNotification:
+// notify 0 counts every message, notify 1 counts mentions only, others are muted.
+func chatCountsForNotification(accountID string, member *network.ChatMember, msg network.ChatMessage) bool {
+	if accountID == "" {
+		return true
+	}
+	if member == nil {
+		return false
+	}
+	switch member.Notify {
+	case 0:
+		return true
+	case 1:
+		return slices.Contains(msg.MembersMentioned, accountID)
+	default:
+		return false
+	}
+}
+
+// chatUnreadEffect mirrors Solian's _unreadEffect for an arriving message.
+func chatUnreadEffect(msg network.ChatMessage, accountID string, member *network.ChatMember) (count, unread bool) {
+	if !chatAffectsUnreadState(msg) {
+		return false, false
+	}
+	if (accountID != "" && msg.SenderAccountID() == accountID) ||
+		(member != nil && member.ID != "" && msg.SenderID == member.ID) {
+		return false, false
+	}
+	return chatCountsForNotification(accountID, member, msg), true
 }
 
 func newChatStore(a *App, c *ui.Context, cs ChatSource) *chatStore {
 	ctx, cancel := context.WithCancel(context.Background())
 	rich, _ := cs.(RichChatSource)
 	st := &chatStore{
-		app:              a,
-		c:                c,
-		cs:               cs,
-		rich:             rich,
-		ctx:              ctx,
-		cancel:           cancel,
-		wsState:          ui.NewSignal(network.WSStateDisconnected),
-		rooms:            ui.NewSignalFunc[[]network.ChatRoom](nil, nil),
-		groups:           ui.NewSignalFunc[[]network.ChatGroup](nil, nil),
-		summaries:        ui.NewSignalFunc(map[string]network.ChatSummary{}, nil),
-		activeRoomID:     ui.NewSignal(""),
-		messagesByRoom:   ui.NewSignalFunc(map[string][]chatEntry{}, nil),
-		hasMoreOlder:     ui.NewSignalFunc(map[string]bool{}, nil),
-		onlineByRoom:     ui.NewSignalFunc(map[string]network.ChatOnlineStatus{}, nil),
-		myMemberByRoom:   ui.NewSignalFunc(map[string]network.ChatMember{}, nil),
-		pinnedRoomIDs:    ui.NewSignalFunc(map[string]bool{}, nil),
-		collapsedGroups:  ui.NewSignalFunc(map[string]bool{}, nil),
-		filterTab:        ui.NewSignal(chatFilterAll),
-		filterMenuOpen:   ui.NewSignal(false),
-		infoOpen:         ui.NewSignal(false),
-		composerExpanded: ui.NewSignal(false),
-		composerTab:      ui.NewSignal(0),
-		draft:            ui.NewSignal(""),
-		replyingTo:       ui.NewSignalFunc[*network.ChatMessage](nil, nil),
-		editingMsg:       ui.NewSignalFunc[*network.ChatMessage](nil, nil),
-		loadingRooms:     ui.NewSignal(cs != nil),
-		loadingMessages:  ui.NewSignal(false),
-		loadingOlder:     ui.NewSignal(false),
-		syncing:          ui.NewSignal(false),
-		markingAllRead:   ui.NewSignal(false),
-		errMsg:           ui.NewSignal(""),
-		listScroll:       ui.NewScrollState(),
-		msgScroll:        ui.NewScrollState(),
+		app:                a,
+		c:                  c,
+		cs:                 cs,
+		rich:               rich,
+		ctx:                ctx,
+		cancel:             cancel,
+		wsState:            ui.NewSignal(network.WSStateDisconnected),
+		rooms:              ui.NewSignalFunc[[]network.ChatRoom](nil, nil),
+		groups:             ui.NewSignalFunc[[]network.ChatGroup](nil, nil),
+		summaries:          ui.NewSignalFunc(map[string]network.ChatSummary{}, nil),
+		activeRoomID:       ui.NewSignal(""),
+		messagesByRoom:     ui.NewSignalFunc(map[string][]chatEntry{}, nil),
+		hasMoreOlder:       ui.NewSignalFunc(map[string]bool{}, nil),
+		onlineByRoom:       ui.NewSignalFunc(map[string]network.ChatOnlineStatus{}, nil),
+		myMemberByRoom:     ui.NewSignalFunc(map[string]network.ChatMember{}, nil),
+		activitiesByRoom:   ui.NewSignalFunc(map[string][]chatActivityStatus{}, nil),
+		readReceiptsByRoom: ui.NewSignalFunc(map[string]map[string]time.Time{}, nil),
+		pinnedRoomIDs:      ui.NewSignalFunc(map[string]bool{}, nil),
+		collapsedGroups:    ui.NewSignalFunc(map[string]bool{}, nil),
+		filterTab:          ui.NewSignal(chatFilterAll),
+		filterMenuOpen:     ui.NewSignal(false),
+		infoOpen:           ui.NewSignal(false),
+		composerExpanded:   ui.NewSignal(false),
+		composerTab:        ui.NewSignal(0),
+		draft:              ui.NewSignal(""),
+		replyingTo:         ui.NewSignalFunc[*network.ChatMessage](nil, nil),
+		editingMsg:         ui.NewSignalFunc[*network.ChatMessage](nil, nil),
+		loadingRooms:       ui.NewSignal(cs != nil),
+		loadingMessages:    ui.NewSignal(false),
+		loadingOlder:       ui.NewSignal(false),
+		syncing:            ui.NewSignal(false),
+		markingAllRead:     ui.NewSignal(false),
+		errMsg:             ui.NewSignal(""),
+		listScroll:         ui.NewScrollState(),
+		msgScroll:          ui.NewScrollState(),
+		seenUnreadIDs:      newBoundedIDSet(512),
+		nowFn:              time.Now,
 	}
 	return st
 }
 
-func (st *chatStore) close() {
+func (st *chatStore) wsClient() *network.WSClient {
 	if st.ws != nil {
+		return st.ws
+	}
+	if st.app != nil {
+		return st.app.ws
+	}
+	return nil
+}
+
+func (st *chatStore) close() {
+	if ws := st.wsClient(); ws != nil {
 		if active := st.activeRoomID.Peek(); active != "" {
-			_ = st.ws.UnsubscribeRoom(active)
+			_ = ws.UnsubscribeRoom(active)
 		}
+	}
+	if st.unsubWS != nil {
+		st.unsubWS()
+		st.unsubWS = nil
+	}
+	if st.unsubWSState != nil {
+		st.unsubWSState()
+		st.unsubWSState = nil
+	}
+	if st.ws != nil {
 		st.ws.Close()
 		st.ws = nil
 	}
@@ -208,6 +352,80 @@ func (st *chatStore) myAccountIDPeek() string {
 		return me.ID
 	}
 	return ""
+}
+
+func (st *chatStore) myMemberInRoomPeek(roomID string) *network.ChatMember {
+	if mem, ok := st.myMemberByRoom.Peek()[roomID]; ok && mem.ID != "" {
+		cp := mem
+		return &cp
+	}
+	myID := st.myAccountIDPeek()
+	if myID == "" {
+		return nil
+	}
+	for _, r := range st.rooms.Peek() {
+		if r.ID != roomID {
+			continue
+		}
+		for i := range r.Members {
+			if r.Members[i].AccountID == myID {
+				cp := r.Members[i]
+				return &cp
+			}
+		}
+	}
+	return nil
+}
+
+func (st *chatStore) syncAppChatUnread(sums map[string]network.ChatSummary) {
+	if st.app == nil || st.app.chatUnread == nil {
+		return
+	}
+	total := 0
+	for _, sm := range sums {
+		total += sm.UnreadCount
+	}
+	if total < 0 {
+		total = 0
+	}
+	st.app.chatUnread.Set(total)
+}
+
+func (st *chatStore) applyUnreadForArrival(roomID string, msg network.ChatMessage) {
+	if !chatAffectsUnreadState(msg) {
+		return
+	}
+	// Claim the arrival ID before checking foreground state so at-least-once
+	// replays never double-count.
+	if !st.seenUnreadIDs.add(chatArrivalMessageID(msg)) {
+		return
+	}
+	if st.activeRoomID.Peek() == roomID {
+		return
+	}
+	count, unread := chatUnreadEffect(msg, st.myAccountIDPeek(), st.myMemberInRoomPeek(roomID))
+	if !unread {
+		return
+	}
+	sums := cloneMap(st.summaries.Peek())
+	sm := sums[roomID]
+	if count {
+		sm.UnreadCount++
+	}
+	sm.HasUnread = true
+	preview := msg
+	if msg.Type == "messages.sync.finalize" {
+		preview.ID = chatArrivalMessageID(msg)
+		preview.Type = "text"
+	}
+	if sm.LastMessage == nil || !preview.CreatedAt.Before(sm.LastMessage.CreatedAt) {
+		sm.LastMessage = &preview
+	}
+	sums[roomID] = sm
+	st.summaries.Set(sums)
+	if count && st.app != nil && st.app.chatUnread != nil {
+		st.app.chatUnread.Set(st.app.chatUnread.Peek() + 1)
+	}
 }
 
 func (st *chatStore) activeRoom() *network.ChatRoom {
@@ -268,6 +486,353 @@ func (st *chatStore) totalUnread() int {
 	return total
 }
 
+func (st *chatStore) now() time.Time {
+	if st.nowFn != nil {
+		return st.nowFn().UTC()
+	}
+	return time.Now().UTC()
+}
+
+func (st *chatStore) seedReadReceiptsFromRooms(rooms []network.ChatRoom) {
+	if len(rooms) == 0 {
+		return
+	}
+	cur := st.readReceiptsByRoom.Peek()
+	var next map[string]map[string]time.Time
+	for _, r := range rooms {
+		for _, m := range r.Members {
+			if m.AccountID == "" || m.LastReadAt == nil || m.LastReadAt.IsZero() {
+				continue
+			}
+			ts := m.LastReadAt.UTC()
+			existing := cur[r.ID][m.AccountID]
+			if !existing.IsZero() && !ts.After(existing) {
+				continue
+			}
+			if next == nil {
+				next = cloneMap(cur)
+			}
+			roomMap := cloneMap(next[r.ID])
+			roomMap[m.AccountID] = ts
+			next[r.ID] = roomMap
+		}
+	}
+	if next != nil {
+		st.readReceiptsByRoom.Set(next)
+	}
+}
+
+func (st *chatStore) recordMemberLastRead(roomID, accountID, memberID string, ts time.Time) {
+	if roomID == "" || accountID == "" || ts.IsZero() {
+		return
+	}
+	ts = ts.UTC()
+	cur := st.readReceiptsByRoom.Peek()
+	existing := cur[roomID][accountID]
+	if !existing.IsZero() && !ts.After(existing) {
+		return
+	}
+	next := cloneMap(cur)
+	roomMap := cloneMap(next[roomID])
+	roomMap[accountID] = ts
+	next[roomID] = roomMap
+	st.readReceiptsByRoom.Set(next)
+
+	// Keep cached myMemberByRoom in sync without triggering a room/identity refetch.
+	if mem, ok := st.myMemberByRoom.Peek()[roomID]; ok && mem.AccountID == accountID {
+		if memberID == "" || mem.ID == "" || mem.ID == memberID {
+			if mem.LastReadAt == nil || ts.After(*mem.LastReadAt) {
+				cp := ts
+				mem.LastReadAt = &cp
+				nextMem := cloneMap(st.myMemberByRoom.Peek())
+				nextMem[roomID] = mem
+				st.myMemberByRoom.Set(nextMem)
+			}
+		}
+	}
+}
+
+func (st *chatStore) sendReadReceipt(roomID string) {
+	if roomID == "" {
+		return
+	}
+	if ws := st.wsClient(); ws != nil {
+		_ = ws.SendReadReceipt(roomID)
+	}
+	// Optimistically advance own read marker to the newest message in roomID (or now).
+	if myID := st.myAccountIDPeek(); myID != "" {
+		markAt := st.now()
+		if entries := st.messagesByRoom.Peek()[roomID]; len(entries) > 0 {
+			for i := len(entries) - 1; i >= 0; i-- {
+				if entries[i].state == chatStateSent && !entries[i].msg.CreatedAt.IsZero() {
+					if entries[i].msg.CreatedAt.After(markAt) {
+						markAt = entries[i].msg.CreatedAt
+					}
+					break
+				}
+			}
+		}
+		st.recordMemberLastRead(roomID, myID, "", markAt)
+	}
+}
+
+func (st *chatStore) sendTypingStatus(roomID string) {
+	ws := st.wsClient()
+	if roomID == "" || ws == nil {
+		return
+	}
+	now := st.now()
+	if !st.lastTypingSentAt.IsZero() && now.Sub(st.lastTypingSentAt) < chatTypingSendCooldown {
+		return
+	}
+	st.lastTypingSentAt = now
+	_ = ws.SendActivity(roomID, "typing", nil)
+}
+
+func (st *chatStore) sendUploadingStatus(roomID string, progress float64, force bool) {
+	ws := st.wsClient()
+	if roomID == "" || ws == nil {
+		return
+	}
+	clamped := progress
+	if clamped < 0 {
+		clamped = 0
+	} else if clamped > 1 {
+		clamped = 1
+	}
+	pct := int(clamped*100 + 0.5)
+	now := st.now()
+	isComplete := clamped >= 1
+	if !force && st.hasLastUpload && pct == st.lastUploadPct {
+		return
+	}
+	if !force && !isComplete && !st.lastUploadSentAt.IsZero() && now.Sub(st.lastUploadSentAt) < chatUploadThrottle {
+		return
+	}
+	if !force && st.hasLastUpload && pct < st.lastUploadPct {
+		return
+	}
+	_ = ws.SendActivity(roomID, "uploading", &clamped)
+	if isComplete {
+		st.lastUploadSentAt = time.Time{}
+		st.lastUploadPct = 0
+		st.hasLastUpload = false
+		return
+	}
+	st.lastUploadSentAt = now
+	st.lastUploadPct = pct
+	st.hasLastUpload = true
+}
+
+func (st *chatStore) handleReadReceiptPacket(data json.RawMessage) {
+	var payload struct {
+		ChatRoomID string          `json:"chat_room_id"`
+		RoomID     string          `json:"room_id"`
+		AccountID  string          `json:"account_id"`
+		MemberID   string          `json:"member_id"`
+		LastReadAt json.RawMessage `json:"last_read_at"`
+	}
+	if err := json.Unmarshal(data, &payload); err != nil {
+		return
+	}
+	roomID := strings.TrimSpace(payload.ChatRoomID)
+	if roomID == "" {
+		roomID = strings.TrimSpace(payload.RoomID)
+	}
+	accountID := strings.TrimSpace(payload.AccountID)
+	if roomID == "" || accountID == "" {
+		return
+	}
+	if accountID == st.myAccountIDPeek() {
+		st.clearRoomUnread(roomID)
+	}
+	if ts, ok := network.ParseChatTimestamp(payload.LastReadAt); ok {
+		st.recordMemberLastRead(roomID, accountID, strings.TrimSpace(payload.MemberID), ts)
+	}
+}
+
+func (st *chatStore) lookupMember(roomID, memberID string) *network.ChatMember {
+	if roomID == "" || memberID == "" {
+		return nil
+	}
+	for _, r := range st.rooms.Peek() {
+		if r.ID != roomID {
+			continue
+		}
+		for i := range r.Members {
+			if r.Members[i].ID == memberID {
+				cp := r.Members[i]
+				return &cp
+			}
+		}
+	}
+	return nil
+}
+
+func (st *chatStore) handleTypingPacket(data json.RawMessage) {
+	var payload struct {
+		RoomID     string              `json:"room_id"`
+		ChatRoomID string              `json:"chat_room_id"`
+		SenderID   string              `json:"sender_id"`
+		Sender     *network.ChatMember `json:"sender"`
+		Timestamp  json.RawMessage     `json:"timestamp"`
+		TS         json.RawMessage     `json:"ts"`
+		Type       string              `json:"type"`
+		Progress   float64             `json:"progress"`
+	}
+	if err := json.Unmarshal(data, &payload); err != nil {
+		return
+	}
+	roomID := strings.TrimSpace(payload.RoomID)
+	if roomID == "" {
+		roomID = strings.TrimSpace(payload.ChatRoomID)
+	}
+	if roomID == "" {
+		return
+	}
+	sender := payload.Sender
+	if sender == nil && payload.SenderID != "" {
+		sender = st.lookupMember(roomID, payload.SenderID)
+	}
+	if sender == nil || sender.ID == "" {
+		return
+	}
+	if myID := st.myAccountIDPeek(); myID != "" && sender.AccountID == myID {
+		return
+	}
+	if myMem := st.myMemberInRoomPeek(roomID); myMem != nil && myMem.ID != "" && sender.ID == myMem.ID {
+		return
+	}
+	activityType := strings.ToLower(strings.TrimSpace(payload.Type))
+	if activityType == "" {
+		activityType = "typing"
+	}
+	switch activityType {
+	case "typing", "speaking", "uploading":
+	default:
+		return
+	}
+	now := st.now()
+	ts := now
+	if parsed, ok := network.ParseChatTimestamp(payload.Timestamp); ok {
+		ts = parsed
+	} else if parsed, ok := network.ParseChatTimestamp(payload.TS); ok {
+		ts = parsed
+	}
+	diff := now.Sub(ts)
+	if diff < 0 {
+		diff = -diff
+	}
+	if diff > chatActivityTTL {
+		return
+	}
+
+	curMap := st.activitiesByRoom.Peek()
+	list := slices.Clone(curMap[roomID])
+	found := false
+	for i := range list {
+		if list[i].sender.ID != sender.ID {
+			continue
+		}
+		if ts.Before(list[i].timestamp) {
+			return
+		}
+		list[i] = chatActivityStatus{
+			roomID:       roomID,
+			sender:       *sender,
+			timestamp:    ts,
+			activityType: activityType,
+			progress:     payload.Progress,
+		}
+		found = true
+		break
+	}
+	if !found {
+		list = append(list, chatActivityStatus{
+			roomID:       roomID,
+			sender:       *sender,
+			timestamp:    ts,
+			activityType: activityType,
+			progress:     payload.Progress,
+		})
+	}
+	sort.Slice(list, func(i, j int) bool {
+		return list[i].timestamp.After(list[j].timestamp)
+	})
+	nextMap := cloneMap(curMap)
+	nextMap[roomID] = list
+	st.activitiesByRoom.Set(nextMap)
+}
+
+func (st *chatStore) pruneExpiredActivities() {
+	curMap := st.activitiesByRoom.Peek()
+	if len(curMap) == 0 {
+		return
+	}
+	now := st.now()
+	changed := false
+	var nextMap map[string][]chatActivityStatus
+	for roomID, list := range curMap {
+		var kept []chatActivityStatus
+		for _, a := range list {
+			if now.Sub(a.timestamp) <= chatActivityTTL {
+				kept = append(kept, a)
+			}
+		}
+		if len(kept) != len(list) {
+			if !changed {
+				nextMap = cloneMap(curMap)
+				changed = true
+			}
+			if len(kept) == 0 {
+				delete(nextMap, roomID)
+			} else {
+				nextMap[roomID] = kept
+			}
+		}
+	}
+	if changed {
+		st.activitiesByRoom.Set(nextMap)
+	}
+}
+
+func (st *chatStore) activityAndSubscribeLoop() {
+	cleanupTicker := time.NewTicker(chatTypingCleanupInterval)
+	refreshTicker := time.NewTicker(chatSubscribeRefresh)
+	defer cleanupTicker.Stop()
+	defer refreshTicker.Stop()
+
+	for {
+		select {
+		case <-st.ctx.Done():
+			return
+		case <-cleanupTicker.C:
+			if len(st.activitiesByRoom.Peek()) == 0 {
+				continue
+			}
+			st.c.Post(func() {
+				if st.ctx.Err() == nil {
+					st.pruneExpiredActivities()
+				}
+			})
+		case <-refreshTicker.C:
+			ws := st.wsClient()
+			if ws == nil || ws.State() != network.WSStateConnected {
+				continue
+			}
+			st.c.Post(func() {
+				ws := st.wsClient()
+				if st.ctx.Err() != nil || ws == nil {
+					return
+				}
+				if active := st.activeRoomID.Peek(); active != "" {
+					_ = ws.SubscribeRoom(active)
+				}
+			})
+		}
+	}
+}
+
 // start loads rooms, summaries, current account (if missing), and kicks off
 // gentle background sync when connected to a real network client.
 func (st *chatStore) start(autoSelectFirst bool) {
@@ -293,13 +858,35 @@ func (st *chatStore) start(autoSelectFirst bool) {
 
 	st.loadRooms(autoSelectFirst)
 
-	// Connect to Solar Network's WebSocket gateway for real-time pushes when
-	// running against a real *network.Client; keep a gentle fallback sync only
-	// when the socket is not connected.
+	// Share the app-level WebSocket connection (established at startup); keep a
+	// gentle fallback sync only when the socket is not connected.
 	if !isStubSource(st.app.source) && strings.TrimSpace(st.app.token) != "" {
 		st.wsEnabled = true
-		st.startWebSocket()
+		st.app.startWebSocket(st.c)
+		st.wsState.Set(st.app.wsState.Peek())
+		st.unsubWS = st.app.addWSListener(st.handleWSPacket)
+		st.unsubWSState = st.app.addWSStateListener(func(state network.WSState, isReconnect bool) {
+			if st.ctx.Err() != nil {
+				return
+			}
+			st.wsState.Set(state)
+			if state == network.WSStateConnected {
+				if active := st.activeRoomID.Peek(); active != "" {
+					if ws := st.wsClient(); ws != nil {
+						_ = ws.SubscribeRoom(active)
+					}
+					st.sendReadReceipt(active)
+					if isReconnect {
+						st.syncLatestMessages(active)
+					}
+				}
+				if isReconnect {
+					st.fetchSummaries()
+				}
+			}
+		})
 		go st.fallbackPollLoop()
+		go st.activityAndSubscribeLoop()
 	}
 }
 
@@ -307,48 +894,7 @@ func (st *chatStore) reconnectWS() {
 	if !st.wsEnabled {
 		return
 	}
-	if st.ws != nil {
-		st.ws.Close()
-		st.ws = nil
-	}
-	st.startWebSocket()
-}
-
-func (st *chatStore) startWebSocket() {
-	var sawConnected atomic.Bool
-	st.ws = network.NewWSClient(network.WSOptions{
-		Server: st.app.server,
-		Token:  st.app.token,
-		OnState: func(state network.WSState) {
-			if st.ctx.Err() != nil {
-				return
-			}
-			isReconnect := state == network.WSStateConnected && sawConnected.Swap(true)
-			st.c.Post(func() {
-				st.wsState.Set(state)
-				if state == network.WSStateConnected {
-					if active := st.activeRoomID.Peek(); active != "" {
-						_ = st.ws.SubscribeRoom(active)
-						if isReconnect {
-							st.syncLatestMessages(active)
-						}
-					}
-					if isReconnect {
-						st.fetchSummaries()
-					}
-				}
-			})
-		},
-		OnPacket: func(pkt network.WSPacket) {
-			if st.ctx.Err() != nil {
-				return
-			}
-			st.c.Post(func() {
-				st.handleWSPacket(pkt)
-			})
-		},
-	})
-	st.ws.Start()
+	st.app.restartWebSocket(st.c)
 }
 
 func (st *chatStore) handleWSPacket(pkt network.WSPacket) {
@@ -382,6 +928,9 @@ func (st *chatStore) handleWSPacket(pkt network.WSPacket) {
 				targetID = raw
 			}
 			st.mergeMessageUpdateLocal(roomID, targetID, msg)
+			if msg.Type == "messages.sync.finalize" {
+				st.applyUnreadForArrival(roomID, msg)
+			}
 			return
 		}
 
@@ -392,33 +941,21 @@ func (st *chatStore) handleWSPacket(pkt network.WSPacket) {
 		active := st.activeRoomID.Peek()
 		wasNearBottom := st.msgScroll.MaxY()-st.msgScroll.Y() < 120
 		st.applyRoomMessages(roomID, []network.ChatMessage{msg}, 0, false)
-		if active == roomID && wasNearBottom {
-			st.scrollToBottom(true)
+		if active == roomID {
+			if wasNearBottom {
+				st.scrollToBottom(true)
+			}
+			st.sendReadReceipt(roomID)
 		}
 
-		// Update unread badge for background rooms when a peer sends a message.
-		if active != roomID && msg.SenderAccountID() != st.myAccountIDPeek() {
-			sums := cloneMap(st.summaries.Peek())
-			sm := sums[roomID]
-			sm.UnreadCount++
-			sm.HasUnread = true
-			cp := msg
-			sm.LastMessage = &cp
-			sums[roomID] = sm
-			st.summaries.Set(sums)
-		}
+		// Update room and global unread counts following Solian's chat_summary rules.
+		st.applyUnreadForArrival(roomID, msg)
 
 	case "messages.read":
-		var payload struct {
-			ChatRoomID string `json:"chat_room_id"`
-			AccountID  string `json:"account_id"`
-		}
-		if err := json.Unmarshal(pkt.Data, &payload); err != nil {
-			return
-		}
-		if payload.ChatRoomID != "" && payload.AccountID == st.myAccountIDPeek() {
-			st.clearRoomUnread(payload.ChatRoomID)
-		}
+		st.handleReadReceiptPacket(pkt.Data)
+
+	case "messages.typing":
+		st.handleTypingPacket(pkt.Data)
 	}
 }
 
@@ -497,7 +1034,7 @@ func (st *chatStore) fallbackPollLoop() {
 		case <-st.ctx.Done():
 			return
 		case <-ticker.C:
-			if st.ws != nil && st.ws.State() == network.WSStateConnected {
+			if ws := st.wsClient(); ws != nil && ws.State() == network.WSStateConnected {
 				continue
 			}
 			if roomID := st.activeRoomID.Peek(); roomID != "" {
@@ -553,6 +1090,7 @@ func (st *chatStore) loadRooms(autoSelectFirst bool) {
 				return
 			}
 			st.rooms.Set(rooms)
+			st.seedReadReceiptsFromRooms(rooms)
 			st.groups.Set(groups)
 			if autoSelectFirst && len(rooms) > 0 && st.activeRoomID.Peek() == "" {
 				sorted := sortChatRooms(rooms, st.summaries.Peek())
@@ -583,14 +1121,16 @@ func (st *chatStore) fetchSummaries() {
 				}
 			}
 			st.summaries.Set(sums)
+			st.syncAppChatUnread(sums)
 		})
 	}()
 }
 
 func (st *chatStore) selectRoom(roomID string) {
 	prev := st.activeRoomID.Peek()
-	if st.ws != nil && prev != "" && prev != roomID {
-		_ = st.ws.UnsubscribeRoom(prev)
+	ws := st.wsClient()
+	if ws != nil && prev != "" && prev != roomID {
+		_ = ws.UnsubscribeRoom(prev)
 	}
 	if roomID == "" {
 		st.activeRoomID.Set("")
@@ -600,9 +1140,11 @@ func (st *chatStore) selectRoom(roomID string) {
 		return
 	}
 	st.activeRoomID.Set(roomID)
-	if st.ws != nil && prev != roomID {
-		_ = st.ws.SubscribeRoom(roomID)
+	st.lastTypingSentAt = time.Time{}
+	if ws != nil && prev != roomID {
+		_ = ws.SubscribeRoom(roomID)
 	}
+	st.sendReadReceipt(roomID)
 	if prev != roomID {
 		st.replyingTo.Set(nil)
 		st.editingMsg.Set(nil)
@@ -800,11 +1342,15 @@ func (st *chatStore) applyRoomMessages(roomID string, incoming []network.ChatMes
 func (st *chatStore) clearRoomUnread(roomID string) {
 	sums := st.summaries.Peek()
 	if cur, ok := sums[roomID]; ok && (cur.UnreadCount > 0 || cur.HasUnread) {
+		decrement := cur.UnreadCount
 		next := cloneMap(sums)
 		cur.UnreadCount = 0
 		cur.HasUnread = false
 		next[roomID] = cur
 		st.summaries.Set(next)
+		if decrement > 0 && st.app != nil && st.app.chatUnread != nil {
+			st.app.chatUnread.Set(max(st.app.chatUnread.Peek()-decrement, 0))
+		}
 	}
 }
 
@@ -831,6 +1377,9 @@ func (st *chatStore) markAllRead() {
 				sums[k] = v
 			}
 			st.summaries.Set(sums)
+			if st.app != nil && st.app.chatUnread != nil {
+				st.app.chatUnread.Set(0)
+			}
 		})
 	}()
 }
@@ -902,6 +1451,7 @@ func (st *chatStore) submitComposer() {
 	st.replyingTo.Set(nil)
 	st.composerExpanded.Set(false)
 	st.draft.Set("")
+	st.lastTypingSentAt = time.Time{}
 
 	nonce := nextChatNonce()
 	now := st.c.Now()
