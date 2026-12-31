@@ -591,7 +591,7 @@ func (a *App) dashboardPage(wide func() bool) {
 			))
 			btn.OnClick(func() { a.menuOpen.Set(!a.menuOpen.Peek()) })
 			btn.Children(func() {
-				ui.Icon(iui.MenuIcon).Style(s.Of(s.Width(22), s.Height(22), s.TextColor(iui.BaseContent)))
+				iui.MenuIcon.Element(22).Style(s.Of(s.Width(22), s.Height(22), s.TextColor(iui.BaseContent)))
 			})
 		})
 	})
@@ -615,7 +615,7 @@ func (a *App) dashCustomizeButton(st *dashboardState, floating bool) {
 	btn := ui.ButtonBase().Label(locales.DashCustomize()).Style(base)
 	btn.OnClick(func() { st.customizeOpen.Set(true) })
 	btn.Children(func() {
-		ui.Icon(iui.SlidersIcon).Style(s.Of(s.Width(18), s.Height(18), s.TextColor(iui.Primary)))
+		iui.SlidersIcon.Element(18).Style(s.Of(s.Width(18), s.Height(18), s.TextColor(iui.Primary)))
 		ui.Text(locales.DashCustomize()).Style(s.Of(
 			s.Font(iui.FontSans), s.FontSize(13.5), s.FontWeight(s.Semibold),
 			s.TextColor(iui.BaseContent), s.NoWrap(true),
@@ -732,7 +732,7 @@ func (a *App) dashboardUnauthorizedCard(wide func() bool) {
 			})
 		} else {
 			ui.Box().Style(s.Of(s.PaddingBottom(12))).Children(func() {
-				iui.BrandLockup(iui.BrandLockupOptions{Name: "Solian", Tagline: "Solar Network", Icon: solianMark})
+				iui.BrandLockup(iui.BrandLockupOptions{Name: "Solian", Tagline: "Solar Network", Icon: iui.SVGIcon(solianMark)})
 			})
 		}
 		ui.Text(locales.WelcomeToSolarNetwork()).Style(s.Of(
@@ -754,7 +754,7 @@ func (a *App) dashboardUnauthorizedCard(wide func() bool) {
 		))
 		btn.OnClick(func() { a.replaceRoute(route{kind: routeAccountHub}) })
 		btn.Children(func() {
-			ui.Icon(iui.LoginIcon).Style(s.Of(s.Width(20), s.Height(20), s.TextColor(iui.PrimaryContent)))
+			iui.LoginIcon.Element(20).Style(s.Of(s.Width(20), s.Height(20), s.TextColor(iui.PrimaryContent)))
 			ui.Text(locales.SignIn()).Style(s.Of(
 				s.Font(iui.FontSans), s.FontSize(14.5), s.FontWeight(s.Semibold),
 				s.TextColor(iui.PrimaryContent), s.NoWrap(true),
@@ -819,7 +819,7 @@ func (a *App) clockCard(st *dashboardState, compact bool) {
 					s.Width(28), s.Height(28), s.Radius(14),
 					s.Background(iui.PrimarySoft), s.Align(s.Center), s.Justify(s.Center),
 				)).Children(func() {
-					ui.Icon(icon).Style(s.Of(s.Width(16), s.Height(16), s.TextColor(iui.Primary)))
+					icon.Element(16).Style(s.Of(s.Width(16), s.Height(16), s.TextColor(iui.Primary)))
 				})
 				ui.Text(dateText).Style(s.Of(
 					s.Font(iui.FontSans), s.FontSize(14), s.FontWeight(s.Medium), s.TextColor(iui.Dim),
@@ -853,22 +853,22 @@ func (a *App) clockCard(st *dashboardState, compact bool) {
 				cardMotion,
 			))
 			pill.OnClick(func() {
-				showSnackbar(st.c, locales.ComingSoon(locales.EventCalendar()))
+				st.app.openCalendar("me")
 			})
 			pill.Children(func() {
 				switch {
 				case loading:
-					ui.Icon(iui.CalendarTodayIcon).Style(s.Of(s.Width(14), s.Height(14), s.TextColor(iui.Dim)))
+					iui.CalendarTodayIcon.Element(14).Style(s.Of(s.Width(14), s.Height(14), s.TextColor(iui.Dim)))
 					ui.Text(locales.EventCalendar()).Style(s.Of(
 						s.Font(iui.FontSans), s.FontSize(12.5), s.TextColor(iui.Dim), s.NoWrap(true),
 					))
 				case errMsg != "":
-					ui.Icon(iui.CalendarTodayIcon).Style(s.Of(s.Width(14), s.Height(14), s.TextColor(iui.Dim)))
+					iui.CalendarTodayIcon.Element(14).Style(s.Of(s.Width(14), s.Height(14), s.TextColor(iui.Dim)))
 					ui.Text(locales.EventCalendar()).Style(s.Of(
 						s.Font(iui.FontSans), s.FontSize(12.5), s.TextColor(iui.Dim), s.NoWrap(true),
 					))
 				case len(items) == 0:
-					ui.Icon(iui.CalendarTodayIcon).Style(s.Of(s.Width(14), s.Height(14), s.TextColor(iui.Dim)))
+					iui.CalendarTodayIcon.Element(14).Style(s.Of(s.Width(14), s.Height(14), s.TextColor(iui.Dim)))
 					ui.Text(locales.CountdownEmpty()).Style(s.Of(
 						s.Font(iui.FontSans), s.FontSize(12.5), s.TextColor(iui.Dim), s.NoWrap(true),
 					))
@@ -878,7 +878,7 @@ func (a *App) clockCard(st *dashboardState, compact bool) {
 					if item.EventType == network.EventCountdownUserEvent {
 						evIcon = iui.EventIcon
 					}
-					ui.Icon(evIcon).Style(s.Of(s.Width(14), s.Height(14), s.TextColor(iui.Primary)))
+					evIcon.Element(14).Style(s.Of(s.Width(14), s.Height(14), s.TextColor(iui.Primary)))
 					ui.Text(item.Title).Style(s.Of(
 						s.Font(iui.FontSans), s.FontSize(12.5), s.FontWeight(s.Medium),
 						s.TextColor(iui.BaseContent), s.NoWrap(true),
@@ -900,7 +900,7 @@ func (a *App) clockCard(st *dashboardState, compact bool) {
 						))
 					}
 				}
-				ui.Icon(iui.ChevronRightIcon).Style(s.Of(s.Width(15), s.Height(15), s.TextColor(iui.Faint)))
+				iui.ChevronRightIcon.Element(15).Style(s.Of(s.Width(15), s.Height(15), s.TextColor(iui.Faint)))
 			})
 		}
 

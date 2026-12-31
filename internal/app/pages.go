@@ -37,6 +37,8 @@ const (
 	routeCompose
 	routeComposeArticle
 	routeAccountHub
+	routeCalendar
+	routeCalendarEvent
 )
 
 type route struct {
@@ -48,6 +50,7 @@ type route struct {
 	publisher  *network.Publisher
 	realm      network.Realm
 	tx         network.Transaction
+	eventID    string
 }
 
 func (r route) key() string {
@@ -96,15 +99,27 @@ func (r route) key() string {
 		return "compose-article"
 	case routeAccountHub:
 		return "account-hub"
+	case routeCalendar:
+		return "calendar:" + routeCalendarName(r.slug)
+	case routeCalendarEvent:
+		return "calendar-event:" + r.slug + ":" + r.eventID
 	default:
 		return "explore"
 	}
 }
 
+func routeCalendarName(name string) string {
+	name = strings.TrimPrefix(strings.TrimSpace(name), "@")
+	if name == "" {
+		return "me"
+	}
+	return name
+}
+
 // subPageHeader draws a consistent Solian floating/pinned top bar with a back
 // button (hidden when the route stack cannot pop), title, and optional trailing
 // action for subpages.
-func (a *App) subPageHeader(title string, icon *ui.SVG, trailing func()) {
+func (a *App) subPageHeader(title string, icon iui.Icon, trailing func()) {
 	canPop := func() bool { return len(a.routes.Get()) > 1 }
 	bar := ui.Row().Style(s.Of(
 		s.Direction(s.Horizontal), s.Width(s.Fill), s.Height(iui.HeaderHeight),
@@ -120,8 +135,8 @@ func (a *App) subPageHeader(title string, icon *ui.SVG, trailing func()) {
 			ui.Show(canPop, func() {
 				headerIcon(locales.Back(), iui.ArrowBackIcon, a.popRoute)
 			})
-			if icon != nil {
-				ui.Icon(icon).Style(s.Of(s.Width(19), s.Height(19), s.NoShrink(true), s.TextColor(iui.BaseContent)))
+			if icon != (iui.Icon{}) {
+				icon.Element(19).Style(s.Of(s.Width(19), s.Height(19), s.NoShrink(true), s.TextColor(iui.BaseContent)))
 			}
 			ui.Text(title).Style(s.Of(
 				s.Font(iui.FontSans), s.FontSize(16), s.FontWeight(s.Semibold),
@@ -182,7 +197,7 @@ func (a *App) postDetailPage(p network.Post, wide func() bool) {
 	))
 	page.Children(func() {
 		link := network.PostWebURL(p)
-		a.subPageHeader(locales.PostDetails(), nil, func() {
+		a.subPageHeader(locales.PostDetails(), iui.Icon{}, func() {
 			headerIcon(locales.CopyLink(), iui.CopyIcon, func() {
 				ui.Current().WriteClipboard(link)
 				showSnackbar(ui.Current(), locales.LinkCopied())
@@ -266,7 +281,7 @@ func (a *App) postDetailBody(initial network.Post, embedded bool) {
 				s.Direction(s.Horizontal), s.Width(s.Fill), s.Align(s.Center),
 				s.Gap(6), s.Padding(6, 4, 2, 4),
 			)).Children(func() {
-				ui.Icon(iui.ReplyIcon).Style(s.Of(s.Width(16), s.Height(16), s.TextColor(iui.Dim)))
+				iui.ReplyIcon.Element(16).Style(s.Of(s.Width(16), s.Height(16), s.TextColor(iui.Dim)))
 				ui.Dynamic(func() {
 					n := postSig.Get().RepliesCount
 					if r := replies.Get(); len(r) > n {
@@ -430,7 +445,7 @@ func (a *App) categoriesPage(wide func() bool) {
 	})
 }
 
-func (a *App) taxonomyRow(title string, usage int, icon *ui.SVG, onClick func()) {
+func (a *App) taxonomyRow(title string, usage int, icon iui.Icon, onClick func()) {
 	row := ui.ButtonBase().Label(title).Style(s.Of(
 		s.Direction(s.Horizontal), s.Width(s.Fill), s.Padding(12, 16), s.Gap(12),
 		s.Align(s.Center), s.Radius(iui.RadiusCard), s.Background(iui.CardBg),
@@ -440,7 +455,7 @@ func (a *App) taxonomyRow(title string, usage int, icon *ui.SVG, onClick func())
 	))
 	row.OnClick(onClick)
 	row.Children(func() {
-		ui.Icon(icon).Style(s.Of(s.Width(20), s.Height(20), s.TextColor(iui.Primary), s.NoShrink(true)))
+		icon.Element(20).Style(s.Of(s.Width(20), s.Height(20), s.TextColor(iui.Primary), s.NoShrink(true)))
 		ui.Column().Style(s.Of(s.Grow(1), s.MinWidth(0), s.Gap(2))).Children(func() {
 			ui.Text(title).Style(s.Of(
 				s.Font(iui.FontSans), s.FontSize(14.5), s.FontWeight(s.Semibold),
@@ -452,12 +467,12 @@ func (a *App) taxonomyRow(title string, usage int, icon *ui.SVG, onClick func())
 				))
 			}
 		})
-		ui.Icon(iui.ChevronRightIcon).Style(s.Of(s.Width(18), s.Height(18), s.TextColor(iui.Faint), s.NoShrink(true)))
+		iui.ChevronRightIcon.Element(18).Style(s.Of(s.Width(18), s.Height(18), s.TextColor(iui.Faint), s.NoShrink(true)))
 	})
 }
 
 // filteredFeedPage renders Category Detail, Tag Detail, or Post Shuffle.
-func (a *App) filteredFeedPage(title string, icon *ui.SVG, base network.Query, wide func() bool) {
+func (a *App) filteredFeedPage(title string, icon iui.Icon, base network.Query, wide func() bool) {
 	c := ui.Current()
 	posts := ui.NewSignalFunc[[]network.Post](nil, nil)
 	loading := ui.NewSignal(true)

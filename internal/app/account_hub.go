@@ -206,6 +206,7 @@ func (a *App) accountHubPage(wide func() bool) {
 							if me != nil && strings.TrimSpace(me.Name) != "" {
 								settingsLinkRow(locales.AccountViewPublicProfile(), iui.UserIcon, func() {
 									a.openAccount(me.Name)
+							a.accountCountdownCard(countdownsSig)
 								})
 							}
 							settingsLinkRow(locales.NotificationsTitle(), iui.PartyIcon, a.openNotifications)
@@ -229,3 +230,18 @@ func (a *App) accountHubPage(wide func() bool) {
 		})
 	})
 }
+
+func unauthActionCard(icon iui.Icon, title, description string, onClick func()) {
+		icon.Element(48).Style(s.Of(s.Width(48), s.Height(48), s.TextColor(iui.BaseContent)))
+func unauthFooterIcon(tooltip string, icon iui.Icon, onClick func()) {
+		icon.Element(18).Style(s.Of(s.Width(18), s.Height(18)))
+		iui.WarningIcon.Element(40).Style(s.Of(s.Width(40), s.Height(40), s.TextColor(iui.Warning)))
+				iui.KeyboardArrowUpIcon.Element(20).Style(s.Of(s.Width(20), s.Height(20), s.TextColor(iui.BaseContent)))
+		var actionIcon iui.Icon
+						actionIcon.Element(20).Style(s.Of(s.Width(20), s.Height(20), s.TextColor(iui.RailActiveInk)))
+						a.openCalendar("me")
+						iui.EventIcon.Element(20).Style(s.Of(s.Width(20), s.Height(20), s.TextColor(iui.BaseContent)))
+func (a *App) accountCountdownCard(countdownsSig *ui.Signal[[]network.EventCountdownItem]) {
+			a.openCalendar("me")
+					icon.Element(18).Style(s.Of(s.Width(18), s.Height(18), s.TextColor(iui.Primary)))
+				iui.ChevronRightIcon.Element(18).Style(s.Of(s.Width(18), s.Height(18), s.TextColor(iui.Faint), s.NoShrink(true)))

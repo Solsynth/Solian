@@ -141,6 +141,10 @@ func (c *Client) patchJSON(ctx context.Context, path string, payload any, dst an
 	return c.doJSON(ctx, http.MethodPatch, path, payload, dst)
 }
 
+func (c *Client) putJSON(ctx context.Context, path string, payload any, dst any) error {
+	return c.doJSON(ctx, http.MethodPut, path, payload, dst)
+}
+
 func (c *Client) deleteJSON(ctx context.Context, path string, payload any, dst any) error {
 	return c.doJSON(ctx, http.MethodDelete, path, payload, dst)
 }
@@ -680,4 +684,107 @@ func (c *Client) GetMyLeveling(ctx context.Context) (AccountLeveling, error) {
 		return AccountLeveling{}, err
 	}
 	return lv, nil
+}
+
+// ReactPost toggles a reaction on a post. The server responds 204 No Content
+// when the reaction was removed and 200/201 when added.
+func (c *Client) ReactPost(ctx context.Context, postID, symbol string, attitude int) (bool, error) {
+	payload := map[string]any{
+		"symbol":   symbol,
+		"attitude": attitude,
+	}
+	raw, err := json.Marshal(payload)
+	if err != nil {
+		return false, err
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost,
+		c.Server+"/sphere/posts/"+url.PathEscape(postID)+"/reactions",
+		bytes.NewReader(raw))
+	if err != nil {
+		return false, err
+	}
+	req.Header.Set("Accept", "application/json")
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("User-Agent", "SolianNext/0.1 (IUF)")
+	if tok := strings.TrimSpace(c.Token); tok != "" {
+		req.Header.Set("Authorization", "Bearer "+tok)
+	}
+	client := c.HTTP
+	if client == nil {
+		client = http.DefaultClient
+	}
+	resp, err := client.Do(req)
+	if err != nil {
+		return false, err
+	}
+	defer resp.Body.Close()
+	_, _ = io.ReadAll(io.LimitReader(resp.Body, 1<<20))
+	if resp.StatusCode == http.StatusNoContent {
+		return true, nil
+	}
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		return false, errors.New(locales.ServerAnswered(resp.Status))
+	}
+	return false, nil
+}
+
+// ListPostReactions fetches users who reacted to a post, optionally filtered
+// by reaction symbol.
+func (c *Client) ListPostReactions(ctx context.Context, postID, symbol string, offset, take int) (ReactionPage, error) {
+	if take <= 0 {
+		take = 20
+	}
+	params := url.Values{}
+	params.Set("offset", strconv.Itoa(max(offset, 0)))
+	params.Set("take", strconv.Itoa(take))
+	if strings.TrimSpace(symbol) != "" {
+		params.Set("symbol", strings.TrimSpace(symbol))
+	}
+	var items []PostReaction
+	total, err := c.getJSON(ctx, "/sphere/posts/"+url.PathEscape(postID)+"/reactions", params, &items)
+	if err != nil {
+		return ReactionPage{}, err
+	}
+	return ReactionPage{Reactions: items, Total: total}, nil
+}
+
+// BoostPost boosts a post on the Solar Network.
+func (c *Client) BoostPost(ctx context.Context, postID string) error {
+	return c.postJSON(ctx, "/sphere/posts/"+url.PathEscape(postID)+"/boost", nil, nil)
+}
+
+// ToggleBookmark adds or removes a post bookmark for the signed-in user.
+func (c *Client) ToggleBookmark(ctx context.Context, postID string, currentlyBookmarked bool) error {
+	path := "/sphere/posts/" + url.PathEscape(postID) + "/bookmark"
+	if currentlyBookmarked {
+		return c.deleteJSON(ctx, path, nil, nil)
+	}
+	return c.postJSON(ctx, path, nil, nil)
+}
+
+// GetSurvey fetches a survey summary for a post survey embed.
+func (c *Client) GetSurvey(ctx context.Context, id string) (SurveySummary, error) {
+	var s SurveySummary
+	if _, err := c.getJSON(ctx, "/sphere/surveys/"+url.PathEscape(id), nil, &s); err != nil {
+		return SurveySummary{}, err
+	}
+	return s, nil
+}
+
+// GetFund fetches a crowdfunding envelope for a post fund embed.
+func (c *Client) GetFund(ctx context.Context, id string) (WalletFund, error) {
+	var f WalletFund
+	if _, err := c.getJSON(ctx, "/stargate/wallets/funds/"+url.PathEscape(id), nil, &f); err != nil {
+		return WalletFund{}, err
+	}
+	return f, nil
+}
+
+// GetCalendarEvent fetches a calendar event for a post calendar_event embed.
+func (c *Client) GetCalendarEvent(ctx context.Context, id string) (CalendarEventSummary, error) {
+	var ev CalendarEventSummary
+	if _, err := c.getJSON(ctx, "/stargate/accounts/unknown/calendar/events/"+url.PathEscape(id), nil, &ev); err != nil {
+		return CalendarEventSummary{}, err
+	}
+	return ev, nil
 }

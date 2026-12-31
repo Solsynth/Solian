@@ -118,7 +118,7 @@ func (a *App) aboutPage(wide func() bool) {
 		s.Width(s.Fill), s.Height(s.Fill), s.Background(iui.Base100),
 	))
 	page.Children(func() {
-		a.subPageHeader(locales.AboutTitle(), nil, nil)
+		a.subPageHeader(locales.AboutTitle(), iui.Icon{}, nil)
 
 		host := ui.Box().Style(s.Of(s.Grow(1), s.Width(s.Fill), s.MinHeight(0), s.Align(s.Center)))
 		host.Children(func() {
@@ -130,7 +130,7 @@ func (a *App) aboutPage(wide func() bool) {
 					s.Width(s.Fill), s.Radius(iui.RadiusCard), s.Background(iui.CardBg),
 					s.Padding(24), s.Gap(12), s.Align(s.Center),
 				)).Children(func() {
-					iui.BrandLockup(iui.BrandLockupOptions{Name: "Solian", Tagline: "Solar Network", Icon: solianMark})
+					iui.BrandLockup(iui.BrandLockupOptions{Name: "Solian", Tagline: "Solar Network", Icon: iui.SVGIcon(solianMark)})
 					ui.Text(locales.AboutVersion(appVersion)).Style(s.Of(
 						s.Font(iui.FontSans), s.FontSize(12.5), s.TextColor(iui.Faint),
 					))
@@ -163,7 +163,7 @@ func settingsSection(title string, body func()) {
 	})
 }
 
-func settingsLinkRow(label string, icon *ui.SVG, onClick func()) {
+func settingsLinkRow(label string, icon iui.Icon, onClick func()) {
 	btn := ui.ButtonBase().Label(label).Style(s.Of(
 		s.Direction(s.Horizontal), s.Width(s.Fill), s.Height(48), s.Padding(0, 16), s.Gap(12),
 		s.Align(s.Center), s.Background(s.Transparent),
@@ -173,11 +173,11 @@ func settingsLinkRow(label string, icon *ui.SVG, onClick func()) {
 	))
 	btn.OnClick(onClick)
 	btn.Children(func() {
-		ui.Icon(icon).Style(s.Of(s.Width(18), s.Height(18), s.TextColor(iui.Primary), s.NoShrink(true)))
+		icon.Element(18).Style(s.Of(s.Width(18), s.Height(18), s.TextColor(iui.Primary), s.NoShrink(true)))
 		ui.Text(label).Style(s.Of(
 			s.Font(iui.FontSans), s.FontSize(14), s.TextColor(iui.BaseContent), s.Grow(1),
 		))
-		ui.Icon(iui.ChevronRightIcon).Style(s.Of(s.Width(18), s.Height(18), s.TextColor(iui.Faint), s.NoShrink(true)))
+		iui.ChevronRightIcon.Element(18).Style(s.Of(s.Width(18), s.Height(18), s.TextColor(iui.Faint), s.NoShrink(true)))
 	})
 }
 

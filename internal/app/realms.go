@@ -228,7 +228,7 @@ func (a *App) realmTile(r network.Realm, bg s.Color) {
 				))
 			}
 		})
-		ui.Icon(iui.ChevronRightIcon).Style(s.Of(s.Width(18), s.Height(18), s.TextColor(iui.Faint), s.NoShrink(true)))
+		iui.ChevronRightIcon.Element(18).Style(s.Of(s.Width(18), s.Height(18), s.TextColor(iui.Faint), s.NoShrink(true)))
 	})
 }
 

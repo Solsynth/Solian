@@ -44,7 +44,7 @@ func dashCard(onClick func(), body func()) {
 // dashCardHeader renders Solian's _DashboardCardHeader: 32x32 tinted rounded
 // icon badge (radius 10, PrimarySoft bg, 18px Primary icon) + bold title +
 // optional trailing widget.
-func dashCardHeader(icon *ui.SVG, title string, trailing func()) {
+func dashCardHeader(icon iui.Icon, title string, trailing func()) {
 	ui.Row().Style(s.Of(
 		s.Direction(s.Horizontal), s.Width(s.Fill),
 		s.Padding(16, 20, 12, 20), s.Align(s.Center), s.Gap(12),
@@ -53,7 +53,7 @@ func dashCardHeader(icon *ui.SVG, title string, trailing func()) {
 			s.Width(32), s.Height(32), s.Radius(10), s.NoShrink(true),
 			s.Background(iui.PrimarySoft), s.Align(s.Center), s.Justify(s.Center),
 		)).Children(func() {
-			ui.Icon(icon).Style(s.Of(s.Width(18), s.Height(18), s.TextColor(iui.Primary)))
+			icon.Element(18).Style(s.Of(s.Width(18), s.Height(18), s.TextColor(iui.Primary)))
 		})
 		ui.Box().Style(s.Of(s.Grow(1), s.MinWidth(0))).Children(func() {
 			ui.Text(title).Style(s.Of(
@@ -156,7 +156,7 @@ func (a *App) dashCheckInCard(st *dashboardState) {
 
 	var bm *ui.Bitmap
 	var title, body string
-	var actionIcon *ui.SVG
+	var actionIcon iui.Icon
 
 	switch {
 	case result != nil:
@@ -218,7 +218,7 @@ func (a *App) dashCheckInCard(st *dashboardState) {
 					}
 				})
 				checkBtn.Children(func() {
-					ui.Icon(actionIcon).Style(s.Of(s.Width(20), s.Height(20), s.TextColor(iui.RailActiveInk)))
+					actionIcon.Element(20).Style(s.Of(s.Width(20), s.Height(20), s.TextColor(iui.RailActiveInk)))
 				})
 
 				calBtn := ui.ButtonBase().Label(locales.EventCalendar()).Tooltip(locales.EventCalendar()).Style(s.Of(
@@ -228,10 +228,10 @@ func (a *App) dashCheckInCard(st *dashboardState) {
 					cardMotion,
 				))
 				calBtn.OnClick(func() {
-					showSnackbar(st.c, locales.ComingSoon(locales.EventCalendar()))
+					st.app.openCalendar("me")
 				})
 				calBtn.Children(func() {
-					ui.Icon(iui.EventIcon).Style(s.Of(s.Width(20), s.Height(20), s.TextColor(iui.BaseContent)))
+					iui.EventIcon.Element(20).Style(s.Of(s.Width(20), s.Height(20), s.TextColor(iui.BaseContent)))
 				})
 			})
 		})
@@ -243,7 +243,7 @@ func (a *App) dashCheckInCard(st *dashboardState) {
 // ---------------------------------------------------------------------------
 
 type weatherCodeMeta struct {
-	icon  *ui.SVG
+	icon  iui.Icon
 	label string
 	color s.Color
 }
@@ -307,7 +307,7 @@ func (a *App) dashWeatherCard(st *dashboardState) {
 	dashCard(nil, func() {
 		dashCardHeader(iui.PartlyCloudyDayIcon, locales.WeatherTitle(), func() {
 			if snap != nil {
-				ui.Icon(iui.ChevronRightIcon).Style(s.Of(s.Width(18), s.Height(18), s.TextColor(iui.Dim)))
+				iui.ChevronRightIcon.Element(18).Style(s.Of(s.Width(18), s.Height(18), s.TextColor(iui.Dim)))
 			}
 			refBtn := ui.ButtonBase().Label(locales.WeatherRefresh()).Tooltip(locales.WeatherRefresh()).Style(s.Of(
 				s.Width(32), s.Height(32), s.Radius(16),
@@ -316,7 +316,7 @@ func (a *App) dashWeatherCard(st *dashboardState) {
 			))
 			refBtn.OnClick(st.fetchWeather)
 			refBtn.Children(func() {
-				ui.Icon(iui.RefreshIcon).Style(s.Of(s.Width(18), s.Height(18), s.TextColor(iui.Dim)))
+				iui.RefreshIcon.Element(18).Style(s.Of(s.Width(18), s.Height(18), s.TextColor(iui.Dim)))
 			})
 		})
 
@@ -338,7 +338,7 @@ func (a *App) dashWeatherCard(st *dashboardState) {
 				ui.Row().Style(s.Of(
 					s.Direction(s.Horizontal), s.Width(s.Fill), s.Align(s.Center), s.Gap(12),
 				)).Children(func() {
-					ui.Icon(info.icon).Style(s.Of(s.Width(36), s.Height(36), s.TextColor(info.color), s.NoShrink(true)))
+					info.icon.Element(36).Style(s.Of(s.Width(36), s.Height(36), s.TextColor(info.color), s.NoShrink(true)))
 					ui.Text(fmt.Sprintf("%d°", int(math.Round(snap.Temperature)))).Style(s.Of(
 						s.Font(iui.FontSans), s.FontSize(28), s.FontWeight(s.Bold),
 						s.LineHeight(1.0), s.TextColor(iui.BaseContent), s.NoShrink(true),
@@ -387,7 +387,7 @@ func (a *App) dashWeatherCard(st *dashboardState) {
 				s.Direction(s.Horizontal), s.Width(s.Fill),
 				s.Padding(4, 20, 20, 20), s.Align(s.Center), s.Gap(12),
 			)).Children(func() {
-				ui.Icon(iui.CloudOffIcon).Style(s.Of(s.Width(28), s.Height(28), s.TextColor(iui.Dim), s.NoShrink(true)))
+				iui.CloudOffIcon.Element(28).Style(s.Of(s.Width(28), s.Height(28), s.TextColor(iui.Dim), s.NoShrink(true)))
 				ui.Box().Style(s.Of(s.Grow(1), s.MinWidth(0))).Children(func() {
 					ui.Text(locales.WeatherLoadFailed()).Style(s.Of(
 						s.Font(iui.FontSans), s.FontSize(12.5), s.TextColor(iui.Dim),
@@ -425,9 +425,7 @@ func (a *App) dashFortuneSayingCard(st *dashboardState) {
 				iui.LoadingSkeleton(iui.SkeletonOptions{Variant: iui.SkeletonFeed, Rows: 1})
 			case saying != nil:
 				ui.Row().Style(s.Of(s.Direction(s.Horizontal), s.Width(s.Fill), s.Justify(s.Start))).Children(func() {
-					ui.Icon(iui.FormatQuoteIcon).Style(s.Of(
-						s.Width(24), s.Height(24), s.TextColor(iui.Primary.Alpha(0.45)),
-					))
+					iui.FormatQuoteIcon.Element(24).Style(s.Of(s.Width(24), s.Height(24), s.TextColor(iui.Primary.Alpha(0.45))))
 				})
 				ui.Text(saying.Content).Style(s.Of(
 					s.Font(iui.FontSans), s.FontSize(15.5), s.LineHeight(1.55),
@@ -444,9 +442,7 @@ func (a *App) dashFortuneSayingCard(st *dashboardState) {
 					s.Font(iui.FontSans), s.FontSize(12.5), s.TextColor(iui.Dim), s.MaxLines(2),
 				))
 			default:
-				ui.Icon(iui.FormatQuoteIcon).Style(s.Of(
-					s.Width(24), s.Height(24), s.TextColor(iui.Primary.Alpha(0.45)),
-				))
+				iui.FormatQuoteIcon.Element(24).Style(s.Of(s.Width(24), s.Height(24), s.TextColor(iui.Primary.Alpha(0.45))))
 			}
 		})
 	})
@@ -500,7 +496,7 @@ func (a *App) dashFeaturedCard(st *dashboardState) {
 				if idx <= 0 {
 					col = iui.Faint
 				}
-				ui.Icon(iui.ArrowLeftIcon).Style(s.Of(s.Width(20), s.Height(20), s.TextColor(col)))
+				iui.ArrowLeftIcon.Element(20).Style(s.Of(s.Width(20), s.Height(20), s.TextColor(col)))
 			})
 
 			nextBtn := ui.ButtonBase().Label(locales.ScrollFeaturedNext()).Disabled(idx >= len(posts)-1).Style(s.Of(
@@ -518,7 +514,7 @@ func (a *App) dashFeaturedCard(st *dashboardState) {
 				if idx >= len(posts)-1 {
 					col = iui.Faint
 				}
-				ui.Icon(iui.ArrowRightIcon).Style(s.Of(s.Width(20), s.Height(20), s.TextColor(col)))
+				iui.ArrowRightIcon.Element(20).Style(s.Of(s.Width(20), s.Height(20), s.TextColor(col)))
 			})
 		})
 
@@ -571,7 +567,7 @@ func (a *App) dashFeaturedCard(st *dashboardState) {
 							s.Font(iui.FontSans), s.FontSize(11.5), s.TextColor(iui.Faint),
 						))
 					})
-					ui.Icon(iui.MoreHorizIcon).Style(s.Of(s.Width(18), s.Height(18), s.TextColor(iui.Dim), s.NoShrink(true)))
+					iui.MoreHorizIcon.Element(18).Style(s.Of(s.Width(18), s.Height(18), s.TextColor(iui.Dim), s.NoShrink(true)))
 				})
 
 				if title := strings.TrimSpace(p.Title); title != "" {
@@ -596,7 +592,7 @@ func (a *App) dashFeaturedCard(st *dashboardState) {
 							ui.Text("··· " + locales.PostTruncated()).Style(s.Of(
 								s.Font(iui.FontSans), s.FontSize(11.5), s.TextColor(iui.Dim), s.SingleLine(true),
 							))
-							ui.Icon(iui.ArrowForwardIcon).Style(s.Of(s.Width(14), s.Height(14), s.TextColor(iui.Dim), s.NoShrink(true)))
+							iui.ArrowForwardIcon.Element(14).Style(s.Of(s.Width(14), s.Height(14), s.TextColor(iui.Dim), s.NoShrink(true)))
 						})
 					}
 				}
@@ -660,7 +656,7 @@ func (a *App) dashFriendsCard(st *dashboardState) {
 						s.TextColor(iui.RailActiveInk), s.NoWrap(true),
 					))
 				})
-				ui.Icon(iui.ChevronRightIcon).Style(s.Of(s.Width(18), s.Height(18), s.TextColor(iui.Dim)))
+				iui.ChevronRightIcon.Element(18).Style(s.Of(s.Width(18), s.Height(18), s.TextColor(iui.Dim)))
 			}
 		})
 
@@ -728,7 +724,7 @@ func (a *App) dashFriendsCard(st *dashboardState) {
 // 6. NotificationsCard
 // ---------------------------------------------------------------------------
 
-func notificationTopicIcon(topic string) *ui.SVG {
+func notificationTopicIcon(topic string) iui.Icon {
 	switch topic {
 	case "post.replies":
 		return iui.ReplyArrowIcon
@@ -788,9 +784,7 @@ func (a *App) dashNotificationsCard(st *dashboardState) {
 						s.Width(32), s.Height(32), s.Radius(10), s.NoShrink(true),
 						s.Background(iui.RailActiveBg), s.Align(s.Center), s.Justify(s.Center),
 					)).Children(func() {
-						ui.Icon(notificationTopicIcon(recent.Topic)).Style(s.Of(
-							s.Width(17), s.Height(17), s.TextColor(iui.RailActiveInk),
-						))
+						notificationTopicIcon(recent.Topic).Element(17).Style(s.Of(s.Width(17), s.Height(17), s.TextColor(iui.RailActiveInk)))
 					})
 					ui.Column().Style(s.Of(s.Grow(1), s.MinWidth(0), s.Gap(2))).Children(func() {
 						ui.Text(recent.Title).Style(s.Of(
@@ -828,7 +822,7 @@ func (a *App) dashNotificationsCard(st *dashboardState) {
 				s.Font(iui.FontSans), s.FontSize(12), s.FontWeight(s.Medium),
 				s.TextColor(iui.Dim),
 			))
-			ui.Icon(iui.ChevronRightIcon).Style(s.Of(s.Width(16), s.Height(16), s.TextColor(iui.Dim)))
+			iui.ChevronRightIcon.Element(16).Style(s.Of(s.Width(16), s.Height(16), s.TextColor(iui.Dim)))
 		})
 	})
 }
@@ -995,10 +989,10 @@ func (a *App) dashTodayOracleCard(st *dashboardState) {
 				s.Hover(s.Background(iui.PillBg)),
 			))
 			calBtn.OnClick(func() {
-				showSnackbar(st.c, locales.ComingSoon(locales.EventCalendar()))
+				st.app.openCalendar("me")
 			})
 			calBtn.Children(func() {
-				ui.Icon(iui.CalendarMonthIcon).Style(s.Of(s.Width(19), s.Height(19), s.TextColor(iui.Dim)))
+				iui.CalendarMonthIcon.Element(19).Style(s.Of(s.Width(19), s.Height(19), s.TextColor(iui.Dim)))
 			})
 		})
 
@@ -1064,7 +1058,7 @@ func (a *App) dashTodayOracleCard(st *dashboardState) {
 						)).Children(func() {
 							if len(posTips) > 0 {
 								ui.Row().Style(s.Of(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(8))).Children(func() {
-									ui.Icon(iui.ThumbUpIcon).Style(s.Of(s.Width(14), s.Height(14), s.TextColor(iui.Primary), s.NoShrink(true)))
+									iui.ThumbUpIcon.Element(14).Style(s.Of(s.Width(14), s.Height(14), s.TextColor(iui.Primary), s.NoShrink(true)))
 									ui.Text(strings.Join(posTips, " · ")).Style(s.Of(
 										s.Font(iui.FontSans), s.FontSize(12.5), s.TextColor(iui.BaseContent), s.SingleLine(true),
 									))
@@ -1072,7 +1066,7 @@ func (a *App) dashTodayOracleCard(st *dashboardState) {
 							}
 							if len(negTips) > 0 {
 								ui.Row().Style(s.Of(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(8))).Children(func() {
-									ui.Icon(iui.ThumbDownIcon).Style(s.Of(s.Width(14), s.Height(14), s.TextColor(iui.Error), s.NoShrink(true)))
+									iui.ThumbDownIcon.Element(14).Style(s.Of(s.Width(14), s.Height(14), s.TextColor(iui.Error), s.NoShrink(true)))
 									ui.Text(strings.Join(negTips, " · ")).Style(s.Of(
 										s.Font(iui.FontSans), s.FontSize(12.5), s.TextColor(iui.BaseContent), s.SingleLine(true),
 									))
@@ -1094,13 +1088,13 @@ func (a *App) dashTodayOracleCard(st *dashboardState) {
 	})
 }
 
-func oracleMetaChip(icon *ui.SVG, text string) {
+func oracleMetaChip(icon iui.Icon, text string) {
 	ui.Row().Style(s.Of(
 		s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(6),
 		s.Padding(5, 10), s.Radius(iui.RadiusCapsule),
 		s.Background(iui.PillBg),
 	)).Children(func() {
-		ui.Icon(icon).Style(s.Of(s.Width(14), s.Height(14), s.TextColor(iui.Primary)))
+		icon.Element(14).Style(s.Of(s.Width(14), s.Height(14), s.TextColor(iui.Primary)))
 		ui.Text(text).Style(s.Of(
 			s.Font(iui.FontSans), s.FontSize(12), s.FontWeight(s.Medium),
 			s.TextColor(iui.BaseContent), s.NoWrap(true),
@@ -1108,12 +1102,12 @@ func oracleMetaChip(icon *ui.SVG, text string) {
 	})
 }
 
-func oracleActionRow(icon *ui.SVG, text string, col s.Color) {
+func oracleActionRow(icon iui.Icon, text string, col s.Color) {
 	ui.Row().Style(s.Of(
 		s.Direction(s.Horizontal), s.Width(s.Fill), s.Align(s.Start), s.Gap(8),
 	)).Children(func() {
 		ui.Box().Style(s.Of(s.PaddingTop(2), s.NoShrink(true))).Children(func() {
-			ui.Icon(icon).Style(s.Of(s.Width(15), s.Height(15), s.TextColor(col)))
+			icon.Element(15).Style(s.Of(s.Width(15), s.Height(15), s.TextColor(col)))
 		})
 		ui.Box().Style(s.Of(s.Grow(1), s.MinWidth(0))).Children(func() {
 			ui.Text(text).Style(s.Of(

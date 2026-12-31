@@ -48,7 +48,7 @@ var authProgressMotion = ui.Animate(&ui.Transition{
 	Colors:    true,
 })
 
-func factorIcon(factorType int) *ui.SVG {
+func factorIcon(factorType int) iui.Icon {
 	switch factorType {
 	case network.FactorPassword:
 		return iui.PasswordIcon
@@ -390,7 +390,7 @@ func (a *App) loginContent(ctx context.Context) {
 												s.Padding(16), s.Gap(12), s.Align(s.Center),
 												s.Radius(iui.RadiusCard), s.Background(iui.CardBg),
 											)).Children(func() {
-												ui.Icon(iui.TimerIcon).Style(s.Of(s.Width(20), s.Height(20), s.TextColor(iui.Primary), s.NoShrink(true)))
+												iui.TimerIcon.Element(20).Style(s.Of(s.Width(20), s.Height(20), s.TextColor(iui.Primary), s.NoShrink(true)))
 												ui.Text(locales.LoginWaitingOtherDevice()).Style(s.Of(
 													s.Font(iui.FontSans), s.FontSize(13.5), s.LineHeight(1.45),
 													s.TextColor(iui.BaseContent), s.Grow(1), s.MinWidth(0),
@@ -557,7 +557,7 @@ func (a *App) loginContent(ctx context.Context) {
 													termsBtn.OnClick(func() { c.OpenURL(solianTermsURL) })
 													termsBtn.Children(func() {
 														ui.Text(locales.LoginTermsLink())
-														ui.Icon(iui.ExternalIcon).Style(s.Of(s.Width(16), s.Height(16), s.NoShrink(true)))
+														iui.ExternalIcon.Element(16).Style(s.Of(s.Width(16), s.Height(16), s.NoShrink(true)))
 													})
 												})
 											})
@@ -594,14 +594,14 @@ func authFormColumn(children func()) {
 
 // authFormHeader matches Solian's AuthFormHeader: 56px circular tonal icon
 // avatar + 16px gap + headlineMedium title (+ optional 8px gap + subtitle).
-func authFormHeader(icon *ui.SVG, title, subtitle string) {
+func authFormHeader(icon iui.Icon, title, subtitle string) {
 	ui.Column().Style(s.Of(s.Width(s.Fill), s.Align(s.Start))).Children(func() {
 		ui.Box().Style(s.Of(
 			s.Width(56), s.Height(56), s.Radius(28),
 			s.Background(iui.RailActiveBg), s.TextColor(iui.RailActiveInk),
 			s.Align(s.Center), s.Justify(s.Center),
 		)).Children(func() {
-			ui.Icon(icon).Style(s.Of(s.Width(28), s.Height(28)))
+			icon.Element(28).Style(s.Of(s.Width(28), s.Height(28)))
 		})
 		ui.Text(title).Style(s.Of(
 			s.PaddingTop(authGap),
@@ -639,7 +639,7 @@ func authAltMethodsRow(label string, buttons func()) {
 
 // authMethodIconButton matches Solian's AuthMethodIconButton: 40×40 circular
 // filled-tonal icon button with 18px icon and tooltip.
-func authMethodIconButton(tooltip string, icon *ui.SVG, disabled bool, onClick func()) {
+func authMethodIconButton(tooltip string, icon iui.Icon, disabled bool, onClick func()) {
 	btn := ui.ButtonBase().Label(tooltip).Tooltip(tooltip).Style(s.Of(
 		s.Width(40), s.Height(40), s.Radius(20), s.NoShrink(true),
 		s.Align(s.Center), s.Justify(s.Center),
@@ -656,7 +656,7 @@ func authMethodIconButton(tooltip string, icon *ui.SVG, disabled bool, onClick f
 		btn.OnClick(onClick)
 	}
 	btn.Children(func() {
-		ui.Icon(icon).Style(s.Of(s.Width(18), s.Height(18)))
+		icon.Element(18).Style(s.Of(s.Width(18), s.Height(18)))
 	})
 }
 
@@ -693,7 +693,7 @@ func authFormActions(o authActionsOptions) {
 				backBtn.OnClick(o.OnBack)
 			}
 			backBtn.Children(func() {
-				ui.Icon(iui.ChevronLeftIcon).Style(s.Of(s.Width(18), s.Height(18), s.NoShrink(true)))
+				iui.ChevronLeftIcon.Element(18).Style(s.Of(s.Width(18), s.Height(18), s.NoShrink(true)))
 				ui.Text(o.BackLabel)
 			})
 		} else {
@@ -718,14 +718,14 @@ func authFormActions(o authActionsOptions) {
 		}
 		nextBtn.Children(func() {
 			ui.Text(o.NextLabel)
-			ui.Icon(iui.ChevronRightIcon).Style(s.Of(s.Width(18), s.Height(18), s.NoShrink(true)))
+			iui.ChevronRightIcon.Element(18).Style(s.Of(s.Width(18), s.Height(18), s.NoShrink(true)))
 		})
 	})
 }
 
 // authSecondaryAction matches Solian's AuthSecondaryAction: right-aligned
 // compact text button in onSurfaceVariant with trailing 18px icon.
-func authSecondaryAction(label string, icon *ui.SVG, enabled bool, onClick func()) {
+func authSecondaryAction(label string, icon iui.Icon, enabled bool, onClick func()) {
 	btn := ui.ButtonBase().Label(label).Style(s.Of(
 		s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(8),
 		s.Padding(8, 12), s.Radius(iui.RadiusCapsule),
@@ -743,13 +743,13 @@ func authSecondaryAction(label string, icon *ui.SVG, enabled bool, onClick func(
 	}
 	btn.Children(func() {
 		ui.Text(label)
-		if icon != nil {
-			ui.Icon(icon).Style(s.Of(s.Width(18), s.Height(18), s.NoShrink(true)))
+		if icon != (iui.Icon{}) {
+			icon.Element(18).Style(s.Of(s.Width(18), s.Height(18), s.NoShrink(true)))
 		}
 	})
 }
 
-func authInlineAction(label string, icon *ui.SVG, enabled bool, onClick func()) {
+func authInlineAction(label string, icon iui.Icon, enabled bool, onClick func()) {
 	btn := ui.ButtonBase().Label(label).Style(s.Of(
 		s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(6),
 		s.Padding(6, 10), s.Radius(iui.RadiusCapsule),
@@ -766,8 +766,8 @@ func authInlineAction(label string, icon *ui.SVG, enabled bool, onClick func()) 
 		btn.OnClick(onClick)
 	}
 	btn.Children(func() {
-		if icon != nil {
-			ui.Icon(icon).Style(s.Of(s.Width(16), s.Height(16), s.NoShrink(true)))
+		if icon != (iui.Icon{}) {
+			icon.Element(16).Style(s.Of(s.Width(16), s.Height(16), s.NoShrink(true)))
 		}
 		ui.Text(label)
 	})
@@ -785,7 +785,7 @@ func authErrorBanner(errSig *ui.Signal[string]) {
 			s.Enter(s.Opacity(0), s.Y(-4)),
 			s.Exit(s.Opacity(0), s.Y(-4)),
 		)).Children(func() {
-			ui.Icon(iui.ErrorIcon).Style(s.Of(s.Width(20), s.Height(20), s.TextColor(iui.Error), s.NoShrink(true)))
+			iui.ErrorIcon.Element(20).Style(s.Of(s.Width(20), s.Height(20), s.TextColor(iui.Error), s.NoShrink(true)))
 			ui.Text(errSig).Style(s.Of(
 				s.Font(iui.FontSans), s.FontSize(13), s.LineHeight(1.45),
 				s.TextColor(iui.Error), s.Grow(1), s.MinWidth(0),
@@ -836,9 +836,7 @@ func authFactorRadioList(
 				row.OnClick(func() { onSelect(f) })
 			}
 			row.Children(func() {
-				ui.Icon(factorIcon(f.Type)).Style(s.Of(
-					s.Width(22), s.Height(22), s.TextColor(iui.Primary), s.NoShrink(true),
-				))
+				factorIcon(f.Type).Element(22).Style(s.Of(s.Width(22), s.Height(22), s.TextColor(iui.Primary), s.NoShrink(true)))
 				ui.Column().Style(s.Of(s.Grow(1), s.MinWidth(0), s.Gap(2))).Children(func() {
 					ui.Text(title).Style(s.Of(
 						s.Font(iui.FontSans), s.FontSize(14.5), s.FontWeight(s.Semibold),

@@ -144,7 +144,6 @@ func (a *App) chatWSStatusPill(st *chatStore) {
 					bg          s.Color
 					fg          s.Color
 					label       string
-					icon        *ui.SVG
 					interactive bool
 				)
 				switch wsSt {
@@ -178,7 +177,6 @@ func (a *App) chatWSStatusPill(st *chatStore) {
 					pill.OnClick(st.reconnectWS)
 				}
 				pill.Children(func() {
-					ui.Icon(icon).Style(s.Of(s.Width(16), s.Height(16), s.TextColor(fg)))
 					ui.Text(label)
 				})
 			})
@@ -378,7 +376,7 @@ func (a *App) chatSidebar(st *chatStore) {
 		))
 		fab.OnClick(func() { st.refreshRooms(false) })
 		fab.Children(func() {
-			ui.Icon(iui.AddIcon).Style(s.Of(s.Width(24), s.Height(24), s.TextColor(iui.FabInk)))
+			iui.AddIcon.Element(24).Style(s.Of(s.Width(24), s.Height(24), s.TextColor(iui.FabInk)))
 		})
 	})
 }
@@ -411,7 +409,7 @@ func (a *App) chatSidebarFloatingHeader(st *chatStore) {
 				))
 				btn.OnClick(func() { st.filterMenuOpen.Set(!st.filterMenuOpen.Peek()) })
 				btn.Children(func() {
-					ui.Icon(icon).Style(s.Of(s.Width(18), s.Height(18), s.NoShrink(true), s.TextColor(iui.BaseContent)))
+					icon.Element(18).Style(s.Of(s.Width(18), s.Height(18), s.NoShrink(true), s.TextColor(iui.BaseContent)))
 					ui.Text(label)
 				})
 			})
@@ -428,7 +426,7 @@ func (a *App) chatSidebarFloatingHeader(st *chatStore) {
 					))
 					markBtn.OnClick(st.markAllRead)
 					markBtn.Children(func() {
-						ui.Icon(iui.DoneAllIcon).Style(s.Of(s.Width(19), s.Height(19)))
+						iui.DoneAllIcon.Element(19).Style(s.Of(s.Width(19), s.Height(19)))
 					})
 				}
 			})
@@ -465,10 +463,10 @@ func (a *App) chatFilterMenu(st *chatStore) {
 						st.filterMenuOpen.Set(false)
 					})
 					row.Children(func() {
-						ui.Icon(icon).Style(s.Of(s.Width(17), s.Height(17), s.TextColor(iui.Dim)))
+						icon.Element(17).Style(s.Of(s.Width(17), s.Height(17), s.TextColor(iui.Dim)))
 						ui.Text(label).Style(s.Of(s.Grow(1)))
 						if selected {
-							ui.Icon(iui.CheckIcon).Style(s.Of(s.Width(16), s.Height(16), s.TextColor(iui.Primary)))
+							iui.CheckIcon.Element(16).Style(s.Of(s.Width(16), s.Height(16), s.TextColor(iui.Primary)))
 						}
 					})
 				}
@@ -549,7 +547,7 @@ func (a *App) chatGroupHeader(title string, picture *network.File, unread int, c
 		if picture != nil {
 			remoteAvatar(title, chatFileURL(a.server, picture), iui.AvatarOptions{Size: iui.AvatarXs})
 		} else {
-			ui.Icon(iui.UsersIcon).Style(s.Of(s.Width(16), s.Height(16), s.TextColor(iui.Dim)))
+			iui.UsersIcon.Element(16).Style(s.Of(s.Width(16), s.Height(16), s.TextColor(iui.Dim)))
 		}
 		ui.Text(title).Style(s.Of(
 			s.Grow(1), s.MinWidth(0), s.Font(iui.FontSans), s.FontSize(12.5),
@@ -573,7 +571,7 @@ func (a *App) chatGroupHeader(title string, picture *network.File, unread int, c
 		if collapsed {
 			chev = iui.ChevronRightIcon
 		}
-		ui.Icon(chev).Style(s.Of(s.Width(16), s.Height(16), s.TextColor(iui.Faint)))
+		chev.Element(16).Style(s.Of(s.Width(16), s.Height(16), s.TextColor(iui.Faint)))
 	})
 }
 
@@ -633,10 +631,10 @@ func (a *App) chatRoomTile(
 						s.FontWeight(weight), s.TextColor(iui.BaseContent), s.SingleLine(true),
 					))
 					if room.EncryptionMode != 0 {
-						ui.Icon(iui.LockIcon).Style(s.Of(s.Width(13), s.Height(13), s.TextColor(iui.Faint), s.NoShrink(true)))
+						iui.LockIcon.Element(13).Style(s.Of(s.Width(13), s.Height(13), s.TextColor(iui.Faint), s.NoShrink(true)))
 					}
 					if room.IsPublic {
-						ui.Icon(iui.GlobeIcon).Style(s.Of(s.Width(13), s.Height(13), s.TextColor(iui.Faint), s.NoShrink(true)))
+						iui.GlobeIcon.Element(13).Style(s.Of(s.Width(13), s.Height(13), s.TextColor(iui.Faint), s.NoShrink(true)))
 					}
 					if sm.LastMessage != nil && !sm.LastMessage.CreatedAt.IsZero() {
 						timeColor := iui.Faint
@@ -882,7 +880,7 @@ func (a *App) chatRoomPane(st *chatStore, showBack bool) {
 				)).Tooltip(locales.ChatJumpToLatest())
 				fab.OnClick(func() { st.scrollToBottom(true) })
 				fab.Children(func() {
-					ui.Icon(iui.ChevronIcon).Style(s.Of(s.Width(20), s.Height(20)))
+					iui.ChevronIcon.Element(20).Style(s.Of(s.Width(20), s.Height(20)))
 				})
 			})
 
@@ -911,7 +909,7 @@ func (a *App) chatRoomHeaderPill(st *chatStore, room network.ChatRoom, roomTitle
 				))
 				back.OnClick(func() { st.selectRoom("") })
 				back.Children(func() {
-					ui.Icon(iui.ChevronLeftIcon).Style(s.Of(s.Width(22), s.Height(22)))
+					iui.ChevronLeftIcon.Element(22).Style(s.Of(s.Width(22), s.Height(22)))
 				})
 			}
 
@@ -924,7 +922,7 @@ func (a *App) chatRoomHeaderPill(st *chatStore, room network.ChatRoom, roomTitle
 						s.LineHeight(1.2), s.TextColor(iui.BaseContent), s.SingleLine(true),
 					))
 					if room.EncryptionMode != 0 {
-						ui.Icon(iui.LockIcon).Style(s.Of(s.Width(13), s.Height(13), s.TextColor(iui.Faint), s.NoShrink(true)))
+						iui.LockIcon.Element(13).Style(s.Of(s.Width(13), s.Height(13), s.TextColor(iui.Faint), s.NoShrink(true)))
 					}
 				})
 
@@ -1004,7 +1002,7 @@ func (a *App) chatRoomInfoPopover(st *chatStore, room network.ChatRoom, roomTitl
 				))
 				closeBtn.OnClick(func() { st.infoOpen.Set(false) })
 				closeBtn.Children(func() {
-					ui.Icon(iui.CloseIcon).Style(s.Of(s.Width(16), s.Height(16)))
+					iui.CloseIcon.Element(16).Style(s.Of(s.Width(16), s.Height(16)))
 				})
 			})
 			if desc := strings.TrimSpace(room.Description); desc != "" {
@@ -1177,7 +1175,7 @@ func (a *App) chatMessageBubble(
 						s.BorderWidth(0, 0, 1, 0), s.BorderColor(iui.LineSoft),
 					)).Children(func() {
 						ui.Row().Style(s.Of(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(4))).Children(func() {
-							ui.Icon(iui.ReplyArrowIcon).Style(s.Of(s.Width(13), s.Height(13), s.TextColor(iui.Dim), s.NoShrink(true)))
+							iui.ReplyArrowIcon.Element(13).Style(s.Of(s.Width(13), s.Height(13), s.TextColor(iui.Dim), s.NoShrink(true)))
 							ui.Text(locales.ChatReplyingTo(quoted.SenderName())).Style(s.Of(
 								s.Font(iui.FontSans), s.FontSize(11.5), s.FontWeight(s.Medium),
 								s.TextColor(iui.Dim), s.SingleLine(true),
@@ -1221,7 +1219,7 @@ func (a *App) chatMessageBubble(
 							))
 						case m.IsEncrypted && strings.TrimSpace(m.Content) == "":
 							ui.Row().Style(s.Of(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(5))).Children(func() {
-								ui.Icon(iui.LockIcon).Style(s.Of(s.Width(14), s.Height(14), s.TextColor(iui.Faint)))
+								iui.LockIcon.Element(14).Style(s.Of(s.Width(14), s.Height(14), s.TextColor(iui.Faint)))
 								ui.Text(locales.ChatMessageEncrypted()).Style(s.Of(
 									s.Font(iui.FontSans), s.FontSize(13.5), s.TextColor(iui.Faint),
 								))
@@ -1279,7 +1277,7 @@ func (a *App) chatMessageBubble(
 					s.Exit(s.Opacity(0), s.Scale(0.95)),
 				))
 				bar.Children(func() {
-					quickBtn := func(label string, icon *ui.SVG, onClick func()) {
+					quickBtn := func(label string, icon iui.Icon, onClick func()) {
 						b := ui.ButtonBase().Label(label).Tooltip(label).Style(s.Of(
 							s.Width(28), s.Height(28), s.Radius(iui.RadiusCapsule),
 							s.Align(s.Center), s.Justify(s.Center),
@@ -1287,7 +1285,7 @@ func (a *App) chatMessageBubble(
 							s.Hover(s.Background(iui.PillBg), s.TextColor(iui.BaseContent)),
 						))
 						b.OnClick(onClick)
-						b.Children(func() { ui.Icon(icon).Style(s.Of(s.Width(16), s.Height(16))) })
+						b.Children(func() { icon.Element(16).Style(s.Of(s.Width(16), s.Height(16))) })
 					}
 					quickBtn(locales.ChatReply(), iui.ReplyArrowIcon, func() { st.startReply(m) })
 					if st.rich != nil && m.ID != "" {
@@ -1383,7 +1381,7 @@ func (a *App) chatMessageAttachments(atts []network.Attachment, hasBodyBlock boo
 					}
 				})
 				row.Children(func() {
-					ui.Icon(iui.ExternalIcon).Style(s.Of(s.Width(14), s.Height(14), s.TextColor(iui.Dim)))
+					iui.ExternalIcon.Element(14).Style(s.Of(s.Width(14), s.Height(14), s.TextColor(iui.Dim)))
 					name := file.Name
 					if name == "" {
 						name = locales.ChatAttachment()
@@ -1470,7 +1468,7 @@ func (a *App) chatComposerPill(st *chatStore, roomTitle string) {
 					s.Direction(s.Horizontal), s.Width(s.Fill), s.Padding(6, 10), s.Gap(8),
 					s.Align(s.Center), s.Radius(iui.RadiusControl), s.Background(iui.CardBg),
 				)).Children(func() {
-					ui.Icon(icon).Style(s.Of(s.Width(16), s.Height(16), s.TextColor(iui.Primary), s.NoShrink(true)))
+					icon.Element(16).Style(s.Of(s.Width(16), s.Height(16), s.TextColor(iui.Primary), s.NoShrink(true)))
 					ui.Column().Style(s.Of(s.Grow(1), s.MinWidth(0), s.Gap(1))).Children(func() {
 						ui.Text(title).Style(s.Of(
 							s.Font(iui.FontSans), s.FontSize(12), s.FontWeight(s.Semibold),
@@ -1490,7 +1488,7 @@ func (a *App) chatComposerPill(st *chatStore, roomTitle string) {
 					))
 					closeBtn.OnClick(st.cancelComposerAction)
 					closeBtn.Children(func() {
-						ui.Icon(iui.CloseIcon).Style(s.Of(s.Width(15), s.Height(15)))
+						iui.CloseIcon.Element(15).Style(s.Of(s.Width(15), s.Height(15)))
 					})
 				})
 			})
@@ -1511,10 +1509,10 @@ func (a *App) chatComposerPill(st *chatStore, roomTitle string) {
 				addBtn.Children(func() {
 					ui.Dynamic(func() {
 						if st.composerExpanded.Get() {
-							ui.Icon(iui.CloseIcon).Style(s.Of(s.Width(20), s.Height(20)))
+							iui.CloseIcon.Element(20).Style(s.Of(s.Width(20), s.Height(20)))
 							return
 						}
-						ui.Icon(iui.AddIcon).Style(s.Of(s.Width(20), s.Height(20)))
+						iui.AddIcon.Element(20).Style(s.Of(s.Width(20), s.Height(20)))
 					})
 				})
 
@@ -1536,7 +1534,7 @@ func (a *App) chatComposerPill(st *chatStore, roomTitle string) {
 				))
 				sendBtn.OnClick(st.submitComposer)
 				sendBtn.Children(func() {
-					ui.Icon(iui.SendIcon).Style(s.Of(s.Width(20), s.Height(20)))
+					iui.SendIcon.Element(20).Style(s.Of(s.Width(20), s.Height(20)))
 				})
 			})
 
@@ -1574,7 +1572,7 @@ func (a *App) chatComposerExpandedDrawer(st *chatStore) {
 			tabs := []struct {
 				idx   int
 				label string
-				icon  *ui.SVG
+				icon  iui.Icon
 			}{
 				{0, "Quick", iui.EditIcon},
 				{1, "Emoji", iui.SmilePlusIcon},
@@ -1599,7 +1597,7 @@ func (a *App) chatComposerExpandedDrawer(st *chatStore) {
 					))
 					btn.OnClick(func() { st.composerTab.Set(tab.idx) })
 					btn.Children(func() {
-						ui.Icon(tab.icon).Style(s.Of(s.Width(15), s.Height(15)))
+						tab.icon.Element(15).Style(s.Of(s.Width(15), s.Height(15)))
 						ui.Text(tab.label)
 					})
 				}
@@ -1634,7 +1632,7 @@ func (a *App) chatComposerExpandedDrawer(st *chatStore) {
 
 			actions := []struct {
 				label   string
-				icon    *ui.SVG
+				icon    iui.Icon
 				snippet string
 			}{
 				{"Code", iui.CodeIcon, "```\n\n```"},
@@ -1655,7 +1653,7 @@ func (a *App) chatComposerExpandedDrawer(st *chatStore) {
 					))
 					card.OnClick(func() { insertDraft(item.snippet) })
 					card.Children(func() {
-						ui.Icon(item.icon).Style(s.Of(s.Width(20), s.Height(20), s.TextColor(iui.BaseContent)))
+						item.icon.Element(20).Style(s.Of(s.Width(20), s.Height(20), s.TextColor(iui.BaseContent)))
 						ui.Text(item.label).Style(s.Of(
 							s.Font(iui.FontSans), s.FontSize(12), s.TextColor(iui.Dim),
 						))
@@ -1666,7 +1664,7 @@ func (a *App) chatComposerExpandedDrawer(st *chatStore) {
 	})
 }
 
-func chatFilterMeta(tab int) (string, *ui.SVG) {
+func chatFilterMeta(tab int) (string, iui.Icon) {
 	switch tab {
 	case chatFilterDirect:
 		return locales.ChatTabDirect(), iui.UserIcon

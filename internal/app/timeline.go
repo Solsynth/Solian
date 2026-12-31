@@ -250,7 +250,7 @@ func (t *timeline) entrancesMenu() {
 	))
 	panel.Children(func() {
 		ui.Column().Style(s.Of(s.Width(s.Fill), s.Gap(2))).Children(func() {
-			menuRow := func(label string, icon *ui.SVG, onClick func()) {
+			menuRow := func(label string, icon iui.Icon, onClick func()) {
 				btn := ui.ButtonBase().Label(label).Style(s.Of(
 					s.Width(s.Fill), s.Height(40), s.Padding(0, 12), s.Gap(10),
 					s.Direction(s.Horizontal), s.Align(s.Center), s.Justify(s.Start),
@@ -264,7 +264,7 @@ func (t *timeline) entrancesMenu() {
 					onClick()
 				})
 				btn.Children(func() {
-					ui.Icon(icon).Style(s.Of(s.Width(18), s.Height(18), s.TextColor(iui.Dim)))
+					icon.Element(18).Style(s.Of(s.Width(18), s.Height(18), s.TextColor(iui.Dim)))
 					ui.Text(label)
 				})
 			}
@@ -371,14 +371,13 @@ func (t *timeline) featuredSection(posts []network.Post) {
 		))
 		btn.OnClick(func() { t.featuredOpen.Set(!t.featuredOpen.Peek()) })
 		btn.Children(func() {
-			ui.Icon(iui.HighlightIcon).Style(s.Of(s.Width(20), s.Height(20), s.TextColor(iui.Primary)))
+			iui.HighlightIcon.Element(20).Style(s.Of(s.Width(20), s.Height(20), s.TextColor(iui.Primary)))
 			ui.Text(locales.FeaturedPosts()).Style(s.Of(
 				s.Font(iui.FontSans), s.FontSize(15.5), s.FontWeight(s.Bold),
 				s.TextColor(iui.BaseContent), s.NoWrap(true),
 			))
 			ui.Box().Style(s.Grow(1))
-			ui.Icon(iui.ChevronIcon).Style(s.Of(
-				s.Width(20), s.Height(20), s.TextColor(iui.BaseContent),
+			iui.ChevronIcon.Element(20).Style(s.Of(s.Width(20), s.Height(20), s.TextColor(iui.BaseContent),
 				s.Dynamic(func() s.Attr {
 					if t.featuredOpen.Get() {
 						return s.Rotate(180)
@@ -388,8 +387,7 @@ func (t *timeline) featuredSection(posts []network.Post) {
 				ui.Animate(&ui.Transition{
 					Animation: ui.Animation{Duration: iui.DurationBase, Ease: iui.EaseOut},
 					Pose:      true,
-				}),
-			))
+				})))
 		})
 
 		ui.Show(t.featuredOpen.Get, func() {
@@ -455,7 +453,7 @@ func onlineTile(count int) {
 				s.Align(s.Center), s.Justify(s.Center), s.TextColor(iui.FabInk),
 			))
 			circle.Children(func() {
-				ui.Icon(iui.UsersIcon).Style(s.Of(s.Width(22), s.Height(22), s.TextColor(iui.FabInk)))
+				iui.UsersIcon.Element(22).Style(s.Of(s.Width(22), s.Height(22), s.TextColor(iui.FabInk)))
 			})
 			if count > 0 {
 				badge := ui.Box().Style(s.Of(
@@ -601,7 +599,7 @@ func (t *timeline) header(wide func() bool) {
 						t.owner.menuOpen.Set(!t.owner.menuOpen.Peek())
 					})
 					btn.Children(func() {
-						ui.Icon(iui.MenuIcon).Style(s.Of(s.Width(22), s.Height(22), s.TextColor(iui.BaseContent)))
+						iui.MenuIcon.Element(22).Style(s.Of(s.Width(22), s.Height(22), s.TextColor(iui.BaseContent)))
 					})
 				})
 
@@ -616,9 +614,7 @@ func (t *timeline) header(wide func() bool) {
 					headerMotion,
 				))
 				title.Children(func() {
-					ui.Icon(iui.CompassIcon).Style(s.Of(
-						s.Width(20), s.Height(20), s.NoShrink(true), s.TextColor(iui.BaseContent),
-					))
+					iui.CompassIcon.Element(20).Style(s.Of(s.Width(20), s.Height(20), s.NoShrink(true), s.TextColor(iui.BaseContent)))
 					ui.Text(locales.NavExplore()).Style(s.Of(
 						s.Font(iui.FontSans), s.FontSize(16), s.FontWeight(s.Semibold),
 						s.LineHeight(1.2), s.LetterSpacing(-0.1), s.TextColor(iui.BaseContent),
@@ -646,7 +642,7 @@ func (t *timeline) header(wide func() bool) {
 	})
 }
 
-func headerIcon(label string, icon *ui.SVG, onClick func()) ui.Element {
+func headerIcon(label string, icon iui.Icon, onClick func()) ui.Element {
 	btn := ui.ButtonBase().Label(label).Tooltip(label).
 		TooltipPlacement(ui.Placement{Side: ui.SideBottom, Align: s.Center, Offset: 6}).
 		Style(s.Of(
@@ -661,7 +657,7 @@ func headerIcon(label string, icon *ui.SVG, onClick func()) ui.Element {
 		btn.OnClick(onClick)
 	}
 	btn.Children(func() {
-		ui.Icon(icon).Style(s.Of(s.Width(21), s.Height(21), s.TextColor(iui.BaseContent)))
+		icon.Element(21).Style(s.Of(s.Width(21), s.Height(21), s.TextColor(iui.BaseContent)))
 	})
 	return btn
 }

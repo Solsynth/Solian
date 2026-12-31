@@ -1884,5 +1884,653 @@
   "cancel": "Cancel",
   "@cancel": {
     "description": "The dismiss button of a dialog."
+  },
+  "create": "Create",
+  "@create": {
+    "description": "Generic create action label."
+  },
+  "update": "Update",
+  "@update": {
+    "description": "Generic update action label."
+  },
+  "edit": "Edit",
+  "@edit": {
+    "description": "Generic edit action label."
+  },
+  "delete": "Delete",
+  "@delete": {
+    "description": "Generic delete action label."
+  },
+  "share": "Share",
+  "@share": {
+    "description": "Generic share action label."
+  },
+  "today": "Today",
+  "@today": {
+    "description": "Generic today action label."
+  },
+  "loading": "Loading…",
+  "@loading": {
+    "description": "Generic loading label."
+  },
+  "save": "Save",
+  "@save": {
+    "description": "Generic save action label."
+  },
+  "preview": "Preview",
+  "@preview": {
+    "description": "Generic preview label."
+  },
+  "eventCountdowns": "Upcoming Events",
+  "@eventCountdowns": {
+    "description": "Title of the upcoming events countdown sheet."
+  },
+  "countdownEmptyHint": "Create events in your calendar to see them here",
+  "@countdownEmptyHint": {
+    "description": "Hint shown when there are no upcoming events."
+  },
+  "countdownAll": "All",
+  "@countdownAll": {
+    "description": "Countdown filter label for all upcoming events."
+  },
+  "countdownWeek": "Week",
+  "@countdownWeek": {
+    "description": "Countdown filter label for the current week."
+  },
+  "countdownMonth": "Month",
+  "@countdownMonth": {
+    "description": "Countdown filter label for the current month."
+  },
+  "countdownYear": "Year",
+  "@countdownYear": {
+    "description": "Countdown filter label for the current year."
+  },
+  "countdownNow": "now",
+  "@countdownNow": {
+    "description": "Countdown text when the event is now."
+  },
+  "countdownTapToSwitch": "tap to switch format",
+  "@countdownTapToSwitch": {
+    "description": "Hint under a live countdown that cycles its time format."
+  },
+  "countdownFutureStatic": "in",
+  "@countdownFutureStatic": {
+    "description": "Prefix shown before a future countdown value."
+  },
+  "countdownPastStatic": "ago",
+  "@countdownPastStatic": {
+    "description": "Suffix shown after a past countdown value."
+  },
+  "countdownSecondsFuture": "in {count}s",
+  "@countdownSecondsFuture": {
+    "description": "Future countdown in seconds.",
+    "placeholders": {
+      "count": {"type": "String", "example": "30"}
+    }
+  },
+  "countdownSecondsPast": "{count}s ago",
+  "@countdownSecondsPast": {
+    "description": "Past countdown in seconds.",
+    "placeholders": {
+      "count": {"type": "String", "example": "30"}
+    }
+  },
+  "countdownMinutesFuture": "in {count}m",
+  "@countdownMinutesFuture": {
+    "description": "Future countdown in minutes.",
+    "placeholders": {
+      "count": {"type": "String", "example": "5"}
+    }
+  },
+  "countdownMinutesPast": "{count}m ago",
+  "@countdownMinutesPast": {
+    "description": "Past countdown in minutes.",
+    "placeholders": {
+      "count": {"type": "String", "example": "5"}
+    }
+  },
+  "countdownHoursFuture": "in {count}h",
+  "@countdownHoursFuture": {
+    "description": "Future countdown in hours.",
+    "placeholders": {
+      "count": {"type": "String", "example": "3"}
+    }
+  },
+  "countdownHoursPast": "{count}h ago",
+  "@countdownHoursPast": {
+    "description": "Past countdown in hours.",
+    "placeholders": {
+      "count": {"type": "String", "example": "3"}
+    }
+  },
+  "countdownDaysFuture": "in {count}d",
+  "@countdownDaysFuture": {
+    "description": "Future countdown in days.",
+    "placeholders": {
+      "count": {"type": "String", "example": "2"}
+    }
+  },
+  "countdownDaysPast": "{count}d ago",
+  "@countdownDaysPast": {
+    "description": "Past countdown in days.",
+    "placeholders": {
+      "count": {"type": "String", "example": "2"}
+    }
+  },
+  "countdownWeeksFuture": "in {count}w",
+  "@countdownWeeksFuture": {
+    "description": "Future countdown in weeks.",
+    "placeholders": {
+      "count": {"type": "String", "example": "1"}
+    }
+  },
+  "countdownWeeksPast": "{count}w ago",
+  "@countdownWeeksPast": {
+    "description": "Past countdown in weeks.",
+    "placeholders": {
+      "count": {"type": "String", "example": "1"}
+    }
+  },
+  "countdownMonthsFuture": "in {count}mo",
+  "@countdownMonthsFuture": {
+    "description": "Future countdown in months.",
+    "placeholders": {
+      "count": {"type": "String", "example": "2"}
+    }
+  },
+  "countdownMonthsPast": "{count}mo ago",
+  "@countdownMonthsPast": {
+    "description": "Past countdown in months.",
+    "placeholders": {
+      "count": {"type": "String", "example": "2"}
+    }
+  },
+  "countdownYearsFuture": "in {count}y",
+  "@countdownYearsFuture": {
+    "description": "Future countdown in years.",
+    "placeholders": {
+      "count": {"type": "String", "example": "1"}
+    }
+  },
+  "countdownYearsPast": "{count}y ago",
+  "@countdownYearsPast": {
+    "description": "Past countdown in years.",
+    "placeholders": {
+      "count": {"type": "String", "example": "1"}
+    }
+  },
+  "eventAllDay": "All Day",
+  "@eventAllDay": {
+    "description": "Label for an all-day event."
+  },
+  "eventAllDayDescription": "This is an all-day event",
+  "@eventAllDayDescription": {
+    "description": "Description beside the all-day event toggle."
+  },
+  "eventAppearance": "Appearance",
+  "@eventAppearance": {
+    "description": "Section title for event icon and background."
+  },
+  "eventBackground": "Background",
+  "@eventBackground": {
+    "description": "Label for an event background image."
+  },
+  "eventCalendarEmpty": "No events on that day.",
+  "@eventCalendarEmpty": {
+    "description": "Empty state for a selected calendar day."
+  },
+  "eventCheckIn": "Check-in",
+  "@eventCheckIn": {
+    "description": "Section title for the check-in entry on a calendar day."
+  },
+  "eventDateTime": "Date & Time",
+  "@eventDateTime": {
+    "description": "Section title for event date and time fields."
+  },
+  "eventDescription": "Description",
+  "@eventDescription": {
+    "description": "Label for the event description field."
+  },
+  "eventDescriptionHint": "Enter event description (optional)",
+  "@eventDescriptionHint": {
+    "description": "Placeholder for the event description field."
+  },
+  "eventEndTime": "End Time",
+  "@eventEndTime": {
+    "description": "Label for the event end time."
+  },
+  "eventIcon": "Icon",
+  "@eventIcon": {
+    "description": "Label for an event icon."
+  },
+  "eventLocation": "Location",
+  "@eventLocation": {
+    "description": "Label for the event location field."
+  },
+  "eventLocationHint": "Enter event location (optional)",
+  "@eventLocationHint": {
+    "description": "Placeholder for the event location field."
+  },
+  "eventNotableDays": "Notable Days",
+  "@eventNotableDays": {
+    "description": "Section title for holidays and notable days."
+  },
+  "eventRecurrence": "Recurrence",
+  "@eventRecurrence": {
+    "description": "Section title for event recurrence."
+  },
+  "eventStartTime": "Start Time",
+  "@eventStartTime": {
+    "description": "Label for the event start time."
+  },
+  "eventStatuses": "Statuses",
+  "@eventStatuses": {
+    "description": "Section title for account statuses on a calendar day."
+  },
+  "eventTags": "Tags",
+  "@eventTags": {
+    "description": "Section title for event tags."
+  },
+  "eventTagsLabel": "Tags",
+  "@eventTagsLabel": {
+    "description": "Label for the event tags field."
+  },
+  "eventTagsHint": "work, birthday, trip",
+  "@eventTagsHint": {
+    "description": "Placeholder for comma-separated event tags."
+  },
+  "eventTagsHelper": "Separate tags with commas",
+  "@eventTagsHelper": {
+    "description": "Helper text under the event tags field."
+  },
+  "eventTime": "Time",
+  "@eventTime": {
+    "description": "Property label for event time."
+  },
+  "eventTitle": "Title",
+  "@eventTitle": {
+    "description": "Label for the event title field."
+  },
+  "eventTitleHint": "Enter event title",
+  "@eventTitleHint": {
+    "description": "Placeholder for the event title field."
+  },
+  "eventUserEvents": "Events",
+  "@eventUserEvents": {
+    "description": "Section title for the user's events on a calendar day."
+  },
+  "eventVisibility": "Visibility",
+  "@eventVisibility": {
+    "description": "Section title for event visibility."
+  },
+  "calendarEventAdd": "Add Event",
+  "@calendarEventAdd": {
+    "description": "Button that adds a calendar event."
+  },
+  "calendarEventCreate": "Create Event",
+  "@calendarEventCreate": {
+    "description": "Title of the calendar event creation dialog."
+  },
+  "calendarEventUpdate": "Update Event",
+  "@calendarEventUpdate": {
+    "description": "Title of the calendar event editing dialog."
+  },
+  "calendarEventDelete": "Delete Event",
+  "@calendarEventDelete": {
+    "description": "Action that deletes a calendar event."
+  },
+  "calendarEventDeleteConfirm": "Are you sure you want to delete this event? This action cannot be undone.",
+  "@calendarEventDeleteConfirm": {
+    "description": "Confirmation body before deleting a calendar event."
+  },
+  "calendarEventEndTimeError": "End time must be after start time",
+  "@calendarEventEndTimeError": {
+    "description": "Validation error for an event ending before it starts."
+  },
+  "calendarEventTitleRequired": "Event title is required",
+  "@calendarEventTitleRequired": {
+    "description": "Validation error for a calendar event without a title."
+  },
+  "calendarEventUnavailable": "Calendar event unavailable",
+  "@calendarEventUnavailable": {
+    "description": "Error state when a calendar event cannot be loaded."
+  },
+  "calendarEventSubscribe": "Subscribe to events",
+  "@calendarEventSubscribe": {
+    "description": "Tooltip for subscribing to another account's public events."
+  },
+  "calendarEventUnsubscribe": "Unsubscribe from events",
+  "@calendarEventUnsubscribe": {
+    "description": "Tooltip for unsubscribing from another account's public events."
+  },
+  "eventHubAllDay": "All day",
+  "@eventHubAllDay": {
+    "description": "Compact all-day label in the calendar views."
+  },
+  "eventHubClearFilters": "Clear filters",
+  "@eventHubClearFilters": {
+    "description": "Action that clears calendar filters."
+  },
+  "eventHubEvents": "Events",
+  "@eventHubEvents": {
+    "description": "Calendar sidebar toggle label."
+  },
+  "eventHubFailedToLoadNotableDay": "Failed to load notable day",
+  "@eventHubFailedToLoadNotableDay": {
+    "description": "Error title in the notable day detail dialog."
+  },
+  "eventHubFilterByTags": "Filter by tags",
+  "@eventHubFilterByTags": {
+    "description": "Title of the tag filter group."
+  },
+  "eventHubFilters": "Filters",
+  "@eventHubFilters": {
+    "description": "Tooltip for the calendar filters button."
+  },
+  "eventHubIncludeNotableDays": "Include notable days",
+  "@eventHubIncludeNotableDays": {
+    "description": "Toggle label for showing holidays and notable days."
+  },
+  "eventHubIncludeNotableDaysDesc": "Show holidays and public notable dates",
+  "@eventHubIncludeNotableDaysDesc": {
+    "description": "Description of the include notable days toggle."
+  },
+  "eventHubNoEvents": "No events",
+  "@eventHubNoEvents": {
+    "description": "Empty state for a day with no calendar events."
+  },
+  "eventHubNoEventsWeek": "No events this week",
+  "@eventHubNoEventsWeek": {
+    "description": "Empty state for a week with no calendar events."
+  },
+  "eventHubNoResultsHint": "Try different tags or keywords",
+  "@eventHubNoResultsHint": {
+    "description": "Hint under the empty calendar search results."
+  },
+  "eventHubNotableDayType": "Notable day type",
+  "@eventHubNotableDayType": {
+    "description": "Title of the notable day type filter group."
+  },
+  "eventHubNotableAnniversary": "Anniversary",
+  "@eventHubNotableAnniversary": {
+    "description": "Notable day filter: anniversary."
+  },
+  "eventHubNotableEvent": "Event",
+  "@eventHubNotableEvent": {
+    "description": "Notable day filter: event."
+  },
+  "eventHubNotableFestival": "Festival",
+  "@eventHubNotableFestival": {
+    "description": "Notable day filter: festival."
+  },
+  "eventHubNotableHoliday": "Holiday",
+  "@eventHubNotableHoliday": {
+    "description": "Notable day filter: holiday."
+  },
+  "eventHubNotableMemorial": "Memorial",
+  "@eventHubNotableMemorial": {
+    "description": "Notable day filter: memorial."
+  },
+  "eventHubSearchClose": "Close search",
+  "@eventHubSearchClose": {
+    "description": "Tooltip for closing calendar search."
+  },
+  "eventHubSearchFailed": "Search failed",
+  "@eventHubSearchFailed": {
+    "description": "Error title when calendar search fails."
+  },
+  "eventHubSearchResults": "Search Results ({count})",
+  "@eventHubSearchResults": {
+    "description": "Heading over calendar search results.",
+    "placeholders": {
+      "count": {"type": "String", "example": "3"}
+    }
+  },
+  "eventHubSelectedDate": "Selected date",
+  "@eventHubSelectedDate": {
+    "description": "Title of the selected date filter group."
+  },
+  "eventHubSelectedDateHint": "Day, week, and year views follow this date",
+  "@eventHubSelectedDateHint": {
+    "description": "Hint under the selected date."
+  },
+  "eventHubToday": "Today",
+  "@eventHubToday": {
+    "description": "Action that jumps the calendar to today."
+  },
+  "eventHubViewDay": "Day",
+  "@eventHubViewDay": {
+    "description": "Calendar view mode: day."
+  },
+  "eventHubViewMonth": "Month",
+  "@eventHubViewMonth": {
+    "description": "Calendar view mode: month."
+  },
+  "eventHubViewWeek": "Week",
+  "@eventHubViewWeek": {
+    "description": "Calendar view mode: week."
+  },
+  "eventHubWeekNumber": "Week {week}",
+  "@eventHubWeekNumber": {
+    "description": "Title of a week in the calendar week view.",
+    "placeholders": {
+      "week": {"type": "String", "example": "1"}
+    }
+  },
+  "eventHubWeekdayFri": "Fri",
+  "@eventHubWeekdayFri": {
+    "description": "Short weekday label: Friday."
+  },
+  "eventHubWeekdayMon": "Mon",
+  "@eventHubWeekdayMon": {
+    "description": "Short weekday label: Monday."
+  },
+  "eventHubWeekdaySat": "Sat",
+  "@eventHubWeekdaySat": {
+    "description": "Short weekday label: Saturday."
+  },
+  "eventHubWeekdaySun": "Sun",
+  "@eventHubWeekdaySun": {
+    "description": "Short weekday label: Sunday."
+  },
+  "eventHubWeekdayThu": "Thu",
+  "@eventHubWeekdayThu": {
+    "description": "Short weekday label: Thursday."
+  },
+  "eventHubWeekdayTue": "Tue",
+  "@eventHubWeekdayTue": {
+    "description": "Short weekday label: Tuesday."
+  },
+  "eventHubWeekdayWed": "Wed",
+  "@eventHubWeekdayWed": {
+    "description": "Short weekday label: Wednesday."
+  },
+  "visibilityFriends": "Friends",
+  "@visibilityFriends": {
+    "description": "Event visibility: friends."
+  },
+  "visibilityFriendsDescription": "Only your friends can see this event",
+  "@visibilityFriendsDescription": {
+    "description": "Description of friends-only event visibility."
+  },
+  "visibilityPrivate": "Private",
+  "@visibilityPrivate": {
+    "description": "Event visibility: private."
+  },
+  "visibilityPrivateDescription": "Only you can see this event",
+  "@visibilityPrivateDescription": {
+    "description": "Description of private event visibility."
+  },
+  "visibilityPublic": "Public",
+  "@visibilityPublic": {
+    "description": "Event visibility: public."
+  },
+  "visibilityPublicDescription": "Everyone can see this event",
+  "@visibilityPublicDescription": {
+    "description": "Description of public event visibility."
+  },
+  "recurrenceNone": "None",
+  "@recurrenceNone": {
+    "description": "Recurrence frequency: none."
+  },
+  "recurrenceDaily": "Daily",
+  "@recurrenceDaily": {
+    "description": "Recurrence frequency: daily."
+  },
+  "recurrenceWeekly": "Weekly",
+  "@recurrenceWeekly": {
+    "description": "Recurrence frequency: weekly."
+  },
+  "recurrenceMonthly": "Monthly",
+  "@recurrenceMonthly": {
+    "description": "Recurrence frequency: monthly."
+  },
+  "recurrenceYearly": "Yearly",
+  "@recurrenceYearly": {
+    "description": "Recurrence frequency: yearly."
+  },
+  "recurrenceEvery": "Every",
+  "@recurrenceEvery": {
+    "description": "Label before the recurrence interval."
+  },
+  "recurrenceDays": "days",
+  "@recurrenceDays": {
+    "description": "Recurrence interval unit: days."
+  },
+  "recurrenceWeeks": "weeks",
+  "@recurrenceWeeks": {
+    "description": "Recurrence interval unit: weeks."
+  },
+  "recurrenceMonths": "months",
+  "@recurrenceMonths": {
+    "description": "Recurrence interval unit: months."
+  },
+  "recurrenceYears": "years",
+  "@recurrenceYears": {
+    "description": "Recurrence interval unit: years."
+  },
+  "recurrenceDaysOfWeek": "Days of week",
+  "@recurrenceDaysOfWeek": {
+    "description": "Label for the weekly recurrence weekday picker."
+  },
+  "recurrenceNoEndDate": "No end date",
+  "@recurrenceNoEndDate": {
+    "description": "Recurrence end mode: no end date."
+  },
+  "recurrenceEndDate": "End Date",
+  "@recurrenceEndDate": {
+    "description": "Label for the recurrence end date."
+  },
+  "recurrencePreview": "Preview",
+  "@recurrencePreview": {
+    "description": "Title of the recurrence preview."
+  },
+  "recurrenceEndsNone": "No end date",
+  "@recurrenceEndsNone": {
+    "description": "Recurrence end option: never ends."
+  },
+  "recurrenceEndsOnDate": "End date",
+  "@recurrenceEndsOnDate": {
+    "description": "Recurrence end option: on a date."
+  },
+  "recurrenceEndsAfter": "After N times",
+  "@recurrenceEndsAfter": {
+    "description": "Recurrence end option: after a count."
+  },
+  "recurrenceTimes": "times",
+  "@recurrenceTimes": {
+    "description": "Unit shown beside recurrence occurrence count."
+  },
+  "checkInResultT0": "Worst",
+  "@checkInResultT0": {
+    "description": "Short check-in result label: worst."
+  },
+  "checkInResultT1": "Poor",
+  "@checkInResultT1": {
+    "description": "Short check-in result label: poor."
+  },
+  "checkInResultT2": "Mid",
+  "@checkInResultT2": {
+    "description": "Short check-in result label: mid."
+  },
+  "checkInResultT3": "Good",
+  "@checkInResultT3": {
+    "description": "Short check-in result label: good."
+  },
+  "checkInResultT4": "Best",
+  "@checkInResultT4": {
+    "description": "Short check-in result label: best."
+  },
+  "holidayPublic": "Public Holiday",
+  "@holidayPublic": {
+    "description": "Holiday type: public."
+  },
+  "holidayBank": "Bank Holiday",
+  "@holidayBank": {
+    "description": "Holiday type: bank."
+  },
+  "holidaySchool": "School Holiday",
+  "@holidaySchool": {
+    "description": "Holiday type: school."
+  },
+  "holidayAuthorities": "Authorities Holiday",
+  "@holidayAuthorities": {
+    "description": "Holiday type: authorities."
+  },
+  "holidayOptional": "Optional Holiday",
+  "@holidayOptional": {
+    "description": "Holiday type: optional."
+  },
+  "holidayObservance": "Observance",
+  "@holidayObservance": {
+    "description": "Holiday type: observance."
+  },
+  "holidayOther": "Holiday",
+  "@holidayOther": {
+    "description": "Holiday type: other."
+  },
+  "searchEvents": "Search events",
+  "@searchEvents": {
+    "description": "Placeholder for the calendar search field."
+  },
+  "noCalendarEvents": "No calendar events",
+  "@noCalendarEvents": {
+    "description": "Empty state when a calendar has no events."
+  },
+  "timeProgressWeek": "Week Progress",
+  "@timeProgressWeek": {
+    "description": "Title of the week progress card."
+  },
+  "timeProgressMonth": "Month Progress",
+  "@timeProgressMonth": {
+    "description": "Title of the month progress card."
+  },
+  "timeProgressYear": "Year Progress",
+  "@timeProgressYear": {
+    "description": "Title of the year progress card."
+  },
+  "timeProgressFuture": "Future",
+  "@timeProgressFuture": {
+    "description": "Legend label for future time."
+  },
+  "timeProgressPast": "Past",
+  "@timeProgressPast": {
+    "description": "Legend label for elapsed time."
+  },
+  "timeProgressToday": "Today",
+  "@timeProgressToday": {
+    "description": "Legend label for today."
+  },
+  "calendarEvent": "Calendar Event",
+  "@calendarEvent": {
+    "description": "Generic calendar event label."
+  },
+  "previousMonth": "Previous month",
+  "@previousMonth": {
+    "description": "Accessible label for the calendar's previous month button."
+  },
+  "nextMonth": "Next month",
+  "@nextMonth": {
+    "description": "Accessible label for the calendar's next month button."
   }
 }

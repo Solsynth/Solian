@@ -124,7 +124,7 @@ func timelineDot() ui.Element {
 
 // avatarWithOverlay draws an account avatar (or a tinted glyph tile when the
 // account is unknown) with a small semantic badge on its lower right.
-func (t *timeline) avatarWithOverlay(a *network.Account, size float32, fallback *ui.SVG, color s.Color, badge *ui.SVG) ui.Element {
+func (t *timeline) avatarWithOverlay(a *network.Account, size float32, fallback iui.Icon, color s.Color, badge iui.Icon) ui.Element {
 	wrap := ui.Box().Style(s.Of(s.Width(size+4), s.Height(size+4), s.NoShrink(true)))
 	wrap.Children(func() {
 		avatar := ui.Box().Style(s.Of(
@@ -134,15 +134,15 @@ func (t *timeline) avatarWithOverlay(a *network.Account, size float32, fallback 
 		if a != nil && (a.Name != "" || a.Nick != "" || a.Profile != nil) {
 			avatar.Children(func() { t.accountAvatarEl(a, size) })
 		} else {
-			if fallback == nil {
+			if fallback == (iui.Icon{}) {
 				fallback = iui.UserIcon
 			}
 			avatar.Style(s.Background(color.Alpha(0.15)), s.Align(s.Center), s.Justify(s.Center))
 			avatar.Children(func() {
-				ui.Icon(fallback).Style(s.Of(s.Width(size*0.5), s.Height(size*0.5), s.TextColor(color)))
+				fallback.Element(size * 0.5).Style(s.Of(s.Width(size*0.5), s.Height(size*0.5), s.TextColor(color)))
 			})
 		}
-		if badge != nil {
+		if badge != (iui.Icon{}) {
 			dot := ui.Box().Style(s.Of(
 				s.Position(s.Absolute), s.Right(0), s.Bottom(0),
 				s.Width(18), s.Height(18), s.Radius(9),
@@ -150,7 +150,7 @@ func (t *timeline) avatarWithOverlay(a *network.Account, size float32, fallback 
 				s.Align(s.Center), s.Justify(s.Center),
 			))
 			dot.Children(func() {
-				ui.Icon(badge).Style(s.Of(s.Width(10), s.Height(10), s.TextColor(s.Hex("#ffffff"))))
+				badge.Element(10).Style(s.Of(s.Width(10), s.Height(10), s.TextColor(s.Hex("#ffffff"))))
 			})
 		} else if color.IsSet() {
 			ui.Box().Style(s.Of(
@@ -176,7 +176,7 @@ func presenceActivityColor(kind string) s.Color {
 	}
 }
 
-func presenceActivityIcon(kind string) *ui.SVG {
+func presenceActivityIcon(kind string) iui.Icon {
 	switch kind {
 	case "gaming":
 		return iui.SportsEsportsIcon
@@ -356,7 +356,7 @@ func (t *timeline) presenceTitleLine(text, url string, secondary bool) {
 			))
 			link.OnClick(func() { ui.Current().OpenURL(url) })
 			link.Children(func() {
-				ui.Icon(iui.ExternalIcon).Style(s.Of(s.Width(14), s.Height(14), s.TextColor(iui.Faint)))
+				iui.ExternalIcon.Element(14).Style(s.Of(s.Width(14), s.Height(14), s.TextColor(iui.Faint)))
 			})
 		}
 	})
@@ -453,7 +453,7 @@ func (t *timeline) statusCard(st *timelineStatus) {
 		ui.Row().Style(s.Of(
 			s.Direction(s.Horizontal), s.Width(s.Fill), s.Align(s.Start), s.Gap(10),
 		)).Children(func() {
-			t.avatarWithOverlay(account, 36, iui.UserIcon, color, nil)
+			t.avatarWithOverlay(account, 36, iui.UserIcon, color, iui.Icon{})
 			ui.Column().Style(s.Of(s.Grow(1), s.MinWidth(0), s.Gap(2))).Children(func() {
 				ui.Row().Style(s.Of(
 					s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(4), s.MinWidth(0),

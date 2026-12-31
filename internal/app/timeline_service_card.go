@@ -41,7 +41,7 @@ func serviceEventLabel(eventType string) string {
 	}
 }
 
-func serviceEventIcon(eventType, workStatus string) *ui.SVG {
+func serviceEventIcon(eventType, workStatus string) iui.Icon {
 	switch eventType {
 	case "profile.updated":
 		return iui.EditIcon
@@ -112,7 +112,7 @@ func workStatusLabel(status string) string {
 	}
 }
 
-func workStatusIcon(status string) *ui.SVG {
+func workStatusIcon(status string) iui.Icon {
 	switch status {
 	case "watching":
 		return iui.PlayCircleIcon
@@ -167,7 +167,7 @@ func workDomainLabel(domain string) string {
 	}
 }
 
-func workDomainIcon(domain string) *ui.SVG {
+func workDomainIcon(domain string) iui.Icon {
 	switch domain {
 	case "music":
 		return iui.MusicNoteIcon
@@ -329,9 +329,7 @@ func (t *timeline) workEventCard(eventType string, payload servicePayload) {
 				})
 			} else {
 				cover.Children(func() {
-					ui.Icon(workDomainIcon(payload.WorkDomain)).Style(s.Of(
-						s.Width(20), s.Height(20), s.TextColor(iui.Dim),
-					))
+					workDomainIcon(payload.WorkDomain).Element(20).Style(s.Of(s.Width(20), s.Height(20), s.TextColor(iui.Dim)))
 				})
 			}
 			ui.Column().Style(s.Of(s.Grow(1), s.MinWidth(0), s.Gap(3))).Children(func() {
@@ -350,9 +348,7 @@ func (t *timeline) workEventCard(eventType string, payload servicePayload) {
 					ui.Row().Style(s.Of(
 						s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(4), s.MinWidth(0),
 					)).Children(func() {
-						ui.Icon(workDomainIcon(payload.WorkDomain)).Style(s.Of(
-							s.Width(13), s.Height(13), s.TextColor(iui.Dim),
-						))
+						workDomainIcon(payload.WorkDomain).Element(13).Style(s.Of(s.Width(13), s.Height(13), s.TextColor(iui.Dim)))
 						ui.Text(strings.Join(parts, " · ")).Style(s.Of(
 							s.Font(iui.FontSans), s.FontSize(12), s.TextColor(iui.Dim), s.SingleLine(true),
 						))
@@ -383,7 +379,7 @@ func (t *timeline) ratingPill(rating int) {
 		s.Background(iui.Warning.Alpha(0.14)),
 	))
 	pill.Children(func() {
-		ui.Icon(iui.StarIcon).Style(s.Of(s.Width(13), s.Height(13), s.TextColor(iui.Warning)))
+		iui.StarIcon.Element(13).Style(s.Of(s.Width(13), s.Height(13), s.TextColor(iui.Warning)))
 		ui.Text(fmt.Sprintf("%d/10", rating)).Style(s.Of(
 			s.Font(iui.FontSans), s.FontSize(11), s.FontWeight(s.Bold), s.TextColor(iui.Warning),
 		))
@@ -398,7 +394,7 @@ func (t *timeline) workStatusPill(status, label string) {
 		s.Background(color.Alpha(0.14)),
 	))
 	pill.Children(func() {
-		ui.Icon(workStatusIcon(status)).Style(s.Of(s.Width(13), s.Height(13), s.TextColor(color)))
+		workStatusIcon(status).Element(13).Style(s.Of(s.Width(13), s.Height(13), s.TextColor(color)))
 		ui.Text(label).Style(s.Of(
 			s.Font(iui.FontSans), s.FontSize(11), s.FontWeight(s.Semibold), s.TextColor(color),
 		))
@@ -425,7 +421,7 @@ func (t *timeline) realmEventCard(payload servicePayload) {
 			s.Background(iui.Primary.Alpha(0.12)), s.Align(s.Center), s.Justify(s.Center),
 		))
 		avatar.Children(func() {
-			ui.Icon(iui.UsersIcon).Style(s.Of(s.Width(20), s.Height(20), s.TextColor(iui.Primary)))
+			iui.UsersIcon.Element(20).Style(s.Of(s.Width(20), s.Height(20), s.TextColor(iui.Primary)))
 		})
 		ui.Column().Style(s.Of(s.Grow(1), s.MinWidth(0), s.Gap(1))).Children(func() {
 			ui.Text(name).Style(s.Of(
@@ -436,8 +432,6 @@ func (t *timeline) realmEventCard(payload servicePayload) {
 				s.Font(iui.FontSans), s.FontSize(11.5), s.TextColor(iui.Faint), s.SingleLine(true),
 			))
 		})
-		ui.Icon(iui.ChevronRightIcon).Style(s.Of(
-			s.Width(18), s.Height(18), s.TextColor(iui.Faint),
-		))
+		iui.ChevronRightIcon.Element(18).Style(s.Of(s.Width(18), s.Height(18), s.TextColor(iui.Faint)))
 	})
 }

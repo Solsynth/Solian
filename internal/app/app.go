@@ -248,6 +248,17 @@ func (a *App) openNotifications() {
 	a.pushRoute(route{kind: routeNotifications})
 }
 
+func (a *App) openCalendar(name string) {
+	a.pushRoute(route{kind: routeCalendar, slug: routeCalendarName(name)})
+}
+
+func (a *App) openCalendarEvent(username, eventID string) {
+	if strings.TrimSpace(eventID) == "" {
+		return
+	}
+	a.pushRoute(route{kind: routeCalendarEvent, slug: routeCalendarName(username), eventID: eventID})
+}
+
 func (a *App) openCompose() {
 	if a.composeMenu == nil {
 		a.composeMenu = ui.NewSignal(false)
@@ -354,7 +365,7 @@ func (a *App) rail() {
 				))
 			btn.OnClick(func() { a.onNav(iui.RailItem{Key: "menu", Label: locales.NavMenu()}) })
 			btn.Children(func() {
-				ui.Icon(iui.MenuIcon).Style(s.Of(s.Width(21), s.Height(21), s.TextColor(iui.BaseContent)))
+				iui.MenuIcon.Element(21).Style(s.Of(s.Width(21), s.Height(21), s.TextColor(iui.BaseContent)))
 			})
 		}})
 	})
@@ -519,6 +530,10 @@ func (a *App) page(wide func() bool) {
 						a.composePage(wide)
 					case routeComposeArticle:
 						a.articleComposePage(wide)
+					case routeCalendar:
+						a.calendarPage(r.slug, wide)
+					case routeCalendarEvent:
+						a.calendarEventDetailPage(r.slug, r.eventID, wide)
 					}
 				})
 			})
@@ -574,12 +589,12 @@ func (a *App) page(wide func() bool) {
 					s.Gap(8), s.Padding(6, 8, 10, 8),
 				))
 				head.Children(func() {
-					iui.BrandLockup(iui.BrandLockupOptions{Name: "Solian", Tagline: "Solar Network", Icon: solianMark})
+					iui.BrandLockup(iui.BrandLockupOptions{Name: "Solian", Tagline: "Solar Network", Icon: iui.SVGIcon(solianMark)})
 				})
 				ui.Column().Style(s.Of(s.Width(s.Fill), s.Gap(2))).Children(func() {
 					for _, item := range []struct {
 						key, label string
-						icon       *ui.SVG
+						icon       iui.Icon
 					}{
 						{"explore", locales.NavExplore(), iui.CompassIcon},
 						{"search", locales.NavSearch(), iui.SearchIcon},
@@ -599,7 +614,7 @@ func (a *App) page(wide func() bool) {
 							a.onNav(iui.RailItem{Key: it.key, Label: it.label})
 						})
 						row.Children(func() {
-							ui.Icon(it.icon).Style(s.Of(s.Width(18), s.Height(18)))
+							it.icon.Element(18).Style(s.Of(s.Width(18), s.Height(18)))
 							ui.Text(it.label)
 						})
 					}

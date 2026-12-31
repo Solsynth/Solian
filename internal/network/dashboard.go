@@ -71,17 +71,21 @@ const (
 // EventCountdownItem is an upcoming holiday or user calendar event returned by
 // GET /stargate/accounts/me/calendar/countdown.
 type EventCountdownItem struct {
-	EventID        string    `json:"event_id"`
-	EventType      int       `json:"event_type"`
-	Title          string    `json:"title"`
-	Description    string    `json:"description"`
-	Location       string    `json:"location"`
-	StartTime      time.Time `json:"start_time"`
-	EndTime        time.Time `json:"end_time"`
-	IsAllDay       bool      `json:"is_all_day"`
-	DaysRemaining  int       `json:"days_remaining"`
-	HoursRemaining int       `json:"hours_remaining"`
-	IsOngoing      bool      `json:"is_ongoing"`
+	EventID        string         `json:"event_id"`
+	EventType      int            `json:"event_type"`
+	Title          string         `json:"title"`
+	Description    string         `json:"description"`
+	Location       string         `json:"location"`
+	StartTime      time.Time      `json:"start_time"`
+	EndTime        time.Time      `json:"end_time"`
+	IsAllDay       bool           `json:"is_all_day"`
+	DaysRemaining  int            `json:"days_remaining"`
+	HoursRemaining int            `json:"hours_remaining"`
+	IsOngoing      bool           `json:"is_ongoing"`
+	Meta           map[string]any `json:"meta"`
+	AccountID      string         `json:"account_id"`
+	Background     *File          `json:"background"`
+	Icon           *File          `json:"icon"`
 }
 
 // FriendOverviewItem is one friend returned by GET /stargate/friends/overview.

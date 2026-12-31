@@ -19,7 +19,7 @@ import (
 type dashCardMeta struct {
 	id   string
 	name func() string
-	icon *ui.SVG
+	icon iui.Icon
 }
 
 var dashCardCatalog = []dashCardMeta{
@@ -143,7 +143,7 @@ func (a *App) dashboardCustomizeModal(st *dashboardState) {
 							s.Padding(10, 12), s.Radius(14), s.Background(iui.CardBg),
 							s.Align(s.Center), s.Gap(10),
 						)).Children(func() {
-							ui.Icon(meta.icon).Style(s.Of(s.Width(18), s.Height(18), s.TextColor(iui.Primary), s.NoShrink(true)))
+							meta.icon.Element(18).Style(s.Of(s.Width(18), s.Height(18), s.TextColor(iui.Primary), s.NoShrink(true)))
 							ui.Box().Style(s.Of(s.Grow(1), s.MinWidth(0))).Children(func() {
 								ui.Text(meta.name()).Style(s.Of(
 									s.Font(iui.FontSans), s.FontSize(13.5), s.FontWeight(s.Medium),
@@ -163,7 +163,7 @@ func (a *App) dashboardCustomizeModal(st *dashboardState) {
 								}
 							})
 							upBtn.Children(func() {
-								ui.Icon(iui.UpvoteIcon).Style(s.Of(s.Width(16), s.Height(16), s.TextColor(iui.Dim)))
+								iui.UpvoteIcon.Element(16).Style(s.Of(s.Width(16), s.Height(16), s.TextColor(iui.Dim)))
 							})
 							// Move down.
 							dnBtn := ui.ButtonBase().Disabled(idx == len(cur)-1).Style(s.Of(
@@ -178,7 +178,7 @@ func (a *App) dashboardCustomizeModal(st *dashboardState) {
 								}
 							})
 							dnBtn.Children(func() {
-								ui.Icon(iui.ArrowDownIcon).Style(s.Of(s.Width(16), s.Height(16), s.TextColor(iui.Dim)))
+								iui.ArrowDownIcon.Element(16).Style(s.Of(s.Width(16), s.Height(16), s.TextColor(iui.Dim)))
 							})
 							// Remove.
 							rmBtn := ui.ButtonBase().Label(locales.Close()).Style(s.Of(
@@ -195,7 +195,7 @@ func (a *App) dashboardCustomizeModal(st *dashboardState) {
 								curSig.Set(next)
 							})
 							rmBtn.Children(func() {
-								ui.Icon(iui.CloseIcon).Style(s.Of(s.Width(16), s.Height(16), s.TextColor(iui.Error)))
+								iui.CloseIcon.Element(16).Style(s.Of(s.Width(16), s.Height(16), s.TextColor(iui.Error)))
 							})
 						})
 					}
@@ -225,7 +225,7 @@ func (a *App) dashboardCustomizeModal(st *dashboardState) {
 									curSig.Set(append(slices.Clone(cur), meta.id))
 								})
 								chip.Children(func() {
-									ui.Icon(meta.icon).Style(s.Of(s.Width(15), s.Height(15), s.TextColor(iui.Primary)))
+									meta.icon.Element(15).Style(s.Of(s.Width(15), s.Height(15), s.TextColor(iui.Primary)))
 									ui.Text(meta.name()).Style(s.Of(
 										s.Font(iui.FontSans), s.FontSize(12.5), s.TextColor(iui.BaseContent),
 									))
@@ -261,7 +261,7 @@ func (a *App) dashboardCustomizeModal(st *dashboardState) {
 							s.Align(s.Center), s.Justify(s.Center),
 						)).Children(func() {
 							if checked {
-								ui.Icon(iui.CheckIcon).Style(s.Of(s.Width(14), s.Height(14), s.TextColor(iui.PrimaryContent)))
+								iui.CheckIcon.Element(14).Style(s.Of(s.Width(14), s.Height(14), s.TextColor(iui.PrimaryContent)))
 							}
 						})
 					})
@@ -280,7 +280,7 @@ func (a *App) dashboardCustomizeModal(st *dashboardState) {
 					showClock.Set(def.ShowClockAndCountdown)
 				})
 				resetBtn.Children(func() {
-					ui.Icon(iui.RestoreIcon).Style(s.Of(s.Width(20), s.Height(20), s.TextColor(iui.Primary)))
+					iui.RestoreIcon.Element(20).Style(s.Of(s.Width(20), s.Height(20), s.TextColor(iui.Primary)))
 					ui.Column().Style(s.Of(s.Grow(1), s.MinWidth(0), s.Gap(2))).Children(func() {
 						ui.Text(locales.DashResetToDefaults()).Style(s.Of(
 							s.Font(iui.FontSans), s.FontSize(13.5), s.FontWeight(s.Semibold), s.TextColor(iui.BaseContent),
@@ -289,7 +289,7 @@ func (a *App) dashboardCustomizeModal(st *dashboardState) {
 							s.Font(iui.FontSans), s.FontSize(12), s.TextColor(iui.Dim),
 						))
 					})
-					ui.Icon(iui.ChevronRightIcon).Style(s.Of(s.Width(18), s.Height(18), s.TextColor(iui.Dim)))
+					iui.ChevronRightIcon.Element(18).Style(s.Of(s.Width(18), s.Height(18), s.TextColor(iui.Dim)))
 				})
 			})
 		})
@@ -313,7 +313,7 @@ func (a *App) dashboardWeatherDetailModal(st *dashboardState) {
 			))
 			refBtn.OnClick(st.fetchWeather)
 			refBtn.Children(func() {
-				ui.Icon(iui.RefreshIcon).Style(s.Of(s.Width(18), s.Height(18), s.TextColor(iui.Dim)))
+				iui.RefreshIcon.Element(18).Style(s.Of(s.Width(18), s.Height(18), s.TextColor(iui.Dim)))
 			})
 		},
 	}, func() {
@@ -328,7 +328,7 @@ func (a *App) dashboardWeatherDetailModal(st *dashboardState) {
 			info := weatherCodeInfo(snap.WeatherCode, snap.IsDay)
 			ui.Column().Style(s.Of(s.Width(s.Fill), s.Padding(20), s.Gap(16))).Children(func() {
 				ui.Row().Style(s.Of(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(16))).Children(func() {
-					ui.Icon(info.icon).Style(s.Of(s.Width(56), s.Height(56), s.TextColor(info.color)))
+					info.icon.Element(56).Style(s.Of(s.Width(56), s.Height(56), s.TextColor(info.color)))
 					ui.Column().Style(s.Of(s.Gap(2))).Children(func() {
 						ui.Text(fmt.Sprintf("%d°", int(math.Round(snap.Temperature)))).Style(s.Of(
 							s.Font(iui.FontSans), s.FontSize(40), s.FontWeight(s.Bold), s.LineHeight(1.05), s.TextColor(iui.BaseContent),
@@ -337,7 +337,7 @@ func (a *App) dashboardWeatherDetailModal(st *dashboardState) {
 							s.Font(iui.FontSans), s.FontSize(15), s.FontWeight(s.Medium), s.TextColor(iui.Dim),
 						))
 						ui.Row().Style(s.Of(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(4))).Children(func() {
-							ui.Icon(iui.LocationIcon).Style(s.Of(s.Width(14), s.Height(14), s.TextColor(iui.Dim)))
+							iui.LocationIcon.Element(14).Style(s.Of(s.Width(14), s.Height(14), s.TextColor(iui.Dim)))
 							ui.Text(snap.LocationLabel).Style(s.Of(s.Font(iui.FontSans), s.FontSize(12.5), s.TextColor(iui.Dim)))
 						})
 					})
@@ -354,7 +354,7 @@ func (a *App) dashboardWeatherDetailModal(st *dashboardState) {
 									s.Font(iui.FontSans), s.FontSize(13), s.FontWeight(s.Medium), s.TextColor(iui.BaseContent), s.Width(86),
 								))
 								ui.Row().Style(s.Of(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(6), s.Grow(1))).Children(func() {
-									ui.Icon(di.icon).Style(s.Of(s.Width(18), s.Height(18), s.TextColor(di.color)))
+									di.icon.Element(18).Style(s.Of(s.Width(18), s.Height(18), s.TextColor(di.color)))
 									ui.Text(di.label).Style(s.Of(s.Font(iui.FontSans), s.FontSize(12.5), s.TextColor(iui.Dim)))
 								})
 								ui.Text(fmt.Sprintf("%d° / %d°", int(math.Round(d.TempMax)), int(math.Round(d.TempMin)))).Style(s.Of(

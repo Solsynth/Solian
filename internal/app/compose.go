@@ -208,53 +208,24 @@ func (a *App) composePublishButton(st *composeState, label string, onDone func()
 	})
 }
 
-// composePage renders Solian's Post Composer screen: a centered card with
-// an optional title and the IslandUI rich text editor.
-func (a *App) composePage(wide func() bool) {
-	st := newComposeState(composeMoment)
-	page := ui.Column().Style(s.Of(
-		s.Width(s.Fill), s.Height(s.Fill), s.Background(iui.Base100),
-	))
-	page.Children(func() {
-		a.subPageHeader(locales.ComposeTitle(), iui.EditIcon, func() {
-			a.composePublishButton(st, locales.ComposePublish(), func() { a.popRoute() })
-		})
-		host := ui.Box().Style(s.Of(s.Grow(1), s.Width(s.Fill), s.MinHeight(0), s.Align(s.Center)))
-		host.Children(func() {
-			col := ui.Column().Style(s.Of(
-				s.Width(s.Fill), s.MaxWidth(720), s.Height(s.Fill), s.MinHeight(0),
-				s.Padding(12, 12, 24, 12), s.Gap(12),
-			))
-			col.Children(func() {
-				if _, ok := a.composeAuthed(); !ok {
-					a.composeSignInBanner()
-				}
-				card := ui.Column().Style(s.Of(
-					s.Width(s.Fill), s.Grow(1), s.MinHeight(0), s.Padding(16), s.Gap(12),
-					s.Radius(iui.RadiusCard), s.Background(iui.CardBg),
-				))
-				card.Children(func() {
-					iui.TextField(st.title, iui.FieldOptions{
-						Label:       locales.ComposeTitleLabel(),
-						Placeholder: locales.ComposeTitlePlaceholder(),
-						Size:        iui.FieldSmall,
-					})
-					iui.TextField(st.description, iui.FieldOptions{
-						Label:       locales.ComposeDescriptionLabel(),
-						Placeholder: locales.ComposeDescriptionPlaceholder(),
-						Size:        iui.FieldSmall,
-					})
-					ed := iui.RichTextEditor(st.doc, iui.RichTextEditorOptions{
-						Label:       locales.ComposeBodyLabel(),
-						Placeholder: locales.ComposeBodyPlaceholder(),
-						Toolbar:     true,
-						MinHeight:   160,
-						Labels:      composeRichLabels(),
-					})
-					ed.Style(s.Of(s.Grow(1), s.MinHeight(0)))
-				})
-			})
-		})
+// composeCompactIcon is the 32 DIP icon control for overlay and sheet
+// headers, matching the smaller dock chrome.
+func composeCompactIcon(label string, icon iui.Icon, onClick func()) ui.Element {
+	btn := ui.ButtonBase().Label(label).Tooltip(label).
+		TooltipPlacement(ui.Placement{Side: ui.SideBottom, Align: s.Center, Offset: 6}).
+		Style(s.Of(
+			s.Width(32), s.Height(32), s.NoShrink(true), s.Radius(16),
+			s.Align(s.Center), s.Justify(s.Center),
+			s.Background(s.Transparent), s.TextColor(iui.BaseContent),
+			s.Hover(s.Background(iui.PillBg)),
+			s.Pressed(s.Background(iui.Base300)),
+			headerMotion,
+		))
+	if onClick != nil {
+		btn.OnClick(onClick)
+	}
+	btn.Children(func() {
+		icon.Element(18).Style(s.Of(s.Width(18), s.Height(18), s.TextColor(iui.BaseContent)))
 	})
 }
 
@@ -358,7 +329,7 @@ func (a *App) articleComposePage(wide func() bool) {
 						OnClick: func() { zen.Set(false) },
 					})
 					exit.Children(func() {
-						ui.Icon(iui.CloseFullscreenIcon).Style(s.Of(s.Width(16), s.Height(16)))
+						iui.CloseFullscreenIcon.Element(16).Style(s.Of(s.Width(16), s.Height(16)))
 						ui.Text(locales.ComposeArticleExitZen())
 					})
 				})
@@ -434,7 +405,7 @@ func (a *App) composeMenuView(c *ui.Context) {
 					s.FontSize(12), s.FontWeight(s.Semibold), s.LetterSpacing(0.10),
 					s.TextColor(iui.Faint), s.Padding(4, 10),
 				))
-				option := func(title, desc string, icon *ui.SVG, onClick func()) {
+				option := func(title, desc string, icon iui.Icon, onClick func()) {
 					row := ui.ButtonBase().Label(title).Style(s.Of(
 						s.Direction(s.Horizontal), s.Width(s.Fill), s.Padding(10, 12), s.Gap(12),
 						s.Align(s.Center), s.Justify(s.Start), s.Radius(iui.RadiusControl),
@@ -454,7 +425,7 @@ func (a *App) composeMenuView(c *ui.Context) {
 							s.Align(s.Center), s.Justify(s.Center),
 						))
 						tile.Children(func() {
-							ui.Icon(icon).Style(s.Of(s.Width(18), s.Height(18)))
+							icon.Element(18).Style(s.Of(s.Width(18), s.Height(18)))
 						})
 						copy := ui.Column().Style(s.Of(s.Grow(1), s.MinWidth(0), s.Gap(2)))
 						copy.Children(func() {
@@ -530,7 +501,7 @@ func (a *App) momentOverlay() {
 					s.Background(iui.Base200),
 				))
 				head.Children(func() {
-					ui.Icon(iui.NotesIcon).Style(s.Of(s.Width(18), s.Height(18), s.TextColor(iui.Primary), s.NoShrink(true)))
+					iui.NotesIcon.Element(18).Style(s.Of(s.Width(18), s.Height(18), s.TextColor(iui.Primary), s.NoShrink(true)))
 					ui.Text(locales.ComposeMomentTitle()).Style(s.Of(
 						s.Font(iui.FontSans), s.FontSize(14), s.FontWeight(s.Semibold),
 						s.TextColor(iui.BaseContent), s.Grow(1), s.MinWidth(0), s.SingleLine(true),
@@ -558,7 +529,7 @@ func (a *App) momentOverlay() {
 							if a.momentExpanded.Get() {
 								icon = iui.CloseFullscreenIcon
 							}
-							ui.Icon(icon).Style(s.Of(s.Width(21), s.Height(21), s.TextColor(iui.BaseContent)))
+							icon.Element(18).Style(s.Of(s.Width(18), s.Height(18), s.TextColor(iui.BaseContent)))
 						})
 					})
 					a.composePublishButton(st, locales.ComposePublish(), func() {
@@ -621,7 +592,7 @@ func (a *App) linkComposeView() {
 				s.Align(s.Center),
 			))
 			head.Children(func() {
-				ui.Icon(iui.LinkIcon).Style(s.Of(s.Width(19), s.Height(19), s.TextColor(iui.Primary), s.NoShrink(true)))
+				iui.LinkIcon.Element(19).Style(s.Of(s.Width(19), s.Height(19), s.TextColor(iui.Primary), s.NoShrink(true)))
 				ui.Text(locales.ComposeLinkTitle()).Style(s.Of(
 					s.FontSize(15), s.FontWeight(s.Semibold), s.TextColor(iui.BaseContent), s.Grow(1),
 				))

@@ -28,7 +28,7 @@ func discoveryTitle(kind string) string {
 	}
 }
 
-func discoveryIcon(kind string) *ui.SVG {
+func discoveryIcon(kind string) iui.Icon {
 	switch kind {
 	case "realm":
 		return iui.PublicIcon
@@ -59,9 +59,7 @@ func (t *timeline) discoveryCard(d *timelineDiscovery) {
 		ui.Row().Style(s.Of(
 			s.Direction(s.Horizontal), s.Width(s.Fill), s.Align(s.Center), s.Gap(8),
 		)).Children(func() {
-			ui.Icon(discoveryIcon(d.kind)).Style(s.Of(
-				s.Width(19), s.Height(19), s.NoShrink(true), s.TextColor(iui.Dim),
-			))
+			discoveryIcon(d.kind).Element(19).Style(s.Of(s.Width(19), s.Height(19), s.NoShrink(true), s.TextColor(iui.Dim)))
 			ui.Text(discoveryTitle(d.kind)).Style(s.Of(
 				s.Font(iui.FontSans), s.FontSize(15.5), s.FontWeight(s.Bold),
 				s.TextColor(iui.BaseContent), s.SingleLine(true),
@@ -132,7 +130,7 @@ func (t *timeline) discoveryReasons(reasons []string) {
 	ui.Row().Style(s.Of(
 		s.Direction(s.Horizontal), s.Width(s.Fill), s.Wrap(true), s.Align(s.Center), s.Gap(8),
 	)).Children(func() {
-		ui.Icon(iui.LightbulbIcon).Style(s.Of(s.Width(16), s.Height(16), s.TextColor(iui.Dim)))
+		iui.LightbulbIcon.Element(16).Style(s.Of(s.Width(16), s.Height(16), s.TextColor(iui.Dim)))
 		for _, reason := range reasons {
 			if strings.TrimSpace(reason) == "" {
 				continue
