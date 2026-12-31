@@ -181,11 +181,12 @@ func (a *App) accountPage(name string, wide func() bool) {
 								}
 								ui.Column().Style(s.Of(s.Width(s.Fill), s.Gap(8))).Children(func() {
 									for _, b := range list {
+										bIcon, bCol := badgeVisual(b)
 										ui.Row().Style(s.Of(
 											s.Direction(s.Horizontal), s.Width(s.Fill), s.Padding(12, 16), s.Gap(12),
 											s.Align(s.Center), s.Radius(iui.RadiusCard), s.Background(iui.CardBg),
 										)).Children(func() {
-											ui.Icon(iui.PartyIcon).Style(s.Of(s.Width(20), s.Height(20), s.TextColor(iui.Primary), s.NoShrink(true)))
+											bIcon.Element(20).Style(s.Of(s.Width(20), s.Height(20), s.TextColor(bCol), s.NoShrink(true)))
 											ui.Column().Style(s.Of(s.Grow(1), s.MinWidth(0), s.Gap(2))).Children(func() {
 												ui.Text(b.DisplayLabel()).Style(s.Of(
 													s.Font(iui.FontSans), s.FontSize(14), s.FontWeight(s.Semibold), s.TextColor(iui.BaseContent),

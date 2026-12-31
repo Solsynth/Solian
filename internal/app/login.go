@@ -282,6 +282,8 @@ func (a *App) loginContent(ctx context.Context) {
 				a.setSession(tok.Token, tok.RefreshToken)
 				resetLogin()
 				a.fetchCurrentAccount(c, false)
+				a.refreshUnreadCounts(c)
+				a.replaceRoute(route{kind: routeAccountHub})
 			})
 		}()
 	}
