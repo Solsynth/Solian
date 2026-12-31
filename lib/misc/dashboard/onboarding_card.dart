@@ -7,6 +7,7 @@ import 'package:island/accounts/screens/progress.dart';
 import 'package:island/core/config.dart';
 import 'package:island/core/theme.dart';
 import 'package:island/core/utils/text.dart';
+import 'package:island/misc/tabs_screen.dart';
 import 'package:island/route.dart';
 import 'package:island/route.gr.dart';
 import 'package:material_symbols_icons/material_symbols_icons.dart';
@@ -15,16 +16,44 @@ import 'package:solar_network_sdk/solar_network_sdk.dart';
 
 const kDashboardOnboardingDismissedPrefix = 'dashboard_onboarding_dismissed_';
 
+typedef _OnboardingDestination =
+    void Function(BuildContext context, StackRouter fallbackRouter);
+
 class _OnboardingMilestoneSpec {
   final String identifier;
   final IconData icon;
-  final void Function(StackRouter router) navigate;
+  final _OnboardingDestination open;
 
   const _OnboardingMilestoneSpec({
     required this.identifier,
     required this.icon,
-    required this.navigate,
+    required this.open,
   });
+}
+
+/// Opens the account page [route] from the account tab's nested stack, so the
+/// page has the tab's landing page beneath it and back pops there. The tab is
+/// switched first because an unbuilt tab's nested router holds only the route
+/// `navigatePath` resolves to.
+void _openAccountPage(
+  BuildContext context,
+  StackRouter fallbackRouter,
+  PageRouteInfo route,
+  String fallbackPath,
+) {
+  if (openTabNestedRoute(context, AccountRoute.name, route)) return;
+  fallbackRouter.navigatePath(fallbackPath);
+}
+
+/// Switches to the tab destination named [routeName] in place.
+void _openTab(
+  BuildContext context,
+  StackRouter fallbackRouter,
+  String routeName,
+  String fallbackPath,
+) {
+  if (openTabDestination(context, routeName)) return;
+  fallbackRouter.navigatePath(fallbackPath);
 }
 
 /// Curated starter achievements from the backend progression system, ordered
@@ -33,32 +62,45 @@ final _kCuratedOnboardingSpecs = <_OnboardingMilestoneSpec>[
   _OnboardingMilestoneSpec(
     identifier: 'first-avatar',
     icon: Symbols.face,
-    navigate: (router) => router.navigatePath('/account/me/update'),
+    open: (context, router) => _openAccountPage(
+      context,
+      router,
+      const AccountUpdateProfileRoute(),
+      '/account/me/update',
+    ),
   ),
   _OnboardingMilestoneSpec(
     identifier: 'initial-post',
     icon: Symbols.edit_square,
-    navigate: (router) => router.push(PostComposeRoute()),
+    open: (context, router) => router.push(PostComposeRoute()),
   ),
   _OnboardingMilestoneSpec(
     identifier: 'initial-reaction',
     icon: Symbols.favorite,
-    navigate: (router) => router.navigatePath('/explore'),
+    open: (context, router) =>
+        _openTab(context, router, ExploreRoute.name, '/explore'),
   ),
   _OnboardingMilestoneSpec(
     identifier: 'initial-realm-join',
     icon: Symbols.public,
-    navigate: (router) => router.navigatePath('/realms'),
+    open: (context, router) =>
+        _openTab(context, router, RealmListRoute.name, '/realms'),
   ),
   _OnboardingMilestoneSpec(
     identifier: 'friends-1',
     icon: Symbols.person_add,
-    navigate: (router) => router.navigatePath('/account/relationships'),
+    open: (context, router) => _openAccountPage(
+      context,
+      router,
+      const RelationshipRoute(),
+      '/account/relationships',
+    ),
   ),
   _OnboardingMilestoneSpec(
     identifier: 'initial-chat',
     icon: Symbols.chat_bubble,
-    navigate: (router) => router.navigatePath('/chat'),
+    open: (context, router) =>
+        _openTab(context, router, ChatRoute.name, '/chat'),
   ),
 ];
 
@@ -105,7 +147,8 @@ class DashboardOnboardingStep {
   final IconData icon;
   final bool isCompleted;
   final SnProgressRewardDefinition? reward;
-  final void Function(StackRouter router) onNavigate;
+  final void Function(BuildContext context, StackRouter fallbackRouter)
+  onNavigate;
 
   const DashboardOnboardingStep({
     required this.identifier,
@@ -202,7 +245,7 @@ DashboardOnboardingState? buildDashboardOnboardingState(
           icon: spec.icon,
           isCompleted: directMatch.isCompleted,
           reward: directMatch.isCompleted ? null : directMatch.reward,
-          onNavigate: spec.navigate,
+          onNavigate: spec.open,
         ),
       );
     } else if (seriesOwner != null && stageMatch != null) {
@@ -217,7 +260,7 @@ DashboardOnboardingState? buildDashboardOnboardingState(
           icon: spec.icon,
           isCompleted: stageMatch.isCompleted,
           reward: stageMatch.isCompleted ? null : seriesOwner.reward,
-          onNavigate: spec.navigate,
+          onNavigate: spec.open,
         ),
       );
     }
@@ -245,7 +288,12 @@ DashboardOnboardingState? buildDashboardOnboardingState(
           icon: _iconForBackendAchievement(achievement.icon),
           isCompleted: achievement.isCompleted,
           reward: achievement.isCompleted ? null : achievement.reward,
-          onNavigate: (router) => router.navigatePath('/account/me/progress'),
+          onNavigate: (context, router) => _openAccountPage(
+            context,
+            router,
+            ProgressRoute(),
+            '/account/me/progress',
+          ),
         ),
       );
     }
@@ -397,12 +445,18 @@ class DashboardOnboardingCard extends ConsumerWidget {
               step: step,
               onTap: step.isCompleted
                   ? null
-                  : () => step.onNavigate(_resolveRouter(context, ref)),
+                  : () =>
+                        step.onNavigate(context, _resolveRouter(context, ref)),
             ),
           const Gap(SolSpace.xs),
           InkWell(
             onTap: () {
-              _resolveRouter(context, ref).navigatePath('/account/me/progress');
+              _openAccountPage(
+                context,
+                _resolveRouter(context, ref),
+                ProgressRoute(),
+                '/account/me/progress',
+              );
             },
             child: Padding(
               padding: const EdgeInsets.fromLTRB(

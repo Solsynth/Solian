@@ -51,6 +51,46 @@ bool openTabDestination(BuildContext context, String routeName) {
   return true;
 }
 
+/// Opens [route] in the nested stack of the tab destination named [routeName],
+/// switching the shell to that tab first.
+///
+/// The route is pushed rather than navigated to, so the tab keeps its own
+/// landing page underneath and back returns there instead of dead-ending (the
+/// nested router of a tab that has not been built yet only holds the target
+/// page after `navigatePath`).
+///
+/// Returns false when [routeName] is not a tab destination or [context] is
+/// outside the shell; the caller then keeps its own navigation.
+bool openTabNestedRoute(
+  BuildContext context,
+  String routeName,
+  PageRouteInfo route,
+) {
+  final tabsRouter = TabsRouterScope.of(context, watch: false)?.controller;
+  if (tabsRouter == null) return false;
+  final index = tabsRouter.stackData.indexWhere(
+    (data) => data.name == routeName,
+  );
+  if (index < 0) return false;
+  if (tabsRouter.activeIndex != index) {
+    tabsRouter.setActiveIndex(index);
+  }
+  void pushWhenReady() {
+    final router = tabsRouter.stackRouterOfIndex(index);
+    // A tab that has not been built yet mounts its nested router first and
+    // fills it with the landing route a frame later; pushing before that
+    // would leave the target page underneath the landing page.
+    if (router == null || router.stack.isEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => pushWhenReady());
+      return;
+    }
+    router.push(route);
+  }
+
+  pushWhenReady();
+  return true;
+}
+
 @RoutePage()
 class TabsScreen extends StatelessWidget {
   const TabsScreen({super.key});
