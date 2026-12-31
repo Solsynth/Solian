@@ -452,39 +452,106 @@ func sheetStyle(radius float32) s.Attr {
 	return s.Of(s.Radius(radius), s.Overflow(s.Clip))
 }
 
-// openMomentCompose opens the floating Moments composer overlay.
+// composePostPage renders the narrow screen's full-page Moments composer, the
+// counterpart of Solian's PostComposeRoute pushed by PostComposeScreen.show.
+func (a *App) composePostPage(wide func() bool) {
+	st := a.momentState
+	if st == nil {
+		st = newComposeState(composeMoment)
+		a.momentState = st
+	}
+	page := ui.Column().Style(s.Of(
+		s.Width(s.Fill), s.Height(s.Fill), s.Background(iui.Base100),
+	))
+	page.Children(func() {
+		a.subPageHeader(locales.ComposeMomentTitle(), iui.NotesIcon, func() {
+			a.composePublishButton(st, locales.ComposePublish(), iui.SizeSmall, func() {
+				a.popRoute()
+			})
+		})
+		host := ui.Box().Style(s.Of(s.Grow(1), s.Width(s.Fill), s.MinHeight(0), s.Align(s.Center)))
+		host.Children(func() {
+			col := ui.Column().Style(s.Of(
+				s.Width(s.Fill), s.MaxWidth(720), s.Height(s.Fill), s.MinHeight(0),
+				s.Padding(12, 16, 24, 16), s.Gap(12),
+			))
+			col.Children(func() {
+				iui.TextField(st.title, iui.FieldOptions{
+					Label:       locales.ComposeTitleLabel(),
+					Placeholder: locales.ComposeTitlePlaceholder(),
+					Size:        iui.FieldSmall,
+				})
+				ed := iui.RichTextEditor(st.doc, iui.RichTextEditorOptions{
+					Label:       locales.ComposeBodyLabel(),
+					Placeholder: locales.ComposeMomentPlaceholder(),
+					Toolbar:     true,
+					MinHeight:   160,
+					Labels:      composeRichLabels(),
+				})
+				ed.Style(s.Of(s.Grow(1), s.MinHeight(0)))
+			})
+		})
+	})
+}
+
+// openMomentCompose opens the floating Moments composer overlay on wide
+// screens and pushes the full-page composer on narrow screens, as Solian's
+// PostComposeScreen.show does.
 func (a *App) openMomentCompose() {
 	a.momentState = newComposeState(composeMoment)
 	a.momentMin.Set(false)
 	a.momentExpanded.Set(false)
+	if c := ui.Current(); c != nil && c.Size().Get().Width < wideBreakpoint {
+		a.pushRoute(route{kind: routeComposePost})
+		return
+	}
 	a.momentOpen.Set(true)
 }
 
 // momentOverlay is the floating quick composer for Moments: anchored bottom
 // right, minimizable and expandable, above the page.
 func (a *App) momentOverlay() {
+	c := ui.Current()
 	ui.Show(func() bool { return a.momentOpen.Get() }, func() {
 		st := a.momentState
 		if st == nil {
 			return
 		}
 		ui.Overlay(func() {
+			margin := func() float32 {
+				if c.Size().Get().Width >= wideBreakpoint {
+					return 24
+				}
+				return 16
+			}
+			availW := func() float32 {
+				return max(c.Size().Get().Width-2*margin(), 260)
+			}
+			availH := func() float32 {
+				size := c.Size().Get()
+				safe := c.SafeArea().Get()
+				return max(size.Height-safe.Top-safe.Bottom-2*margin(), 200)
+			}
 			dock := ui.Column().Style(s.Of(
-				s.Position(s.Absolute), s.Right(20), s.Bottom(20), s.ZIndex(1200),
+				s.Position(s.Absolute),
+				s.Right(func() float32 { return margin() }),
+				s.Bottom(func() float32 { return margin() + c.SafeArea().Get().Bottom }),
+				s.ZIndex(1200),
 				s.Width(func() float32 {
+					desired := float32(520)
 					if a.momentExpanded.Get() {
-						return 700
+						desired = 700
 					}
-					return 520
+					return min(desired, availW())
 				}),
 				s.Height(func() float32 {
+					desired := float32(560)
 					if a.momentMin.Get() {
-						return 52
+						desired = 52
+					} else if a.momentExpanded.Get() {
+						desired = 720
 					}
-					if a.momentExpanded.Get() {
-						return 720
-					}
-					return 560
+					return min(desired, availH())
 				}),
 				s.Radius(iui.RadiusSheet), s.Background(iui.Base200), s.Overflow(s.Clip),
 				s.Shadow(s.BoxShadow{Y: 22, Blur: 56, Spread: -20, Color: s.RGBA(0, 0, 0, 0.55)}),

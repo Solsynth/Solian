@@ -35,6 +35,7 @@ const (
 	routeChat
 	routeNotifications
 	routeComposeArticle
+	routeComposePost
 	routeAccountHub
 	routeLogin
 	routeCreateAccount
@@ -96,6 +97,8 @@ func (r route) key() string {
 		return "notifications"
 	case routeComposeArticle:
 		return "compose-article"
+	case routeComposePost:
+		return "compose-post"
 	case routeAccountHub:
 		return "account-hub"
 	case routeLogin:
@@ -120,8 +123,8 @@ func routeCalendarName(name string) string {
 }
 
 // subPageHeader draws a consistent Solian floating/pinned top bar with a back
-// button (hidden when the route stack cannot pop), title, and optional trailing
-// action for subpages.
+// button when the route stack can pop, the drawer's hamburger on narrow
+// screens otherwise, title, and optional trailing action for subpages.
 func (a *App) subPageHeader(title string, icon iui.Icon, trailing func()) {
 	canPop := func() bool { return len(a.routes.Get()) > 1 }
 	bar := ui.Row().Style(s.Of(
@@ -137,6 +140,11 @@ func (a *App) subPageHeader(title string, icon iui.Icon, trailing func()) {
 		left.Children(func() {
 			ui.Show(canPop, func() {
 				headerIcon(locales.Back(), iui.ArrowBackIcon, a.popRoute)
+			})
+			ui.Show(func() bool {
+				return !canPop() && ui.Current().Size().Get().Width < wideBreakpoint
+			}, func() {
+				headerIcon(locales.OpenNavigation(), iui.MenuIcon, a.toggleMenu)
 			})
 			if icon != (iui.Icon{}) {
 				icon.Element(19).Style(s.Of(s.Width(19), s.Height(19), s.NoShrink(true), s.TextColor(iui.BaseContent)))

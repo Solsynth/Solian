@@ -53,15 +53,16 @@ var paneCardMotion = ui.Animate(&ui.Transition{
 	Opacity:   true,
 })
 
-// pageMotion swaps a subpage over Explore: it slides in from the right and
-// fades, and leaves to the left, as Solian's desktop page route does.
-var pageMotion = ui.Animate(&ui.Transition{
+// pageMotionTransition swaps a subpage over Explore: it slides in from the
+// right and fades; on narrow screens it leaves back to the right, and on wide
+// screens to the left, as Solian's desktop page route does.
+var pageMotionTransition = &ui.Transition{
 	Animation:    ui.Animation{Duration: iui.DurationBase, Ease: ui.EaseOutCubic},
 	Opacity:      true,
 	Pose:         true,
 	ExitDuration: iui.DurationFast,
 	ExitEase:     ui.EaseIn,
-})
+}
 
 // NotificationUnreadCountSource optionally supplies the unread notification count.
 type NotificationUnreadCountSource interface {
@@ -89,23 +90,29 @@ type App struct {
 	source       Source
 	queries      *appQueries
 
-	ws           *network.WSClient
-	wsEnabled    *ui.Signal[bool]
-	wsState      *ui.Signal[network.WSState]
-	wsCtx        *ui.Context
-	wsGen        uint64
-	wsNextID     uint64
-	wsListeners  map[uint64]func(network.WSPacket)
-	wsStateSubs  map[uint64]func(network.WSState, bool)
-	notifSeenIDs *boundedIDSet
-	chatSeenIDs  *boundedIDSet
-	dark         *ui.Signal[bool]
-	menuOpen     *ui.Signal[bool]
-	routes       *ui.Signal[[]route]
-	panePost     *ui.Signal[*network.Post]
-	lightbox     *ui.Signal[*iui.LightboxState]
-	md           *markdown.Options
-	timeline     *timeline
+	ws              *network.WSClient
+	wsEnabled       *ui.Signal[bool]
+	wsState         *ui.Signal[network.WSState]
+	wsCtx           *ui.Context
+	wsGen           uint64
+	wsNextID        uint64
+	wsListeners     map[uint64]func(network.WSPacket)
+	wsStateSubs     map[uint64]func(network.WSState, bool)
+	notifSeenIDs    *boundedIDSet
+	chatSeenIDs     *boundedIDSet
+	dark            *ui.Signal[bool]
+	menuOpen        *ui.Signal[bool]
+	routes          *ui.Signal[[]route]
+	panePost        *ui.Signal[*network.Post]
+	bottomNavHidden *ui.Signal[bool]
+	chatRoomOpen    *ui.Signal[bool]
+	swipeBackX      *ui.Signal[float32]
+	swipeBackDrag   *ui.Signal[bool]
+	swipeBackActive bool
+	swipeBackID     uint64
+	lightbox        *ui.Signal[*iui.LightboxState]
+	md              *markdown.Options
+	timeline        *timeline
 
 	composeMenu    *ui.Signal[bool]
 	momentOpen     *ui.Signal[bool]
@@ -138,19 +145,23 @@ func NewApp(source Source, server string) *App {
 	mdTheme.CodeLineHeight = 1.45
 	mdTheme.BlockSpacing = 0.6
 	a := &App{
-		server:       server,
-		source:       source,
-		me:           ui.NewSignalFunc[*network.CurrentAccount](nil, nil),
-		notifUnread:  ui.NewSignal(0),
-		chatUnread:   ui.NewSignal(0),
-		wsEnabled:    ui.NewSignal(false),
-		wsState:      ui.NewSignal(network.WSStateDisconnected),
-		wsListeners:  map[uint64]func(network.WSPacket){},
-		wsStateSubs:  map[uint64]func(network.WSState, bool){},
-		notifSeenIDs: newBoundedIDSet(512),
-		chatSeenIDs:  newBoundedIDSet(512),
-		routes:       ui.NewSignalFunc([]route{{kind: routeExplore}}, nil),
-		panePost:     ui.NewSignalFunc[*network.Post](nil, nil),
+		server:          server,
+		source:          source,
+		me:              ui.NewSignalFunc[*network.CurrentAccount](nil, nil),
+		notifUnread:     ui.NewSignal(0),
+		chatUnread:      ui.NewSignal(0),
+		wsEnabled:       ui.NewSignal(false),
+		wsState:         ui.NewSignal(network.WSStateDisconnected),
+		wsListeners:     map[uint64]func(network.WSPacket){},
+		wsStateSubs:     map[uint64]func(network.WSState, bool){},
+		notifSeenIDs:    newBoundedIDSet(512),
+		chatSeenIDs:     newBoundedIDSet(512),
+		routes:          ui.NewSignalFunc([]route{{kind: routeExplore}}, nil),
+		panePost:        ui.NewSignalFunc[*network.Post](nil, nil),
+		bottomNavHidden: ui.NewSignal(false),
+		chatRoomOpen:    ui.NewSignal(false),
+		swipeBackX:      ui.NewSignal[float32](0),
+		swipeBackDrag:   ui.NewSignal(false),
 		md: &markdown.Options{
 			Theme:              &mdTheme,
 			PreserveLineBreaks: true,
@@ -171,6 +182,8 @@ func (a *App) currentRoute() route {
 }
 
 func (a *App) pushRoute(r route) {
+	a.resetNavChrome()
+	a.resetSwipeBack()
 	a.panePost.Set(nil)
 	stack := a.routes.Peek()
 	next := make([]route, len(stack)+1)
@@ -180,8 +193,10 @@ func (a *App) pushRoute(r route) {
 }
 
 func (a *App) popRoute() {
+	a.stopSwipeDrag()
 	stack := a.routes.Peek()
 	if len(stack) > 1 {
+		a.resetNavChrome()
 		a.routes.Set(append([]route(nil), stack[:len(stack)-1]...))
 		return
 	}
@@ -191,6 +206,8 @@ func (a *App) popRoute() {
 }
 
 func (a *App) replaceRoute(r route) {
+	a.resetNavChrome()
+	a.resetSwipeBack()
 	a.panePost.Set(nil)
 	a.routes.Set([]route{r})
 }
@@ -619,77 +636,95 @@ func (a *App) page(wide func() bool) {
 		})
 
 		// Subpages overlay the Explore timeline while active.
-		ui.Show(func() bool { return !onExplore() }, func() {
-			sub := ui.Box().Style(s.Of(
-				s.Position(s.Absolute), s.Top(0), s.Left(0), s.Right(0), s.Bottom(0),
-				s.ZIndex(48), s.Background(iui.Base100),
-				pageMotion,
-				s.Enter(s.Opacity(0), s.X(16)),
-				s.Exit(s.Opacity(0), s.X(-8)),
-			)).PassThrough(false)
-			sub.Children(func() {
-				ui.Dynamic(func() {
-					r := a.currentRoute()
-					switch r.kind {
-					case routePostDetail:
-						a.postDetailPage(r.post, wide)
-					case routeCategories:
-						a.categoriesPage(wide)
-					case routeTaxonomyDetail:
-						q := network.Query{Order: network.OrderLatest}
-						icon := iui.TagIcon
-						if r.isCategory {
-							q.Category = r.slug
-							icon = iui.CategoryIcon
-						} else {
-							q.Tag = r.slug
+		subStage := ui.Box().Style(s.Of(
+			s.Position(s.Absolute), s.Top(0), s.Left(0), s.Right(0), s.Bottom(0),
+			s.ZIndex(48),
+		)).PassThrough(true).ChildExit(s.Dynamic(func() s.Attr {
+			w := c.Size().Get().Width
+			if w < wideBreakpoint {
+				return s.Of(s.Opacity(0), s.X(w))
+			}
+			return s.Of(s.Opacity(0), s.X(-8))
+		}))
+		subStage.Children(func() {
+			ui.Show(func() bool { return !onExplore() }, func() {
+				sub := ui.Box().Style(s.Of(
+					s.Position(s.Absolute), s.Top(0), s.Left(0), s.Right(0), s.Bottom(0),
+					s.Background(iui.Base100),
+					s.Enter(s.Opacity(0), s.X(16)),
+					s.Dynamic(func() s.Attr {
+						if a.swipeBackDrag.Get() {
+							return s.Of(s.X(a.swipeBackX.Get()), ui.Animate(nil))
 						}
-						a.filteredFeedPage(r.title, icon, q, wide)
-					case routeShuffle:
-						a.filteredFeedPage(locales.RandomWalk(), iui.ShuffleIcon, network.Query{Shuffle: true}, wide)
-					case routePublisher:
-						a.publisherPage(r.publisher, wide)
-					case routeSearch:
-						a.searchPage(wide)
-					case routeRealms:
-						a.realmsPage(wide)
-					case routeRealmDetail:
-						a.realmDetailPage(r.realm, wide)
-					case routeAccount:
-						a.accountPage(r.slug, wide)
-					case routeAccountHub:
-						a.accountHubPage(wide)
-					case routeLogin:
-						a.loginPage(wide)
-					case routeCreateAccount:
-						a.createAccountPage(wide)
-					case routeSettings:
-						a.settingsPage(wide)
-					case routeAbout:
-						a.aboutPage(wide)
-					case routeDashboard:
-						a.dashboardPage(wide)
-					case routeWallet:
-						a.walletPage(wide)
-					case routeTransactionDetail:
-						a.transactionDetailPage(r.tx, wide)
-					case routeChat:
-						a.chatPage(wide)
-					case routeNotifications:
-						a.notificationsPage(wide)
-					case routeComposeArticle:
-						a.articleComposePage(wide)
-					case routeCalendar:
-						a.calendarPage(r.slug, wide)
-					case routeCalendarEvent:
-						a.calendarEventDetailPage(r.slug, r.eventID, wide)
-					}
+						return s.Of(s.X(a.swipeBackX.Get()), ui.Animate(pageMotionTransition))
+					}),
+				)).PassThrough(false).OnTouch(a.swipeBackTouch)
+				sub.Children(func() {
+					ui.Dynamic(func() {
+						r := a.currentRoute()
+						switch r.kind {
+						case routePostDetail:
+							a.postDetailPage(r.post, wide)
+						case routeCategories:
+							a.categoriesPage(wide)
+						case routeTaxonomyDetail:
+							q := network.Query{Order: network.OrderLatest}
+							icon := iui.TagIcon
+							if r.isCategory {
+								q.Category = r.slug
+								icon = iui.CategoryIcon
+							} else {
+								q.Tag = r.slug
+							}
+							a.filteredFeedPage(r.title, icon, q, wide)
+						case routeShuffle:
+							a.filteredFeedPage(locales.RandomWalk(), iui.ShuffleIcon, network.Query{Shuffle: true}, wide)
+						case routePublisher:
+							a.publisherPage(r.publisher, wide)
+						case routeSearch:
+							a.searchPage(wide)
+						case routeRealms:
+							a.realmsPage(wide)
+						case routeRealmDetail:
+							a.realmDetailPage(r.realm, wide)
+						case routeAccount:
+							a.accountPage(r.slug, wide)
+						case routeAccountHub:
+							a.accountHubPage(wide)
+						case routeLogin:
+							a.loginPage(wide)
+						case routeCreateAccount:
+							a.createAccountPage(wide)
+						case routeSettings:
+							a.settingsPage(wide)
+						case routeAbout:
+							a.aboutPage(wide)
+						case routeDashboard:
+							a.dashboardPage(wide)
+						case routeWallet:
+							a.walletPage(wide)
+						case routeTransactionDetail:
+							a.transactionDetailPage(r.tx, wide)
+						case routeChat:
+							a.chatPage(wide)
+						case routeNotifications:
+							a.notificationsPage(wide)
+						case routeComposeArticle:
+							a.articleComposePage(wide)
+						case routeComposePost:
+							a.composePostPage(wide)
+						case routeCalendar:
+							a.calendarPage(r.slug, wide)
+						case routeCalendarEvent:
+							a.calendarEventDetailPage(r.slug, r.eventID, wide)
+						}
+					})
 				})
 			})
 		})
 
 		// Narrow windows swap the rail for a floating bottom navigation bar.
-		ui.Show(func() bool { return !wide() && onExplore() }, func() {
+		ui.Show(func() bool { return a.bottomNavVisible(c) }, func() {
 			host := ui.Box().Style(s.Of(
 				s.Position(s.Absolute), s.Left(0), s.Right(0), s.Bottom(12),
 				s.Padding(0, 12), s.Align(s.Center), s.ZIndex(50),
@@ -698,7 +733,16 @@ func (a *App) page(wide func() bool) {
 				s.Exit(s.Opacity(0), s.Y(12), s.Scale(0.96)),
 			)).PassThrough(true)
 			host.Children(func() {
-				ui.Box().Style(s.Of(s.Width(s.Fill), s.MaxWidth(440))).Children(func() {
+				ui.Box().Style(s.Of(
+					s.Width(s.Fill), s.MaxWidth(440),
+					s.Y(func() float32 {
+						if a.bottomNavRetracted() {
+							return bottomNavHeight + bottomNavGutter + 24
+						}
+						return 0
+					}),
+					navMotion,
+				)).Children(func() {
 					ui.Dynamic(func() {
 						iui.BottomNav(a.bottomItems(), a.onNav, iui.BottomNavOptions{Label: locales.NavMain()})
 					})
@@ -712,12 +756,13 @@ func (a *App) page(wide func() bool) {
 			fabHost := ui.Box().Style(s.Of(
 				s.Position(s.Absolute), s.Right(16),
 				s.Bottom(func() float32 {
-					if wide() {
+					if wide() || (a.bottomNavVisible(c) && a.bottomNavRetracted()) {
 						return 16
 					}
 					return 82
 				}),
 				s.ZIndex(51),
+				navMotion,
 			))
 			fabHost.Children(func() {
 				iui.Fab(locales.Compose(), iui.EditIcon, a.openCompose)

@@ -152,6 +152,7 @@ func (t *timeline) view() {
 	t.c = c
 	t.pages = t.owner.queries.timeline.Watch(timelineMode)
 	t.startAuxFetch()
+	t.owner.observeBottomNavScroll(t.scroll)
 
 	wide := func() bool { return t.c.Size().Get().Width >= wideBreakpoint }
 
@@ -178,8 +179,13 @@ func (t *timeline) view() {
 		}
 		out = append(out, timelineEventRows(events)...)
 		if !isWide {
-			// Room to scroll the last card above the bottom navigation.
-			out = append(out, feedRow{key: "__bottom__", kind: feedSpacer, spacer: 68})
+			// Room to scroll the last card above the floating bottom
+			// navigation.
+			out = append(out, feedRow{
+				key:    "__bottom__",
+				kind:   feedSpacer,
+				spacer: bottomNavHeight + bottomNavGutter,
+			})
 		}
 		return out
 	}, nil)

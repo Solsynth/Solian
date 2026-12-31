@@ -63,6 +63,15 @@ func (a *App) chatPage(wide func() bool) {
 	st := newChatStore(a, c, cs)
 	ui.OnCleanup(st.close)
 	st.start(wide())
+	a.observeBottomNavScroll(st.listScroll)
+	ui.Watch(func() bool { return st.activeRoomID.Get() != "" }, func(open, _ bool) {
+		if a.chatRoomOpen != nil {
+			a.chatRoomOpen.Set(open)
+		}
+		if a.bottomNavHidden != nil {
+			a.bottomNavHidden.Set(false)
+		}
+	})
 
 	page := ui.Box().Style(s.Of(
 		s.Width(s.Fill), s.Height(s.Fill), s.Background(iui.Base100),
@@ -232,7 +241,8 @@ func (a *App) chatSidebar(st *chatStore) {
 			Extent: 24,
 			Color:  iui.Base100,
 		}, func() {
-			ui.Column().Style(s.Of(s.Width(s.Fill), s.Padding(0, 8, 80, 8), s.Gap(2))).Children(func() {
+			bottom := 80 + a.bottomNavClearance(c)
+			ui.Column().Style(s.Of(s.Width(s.Fill), s.Padding(0, 8, bottom, 8), s.Gap(2))).Children(func() {
 				// Top spacer so the first row clears the floating filter pill.
 				ui.Box().Style(s.Height(62))
 
@@ -301,13 +311,20 @@ func (a *App) chatSidebar(st *chatStore) {
 
 		// Floating '+' FAB at bottom-right of the sidebar (Solian's ChatFabWidget).
 		fab := ui.ButtonBase().Label(locales.Refresh()).Tooltip(locales.Refresh()).Style(s.Of(
-			s.Position(s.Absolute), s.Right(14), s.Bottom(16), s.ZIndex(35),
+			s.Position(s.Absolute), s.Right(14),
+			s.Bottom(func() float32 {
+				if a.bottomNavClearance(c) > 0 && !a.bottomNavRetracted() {
+					return 82
+				}
+				return 16
+			}),
+			s.ZIndex(35),
 			s.Width(52), s.Height(52), s.Radius(16),
 			s.Align(s.Center), s.Justify(s.Center),
 			s.Background(iui.FabBg), s.TextColor(iui.FabInk),
 			s.Shadow(s.BoxShadow{Y: 6, Blur: 18, Spread: -4, Color: s.RGBA(0, 0, 0, 0.45)}),
 			s.Hover(s.Opacity(0.92)),
-			cardMotion,
+			navMotion,
 		))
 		fab.OnClick(func() { st.refreshRooms(false) })
 		fab.Children(func() {
@@ -317,6 +334,7 @@ func (a *App) chatSidebar(st *chatStore) {
 }
 
 func (a *App) chatSidebarFloatingHeader(st *chatStore) {
+	c := ui.Current()
 	bar := ui.Box().Style(s.Of(
 		s.Position(s.Absolute), s.Top(0), s.Left(0), s.Right(0),
 		s.Height(iui.HeaderHeight), s.ZIndex(40),
@@ -327,6 +345,31 @@ func (a *App) chatSidebarFloatingHeader(st *chatStore) {
 			s.Direction(s.Horizontal), s.Width(s.Fill), s.Height(s.Fill),
 			s.Align(s.Center), s.Justify(s.SpaceBetween), s.Gap(8),
 		)).Children(func() {
+			// Narrow screens lead the list with the drawer toggle (or the
+			// back button when the chat page was pushed), as Solian's
+			// PillSplitBar does.
+			ui.Show(func() bool { return c.Size().Get().Width < wideBreakpoint }, func() {
+				canPop := func() bool { return len(a.routes.Get()) > 1 }
+				navBtn := func(label string, icon iui.Icon, onClick func()) {
+					btn := ui.ButtonBase().Label(label).Tooltip(label).Style(s.Of(
+						s.Width(40), s.Height(40), s.NoShrink(true), s.Radius(iui.RadiusCapsule),
+						s.Align(s.Center), s.Justify(s.Center),
+						chatFloatSurface, s.TextColor(iui.BaseContent),
+						s.Hover(s.Background(iui.PillBg)),
+						headerMotion,
+					))
+					btn.OnClick(onClick)
+					btn.Children(func() {
+						icon.Element(21).Style(s.Of(s.Width(21), s.Height(21), s.TextColor(iui.BaseContent)))
+					})
+				}
+				ui.Show(canPop, func() {
+					navBtn(locales.Back(), iui.ArrowBackIcon, a.popRoute)
+				})
+				ui.Show(func() bool { return !canPop() }, func() {
+					navBtn(locales.OpenNavigation(), iui.MenuIcon, a.toggleMenu)
+				})
+			})
 			// Compact floating filter pill: [inbox] All (no chevron, matching Solian).
 			ui.Dynamic(func() {
 				tab := st.filterTab.Get()

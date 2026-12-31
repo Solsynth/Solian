@@ -213,6 +213,8 @@ func (a *App) loginPage(wide func() bool) {
 // out, and AccountFeatureWidget when signed in.
 func (a *App) accountHubPage(wide func() bool) {
 	c := ui.Current()
+	scroll := ui.NewScrollState()
+	a.observeBottomNavScroll(scroll)
 	ctx, cancel := context.WithCancel(context.Background())
 	ui.OnCleanup(cancel)
 
@@ -423,7 +425,7 @@ func (a *App) accountHubPage(wide func() bool) {
 		ui.Dynamic(func() {
 			me := a.me.Get()
 			if me == nil && strings.TrimSpace(a.token) == "" {
-				a.unauthorizedAccountView()
+				a.unauthorizedAccountView(scroll)
 				return
 			}
 
@@ -432,12 +434,13 @@ func (a *App) accountHubPage(wide func() bool) {
 				a.subPageHeader(locales.NavAccount(), iui.UserIcon, nil)
 			}
 
-			sv := iui.ScrollView(iui.ScrollOptions{Extent: 28, Color: iui.Base100}, func() {
+			sv := iui.ScrollView(iui.ScrollOptions{State: scroll, Extent: 28, Color: iui.Base100}, func() {
 				ui.Box().Style(s.Of(
 					s.Width(s.Fill), s.Align(s.Center),
 				)).Children(func() {
 					ui.Column().Style(s.Of(
-						s.Width(s.Fill), s.MaxWidth(640), s.Gap(12), s.PaddingBottom(36),
+						s.Width(s.Fill), s.MaxWidth(640), s.Gap(12),
+						s.PaddingBottom(36+a.bottomNavClearance(c)),
 					)).Children(func() {
 						// 1. _AccountHeader (artwork banner + overlapping avatar, or inline identity).
 						a.accountHeaderSection(me, bgURL)
@@ -567,19 +570,53 @@ func (a *App) accountHubPage(wide func() bool) {
 			})
 			sv.Style(s.Of(s.Grow(1), s.MinHeight(0)))
 		})
+
+		// The artwork header replaces the top bar; narrow screens still need
+		// the page's leading back/drawer control floating over it.
+		ui.Show(func() bool {
+			me := a.me.Get()
+			return network.CurrentAccountBackgroundURL(a.server, me) != "" &&
+				c.Size().Get().Width < wideBreakpoint
+		}, func() {
+			canPop := func() bool { return len(a.routes.Get()) > 1 }
+			navBtn := func(label string, icon iui.Icon, onClick func()) {
+				btn := ui.ButtonBase().Label(label).Tooltip(label).
+					TooltipPlacement(ui.Placement{Side: ui.SideBottom, Align: s.Center, Offset: 6}).
+					Style(s.Of(
+						s.Position(s.Absolute), s.Left(12), s.Top(12), s.ZIndex(50),
+						s.Width(48), s.Height(48), s.Radius(24),
+						s.Align(s.Center), s.Justify(s.Center),
+						s.Background(iui.FrameBg), s.TextColor(iui.BaseContent),
+						s.Shadow(pillShadow),
+						s.Hover(s.Background(iui.PillBg)),
+						headerMotion,
+					))
+				btn.OnClick(onClick)
+				btn.Children(func() {
+					icon.Element(22).Style(s.Of(s.Width(22), s.Height(22), s.TextColor(iui.BaseContent)))
+				})
+			}
+			ui.Show(canPop, func() {
+				navBtn(locales.Back(), iui.ArrowBackIcon, a.popRoute)
+			})
+			ui.Show(func() bool { return !canPop() }, func() {
+				navBtn(locales.OpenNavigation(), iui.MenuIcon, a.toggleMenu)
+			})
+		})
 	})
 }
 
 // unauthorizedAccountView is a 1:1 port of Solian's _UnauthorizedAccountScreen
 // (lib/accounts/account_screen.dart).
-func (a *App) unauthorizedAccountView() {
+func (a *App) unauthorizedAccountView(scroll *ui.ScrollState) {
 	a.subPageHeader(locales.NavAccount(), iui.UserIcon, nil)
 
-	sv := iui.ScrollView(iui.ScrollOptions{Extent: 28, Color: iui.Base100}, func() {
+	c := ui.Current()
+	sv := iui.ScrollView(iui.ScrollOptions{State: scroll, Extent: 28, Color: iui.Base100}, func() {
 		ui.Box().Style(s.Of(
 			s.Width(s.Fill), s.MinHeight(s.Percent(100)),
 			s.Align(s.Center), s.Justify(s.Center),
-			s.Padding(24),
+			s.Padding(24, 24, 24+a.bottomNavClearance(c), 24),
 		)).Children(func() {
 			ui.Column().Style(s.Of(
 				s.Width(s.Fill), s.MaxWidth(360), s.Gap(8), s.Align(s.Stretch),

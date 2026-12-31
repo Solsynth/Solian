@@ -248,6 +248,8 @@ func (st *dashboardState) performCheckIn() {
 func (a *App) dashboardPage(wide func() bool) {
 	c := ui.Current()
 	isAuthed := strings.TrimSpace(a.token) != "" || a.me.Get() != nil
+	dashScroll := ui.NewScrollState()
+	a.observeBottomNavScroll(dashScroll)
 
 	ctx, cancel := context.WithCancel(context.Background())
 	ui.OnCleanup(cancel)
@@ -486,7 +488,7 @@ func (a *App) dashboardPage(wide func() bool) {
 				a.dashboardUnauthorizedCard(wide)
 			})
 		} else {
-			sv := iui.ScrollView(iui.ScrollOptions{Extent: 80, Color: iui.Base100}, func() {
+			sv := iui.ScrollView(iui.ScrollOptions{State: dashScroll, Extent: 80, Color: iui.Base100}, func() {
 				ui.Dynamic(func() {
 					size := c.Size().Get()
 					winH := size.Height
@@ -512,6 +514,11 @@ func (a *App) dashboardPage(wide func() bool) {
 					bottomBand := rawTopBand
 					if bottomBand < 48 {
 						bottomBand = 48
+					}
+					if !isWide {
+						if need := a.bottomNavClearance(c) + 16; bottomBand < need {
+							bottomBand = need
+						}
 					}
 
 					gutter := float32(iui.SpacePage)
