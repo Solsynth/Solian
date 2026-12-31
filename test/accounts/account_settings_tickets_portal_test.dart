@@ -8,6 +8,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:island/accounts/account_pod.dart';
 import 'package:island/accounts/screens/me/account_settings.dart';
 import 'package:island/accounts/widgets/account/account_devices.dart';
+import 'package:island/activity/pulsar_models.dart';
+import 'package:island/activity/pulsar_pod.dart';
 import 'package:island/creators/screens/publishers_form.dart';
 import 'package:island/core/config.dart';
 import 'package:island/core/server_compatibility.dart';
@@ -108,6 +110,9 @@ Future<void> _pumpSettings(WidgetTester tester) async {
         ),
       ),
       publishersManagedProvider.overrideWith((ref) async => <SnPublisher>[]),
+      pulsarBangumiConnectionProvider.overrideWith(
+        (ref) async => const PulsarBangumiConnection(),
+      ),
       serverCapabilitiesProvider.overrideWith(
         (ref) async => <String, ServerCapability>{},
       ),
@@ -199,5 +204,29 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(launchedUrls, ['https://id.solian.app']);
+  });
+
+  testWidgets('former expansion sections render as list tiles opening sheets', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(600, 1800));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    await _pumpSettings(tester);
+    expect(find.byType(AccountSettingsScreen), findsOneWidget);
+    expect(find.byType(ExpansionTile), findsNothing);
+
+    final connectionsTile = find.ancestor(
+      of: find.byIcon(Symbols.link),
+      matching: find.byType(ListTile),
+    );
+    expect(connectionsTile, findsOneWidget);
+
+    await tester.ensureVisible(connectionsTile);
+    await tester.pumpAndSettle();
+    await tester.tap(connectionsTile);
+    await tester.pumpAndSettle();
+
+    expect(find.byIcon(Symbols.add), findsOneWidget);
   });
 }

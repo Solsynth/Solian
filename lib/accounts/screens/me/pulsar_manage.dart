@@ -640,7 +640,7 @@ class _CollectionEditorSheet extends HookConsumerWidget {
                 border: const OutlineInputBorder(),
               ),
             ),
-            SwitchListTile.adaptive(
+            SwitchListTile(
               value: isPublic.value,
               onChanged: (value) => isPublic.value = value,
               contentPadding: EdgeInsets.zero,
@@ -898,7 +898,7 @@ class _CollectionDetailBody extends StatelessWidget {
             ],
           ),
         ),
-        SwitchListTile.adaptive(
+        SwitchListTile(
           value: collection.isPublic,
           onChanged: onSetVisibility,
           contentPadding: const EdgeInsets.symmetric(horizontal: SolSpace.lg),

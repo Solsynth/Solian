@@ -205,34 +205,6 @@ class AccountSettingsScreen extends HookConsumerWidget {
       }
     }
 
-    Future<void> requestResetPassword() async {
-      final confirm = await showConfirmAlert(
-        'accountPasswordChangeDescription'.tr(),
-        'accountPasswordChange'.tr(),
-      );
-      if (!confirm || !context.mounted) return;
-      final captchaTk = await CaptchaScreen.show(context);
-      if (captchaTk == null) return;
-      try {
-        if (context.mounted) showLoadingModal(context);
-        final userInfo = ref.read(userInfoProvider);
-        // Note: Password reset is not yet in the typed API, using raw Dio
-        final dio = ref.read(apiClientProvider);
-        await dio.post(
-          '/stargate/accounts/recovery/password',
-          data: {'account': userInfo.value!.name, 'captcha_token': captchaTk},
-        );
-        if (context.mounted) {
-          showSnackBar('accountPasswordChangeSent'.tr());
-        }
-      } catch (err) {
-        showErrorAlert(err);
-      } finally {
-        if (context.mounted) hideLoadingModal(context);
-      }
-    }
-
-    final authFactors = ref.watch(authFactorsProvider);
     final devicesCount = ref
         .watch(authDevicesProvider)
         .whenOrNull(data: (data) => data.totalCount ?? data.items.length);
@@ -450,202 +422,37 @@ class AccountSettingsScreen extends HookConsumerWidget {
           }
         },
       ),
-      ExpansionTile(
+      ListTile(
+        minLeadingWidth: 44,
         leading: _buildLeadingIcon(context, Symbols.link),
         title: Text('accountConnections').tr(),
         subtitle: Text('accountConnectionsDescription').tr().fontSize(12),
-        tilePadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 2),
-        children: [
-          ref
-              .watch(accountConnectionsProvider)
-              .when(
-                data: (connections) => Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
-                  child: Column(
-                    spacing: 6,
-                    children: [
-                      for (final connection in connections)
-                        Container(
-                          decoration: BoxDecoration(
-                            color: Theme.of(
-                              context,
-                            ).colorScheme.surfaceContainer,
-                            borderRadius: BorderRadius.circular(SolRadius.md),
-                          ),
-                          child: ListTile(
-                            contentPadding: const EdgeInsets.symmetric(
-                              horizontal: 16,
-                              vertical: 2,
-                            ),
-                            title: Text(
-                              getLocalizedProviderName(connection.provider),
-                            ).tr(),
-                            subtitle: connection.meta['email'] != null
-                                ? Text(connection.meta['email'])
-                                : Text(connection.providedIdentifier),
-                            leading: CircleAvatar(
-                              child: getProviderIcon(
-                                connection.provider,
-                                size: 16,
-                                color: Theme.of(
-                                  context,
-                                ).colorScheme.onPrimaryContainer,
-                              ),
-                            ),
-                            trailing: const Icon(Symbols.chevron_right),
-                            onTap: () {
-                              showModalBottomSheet(
-                                context: context,
-                                builder: (context) => AccountConnectionSheet(
-                                  connection: connection,
-                                ),
-                              ).then((value) {
-                                if (value == true) {
-                                  ref.invalidate(accountConnectionsProvider);
-                                }
-                              });
-                            },
-                          ),
-                        ),
-                      Container(
-                        decoration: BoxDecoration(
-                          color: Theme.of(
-                            context,
-                          ).colorScheme.surfaceContainerHigh,
-                          borderRadius: BorderRadius.circular(SolRadius.md),
-                        ),
-                        child: ListTile(
-                          contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 16,
-                            vertical: 2,
-                          ),
-                          title: Text('accountConnectionAdd').tr(),
-                          leading: const Icon(Symbols.add),
-                          trailing: const Icon(Symbols.chevron_right),
-                          onTap: () {
-                            showModalBottomSheet(
-                              context: context,
-                              builder: (context) =>
-                                  const AccountConnectionNewSheet(),
-                            ).then((value) {
-                              if (value == true) {
-                                ref.invalidate(accountConnectionsProvider);
-                              }
-                            });
-                          },
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                error: (err, _) => ResponseErrorWidget(
-                  error: err,
-                  onRetry: () => ref.invalidate(accountConnectionsProvider),
-                ),
-                loading: () => const ResponseLoadingWidget(),
-              ),
-        ],
+        contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 2),
+        trailing: const Icon(Symbols.chevron_right),
+        onTap: () {
+          showModalBottomSheet(
+            context: context,
+            isScrollControlled: true,
+            useSafeArea: true,
+            builder: (context) => const _AccountConnectionsSheet(),
+          );
+        },
       ),
-      ExpansionTile(
+      ListTile(
+        minLeadingWidth: 44,
         leading: _buildLeadingIcon(context, Symbols.security),
         title: Text('accountAuthFactor').tr(),
         subtitle: Text('accountAuthFactorDescription').tr().fontSize(12),
-        tilePadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 2),
-        children: [
-          authFactors.when(
-            data: (factors) => Padding(
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
-              child: Column(
-                spacing: 6,
-                children: [
-                  for (final factor in factors)
-                    Container(
-                      decoration: BoxDecoration(
-                        color: Theme.of(context).colorScheme.surfaceContainer,
-                        borderRadius: BorderRadius.circular(SolRadius.md),
-                      ),
-                      child: ListTile(
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 2,
-                        ),
-                        title: Text(
-                          kFactorTypes[factor.type]!.$1,
-                          style: factor.enabledAt == null
-                              ? const TextStyle(
-                                  decoration: TextDecoration.lineThrough,
-                                )
-                              : null,
-                        ).tr(),
-                        subtitle: Text(
-                          kFactorTypes[factor.type]!.$2,
-                          style: factor.enabledAt == null
-                              ? const TextStyle(
-                                  decoration: TextDecoration.lineThrough,
-                                )
-                              : null,
-                        ).tr(),
-                        leading: CircleAvatar(
-                          backgroundColor: factor.enabledAt == null
-                              ? Theme.of(context).colorScheme.secondaryContainer
-                              : Theme.of(context).colorScheme.primaryContainer,
-                          child: Icon(kFactorTypes[factor.type]!.$3),
-                        ),
-                        trailing: const Icon(Symbols.chevron_right),
-                        isThreeLine: true,
-                        onTap: () {
-                          if (factor.type == 0) {
-                            requestResetPassword();
-                            return;
-                          }
-                          showModalBottomSheet(
-                            context: context,
-                            builder: (context) =>
-                                AuthFactorSheet(factor: factor),
-                          ).then((value) {
-                            if (value == true) {
-                              ref.invalidate(authFactorsProvider);
-                            }
-                          });
-                        },
-                      ),
-                    ),
-                  Container(
-                    decoration: BoxDecoration(
-                      color: Theme.of(context).colorScheme.surfaceContainerHigh,
-                      borderRadius: BorderRadius.circular(SolRadius.md),
-                    ),
-                    child: ListTile(
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 2,
-                      ),
-                      title: Text('authFactorNew').tr(),
-                      leading: const Icon(Symbols.add),
-                      trailing: const Icon(Symbols.chevron_right),
-                      onTap: () {
-                        showModalBottomSheet(
-                          context: context,
-                          isScrollControlled: true,
-                          builder: (context) => const AuthFactorNewSheet(),
-                        ).then((value) {
-                          if (value == true) {
-                            ref.invalidate(authFactorsProvider);
-                          }
-                        });
-                      },
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            error: (err, _) => ResponseErrorWidget(
-              error: err,
-              onRetry: () => ref.invalidate(authFactorsProvider),
-            ),
-            loading: () => const ResponseLoadingWidget(),
-          ),
-        ],
+        contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 2),
+        trailing: const Icon(Symbols.chevron_right),
+        onTap: () {
+          showModalBottomSheet(
+            context: context,
+            isScrollControlled: true,
+            useSafeArea: true,
+            builder: (context) => const _AccountAuthFactorsSheet(),
+          );
+        },
       ),
       ListTile(
         minLeadingWidth: 44,
@@ -658,215 +465,40 @@ class AccountSettingsScreen extends HookConsumerWidget {
           context.router.push(const PhysicalPassportRoute());
         },
       ),
-      ExpansionTile(
+      ListTile(
+        minLeadingWidth: 44,
         leading: _buildLeadingIcon(context, Symbols.contact_mail),
         title: Text('accountContactMethod').tr(),
         subtitle: Text('accountContactMethodDescription').tr().fontSize(12),
-        tilePadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 2),
-        children: [
-          ref
-              .watch(contactMethodsProvider)
-              .when(
-                data: (contacts) => Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
-                  child: Column(
-                    spacing: 6,
-                    children: [
-                      for (final contact in contacts)
-                        Container(
-                          decoration: BoxDecoration(
-                            color: Theme.of(
-                              context,
-                            ).colorScheme.surfaceContainer,
-                            borderRadius: BorderRadius.circular(SolRadius.md),
-                          ),
-                          child: ListTile(
-                            contentPadding: const EdgeInsets.symmetric(
-                              horizontal: 16,
-                              vertical: 2,
-                            ),
-                            title: Text(
-                              contact.content,
-                              style: contact.verifiedAt == null
-                                  ? const TextStyle(
-                                      decoration: TextDecoration.lineThrough,
-                                    )
-                                  : null,
-                            ),
-                            subtitle: Text(
-                              contact.type == 0
-                                  ? 'contactMethodTypeEmail'.tr()
-                                  : 'contactMethodTypePhone'.tr(),
-                              style: contact.verifiedAt == null
-                                  ? const TextStyle(
-                                      decoration: TextDecoration.lineThrough,
-                                    )
-                                  : null,
-                            ),
-                            leading: CircleAvatar(
-                              backgroundColor: contact.verifiedAt == null
-                                  ? Theme.of(
-                                      context,
-                                    ).colorScheme.secondaryContainer
-                                  : Theme.of(
-                                      context,
-                                    ).colorScheme.primaryContainer,
-                              child: Icon(
-                                contact.type == 0
-                                    ? Symbols.mail
-                                    : Symbols.phone,
-                              ),
-                            ),
-                            trailing: const Icon(Symbols.chevron_right),
-                            isThreeLine: false,
-                            onTap: () {
-                              showModalBottomSheet(
-                                context: context,
-                                builder: (context) =>
-                                    ContactMethodSheet(contact: contact),
-                              ).then((value) {
-                                if (value == true) {
-                                  ref.invalidate(contactMethodsProvider);
-                                }
-                              });
-                            },
-                          ),
-                        ),
-                      Container(
-                        decoration: BoxDecoration(
-                          color: Theme.of(
-                            context,
-                          ).colorScheme.surfaceContainerHigh,
-                          borderRadius: BorderRadius.circular(SolRadius.md),
-                        ),
-                        child: ListTile(
-                          contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 16,
-                            vertical: 2,
-                          ),
-                          title: Text('contactMethodNew').tr(),
-                          leading: const Icon(Symbols.add),
-                          trailing: const Icon(Symbols.chevron_right),
-                          onTap: () {
-                            showModalBottomSheet(
-                              context: context,
-                              builder: (context) =>
-                                  const ContactMethodNewSheet(),
-                            ).then((value) {
-                              if (value == true) {
-                                ref.invalidate(contactMethodsProvider);
-                              }
-                            });
-                          },
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                error: (err, _) => ResponseErrorWidget(
-                  error: err,
-                  onRetry: () => ref.invalidate(contactMethodsProvider),
-                ),
-                loading: () => const ResponseLoadingWidget(),
-              ),
-        ],
+        contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 2),
+        trailing: const Icon(Symbols.chevron_right),
+        onTap: () {
+          showModalBottomSheet(
+            context: context,
+            isScrollControlled: true,
+            useSafeArea: true,
+            builder: (context) => const _AccountContactMethodsSheet(),
+          );
+        },
       ),
     ];
 
-    final publishingSettings = ref.watch(publishingSettingsProvider);
-    final publishers = ref.watch(publishersManagedProvider);
-    final fediverseAvailability = ref.watch(fediverseAvailabilityProvider);
-
     final defaultPublisherSettings = [
-      ExpansionTile(
+      ListTile(
+        minLeadingWidth: 44,
         leading: _buildLeadingIcon(context, Symbols.edit),
         title: Text('defaultPublisher').tr(),
         subtitle: Text('defaultPublisherDescription').tr().fontSize(12),
-        tilePadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 2),
-        children: [
-          publishingSettings.when(
-            data: (settings) => publishers.when(
-              data: (publisherList) => fediverseAvailability.when(
-                data: (fediversePublishers) => Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
-                  child: Column(
-                    spacing: 6,
-                    children: [
-                      Container(
-                        decoration: BoxDecoration(
-                          color: Theme.of(context).colorScheme.surfaceContainer,
-                          borderRadius: BorderRadius.circular(SolRadius.md),
-                        ),
-                        child: _PublisherListTile(
-                          title: 'defaultPostingPublisher'.tr(),
-                          publisherId: settings.defaultPostingPublisherId,
-                          publishers: publisherList,
-                          onTap: () => _showPublisherPicker(
-                            context,
-                            ref,
-                            settings.defaultPostingPublisherId,
-                            publisherList,
-                            'posting',
-                          ),
-                        ),
-                      ),
-                      Container(
-                        decoration: BoxDecoration(
-                          color: Theme.of(context).colorScheme.surfaceContainer,
-                          borderRadius: BorderRadius.circular(SolRadius.md),
-                        ),
-                        child: _PublisherListTile(
-                          title: 'defaultReplyPublisher'.tr(),
-                          publisherId: settings.defaultReplyPublisherId,
-                          publishers: publisherList,
-                          onTap: () => _showPublisherPicker(
-                            context,
-                            ref,
-                            settings.defaultReplyPublisherId,
-                            publisherList,
-                            'reply',
-                          ),
-                        ),
-                      ),
-                      Container(
-                        decoration: BoxDecoration(
-                          color: Theme.of(context).colorScheme.surfaceContainer,
-                          borderRadius: BorderRadius.circular(SolRadius.md),
-                        ),
-                        child: _FediversePublisherListTile(
-                          title: 'defaultFediversePublisher'.tr(),
-                          publisherId: settings.defaultFediversePublisherId,
-                          fediversePublishers: fediversePublishers,
-                          onTap: () => _showFediversePublisherPicker(
-                            context,
-                            ref,
-                            settings.defaultFediversePublisherId,
-                            fediversePublishers,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                error: (err, _) => ResponseErrorWidget(
-                  error: err,
-                  onRetry: () => ref.invalidate(fediverseAvailabilityProvider),
-                ),
-                loading: () => const ResponseLoadingWidget(),
-              ),
-              error: (err, _) => ResponseErrorWidget(
-                error: err,
-                onRetry: () => ref.invalidate(publishersManagedProvider),
-              ),
-              loading: () => const ResponseLoadingWidget(),
-            ),
-            error: (err, _) => ResponseErrorWidget(
-              error: err,
-              onRetry: () => ref.invalidate(publishingSettingsProvider),
-            ),
-            loading: () => const ResponseLoadingWidget(),
-          ),
-        ],
+        contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 2),
+        trailing: const Icon(Symbols.chevron_right),
+        onTap: () {
+          showModalBottomSheet(
+            context: context,
+            isScrollControlled: true,
+            useSafeArea: true,
+            builder: (context) => const _DefaultPublisherSheet(),
+          );
+        },
       ),
     ];
 
@@ -1102,6 +734,341 @@ class AccountSettingsScreen extends HookConsumerWidget {
       ),
     );
   }
+}
+
+class _AccountConnectionsSheet extends ConsumerWidget {
+  const _AccountConnectionsSheet();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final connectionsAsync = ref.watch(accountConnectionsProvider);
+
+    return SheetScaffold(
+      titleText: 'accountConnections'.tr(),
+      heightFactor: 0.6,
+      child: SafeArea(
+        child: connectionsAsync.when(
+          data: (connections) => ListView(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+            children: [
+              for (final connection in connections) ...[
+                Material(
+                  color: Theme.of(context).colorScheme.surfaceContainer,
+                  borderRadius: BorderRadius.circular(SolRadius.md),
+                  clipBehavior: Clip.antiAlias,
+                  child: ListTile(
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 2,
+                    ),
+                    title: Text(
+                      getLocalizedProviderName(connection.provider),
+                    ).tr(),
+                    subtitle: connection.meta['email'] != null
+                        ? Text(connection.meta['email'])
+                        : Text(connection.providedIdentifier),
+                    leading: CircleAvatar(
+                      child: getProviderIcon(
+                        connection.provider,
+                        size: 16,
+                        color: Theme.of(context).colorScheme.onPrimaryContainer,
+                      ),
+                    ),
+                    trailing: const Icon(Symbols.chevron_right),
+                    onTap: () {
+                      showModalBottomSheet(
+                        context: context,
+                        builder: (context) =>
+                            AccountConnectionSheet(connection: connection),
+                      ).then((value) {
+                        if (value == true) {
+                          ref.invalidate(accountConnectionsProvider);
+                        }
+                      });
+                    },
+                  ),
+                ),
+                const Gap(6),
+              ],
+              Material(
+                color: Theme.of(context).colorScheme.surfaceContainerHigh,
+                borderRadius: BorderRadius.circular(SolRadius.md),
+                clipBehavior: Clip.antiAlias,
+                child: ListTile(
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 2,
+                  ),
+                  title: Text('accountConnectionAdd').tr(),
+                  leading: const Icon(Symbols.add),
+                  trailing: const Icon(Symbols.chevron_right),
+                  onTap: () {
+                    showModalBottomSheet(
+                      context: context,
+                      builder: (context) => const AccountConnectionNewSheet(),
+                    ).then((value) {
+                      if (value == true) {
+                        ref.invalidate(accountConnectionsProvider);
+                      }
+                    });
+                  },
+                ),
+              ),
+            ],
+          ),
+          error: (err, _) => ResponseErrorWidget(
+            error: err,
+            onRetry: () => ref.invalidate(accountConnectionsProvider),
+          ),
+          loading: () => const ResponseLoadingWidget(),
+        ),
+      ),
+    );
+  }
+}
+
+class _AccountAuthFactorsSheet extends ConsumerWidget {
+  const _AccountAuthFactorsSheet();
+
+  Future<void> _requestResetPassword(
+    BuildContext context,
+    WidgetRef ref,
+  ) async {
+    final confirm = await showConfirmAlert(
+      'accountPasswordChangeDescription'.tr(),
+      'accountPasswordChange'.tr(),
+    );
+    if (!confirm || !context.mounted) return;
+    final captchaTk = await CaptchaScreen.show(context);
+    if (captchaTk == null) return;
+    try {
+      if (context.mounted) showLoadingModal(context);
+      final userInfo = ref.read(userInfoProvider);
+      // Note: Password reset is not yet in the typed API, using raw Dio
+      final dio = ref.read(apiClientProvider);
+      await dio.post(
+        '/stargate/accounts/recovery/password',
+        data: {'account': userInfo.value!.name, 'captcha_token': captchaTk},
+      );
+      if (context.mounted) {
+        showSnackBar('accountPasswordChangeSent'.tr());
+      }
+    } catch (err) {
+      showErrorAlert(err);
+    } finally {
+      if (context.mounted) hideLoadingModal(context);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final authFactors = ref.watch(authFactorsProvider);
+
+    return SheetScaffold(
+      titleText: 'accountAuthFactor'.tr(),
+      heightFactor: 0.6,
+      child: SafeArea(
+        child: authFactors.when(
+          data: (factors) => ListView(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+            children: [
+              for (final factor in factors) ...[
+                Material(
+                  color: Theme.of(context).colorScheme.surfaceContainer,
+                  borderRadius: BorderRadius.circular(SolRadius.md),
+                  clipBehavior: Clip.antiAlias,
+                  child: ListTile(
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 2,
+                    ),
+                    title: Text(
+                      kFactorTypes[factor.type]!.$1,
+                      style: factor.enabledAt == null
+                          ? const TextStyle(
+                              decoration: TextDecoration.lineThrough,
+                            )
+                          : null,
+                    ).tr(),
+                    subtitle: Text(
+                      kFactorTypes[factor.type]!.$2,
+                      style: factor.enabledAt == null
+                          ? const TextStyle(
+                              decoration: TextDecoration.lineThrough,
+                            )
+                          : null,
+                    ).tr(),
+                    leading: CircleAvatar(
+                      backgroundColor: factor.enabledAt == null
+                          ? Theme.of(context).colorScheme.secondaryContainer
+                          : Theme.of(context).colorScheme.primaryContainer,
+                      child: Icon(kFactorTypes[factor.type]!.$3),
+                    ),
+                    trailing: const Icon(Symbols.chevron_right),
+                    isThreeLine: true,
+                    onTap: () {
+                      if (factor.type == 0) {
+                        _requestResetPassword(context, ref);
+                        return;
+                      }
+                      showModalBottomSheet(
+                        context: context,
+                        builder: (context) => AuthFactorSheet(factor: factor),
+                      ).then((value) {
+                        if (value == true) {
+                          ref.invalidate(authFactorsProvider);
+                        }
+                      });
+                    },
+                  ),
+                ),
+                const Gap(6),
+              ],
+              Material(
+                color: Theme.of(context).colorScheme.surfaceContainerHigh,
+                borderRadius: BorderRadius.circular(SolRadius.md),
+                clipBehavior: Clip.antiAlias,
+                child: ListTile(
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 2,
+                  ),
+                  title: Text('authFactorNew').tr(),
+                  leading: const Icon(Symbols.add),
+                  trailing: const Icon(Symbols.chevron_right),
+                  onTap: () {
+                    showModalBottomSheet(
+                      context: context,
+                      isScrollControlled: true,
+                      builder: (context) => const AuthFactorNewSheet(),
+                    ).then((value) {
+                      if (value == true) {
+                        ref.invalidate(authFactorsProvider);
+                      }
+                    });
+                  },
+                ),
+              ),
+            ],
+          ),
+          error: (err, _) => ResponseErrorWidget(
+            error: err,
+            onRetry: () => ref.invalidate(authFactorsProvider),
+          ),
+          loading: () => const ResponseLoadingWidget(),
+        ),
+      ),
+    );
+  }
+}
+
+class _AccountContactMethodsSheet extends ConsumerWidget {
+  const _AccountContactMethodsSheet();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final contactsAsync = ref.watch(contactMethodsProvider);
+
+    return SheetScaffold(
+      titleText: 'accountContactMethod'.tr(),
+      heightFactor: 0.6,
+      child: SafeArea(
+        child: contactsAsync.when(
+          data: (contacts) => ListView(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+            children: [
+              for (final contact in contacts) ...[
+                Material(
+                  color: Theme.of(context).colorScheme.surfaceContainer,
+                  borderRadius: BorderRadius.circular(SolRadius.md),
+                  clipBehavior: Clip.antiAlias,
+                  child: ListTile(
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 2,
+                    ),
+                    title: Text(
+                      contact.content,
+                      style: contact.verifiedAt == null
+                          ? const TextStyle(
+                              decoration: TextDecoration.lineThrough,
+                            )
+                          : null,
+                    ),
+                    subtitle: Text(
+                      contact.type == 0
+                          ? 'contactMethodTypeEmail'.tr()
+                          : 'contactMethodTypePhone'.tr(),
+                      style: contact.verifiedAt == null
+                          ? const TextStyle(
+                              decoration: TextDecoration.lineThrough,
+                            )
+                          : null,
+                    ),
+                    leading: CircleAvatar(
+                      backgroundColor: contact.verifiedAt == null
+                          ? Theme.of(context).colorScheme.secondaryContainer
+                          : Theme.of(context).colorScheme.primaryContainer,
+                      child: Icon(
+                        contact.type == 0 ? Symbols.mail : Symbols.phone,
+                      ),
+                    ),
+                    trailing: const Icon(Symbols.chevron_right),
+                    isThreeLine: false,
+                    onTap: () {
+                      showModalBottomSheet(
+                        context: context,
+                        builder: (context) =>
+                            ContactMethodSheet(contact: contact),
+                      ).then((value) {
+                        if (value == true) {
+                          ref.invalidate(contactMethodsProvider);
+                        }
+                      });
+                    },
+                  ),
+                ),
+                const Gap(6),
+              ],
+              Material(
+                color: Theme.of(context).colorScheme.surfaceContainerHigh,
+                borderRadius: BorderRadius.circular(SolRadius.md),
+                clipBehavior: Clip.antiAlias,
+                child: ListTile(
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 2,
+                  ),
+                  title: Text('contactMethodNew').tr(),
+                  leading: const Icon(Symbols.add),
+                  trailing: const Icon(Symbols.chevron_right),
+                  onTap: () {
+                    showModalBottomSheet(
+                      context: context,
+                      builder: (context) => const ContactMethodNewSheet(),
+                    ).then((value) {
+                      if (value == true) {
+                        ref.invalidate(contactMethodsProvider);
+                      }
+                    });
+                  },
+                ),
+              ),
+            ],
+          ),
+          error: (err, _) => ResponseErrorWidget(
+            error: err,
+            onRetry: () => ref.invalidate(contactMethodsProvider),
+          ),
+          loading: () => const ResponseLoadingWidget(),
+        ),
+      ),
+    );
+  }
+}
+
+class _DefaultPublisherSheet extends ConsumerWidget {
+  const _DefaultPublisherSheet();
 
   Future<void> _showPublisherPicker(
     BuildContext context,
@@ -1169,10 +1136,132 @@ class AccountSettingsScreen extends HookConsumerWidget {
       if (context.mounted) hideLoadingModal(context);
     }
   }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final publishingSettings = ref.watch(publishingSettingsProvider);
+    final publishers = ref.watch(publishersManagedProvider);
+    final fediverseAvailability = ref.watch(fediverseAvailabilityProvider);
+
+    return SheetScaffold(
+      titleText: 'defaultPublisher'.tr(),
+      heightFactor: 0.55,
+      child: SafeArea(
+        child: publishingSettings.when(
+          data: (settings) => publishers.when(
+            data: (publisherList) => fediverseAvailability.when(
+              data: (fediversePublishers) => ListView(
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+                children: [
+                  Material(
+                    color: Theme.of(context).colorScheme.surfaceContainer,
+                    borderRadius: BorderRadius.circular(SolRadius.md),
+                    clipBehavior: Clip.antiAlias,
+                    child: _PublisherListTile(
+                      title: 'defaultPostingPublisher'.tr(),
+                      publisherId: settings.defaultPostingPublisherId,
+                      publishers: publisherList,
+                      onTap: () => _showPublisherPicker(
+                        context,
+                        ref,
+                        settings.defaultPostingPublisherId,
+                        publisherList,
+                        'posting',
+                      ),
+                    ),
+                  ),
+                  const Gap(6),
+                  Material(
+                    color: Theme.of(context).colorScheme.surfaceContainer,
+                    borderRadius: BorderRadius.circular(SolRadius.md),
+                    clipBehavior: Clip.antiAlias,
+                    child: _PublisherListTile(
+                      title: 'defaultReplyPublisher'.tr(),
+                      publisherId: settings.defaultReplyPublisherId,
+                      publishers: publisherList,
+                      onTap: () => _showPublisherPicker(
+                        context,
+                        ref,
+                        settings.defaultReplyPublisherId,
+                        publisherList,
+                        'reply',
+                      ),
+                    ),
+                  ),
+                  const Gap(6),
+                  Material(
+                    color: Theme.of(context).colorScheme.surfaceContainer,
+                    borderRadius: BorderRadius.circular(SolRadius.md),
+                    clipBehavior: Clip.antiAlias,
+                    child: _FediversePublisherListTile(
+                      title: 'defaultFediversePublisher'.tr(),
+                      publisherId: settings.defaultFediversePublisherId,
+                      fediversePublishers: fediversePublishers,
+                      onTap: () => _showFediversePublisherPicker(
+                        context,
+                        ref,
+                        settings.defaultFediversePublisherId,
+                        fediversePublishers,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              error: (err, _) => ResponseErrorWidget(
+                error: err,
+                onRetry: () => ref.invalidate(fediverseAvailabilityProvider),
+              ),
+              loading: () => const ResponseLoadingWidget(),
+            ),
+            error: (err, _) => ResponseErrorWidget(
+              error: err,
+              onRetry: () => ref.invalidate(publishersManagedProvider),
+            ),
+            loading: () => const ResponseLoadingWidget(),
+          ),
+          error: (err, _) => ResponseErrorWidget(
+            error: err,
+            onRetry: () => ref.invalidate(publishingSettingsProvider),
+          ),
+          loading: () => const ResponseLoadingWidget(),
+        ),
+      ),
+    );
+  }
 }
 
-class _BangumiSyncSettingsTile extends HookConsumerWidget {
+class _BangumiSyncSettingsTile extends ConsumerWidget {
   const _BangumiSyncSettingsTile();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final connectionAsync = ref.watch(pulsarBangumiConnectionProvider);
+    final current = connectionAsync.value;
+    final subtitle = current?.linked == true
+        ? '@${current!.remoteUsername}'
+        : 'pulsarBangumiDescription'.tr();
+
+    return ListTile(
+      minLeadingWidth: 44,
+      leading: _buildLeadingIcon(context, Symbols.sync_alt),
+      title: Text('pulsarBangumiSync'.tr()),
+      subtitle: Text(subtitle).fontSize(12),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 2),
+      trailing: const Icon(Symbols.chevron_right),
+      onTap: () {
+        showModalBottomSheet(
+          context: context,
+          isScrollControlled: true,
+          useSafeArea: true,
+          builder: (context) => const _BangumiSyncSheet(),
+        );
+      },
+    );
+  }
+}
+
+class _BangumiSyncSheet extends ConsumerWidget {
+  const _BangumiSyncSheet();
 
   String _policyLabel(String value) {
     return switch (value) {
@@ -1185,14 +1274,10 @@ class _BangumiSyncSettingsTile extends HookConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final connectionAsync = ref.watch(pulsarBangumiConnectionProvider);
-    final current = connectionAsync.value;
-    final collapsedSubtitle = current?.linked == true
-        ? '@${current!.remoteUsername}'
-        : 'pulsarBangumiDescription'.tr();
 
     Future<void> link() async {
-      final serverUrl = ref.watch(serverUrlProvider);
-      final accessToken = ref.watch(tokenProvider);
+      final serverUrl = ref.read(serverUrlProvider);
+      final accessToken = ref.read(tokenProvider);
       if (accessToken == null) return;
       final url =
           '$serverUrl/stargate/auth/login/bangumi?tk=${accessToken.token}';
@@ -1276,27 +1361,30 @@ class _BangumiSyncSettingsTile extends HookConsumerWidget {
       await update(conflictPolicy: selected);
     }
 
-    return ExpansionTile(
-      leading: _buildLeadingIcon(context, Symbols.sync_alt),
-      title: Text('pulsarBangumiSync'.tr()),
-      subtitle: Text(collapsedSubtitle).fontSize(12),
-      tilePadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 2),
-      children: [
-        connectionAsync.when(
+    return SheetScaffold(
+      titleText: 'pulsarBangumiSync'.tr(),
+      heightFactor: 0.7,
+      child: SafeArea(
+        child: connectionAsync.when(
           data: (connection) {
             if (!connection.configured) {
-              return ListTile(
-                contentPadding: const EdgeInsets.symmetric(
-                  horizontal: 20,
-                  vertical: 2,
-                ),
-                leading: const Icon(Symbols.info),
-                title: Text('pulsarBangumiNotConfigured'.tr()).fontSize(13),
+              return ListView(
+                padding: const EdgeInsets.only(bottom: 16),
+                children: [
+                  ListTile(
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 20,
+                      vertical: 2,
+                    ),
+                    leading: const Icon(Symbols.info),
+                    title: Text('pulsarBangumiNotConfigured'.tr()).fontSize(13),
+                  ),
+                ],
               );
             }
             if (!connection.linked) {
-              return Padding(
-                padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
+              return SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(20, 4, 20, 16),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
@@ -1326,8 +1414,8 @@ class _BangumiSyncSettingsTile extends HookConsumerWidget {
                             '${PulsarDomain.label(collection.domain)} ${collection.items}',
                       )
                       .join(' · ');
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+            return ListView(
+              padding: const EdgeInsets.only(bottom: 16),
               children: [
                 ListTile(
                   contentPadding: const EdgeInsets.symmetric(
@@ -1354,7 +1442,7 @@ class _BangumiSyncSettingsTile extends HookConsumerWidget {
                     textColor: Theme.of(context).colorScheme.onPrimary,
                   ),
                 ),
-                SwitchListTile.adaptive(
+                SwitchListTile(
                   contentPadding: const EdgeInsets.symmetric(
                     horizontal: 20,
                     vertical: 2,
@@ -1448,7 +1536,7 @@ class _BangumiSyncSettingsTile extends HookConsumerWidget {
           ),
           loading: () => const ResponseLoadingWidget(),
         ),
-      ],
+      ),
     );
   }
 }

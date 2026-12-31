@@ -560,18 +560,14 @@ class _DeviceRow extends StatelessWidget {
                     ],
                   ),
                   const Gap(3),
-                  Row(
-                    children: [
-                      Expanded(child: _MetaLine(meta)),
-                      if (device.sessions.isNotEmpty) ...[
-                        const Gap(SolSpace.sm),
-                        _SessionDots(sessions: device.sessions),
-                      ],
-                    ],
-                  ),
+                  _MetaLine(meta),
                 ],
               ),
             ),
+            if (device.sessions.isNotEmpty) ...[
+              const Gap(SolSpace.sm),
+              _SessionDots(sessions: device.sessions),
+            ],
             const Gap(SolSpace.xs),
             Icon(
               Symbols.chevron_right,
