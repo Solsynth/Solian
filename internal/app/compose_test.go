@@ -25,7 +25,10 @@ func TestComposePostWithRichText(t *testing.T) {
 	defer tt.Close()
 
 	openComposeOption(t, tt, locales.ComposeOptionPost())
-	pumpUntil(t, tt, "compose page", func() bool { return tt.HasText(locales.ComposeTitle()) })
+	pumpUntil(t, tt, "post overlay", func() bool { return tt.HasText(locales.ComposeMomentTitle()) })
+	if _, ok := tt.Find(locales.ComposeBodyLabel()); !ok {
+		t.Fatal("post overlay did not open a rich text editor")
+	}
 
 	if err := tt.Focus(locales.ComposeBodyLabel()); err != nil {
 		t.Fatalf("focus body: %v", err)
@@ -47,6 +50,7 @@ func TestComposePostWithRichText(t *testing.T) {
 	if req.Type != 0 {
 		t.Errorf("post type = %d, want 0", req.Type)
 	}
+	pumpUntil(t, tt, "post overlay closed", func() bool { return !tt.HasText(locales.ComposeMomentTitle()) })
 }
 
 func TestComposeLinkPost(t *testing.T) {
@@ -73,43 +77,6 @@ func TestComposeLinkPost(t *testing.T) {
 		return ok && req.Type == 2 && req.Content == "https://example.com/writing" && req.Title == "My link"
 	})
 	pumpUntil(t, tt, "link sheet closed", func() bool { return !tt.HasText(locales.ComposeLinkTitle()) })
-}
-
-func TestComposeMomentsOverlay(t *testing.T) {
-	src := &extendedSource{fakeSource: &fakeSource{}}
-	_, tt := newTestApp(src, 1280, 820)
-	defer tt.Close()
-
-	openComposeOption(t, tt, locales.ComposeOptionMoment())
-	pumpUntil(t, tt, "moments overlay", func() bool { return tt.HasText(locales.ComposeMomentTitle()) })
-	// Minimizing hides the editor; the header stays.
-	if err := tt.Click(locales.ComposeMinimize()); err != nil {
-		t.Fatalf("minimize moments: %v", err)
-	}
-	pumpUntil(t, tt, "moments minimized", func() bool {
-		_, ok := tt.Find(locales.ComposeBodyLabel())
-		return !ok
-	})
-	if err := tt.Click(locales.ComposeMinimize()); err != nil {
-		t.Fatalf("restore moments: %v", err)
-	}
-	pumpUntil(t, tt, "moments restored", func() bool {
-		_, ok := tt.Find(locales.ComposeBodyLabel())
-		return ok
-	})
-
-	if err := tt.Focus(locales.ComposeBodyLabel()); err != nil {
-		t.Fatalf("focus moment body: %v", err)
-	}
-	tt.Type("A moment")
-	if err := tt.Click(locales.ComposePublish()); err != nil {
-		t.Fatalf("publish moment: %v", err)
-	}
-	pumpUntil(t, tt, "moment published", func() bool {
-		req, ok := src.lastCreatedPost()
-		return ok && req.Type == 0 && req.Content == "A moment"
-	})
-	pumpUntil(t, tt, "moments overlay closed", func() bool { return !tt.HasText(locales.ComposeMomentTitle()) })
 }
 
 func TestComposeArticleFullScreen(t *testing.T) {

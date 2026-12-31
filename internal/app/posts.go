@@ -1,6 +1,8 @@
 package app
 
 import (
+	"context"
+	"maps"
 	"slices"
 	"strings"
 	"time"
@@ -22,8 +24,9 @@ var cardMotion = ui.Animate(&ui.Transition{
 	Radius:    true,
 })
 
-// postCard is one post in the feed: a Solian card on CardBg, with the
-// author, the post's Markdown, media and the reaction pill.
+// postCard is one post in the feed: a Solian card on CardBg, with references,
+// author, Markdown / article / blog preview, media, embeds, metadata,
+// reactions, chained posts, and reply preview.
 func (a *App) postCard(p network.Post) {
 	a.postCardWithBg(p, iui.CardBg)
 }
@@ -34,7 +37,6 @@ func (a *App) postCardWithBg(p network.Post, bg s.Color) {
 		a.compactPostCard(p, now, bg)
 		return
 	}
-	link := network.PostWebURL(p)
 	name := p.Publisher.DisplayName()
 	label := locales.PostBy(name)
 	if title := strings.TrimSpace(p.Title); title != "" {
@@ -48,25 +50,147 @@ func (a *App) postCardWithBg(p network.Post, bg s.Color) {
 		cardMotion,
 	)).Role(ui.RoleArticle).Label(label)
 	card.OnClick(func() { a.openPost(p, false) })
-	card.ContextMenu(func(m *ui.Menu) {
-		m.Item(locales.CopyLink()).OnClick(func() { ui.Current().WriteClipboard(link) })
-		m.Item(locales.OpenInSolian()).OnClick(func() { ui.Current().OpenURL(link) })
-	})
+	card.ContextMenu(func(m *ui.Menu) { a.postMenuItems(m, p) })
 	card.Children(func() {
-		a.postHeader(p, now)
-		if title := strings.TrimSpace(p.Title); title != "" {
-			ui.Text(title).Style(s.Of(
-				s.Font(iui.FontSans), s.FontSize(16), s.FontWeight(s.Bold),
-				s.LineHeight(1.35), s.LetterSpacing(-0.2), s.TextColor(iui.BaseContent),
-			))
+		if p.RepliedPost != nil || p.RepliedGone {
+			a.referencedReplySection(p, now)
 		}
-		if strings.TrimSpace(p.Content) != "" {
-			iui.MarkdownContent(p.Content, a.md)
+		if p.ChainedPost != nil {
+			a.postChainedPrecedingRow(*p.ChainedPost, now)
 		}
-		a.postAttachments(p)
-		a.postMeta(p, now)
-		a.reactionPill()
+		if p.Sponsored {
+			a.sponsoredBadge()
+		}
+		hasChain := len(p.ChainedPosts) > 0
+		if hasChain {
+			a.postChainedHeadAndChildren(p, now, false)
+		} else {
+			a.postHeader(p, now, false)
+			a.postBody(p, now, false)
+			if p.ForwardedPost != nil || p.ForwardedGone {
+				a.forwardedReferenceCard(p, now)
+			}
+			if p.EmbedView != nil {
+				a.postEmbedView(p.EmbedView)
+			}
+			a.postEmbeds(p)
+			a.postMeta(p, now, false)
+			a.postReactionList(p)
+		}
+		if p.RepliesCount > 0 {
+			a.postReplyPreviewFooter(p)
+		}
 	})
+}
+
+func (a *App) postBookmarked(p network.Post) bool {
+	if a.bookmarkOverrides != nil {
+		if ov, ok := a.bookmarkOverrides.Peek()[p.ID]; ok {
+			return ov
+		}
+	}
+	return p.IsBookmarked
+}
+
+func (a *App) toggleBookmark(p network.Post) {
+	c := ui.Current()
+	as, ok := a.source.(PostActionSource)
+	if !ok {
+		return
+	}
+	if _, isClient := a.source.(*network.Client); isClient && strings.TrimSpace(a.token) == "" {
+		if c != nil {
+			showSnackbar(c, locales.ReactionSignInRequired())
+		}
+		return
+	}
+	was := a.postBookmarked(p)
+	next := !was
+	if a.bookmarkOverrides != nil {
+		cur := a.bookmarkOverrides.Peek()
+		m := make(map[string]bool, len(cur)+1)
+		maps.Copy(m, cur)
+		m[p.ID] = next
+		a.bookmarkOverrides.Set(m)
+	}
+	go func() {
+		err := as.ToggleBookmark(context.Background(), p.ID, was)
+		if c == nil {
+			return
+		}
+		c.Post(func() {
+			if err != nil {
+				if a.bookmarkOverrides != nil {
+					cur := a.bookmarkOverrides.Peek()
+					m := make(map[string]bool, len(cur)+1)
+					maps.Copy(m, cur)
+					m[p.ID] = was
+					a.bookmarkOverrides.Set(m)
+				}
+				showSnackbar(c, err.Error())
+				return
+			}
+			if next {
+				showSnackbar(c, locales.PostBookmarked())
+			} else {
+				showSnackbar(c, locales.PostUnbookmarked())
+			}
+		})
+	}()
+}
+
+func (a *App) boostPost(p network.Post) {
+	c := ui.Current()
+	as, ok := a.source.(PostActionSource)
+	if !ok {
+		return
+	}
+	if _, isClient := a.source.(*network.Client); isClient && strings.TrimSpace(a.token) == "" {
+		if c != nil {
+			showSnackbar(c, locales.ReactionSignInRequired())
+		}
+		return
+	}
+	go func() {
+		err := as.BoostPost(context.Background(), p.ID)
+		if c == nil {
+			return
+		}
+		c.Post(func() {
+			if err != nil {
+				showSnackbar(c, err.Error())
+				return
+			}
+			showSnackbar(c, locales.PostBoosted())
+		})
+	}()
+}
+
+func (a *App) postMenuItems(m *ui.Menu, p network.Post) {
+	link := network.PostWebURL(p)
+	m.Item(locales.Reactions()).OnClick(func() { a.openReactionDialog(p, "") })
+	if _, ok := a.source.(PostActionSource); ok {
+		bmLabel := locales.PostBookmark()
+		if a.postBookmarked(p) {
+			bmLabel = locales.PostUnbookmark()
+		}
+		m.Item(bmLabel).OnClick(func() { a.toggleBookmark(p) })
+		m.Item(locales.PostBoost()).OnClick(func() { a.boostPost(p) })
+	}
+	m.Separator()
+	m.Item(locales.CopyLink()).OnClick(func() {
+		ui.Current().WriteClipboard(link)
+		showSnackbar(ui.Current(), locales.LinkCopied())
+	})
+	m.Item(locales.OpenInSolian()).OnClick(func() { ui.Current().OpenURL(link) })
+	if p.FediverseURI != nil && strings.TrimSpace(*p.FediverseURI) != "" {
+		fediURL := strings.TrimSpace(*p.FediverseURI)
+		m.Item(locales.OpenInBrowser()).OnClick(func() { ui.Current().OpenURL(fediURL) })
+	} else if p.Type == 2 {
+		if blogURL := p.BlogURL(); blogURL != "" {
+			m.Item(locales.OpenInBrowser()).OnClick(func() { ui.Current().OpenURL(blogURL) })
+		}
+	}
 }
 
 // featuredPostCard draws a 320px-wide card inside the "Featured posts" horizontal
@@ -91,7 +215,7 @@ func (a *App) featuredPostCard(p network.Post) {
 		)).Children(func() {
 			a.avatar(p.Publisher, 28)
 			ui.Column().Style(s.Of(s.Grow(1), s.MinWidth(0), s.Gap(1))).Children(func() {
-				ui.Text(name).Style(s.Of(
+				accountNameForPublisher(p.Publisher, s.Of(
 					s.Font(iui.FontSans), s.FontSize(13), s.FontWeight(s.Semibold),
 					s.TextColor(iui.BaseContent), s.SingleLine(true),
 				))
@@ -116,7 +240,8 @@ func (a *App) featuredPostCard(p network.Post) {
 }
 
 // postDetailCard renders the full post inside the Post Detail view or side
-// pane, including engagement counts (replies, boosts, upvotes, views).
+// pane, including the built-in Blog WebView for type==2 posts, full reactions,
+// references, embeds, metadata, and engagement counts.
 func (a *App) postDetailCard(p network.Post, now time.Time, embedded bool) {
 	bg := iui.CardBg
 	if embedded {
@@ -128,45 +253,98 @@ func (a *App) postDetailCard(p network.Post, now time.Time, embedded bool) {
 		s.Font(iui.FontSans), s.TextColor(iui.BaseContent),
 	)).Role(ui.RoleArticle).Label(locales.PostDetailBy(p.Publisher.DisplayName()))
 	card.Children(func() {
-		a.postHeader(p, now)
-		if title := strings.TrimSpace(p.Title); title != "" {
-			ui.Text(title).Style(s.Of(
-				s.Font(iui.FontSans), s.FontSize(18), s.FontWeight(s.Bold),
-				s.LineHeight(1.35), s.LetterSpacing(-0.2), s.TextColor(iui.BaseContent),
-			))
+		if p.RepliedPost != nil || p.RepliedGone {
+			a.referencedReplySection(p, now)
 		}
-		if strings.TrimSpace(p.Content) != "" {
-			iui.MarkdownContent(p.Content, a.md)
+		if p.ChainedPost != nil {
+			a.postChainedPrecedingRow(*p.ChainedPost, now)
 		}
-		a.postAttachments(p)
-		a.postMeta(p, now)
-		ui.Row().Style(s.Of(
-			s.Direction(s.Horizontal), s.Width(s.Fill), s.Align(s.Center),
-			s.Gap(16), s.PaddingTop(4),
-		)).Children(func() {
-			a.reactionPill()
-			stat := func(icon *ui.SVG, n int) {
-				if n <= 0 {
-					return
-				}
-				ui.Row().Style(s.Of(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(4))).Children(func() {
-					ui.Icon(icon).Style(s.Of(s.Width(14), s.Height(14), s.TextColor(iui.Faint)))
-					ui.Textf("%d", n).Style(s.Of(s.Font(iui.FontSans), s.FontSize(12.5), s.TextColor(iui.Faint)))
-				})
+		if p.Sponsored {
+			a.sponsoredBadge()
+		}
+		if p.Type == 2 {
+			a.postHeader(p, now, true)
+			webHeight := float32(620)
+			if embedded {
+				webHeight = 460
 			}
-			stat(iui.ReplyIcon, p.RepliesCount)
-			stat(iui.BoostIcon, p.BoostCount)
-			stat(iui.UpvoteIcon, p.Upvotes)
-			stat(iui.ViewIcon, p.ViewsTotal)
-		})
+			a.blogPostWebView(p, webHeight)
+			if title := strings.TrimSpace(p.Title); title != "" {
+				ui.Text(title).Style(s.Of(
+					s.Font(iui.FontSans), s.FontSize(18), s.FontWeight(s.Bold),
+					s.LineHeight(1.35), s.LetterSpacing(-0.2), s.TextColor(iui.BaseContent),
+				))
+			}
+			if desc := strings.TrimSpace(p.Description); desc != "" {
+				ui.Text(desc).Style(s.Of(
+					s.Font(iui.FontSans), s.FontSize(14), s.LineHeight(1.45),
+					s.TextColor(iui.Dim),
+				))
+			}
+			if p.ForwardedPost != nil || p.ForwardedGone {
+				a.forwardedReferenceCard(p, now)
+			}
+			if p.EmbedView != nil {
+				a.postEmbedView(p.EmbedView)
+			}
+			a.postEmbeds(p)
+			a.postMeta(p, now, true)
+			a.postReactionList(p)
+		} else if len(p.ChainedPosts) > 0 {
+			a.postChainedHeadAndChildren(p, now, true)
+		} else {
+			a.postHeader(p, now, true)
+			if p.Type == 1 {
+				if thumb := p.Thumbnail(); thumb != nil && network.AttachmentURL(a.server, *thumb) != "" {
+					a.singleImage([]network.Attachment{*thumb})
+				}
+			}
+			a.postBody(p, now, true)
+			if p.ForwardedPost != nil || p.ForwardedGone {
+				a.forwardedReferenceCard(p, now)
+			}
+			if p.EmbedView != nil {
+				a.postEmbedView(p.EmbedView)
+			}
+			a.postEmbeds(p)
+			a.postMeta(p, now, true)
+			a.postReactionList(p)
+		}
+		if p.RepliesCount > 0 || p.BoostCount > 0 || p.Upvotes > 0 || p.ViewsTotal > 0 {
+			ui.Row().Style(s.Of(
+				s.Direction(s.Horizontal), s.Width(s.Fill), s.Align(s.Center),
+				s.Gap(16), s.PaddingTop(2),
+			)).Children(func() {
+				stat := func(icon iui.Icon, n int) {
+					if n <= 0 {
+						return
+					}
+					ui.Row().Style(s.Of(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(4))).Children(func() {
+						icon.Element(14).Style(s.Of(s.Width(14), s.Height(14), s.TextColor(iui.Faint)))
+						ui.Textf("%d", n).Style(s.Of(s.Font(iui.FontSans), s.FontSize(12.5), s.TextColor(iui.Faint)))
+					})
+				}
+				stat(iui.ReplyIcon, p.RepliesCount)
+				stat(iui.BoostIcon, p.BoostCount)
+				stat(iui.UpvoteIcon, p.Upvotes)
+				stat(iui.ViewIcon, p.ViewsTotal)
+			})
+		}
 	})
 }
 
 // isCompactPost matches Solian's quiet text-only card: a short single-line
-// status without a title, media, labels or edits.
+// regular status without a title, description, media, reactions, replies,
+// references, embeds, realm, or extra metadata.
 func isCompactPost(p network.Post) bool {
-	if strings.TrimSpace(p.Title) != "" || len(p.Attachments) > 0 ||
-		len(p.Categories) > 0 || len(p.Tags) > 0 || p.EditedAt != nil {
+	if p.Type != 0 || strings.TrimSpace(p.Title) != "" || strings.TrimSpace(p.Description) != "" ||
+		len(p.Attachments) > 0 || len(p.Categories) > 0 || len(p.Tags) > 0 || p.EditedAt != nil ||
+		len(p.ReactionsCount) > 0 || p.RepliesCount > 0 || p.Realm != nil || p.BoostedBy != nil ||
+		p.Sponsored || p.PinMode != nil || p.RepliedPost != nil || p.RepliedGone ||
+		p.ForwardedPost != nil || p.ForwardedGone || len(p.ChainedPosts) > 0 || p.ChainedPost != nil ||
+		p.ChainedCount > 0 || p.EmbedView != nil || p.HasAnyEmbeds() ||
+		len(extractStandalonePostLinks(p.Content)) > 0 || p.Visibility != 0 ||
+		p.AwardedScore != 0 || p.FediverseURI != nil || len(p.FeaturedRecords) > 0 || p.IsTruncated {
 		return false
 	}
 	content := strings.TrimSpace(p.Content)
@@ -179,7 +357,6 @@ func isCompactPost(p network.Post) bool {
 func (a *App) compactPostCard(p network.Post, now time.Time, bg s.Color) {
 	c := ui.Current()
 	locale := c.Locale()
-	link := network.PostWebURL(p)
 	name := p.Publisher.DisplayName()
 	card := ui.Column().BaseStyle(s.Of(
 		s.Width(s.Fill), s.Padding(12, 16), s.Gap(6),
@@ -189,10 +366,7 @@ func (a *App) compactPostCard(p network.Post, now time.Time, bg s.Color) {
 		cardMotion,
 	)).Role(ui.RoleArticle).Label(locales.PostBy(name))
 	card.OnClick(func() { a.openPost(p, false) })
-	card.ContextMenu(func(m *ui.Menu) {
-		m.Item(locales.CopyLink()).OnClick(func() { ui.Current().WriteClipboard(link) })
-		m.Item(locales.OpenInSolian()).OnClick(func() { ui.Current().OpenURL(link) })
-	})
+	card.ContextMenu(func(m *ui.Menu) { a.postMenuItems(m, p) })
 	card.Children(func() {
 		ui.Row().Style(s.Of(
 			s.Direction(s.Horizontal), s.Width(s.Fill), s.Align(s.Start), s.Gap(10),
@@ -206,7 +380,7 @@ func (a *App) compactPostCard(p network.Post, now time.Time, bg s.Color) {
 				ui.Row().Style(s.Of(
 					s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(5), s.MinWidth(0),
 				)).Children(func() {
-					ui.Text(name).Style(s.Of(
+					accountNameForPublisher(p.Publisher, s.Of(
 						s.Font(iui.FontSans), s.FontSize(14), s.FontWeight(s.Semibold),
 						s.TextColor(iui.BaseContent), s.SingleLine(true),
 					))
@@ -224,55 +398,747 @@ func (a *App) compactPostCard(p network.Post, now time.Time, bg s.Color) {
 	})
 }
 
-func (a *App) postHeader(p network.Post, now time.Time) {
+func (a *App) sponsoredBadge() {
+	ui.Box().Style(s.Of(
+		s.Width(s.Fit), s.Padding(2, 8), s.Radius(iui.RadiusCapsule),
+		s.Background(iui.RailActiveBg),
+	)).Children(func() {
+		ui.Row().Style(s.Of(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(4))).Children(func() {
+			iui.HighlightIcon.Element(12).Style(s.Of(s.Width(12), s.Height(12), s.TextColor(iui.RailActiveInk)))
+			ui.Text(locales.PostSponsored()).Style(s.Of(
+				s.Font(iui.FontSans), s.FontSize(11), s.FontWeight(s.Semibold),
+				s.TextColor(iui.RailActiveInk),
+			))
+		})
+	})
+}
+
+func (a *App) postHeader(p network.Post, now time.Time, isFullPost bool) {
 	c := ui.Current()
 	locale := c.Locale()
 	pub := p.Publisher
 	name := pub.DisplayName()
 	handle := pub.Handle()
 	when := p.When()
-	ui.Row().Style(s.Of(
-		s.Direction(s.Horizontal), s.Width(s.Fill), s.Align(s.Start), s.Gap(10),
-	)).Children(func() {
-		pubBtn := ui.ButtonBase().Label(name).Style(s.Of(
-			s.Background(s.Transparent), s.Padding(0), s.NoShrink(true),
-		))
-		pubBtn.OnClick(func() { a.openPublisher(pub) })
-		pubBtn.Children(func() { a.avatar(pub, 36) })
-		ui.Column().Style(s.Of(s.Grow(1), s.MinWidth(0), s.Gap(2))).Children(func() {
+
+	ui.Column().Style(s.Of(s.Width(s.Fill), s.Gap(4))).Children(func() {
+		if p.BoostedBy != nil {
+			boosterHandle := p.BoostedBy.Handle()
+			if boosterHandle == "" {
+				boosterHandle = p.BoostedBy.DisplayName()
+			}
 			ui.Row().Style(s.Of(
-				s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(6), s.MinWidth(0),
+				s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(5), s.PaddingLeft(2),
 			)).Children(func() {
-				nameBtn := ui.ButtonBase().Label(name).Style(s.Of(
-					s.Background(s.Transparent), s.Padding(0), s.MinWidth(0),
+				iui.BoostIcon.Element(13).Style(s.Of(s.Width(13), s.Height(13), s.TextColor(iui.Dim)))
+				ui.Text(locales.BoostedBy(boosterHandle)).Style(s.Of(
+					s.Font(iui.FontSans), s.FontSize(11.5), s.TextColor(iui.Dim), s.SingleLine(true),
 				))
-				nameBtn.OnClick(func() { a.openPublisher(pub) })
-				nameBtn.Children(func() {
-					ui.Text(name).Style(s.Of(
-						s.Font(iui.FontSans), s.FontSize(14), s.FontWeight(s.Semibold),
-						s.TextColor(iui.BaseContent), s.SingleLine(true),
+			})
+		}
+
+		ui.Row().Style(s.Of(
+			s.Direction(s.Horizontal), s.Width(s.Fill), s.Align(s.Start), s.Gap(10),
+		)).Children(func() {
+			pubBtn := ui.ButtonBase().Label(name).Style(s.Of(
+				s.Background(s.Transparent), s.Padding(0), s.NoShrink(true),
+			))
+			pubBtn.OnClick(func() { a.openPublisher(pub) })
+			pubBtn.Children(func() { a.avatar(pub, 36) })
+			ui.Column().Style(s.Of(s.Grow(1), s.MinWidth(0), s.Gap(2))).Children(func() {
+				ui.Row().Style(s.Of(
+					s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(6), s.MinWidth(0),
+				)).Children(func() {
+					nameBtn := ui.ButtonBase().Label(name).Style(s.Of(
+						s.Background(s.Transparent), s.Padding(0), s.MinWidth(0),
 					))
-				})
-				if handle != "" {
-					pill := ui.Box().Style(s.Of(
-						s.Padding(2, 8), s.Radius(iui.RadiusCapsule),
-						s.Background(iui.PillBg.Alpha(0.75)), s.NoShrink(true),
-					))
-					pill.Children(func() {
-						ui.Text(handle).Style(s.Of(
-							s.Font(iui.FontSans), s.FontSize(11.5), s.TextColor(iui.Dim), s.NoWrap(true),
+					nameBtn.OnClick(func() { a.openPublisher(pub) })
+					nameBtn.Children(func() {
+						accountNameForPublisher(pub, s.Of(
+							s.Font(iui.FontSans), s.FontSize(14), s.FontWeight(s.Semibold),
+							s.TextColor(iui.BaseContent), s.SingleLine(true),
 						))
 					})
+					if p.Realm != nil {
+						realm := *p.Realm
+						iui.ChevronRightIcon.Element(14).Style(s.Of(s.Width(14), s.Height(14), s.TextColor(iui.Faint), s.NoShrink(true)))
+						realmBtn := ui.ButtonBase().Label(realm.DisplayName()).Style(s.Of(
+							s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(5),
+							s.Padding(2, 8), s.Radius(iui.RadiusCapsule),
+							s.Background(iui.PillBg.Alpha(0.75)), s.NoShrink(true),
+							s.Hover(s.Background(iui.Base300)),
+						))
+						realmBtn.OnClick(func() { a.openRealm(realm) })
+						realmBtn.Children(func() {
+							ui.Text(realm.DisplayName()).Style(s.Of(
+								s.Font(iui.FontSans), s.FontSize(11.5), s.FontWeight(s.Medium),
+								s.TextColor(iui.Dim), s.NoWrap(true),
+							))
+						})
+					} else if handle != "" {
+						pill := ui.Box().Style(s.Of(
+							s.Padding(2, 8), s.Radius(iui.RadiusCapsule),
+							s.Background(iui.PillBg.Alpha(0.75)), s.NoShrink(true),
+						))
+						pill.Children(func() {
+							ui.Text(handle).Style(s.Of(
+								s.Font(iui.FontSans), s.FontSize(11.5), s.TextColor(iui.Dim), s.NoWrap(true),
+							))
+						})
+					}
+				})
+				timeLabel := relativeTime(locale, now, when)
+				if isFullPost {
+					timeLabel = absoluteTime(locale, when)
 				}
+				ui.Text(timeLabel).Style(s.Of(
+					s.Font(iui.FontSans), s.FontSize(11.5), s.TextColor(iui.Faint),
+				)).Tooltip(absoluteTime(locale, when))
 			})
-			ui.Text(relativeTime(locale, now, when)).Style(s.Of(
-				s.Font(iui.FontSans), s.FontSize(11.5), s.TextColor(iui.Faint),
-			)).Tooltip(absoluteTime(locale, when))
+			moreBtn := iui.IconButton(locales.More(), iui.MoreHorizIcon, iui.ButtonOptions{
+				Kind: iui.KindQuiet,
+				Size: iui.SizeXSmall,
+			})
+			moreBtn.Menu(func(m *ui.Menu) { a.postMenuItems(m, p) })
 		})
-		iui.IconButton(locales.More(), iui.MoreHorizIcon, iui.ButtonOptions{
-			Kind: iui.KindQuiet,
-			Size: iui.SizeXSmall,
+	})
+}
+
+// truncatePostPreview clamps regular post body previews to Solian's feed
+// budget (420 runes or 8 lines).
+func truncatePostPreview(content string, serverTruncated bool) (string, bool) {
+	normalized := strings.TrimSpace(content)
+	if normalized == "" {
+		return "", serverTruncated
+	}
+	const maxRunes = 420
+	const maxLines = 8
+
+	runes := []rune(normalized)
+	end := len(runes)
+	if end > maxRunes {
+		end = maxRunes
+	}
+	lines := 0
+	for i := 0; i < end; i++ {
+		if runes[i] == '\n' {
+			lines++
+			if lines >= maxLines {
+				end = i
+				break
+			}
+		}
+	}
+	if end < len(runes) {
+		return strings.TrimRight(string(runes[:end]), " \t\n\r") + "...", true
+	}
+	if serverTruncated {
+		return normalized + "...", true
+	}
+	return normalized, false
+}
+
+func (a *App) postBody(p network.Post, now time.Time, isFullPost bool) {
+	useCompactArticle := p.Type == 1 && (!isFullPost || p.ForwardedPostID != nil)
+	useCompactBlog := p.Type == 2 && (!isFullPost || p.ForwardedPostID != nil)
+
+	if useCompactArticle {
+		a.postArticlePreviewCard(p)
+		return
+	}
+	if useCompactBlog {
+		a.postBlogPreviewCard(p)
+		return
+	}
+
+	if title := strings.TrimSpace(p.Title); title != "" {
+		titleSize := float32(16)
+		if isFullPost {
+			titleSize = 18
+		}
+		ui.Text(title).Style(s.Of(
+			s.Font(iui.FontSans), s.FontSize(titleSize), s.FontWeight(s.Bold),
+			s.LineHeight(1.35), s.LetterSpacing(-0.2), s.TextColor(iui.BaseContent),
+		))
+	}
+	if desc := strings.TrimSpace(p.Description); desc != "" {
+		ui.Text(desc).Style(s.Of(
+			s.Font(iui.FontSans), s.FontSize(13.5), s.LineHeight(1.4),
+			s.TextColor(iui.Dim),
+		))
+	}
+	if raw := strings.TrimSpace(p.Content); raw != "" {
+		content := raw
+		truncated := false
+		if !isFullPost && p.Type == 0 {
+			content, truncated = truncatePostPreview(raw, p.IsTruncated)
+		}
+		iui.MarkdownContent(content, a.md)
+		if truncated {
+			a.postTruncateHint()
+		}
+	}
+	if p.Type != 1 && p.Type != 2 {
+		a.postAttachments(p)
+	}
+}
+
+func (a *App) postTruncateHint() {
+	ui.Row().Style(s.Of(
+		s.Direction(s.Horizontal), s.Width(s.Fill), s.Align(s.Center), s.Gap(6),
+		s.Padding(5, 10), s.Radius(iui.RadiusCapsule), s.Background(iui.PillBg.Alpha(0.75)),
+	)).Children(func() {
+		iui.MoreHorizIcon.Element(15).Style(s.Of(s.Width(15), s.Height(15), s.TextColor(iui.Dim)))
+		ui.Text(locales.PostTruncated()).Style(s.Of(
+			s.Font(iui.FontSans), s.FontSize(11.5), s.TextColor(iui.Dim), s.Grow(1), s.SingleLine(true),
+		))
+		iui.ChevronRightIcon.Element(14).Style(s.Of(s.Width(14), s.Height(14), s.TextColor(iui.Dim)))
+	})
+}
+
+// postArticlePreviewCard renders Solian's buildPostArticlePreviewCard for
+// type == 1 posts in feeds and reference cards.
+func (a *App) postArticlePreviewCard(p network.Post) {
+	thumb := p.Thumbnail()
+	card := ui.Column().Style(s.Of(
+		s.Width(s.Fill), s.Radius(iui.RadiusCard), s.Background(iui.Base200),
+		s.Overflow(s.Clip),
+	))
+	card.Children(func() {
+		if thumb != nil && network.AttachmentURL(a.server, *thumb) != "" {
+			img := netimage.Image(network.AttachmentURL(a.server, *thumb), netimage.Options{
+				Placeholder: iui.Base300,
+				Fit:         ui.Cover,
+				MaxSide:     1200,
+				Blurhash:    thumb.BlurHash(),
+			})
+			img.Style(s.Of(s.Width(s.Fill), s.Height(180)))
+		}
+		ui.Column().Style(s.Of(s.Width(s.Fill), s.Padding(12, 16), s.Gap(6))).Children(func() {
+			ui.Box().Style(s.Of(
+				s.Width(s.Fit), s.Padding(2, 8), s.Radius(iui.RadiusCapsule),
+				s.Background(iui.Primary),
+			)).Children(func() {
+				ui.Text(locales.PostArticle()).Style(s.Of(
+					s.Font(iui.FontSans), s.FontSize(11), s.FontWeight(s.Bold),
+					s.TextColor(iui.PrimaryContent),
+				))
+			})
+			if title := strings.TrimSpace(p.Title); title != "" {
+				ui.Text(title).Style(s.Of(
+					s.Font(iui.FontSans), s.FontSize(15.5), s.FontWeight(s.Bold),
+					s.LineHeight(1.3), s.TextColor(iui.BaseContent),
+				))
+			}
+			if desc := strings.TrimSpace(p.Description); desc != "" {
+				ui.Text(desc).Style(s.Of(
+					s.Font(iui.FontSans), s.FontSize(13.5), s.LineHeight(1.4),
+					s.TextColor(iui.Dim), s.MaxLines(3),
+				))
+			}
 		})
+	})
+}
+
+// postBlogPreviewCard renders Solian's buildPostBlogPreviewCard for type == 2
+// blog posts in feeds and reference cards.
+func (a *App) postBlogPreviewCard(p network.Post) {
+	preview := p.BlogLinkPreview()
+	rawURL := p.BlogURL()
+	if preview != nil && strings.TrimSpace(preview.URL) != "" {
+		rawURL = preview.URL
+	}
+	host := uriHost(rawURL)
+	title := strings.TrimSpace(p.Title)
+	if title == "" && preview != nil {
+		title = strings.TrimSpace(preview.Title)
+	}
+	desc := strings.TrimSpace(p.Description)
+	if desc == "" && preview != nil {
+		desc = strings.TrimSpace(preview.Description)
+	}
+	imgURL := ""
+	faviconURL := ""
+	if preview != nil {
+		if strings.TrimSpace(preview.ImageURL) != "" && preview.ImageURL != preview.FaviconURL {
+			imgURL = strings.TrimSpace(preview.ImageURL)
+		}
+		faviconURL = strings.TrimSpace(preview.FaviconURL)
+	}
+
+	card := ui.Column().Style(s.Of(
+		s.Width(s.Fill), s.Radius(iui.RadiusCard), s.Background(iui.Base200),
+		s.Overflow(s.Clip),
+	))
+	card.Children(func() {
+		// Top accent strip.
+		ui.Box().Style(s.Of(s.Width(s.Fill), s.Height(3), s.Background(iui.Primary.Alpha(0.65))))
+		if imgURL != "" {
+			img := netimage.Image(imgURL, netimage.Options{
+				Placeholder: iui.Base300,
+				Fit:         ui.Cover,
+				MaxSide:     1200,
+			})
+			img.Style(s.Of(s.Width(s.Fill), s.Height(160)))
+		}
+		ui.Column().Style(s.Of(s.Width(s.Fill), s.Padding(12, 16, 14, 16), s.Gap(6))).Children(func() {
+			ui.Row().Style(s.Of(
+				s.Direction(s.Horizontal), s.Width(s.Fill), s.Align(s.Center), s.Justify(s.SpaceBetween),
+			)).Children(func() {
+				ui.Text(strings.ToUpper(locales.PostBlog())).Style(s.Of(
+					s.Font(iui.FontSans), s.FontSize(11), s.FontWeight(s.Semibold),
+					s.LetterSpacing(0.8), s.TextColor(iui.Dim),
+				))
+				iui.ExternalIcon.Element(14).Style(s.Of(s.Width(14), s.Height(14), s.TextColor(iui.Faint)))
+			})
+			if title != "" {
+				ui.Text(title).Style(s.Of(
+					s.Font(iui.FontSans), s.FontSize(15), s.FontWeight(s.Semibold),
+					s.LineHeight(1.3), s.TextColor(iui.BaseContent),
+				))
+			}
+			if desc != "" {
+				ui.Text(desc).Style(s.Of(
+					s.Font(iui.FontSans), s.FontSize(13), s.LineHeight(1.4),
+					s.TextColor(iui.Dim), s.MaxLines(2),
+				))
+			}
+			if host != "" {
+				ui.Row().Style(s.Of(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(6), s.PaddingTop(2))).Children(func() {
+					if faviconURL != "" {
+						fav := netimage.Image(faviconURL, netimage.Options{
+							Placeholder: iui.Base300,
+							Fit:         ui.Cover,
+							MaxSide:     64,
+						})
+						fav.Style(s.Of(s.Width(13), s.Height(13), s.Radius(2), s.NoShrink(true)))
+					}
+					ui.Text(host).Style(s.Of(
+						s.Font(iui.FontSans), s.FontSize(11.5), s.TextColor(iui.Faint), s.SingleLine(true),
+					))
+				})
+			}
+		})
+	})
+}
+
+// referencedReplySection draws Solian's ReferencedPostWidget above a reply post,
+// with a collapsible header and a vertical threading line into the main post.
+func (a *App) referencedReplySection(p network.Post, now time.Time) {
+	collapsed := ui.NewSignal(false)
+	ref := p.RepliedPost
+	isGone := p.RepliedGone
+
+	ui.Column().Style(s.Of(s.Width(s.Fill), s.Gap(6))).Children(func() {
+		toggle := ui.ButtonBase().Label(locales.RepliedTo()).Style(s.Of(
+			s.Direction(s.Horizontal), s.Width(s.Fill), s.Align(s.Center),
+			s.Justify(s.SpaceBetween), s.Padding(2, 4), s.Radius(iui.RadiusMark),
+			s.Background(s.Transparent), s.Hover(s.Background(iui.PillBg.Alpha(0.6))),
+		))
+		toggle.OnClick(func() { collapsed.Set(!collapsed.Peek()) })
+		toggle.Children(func() {
+			ui.Row().Style(s.Of(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(6))).Children(func() {
+				iui.ReplyArrowIcon.Element(14).Style(s.Of(s.Width(14), s.Height(14), s.TextColor(iui.Dim)))
+				ui.Text(locales.RepliedTo()).Style(s.Of(
+					s.Font(iui.FontSans), s.FontSize(12), s.FontWeight(s.Medium), s.TextColor(iui.Dim),
+				))
+			})
+			ui.Dynamic(func() {
+				icon := iui.KeyboardArrowUpIcon
+				if collapsed.Get() {
+					icon = iui.ChevronIcon
+				}
+				icon.Element(16).Style(s.Of(s.Width(16), s.Height(16), s.TextColor(iui.Dim)))
+			})
+		})
+
+		ui.Show(func() bool { return !collapsed.Get() }, func() {
+			row := ui.Row().Style(s.Of(
+				s.Direction(s.Horizontal), s.Width(s.Fill), s.Align(s.Stretch), s.Gap(10),
+			))
+			row.Children(func() {
+				// Threading line column aligned under the 36px avatar.
+				ui.Column().Style(s.Of(s.Width(36), s.Align(s.Center), s.NoShrink(true), s.Gap(4))).Children(func() {
+					if isGone || ref == nil {
+						ui.Box().Style(s.Of(
+							s.Width(26), s.Height(26), s.Radius(13), s.Background(iui.Base200),
+							s.Align(s.Center), s.Justify(s.Center),
+						)).Children(func() {
+							iui.VisibilityOffIcon.Element(13).Style(s.Of(s.Width(13), s.Height(13), s.TextColor(iui.Faint)))
+						})
+					} else {
+						a.avatar(ref.Publisher, 28)
+					}
+					ui.Box().Style(s.Of(
+						s.Width(2), s.Grow(1), s.MinHeight(12),
+						s.Radius(1), s.Background(iui.LineSoft),
+					))
+				})
+
+				if isGone || ref == nil {
+					ui.Text(locales.PostReferenceUnavailable()).Style(s.Of(
+						s.Font(iui.FontSans), s.FontSize(13), s.TextColor(iui.Faint),
+						s.Padding(4, 0, 8, 0), s.Grow(1),
+					))
+					return
+				}
+
+				refPost := *ref
+				bodyBtn := ui.ButtonBase().Label(locales.PostBy(refPost.Publisher.DisplayName())).Style(s.Of(
+					s.Direction(s.Vertical), s.Align(s.Stretch), s.Grow(1), s.MinWidth(0),
+					s.Padding(0, 0, 6, 0), s.Gap(4), s.Background(s.Transparent),
+				))
+				bodyBtn.OnClick(func() { a.openPost(refPost, false) })
+				bodyBtn.Children(func() {
+					ui.Row().Style(s.Of(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(6))).Children(func() {
+						accountNameForPublisher(refPost.Publisher, s.Of(
+							s.Font(iui.FontSans), s.FontSize(13), s.FontWeight(s.Semibold),
+							s.TextColor(iui.BaseContent), s.SingleLine(true),
+						))
+						ui.Text(relativeTime(ui.Current().Locale(), now, refPost.When())).Style(s.Of(
+							s.Font(iui.FontSans), s.FontSize(11), s.TextColor(iui.Faint),
+						))
+					})
+					switch refPost.Type {
+					case 1:
+						a.postArticlePreviewCard(refPost)
+					case 2:
+						a.postBlogPreviewCard(refPost)
+					default:
+						if title := strings.TrimSpace(refPost.Title); title != "" {
+							ui.Text(title).Style(s.Of(
+								s.Font(iui.FontSans), s.FontSize(13.5), s.FontWeight(s.Bold),
+								s.TextColor(iui.BaseContent), s.MaxLines(2),
+							))
+						}
+						if content := strings.TrimSpace(refPost.Content); content != "" {
+							preview, _ := truncatePostPreview(content, refPost.IsTruncated)
+							ui.Text(preview).Style(s.Of(
+								s.Font(iui.FontSans), s.FontSize(13), s.LineHeight(1.4),
+								s.TextColor(iui.Dim), s.MaxLines(4),
+							))
+						}
+					}
+				})
+			})
+		})
+	})
+}
+
+// forwardedReferenceCard renders Solian's _ForwardedReferenceCard for quoted /
+// forwarded posts inside a post card.
+func (a *App) forwardedReferenceCard(p network.Post, now time.Time) {
+	ref := p.ForwardedPost
+	isGone := p.ForwardedGone
+
+	box := ui.Column().Style(s.Of(
+		s.Width(s.Fill), s.Padding(10, 12, 12, 12), s.Gap(6),
+		s.Radius(iui.RadiusCard), s.Background(iui.Base200),
+		s.BorderWidth(1), s.BorderColor(iui.LineSoft), s.Overflow(s.Clip),
+	))
+	box.Children(func() {
+		ui.Row().Style(s.Of(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(6))).Children(func() {
+			iui.BoostIcon.Element(13).Style(s.Of(s.Width(13), s.Height(13), s.TextColor(iui.Dim)))
+			ui.Text(locales.Forwarded()).Style(s.Of(
+				s.Font(iui.FontSans), s.FontSize(12), s.FontWeight(s.Medium), s.TextColor(iui.Dim),
+			))
+		})
+		if isGone || ref == nil {
+			ui.Row().Style(s.Of(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(6))).Children(func() {
+				iui.VisibilityOffIcon.Element(15).Style(s.Of(s.Width(15), s.Height(15), s.TextColor(iui.Faint)))
+				ui.Text(locales.PostReferenceUnavailable()).Style(s.Of(
+					s.Font(iui.FontSans), s.FontSize(13), s.TextColor(iui.Faint),
+				))
+			})
+			return
+		}
+
+		refPost := *ref
+		btn := ui.ButtonBase().Label(locales.PostBy(refPost.Publisher.DisplayName())).Style(s.Of(
+			s.Direction(s.Vertical), s.Align(s.Stretch), s.Width(s.Fill),
+			s.Gap(6), s.Padding(0), s.Background(s.Transparent),
+		))
+		btn.OnClick(func() { a.openPost(refPost, false) })
+		btn.Children(func() {
+			ui.Row().Style(s.Of(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(8))).Children(func() {
+				a.avatar(refPost.Publisher, 28)
+				accountNameForPublisher(refPost.Publisher, s.Of(
+					s.Font(iui.FontSans), s.FontSize(13), s.FontWeight(s.Semibold),
+					s.TextColor(iui.BaseContent), s.SingleLine(true),
+				))
+				ui.Text(relativeTime(ui.Current().Locale(), now, refPost.When())).Style(s.Of(
+					s.Font(iui.FontSans), s.FontSize(11), s.TextColor(iui.Faint),
+				))
+			})
+			switch refPost.Type {
+			case 1:
+				a.postArticlePreviewCard(refPost)
+			case 2:
+				a.postBlogPreviewCard(refPost)
+			default:
+				if title := strings.TrimSpace(refPost.Title); title != "" {
+					ui.Text(title).Style(s.Of(
+						s.Font(iui.FontSans), s.FontSize(13.5), s.FontWeight(s.Bold),
+						s.TextColor(iui.BaseContent),
+					))
+				}
+				if desc := strings.TrimSpace(refPost.Description); desc != "" {
+					ui.Text(desc).Style(s.Of(
+						s.Font(iui.FontSans), s.FontSize(12.5), s.TextColor(iui.Dim), s.MaxLines(2),
+					))
+				}
+				if content := strings.TrimSpace(refPost.Content); content != "" {
+					preview, truncated := truncatePostPreview(content, refPost.IsTruncated)
+					iui.MarkdownContent(preview, a.md)
+					if truncated {
+						a.postTruncateHint()
+					}
+				}
+				a.postAttachments(refPost)
+			}
+		})
+	})
+}
+
+// postChainedHeadAndChildren renders a chain head post and its chained
+// children as one continuous Twitter-style thread (matching Solian's PostItem
+// rail + PostChainedSection). Every avatar sits on the same 36px left rail,
+// and chains longer than 3 children collapse behind a "Show N more" row.
+func (a *App) postChainedHeadAndChildren(p network.Post, now time.Time, isFullPost bool) {
+	const collapseThreshold = 3
+	expanded := ui.NewSignal(false)
+
+	// Head post with rail extending down from its avatar.
+	ui.Row().Style(s.Of(
+		s.Direction(s.Horizontal), s.Width(s.Fill), s.Align(s.Stretch), s.Gap(10),
+	)).Children(func() {
+		ui.Column().Style(s.Of(s.Width(36), s.Align(s.Center), s.NoShrink(true), s.Gap(4))).Children(func() {
+			pubBtn := ui.ButtonBase().Label(p.Publisher.DisplayName()).Style(s.Of(
+				s.Background(s.Transparent), s.Padding(0), s.NoShrink(true),
+			))
+			pubBtn.OnClick(func() { a.openPublisher(p.Publisher) })
+			pubBtn.Children(func() { a.avatar(p.Publisher, 36) })
+			ui.Box().Style(s.Of(
+				s.Width(2), s.Grow(1), s.MinHeight(12), s.Radius(1), s.Background(iui.LineSoft),
+			))
+		})
+
+		ui.Column().Style(s.Of(s.Grow(1), s.MinWidth(0), s.Gap(8), s.PaddingBottom(8))).Children(func() {
+			a.postHeaderWithoutAvatar(p, now, isFullPost)
+			if isFullPost && p.Type == 1 {
+				if thumb := p.Thumbnail(); thumb != nil && network.AttachmentURL(a.server, *thumb) != "" {
+					a.singleImage([]network.Attachment{*thumb})
+				}
+			}
+			a.postBody(p, now, isFullPost)
+			if p.ForwardedPost != nil || p.ForwardedGone {
+				a.forwardedReferenceCard(p, now)
+			}
+			if p.EmbedView != nil {
+				a.postEmbedView(p.EmbedView)
+			}
+			a.postEmbeds(p)
+			a.postMeta(p, now, isFullPost)
+			a.postReactionList(p)
+		})
+	})
+
+	// Chained children continuing the same rail.
+	ui.Dynamic(func() {
+		children := p.ChainedPosts
+		hiddenCount := 0
+		if len(children) > collapseThreshold && !expanded.Get() {
+			hiddenCount = len(children) - collapseThreshold
+			children = children[:collapseThreshold]
+		}
+		collapsed := hiddenCount > 0
+
+		ui.Column().Style(s.Of(s.Width(s.Fill), s.Gap(0))).Children(func() {
+			for i, item := range children {
+				child := item
+				isLast := !collapsed && i == len(children)-1
+				a.postChainedChildRow(child, now, isLast)
+			}
+			if collapsed {
+				ui.Row().Style(s.Of(
+					s.Direction(s.Horizontal), s.Width(s.Fill), s.Align(s.Center), s.Gap(10), s.PaddingTop(4),
+				)).Children(func() {
+					ui.Column().Style(s.Of(s.Width(36), s.Align(s.Center), s.NoShrink(true), s.Gap(4))).Children(func() {
+						for range 3 {
+							ui.Box().Style(s.Of(s.Width(3), s.Height(3), s.Radius(2), s.Background(iui.LineSoft)))
+						}
+					})
+					btn := ui.ButtonBase().Label(locales.ShowMoreChainedPosts(hiddenCount)).Style(s.Of(
+						s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(5),
+						s.Padding(4, 10), s.Radius(iui.RadiusCapsule),
+						s.Background(s.Transparent), s.TextColor(iui.Primary),
+						s.Hover(s.Background(iui.PillBg)),
+					))
+					btn.OnClick(func() { expanded.Set(true) })
+					btn.Children(func() {
+						iui.ChevronIcon.Element(16).Style(s.Of(s.Width(16), s.Height(16), s.TextColor(iui.Primary)))
+						ui.Text(locales.ShowMoreChainedPosts(hiddenCount)).Style(s.Of(
+							s.Font(iui.FontSans), s.FontSize(12.5), s.FontWeight(s.Semibold), s.TextColor(iui.Primary),
+						))
+					})
+				})
+			}
+		})
+	})
+}
+
+func (a *App) postChainedPrecedingRow(parent network.Post, now time.Time) {
+	a.postChainedChildRow(parent, now, false)
+}
+
+func (a *App) postChainedChildRow(child network.Post, now time.Time, isLast bool) {
+	row := ui.Row().Style(s.Of(
+		s.Direction(s.Horizontal), s.Width(s.Fill), s.Align(s.Stretch), s.Gap(10),
+	))
+	row.Children(func() {
+		ui.Column().Style(s.Of(s.Width(36), s.Align(s.Center), s.NoShrink(true), s.Gap(4))).Children(func() {
+			pubBtn := ui.ButtonBase().Label(child.Publisher.DisplayName()).Style(s.Of(
+				s.Background(s.Transparent), s.Padding(0), s.NoShrink(true),
+			))
+			pubBtn.OnClick(func() { a.openPublisher(child.Publisher) })
+			pubBtn.Children(func() { a.avatar(child.Publisher, 36) })
+			if !isLast {
+				ui.Box().Style(s.Of(
+					s.Width(2), s.Grow(1), s.MinHeight(12), s.Radius(1), s.Background(iui.LineSoft),
+				))
+			}
+		})
+
+		padBottom := float32(8)
+		if isLast {
+			padBottom = 0
+		}
+		col := ui.Column().Style(s.Of(
+			s.Grow(1), s.MinWidth(0), s.Gap(6), s.PaddingBottom(padBottom),
+		))
+		col.OnClick(func() { a.openPost(child, false) })
+		col.Children(func() {
+			a.postHeaderWithoutAvatar(child, now, false)
+			a.postBody(child, now, false)
+			if child.ForwardedPost != nil || child.ForwardedGone {
+				a.forwardedReferenceCard(child, now)
+			}
+			if child.EmbedView != nil {
+				a.postEmbedView(child.EmbedView)
+			}
+			a.postEmbeds(child)
+			a.postMeta(child, now, false)
+			a.postReactionList(child)
+		})
+	})
+}
+
+func (a *App) postHeaderWithoutAvatar(p network.Post, now time.Time, isFullPost bool) {
+	c := ui.Current()
+	locale := c.Locale()
+	pub := p.Publisher
+	name := pub.DisplayName()
+	handle := pub.Handle()
+	when := p.When()
+
+	ui.Column().Style(s.Of(s.Width(s.Fill), s.Gap(4))).Children(func() {
+		if p.BoostedBy != nil {
+			boosterHandle := p.BoostedBy.Handle()
+			if boosterHandle == "" {
+				boosterHandle = p.BoostedBy.DisplayName()
+			}
+			ui.Row().Style(s.Of(
+				s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(5),
+			)).Children(func() {
+				iui.BoostIcon.Element(13).Style(s.Of(s.Width(13), s.Height(13), s.TextColor(iui.Dim)))
+				ui.Text(locales.BoostedBy(boosterHandle)).Style(s.Of(
+					s.Font(iui.FontSans), s.FontSize(11.5), s.TextColor(iui.Dim), s.SingleLine(true),
+				))
+			})
+		}
+
+		ui.Row().Style(s.Of(
+			s.Direction(s.Horizontal), s.Width(s.Fill), s.Align(s.Start), s.Gap(8),
+		)).Children(func() {
+			ui.Column().Style(s.Of(s.Grow(1), s.MinWidth(0), s.Gap(2))).Children(func() {
+				ui.Row().Style(s.Of(
+					s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(6), s.MinWidth(0),
+				)).Children(func() {
+					nameBtn := ui.ButtonBase().Label(name).Style(s.Of(
+						s.Background(s.Transparent), s.Padding(0), s.MinWidth(0),
+					))
+					nameBtn.OnClick(func() { a.openPublisher(pub) })
+					nameBtn.Children(func() {
+						accountNameForPublisher(pub, s.Of(
+							s.Font(iui.FontSans), s.FontSize(14), s.FontWeight(s.Semibold),
+							s.TextColor(iui.BaseContent), s.SingleLine(true),
+						))
+					})
+					if p.Realm != nil {
+						realm := *p.Realm
+						iui.ChevronRightIcon.Element(14).Style(s.Of(s.Width(14), s.Height(14), s.TextColor(iui.Faint), s.NoShrink(true)))
+						realmBtn := ui.ButtonBase().Label(realm.DisplayName()).Style(s.Of(
+							s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(5),
+							s.Padding(2, 8), s.Radius(iui.RadiusCapsule),
+							s.Background(iui.PillBg.Alpha(0.75)), s.NoShrink(true),
+							s.Hover(s.Background(iui.Base300)),
+						))
+						realmBtn.OnClick(func() { a.openRealm(realm) })
+						realmBtn.Children(func() {
+							ui.Text(realm.DisplayName()).Style(s.Of(
+								s.Font(iui.FontSans), s.FontSize(11.5), s.FontWeight(s.Medium),
+								s.TextColor(iui.Dim), s.NoWrap(true),
+							))
+						})
+					} else if handle != "" {
+						pill := ui.Box().Style(s.Of(
+							s.Padding(2, 8), s.Radius(iui.RadiusCapsule),
+							s.Background(iui.PillBg.Alpha(0.75)), s.NoShrink(true),
+						))
+						pill.Children(func() {
+							ui.Text(handle).Style(s.Of(
+								s.Font(iui.FontSans), s.FontSize(11.5), s.TextColor(iui.Dim), s.NoWrap(true),
+							))
+						})
+					}
+				})
+				timeLabel := relativeTime(locale, now, when)
+				if isFullPost {
+					timeLabel = absoluteTime(locale, when)
+				}
+				ui.Text(timeLabel).Style(s.Of(
+					s.Font(iui.FontSans), s.FontSize(11.5), s.TextColor(iui.Faint),
+				)).Tooltip(absoluteTime(locale, when))
+			})
+			moreBtn := iui.IconButton(locales.More(), iui.MoreHorizIcon, iui.ButtonOptions{
+				Kind: iui.KindQuiet,
+				Size: iui.SizeXSmall,
+			})
+			moreBtn.Menu(func(m *ui.Menu) { a.postMenuItems(m, p) })
+		})
+	})
+}
+
+// postReplyPreviewFooter renders the compact reply bar at the bottom of a feed
+// post card when RepliesCount > 0 (matching Solian's PostReplyPreview).
+func (a *App) postReplyPreviewFooter(p network.Post) {
+	btn := ui.ButtonBase().Label(locales.Replies(p.RepliesCount)).Style(s.Of(
+		s.Direction(s.Horizontal), s.Width(s.Fill), s.Align(s.Center),
+		s.Justify(s.SpaceBetween), s.Padding(8, 12),
+		s.Radius(iui.RadiusControl), s.Background(iui.Base200.Alpha(0.7)),
+		s.BorderWidth(1), s.BorderColor(iui.LineSoft),
+		s.Hover(s.Background(iui.Base200)), cardMotion,
+	))
+	btn.OnClick(func() { a.openPost(p, false) })
+	btn.Children(func() {
+		ui.Row().Style(s.Of(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(6))).Children(func() {
+			iui.ReplyIcon.Element(14).Style(s.Of(s.Width(14), s.Height(14), s.TextColor(iui.Dim)))
+			ui.Text(locales.Replies(p.RepliesCount)).Style(s.Of(
+				s.Font(iui.FontSans), s.FontSize(12.5), s.FontWeight(s.Semibold),
+				s.TextColor(iui.BaseContent),
+			))
+		})
+		iui.ChevronRightIcon.Element(16).Style(s.Of(s.Width(16), s.Height(16), s.TextColor(iui.Faint)))
 	})
 }
 
@@ -468,37 +1334,56 @@ func carouselRatio(images []network.Attachment) float32 {
 	return (most[mid-1] + most[mid]) / 2
 }
 
-// postMeta draws the category and edited lines under a post's content.
-func (a *App) postMeta(p network.Post, now time.Time) {
+func visibilityLabel(v int) string {
+	switch v {
+	case 1:
+		return locales.PostVisibilityFriends()
+	case 2:
+		return locales.PostVisibilityUnlisted()
+	case 3:
+		return locales.PostVisibilityPrivate()
+	case 4:
+		return locales.PostVisibilityCloseFriends()
+	case 5:
+		return locales.PostVisibilityQuitePublic()
+	default:
+		return ""
+	}
+}
+
+// postMeta draws the metadata lines under a post's content (matching Solian's
+// PostBody metadataChildren): pinned, tags, categories, edited, visibility,
+// awards, views (detail), featured dates, and fediverse indicator.
+func (a *App) postMeta(p network.Post, now time.Time, isFullPost bool) {
 	c := ui.Current()
-	if len(p.Categories) > 0 || len(p.Tags) > 0 {
+	metaRow := func(icon iui.Icon, text string) {
+		ui.Row().Style(s.Of(
+			s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(6),
+		)).Children(func() {
+			icon.Element(14).Style(s.Of(s.Width(14), s.Height(14), s.TextColor(iui.Faint)))
+			ui.Text(text).Style(s.Of(
+				s.Font(iui.FontSans), s.FontSize(12.5), s.TextColor(iui.Faint),
+			))
+		})
+	}
+
+	if p.PinMode != nil {
+		metaRow(iui.StarIcon, locales.PinnedPost())
+	}
+
+	if len(p.Tags) > 0 {
+		shown := p.Tags
+		extra := 0
+		if !isFullPost && len(shown) > 3 {
+			extra = len(shown) - 3
+			shown = shown[:3]
+		}
 		ui.Row().Style(s.Of(
 			s.Direction(s.Horizontal), s.Width(s.Fill), s.Wrap(true),
-			s.Align(s.Center), s.GapX(12), s.GapY(6),
+			s.Align(s.Center), s.GapX(8), s.GapY(4),
 		)).Children(func() {
-			for _, c := range p.Categories {
-				cat := c
-				label := strings.TrimSpace(cat.Name)
-				if label == "" {
-					label = strings.TrimSpace(cat.Slug)
-				}
-				if label == "" {
-					continue
-				}
-				catBtn := ui.ButtonBase().Label(label).Style(s.Of(
-					s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(5),
-					s.Background(s.Transparent), s.Padding(2, 4), s.Radius(iui.RadiusMark),
-					s.Hover(s.Background(iui.PillBg)),
-				))
-				catBtn.OnClick(func() { a.openCategory(cat) })
-				catBtn.Children(func() {
-					ui.Icon(iui.CategoryIcon).Style(s.Of(s.Width(15), s.Height(15), s.TextColor(iui.Dim)))
-					ui.Text(label).Style(s.Of(
-						s.Font(iui.FontSans), s.FontSize(14), s.TextColor(iui.Dim),
-					))
-				})
-			}
-			for _, tag := range p.Tags {
+			iui.TagIcon.Element(14).Style(s.Of(s.Width(14), s.Height(14), s.TextColor(iui.Dim)))
+			for _, tag := range shown {
 				tg := tag
 				label := strings.TrimSpace(tg.Name)
 				if label == "" {
@@ -515,38 +1400,92 @@ func (a *App) postMeta(p network.Post, now time.Time) {
 				tagBtn.OnClick(func() { a.openTag(tg) })
 				tagBtn.Children(func() {
 					ui.Text(tagText).Style(s.Of(
-						s.Font(iui.FontSans), s.FontSize(14), s.TextColor(iui.Dim),
+						s.Font(iui.FontSans), s.FontSize(13.5), s.TextColor(iui.Dim),
 					))
 				})
 			}
+			if extra > 0 {
+				ui.Textf("+%d", extra).Style(s.Of(
+					s.Font(iui.FontSans), s.FontSize(12.5), s.TextColor(iui.Faint),
+				))
+			}
 		})
 	}
-	if p.EditedAt != nil {
-		ui.Row().Style(s.Of(
-			s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(5),
-		)).Children(func() {
-			ui.Icon(iui.EditIcon).Style(s.Of(s.Width(14), s.Height(14), s.TextColor(iui.Faint)))
-			ui.Text(locales.EditedAt(relativeTime(c.Locale(), now, *p.EditedAt))).Style(s.Of(
-				s.Font(iui.FontSans), s.FontSize(13.5), s.TextColor(iui.Faint),
-			))
-		})
-	}
-}
 
-// reactionPill is the capsule under a post that opens reactions; the port is
-// read-only, so it is present for the frame's look and announces itself.
-func (a *App) reactionPill() {
-	btn := ui.ButtonBase().Label(locales.Reactions()).Tooltip(locales.Reactions()).Style(s.Of(
-		s.Direction(s.Horizontal), s.Align(s.Center), s.Justify(s.Center), s.Gap(6),
-		s.Width(s.Fit), s.Height(30), s.Padding(0, 12), s.NoShrink(true),
-		s.Radius(iui.RadiusCapsule), s.Background(iui.PillBg.Alpha(0.75)), s.TextColor(iui.Dim),
-		s.Font(iui.FontSans), s.FontSize(13.5), s.FontWeight(s.Medium),
-		s.Hover(s.Background(iui.Base300), s.TextColor(iui.BaseContent)),
-		s.Pressed(s.Background(iui.Base300)),
-		cardMotion,
-	))
-	btn.Children(func() {
-		ui.Icon(iui.SmilePlusIcon).Style(s.Of(s.Width(15), s.Height(15)))
-		ui.Text(locales.Reactions())
-	})
+	if len(p.Categories) > 0 {
+		shown := p.Categories
+		extra := 0
+		if !isFullPost && len(shown) > 2 {
+			extra = len(shown) - 2
+			shown = shown[:2]
+		}
+		ui.Row().Style(s.Of(
+			s.Direction(s.Horizontal), s.Width(s.Fill), s.Wrap(true),
+			s.Align(s.Center), s.GapX(8), s.GapY(4),
+		)).Children(func() {
+			iui.CategoryIcon.Element(14).Style(s.Of(s.Width(14), s.Height(14), s.TextColor(iui.Dim)))
+			for _, catItem := range shown {
+				cat := catItem
+				label := strings.TrimSpace(cat.Name)
+				if label == "" {
+					label = strings.TrimSpace(cat.Slug)
+				}
+				if label == "" {
+					continue
+				}
+				catBtn := ui.ButtonBase().Label(label).Style(s.Of(
+					s.Background(s.Transparent), s.Padding(2, 4), s.Radius(iui.RadiusMark),
+					s.Hover(s.Background(iui.PillBg)),
+				))
+				catBtn.OnClick(func() { a.openCategory(cat) })
+				catBtn.Children(func() {
+					ui.Text(label).Style(s.Of(
+						s.Font(iui.FontSans), s.FontSize(13.5), s.TextColor(iui.Dim),
+					))
+				})
+			}
+			if extra > 0 {
+				ui.Textf("+%d", extra).Style(s.Of(
+					s.Font(iui.FontSans), s.FontSize(12.5), s.TextColor(iui.Faint),
+				))
+			}
+		})
+	}
+
+	if p.EditedAt != nil {
+		when := relativeTime(c.Locale(), now, *p.EditedAt)
+		if isFullPost {
+			when = absoluteTime(c.Locale(), *p.EditedAt)
+		}
+		metaRow(iui.EditIcon, locales.EditedAt(when))
+	}
+	if p.Visibility != 0 {
+		if label := visibilityLabel(p.Visibility); label != "" {
+			metaRow(iui.LockIcon, label)
+		}
+	}
+	if p.AwardedScore != 0 {
+		metaRow(iui.WorkspacePremiumIcon, locales.AwardPoints(p.AwardedScore))
+	}
+	if p.ViewsTotal != 0 && isFullPost {
+		metaRow(iui.ViewIcon, locales.PostViewsCount(p.ViewsTotal))
+	}
+	if len(p.FeaturedRecords) > 0 {
+		dates := make([]string, 0, len(p.FeaturedRecords))
+		for _, rec := range p.FeaturedRecords {
+			ts := rec.CreatedAt
+			if rec.FeaturedAt != nil {
+				ts = *rec.FeaturedAt
+			}
+			if !ts.IsZero() {
+				dates = append(dates, ts.Format("2006/01/02"))
+			}
+		}
+		if len(dates) > 0 {
+			metaRow(iui.HighlightIcon, locales.PostFeaturedOn(strings.Join(dates, ", ")))
+		}
+	}
+	if p.FediverseURI != nil && strings.TrimSpace(*p.FediverseURI) != "" {
+		metaRow(iui.GlobeIcon, locales.FediversePostDescribe())
+	}
 }

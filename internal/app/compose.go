@@ -192,7 +192,7 @@ func (a *App) composeSignInBanner() {
 	})
 }
 
-func (a *App) composePublishButton(st *composeState, label string, onDone func()) {
+func (a *App) composePublishButton(st *composeState, label string, size iui.ButtonSize, onDone func()) {
 	ui.Dynamic(func() {
 		c := ui.Current()
 		busy := st.publishing.Get()
@@ -201,7 +201,7 @@ func (a *App) composePublishButton(st *composeState, label string, onDone func()
 			text = locales.ComposePublishing()
 		}
 		iui.ButtonPrimary(text, iui.ButtonOptions{
-			Size:     iui.SizeSmall,
+			Size:     size,
 			Disabled: busy,
 			OnClick:  func() { a.publishCompose(c, st, onDone) },
 		})
@@ -227,6 +227,7 @@ func composeCompactIcon(label string, icon iui.Icon, onClick func()) ui.Element 
 	btn.Children(func() {
 		icon.Element(18).Style(s.Of(s.Width(18), s.Height(18), s.TextColor(iui.BaseContent)))
 	})
+	return btn
 }
 
 // openArticleCompose pushes the full-screen article composer.
@@ -253,7 +254,7 @@ func (a *App) articleComposePage(wide func() bool) {
 				headerIcon(locales.ComposeArticleZen(), iui.OpenInFullIcon, func() {
 					zen.Set(true)
 				})
-				a.composePublishButton(st, locales.ComposePublish(), func() { a.popRoute() })
+				a.composePublishButton(st, locales.ComposePublish(), iui.SizeSmall, func() { a.popRoute() })
 			})
 		})
 		host := ui.Box().Style(s.Of(s.Grow(1), s.Width(s.Fill), s.MinHeight(0), s.Align(s.Center)))
@@ -438,11 +439,8 @@ func (a *App) composeMenuView(c *ui.Context) {
 						})
 					})
 				}
-				option(locales.ComposeOptionPost(), locales.ComposeOptionPostDesc(), iui.EditIcon, func() {
-					a.pushRoute(route{kind: routeCompose})
-				})
+				option(locales.ComposeOptionPost(), locales.ComposeOptionPostDesc(), iui.EditIcon, a.openMomentCompose)
 				option(locales.ComposeOptionLink(), locales.ComposeOptionLinkDesc(), iui.LinkIcon, a.openLinkCompose)
-				option(locales.ComposeOptionMoment(), locales.ComposeOptionMomentDesc(), iui.NotesIcon, a.openMomentCompose)
 				option(locales.ComposeOptionArticle(), locales.ComposeOptionArticleDesc(), iui.ArticleIcon, a.openArticleCompose)
 			})
 		})
@@ -506,13 +504,13 @@ func (a *App) momentOverlay() {
 						s.Font(iui.FontSans), s.FontSize(14), s.FontWeight(s.Semibold),
 						s.TextColor(iui.BaseContent), s.Grow(1), s.MinWidth(0), s.SingleLine(true),
 					))
-					headerIcon(locales.ComposeMinimize(), iui.MinimizeIcon, func() {
+					composeCompactIcon(locales.ComposeMinimize(), iui.MinimizeIcon, func() {
 						a.momentMin.Set(!a.momentMin.Peek())
 					})
 					expand := ui.ButtonBase().Label(locales.ComposeExpand()).Tooltip(locales.ComposeExpand()).
 						TooltipPlacement(ui.Placement{Side: ui.SideBottom, Align: s.Center, Offset: 6}).
 						Style(s.Of(
-							s.Width(40), s.Height(40), s.NoShrink(true), s.Radius(20),
+							s.Width(32), s.Height(32), s.NoShrink(true), s.Radius(16),
 							s.Align(s.Center), s.Justify(s.Center),
 							s.Background(s.Transparent), s.TextColor(iui.BaseContent),
 							s.Hover(s.Background(iui.PillBg)),
@@ -532,10 +530,10 @@ func (a *App) momentOverlay() {
 							icon.Element(18).Style(s.Of(s.Width(18), s.Height(18), s.TextColor(iui.BaseContent)))
 						})
 					})
-					a.composePublishButton(st, locales.ComposePublish(), func() {
+					a.composePublishButton(st, locales.ComposePublish(), iui.SizeXSmall, func() {
 						a.momentOpen.Set(false)
 					})
-					headerIcon(locales.Close(), iui.CloseIcon, func() {
+					composeCompactIcon(locales.Close(), iui.CloseIcon, func() {
 						a.momentOpen.Set(false)
 					})
 				})
@@ -544,6 +542,11 @@ func (a *App) momentOverlay() {
 						s.Width(s.Fill), s.Grow(1), s.MinHeight(0), s.Padding(16), s.Gap(12),
 					))
 					body.Children(func() {
+						iui.TextField(st.title, iui.FieldOptions{
+							Label:       locales.ComposeTitleLabel(),
+							Placeholder: locales.ComposeTitlePlaceholder(),
+							Size:        iui.FieldSmall,
+						})
 						ed := iui.RichTextEditor(st.doc, iui.RichTextEditorOptions{
 							Label:       locales.ComposeBodyLabel(),
 							Placeholder: locales.ComposeMomentPlaceholder(),
@@ -596,7 +599,7 @@ func (a *App) linkComposeView() {
 				ui.Text(locales.ComposeLinkTitle()).Style(s.Of(
 					s.FontSize(15), s.FontWeight(s.Semibold), s.TextColor(iui.BaseContent), s.Grow(1),
 				))
-				headerIcon(locales.Close(), iui.CloseIcon, func() { a.linkOpen.Set(false) })
+				composeCompactIcon(locales.Close(), iui.CloseIcon, func() { a.linkOpen.Set(false) })
 			})
 			body := ui.Column().Style(s.Of(
 				s.Width(s.Fill), s.Padding(16, 20), s.Gap(12),
@@ -627,10 +630,10 @@ func (a *App) linkComposeView() {
 			))
 			foot.Children(func() {
 				iui.Button(locales.Cancel(), iui.ButtonOptions{
-					Kind: iui.KindQuiet, Size: iui.SizeSmall,
+					Kind: iui.KindQuiet, Size: iui.SizeXSmall,
 					OnClick: func() { a.linkOpen.Set(false) },
 				})
-				a.composePublishButton(st, locales.ComposePublish(), func() {
+				a.composePublishButton(st, locales.ComposePublish(), iui.SizeXSmall, func() {
 					a.linkOpen.Set(false)
 				})
 			})
