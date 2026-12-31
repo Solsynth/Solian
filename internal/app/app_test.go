@@ -8,6 +8,7 @@ import (
 	"runtime"
 	"strconv"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -277,7 +278,7 @@ func TestExploreRendersSolianFrameAndCards(t *testing.T) {
 		"Featured posts", "Featured spotlight", "Post",
 		// Full post card.
 		"First light", "Hello Solian", "iCat", "@icat", "5 minutes ago",
-		"学习", "#Go", "Edited 16 minutes ago", "Video · demo.mp4", "Reactions",
+		"学习", "#Go", "Edited 16 minutes ago", "Video · demo.mp4", "React", "Party", "x6",
 		"Post by iCat: First light",
 		// Compact status card.
 		"A quiet second post", "3 hours ago",
@@ -385,6 +386,58 @@ func TestExploreRendersSolianFrameAndCards(t *testing.T) {
 	pumpUntil(t, tt, "the placeholder toast", func() bool { return tt.HasText("Legacy is coming soon") })
 }
 
+func TestExploreRefreshGestureAndSpinner(t *testing.T) {
+	gate := make(chan struct{})
+	src := &fakeSource{}
+	var call atomic.Int32
+	src.setTimeline(func(q network.TimelineQuery) (network.TimelinePage, error) {
+		if call.Add(1) > 1 {
+			<-gate
+		}
+		return network.TimelinePage{
+			Items: timelineEventsOf([]network.Post{
+				makePost("p1", "Top post", "Hello Solar Network", time.Minute),
+			}),
+		}, nil
+	})
+	app, tt := newTestApp(src, 1510, 949)
+	defer func() {
+		select {
+		case <-gate:
+		default:
+			close(gate)
+		}
+		tt.Close()
+	}()
+
+	pumpUntil(t, tt, "initial post", func() bool { return tt.HasText("Top post") })
+
+	// Trackpad pull gesture at the top triggers refresh and shows the spinner.
+	before := src.requestCount()
+	pt := ui.Point{X: 755, Y: 300}
+	tt.SendScroll(pt, ui.ScrollEvent{Precise: true, Phase: ui.ScrollBegan})
+	for range 4 {
+		tt.SendScroll(pt, ui.ScrollEvent{DY: -45, Precise: true, Phase: ui.ScrollMoved})
+	}
+	tt.SendScroll(pt, ui.ScrollEvent{Precise: true, Phase: ui.ScrollEnded})
+	pumpUntil(t, tt, "gesture refresh started", func() bool {
+		return src.requestCount() > before && app.timeline.refreshing.Peek()
+	})
+	tt.Advance(220 * time.Millisecond)
+	if _, ok := tt.AccessByRole(ui.RoleProgress, "Refresh"); !ok {
+		t.Errorf("refresh spinner did not appear during pull refresh")
+	}
+
+	close(gate)
+	pumpUntil(t, tt, "gesture refresh finished", func() bool {
+		return !app.timeline.refreshing.Peek()
+	})
+	tt.Advance(220 * time.Millisecond)
+	if _, ok := tt.AccessByRole(ui.RoleProgress, "Refresh"); ok {
+		t.Errorf("refresh spinner stayed visible after refresh finished")
+	}
+}
+
 func TestExploreLoadsMoreWhenNearEnd(t *testing.T) {
 	var page1, page2 []network.Post
 	for i := range 20 {
@@ -420,12 +473,12 @@ func TestExploreLoadsMoreWhenNearEnd(t *testing.T) {
 		}
 		return src.requestCount() >= 2
 	})
-	pumpUntil(t, tt, "the second page", func() bool { return len(app.timeline.events.Peek()) == 25 })
+	pumpUntil(t, tt, "the second page", func() bool { return len(app.timeline.eventListPeek()) == 25 })
 	reqs := src.timelineRequests()
 	if len(reqs) < 2 || reqs[1].Cursor != "cursor-2" || reqs[1].Take != pageSize || reqs[1].Mode != network.TimelinePersonalized {
 		t.Errorf("timeline requests = %+v", reqs)
 	}
-	if app.timeline.hasMore.Peek() {
+	if app.timeline.hasMorePeek() {
 		t.Error("hasMore stayed true after the last page")
 	}
 }
@@ -531,6 +584,10 @@ func TestSnackbarMatchesSolian(t *testing.T) {
 	pumpUntil(t, tt, "the feed", func() bool { return tt.HasText("First light") })
 	showSnackbar(app.timeline.c, "Account is coming soon")
 	pumpUntil(t, tt, "the snackbar", func() bool { return tt.HasText("Account is coming soon") })
+	if !tt.Animating() {
+		t.Error("expected snackbar enter animation to be running")
+	}
+	tt.Advance(350 * time.Millisecond)
 	r, ok := tt.Find("Account is coming soon")
 	if !ok {
 		t.Fatalf("snackbar missing: %q", tt.Texts())
@@ -544,9 +601,14 @@ func TestSnackbarMatchesSolian(t *testing.T) {
 	if center := r.X + r.W/2; center < 740 || center > 770 {
 		t.Errorf("snackbar center x = %v, want centered at 755", center)
 	}
-	tt.Advance(1600 * time.Millisecond)
-	if tt.HasText("Search is coming soon") {
-		t.Errorf("snackbar stayed past its 1.5 s: %q", tt.Texts())
+	// Advance past the 1.5 s timeout to verify exit motion, then settle.
+	tt.Advance(1200 * time.Millisecond)
+	if !tt.Animating() {
+		t.Error("expected snackbar exit animation to be running")
+	}
+	tt.Advance(300 * time.Millisecond)
+	if tt.HasText("Account is coming soon") {
+		t.Errorf("snackbar stayed past its 1.5 s and exit: %q", tt.Texts())
 	}
 }
 

@@ -446,7 +446,7 @@ func (a *App) dashboardFriendsModal(st *dashboardState) {
 							}
 						})
 						ui.Column().Style(s.Of(s.Grow(1), s.MinWidth(0), s.Gap(2))).Children(func() {
-							ui.Text(name).Style(s.Of(
+							accountNameForAccount(&f.Account, name, s.Of(
 								s.Font(iui.FontSans), s.FontSize(14), s.FontWeight(s.Semibold),
 								s.TextColor(iui.BaseContent), s.SingleLine(true),
 							))

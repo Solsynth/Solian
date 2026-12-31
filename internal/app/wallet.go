@@ -28,50 +28,12 @@ type WalletSource interface {
 // Orders), and a clean sign-in prompt when no session token is configured.
 func (a *App) walletPage(wide func() bool) {
 	c := ui.Current()
-	ws, hasSource := a.source.(WalletSource)
-	authed := strings.TrimSpace(a.token) != "" || (hasSource && a.source != nil && isStubWallet(a.source))
+	_, hasSource := a.source.(WalletSource)
+	authed := strings.TrimSpace(a.token) != "" || (hasSource && a.source != nil && isStubSource(a.source))
 
-	walletsSig := ui.NewSignalFunc[[]network.Wallet](nil, nil)
-	txsSig := ui.NewSignalFunc[[]network.Transaction](nil, nil)
-	fundsSig := ui.NewSignalFunc[[]network.WalletFund](nil, nil)
-	ordersSig := ui.NewSignalFunc[[]network.WalletOrder](nil, nil)
 	selectedTab := ui.NewSignal("transactions")
 	currency := ui.NewSignal("points")
 	balanceVisible := ui.NewSignal(true)
-	loading := ui.NewSignal(authed && hasSource)
-	errMsg := ui.NewSignal("")
-
-	ctx, cancel := context.WithCancel(context.Background())
-	ui.OnCleanup(cancel)
-
-	if authed && hasSource {
-		go func() {
-			wsList, err := ws.ListWallets(ctx)
-			c.Post(func() {
-				loading.Set(false)
-				if err != nil {
-					errMsg.Set(err.Error())
-					return
-				}
-				walletsSig.Set(wsList)
-			})
-		}()
-		go func() {
-			if txs, err := ws.ListTransactions(ctx, 0, 30); err == nil {
-				c.Post(func() { txsSig.Set(txs) })
-			}
-		}()
-		go func() {
-			if funds, err := ws.ListWalletFunds(ctx, 0, 20); err == nil {
-				c.Post(func() { fundsSig.Set(funds) })
-			}
-		}()
-		go func() {
-			if orders, err := ws.ListWalletOrders(ctx, 0, 20); err == nil {
-				c.Post(func() { ordersSig.Set(orders) })
-			}
-		}()
-	}
 
 	page := ui.Column().Style(s.Of(
 		s.Width(s.Fill), s.Height(s.Fill), s.Background(iui.Base100),
@@ -109,174 +71,200 @@ func (a *App) walletPage(wide func() bool) {
 					return
 				}
 
+				data := a.queries.wallet.Watch(struct{}{})
 				sv := iui.ScrollView(iui.ScrollOptions{Extent: 28, Color: iui.Base100}, func() {
-					ui.Column().Style(s.Of(s.Width(s.Fill), s.Gap(12), s.Padding(4, 0, 32, 0))).Children(func() {
-						// Hero balance card.
-						ui.Dynamic(func() {
-							wallets := walletsSig.Get()
-							var primary network.Wallet
-							for _, w := range wallets {
-								if w.IsPrimary {
-									primary = w
-									break
-								}
-							}
-							if primary.ID == "" && len(wallets) > 0 {
-								primary = wallets[0]
-							}
-							cur := currency.Get()
-							amountText := "••••••"
-							if balanceVisible.Get() {
-								amountText = fmt.Sprintf("%.2f %s", primary.PocketAmount(cur), strings.ToUpper(cur))
-							}
-							card := ui.Column().Style(s.Of(
-								s.Width(s.Fill), s.Padding(20, 22), s.Gap(12),
-								s.Radius(iui.RadiusCard), s.Background(iui.CardBg),
-							))
-							card.Children(func() {
-								ui.Row().Style(s.Of(
-									s.Direction(s.Horizontal), s.Width(s.Fill),
-									s.Align(s.Center), s.Justify(s.SpaceBetween),
-								)).Children(func() {
-									label := locales.WalletBalance()
-									if strings.TrimSpace(primary.Name) != "" {
-										label = primary.Name
-									}
-									ui.Text(label).Style(s.Of(
-										s.Font(iui.FontSans), s.FontSize(13.5), s.FontWeight(s.Semibold), s.TextColor(iui.Dim),
-									))
-									ui.Row().Style(s.Of(s.Direction(s.Horizontal), s.Gap(6))).Children(func() {
-										filterChip("POINTS", func() bool { return currency.Get() == "points" }, func() { currency.Set("points") })
-										filterChip("GOLDS", func() bool { return currency.Get() == "golds" }, func() { currency.Set("golds") })
-									})
+					ui.Errored(func(err error, reset func()) {
+						iui.EmptyState(iui.EmptyStateOptions{
+							Icon:  iui.WarningIcon,
+							Title: locales.NavWallet(),
+							Body:  err.Error(),
+							Action: func() {
+								iui.ButtonPrimary(locales.Retry(), iui.ButtonOptions{
+									Size:    iui.SizeSmall,
+									OnClick: reset,
 								})
-								ui.Text(amountText).Style(s.Of(
-									s.Font(iui.FontSans), s.FontSize(34), s.FontWeight(s.Bold),
-									s.LetterSpacing(-0.6), s.TextColor(iui.BaseContent),
-								))
-							})
+							},
 						})
-
-						// Segmented tab bar using the new animated IUI widget.
-						iui.SegmentedTabs(selectedTab, []iui.Tab{
-							{Key: "transactions", Label: locales.WalletTransactions()},
-							{Key: "funds", Label: locales.WalletFunds()},
-							{Key: "orders", Label: locales.WalletOrders()},
-						}, iui.TabBoxOptions{Label: locales.NavWallet()})
-
-						// Active tab list.
-						ui.Dynamic(func() {
-							if loading.Get() {
-								iui.LoadingSkeleton(iui.SkeletonOptions{Variant: iui.SkeletonFeed, Rows: 3})
-								return
-							}
-							if msg := errMsg.Get(); msg != "" {
-								iui.EmptyState(iui.EmptyStateOptions{
-									Icon:  iui.WarningIcon,
-									Title: locales.NavWallet(),
-									Body:  msg,
-								})
-								return
-							}
-							switch selectedTab.Get() {
-							case "funds":
-								list := fundsSig.Get()
-								if len(list) == 0 {
-									iui.EmptyState(iui.EmptyStateOptions{
-										Icon:  iui.WalletIcon,
-										Title: locales.WalletEmptyFunds(),
-									})
-									return
-								}
-								ui.Column().Style(s.Of(s.Width(s.Fill), s.Gap(8))).Children(func() {
-									for _, f := range list {
-										ui.Column().Style(s.Of(
-											s.Width(s.Fill), s.Padding(14, 16), s.Gap(4),
-											s.Radius(iui.RadiusCard), s.Background(iui.CardBg),
-										)).Children(func() {
-											ui.Text(f.Title).Style(s.Of(
-												s.Font(iui.FontSans), s.FontSize(14.5), s.FontWeight(s.Semibold), s.TextColor(iui.BaseContent),
-											))
-											ui.Text(fmt.Sprintf("%.2f / %.2f %s", f.Current, f.Goal, strings.ToUpper(f.Currency))).Style(s.Of(
-												s.Font(iui.FontSans), s.FontSize(12.5), s.TextColor(iui.Dim),
-											))
-										})
-									}
-								})
-							case "orders":
-								list := ordersSig.Get()
-								if len(list) == 0 {
-									iui.EmptyState(iui.EmptyStateOptions{
-										Icon:  iui.WalletIcon,
-										Title: locales.WalletEmptyOrders(),
-									})
-									return
-								}
-								ui.Column().Style(s.Of(s.Width(s.Fill), s.Gap(8))).Children(func() {
-									for _, o := range list {
-										ui.Row().Style(s.Of(
-											s.Direction(s.Horizontal), s.Width(s.Fill), s.Padding(14, 16),
-											s.Align(s.Center), s.Justify(s.SpaceBetween), s.Gap(12),
-											s.Radius(iui.RadiusCard), s.Background(iui.CardBg),
-										)).Children(func() {
-											ui.Column().Style(s.Of(s.Grow(1), s.MinWidth(0), s.Gap(2))).Children(func() {
-												ui.Text(o.Title).Style(s.Of(
-													s.Font(iui.FontSans), s.FontSize(14.5), s.FontWeight(s.Semibold), s.TextColor(iui.BaseContent),
-												))
-												ui.Text(o.Status).Style(s.Of(
-													s.Font(iui.FontSans), s.FontSize(12), s.TextColor(iui.Faint),
-												))
-											})
-											ui.Text(fmt.Sprintf("%.2f %s", o.Amount, strings.ToUpper(o.Currency))).Style(s.Of(
-												s.Font(iui.FontSans), s.FontSize(14), s.FontWeight(s.Bold), s.TextColor(iui.BaseContent),
-											))
-										})
-									}
-								})
-							default:
-								list := txsSig.Get()
-								if len(list) == 0 {
-									iui.EmptyState(iui.EmptyStateOptions{
-										Icon:  iui.WalletIcon,
-										Title: locales.WalletEmptyTransactions(),
-									})
-									return
-								}
-								now := c.Now()
-								locale := c.Locale()
-								ui.Column().Style(s.Of(s.Width(s.Fill), s.Gap(8))).Children(func() {
-									for _, tx := range list {
-										item := tx
-										title := strings.TrimSpace(item.Description)
-										if title == "" {
-											title = item.ID
+					}, func() {
+						ui.Loading(func() {
+							iui.LoadingSkeleton(iui.SkeletonOptions{Variant: iui.SkeletonFeed, Rows: 3})
+						}, func() {
+							ui.Dynamic(func() {
+								d := data.Get()
+								ui.Column().Style(s.Of(s.Width(s.Fill), s.Gap(12), s.Padding(4, 0, 32, 0))).Children(func() {
+									// Hero balance card.
+									ui.Dynamic(func() {
+										wallets := d.Wallets
+										var primary network.Wallet
+										for _, w := range wallets {
+											if w.IsPrimary {
+												primary = w
+												break
+											}
 										}
-										row := ui.ButtonBase().Label(title).Style(s.Of(
-											s.Direction(s.Horizontal), s.Width(s.Fill), s.Padding(14, 16),
-											s.Align(s.Center), s.Justify(s.SpaceBetween), s.Gap(12),
+										if primary.ID == "" && len(wallets) > 0 {
+											primary = wallets[0]
+										}
+										cur := currency.Get()
+										amountText := "••••••"
+										if balanceVisible.Get() {
+											amountText = fmt.Sprintf("%.2f %s", primary.PocketAmount(cur), strings.ToUpper(cur))
+										}
+										card := ui.Column().Style(s.Of(
+											s.Width(s.Fill), s.Padding(20, 22), s.Gap(12),
 											s.Radius(iui.RadiusCard), s.Background(iui.CardBg),
-											s.Hover(s.Background(iui.CardBgHover)),
-											s.Pressed(s.Background(iui.PillBg)),
-											cardMotion,
 										))
-										row.OnClick(func() { a.openTransaction(item) })
-										row.Children(func() {
-											ui.Column().Style(s.Of(s.Grow(1), s.MinWidth(0), s.Gap(2))).Children(func() {
-												ui.Text(title).Style(s.Of(
-													s.Font(iui.FontSans), s.FontSize(14.5), s.FontWeight(s.Semibold),
-													s.TextColor(iui.BaseContent), s.SingleLine(true),
+										card.Children(func() {
+											ui.Row().Style(s.Of(
+												s.Direction(s.Horizontal), s.Width(s.Fill),
+												s.Align(s.Center), s.Justify(s.SpaceBetween),
+											)).Children(func() {
+												label := locales.WalletBalance()
+												if strings.TrimSpace(primary.Name) != "" {
+													label = primary.Name
+												}
+												ui.Text(label).Style(s.Of(
+													s.Font(iui.FontSans), s.FontSize(13.5), s.FontWeight(s.Semibold), s.TextColor(iui.Dim),
 												))
-												ui.Text(relativeTime(locale, now, item.CreatedAt)).Style(s.Of(
-													s.Font(iui.FontSans), s.FontSize(12), s.TextColor(iui.Faint),
-												))
+												ui.Row().Style(s.Of(s.Direction(s.Horizontal), s.Gap(6))).Children(func() {
+													filterChip("POINTS", func() bool { return currency.Get() == "points" }, func() { currency.Set("points") })
+													filterChip("GOLDS", func() bool { return currency.Get() == "golds" }, func() { currency.Set("golds") })
+												})
 											})
-											ui.Text(fmt.Sprintf("%.2f %s", item.Amount, strings.ToUpper(item.Currency))).Style(s.Of(
-												s.Font(iui.FontSans), s.FontSize(14), s.FontWeight(s.Bold), s.TextColor(iui.BaseContent),
+											ui.Text(amountText).Style(s.Of(
+												s.Font(iui.FontSans), s.FontSize(34), s.FontWeight(s.Bold),
+												s.LetterSpacing(-0.6), s.TextColor(iui.BaseContent),
 											))
 										})
-									}
+									})
+
+									// Segmented tab bar using the new animated IUI widget.
+									iui.SegmentedTabs(selectedTab, []iui.Tab{
+										{Key: "transactions", Label: locales.WalletTransactions()},
+										{Key: "funds", Label: locales.WalletFunds()},
+										{Key: "orders", Label: locales.WalletOrders()},
+									}, iui.TabBoxOptions{Label: locales.NavWallet()})
+
+									// Active tab list.
+									ui.Dynamic(func() {
+										switch selectedTab.Get() {
+										case "funds":
+											list := d.Funds
+											if len(list) == 0 {
+												iui.EmptyState(iui.EmptyStateOptions{
+													Icon:  iui.WalletIcon,
+													Title: locales.WalletEmptyFunds(),
+												})
+												return
+											}
+											ui.Column().Style(s.Of(s.Width(s.Fill), s.Gap(8))).Children(func() {
+												for _, f := range list {
+													title := strings.TrimSpace(f.Message)
+													if title == "" {
+														title = f.ID
+													}
+													amount := fmt.Sprintf("%.2f %s", f.TotalAmount, strings.ToUpper(f.Currency))
+													if f.IsRaising {
+														goal := "∞"
+														if f.TargetAmount > 0 {
+															goal = fmt.Sprintf("%.2f", f.TargetAmount)
+														}
+														amount = fmt.Sprintf("%.2f / %s %s", f.RaisedAmount, goal, strings.ToUpper(f.Currency))
+													}
+													ui.Column().Style(s.Of(
+														s.Width(s.Fill), s.Padding(14, 16), s.Gap(4),
+														s.Radius(iui.RadiusCard), s.Background(iui.CardBg),
+													)).Children(func() {
+														ui.Text(title).Style(s.Of(
+															s.Font(iui.FontSans), s.FontSize(14.5), s.FontWeight(s.Semibold), s.TextColor(iui.BaseContent),
+														))
+														ui.Text(amount).Style(s.Of(
+															s.Font(iui.FontSans), s.FontSize(12.5), s.TextColor(iui.Dim),
+														))
+													})
+												}
+											})
+										case "orders":
+											list := d.Orders
+											if len(list) == 0 {
+												iui.EmptyState(iui.EmptyStateOptions{
+													Icon:  iui.WalletIcon,
+													Title: locales.WalletEmptyOrders(),
+												})
+												return
+											}
+											ui.Column().Style(s.Of(s.Width(s.Fill), s.Gap(8))).Children(func() {
+												for _, o := range list {
+													title := strings.TrimSpace(o.Remarks)
+													if title == "" {
+														title = o.ID
+													}
+													ui.Row().Style(s.Of(
+														s.Direction(s.Horizontal), s.Width(s.Fill), s.Padding(14, 16),
+														s.Align(s.Center), s.Justify(s.SpaceBetween), s.Gap(12),
+														s.Radius(iui.RadiusCard), s.Background(iui.CardBg),
+													)).Children(func() {
+														ui.Column().Style(s.Of(s.Grow(1), s.MinWidth(0), s.Gap(2))).Children(func() {
+															ui.Text(title).Style(s.Of(
+																s.Font(iui.FontSans), s.FontSize(14.5), s.FontWeight(s.Semibold), s.TextColor(iui.BaseContent),
+															))
+															ui.Text(orderStatusLabel(o.Status)).Style(s.Of(
+																s.Font(iui.FontSans), s.FontSize(12), s.TextColor(iui.Faint),
+															))
+														})
+														ui.Text(fmt.Sprintf("%.2f %s", o.Amount, strings.ToUpper(o.Currency))).Style(s.Of(
+															s.Font(iui.FontSans), s.FontSize(14), s.FontWeight(s.Bold), s.TextColor(iui.BaseContent),
+														))
+													})
+												}
+											})
+										default:
+											list := d.Txs
+											if len(list) == 0 {
+												iui.EmptyState(iui.EmptyStateOptions{
+													Icon:  iui.WalletIcon,
+													Title: locales.WalletEmptyTransactions(),
+												})
+												return
+											}
+											now := c.Now()
+											locale := c.Locale()
+											ui.Column().Style(s.Of(s.Width(s.Fill), s.Gap(8))).Children(func() {
+												for _, tx := range list {
+													item := tx
+													title := strings.TrimSpace(item.Remarks)
+													if title == "" {
+														title = item.ID
+													}
+													row := ui.ButtonBase().Label(title).Style(s.Of(
+														s.Direction(s.Horizontal), s.Width(s.Fill), s.Padding(14, 16),
+														s.Align(s.Center), s.Justify(s.SpaceBetween), s.Gap(12),
+														s.Radius(iui.RadiusCard), s.Background(iui.CardBg),
+														s.Hover(s.Background(iui.CardBgHover)),
+														s.Pressed(s.Background(iui.PillBg)),
+														cardMotion,
+													))
+													row.OnClick(func() { a.openTransaction(item) })
+													row.Children(func() {
+														ui.Column().Style(s.Of(s.Grow(1), s.MinWidth(0), s.Gap(2))).Children(func() {
+															ui.Text(title).Style(s.Of(
+																s.Font(iui.FontSans), s.FontSize(14.5), s.FontWeight(s.Semibold),
+																s.TextColor(iui.BaseContent), s.SingleLine(true),
+															))
+															ui.Text(relativeTime(locale, now, item.CreatedAt)).Style(s.Of(
+																s.Font(iui.FontSans), s.FontSize(12), s.TextColor(iui.Faint),
+															))
+														})
+														ui.Text(fmt.Sprintf("%.2f %s", item.Amount, strings.ToUpper(item.Currency))).Style(s.Of(
+															s.Font(iui.FontSans), s.FontSize(14), s.FontWeight(s.Bold), s.TextColor(iui.BaseContent),
+														))
+													})
+												}
+											})
+										}
+									})
 								})
-							}
+							})
 						})
 					})
 				})
@@ -307,14 +295,14 @@ func (a *App) transactionDetailPage(tx network.Transaction, wide func() bool) {
 					ui.Text(fmt.Sprintf("%.2f %s", tx.Amount, strings.ToUpper(tx.Currency))).Style(s.Of(
 						s.Font(iui.FontSans), s.FontSize(32), s.FontWeight(s.Bold), s.TextColor(iui.BaseContent),
 					))
-					if strings.TrimSpace(tx.Description) != "" {
-						ui.Text(tx.Description).Style(s.Of(
+					if strings.TrimSpace(tx.Remarks) != "" {
+						ui.Text(tx.Remarks).Style(s.Of(
 							s.Font(iui.FontSans), s.FontSize(14), s.TextColor(iui.Dim),
 						))
 					}
 				})
 				settingsSection(locales.TransactionDetails(), func() {
-					infoRow(locales.TransactionStatus(), tx.Status)
+					infoRow(locales.TransactionStatus(), transactionStatusLabel(tx.Status))
 					infoRow(locales.TransactionCurrency(), strings.ToUpper(tx.Currency))
 					infoRow(locales.TransactionId(), tx.ID)
 				})
@@ -323,7 +311,38 @@ func (a *App) transactionDetailPage(tx network.Transaction, wide func() bool) {
 	})
 }
 
-func isStubWallet(src PostSource) bool {
-	_, isClient := src.(*network.Client)
-	return !isClient
+// transactionStatusLabel names the server's TransactionStatus enum.
+func transactionStatusLabel(status int) string {
+	switch status {
+	case 0:
+		return locales.TransactionStatusPending()
+	case 1:
+		return locales.TransactionStatusFrozen()
+	case 2:
+		return locales.TransactionStatusConfirmed()
+	case 3:
+		return locales.TransactionStatusRefunded()
+	case 4:
+		return locales.TransactionStatusCancelled()
+	default:
+		return fmt.Sprintf("%d", status)
+	}
+}
+
+// orderStatusLabel names the server's OrderStatus enum.
+func orderStatusLabel(status int) string {
+	switch status {
+	case 0:
+		return locales.OrderStatusUnpaid()
+	case 1:
+		return locales.OrderStatusPaid()
+	case 2:
+		return locales.OrderStatusCancelled()
+	case 3:
+		return locales.OrderStatusFinished()
+	case 4:
+		return locales.OrderStatusExpired()
+	default:
+		return fmt.Sprintf("%d", status)
+	}
 }

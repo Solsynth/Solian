@@ -2,7 +2,6 @@ package app
 
 import (
 	"context"
-	"slices"
 	"strconv"
 
 	"solian/internal/network"
@@ -25,8 +24,12 @@ type TimelineSource interface {
 	ListTimeline(ctx context.Context, q network.TimelineQuery) (network.TimelinePage, error)
 }
 
-// Source is everything the app reads: the activity timeline plus the post
-// lists and single-post fetches of the other screens.
+// Source is the data every page requires: the Explore activity timeline plus
+// the post lists. Every other capability (wallet, chat, friends, profile,
+// taxonomy, …) is a separate optional interface in its own file, discovered
+// with a type assertion on App.source so tests and partial sources only
+// implement what they exercise. *network.Client implements all of them; the
+// assertions in source_check.go keep it that way at compile time.
 type Source interface {
 	PostSource
 	TimelineSource
@@ -74,48 +77,38 @@ const (
 	wideBreakpoint = 768
 )
 
-// timeline owns the Explore page's state: the event pages loaded so far, the
-// cursor into the next page, the requests in flight, and where the feed is
-// scrolled.
+// timeline owns the Explore page's presentation state: the shared timeline
+// query it reads, the friends and featured strips fetched alongside, and where
+// the feed is scrolled.
 type timeline struct {
-	owner  *App
-	source TimelineSource
+	owner *App
 
-	events       *ui.Signal[[]network.TimelineEvent]
+	pages *ui.Async[ui.InfinitePages[string, network.TimelinePage]]
+
 	featured     *ui.Signal[[]network.Post]
 	friends      *ui.Signal[[]FriendEntry]
-	errMsg       *ui.Signal[string]
-	firstLoading *ui.Signal[bool]
 	refreshing   *ui.Signal[bool]
-	loadingMore  *ui.Signal[bool]
-	moreErr      *ui.Signal[string]
-	hasMore      *ui.Signal[bool]
-	topHover     *ui.Signal[bool]
+	hasItems     *ui.Signal[bool]
 	featuredOpen *ui.Signal[bool]
 	moreOpen     *ui.Signal[bool]
 
-	scroll  *ui.ScrollState
-	list    *ui.ListElement[feedRow, string]
-	c       *ui.Context
-	cancel  context.CancelFunc
-	gen     int
-	cursor  string
-	started bool
+	scroll *ui.ScrollState
+	list   *ui.ListElement[feedRow, string]
+	c      *ui.Context
+
+	auxStarted bool
 }
 
-func newTimeline(source TimelineSource) *timeline {
+// timelineMode is the timeline query's argument: the personal timeline.
+const timelineMode = string(network.TimelinePersonalized)
+
+func newTimeline(owner *App) *timeline {
 	return &timeline{
-		source:       source,
-		events:       ui.NewSignalFunc[[]network.TimelineEvent](nil, nil),
+		owner:        owner,
 		featured:     ui.NewSignalFunc[[]network.Post](nil, nil),
 		friends:      ui.NewSignalFunc[[]FriendEntry](nil, nil),
-		errMsg:       ui.NewSignal(""),
-		firstLoading: ui.NewSignal(true),
 		refreshing:   ui.NewSignal(false),
-		loadingMore:  ui.NewSignal(false),
-		moreErr:      ui.NewSignal(""),
-		hasMore:      ui.NewSignal(false),
-		topHover:     ui.NewSignal(false),
+		hasItems:     ui.NewSignal(false),
 		featuredOpen: ui.NewSignal(true),
 		moreOpen:     ui.NewSignal(false),
 		scroll:       ui.NewScrollState(),
@@ -157,18 +150,15 @@ type feedRow struct {
 func (t *timeline) view() {
 	c := ui.Current()
 	t.c = c
-	if !t.started {
-		t.started = true
-		t.startFetch()
-	}
-	ui.OnCleanup(t.close)
+	t.pages = t.owner.queries.timeline.Watch(timelineMode)
+	t.startAuxFetch()
 
 	wide := func() bool { return t.c.Size().Get().Width >= wideBreakpoint }
 
 	rows := ui.NewMemoFunc(func() []feedRow {
 		width := t.c.Size().Get().Width
 		isWide := width >= wideBreakpoint
-		events := t.events.Get()
+		events := timelineFeedEvents(t.pages.Get())
 		featured := t.featured.Get()
 		friends := t.friends.Get()
 		out := make([]feedRow, 0, len(events)+4)
@@ -195,41 +185,40 @@ func (t *timeline) view() {
 	}, nil)
 
 	page := ui.Box().Style(s.Of(s.Width(s.Fill), s.Height(s.Fill), s.Background(iui.Base100)))
-	page.OnHover(func(in bool) {
-		if !in {
-			t.topHover.Set(false)
-		}
-	})
-	page.OnPointerMove(func(x, y float32) {
-		// The zone covers the header and the refresh pill that appears below
-		// it, so the pointer can move onto the pill without dismissing it.
-		t.topHover.Set(y < 128)
-	})
 	page.Children(func() {
-		ui.Show(t.firstLoading.Get, func() {
-			t.skeleton()
-		}, func() {
-			ui.Show(func() bool { return len(t.events.Get()) == 0 }, t.empty, func() {
-				t.feed(rows)
+		body := ui.Box().Style(s.Of(s.Width(s.Fill), s.Height(s.Fill)))
+		body.Children(func() {
+			ui.Errored(func(err error, reset func()) {
+				t.errorState(err, reset)
+			}, func() {
+				ui.Loading(t.skeleton, func() {
+					t.syncRefreshing()
+					ui.Watch(func() string {
+						if err := t.pages.Err(); err != nil {
+							return err.Error()
+						}
+						return ""
+					}, func(msg, prev string) {
+						if msg != "" && msg != prev && len(t.eventListPeek()) > 0 {
+							showSnackbar(t.c, locales.RefreshFailed(msg))
+						}
+					})
+					ui.Show(func() bool { return len(timelineFeedEvents(t.pages.Get())) == 0 }, t.empty, func() {
+						t.feed(rows)
+					})
+				})
 			})
+
+			t.header(wide)
 		})
 
-		t.header(wide)
-
-		// Hovering the top edge of the feed offers a refresh pill.
-		ui.Show(func() bool {
-			return t.topHover.Get() && !t.firstLoading.Get() && !t.refreshing.Get()
-		}, func() {
-			host := ui.Box().Style(s.Of(
-				s.Position(s.Absolute), s.Top(56), s.Left(0), s.Right(0),
-				s.Align(s.Center), s.Justify(s.Center), s.ZIndex(45),
-				floatMotion,
-				s.Enter(s.Opacity(0), s.Y(-8), s.Scale(0.94)),
-				s.Exit(s.Opacity(0), s.Y(-8), s.Scale(0.94)),
-			)).PassThrough(true)
-			host.Children(func() {
-				iui.PillButton(locales.Refresh(), iui.RefreshIcon, iui.ButtonOptions{OnClick: t.refresh})
-			})
+		iui.RefreshableView(body, iui.RefreshableOptions{
+			State:        t.scroll,
+			Refreshing:   t.refreshing,
+			OnRefresh:    t.refresh,
+			Label:        locales.Refresh(),
+			LeadingInset: iui.HeaderHeight,
+			Disabled:     func() bool { return !t.hasItems.Get() },
 		})
 
 		// Explore entrances popover menu opened from the header's ⋮ button.
@@ -318,6 +307,7 @@ func (t *timeline) feed(rows *ui.Memo[[]feedRow]) {
 				s.Width(s.Fill), s.Height(s.Fill), s.MinHeight(0), s.Gap(12), s.Padding(0),
 			))
 			list.Element.Scrollbars(false)
+			list.Element.PullToRefresh(t.refreshing, t.refresh)
 			t.list = list
 			fade := iui.FadeEdges(list.Element, iui.FadeEdgesOptions{
 				State:  t.scroll,
@@ -503,7 +493,7 @@ func (t *timeline) friendTile(f FriendEntry) {
 		if f.Online {
 			nameColor = iui.BaseContent.Alpha(0.95)
 		}
-		ui.Text(name).Style(s.Of(
+		accountNameForPublisher(pub, s.Of(
 			s.Font(iui.FontSans), s.FontSize(11), s.TextColor(nameColor),
 			s.SingleLine(true), s.TextAlign(s.Center), s.Width(62),
 		)).Tooltip(name)
@@ -662,18 +652,20 @@ func headerIcon(label string, icon iui.Icon, onClick func()) ui.Element {
 	return btn
 }
 
-// empty is the state when no posts have landed (or the first load failed).
+// empty is the state when the timeline loaded and has no items: a refresh
+// failure that still has a stale error beside the kept (empty) pages shows
+// the failed state with a retry instead.
 func (t *timeline) empty() {
 	ui.Box().Style(s.Of(
 		s.Grow(1), s.Width(s.Fill), s.Height(s.Fill), s.Align(s.Center), s.Justify(s.Center),
 		contentMotion, s.Enter(s.Opacity(0)), s.Exit(s.Opacity(0)),
 	)).Children(func() {
 		ui.Dynamic(func() {
-			if msg := t.errMsg.Get(); msg != "" {
+			if err := t.pages.Err(); err != nil {
 				iui.EmptyState(iui.EmptyStateOptions{
 					Icon:  iui.WarningIcon,
 					Title: locales.FailedExplore(),
-					Body:  msg,
+					Body:  err.Error(),
 					Action: func() {
 						iui.ButtonPrimary(locales.Retry(), iui.ButtonOptions{
 							Size:    iui.SizeSmall,
@@ -698,161 +690,112 @@ func (t *timeline) empty() {
 	})
 }
 
-// refresh reloads the explore timeline, keeping the events on screen until the
-// new page lands.
+// errorState is the Errored fallback for a first load that failed.
+func (t *timeline) errorState(err error, reset func()) {
+	ui.Box().Style(s.Of(
+		s.Grow(1), s.Width(s.Fill), s.Height(s.Fill), s.Align(s.Center), s.Justify(s.Center),
+		contentMotion, s.Enter(s.Opacity(0)), s.Exit(s.Opacity(0)),
+	)).Children(func() {
+		iui.EmptyState(iui.EmptyStateOptions{
+			Icon:  iui.WarningIcon,
+			Title: locales.FailedExplore(),
+			Body:  err.Error(),
+			Action: func() {
+				iui.ButtonPrimary(locales.Retry(), iui.ButtonOptions{
+					Size:    iui.SizeSmall,
+					OnClick: reset,
+				})
+			},
+		})
+	})
+}
+
+// syncRefreshing mirrors the timeline query's pending state into the signal
+// RefreshableView and PullToRefresh read, so the spinner stays up until the
+// refetch lands (or fails to).
+func (t *timeline) syncRefreshing() {
+	ui.Effect(func() {
+		pages := t.pages.Get()
+		t.refreshing.Set(ui.IsPending(func() { t.pages.Get() }))
+		t.hasItems.Set(len(timelineFeedEvents(pages)) > 0)
+	})
+}
+
+// refresh revalidates the timeline in place: the feed keeps its rows and the
+// refreshing signal stays up until the first page lands or fails.
 func (t *timeline) refresh() {
-	t.reload(false)
+	t.owner.queries.timeline.Invalidate(timelineMode)
 }
 
-func (t *timeline) reload(clear bool) {
-	if clear {
-		t.events.Set(nil)
-		t.cursor = ""
-		t.hasMore.Set(false)
-		t.firstLoading.Set(true)
-		t.refreshing.Set(false)
-	} else if len(t.events.Peek()) == 0 {
-		t.firstLoading.Set(true)
-		t.refreshing.Set(false)
-	} else {
-		t.refreshing.Set(true)
+func (t *timeline) loadMore() {
+	t.owner.queries.timeline.LoadMore(timelineMode)
+}
+
+// startAuxFetch loads the friends strip and featured carousel once. They are
+// decorative, so they stay separate signals: a slow friends request must not
+// hold the feed behind Loading.
+func (t *timeline) startAuxFetch() {
+	if t.auxStarted {
+		return
 	}
-	t.errMsg.Set("")
-	t.loadingMore.Set(false)
-	t.moreErr.Set("")
-	t.startFetch()
-}
-
-// startFetch cancels the previous requests and starts the friends, featured
-// and timeline requests for the current generation. It writes no signals
-// itself, so the initial load can run it while the view is being built.
-func (t *timeline) startFetch() {
-	t.stop()
-	t.gen++
-	gen := t.gen
-	ctx, cancel := context.WithCancel(context.Background())
-	t.cancel = cancel
-
-	if fs, ok := t.source.(FriendsSource); ok {
+	t.auxStarted = true
+	src := t.owner.querySource()
+	ctx := context.Background()
+	if fs, ok := src.(FriendsSource); ok {
 		go func() {
 			friends, err := fs.ListFriends(ctx)
 			if err != nil {
 				return
 			}
-			t.c.Post(func() {
-				if gen != t.gen {
-					return
-				}
-				t.friends.Set(friends)
-			})
+			t.c.Post(func() { t.friends.Set(friends) })
 		}()
 	}
-
-	if fs, ok := t.source.(FeaturedSource); ok {
+	if fs, ok := src.(FeaturedSource); ok {
 		go func() {
 			featured, err := fs.ListFeaturedPosts(ctx)
 			if err != nil {
 				return
 			}
-			t.c.Post(func() {
-				if gen != t.gen {
-					return
-				}
-				t.featured.Set(featured)
-			})
+			t.c.Post(func() { t.featured.Set(featured) })
 		}()
 	}
-
-	go func() {
-		page, err := t.source.ListTimeline(ctx, network.TimelineQuery{
-			Take: pageSize,
-			Mode: network.TimelinePersonalized,
-		})
-		t.c.Post(func() {
-			if gen != t.gen {
-				return
-			}
-			t.cancel = nil
-			t.firstLoading.Set(false)
-			t.refreshing.Set(false)
-			if err != nil {
-				t.errMsg.Set(err.Error())
-				if len(t.events.Peek()) > 0 {
-					showSnackbar(t.c, locales.RefreshFailed(err.Error()))
-				}
-				return
-			}
-			t.errMsg.Set("")
-			t.events.Set(timelinePageItems(page))
-			t.cursor = page.NextCursor
-			t.hasMore.Set(page.NextCursor != "")
-			t.moreErr.Set("")
-		})
-	}()
 }
 
-func (t *timeline) loadMore() {
-	if t.loadingMore.Peek() || t.firstLoading.Peek() || t.refreshing.Peek() {
-		return
+// timelineEventsOf flattens the loaded cursor pages into feed items, dropping
+// the server's empty sentinel, malformed entries and repeats across pages.
+func timelineFeedEvents(pages ui.InfinitePages[string, network.TimelinePage]) []network.TimelineEvent {
+	var out []network.TimelineEvent
+	var seen map[string]struct{}
+	for _, page := range pages.Pages {
+		for _, ev := range timelinePageItems(page) {
+			if seen == nil {
+				seen = map[string]struct{}{}
+			}
+			if _, ok := seen[ev.ID]; ok {
+				continue
+			}
+			seen[ev.ID] = struct{}{}
+			out = append(out, ev)
+		}
 	}
-	if t.moreErr.Peek() != "" || !t.hasMore.Peek() {
-		return
-	}
-	t.fetchMore()
+	return out
 }
 
-func (t *timeline) retryMore() {
-	if t.loadingMore.Peek() || !t.hasMore.Peek() {
-		return
+// eventListPeek reads the loaded events without subscribing, for handlers
+// and the refresh pill's Disabled check.
+func (t *timeline) eventListPeek() []network.TimelineEvent {
+	if t.pages == nil {
+		return nil
 	}
-	t.moreErr.Set("")
-	t.fetchMore()
+	return timelineFeedEvents(t.pages.Peek())
 }
 
-func (t *timeline) fetchMore() {
-	cursor := t.cursor
-	if cursor == "" {
-		return
+// hasMorePeek says whether the cursor pages have another page, for tests.
+func (t *timeline) hasMorePeek() bool {
+	if t.pages == nil {
+		return false
 	}
-	t.loadingMore.Set(true)
-	t.moreErr.Set("")
-	gen := t.gen
-	ctx, cancel := context.WithCancel(context.Background())
-	t.cancel = cancel
-	go func() {
-		page, err := t.source.ListTimeline(ctx, network.TimelineQuery{
-			Cursor: cursor,
-			Take:   pageSize,
-			Mode:   network.TimelinePersonalized,
-		})
-		t.c.Post(func() {
-			if gen != t.gen {
-				return
-			}
-			t.cancel = nil
-			t.loadingMore.Set(false)
-			if err != nil {
-				t.moreErr.Set(err.Error())
-				return
-			}
-			existing := t.events.Peek()
-			src := make(map[string]struct{}, len(existing))
-			for _, ev := range existing {
-				src[ev.ID] = struct{}{}
-			}
-			next := slices.Clone(existing)
-			for _, ev := range timelinePageItems(page) {
-				if _, ok := src[ev.ID]; ok {
-					continue
-				}
-				src[ev.ID] = struct{}{}
-				next = append(next, ev)
-			}
-			t.events.Set(next)
-			t.cursor = page.NextCursor
-			t.hasMore.Set(page.NextCursor != "")
-		})
-	}()
+	return t.pages.Peek().HasMore
 }
 
 // timelinePageItems drops the server's empty sentinel and malformed entries
@@ -876,18 +819,6 @@ func pageHasMore(page network.Page, offset, take int) bool {
 		return offset+len(page.Posts) < page.Total
 	}
 	return len(page.Posts) >= take
-}
-
-func (t *timeline) stop() {
-	if t.cancel != nil {
-		t.cancel()
-		t.cancel = nil
-	}
-}
-
-func (t *timeline) close() {
-	t.gen++
-	t.stop()
 }
 
 // scrollTop returns to the top of the feed, for the navigation's Explore

@@ -147,9 +147,8 @@ func (a *App) realmListCard(r network.Realm) {
 				img.Style(s.Of(s.Width(s.Fill), s.Height(s.Fill)))
 			}
 			avatar := ui.Box().Style(s.Of(
-				s.Position(s.Absolute), s.Left(18), s.Bottom(-24),
+				s.Position(s.Absolute), s.Left(18), s.Bottom(-30),
 				s.Width(48), s.Height(48), s.Radius(24),
-				s.BorderWidth(3), s.BorderColor(iui.CardBg),
 				s.Overflow(s.Clip), s.Background(iui.CardBg),
 			))
 			avatar.Children(func() {
@@ -501,7 +500,7 @@ func (a *App) realmDetailPage(initial network.Realm, wide func() bool) {
 								mName := m.DisplayName()
 								ui.Row().Style(s.Of(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(10))).Children(func() {
 									iui.UserAvatar(mName, nil, iui.AvatarOptions{Size: iui.AvatarSm})
-									ui.Text(mName).Style(s.Of(
+									accountNameForAccount(m.Account, mName, s.Of(
 										s.Font(iui.FontSans), s.FontSize(13.5), s.TextColor(iui.BaseContent), s.SingleLine(true),
 									))
 								})

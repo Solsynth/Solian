@@ -204,26 +204,28 @@ func TestSearchRealmsSettingsAboutAndAccountPages(t *testing.T) {
 			},
 		}},
 		txs: []network.Transaction{{
-			ID:          "tx-1",
-			Amount:      12.5,
-			Currency:    "points",
-			Status:      "confirmed",
-			Description: "Coffee reward",
-			CreatedAt:   now.Add(-10 * time.Minute),
+			ID:        "tx-1",
+			Amount:    12.5,
+			Currency:  "points",
+			Status:    2,
+			Remarks:   "Coffee reward",
+			CreatedAt: now.Add(-10 * time.Minute),
 		}},
 		funds: []network.WalletFund{{
-			ID:       "f1",
-			Title:    "Server fund",
-			Currency: "golds",
-			Current:  2,
-			Goal:     10,
+			ID:           "f1",
+			Message:      "Server fund",
+			Currency:     "golds",
+			IsRaising:    true,
+			TargetAmount: 10,
+			RaisedAmount: 2,
+			Status:       1,
 		}},
 		orders: []network.WalletOrder{{
 			ID:       "o1",
-			Title:    "Stickers pack",
+			Remarks:  "Stickers pack",
 			Currency: "points",
 			Amount:   30,
-			Status:   "paid",
+			Status:   1,
 		}},
 		rooms: []network.ChatRoom{{
 			ID:          "room-1",
@@ -413,22 +415,28 @@ func TestSearchRealmsSettingsAboutAndAccountPages(t *testing.T) {
 	if err := tt.Click(locales.ComposeOptionPost()); err != nil {
 		t.Fatalf("choose post compose: %v", err)
 	}
-	pumpUntil(t, tt, "compose page", func() bool { return tt.HasText(locales.ComposeTitle()) })
+	pumpUntil(t, tt, "post compose overlay", func() bool { return tt.HasText(locales.ComposeMomentTitle()) })
+	if err := tt.Click(locales.Close()); err != nil {
+		t.Fatalf("close post compose overlay: %v", err)
+	}
+	pumpUntil(t, tt, "post compose overlay closed", func() bool { return !tt.HasText(locales.ComposeMomentTitle()) })
 
-	// Account hub shows staged sign-in when signed out, loads profile when
-	// signed in, and returns to staged sign-in on sign out.
+	// Account hub loads profile when signed in and returns to the unauthorized
+	// Account screen on sign out.
 	app.me.Set(&network.CurrentAccount{ID: "u1", Name: "icat", Nick: "iCat"})
 	if err := tt.Click(locales.NavAccount()); err != nil {
 		t.Fatalf("open account hub: %v", err)
 	}
 	pumpUntil(t, tt, "account hub signed in", func() bool {
-		return tt.HasText("@icat") && tt.HasText(locales.AccountLevel(5))
+		return tt.HasText("@icat") && tt.HasText(locales.LevelingProgressLevel(5))
 	})
+	tt.Scroll(ui.Point{X: 640, Y: 400}, 0, 1200)
+	tt.Advance(200 * time.Millisecond)
 	if err := tt.Click(locales.SignOut()); err != nil {
 		t.Fatalf("sign out: %v", err)
 	}
-	pumpUntil(t, tt, "staged sign-in screen", func() bool {
-		return tt.HasText(locales.LoginGreeting()) && tt.HasText(locales.LoginUsername()) && tt.HasText(locales.LoginNext())
+	pumpUntil(t, tt, "unauthorized account screen", func() bool {
+		return tt.HasText(locales.CreateAccount()) && tt.HasText(locales.LoginTitle()) && tt.HasText(locales.LoginDescription())
 	})
 }
 
@@ -485,6 +493,12 @@ func TestLoginFlow(t *testing.T) {
 
 	if err := tt.Click(locales.NavAccount()); err != nil {
 		t.Fatalf("open account tab: %v", err)
+	}
+	pumpUntil(t, tt, "unauthorized account screen", func() bool {
+		return tt.HasText(locales.CreateAccount()) && tt.HasText(locales.LoginTitle())
+	})
+	if err := tt.Click(locales.LoginTitle()); err != nil {
+		t.Fatalf("open login page: %v", err)
 	}
 	pumpUntil(t, tt, "login lookup screen", func() bool {
 		return tt.HasText(locales.LoginGreeting()) &&
@@ -618,6 +632,8 @@ func TestSessionPersistence(t *testing.T) {
 	})
 
 	// Signing out clears the persisted session so the next launch is signed out.
+	tt.Scroll(ui.Point{X: 640, Y: 400}, 0, 1200)
+	tt.Advance(200 * time.Millisecond)
 	if err := tt.Click(locales.SignOut()); err != nil {
 		t.Fatalf("sign out: %v", err)
 	}

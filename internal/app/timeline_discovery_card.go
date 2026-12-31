@@ -205,7 +205,7 @@ func (t *timeline) discoveryPublisherCard(pub network.Publisher, width s.Length)
 		avatar := ui.Box().Style(s.Of(s.Width(40), s.Height(40), s.NoShrink(true)))
 		avatar.Children(func() { t.owner.avatar(&publisher, 40) })
 		ui.Column().Style(s.Of(s.Grow(1), s.MinWidth(0), s.Gap(1))).Children(func() {
-			ui.Text(name).Style(s.Of(
+			accountNameForPublisher(&publisher, s.Of(
 				s.Font(iui.FontSans), s.FontSize(14), s.FontWeight(s.Semibold),
 				s.TextColor(iui.BaseContent), s.SingleLine(true),
 			))
@@ -251,7 +251,7 @@ func (t *timeline) discoveryAccountCard(acct network.Account, fallback string, w
 			t.accountAvatarEl(&account, 36)
 		})
 		ui.Column().Style(s.Of(s.Grow(1), s.MinWidth(0), s.Gap(1))).Children(func() {
-			ui.Text(name).Style(s.Of(
+			accountNameForAccount(&account, name, s.Of(
 				s.Font(iui.FontSans), s.FontSize(14), s.FontWeight(s.Semibold),
 				s.TextColor(iui.BaseContent), s.SingleLine(true),
 			))

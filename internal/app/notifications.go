@@ -59,12 +59,19 @@ func (a *App) notificationsPage(wide func() bool) {
 				cur := listSig.Peek()
 				next := make([]network.Notification, len(cur))
 				copy(next, cur)
+				wasUnread := false
 				for i := range next {
 					if next[i].ID == id {
+						if next[i].ViewedAt == nil {
+							wasUnread = true
+						}
 						next[i].ViewedAt = &now
 					}
 				}
 				listSig.Set(next)
+				if wasUnread && a.notifUnread != nil {
+					a.notifUnread.Set(max(a.notifUnread.Peek()-1, 0))
+				}
 			})
 		}()
 	}

@@ -34,9 +34,10 @@ const (
 	routeTransactionDetail
 	routeChat
 	routeNotifications
-	routeCompose
 	routeComposeArticle
 	routeAccountHub
+	routeLogin
+	routeCreateAccount
 	routeCalendar
 	routeCalendarEvent
 )
@@ -93,12 +94,14 @@ func (r route) key() string {
 		return "chat"
 	case routeNotifications:
 		return "notifications"
-	case routeCompose:
-		return "compose"
 	case routeComposeArticle:
 		return "compose-article"
 	case routeAccountHub:
 		return "account-hub"
+	case routeLogin:
+		return "login"
+	case routeCreateAccount:
+		return "create-account"
 	case routeCalendar:
 		return "calendar:" + routeCalendarName(r.slug)
 	case routeCalendarEvent:
@@ -691,7 +694,7 @@ func (a *App) publisherPage(initial *network.Publisher, wide func() bool) {
 									)).Children(func() {
 										a.avatar(pub, 48)
 										ui.Column().Style(s.Of(s.Grow(1), s.MinWidth(0), s.Gap(3))).Children(func() {
-											ui.Text(pub.DisplayName()).Style(s.Of(
+											accountNameForPublisher(pub, s.Of(
 												s.Font(iui.FontSans), s.FontSize(18), s.FontWeight(s.Bold),
 												s.TextColor(iui.BaseContent), s.SingleLine(true),
 											))

@@ -45,11 +45,20 @@ func (t *timeline) resolveAccount(id string, embedded *network.Account) *network
 		return embedded
 	}
 	if me := t.owner.me.Peek(); me != nil && me.ID == id {
-		acct := &network.Account{ID: me.ID, Name: me.Name, Nick: me.Nick}
+		acct := &network.Account{
+			ID:               me.ID,
+			Name:             me.Name,
+			Nick:             me.Nick,
+			AutomatedID:      me.AutomatedID,
+			PerkSubscription: me.PerkSubscription,
+		}
 		if me.Profile != nil {
 			acct.Profile = &network.AccountProfile{
-				Picture:    me.Profile.Picture,
-				Background: me.Profile.Background,
+				Picture:       me.Profile.Picture,
+				Background:    me.Profile.Background,
+				UsernameColor: me.Profile.UsernameColor,
+				Verification:  me.Profile.Verification,
+				ActiveBadge:   me.Profile.ActiveBadge,
 			}
 		}
 		return acct
@@ -97,7 +106,7 @@ func (t *timeline) accountNameEl(a *network.Account) ui.Element {
 		btn.OnClick(func() { t.owner.openAccount(account.Name) })
 	}
 	btn.Children(func() {
-		ui.Text(name).Style(s.Of(
+		accountNameForAccount(a, name, s.Of(
 			s.Font(iui.FontSans), s.FontSize(14), s.FontWeight(s.Semibold),
 			s.TextColor(iui.BaseContent), s.SingleLine(true),
 		))

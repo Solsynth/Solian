@@ -553,7 +553,7 @@ func (a *App) dashFeaturedCard(st *dashboardState) {
 					a.avatar(p.Publisher, 34)
 					ui.Column().Style(s.Of(s.Grow(1), s.MinWidth(0), s.Gap(1))).Children(func() {
 						ui.Row().Style(s.Of(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(6))).Children(func() {
-							ui.Text(name).Style(s.Of(
+							accountNameForPublisher(p.Publisher, s.Of(
 								s.Font(iui.FontSans), s.FontSize(13.5), s.FontWeight(s.Bold),
 								s.TextColor(iui.Info), s.SingleLine(true),
 							))
@@ -708,7 +708,7 @@ func (a *App) dashFriendsCard(st *dashboardState) {
 									))
 								}
 							})
-							ui.Text(name).Style(s.Of(
+							accountNameForAccount(&f.Account, name, s.Of(
 								s.Font(iui.FontSans), s.FontSize(12), s.FontWeight(s.Medium),
 								s.TextColor(iui.BaseContent), s.TextAlign(s.Center), s.SingleLine(true),
 							))

@@ -363,7 +363,15 @@ func (a *App) dashboardPage(wide func() bool) {
 
 			go func() {
 				if unread, err := ds.GetNotificationUnreadCount(ctx); err == nil {
-					c.Post(func() { st.notifUnread.Set(unread) })
+					if unread < 0 {
+						unread = 0
+					}
+					c.Post(func() {
+						st.notifUnread.Set(unread)
+						if strings.TrimSpace(a.token) != "" && a.notifUnread != nil {
+							a.notifUnread.Set(unread)
+						}
+					})
 				}
 			}()
 
