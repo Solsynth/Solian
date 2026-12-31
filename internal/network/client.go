@@ -1,0 +1,683 @@
+// package network is the Solar Network API client: the requests the app makes
+// and the JSON shapes they answer with.
+package network
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"io"
+	"net/http"
+	"net/url"
+	"strconv"
+	"strings"
+	"time"
+
+	"solian/locales"
+)
+
+// DefaultServer is Solian's public API, the same default the Flutter client
+// ships with.
+const DefaultServer = "https://api.solian.app"
+
+// PostOrder names the timelines the first screen offers.
+type PostOrder string
+
+const (
+	// OrderLatest is the public timeline, newest first.
+	OrderLatest PostOrder = "latest"
+	// OrderPopular ranks posts by votes and awards.
+	OrderPopular PostOrder = "popular"
+)
+
+func (o PostOrder) apiValue() string {
+	if o == OrderPopular {
+		return "popularity"
+	}
+	return "date"
+}
+
+// Query selects one page of the public post list.
+type Query struct {
+	Order       PostOrder
+	Offset      int
+	Take        int
+	Category    string
+	Tag         string
+	Publisher   string
+	Realm       string
+	QueryString string
+	OnlyMedia   bool
+	Pinned      *bool
+	Shuffle     bool
+}
+
+// Page is one response of ListPosts or ListPostReplies: its posts and the
+// server's total count from X-Total (0 when the server sends none).
+type Page struct {
+	Posts []Post
+	Total int
+}
+
+// CategoryPage is one response of ListCategories.
+type CategoryPage struct {
+	Categories []Category
+	Total      int
+}
+
+// TagPage is one response of ListTags.
+type TagPage struct {
+	Tags  []Tag
+	Total int
+}
+
+// Client talks to a Solar Network server's Sphere, Passport, and Wallet endpoints.
+type Client struct {
+	Server string
+	Token  string
+	HTTP   *http.Client
+}
+
+// NewClient returns a client for server, DefaultServer when server is empty.
+func NewClient(server string) *Client {
+	if strings.TrimSpace(server) == "" {
+		server = DefaultServer
+	}
+	return &Client{
+		Server: strings.TrimRight(server, "/"),
+		HTTP:   &http.Client{Timeout: 20 * time.Second},
+	}
+}
+
+func (c *Client) getJSON(ctx context.Context, path string, params url.Values, dst any) (int, error) {
+	endpoint := c.Server + path
+	if len(params) > 0 {
+		endpoint += "?" + params.Encode()
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, endpoint, nil)
+	if err != nil {
+		return 0, err
+	}
+	req.Header.Set("Accept", "application/json")
+	req.Header.Set("User-Agent", "SolianNext/0.1 (IUF)")
+	if tok := strings.TrimSpace(c.Token); tok != "" {
+		req.Header.Set("Authorization", "Bearer "+tok)
+	}
+
+	client := c.HTTP
+	if client == nil {
+		client = http.DefaultClient
+	}
+	resp, err := client.Do(req)
+	if err != nil {
+		return 0, err
+	}
+	defer resp.Body.Close()
+	body, err := io.ReadAll(io.LimitReader(resp.Body, 8<<20))
+	if err != nil {
+		return 0, err
+	}
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		return 0, errors.New(locales.ServerAnswered(resp.Status))
+	}
+	if err := json.Unmarshal(body, dst); err != nil {
+		return 0, errors.New(locales.ReadFailed(path, err.Error()))
+	}
+	total := 0
+	if raw := resp.Header.Get("X-Total"); raw != "" {
+		if n, err := strconv.Atoi(raw); err == nil {
+			total = n
+		}
+	}
+	return total, nil
+}
+
+func (c *Client) postJSON(ctx context.Context, path string, payload any, dst any) error {
+	return c.doJSON(ctx, http.MethodPost, path, payload, dst)
+}
+
+func (c *Client) patchJSON(ctx context.Context, path string, payload any, dst any) error {
+	return c.doJSON(ctx, http.MethodPatch, path, payload, dst)
+}
+
+func (c *Client) deleteJSON(ctx context.Context, path string, payload any, dst any) error {
+	return c.doJSON(ctx, http.MethodDelete, path, payload, dst)
+}
+
+func (c *Client) doJSON(ctx context.Context, method, path string, payload any, dst any) error {
+	var bodyReader io.Reader
+	if payload != nil {
+		raw, err := json.Marshal(payload)
+		if err != nil {
+			return err
+		}
+		bodyReader = bytes.NewReader(raw)
+	}
+	req, err := http.NewRequestWithContext(ctx, method, c.Server+path, bodyReader)
+	if err != nil {
+		return err
+	}
+	req.Header.Set("Accept", "application/json")
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("User-Agent", "SolianNext/0.1 (IUF)")
+	if tok := strings.TrimSpace(c.Token); tok != "" {
+		req.Header.Set("Authorization", "Bearer "+tok)
+	}
+	client := c.HTTP
+	if client == nil {
+		client = http.DefaultClient
+	}
+	resp, err := client.Do(req)
+	if err != nil {
+		return err
+	}
+	defer resp.Body.Close()
+	body, err := io.ReadAll(io.LimitReader(resp.Body, 8<<20))
+	if err != nil {
+		return err
+	}
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		return errors.New(locales.ServerAnswered(resp.Status))
+	}
+	if dst != nil && len(bytes.TrimSpace(body)) > 0 {
+		if err := json.Unmarshal(body, dst); err != nil {
+			return errors.New(locales.ReadFailed(path, err.Error()))
+		}
+	}
+	return nil
+}
+
+// ListPosts fetches one page of public posts. It sends replies=false, so the
+// timeline holds root posts, as Solian's PostListQuery does by default.
+func (c *Client) ListPosts(ctx context.Context, q Query) (Page, error) {
+	take := q.Take
+	if take <= 0 {
+		take = 20
+	}
+	params := url.Values{}
+	params.Set("offset", strconv.Itoa(max(q.Offset, 0)))
+	params.Set("take", strconv.Itoa(take))
+	params.Set("replies", "false")
+	params.Set("order", q.Order.apiValue())
+	params.Set("orderDesc", "true")
+	if q.Category != "" {
+		params.Set("categories", q.Category)
+	}
+	if q.Tag != "" {
+		params.Set("tags", q.Tag)
+	}
+	if q.Publisher != "" {
+		params.Set("pub", q.Publisher)
+	}
+	if q.Realm != "" {
+		params.Set("realm", q.Realm)
+	}
+	if strings.TrimSpace(q.QueryString) != "" {
+		params.Set("query", strings.TrimSpace(q.QueryString))
+	}
+	if q.OnlyMedia {
+		params.Set("media", "true")
+	}
+	if q.Pinned != nil {
+		params.Set("pinned", strconv.FormatBool(*q.Pinned))
+	}
+	if q.Shuffle {
+		params.Set("shuffle", "true")
+	}
+
+	var posts []Post
+	total, err := c.getJSON(ctx, "/sphere/posts", params, &posts)
+	if err != nil {
+		return Page{}, err
+	}
+	return Page{Posts: posts, Total: total}, nil
+}
+
+// ListFeaturedPosts fetches the curated featured posts carousel for Explore.
+func (c *Client) ListFeaturedPosts(ctx context.Context) ([]Post, error) {
+	var posts []Post
+	if _, err := c.getJSON(ctx, "/sphere/posts/featured", nil, &posts); err != nil {
+		return nil, err
+	}
+	return posts, nil
+}
+
+// GetPost fetches a single post by ID.
+func (c *Client) GetPost(ctx context.Context, id string) (Post, error) {
+	var post Post
+	if _, err := c.getJSON(ctx, "/sphere/posts/"+url.PathEscape(id), nil, &post); err != nil {
+		return Post{}, err
+	}
+	return post, nil
+}
+
+// ListPostReplies fetches replies to a post.
+func (c *Client) ListPostReplies(ctx context.Context, postID string, offset, take int) (Page, error) {
+	if take <= 0 {
+		take = 20
+	}
+	params := url.Values{}
+	params.Set("offset", strconv.Itoa(max(offset, 0)))
+	params.Set("take", strconv.Itoa(take))
+	params.Set("orderDesc", "true")
+	var posts []Post
+	total, err := c.getJSON(ctx, "/sphere/posts/"+url.PathEscape(postID)+"/replies", params, &posts)
+	if err != nil {
+		return Page{}, err
+	}
+	return Page{Posts: posts, Total: total}, nil
+}
+
+// ListCategories fetches post categories ordered by usage.
+func (c *Client) ListCategories(ctx context.Context, offset, take int) (CategoryPage, error) {
+	if take <= 0 {
+		take = 20
+	}
+	params := url.Values{}
+	params.Set("offset", strconv.Itoa(max(offset, 0)))
+	params.Set("take", strconv.Itoa(take))
+	params.Set("order", "usage")
+	var cats []Category
+	total, err := c.getJSON(ctx, "/sphere/posts/categories", params, &cats)
+	if err != nil {
+		return CategoryPage{}, err
+	}
+	return CategoryPage{Categories: cats, Total: total}, nil
+}
+
+// ListTags fetches post tags ordered by usage.
+func (c *Client) ListTags(ctx context.Context, offset, take int) (TagPage, error) {
+	if take <= 0 {
+		take = 20
+	}
+	params := url.Values{}
+	params.Set("offset", strconv.Itoa(max(offset, 0)))
+	params.Set("take", strconv.Itoa(take))
+	params.Set("order", "usage")
+	var tags []Tag
+	total, err := c.getJSON(ctx, "/sphere/posts/tags", params, &tags)
+	if err != nil {
+		return TagPage{}, err
+	}
+	return TagPage{Tags: tags, Total: total}, nil
+}
+
+// GetPublisher fetches a publisher profile by name.
+func (c *Client) GetPublisher(ctx context.Context, name string) (Publisher, error) {
+	var pub Publisher
+	if _, err := c.getJSON(ctx, "/sphere/publishers/"+url.PathEscape(name), nil, &pub); err != nil {
+		return Publisher{}, err
+	}
+	return pub, nil
+}
+
+// ListPublicRealms fetches community realms, optionally filtered by query.
+func (c *Client) ListPublicRealms(ctx context.Context, query string, offset, take int) (RealmPage, error) {
+	if take <= 0 {
+		take = 20
+	}
+	params := url.Values{}
+	params.Set("offset", strconv.Itoa(max(offset, 0)))
+	params.Set("take", strconv.Itoa(take))
+	if strings.TrimSpace(query) != "" {
+		params.Set("query", strings.TrimSpace(query))
+	}
+	var realms []Realm
+	total, err := c.getJSON(ctx, "/passport/realms/public", params, &realms)
+	if err != nil {
+		return RealmPage{}, err
+	}
+	return RealmPage{Realms: realms, Total: total}, nil
+}
+
+// GetRealm fetches a single realm by slug.
+func (c *Client) GetRealm(ctx context.Context, slug string) (Realm, error) {
+	var realm Realm
+	if _, err := c.getJSON(ctx, "/passport/realms/"+url.PathEscape(slug), nil, &realm); err != nil {
+		return Realm{}, err
+	}
+	return realm, nil
+}
+
+// GetAccountStatus fetches an account's public status.
+func (c *Client) GetAccountStatus(ctx context.Context, name string) (AccountStatus, error) {
+	var status AccountStatus
+	if _, err := c.getJSON(ctx, "/passport/accounts/"+url.PathEscape(name)+"/statuses", nil, &status); err != nil {
+		return AccountStatus{}, err
+	}
+	return status, nil
+}
+
+// GetAccountBadges fetches an account's public badges.
+func (c *Client) GetAccountBadges(ctx context.Context, name string) ([]AccountBadge, error) {
+	var badges []AccountBadge
+	if _, err := c.getJSON(ctx, "/passport/accounts/"+url.PathEscape(name)+"/badges", nil, &badges); err != nil {
+		return nil, err
+	}
+	return badges, nil
+}
+
+// GetAccountBoard fetches an account's public profile board widgets.
+func (c *Client) GetAccountBoard(ctx context.Context, name string) ([]AccountBoardItem, error) {
+	var items []AccountBoardItem
+	if _, err := c.getJSON(ctx, "/passport/accounts/"+url.PathEscape(name)+"/board", nil, &items); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+// GetAccountCredits fetches an account's public social credits score.
+func (c *Client) GetAccountCredits(ctx context.Context, name string) (float64, error) {
+	var credits float64
+	if _, err := c.getJSON(ctx, "/passport/accounts/"+url.PathEscape(name)+"/credits", nil, &credits); err != nil {
+		return 0, err
+	}
+	return credits, nil
+}
+
+// ListAccountTimeline fetches an account's public status/activity timeline.
+func (c *Client) ListAccountTimeline(ctx context.Context, name string, offset, take int) (AccountTimelinePage, error) {
+	if take <= 0 {
+		take = 20
+	}
+	params := url.Values{}
+	params.Set("offset", strconv.Itoa(max(offset, 0)))
+	params.Set("take", strconv.Itoa(take))
+	var items []AccountTimelineItem
+	total, err := c.getJSON(ctx, "/passport/accounts/"+url.PathEscape(name)+"/timeline", params, &items)
+	if err != nil {
+		return AccountTimelinePage{}, err
+	}
+	return AccountTimelinePage{Items: items, Total: total}, nil
+}
+
+// GetRealmBoostStatus fetches boost details for a realm.
+func (c *Client) GetRealmBoostStatus(ctx context.Context, slug string) (RealmBoostStatus, error) {
+	var st RealmBoostStatus
+	if _, err := c.getJSON(ctx, "/passport/realms/"+url.PathEscape(slug)+"/boosts", nil, &st); err != nil {
+		return RealmBoostStatus{}, err
+	}
+	return st, nil
+}
+
+// ListRealmLabels fetches labels defined in a realm.
+func (c *Client) ListRealmLabels(ctx context.Context, slug string) ([]RealmLabel, error) {
+	var labels []RealmLabel
+	if _, err := c.getJSON(ctx, "/passport/realms/"+url.PathEscape(slug)+"/labels", nil, &labels); err != nil {
+		return nil, err
+	}
+	return labels, nil
+}
+
+// ListRealmMembers fetches members of a realm.
+func (c *Client) ListRealmMembers(ctx context.Context, slug string, offset, take int) ([]RealmMember, error) {
+	if take <= 0 {
+		take = 20
+	}
+	params := url.Values{}
+	params.Set("offset", strconv.Itoa(max(offset, 0)))
+	params.Set("take", strconv.Itoa(take))
+	var members []RealmMember
+	if _, err := c.getJSON(ctx, "/passport/realms/"+url.PathEscape(slug)+"/members", params, &members); err != nil {
+		return nil, err
+	}
+	return members, nil
+}
+
+// ListWallets fetches the authenticated user's wallets.
+func (c *Client) ListWallets(ctx context.Context) ([]Wallet, error) {
+	var wallets []Wallet
+	if _, err := c.getJSON(ctx, "/wallet/wallets/all", nil, &wallets); err != nil {
+		return nil, err
+	}
+	return wallets, nil
+}
+
+// ListTransactions fetches wallet transactions.
+func (c *Client) ListTransactions(ctx context.Context, offset, take int) ([]Transaction, error) {
+	if take <= 0 {
+		take = 20
+	}
+	params := url.Values{}
+	params.Set("offset", strconv.Itoa(max(offset, 0)))
+	params.Set("take", strconv.Itoa(take))
+	var txs []Transaction
+	if _, err := c.getJSON(ctx, "/wallet/wallets/transactions", params, &txs); err != nil {
+		return nil, err
+	}
+	return txs, nil
+}
+
+// GetTransaction fetches a single transaction by ID.
+func (c *Client) GetTransaction(ctx context.Context, id string) (Transaction, error) {
+	var tx Transaction
+	if _, err := c.getJSON(ctx, "/wallet/wallets/transactions/"+url.PathEscape(id), nil, &tx); err != nil {
+		return Transaction{}, err
+	}
+	return tx, nil
+}
+
+// ListWalletFunds fetches wallet crowdfunding pools.
+func (c *Client) ListWalletFunds(ctx context.Context, offset, take int) ([]WalletFund, error) {
+	if take <= 0 {
+		take = 20
+	}
+	params := url.Values{}
+	params.Set("offset", strconv.Itoa(max(offset, 0)))
+	params.Set("take", strconv.Itoa(take))
+	var funds []WalletFund
+	if _, err := c.getJSON(ctx, "/wallet/wallets/funds", params, &funds); err != nil {
+		return nil, err
+	}
+	return funds, nil
+}
+
+// ListWalletOrders fetches wallet orders.
+func (c *Client) ListWalletOrders(ctx context.Context, offset, take int) ([]WalletOrder, error) {
+	if take <= 0 {
+		take = 20
+	}
+	params := url.Values{}
+	params.Set("offset", strconv.Itoa(max(offset, 0)))
+	params.Set("take", strconv.Itoa(take))
+	var orders []WalletOrder
+	if _, err := c.getJSON(ctx, "/wallet/wallets/orders", params, &orders); err != nil {
+		return nil, err
+	}
+	return orders, nil
+}
+
+// ListChatRoomsWithGroups fetches the authenticated user's joined chat rooms
+// and custom chat groups from GET /messager/chat. It accepts both the current
+// object envelope (`{"rooms":[...],"groups":[...]}`) and a legacy bare array.
+func (c *Client) ListChatRoomsWithGroups(ctx context.Context) (ChatRoomList, error) {
+	var raw json.RawMessage
+	if _, err := c.getJSON(ctx, "/messager/chat", nil, &raw); err != nil {
+		return ChatRoomList{}, err
+	}
+	trimmed := bytes.TrimSpace(raw)
+	if len(trimmed) == 0 {
+		return ChatRoomList{}, nil
+	}
+	if trimmed[0] == '[' {
+		var rooms []ChatRoom
+		if err := json.Unmarshal(trimmed, &rooms); err != nil {
+			return ChatRoomList{}, errors.New(locales.ReadFailed("/messager/chat", err.Error()))
+		}
+		return ChatRoomList{Rooms: rooms}, nil
+	}
+	var list ChatRoomList
+	if err := json.Unmarshal(trimmed, &list); err != nil {
+		return ChatRoomList{}, errors.New(locales.ReadFailed("/messager/chat", err.Error()))
+	}
+	return list, nil
+}
+
+// ListChatRooms fetches the authenticated user's chat rooms.
+func (c *Client) ListChatRooms(ctx context.Context) ([]ChatRoom, error) {
+	list, err := c.ListChatRoomsWithGroups(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return list.Rooms, nil
+}
+
+// GetChatSummary fetches per-room unread counts and last messages.
+func (c *Client) GetChatSummary(ctx context.Context) (map[string]ChatSummary, error) {
+	var summary map[string]ChatSummary
+	if _, err := c.getJSON(ctx, "/messager/chat/summary", nil, &summary); err != nil {
+		return nil, err
+	}
+	if summary == nil {
+		summary = map[string]ChatSummary{}
+	}
+	return summary, nil
+}
+
+// MarkAllChatsRead marks all joined chat rooms as read.
+func (c *Client) MarkAllChatsRead(ctx context.Context) error {
+	return c.postJSON(ctx, "/messager/chat/read-all", nil, nil)
+}
+
+// GetChatOnlineStatus fetches the online member count and peer presence for a room.
+func (c *Client) GetChatOnlineStatus(ctx context.Context, roomID string) (ChatOnlineStatus, error) {
+	var status ChatOnlineStatus
+	if _, err := c.getJSON(ctx, "/messager/chat/"+url.PathEscape(roomID)+"/members/online", nil, &status); err != nil {
+		return ChatOnlineStatus{}, err
+	}
+	return status, nil
+}
+
+// GetChatRoomIdentity fetches the signed-in user's ChatMember record in roomID.
+func (c *Client) GetChatRoomIdentity(ctx context.Context, roomID string) (ChatMember, error) {
+	var member ChatMember
+	if _, err := c.getJSON(ctx, "/messager/chat/"+url.PathEscape(roomID)+"/members/me", nil, &member); err != nil {
+		return ChatMember{}, err
+	}
+	return member, nil
+}
+
+// ListChatMessagesPage fetches one page of messages in a chat room along with X-Total.
+func (c *Client) ListChatMessagesPage(ctx context.Context, roomID string, offset, take int) (ChatMessagePage, error) {
+	if take <= 0 {
+		take = 40
+	}
+	params := url.Values{}
+	params.Set("offset", strconv.Itoa(max(offset, 0)))
+	params.Set("take", strconv.Itoa(take))
+	var msgs []ChatMessage
+	total, err := c.getJSON(ctx, "/messager/chat/"+url.PathEscape(roomID)+"/messages", params, &msgs)
+	if err != nil {
+		return ChatMessagePage{}, err
+	}
+	return ChatMessagePage{Messages: msgs, Total: total}, nil
+}
+
+// ListChatMessages fetches messages in a chat room.
+func (c *Client) ListChatMessages(ctx context.Context, roomID string, offset, take int) ([]ChatMessage, error) {
+	page, err := c.ListChatMessagesPage(ctx, roomID, offset, take)
+	if err != nil {
+		return nil, err
+	}
+	return page.Messages, nil
+}
+
+// SendChatMessageWithOptions sends a message with optional client nonce and reply reference.
+func (c *Client) SendChatMessageWithOptions(ctx context.Context, roomID string, req SendChatMessageRequest) (ChatMessage, error) {
+	var msg ChatMessage
+	err := c.postJSON(ctx, "/messager/chat/"+url.PathEscape(roomID)+"/messages", req, &msg)
+	return msg, err
+}
+
+// SendChatMessage sends a text message to a chat room.
+func (c *Client) SendChatMessage(ctx context.Context, roomID, content string) (ChatMessage, error) {
+	return c.SendChatMessageWithOptions(ctx, roomID, SendChatMessageRequest{
+		Content: content,
+	})
+}
+
+// UpdateChatMessage edits an existing chat message's content.
+func (c *Client) UpdateChatMessage(ctx context.Context, roomID, messageID, content string) (ChatMessage, error) {
+	var msg ChatMessage
+	err := c.patchJSON(ctx, "/messager/chat/"+url.PathEscape(roomID)+"/messages/"+url.PathEscape(messageID), map[string]string{
+		"content": content,
+	}, &msg)
+	return msg, err
+}
+
+// DeleteChatMessage deletes a chat message.
+func (c *Client) DeleteChatMessage(ctx context.Context, roomID, messageID string) error {
+	return c.deleteJSON(ctx, "/messager/chat/"+url.PathEscape(roomID)+"/messages/"+url.PathEscape(messageID), nil, nil)
+}
+
+// ToggleChatReaction adds or removes a reaction symbol on a chat message.
+func (c *Client) ToggleChatReaction(ctx context.Context, roomID, messageID, symbol string) error {
+	return c.postJSON(ctx, "/messager/chat/"+url.PathEscape(roomID)+"/messages/"+url.PathEscape(messageID)+"/reactions", map[string]any{
+		"symbol":   symbol,
+		"attitude": 0,
+	}, nil)
+}
+
+// ListNotifications fetches the authenticated user's notifications.
+func (c *Client) ListNotifications(ctx context.Context, offset, take int) ([]Notification, error) {
+	if take <= 0 {
+		take = 30
+	}
+	params := url.Values{}
+	params.Set("offset", strconv.Itoa(max(offset, 0)))
+	params.Set("take", strconv.Itoa(take))
+	var list []Notification
+	if _, err := c.getJSON(ctx, "/passport/notifications", params, &list); err != nil {
+		return nil, err
+	}
+	return list, nil
+}
+
+// MarkNotificationRead marks a single notification as read.
+func (c *Client) MarkNotificationRead(ctx context.Context, id string) error {
+	return c.postJSON(ctx, "/passport/notifications/"+url.PathEscape(id)+"/read", nil, nil)
+}
+
+// CreatePost publishes a new post to Solar Network.
+func (c *Client) CreatePost(ctx context.Context, req CreatePostRequest) (Post, error) {
+	var post Post
+	err := c.postJSON(ctx, "/sphere/posts", req, &post)
+	return post, err
+}
+
+// GetCurrentAccount fetches the signed-in user profile.
+func (c *Client) GetCurrentAccount(ctx context.Context) (CurrentAccount, error) {
+	var acc CurrentAccount
+	if _, err := c.getJSON(ctx, "/stargate/accounts/me", nil, &acc); err != nil {
+		return CurrentAccount{}, err
+	}
+	return acc, nil
+}
+
+// GetMyCredits fetches the signed-in user's social credits score.
+func (c *Client) GetMyCredits(ctx context.Context) (float64, error) {
+	var credits float64
+	if _, err := c.getJSON(ctx, "/passport/accounts/me/credits", nil, &credits); err != nil {
+		return 0, err
+	}
+	return credits, nil
+}
+
+// GetMyBadges fetches the signed-in user's badges.
+func (c *Client) GetMyBadges(ctx context.Context) ([]AccountBadge, error) {
+	var badges []AccountBadge
+	if _, err := c.getJSON(ctx, "/passport/accounts/me/badges", nil, &badges); err != nil {
+		return nil, err
+	}
+	return badges, nil
+}
+
+// GetMyLeveling fetches the signed-in user's leveling summary.
+func (c *Client) GetMyLeveling(ctx context.Context) (AccountLeveling, error) {
+	var lv AccountLeveling
+	if _, err := c.getJSON(ctx, "/passport/accounts/me/leveling", nil, &lv); err != nil {
+		return AccountLeveling{}, err
+	}
+	return lv, nil
+}

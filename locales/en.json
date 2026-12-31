@@ -1,0 +1,1888 @@
+{
+  "@@locale": "en",
+  "navDashboard": "Dashboard",
+  "@navDashboard": {
+    "description": "The rail's Dashboard destination."
+  },
+  "navExplore": "Explore",
+  "@navExplore": {
+    "description": "The Explore destination and page title."
+  },
+  "navSearch": "Search",
+  "@navSearch": {
+    "description": "The rail's Search destination."
+  },
+  "navMessages": "Messages",
+  "@navMessages": {
+    "description": "The rail's Messages destination."
+  },
+  "navContacts": "Contacts",
+  "@navContacts": {
+    "description": "The rail's Contacts destination."
+  },
+  "navAccount": "Account",
+  "@navAccount": {
+    "description": "The rail's Account destination."
+  },
+  "navWallet": "Wallet",
+  "@navWallet": {
+    "description": "The rail's Wallet destination."
+  },
+  "navTools": "Tools",
+  "@navTools": {
+    "description": "The rail's Tools destination."
+  },
+  "navMenu": "Menu",
+  "@navMenu": {
+    "description": "The rail's menu button and its drawer entry."
+  },
+  "navMain": "Main navigation",
+  "@navMain": {
+    "description": "The accessible label of the narrow window's bottom navigation bar."
+  },
+  "sampleAccountName": "Xiaoyang",
+  "@sampleAccountName": {
+    "description": "The placeholder account name on the rail's avatar."
+  },
+  "comingSoon": "{item} is coming soon",
+  "@comingSoon": {
+    "description": "A toast for a destination that is not built yet.",
+    "placeholders": {
+      "item": {
+        "type": "String",
+        "example": "Search"
+      }
+    }
+  },
+  "compose": "Post",
+  "@compose": {
+    "description": "The compose button's label."
+  },
+  "composeComingSoon": "The post composer is coming soon",
+  "@composeComingSoon": {
+    "description": "The toast when the compose button is clicked."
+  },
+  "refresh": "Refresh",
+  "@refresh": {
+    "description": "The refresh action, on the hover pill and the empty state."
+  },
+  "retry": "Retry",
+  "@retry": {
+    "description": "The retry action after a failed load."
+  },
+  "shuffleAgain": "Shuffle again",
+  "@shuffleAgain": {
+    "description": "The action that loads another random batch of posts."
+  },
+  "copyLink": "Copy link",
+  "@copyLink": {
+    "description": "The action that copies a post's web link."
+  },
+  "linkCopied": "Link copied",
+  "@linkCopied": {
+    "description": "The toast after copying a post's link."
+  },
+  "openInBrowser": "Open in browser",
+  "@openInBrowser": {
+    "description": "The action that opens a post's web link in the browser."
+  },
+  "openInSolian": "Open in Solian",
+  "@openInSolian": {
+    "description": "The post card's context menu action that opens the post on solian.app."
+  },
+  "back": "Back",
+  "@back": {
+    "description": "The back button on a subpage's header."
+  },
+  "close": "Close",
+  "@close": {
+    "description": "The close button on the side pane."
+  },
+  "openInNewPage": "Open in new page",
+  "@openInNewPage": {
+    "description": "The side pane's action that promotes a post to its full page."
+  },
+  "more": "More",
+  "@more": {
+    "description": "The more button on a post header."
+  },
+  "moreOptions": "More options",
+  "@moreOptions": {
+    "description": "The Explore header's menu button."
+  },
+  "filter": "Filter",
+  "@filter": {
+    "description": "The Explore header's filter button."
+  },
+  "openNavigation": "Open navigation",
+  "@openNavigation": {
+    "description": "The narrow header's hamburger button."
+  },
+  "reactions": "Reactions",
+  "@reactions": {
+    "description": "The reaction pill under a post."
+  },
+  "postDetails": "Post details",
+  "@postDetails": {
+    "description": "The title of the post detail pane and page."
+  },
+  "replies": "{count, plural, =0 {Replies} one {Replies ({count})} other {Replies ({count})}}",
+  "@replies": {
+    "description": "The replies section header of a post.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "2"
+      }
+    }
+  },
+  "loadingReplies": "Loading replies…",
+  "@loadingReplies": {
+    "description": "The replies section while replies load."
+  },
+  "failedReplies": "Couldn't load replies: {error}",
+  "@failedReplies": {
+    "description": "The replies section when loading replies failed.",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "noReplies": "No replies yet",
+  "@noReplies": {
+    "description": "The replies section when a post has no replies."
+  },
+  "categoriesAndTags": "Categories & tags",
+  "@categoriesAndTags": {
+    "description": "The title of the categories and tags page."
+  },
+  "tabCategories": "Categories",
+  "@tabCategories": {
+    "description": "The categories tab of the categories and tags page."
+  },
+  "tabTags": "Tags",
+  "@tabTags": {
+    "description": "The tags tab of the categories and tags page."
+  },
+  "failedTaxonomy": "Couldn't load categories and tags",
+  "@failedTaxonomy": {
+    "description": "The empty state when loading categories and tags failed."
+  },
+  "noCategories": "No categories yet",
+  "@noCategories": {
+    "description": "The empty state of the categories tab."
+  },
+  "noTags": "No tags yet",
+  "@noTags": {
+    "description": "The empty state of the tags tab."
+  },
+  "postCount": "{count, plural, one {# post} other {# posts}}",
+  "@postCount": {
+    "description": "How many posts a category or tag has.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "42"
+      }
+    }
+  },
+  "failedPosts": "Couldn't load posts",
+  "@failedPosts": {
+    "description": "The empty state when a filtered feed failed to load."
+  },
+  "noPostsHere": "No posts here yet",
+  "@noPostsHere": {
+    "description": "The empty state of a filtered feed with no posts."
+  },
+  "failedPublisherPosts": "Couldn't load the publisher's posts",
+  "@failedPublisherPosts": {
+    "description": "The empty state when a publisher profile's posts failed to load."
+  },
+  "noPublicPosts": "No public posts yet",
+  "@noPublicPosts": {
+    "description": "The empty state of a publisher profile with no posts."
+  },
+  "randomWalk": "Random walk",
+  "@randomWalk": {
+    "description": "The title of the shuffled feed page and its menu entry."
+  },
+  "failedExplore": "Couldn't load Explore",
+  "@failedExplore": {
+    "description": "The empty state when the Explore feed failed to load."
+  },
+  "emptyExploreTitle": "Nothing here yet",
+  "@emptyExploreTitle": {
+    "description": "The empty state when the Explore feed has no posts."
+  },
+  "emptyExploreBody": "The server returned no public posts. Refresh to try again.",
+  "@emptyExploreBody": {
+    "description": "The body of the empty Explore state."
+  },
+  "refreshFailed": "Refresh failed: {error}",
+  "@refreshFailed": {
+    "description": "The toast when refreshing the Explore feed failed while posts are shown.",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "exploreFeed": "Explore posts",
+  "@exploreFeed": {
+    "description": "The accessible label of the Explore timeline list."
+  },
+  "featuredPosts": "Featured posts",
+  "@featuredPosts": {
+    "description": "The heading of the featured posts carousel."
+  },
+  "scrollFeaturedPrev": "Scroll featured posts left",
+  "@scrollFeaturedPrev": {
+    "description": "The accessible label of the featured carousel's previous button."
+  },
+  "scrollFeaturedNext": "Scroll featured posts right",
+  "@scrollFeaturedNext": {
+    "description": "The accessible label of the featured carousel's next button."
+  },
+  "scrollFriendsPrev": "Scroll friends left",
+  "@scrollFriendsPrev": {
+    "description": "The accessible label of the friends strip's previous button."
+  },
+  "scrollFriendsNext": "Scroll friends right",
+  "@scrollFriendsNext": {
+    "description": "The accessible label of the friends strip's next button."
+  },
+  "onlineFriends": "Online friends",
+  "@onlineFriends": {
+    "description": "The label of the online-friends tile."
+  },
+  "onlineFriendsCount": "{count, plural, one {# friend online} other {# friends online}}",
+  "@onlineFriendsCount": {
+    "description": "The accessible label of the online-friends tile's badge.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "3"
+      }
+    }
+  },
+  "justNow": "just now",
+  "@justNow": {
+    "description": "A time less than a minute ago."
+  },
+  "editedAt": "Edited {when}",
+  "@editedAt": {
+    "description": "The line under an edited post.",
+    "placeholders": {
+      "when": {
+        "type": "String",
+        "example": "16 minutes ago"
+      }
+    }
+  },
+  "postBy": "Post by {name}",
+  "@postBy": {
+    "description": "The accessible label of a post card without a title.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "postByWithTitle": "Post by {name}: {title}",
+  "@postByWithTitle": {
+    "description": "The accessible label of a post card with a title.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "featuredBy": "Featured post by {name}",
+  "@featuredBy": {
+    "description": "The accessible label of a featured post card.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "postDetailBy": "Post detail by {name}",
+  "@postDetailBy": {
+    "description": "The accessible label of the post detail card.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "unknownPublisher": "Unknown",
+  "@unknownPublisher": {
+    "description": "The name of a publisher that has none."
+  },
+  "attachmentLabel": "{kind} · {name}",
+  "@attachmentLabel": {
+    "description": "A non-image attachment's chip.",
+    "placeholders": {
+      "kind": {
+        "type": "String",
+        "example": "Video"
+      },
+      "name": {
+        "type": "String",
+        "example": "clip.mp4"
+      }
+    }
+  },
+  "attachmentFallbackName": "attachment",
+  "@attachmentFallbackName": {
+    "description": "The name of an attachment that has none."
+  },
+  "kindVideo": "Video",
+  "@kindVideo": {
+    "description": "The kind of a video attachment."
+  },
+  "kindAudio": "Audio",
+  "@kindAudio": {
+    "description": "The kind of an audio attachment."
+  },
+  "kindText": "Text",
+  "@kindText": {
+    "description": "The kind of a text attachment."
+  },
+  "kindPdf": "PDF",
+  "@kindPdf": {
+    "description": "The kind of a PDF attachment."
+  },
+  "kindFile": "File",
+  "@kindFile": {
+    "description": "The kind of any other attachment."
+  },
+  "serverAnswered": "The server answered {status}",
+  "@serverAnswered": {
+    "description": "The error when the Solar Network server answers a non-success status.",
+    "placeholders": {
+      "status": {
+        "type": "String",
+        "example": "502 Bad Gateway"
+      }
+    }
+  },
+  "readFailed": "Couldn't read {path}: {error}",
+  "@readFailed": {
+    "description": "The error when a response body is not the expected JSON.",
+    "placeholders": {
+      "path": {
+        "type": "String",
+        "example": "/sphere/posts"
+      },
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "kindImage": "Image",
+  "@kindImage": {
+    "description": "The kind of an image attachment."
+  },
+  "viewImage": "View image {name}",
+  "@viewImage": {
+    "description": "The accessible label of an image attachment's card.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "sunset.jpg"
+      }
+    }
+  },
+  "previousImage": "Previous image",
+  "@previousImage": {
+    "description": "The accessible label of the lightbox's previous picture button."
+  },
+  "nextImage": "Next image",
+  "@nextImage": {
+    "description": "The accessible label of the lightbox's next picture button."
+  },
+  "zoomIn": "Zoom in",
+  "@zoomIn": {
+    "description": "The accessible label of the lightbox's zoom-in button."
+  },
+  "zoomOut": "Zoom out",
+  "@zoomOut": {
+    "description": "The accessible label of the lightbox's zoom-out button."
+  },
+  "rotateLeft": "Rotate left",
+  "@rotateLeft": {
+    "description": "The accessible label of the lightbox's rotate-left button."
+  },
+  "rotateRight": "Rotate right",
+  "@rotateRight": {
+    "description": "The accessible label of the lightbox's rotate-right button."
+  },
+  "resetView": "Reset view",
+  "@resetView": {
+    "description": "The accessible label of the lightbox's reset-view button."
+  },
+  "searchPlaceholder": "Search posts or realms…",
+  "@searchPlaceholder": {
+    "description": "Placeholder text inside the universal search input."
+  },
+  "clearSearch": "Clear search",
+  "@clearSearch": {
+    "description": "Accessible label for clearing the search query."
+  },
+  "tabPosts": "Posts",
+  "@tabPosts": {
+    "description": "Posts tab in Universal Search."
+  },
+  "tabRealms": "Realms",
+  "@tabRealms": {
+    "description": "Realms tab in Universal Search."
+  },
+  "searchEmptyTitle": "Search Solar Network",
+  "@searchEmptyTitle": {
+    "description": "Empty state title before typing a query in Universal Search."
+  },
+  "searchEmptyBody": "Find public posts or discover community realms.",
+  "@searchEmptyBody": {
+    "description": "Empty state body before typing a query in Universal Search."
+  },
+  "searchNoResults": "No results found",
+  "@searchNoResults": {
+    "description": "Empty state title when a search query matches nothing."
+  },
+  "searchFailed": "Search failed",
+  "@searchFailed": {
+    "description": "Empty state title when a search request fails."
+  },
+  "onlyMedia": "Media only",
+  "@onlyMedia": {
+    "description": "Filter chip showing only posts with media attachments."
+  },
+  "sortLatest": "Latest",
+  "@sortLatest": {
+    "description": "Sort option for newest posts first."
+  },
+  "sortPopular": "Popular",
+  "@sortPopular": {
+    "description": "Sort option for popular posts first."
+  },
+  "communityRealms": "Community realms",
+  "@communityRealms": {
+    "description": "Title of the public community realms browse page."
+  },
+  "noRealms": "No community realms found",
+  "@noRealms": {
+    "description": "Empty state when no realms are returned."
+  },
+  "failedRealms": "Couldn't load realms",
+  "@failedRealms": {
+    "description": "Error state when loading realms fails."
+  },
+  "realmBoostLevel": "Boost Lv. {level}",
+  "@realmBoostLevel": {
+    "description": "Badge showing a realm's boost level.",
+    "placeholders": {
+      "level": {
+        "type": "int",
+        "example": "2"
+      }
+    }
+  },
+  "realmBadgeCommunity": "Community",
+  "@realmBadgeCommunity": {
+    "description": "Badge on a community realm."
+  },
+  "realmPosts": "Posts",
+  "@realmPosts": {
+    "description": "Section heading for posts inside a realm detail page."
+  },
+  "accountProfile": "Account profile",
+  "@accountProfile": {
+    "description": "Title of the public account profile page."
+  },
+  "viewAccountProfile": "Account profile",
+  "@viewAccountProfile": {
+    "description": "Button on a publisher page to open the linked account profile."
+  },
+  "statusOnline": "Online",
+  "@statusOnline": {
+    "description": "Online status label on an account profile."
+  },
+  "statusIdle": "Idle",
+  "@statusIdle": {
+    "description": "Idle status label on an account profile."
+  },
+  "statusOffline": "Offline",
+  "@statusOffline": {
+    "description": "Offline status label on an account profile."
+  },
+  "socialCredits": "Credits {score}",
+  "@socialCredits": {
+    "description": "Social credits score badge on an account profile.",
+    "placeholders": {
+      "score": {
+        "type": "String",
+        "example": "100.0"
+      }
+    }
+  },
+  "tabTimeline": "Timeline",
+  "@tabTimeline": {
+    "description": "Timeline tab on an account profile page."
+  },
+  "tabBadges": "Badges",
+  "@tabBadges": {
+    "description": "Badges tab on an account profile page."
+  },
+  "tabBoard": "Board",
+  "@tabBoard": {
+    "description": "Board tab on an account profile page."
+  },
+  "noTimelineItems": "No public activity yet",
+  "@noTimelineItems": {
+    "description": "Empty state for an account's public timeline."
+  },
+  "noBadges": "No badges yet",
+  "@noBadges": {
+    "description": "Empty state for an account's badges tab."
+  },
+  "noBoardItems": "No board items yet",
+  "@noBoardItems": {
+    "description": "Empty state for an account's board tab."
+  },
+  "statusUpdated": "Status updated",
+  "@statusUpdated": {
+    "description": "Fallback label for a status timeline item."
+  },
+  "settingsTitle": "Settings",
+  "@settingsTitle": {
+    "description": "Title of the Settings page."
+  },
+  "settingsAppearance": "Appearance",
+  "@settingsAppearance": {
+    "description": "Appearance section heading in Settings."
+  },
+  "settingsDarkMode": "Dark mode",
+  "@settingsDarkMode": {
+    "description": "Label for the dark mode toggle."
+  },
+  "settingsLightMode": "Light mode",
+  "@settingsLightMode": {
+    "description": "Label for light mode."
+  },
+  "settingsThemeHint": "Switch between light and dark IslandUI themes (⌘⇧D).",
+  "@settingsThemeHint": {
+    "description": "Helper text under the dark mode toggle."
+  },
+  "settingsConnection": "Connection",
+  "@settingsConnection": {
+    "description": "Connection section heading in Settings."
+  },
+  "settingsServer": "Server URL",
+  "@settingsServer": {
+    "description": "Label for the Solar Network server URL setting."
+  },
+  "settingsServerApplied": "Server updated to {server}",
+  "@settingsServerApplied": {
+    "description": "Toast shown after applying a new server URL.",
+    "placeholders": {
+      "server": {
+        "type": "String",
+        "example": "https://api.solian.app"
+      }
+    }
+  },
+  "settingsApply": "Apply",
+  "@settingsApply": {
+    "description": "Button to apply the entered server URL."
+  },
+  "settingsReset": "Reset",
+  "@settingsReset": {
+    "description": "Button to reset the server URL to default."
+  },
+  "aboutTitle": "About",
+  "@aboutTitle": {
+    "description": "Title of the About page."
+  },
+  "aboutDescription": "Native Go desktop client for Solar Network, built on IslandUI (IUF).",
+  "@aboutDescription": {
+    "description": "Short description on the About page."
+  },
+  "aboutVersion": "Version {version}",
+  "@aboutVersion": {
+    "description": "Version label on the About page.",
+    "placeholders": {
+      "version": {
+        "type": "String",
+        "example": "0.1.0"
+      }
+    }
+  },
+  "aboutServer": "Active server",
+  "@aboutServer": {
+    "description": "Label for the active server row on the About page."
+  },
+  "aboutWebsite": "Website",
+  "@aboutWebsite": {
+    "description": "Label for the solian.app website link on the About page."
+  },
+  "welcomeToSolarNetwork": "Welcome to Solar Network",
+  "@welcomeToSolarNetwork": {
+    "description": "Heading on the Dashboard welcome card."
+  },
+  "loginToAccessDashboard": "Sign in with an access token in Settings to personalize your Dashboard, or explore public content below.",
+  "@loginToAccessDashboard": {
+    "description": "Subtitle on the Dashboard welcome card for signed-out guests."
+  },
+  "signIn": "Sign in",
+  "@signIn": {
+    "description": "Action button to open Settings / sign-in."
+  },
+  "quickActions": "Quick access",
+  "@quickActions": {
+    "description": "Section title for Dashboard quick navigation shortcuts."
+  },
+  "realmSwitchToListView": "Switch to list view",
+  "@realmSwitchToListView": {
+    "description": "Tooltip to switch Realms from card view to compact list view."
+  },
+  "realmSwitchToCardView": "Switch to card view",
+  "@realmSwitchToCardView": {
+    "description": "Tooltip to switch Realms from list view to banner card view."
+  },
+  "realmPinnedPosts": "Pinned posts",
+  "@realmPinnedPosts": {
+    "description": "Section title for pinned posts in a realm."
+  },
+  "realmOverview": "Overview",
+  "@realmOverview": {
+    "description": "Card title for realm overview details."
+  },
+  "realmBoostTitle": "Boost status",
+  "@realmBoostTitle": {
+    "description": "Card title for realm boost status."
+  },
+  "realmLabelsTitle": "Labels",
+  "@realmLabelsTitle": {
+    "description": "Card title for realm labels."
+  },
+  "realmMembersTitle": "Members",
+  "@realmMembersTitle": {
+    "description": "Card title for realm members."
+  },
+  "noMembers": "No members visible",
+  "@noMembers": {
+    "description": "Empty state when no realm members are listed."
+  },
+  "walletBalance": "Balance",
+  "@walletBalance": {
+    "description": "Heading inside the Wallet hero balance card."
+  },
+  "walletHideBalance": "Hide balance",
+  "@walletHideBalance": {
+    "description": "Action to mask wallet balance."
+  },
+  "walletShowBalance": "Show balance",
+  "@walletShowBalance": {
+    "description": "Action to reveal wallet balance."
+  },
+  "walletTransactions": "Transactions",
+  "@walletTransactions": {
+    "description": "Transactions tab on the Wallet screen."
+  },
+  "walletFunds": "My funds",
+  "@walletFunds": {
+    "description": "Funds tab on the Wallet screen."
+  },
+  "walletOrders": "Orders",
+  "@walletOrders": {
+    "description": "Orders tab on the Wallet screen."
+  },
+  "walletSignInTitle": "Sign in to view your wallet",
+  "@walletSignInTitle": {
+    "description": "Empty state title when Wallet is opened without a session token."
+  },
+  "walletSignInBody": "Add your Solar Network access token in Settings to view balances, transactions, funds, and orders.",
+  "@walletSignInBody": {
+    "description": "Empty state body when Wallet is opened without a session token."
+  },
+  "walletEmptyTransactions": "No transactions yet",
+  "@walletEmptyTransactions": {
+    "description": "Empty state for the Wallet transactions tab."
+  },
+  "walletEmptyFunds": "No funds yet",
+  "@walletEmptyFunds": {
+    "description": "Empty state for the Wallet funds tab."
+  },
+  "walletEmptyOrders": "No orders yet",
+  "@walletEmptyOrders": {
+    "description": "Empty state for the Wallet orders tab."
+  },
+  "transactionDetails": "Transaction details",
+  "@transactionDetails": {
+    "description": "Title of the Transaction Detail pane and page."
+  },
+  "transactionStatus": "Status",
+  "@transactionStatus": {
+    "description": "Label for transaction status row."
+  },
+  "transactionCurrency": "Currency",
+  "@transactionCurrency": {
+    "description": "Label for transaction currency row."
+  },
+  "transactionId": "Transaction ID",
+  "@transactionId": {
+    "description": "Label for transaction ID row."
+  },
+  "settingsToken": "Access token (optional)",
+  "@settingsToken": {
+    "description": "Label for optional Bearer access token field in Settings."
+  },
+  "settingsTokenHint": "Used for authenticated Wallet and Realm endpoints.",
+  "@settingsTokenHint": {
+    "description": "Helper text for the access token setting."
+  },
+  "chatSignInTitle": "Sign in to view messages",
+  "@chatSignInTitle": {
+    "description": "Empty state title when Chat is opened without a session token."
+  },
+  "chatSignInBody": "Add your Solar Network access token in Settings to read and send messages.",
+  "@chatSignInBody": {
+    "description": "Empty state body when Chat is opened without a session token."
+  },
+  "chatEmptyRooms": "No conversations yet",
+  "@chatEmptyRooms": {
+    "description": "Empty state when no chat rooms are returned."
+  },
+  "chatEmptyMessages": "No messages yet",
+  "@chatEmptyMessages": {
+    "description": "Empty state when a chat room has no messages."
+  },
+  "chatSelectRoom": "Select a conversation",
+  "@chatSelectRoom": {
+    "description": "Placeholder shown in the wide chat pane before a room is chosen."
+  },
+  "chatMessagePlaceholder": "Write a message…",
+  "@chatMessagePlaceholder": {
+    "description": "Placeholder text inside the chat message composer."
+  },
+  "chatSend": "Send",
+  "@chatSend": {
+    "description": "Label for the send message button."
+  },
+  "notificationsTitle": "Notifications",
+  "@notificationsTitle": {
+    "description": "Title of the Notifications screen."
+  },
+  "notificationsEmpty": "You're all caught up",
+  "@notificationsEmpty": {
+    "description": "Empty state when there are no notifications."
+  },
+  "notificationsSignInTitle": "Sign in to view notifications",
+  "@notificationsSignInTitle": {
+    "description": "Empty state title when Notifications is opened without a session token."
+  },
+  "notificationsSignInBody": "Add your Solar Network access token in Settings to stay up to date.",
+  "@notificationsSignInBody": {
+    "description": "Empty state body when Notifications is opened without a session token."
+  },
+  "markRead": "Mark read",
+  "@markRead": {
+    "description": "Action to mark a notification as read."
+  },
+  "composeTitle": "New post",
+  "@composeTitle": {
+    "description": "Title of the Post Composer screen."
+  },
+  "composeTitlePlaceholder": "Title (optional)",
+  "@composeTitlePlaceholder": {
+    "description": "Placeholder for the optional post title field."
+  },
+  "composeBodyPlaceholder": "What's on your mind? Markdown is supported.",
+  "@composeBodyPlaceholder": {
+    "description": "Placeholder for the post body text area."
+  },
+  "composePublish": "Publish",
+  "@composePublish": {
+    "description": "Button to publish a new post."
+  },
+  "composePublished": "Post published",
+  "@composePublished": {
+    "description": "Toast shown after publishing a post."
+  },
+  "composeSignInRequired": "Sign in in Settings before publishing.",
+  "@composeSignInRequired": {
+    "description": "Notice shown when trying to publish without a session token."
+  },
+  "signInWithBrowser": "Sign in with browser",
+  "@signInWithBrowser": {
+    "description": "Button that starts the OIDC/PKCE browser sign-in flow."
+  },
+  "signInWaiting": "Waiting for browser approval…",
+  "@signInWaiting": {
+    "description": "Status message while the loopback OAuth callback server waits."
+  },
+  "signInSucceeded": "Signed in as {name}",
+  "@signInSucceeded": {
+    "description": "Toast shown after signing in successfully.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "icat"
+      }
+    }
+  },
+  "signInFailed": "Sign-in failed: {error}",
+  "@signInFailed": {
+    "description": "Toast shown when sign-in fails.",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "signOut": "Sign out",
+  "@signOut": {
+    "description": "Button to sign out of the current session."
+  },
+  "signedOut": "Signed out",
+  "@signedOut": {
+    "description": "Toast shown after signing out."
+  },
+  "accountHubSubtitle": "Sign in with your Solar Network account to access Wallet, Messages, Notifications, and your profile.",
+  "@accountHubSubtitle": {
+    "description": "Subtitle on the signed-out Account hub screen."
+  },
+  "accountTokenFallback": "Or paste an access token",
+  "@accountTokenFallback": {
+    "description": "Heading for the manual Bearer token sign-in fallback."
+  },
+  "accountLevel": "Level {level}",
+  "@accountLevel": {
+    "description": "Badge showing the signed-in user's level.",
+    "placeholders": {
+      "level": {
+        "type": "int",
+        "example": "5"
+      }
+    }
+  },
+  "accountViewPublicProfile": "View public profile",
+  "@accountViewPublicProfile": {
+    "description": "Link in the Account hub to open the user's public profile."
+  },
+  "accountQuickLinks": "Account & tools",
+  "@accountQuickLinks": {
+    "description": "Section title in the signed-in Account hub."
+  },
+  "loginAccountLabel": "Username or email",
+  "@loginAccountLabel": {
+    "description": "Label for the account field in stage 1 of sign-in."
+  },
+  "loginContinue": "Continue",
+  "@loginContinue": {
+    "description": "Button advancing to the next sign-in step."
+  },
+  "loginChooseFactor": "Choose verification method",
+  "@loginChooseFactor": {
+    "description": "Heading for the factor selection stage of sign-in."
+  },
+  "loginStepsRemaining": "{count, plural, one {# step remaining} other {# steps remaining}}",
+  "@loginStepsRemaining": {
+    "description": "Hint showing how many verification steps remain in the login challenge.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "1"
+      }
+    }
+  },
+  "loginSecretLabel": "Password or code",
+  "@loginSecretLabel": {
+    "description": "Label for the factor verification input."
+  },
+  "loginSendCode": "Send code",
+  "@loginSendCode": {
+    "description": "Button to request an email verification code."
+  },
+  "loginCodeSent": "Verification code sent",
+  "@loginCodeSent": {
+    "description": "Toast shown after requesting an email code."
+  },
+  "loginVerify": "Verify",
+  "@loginVerify": {
+    "description": "Button to submit the verification factor."
+  },
+  "loginRestart": "Use another account",
+  "@loginRestart": {
+    "description": "Button to reset the staged sign-in flow back to the account step."
+  },
+  "loginTitle": "Login",
+  "@loginTitle": {
+    "description": "Title of the Login screen."
+  },
+  "loginGreeting": "Welcome back!",
+  "@loginGreeting": {
+    "description": "Headline on the Login lookup screen."
+  },
+  "loginUsername": "Username",
+  "@loginUsername": {
+    "description": "Label of the username input on the Login lookup screen."
+  },
+  "loginUsernameHint": "We also take your email address.",
+  "@loginUsernameHint": {
+    "description": "Helper text under the username input."
+  },
+  "loginOr": "Or login with\nother ways",
+  "@loginOr": {
+    "description": "Divider label before alternate login icon buttons."
+  },
+  "loginQrCode": "QR Code",
+  "@loginQrCode": {
+    "description": "Tooltip for the QR code login button."
+  },
+  "loginPasskey": "Passkey",
+  "@loginPasskey": {
+    "description": "Tooltip for the passkey login button."
+  },
+  "loginOverWeb": "Sign in over web",
+  "@loginOverWeb": {
+    "description": "Tooltip for the web console sign-in button."
+  },
+  "loginNext": "Next",
+  "@loginNext": {
+    "description": "Primary action button to advance a login step."
+  },
+  "loginForgotPassword": "Forgot password",
+  "@loginForgotPassword": {
+    "description": "Secondary action link for password reset."
+  },
+  "loginUseRecoveryCode": "Use Recovery Code",
+  "@loginUseRecoveryCode": {
+    "description": "Secondary action link for account recovery code."
+  },
+  "loginTermsAgree": "By continuing, you agree to our terms of services and other terms and conditions.",
+  "@loginTermsAgree": {
+    "description": "Terms of service acceptance notice on the Login screen."
+  },
+  "loginTermsLink": "Check them out",
+  "@loginTermsLink": {
+    "description": "Link button opening the Terms of Service URL."
+  },
+  "loginPickFactor": "Pick a factor",
+  "@loginPickFactor": {
+    "description": "Headline on the factor picker step."
+  },
+  "loginTrustPointsRequired": "{count, plural, one {# trust point still required} other {# trust points still required}}",
+  "@loginTrustPointsRequired": {
+    "description": "Subtitle on the factor picker step showing remaining trust points.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "1"
+      }
+    }
+  },
+  "loginWaitingOtherDevice": "Waiting for approval from another device…",
+  "@loginWaitingOtherDevice": {
+    "description": "Message shown when waiting for cross-device approval."
+  },
+  "loginInProgress": "Logging you in...",
+  "@loginInProgress": {
+    "description": "Headline while exchanging the completed challenge for a token."
+  },
+  "loginResendCode": "Resend code",
+  "@loginResendCode": {
+    "description": "Action button to resend an email verification code."
+  },
+  "loginUseAnotherMethod": "Use another method",
+  "@loginUseAnotherMethod": {
+    "description": "Action button to return to the factor picker."
+  },
+  "loginPassword": "Password",
+  "@loginPassword": {
+    "description": "Label of the password input field."
+  },
+  "loginRecoveryCode": "Recovery Code",
+  "@loginRecoveryCode": {
+    "description": "Label of the recovery code input field."
+  },
+  "loginVerificationCode": "Verification code",
+  "@loginVerificationCode": {
+    "description": "Label of the 6-digit verification code input field."
+  },
+  "loginFactorPassword": "Password",
+  "@loginFactorPassword": {
+    "description": "Title of the password authentication factor."
+  },
+  "loginFactorPasswordDesc": "The password you set when you registered.",
+  "@loginFactorPasswordDesc": {
+    "description": "Description of the password authentication factor."
+  },
+  "loginFactorEmail": "Email verification code",
+  "@loginFactorEmail": {
+    "description": "Title of the email code authentication factor."
+  },
+  "loginFactorEmailDesc": "An one-time code sent to the email address you set when you registered.",
+  "@loginFactorEmailDesc": {
+    "description": "Description of the email code authentication factor."
+  },
+  "loginFactorTOTP": "Time-based OTP",
+  "@loginFactorTOTP": {
+    "description": "Title of the TOTP authentication factor."
+  },
+  "loginFactorTOTPDesc": "A one-time code generated by a TOTP authenticator such as Google Authenticator or Authy.",
+  "@loginFactorTOTPDesc": {
+    "description": "Description of the TOTP authentication factor."
+  },
+  "loginFactorPin": "Pin Code",
+  "@loginFactorPin": {
+    "description": "Title of the PIN authentication factor."
+  },
+  "loginFactorPinDesc": "It consists of 6 digits. It cannot be used to log in.",
+  "@loginFactorPinDesc": {
+    "description": "Description of the PIN authentication factor."
+  },
+  "loginFactorRecovery": "Recovery Code",
+  "@loginFactorRecovery": {
+    "description": "Title of the recovery code authentication factor."
+  },
+  "loginFactorRecoveryDesc": "A fallback code for account recovery. Generate this first before setting up other factors.",
+  "@loginFactorRecoveryDesc": {
+    "description": "Description of the recovery code authentication factor."
+  },
+  "chatTabAll": "All",
+  "@chatTabAll": {
+    "description": "Filter tab showing all chat rooms."
+  },
+  "chatTabDirect": "Direct",
+  "@chatTabDirect": {
+    "description": "Filter tab showing direct message rooms."
+  },
+  "chatTabGroup": "Groups",
+  "@chatTabGroup": {
+    "description": "Filter tab showing group chat rooms."
+  },
+  "chatMarkAllRead": "Mark all read",
+  "@chatMarkAllRead": {
+    "description": "Tooltip for marking all chat rooms as read."
+  },
+  "chatMessageHint": "Message {name}…",
+  "@chatMessageHint": {
+    "description": "Placeholder text inside a room's message composer.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "General"
+      }
+    }
+  },
+  "chatReplyingTo": "Replying to {name}",
+  "@chatReplyingTo": {
+    "description": "Banner title when replying to a message.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Alice"
+      }
+    }
+  },
+  "chatEditing": "Editing message",
+  "@chatEditing": {
+    "description": "Banner title when editing a message."
+  },
+  "chatEdited": "edited",
+  "@chatEdited": {
+    "description": "Badge next to an edited message's timestamp."
+  },
+  "chatMessageDeleted": "Message deleted",
+  "@chatMessageDeleted": {
+    "description": "Placeholder shown for a deleted chat message."
+  },
+  "chatMessageEncrypted": "Encrypted message",
+  "@chatMessageEncrypted": {
+    "description": "Placeholder shown for an end-to-end encrypted message without local keys."
+  },
+  "chatAttachment": "Attachment",
+  "@chatAttachment": {
+    "description": "Preview text when a message has one attachment."
+  },
+  "chatAttachmentsCount": "{count} attachments",
+  "@chatAttachmentsCount": {
+    "description": "Preview text when a message has multiple attachments.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "3"
+      }
+    }
+  },
+  "chatLoadOlder": "Load older messages",
+  "@chatLoadOlder": {
+    "description": "Button at the top of a chat thread to load earlier history."
+  },
+  "chatSending": "Sending…",
+  "@chatSending": {
+    "description": "Status caption on an optimistic message being sent."
+  },
+  "chatSendFailed": "Failed to send",
+  "@chatSendFailed": {
+    "description": "Status caption on a message that failed to send."
+  },
+  "chatReply": "Reply",
+  "@chatReply": {
+    "description": "Context menu action to reply to a message."
+  },
+  "chatEdit": "Edit",
+  "@chatEdit": {
+    "description": "Context menu action to edit a message."
+  },
+  "chatDelete": "Delete",
+  "@chatDelete": {
+    "description": "Context menu action to delete a message."
+  },
+  "chatCopyText": "Copy text",
+  "@chatCopyText": {
+    "description": "Context menu action to copy a message's text."
+  },
+  "chatPinRoom": "Pin conversation",
+  "@chatPinRoom": {
+    "description": "Context menu action to pin a room to the quick-access strip."
+  },
+  "chatUnpinRoom": "Unpin conversation",
+  "@chatUnpinRoom": {
+    "description": "Context menu action to unpin a room from the quick-access strip."
+  },
+  "chatToday": "Today",
+  "@chatToday": {
+    "description": "Date divider label for messages sent today."
+  },
+  "chatYesterday": "Yesterday",
+  "@chatYesterday": {
+    "description": "Date divider label for messages sent yesterday."
+  },
+  "chatOnlineCount": "{count} online",
+  "@chatOnlineCount": {
+    "description": "Room header subtitle showing how many members are online.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "5"
+      }
+    }
+  },
+  "chatMembersCount": "{count} members",
+  "@chatMembersCount": {
+    "description": "Room header subtitle showing member count.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "12"
+      }
+    }
+  },
+  "chatSyncing": "Syncing…",
+  "@chatSyncing": {
+    "description": "Status line shown in the room header while syncing."
+  },
+  "chatRoomInfo": "Room details",
+  "@chatRoomInfo": {
+    "description": "Title/tooltip for the room details drawer."
+  },
+  "chatJumpToLatest": "Jump to latest",
+  "@chatJumpToLatest": {
+    "description": "Tooltip for the scroll-to-bottom button."
+  },
+  "chatNoDescription": "No description",
+  "@chatNoDescription": {
+    "description": "Fallback subtitle when a room has no description or last message."
+  },
+  "suggestedRealm": "Suggested Realm",
+  "@suggestedRealm": {
+    "description": "Discovery card title for a suggested realm."
+  },
+  "suggestedPublisher": "Suggested Publisher",
+  "@suggestedPublisher": {
+    "description": "Discovery card title for a suggested publisher."
+  },
+  "suggestedPeople": "People you might know",
+  "@suggestedPeople": {
+    "description": "Discovery card title for a suggested account."
+  },
+  "discoverWebArticles": "Web Feed Articles",
+  "@discoverWebArticles": {
+    "description": "Discovery card title for web articles."
+  },
+  "discoverShuffledPost": "Random Posts",
+  "@discoverShuffledPost": {
+    "description": "Discovery carousel title for shuffled posts."
+  },
+  "discoveryTopPick": "Top Pick",
+  "@discoveryTopPick": {
+    "description": "Badge on a discovery suggestion ranked highest."
+  },
+  "discoveryNotRecommended": "Not Recommended",
+  "@discoveryNotRecommended": {
+    "description": "Badge on a discovery suggestion ranked lowest."
+  },
+  "discoverySuggestionReason": "We think you might like this.",
+  "@discoverySuggestionReason": {
+    "description": "Fallback reason line on a discovery suggestion."
+  },
+  "timelineEventProfileUpdated": "Updated their profile",
+  "@timelineEventProfileUpdated": {
+    "description": "Service timeline event: the user updated their profile."
+  },
+  "timelineEventNameChanged": "Changed their name",
+  "@timelineEventNameChanged": {
+    "description": "Service timeline event: the user changed their name."
+  },
+  "timelineEventScrobbleCreated": "Listened to music",
+  "@timelineEventScrobbleCreated": {
+    "description": "Service timeline event: the user listened to music."
+  },
+  "timelineEventRealmCreated": "Created a realm",
+  "@timelineEventRealmCreated": {
+    "description": "Service timeline event: the user created a realm."
+  },
+  "timelineEventRealmJoined": "Joined a realm",
+  "@timelineEventRealmJoined": {
+    "description": "Service timeline event: the user joined a realm."
+  },
+  "timelineEventWorkReviewed": "Reviewed a work",
+  "@timelineEventWorkReviewed": {
+    "description": "Service timeline event: the user reviewed a work."
+  },
+  "timelineEventWorkReviewDeleted": "Removed a review",
+  "@timelineEventWorkReviewDeleted": {
+    "description": "Service timeline event: the user deleted a work review."
+  },
+  "timelineEventWorkStatusUpdated": "Updated a work's status",
+  "@timelineEventWorkStatusUpdated": {
+    "description": "Service timeline event: the user changed a tracked work's status."
+  },
+  "timelineEventWorkFavoriteAdded": "Added a work to favourites",
+  "@timelineEventWorkFavoriteAdded": {
+    "description": "Service timeline event: the user favourited a work."
+  },
+  "timelineEventWorkFavoriteRemoved": "Removed a work from favourites",
+  "@timelineEventWorkFavoriteRemoved": {
+    "description": "Service timeline event: the user unfavourited a work."
+  },
+  "timelineEventGeneric": "Activity",
+  "@timelineEventGeneric": {
+    "description": "Generic service timeline event label."
+  },
+  "workStatusPlanToWatch": "Plan to watch",
+  "@workStatusPlanToWatch": {
+    "description": "Tracked work status: planned."
+  },
+  "workStatusWatching": "Watching",
+  "@workStatusWatching": {
+    "description": "Tracked work status: in progress."
+  },
+  "workStatusCompleted": "Completed",
+  "@workStatusCompleted": {
+    "description": "Tracked work status: finished."
+  },
+  "workStatusOnHold": "On hold",
+  "@workStatusOnHold": {
+    "description": "Tracked work status: paused."
+  },
+  "workStatusDropped": "Dropped",
+  "@workStatusDropped": {
+    "description": "Tracked work status: abandoned."
+  },
+  "pulsarDomainMusic": "Music",
+  "@pulsarDomainMusic": {
+    "description": "Pulsar media domain: music."
+  },
+  "pulsarDomainGaming": "Gaming",
+  "@pulsarDomainGaming": {
+    "description": "Pulsar media domain: games."
+  },
+  "pulsarDomainVideo": "Video",
+  "@pulsarDomainVideo": {
+    "description": "Pulsar media domain: video."
+  },
+  "pulsarDomainAnime": "Anime",
+  "@pulsarDomainAnime": {
+    "description": "Pulsar media domain: anime."
+  },
+  "pulsarDomainBook": "Book",
+  "@pulsarDomainBook": {
+    "description": "Pulsar media domain: books."
+  },
+  "pulsarDomainLiterature": "Literature",
+  "@pulsarDomainLiterature": {
+    "description": "Pulsar media domain: literature."
+  },
+  "pulsarDomainCustom": "Custom",
+  "@pulsarDomainCustom": {
+    "description": "Pulsar media domain: custom."
+  },
+  "presenceTypeGaming": "Playing",
+  "@presenceTypeGaming": {
+    "description": "Friend presence label for gaming."
+  },
+  "presenceTypeMusic": "Listening to Music",
+  "@presenceTypeMusic": {
+    "description": "Friend presence label for listening to music."
+  },
+  "presenceTypeWorkout": "Working out",
+  "@presenceTypeWorkout": {
+    "description": "Friend presence label for working out."
+  },
+  "presenceTypeFitness": "Working out",
+  "@presenceTypeFitness": {
+    "description": "Friend presence label for fitness."
+  },
+  "presenceTypeCoding": "Coding",
+  "@presenceTypeCoding": {
+    "description": "Friend presence label for coding."
+  },
+  "presenceTypeBrowsing": "Browsing",
+  "@presenceTypeBrowsing": {
+    "description": "Friend presence label for browsing."
+  },
+  "presenceTypeDesigning": "Designing",
+  "@presenceTypeDesigning": {
+    "description": "Friend presence label for designing."
+  },
+  "presenceTypeCommunicating": "Communicating",
+  "@presenceTypeCommunicating": {
+    "description": "Friend presence label for communicating."
+  },
+  "presenceTypePlanning": "Planning",
+  "@presenceTypePlanning": {
+    "description": "Friend presence label for planning."
+  },
+  "presenceTypeWritingDocs": "Writing docs",
+  "@presenceTypeWritingDocs": {
+    "description": "Friend presence label for writing docs."
+  },
+  "presenceTypeCodeReviewing": "Reviewing code",
+  "@presenceTypeCodeReviewing": {
+    "description": "Friend presence label for reviewing code."
+  },
+  "presenceTypeDebugging": "Debugging",
+  "@presenceTypeDebugging": {
+    "description": "Friend presence label for debugging."
+  },
+  "presenceTypeMeeting": "In a meeting",
+  "@presenceTypeMeeting": {
+    "description": "Friend presence label for a meeting."
+  },
+  "presenceTypeBuilding": "Building",
+  "@presenceTypeBuilding": {
+    "description": "Friend presence label for building."
+  },
+  "presenceTypeReading": "Reading",
+  "@presenceTypeReading": {
+    "description": "Friend presence label for reading."
+  },
+  "presenceTypeProductivity": "Productivity",
+  "@presenceTypeProductivity": {
+    "description": "Friend presence label for productivity."
+  },
+  "presenceTypeEntertainment": "Entertainment",
+  "@presenceTypeEntertainment": {
+    "description": "Friend presence label for entertainment."
+  },
+  "presenceTypeSocial": "Social",
+  "@presenceTypeSocial": {
+    "description": "Friend presence label for social activity."
+  },
+  "presenceTypeOther": "Other",
+  "@presenceTypeOther": {
+    "description": "Friend presence label for other activity."
+  },
+  "presenceTypePlayed": "Played",
+  "@presenceTypePlayed": {
+    "description": "Friend presence label for recently played games."
+  },
+  "presenceTypeListened": "Listened",
+  "@presenceTypeListened": {
+    "description": "Friend presence label for recently listened music."
+  },
+  "statusBusy": "Busy",
+  "@statusBusy": {
+    "description": "Account status type: busy."
+  },
+  "statusNotDisturb": "Do Not Disturb",
+  "@statusNotDisturb": {
+    "description": "Account status type: do not disturb."
+  },
+  "statusInvisible": "Invisible",
+  "@statusInvisible": {
+    "description": "Account status type: invisible."
+  },
+  "wsReconnecting": "Reconnecting",
+  "@wsReconnecting": {
+    "description": "Floating WebSocket status pill while connecting or reconnecting."
+  },
+  "wsDisconnected": "Disconnected",
+  "@wsDisconnected": {
+    "description": "Floating WebSocket status pill when disconnected."
+  },
+  "wsUnauthorized": "Session expired",
+  "@wsUnauthorized": {
+    "description": "Floating WebSocket status pill when auth is rejected."
+  },
+  "wsWeakConnection": "Offline mode",
+  "@wsWeakConnection": {
+    "description": "Compact amber chip in room header when WebSocket is not connected."
+  },
+  "dashCustomize": "Customize",
+  "@dashCustomize": {
+    "description": "Floating customize button on the dashboard."
+  },
+  "dashCustomizeTitle": "Customize Dashboard",
+  "@dashCustomizeTitle": {
+    "description": "Title of the dashboard customization modal."
+  },
+  "dashTabMobile": "Mobile",
+  "@dashTabMobile": {
+    "description": "Mobile tab in dashboard customization."
+  },
+  "dashTabDesktop": "Desktop",
+  "@dashTabDesktop": {
+    "description": "Desktop tab in dashboard customization."
+  },
+  "dashLayoutMobile": "Mobile layout — single column of sections",
+  "@dashLayoutMobile": {
+    "description": "Mobile layout editor heading."
+  },
+  "dashLayoutDesktop": "Desktop layout — waterfall grid of sections",
+  "@dashLayoutDesktop": {
+    "description": "Desktop layout editor heading."
+  },
+  "dashAvailableCards": "Available Cards",
+  "@dashAvailableCards": {
+    "description": "Heading for hidden cards available to add."
+  },
+  "dashResetToDefaults": "Reset to Defaults",
+  "@dashResetToDefaults": {
+    "description": "Action to restore default dashboard layout."
+  },
+  "dashResetToDefaultsSubtitle": "Restore default dashboard layout and settings",
+  "@dashResetToDefaultsSubtitle": {
+    "description": "Subtitle for reset dashboard action."
+  },
+  "dashDisplaySettings": "Display Settings",
+  "@dashDisplaySettings": {
+    "description": "Heading for dashboard display toggles."
+  },
+  "dashShowClockAndCountdown": "Show Clock and Countdown",
+  "@dashShowClockAndCountdown": {
+    "description": "Toggle for showing the clock and countdown hero."
+  },
+  "dashCardCheckIn": "Check In",
+  "@dashCardCheckIn": {
+    "description": "Dashboard card name for daily check-in."
+  },
+  "dashCardFortuneGraph": "Today’s Oracle",
+  "@dashCardFortuneGraph": {
+    "description": "Dashboard card name for today’s oracle."
+  },
+  "dashCardFortune": "Fortune",
+  "@dashCardFortune": {
+    "description": "Dashboard card name for daily quote."
+  },
+  "dashCardFeaturedPosts": "Featured Posts",
+  "@dashCardFeaturedPosts": {
+    "description": "Dashboard card name for featured posts."
+  },
+  "dashCardFriends": "Friends",
+  "@dashCardFriends": {
+    "description": "Dashboard card name for online friends."
+  },
+  "dashCardNotifications": "Notifications",
+  "@dashCardNotifications": {
+    "description": "Dashboard card name for notifications."
+  },
+  "dashCardChats": "Chats",
+  "@dashCardChats": {
+    "description": "Dashboard card name for recent chats."
+  },
+  "dashCardWeather": "Weather",
+  "@dashCardWeather": {
+    "description": "Dashboard card name for weather."
+  },
+  "checkIn": "Check In",
+  "@checkIn": {
+    "description": "Daily check-in action label."
+  },
+  "checkInNone": "Not checked-in yet",
+  "@checkInNone": {
+    "description": "Check-in card title before drawing today."
+  },
+  "checkInNoneHint": "Get your fortune tips and daily rewards by checking in.",
+  "@checkInNoneHint": {
+    "description": "Check-in card hint before drawing today."
+  },
+  "checkInTodayOracle": "Today’s Oracle",
+  "@checkInTodayOracle": {
+    "description": "Title of Today’s Oracle card."
+  },
+  "checkInViewTemple": "View today’s shrine sign",
+  "@checkInViewTemple": {
+    "description": "Prompt shown in Today’s Oracle before drawing."
+  },
+  "checkInReportPending": "The shrine received your check-in, but today’s oracle text is still hidden in the mist.",
+  "@checkInReportPending": {
+    "description": "Fallback copy when fortune report is pending."
+  },
+  "checkInResultLevel0": "Worst Luck",
+  "@checkInResultLevel0": {
+    "description": "Fortune level 0."
+  },
+  "checkInResultLevel1": "Bad Luck",
+  "@checkInResultLevel1": {
+    "description": "Fortune level 1."
+  },
+  "checkInResultLevel2": "A Normal Day",
+  "@checkInResultLevel2": {
+    "description": "Fortune level 2."
+  },
+  "checkInResultLevel3": "Good Luck",
+  "@checkInResultLevel3": {
+    "description": "Fortune level 3."
+  },
+  "checkInResultLevel4": "Best Luck",
+  "@checkInResultLevel4": {
+    "description": "Fortune level 4."
+  },
+  "eventCalendar": "Event Calendar",
+  "@eventCalendar": {
+    "description": "Event calendar label."
+  },
+  "countdownEmpty": "No upcoming events",
+  "@countdownEmpty": {
+    "description": "Shown when no upcoming countdowns exist."
+  },
+  "countdownOngoing": "happening now",
+  "@countdownOngoing": {
+    "description": "Badge for an ongoing countdown event."
+  },
+  "mostRecent": "Most Recent",
+  "@mostRecent": {
+    "description": "Eyebrow above the most recent notification."
+  },
+  "tapToViewAllNotifications": "Tap to view all notifications",
+  "@tapToViewAllNotifications": {
+    "description": "Footer link on the dashboard notifications card."
+  },
+  "recentChats": "Recent Chats",
+  "@recentChats": {
+    "description": "Title of the dashboard recent chats card."
+  },
+  "friendsNoOnline": "No friends online",
+  "@friendsNoOnline": {
+    "description": "Empty state for the friends overview card."
+  },
+  "weatherTitle": "Weather",
+  "@weatherTitle": {
+    "description": "Title of the dashboard weather card."
+  },
+  "weatherDetails": "Weather details",
+  "@weatherDetails": {
+    "description": "Title of the weather detail modal."
+  },
+  "weatherRefresh": "Refresh weather",
+  "@weatherRefresh": {
+    "description": "Tooltip for weather refresh button."
+  },
+  "weatherLoadFailed": "Couldn’t load weather",
+  "@weatherLoadFailed": {
+    "description": "Error message on the weather card."
+  },
+  "weatherClear": "Clear",
+  "@weatherClear": {
+    "description": "WMO code 0."
+  },
+  "weatherMainlyClear": "Mostly clear",
+  "@weatherMainlyClear": {
+    "description": "WMO code 1."
+  },
+  "weatherPartlyCloudy": "Partly cloudy",
+  "@weatherPartlyCloudy": {
+    "description": "WMO code 2."
+  },
+  "weatherOvercast": "Overcast",
+  "@weatherOvercast": {
+    "description": "WMO code 3."
+  },
+  "weatherFog": "Fog",
+  "@weatherFog": {
+    "description": "WMO code 45/48."
+  },
+  "weatherDrizzle": "Drizzle",
+  "@weatherDrizzle": {
+    "description": "WMO code 51-57."
+  },
+  "weatherRain": "Rain",
+  "@weatherRain": {
+    "description": "WMO code 61-67."
+  },
+  "weatherSnow": "Snow",
+  "@weatherSnow": {
+    "description": "WMO code 71-77."
+  },
+  "weatherShowers": "Showers",
+  "@weatherShowers": {
+    "description": "WMO code 80-82."
+  },
+  "weatherSnowShowers": "Snow showers",
+  "@weatherSnowShowers": {
+    "description": "WMO code 85-86."
+  },
+  "weatherThunderstorm": "Thunderstorm",
+  "@weatherThunderstorm": {
+    "description": "WMO code 95."
+  },
+  "weatherThunderstormHail": "Thunderstorm with hail",
+  "@weatherThunderstormHail": {
+    "description": "WMO code 96/99."
+  },
+  "weatherUnknown": "Unknown",
+  "@weatherUnknown": {
+    "description": "Unknown weather condition."
+  },
+  "weatherCardSummary": "Feels like {feels}° · {humidity}% · {wind}",
+  "@weatherCardSummary": {
+    "description": "Compact summary bar on the weather card."
+  },
+  "weatherDataBy": "Weather data by Open-Meteo.com (CC BY 4.0)",
+  "@weatherDataBy": {
+    "description": "Attribution line in weather details."
+  },
+  "postTruncated": "Content truncated, tap to view full post",
+  "@postTruncated": {
+    "description": "Truncation bar inside featured post card."
+  },
+  "dashSave": "Save",
+  "@dashSave": {
+    "description": "Save button in dashboard customization."
+  },
+  "friendsSheetOnline": "{count} online",
+  "@friendsSheetOnline": {
+    "description": "Online friends count in friends sheet."
+  },
+  "friendsSheetActive": "{count} active",
+  "@friendsSheetActive": {
+    "description": "Active friends count in friends sheet."
+  },
+  "friendsSheetTotal": "{count} total",
+  "@friendsSheetTotal": {
+    "description": "Total friends count in friends sheet."
+  },
+  "composeMenuTitle": "Create",
+  "@composeMenuTitle": {
+    "description": "Title of the compose chooser opened by the floating button."
+  },
+  "composeOptionPost": "Compose post",
+  "@composeOptionPost": {
+    "description": "Compose chooser option: a regular moment post."
+  },
+  "composeOptionPostDesc": "Compose a new moment.",
+  "@composeOptionPostDesc": {
+    "description": "Compose chooser description for a regular post."
+  },
+  "composeOptionLink": "Link post",
+  "@composeOptionLink": {
+    "description": "Compose chooser option: a link blog post."
+  },
+  "composeOptionLinkDesc": "Share a link to a post on your own site.",
+  "@composeOptionLinkDesc": {
+    "description": "Compose chooser description for a link post."
+  },
+  "composeOptionMoment": "Moments",
+  "@composeOptionMoment": {
+    "description": "Compose chooser option: the quick overlay composer."
+  },
+  "composeOptionMomentDesc": "Quick-compose a moment in a floating overlay.",
+  "@composeOptionMomentDesc": {
+    "description": "Compose chooser description for the Moments overlay."
+  },
+  "composeOptionArticle": "Article",
+  "@composeOptionArticle": {
+    "description": "Compose chooser option: the full-screen article editor."
+  },
+  "composeOptionArticleDesc": "Write a long-form article full screen.",
+  "@composeOptionArticleDesc": {
+    "description": "Compose chooser description for an article."
+  },
+  "composeMomentTitle": "Moments",
+  "@composeMomentTitle": {
+    "description": "Title of the floating Moments composer."
+  },
+  "composeMomentPlaceholder": "Share a moment…",
+  "@composeMomentPlaceholder": {
+    "description": "Placeholder in the Moments composer."
+  },
+  "composeMomentPublished": "Moment published",
+  "@composeMomentPublished": {
+    "description": "Toast after publishing a moment."
+  },
+  "composeArticleTitle": "New article",
+  "@composeArticleTitle": {
+    "description": "Title of the full-screen article composer."
+  },
+  "composeArticlePlaceholder": "Start writing…",
+  "@composeArticlePlaceholder": {
+    "description": "Placeholder in the article editor."
+  },
+  "composeArticlePublished": "Article published",
+  "@composeArticlePublished": {
+    "description": "Toast after publishing an article."
+  },
+  "composeArticleZen": "Zen mode",
+  "@composeArticleZen": {
+    "description": "Button that hides the article chrome."
+  },
+  "composeArticleExitZen": "Exit zen mode",
+  "@composeArticleExitZen": {
+    "description": "Button that leaves the article's zen mode."
+  },
+  "composeLinkTitle": "New link post",
+  "@composeLinkTitle": {
+    "description": "Title of the link post composer."
+  },
+  "composeLinkHint": "Share a link to a post on your own site.",
+  "@composeLinkHint": {
+    "description": "Explanation in the link post composer."
+  },
+  "composeLinkURL": "Link URL",
+  "@composeLinkURL": {
+    "description": "Label of the link post URL field."
+  },
+  "composeLinkInvalid": "Enter a valid http(s) URL.",
+  "@composeLinkInvalid": {
+    "description": "Validation error for the link post URL."
+  },
+  "composeLinkPublished": "Link post published",
+  "@composeLinkPublished": {
+    "description": "Toast after publishing a link post."
+  },
+  "composePublishing": "Publishing…",
+  "@composePublishing": {
+    "description": "Label of the publish button while the request runs."
+  },
+  "composeTitleLabel": "Title",
+  "@composeTitleLabel": {
+    "description": "Label of the post title field."
+  },
+  "composeDescriptionLabel": "Description",
+  "@composeDescriptionLabel": {
+    "description": "Label of the post description field."
+  },
+  "composeDescriptionPlaceholder": "Summary (optional)",
+  "@composeDescriptionPlaceholder": {
+    "description": "Placeholder for the post description field."
+  },
+  "composeBodyLabel": "Body",
+  "@composeBodyLabel": {
+    "description": "Accessible label of the rich text editor."
+  },
+  "composePreview": "Preview",
+  "@composePreview": {
+    "description": "Toggle that shows the article preview."
+  },
+  "composePreviewEmpty": "Nothing to preview yet",
+  "@composePreviewEmpty": {
+    "description": "Empty state of the article preview."
+  },
+  "composeMinimize": "Minimize",
+  "@composeMinimize": {
+    "description": "Minimizes the floating Moments composer."
+  },
+  "composeCollapse": "Collapse",
+  "@composeCollapse": {
+    "description": "Collapses the expanded Moments composer."
+  },
+  "composeExpand": "Expand",
+  "@composeExpand": {
+    "description": "Expands the Moments composer."
+  },
+  "composeBold": "Bold",
+  "@composeBold": {
+    "description": "Rich text toolbar: bold."
+  },
+  "composeItalic": "Italic",
+  "@composeItalic": {
+    "description": "Rich text toolbar: italic."
+  },
+  "composeUnderline": "Underline",
+  "@composeUnderline": {
+    "description": "Rich text toolbar: underline."
+  },
+  "composeStrikethrough": "Strikethrough",
+  "@composeStrikethrough": {
+    "description": "Rich text toolbar: strikethrough."
+  },
+  "composeCode": "Inline code",
+  "@composeCode": {
+    "description": "Rich text toolbar: inline code."
+  },
+  "composeHeading1": "Heading 1",
+  "@composeHeading1": {
+    "description": "Rich text toolbar: heading 1."
+  },
+  "composeHeading2": "Heading 2",
+  "@composeHeading2": {
+    "description": "Rich text toolbar: heading 2."
+  },
+  "composeBullets": "Bulleted list",
+  "@composeBullets": {
+    "description": "Rich text toolbar: bulleted list."
+  },
+  "composeNumbers": "Numbered list",
+  "@composeNumbers": {
+    "description": "Rich text toolbar: numbered list."
+  },
+  "composeQuote": "Quote",
+  "@composeQuote": {
+    "description": "Rich text toolbar: quotation."
+  },
+  "composeCodeBlock": "Code block",
+  "@composeCodeBlock": {
+    "description": "Rich text toolbar: code block."
+  },
+  "composeLink": "Link",
+  "@composeLink": {
+    "description": "Rich text toolbar: link."
+  },
+  "composeLinkField": "Link URL",
+  "@composeLinkField": {
+    "description": "Label of the link URL field in the editor popover."
+  },
+  "composeLinkPlaceholder": "https://",
+  "@composeLinkPlaceholder": {
+    "description": "Placeholder of the link URL field."
+  },
+  "composeLinkApply": "Apply",
+  "@composeLinkApply": {
+    "description": "Applies the link URL to the selection."
+  },
+  "composeLinkRemove": "Remove link",
+  "@composeLinkRemove": {
+    "description": "Removes the link from the selection."
+  },
+  "composeUndo": "Undo",
+  "@composeUndo": {
+    "description": "Rich text toolbar: undo."
+  },
+  "composeRedo": "Redo",
+  "@composeRedo": {
+    "description": "Rich text toolbar: redo."
+  },
+  "cancel": "Cancel",
+  "@cancel": {
+    "description": "The dismiss button of a dialog."
+  }
+}

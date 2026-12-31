@@ -1,0 +1,369 @@
+package network
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"math/rand/v2"
+	"net/http"
+	"net/url"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/coder/websocket"
+)
+
+// DefaultWSNamespace matches Solian's kWebsocketNamespace (dev.solsynth.solian)
+// for multi-tenant isolation on the Solar Network wsgateway.
+const DefaultWSNamespace = "dev.solsynth.solian"
+
+// WSState describes the lifecycle state of a WSClient connection.
+type WSState uint8
+
+const (
+	WSStateDisconnected WSState = iota
+	WSStateConnecting
+	WSStateConnected
+	WSStateReconnecting
+	WSStateUnauthorized
+)
+
+func (s WSState) String() string {
+	switch s {
+	case WSStateConnecting:
+		return "connecting"
+	case WSStateConnected:
+		return "connected"
+	case WSStateReconnecting:
+		return "reconnecting"
+	case WSStateUnauthorized:
+		return "unauthorized"
+	default:
+		return "disconnected"
+	}
+}
+
+// WSPacket is one frame of the Solar Network WebSocket gateway protocol.
+// `_ack_id` is a sibling of `data` on server-pushed tracked frames.
+type WSPacket struct {
+	Type         string          `json:"type"`
+	Data         json.RawMessage `json:"data"`
+	Endpoint     string          `json:"endpoint,omitempty"`
+	ErrorMessage string          `json:"error_message,omitempty"`
+	AckID        string          `json:"_ack_id,omitempty"`
+}
+
+// WSOptions configures a WSClient.
+type WSOptions struct {
+	Server            string
+	Token             string
+	Namespace         string
+	HeartbeatInterval time.Duration
+	InitialBackoff    time.Duration
+	MaxBackoff        time.Duration
+	HTTPClient        *http.Client
+	OnPacket          func(WSPacket)
+	OnState           func(WSState)
+}
+
+// WSClient manages a persistent, auto-reconnecting WebSocket connection to
+// Solar Network's /ws gateway with at-least-once session.ack / session.resume
+// delivery and 60s ping/pong heartbeats.
+type WSClient struct {
+	opts WSOptions
+
+	ctx    context.Context
+	cancel context.CancelFunc
+
+	mu    sync.RWMutex
+	state WSState
+	outCh chan []byte
+	done  chan struct{}
+}
+
+// NewWSClient creates a WebSocket client. Call Start to begin connecting and
+// Close to shut it down cleanly.
+func NewWSClient(opts WSOptions) *WSClient {
+	if strings.TrimSpace(opts.Server) == "" {
+		opts.Server = DefaultServer
+	}
+	if strings.TrimSpace(opts.Namespace) == "" {
+		opts.Namespace = DefaultWSNamespace
+	}
+	if opts.HeartbeatInterval <= 0 {
+		opts.HeartbeatInterval = 60 * time.Second
+	}
+	if opts.InitialBackoff <= 0 {
+		opts.InitialBackoff = 500 * time.Millisecond
+	}
+	if opts.MaxBackoff <= 0 {
+		opts.MaxBackoff = 30 * time.Second
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	return &WSClient{
+		opts:   opts,
+		ctx:    ctx,
+		cancel: cancel,
+		state:  WSStateDisconnected,
+		outCh:  make(chan []byte, 64),
+		done:   make(chan struct{}),
+	}
+}
+
+// GatewayURL builds wss://<server>/ws?namespace=<ns> (or ws:// for http).
+func (w *WSClient) GatewayURL() (string, error) {
+	u, err := url.Parse(strings.TrimRight(strings.TrimSpace(w.opts.Server), "/"))
+	if err != nil {
+		return "", err
+	}
+	switch strings.ToLower(u.Scheme) {
+	case "https":
+		u.Scheme = "wss"
+	case "http":
+		u.Scheme = "ws"
+	case "ws", "wss":
+		// keep as-is
+	default:
+		u.Scheme = "wss"
+	}
+	u.Path = strings.TrimRight(u.Path, "/") + "/ws"
+	q := u.Query()
+	q.Set("namespace", w.opts.Namespace)
+	u.RawQuery = q.Encode()
+	return u.String(), nil
+}
+
+// State returns the current connection state.
+func (w *WSClient) State() WSState {
+	w.mu.RLock()
+	defer w.mu.RUnlock()
+	return w.state
+}
+
+func (w *WSClient) setState(st WSState) {
+	w.mu.Lock()
+	changed := w.state != st
+	w.state = st
+	w.mu.Unlock()
+	if changed && w.opts.OnState != nil {
+		w.opts.OnState(st)
+	}
+}
+
+// Start launches the connection & reconnect loop in the background.
+func (w *WSClient) Start() {
+	go w.runLoop()
+}
+
+// Close terminates the connection and stops all background goroutines.
+func (w *WSClient) Close() {
+	w.cancel()
+	<-w.done
+}
+
+// Send queues a frame to be written to the active connection. Non-blocking;
+// drops silently if the client is closed or buffer is full.
+func (w *WSClient) Send(pkt WSPacket) error {
+	raw, err := json.Marshal(pkt)
+	if err != nil {
+		return err
+	}
+	select {
+	case <-w.ctx.Done():
+		return context.Canceled
+	case w.outCh <- raw:
+		return nil
+	default:
+		return errors.New("websocket send queue full")
+	}
+}
+
+// SubscribeRoom tells the messager endpoint to stream events for roomID.
+func (w *WSClient) SubscribeRoom(roomID string) error {
+	if roomID == "" {
+		return nil
+	}
+	data, _ := json.Marshal(map[string]string{"chat_room_id": roomID})
+	return w.Send(WSPacket{
+		Type:     "messages.subscribe",
+		Data:     data,
+		Endpoint: "messager",
+	})
+}
+
+// UnsubscribeRoom stops streaming active room presence/typing for roomID.
+func (w *WSClient) UnsubscribeRoom(roomID string) error {
+	if roomID == "" {
+		return nil
+	}
+	data, _ := json.Marshal(map[string]string{"chat_room_id": roomID})
+	return w.Send(WSPacket{
+		Type:     "messages.unsubscribe",
+		Data:     data,
+		Endpoint: "messager",
+	})
+}
+
+// SendTyping emits a typing indicator for roomID.
+func (w *WSClient) SendTyping(roomID string) error {
+	if roomID == "" {
+		return nil
+	}
+	data, _ := json.Marshal(map[string]any{
+		"chat_room_id": roomID,
+		"ts":           time.Now().UTC().UnixMilli(),
+		"type":         "typing",
+	})
+	return w.Send(WSPacket{
+		Type:     "messages.typing",
+		Data:     data,
+		Endpoint: "messager",
+	})
+}
+
+func (w *WSClient) runLoop() {
+	defer func() {
+		w.setState(WSStateDisconnected)
+		close(w.done)
+	}()
+
+	backoff := w.opts.InitialBackoff
+	hasConnectedBefore := false
+
+	for {
+		if w.ctx.Err() != nil {
+			return
+		}
+		if hasConnectedBefore {
+			w.setState(WSStateReconnecting)
+		} else {
+			w.setState(WSStateConnecting)
+		}
+
+		terminal, connected := w.runSession()
+		if connected {
+			hasConnectedBefore = true
+			backoff = w.opts.InitialBackoff
+		}
+		if terminal || w.ctx.Err() != nil {
+			return
+		}
+
+		// Exponential backoff with +/-20% jitter.
+		jitter := 0.8 + rand.Float64()*0.4
+		wait := time.Duration(float64(backoff) * jitter)
+		select {
+		case <-w.ctx.Done():
+			return
+		case <-time.After(wait):
+		}
+		backoff *= 2
+		if backoff > w.opts.MaxBackoff {
+			backoff = w.opts.MaxBackoff
+		}
+	}
+}
+
+func (w *WSClient) runSession() (terminal bool, connected bool) {
+	endpoint, err := w.GatewayURL()
+	if err != nil {
+		return true, false
+	}
+
+	headers := http.Header{}
+	headers.Set("User-Agent", "SolianNext/0.1 (IUF)")
+	if tok := strings.TrimSpace(w.opts.Token); tok != "" {
+		headers.Set("Authorization", "Bearer "+tok)
+	}
+
+	dialCtx, dialCancel := context.WithTimeout(w.ctx, 15*time.Second)
+	conn, resp, err := websocket.Dial(dialCtx, endpoint, &websocket.DialOptions{
+		HTTPHeader: headers,
+		HTTPClient: w.opts.HTTPClient,
+	})
+	dialCancel()
+	if err != nil {
+		if resp != nil && resp.StatusCode == http.StatusUnauthorized {
+			w.setState(WSStateUnauthorized)
+			return true, false
+		}
+		return false, false
+	}
+	defer conn.Close(websocket.StatusNormalClosure, "")
+	conn.SetReadLimit(4 << 20)
+
+	sessionCtx, sessionCancel := context.WithCancel(w.ctx)
+	defer sessionCancel()
+
+	w.setState(WSStateConnected)
+
+	// Per protocol: send session.resume and initial ping on every connection.
+	_ = w.writeRaw(sessionCtx, conn, mustJSON(WSPacket{Type: "session.resume", Data: json.RawMessage("null")}))
+	_ = w.writeRaw(sessionCtx, conn, mustJSON(WSPacket{Type: "ping", Data: json.RawMessage("null")}))
+
+	// Writer + heartbeat goroutine.
+	writeErrCh := make(chan error, 1)
+	go func() {
+		ticker := time.NewTicker(w.opts.HeartbeatInterval)
+		defer ticker.Stop()
+		for {
+			select {
+			case <-sessionCtx.Done():
+				return
+			case raw := <-w.outCh:
+				if err := w.writeRaw(sessionCtx, conn, raw); err != nil {
+					writeErrCh <- err
+					sessionCancel()
+					return
+				}
+			case <-ticker.C:
+				if err := w.writeRaw(sessionCtx, conn, mustJSON(WSPacket{Type: "ping", Data: json.RawMessage("null")})); err != nil {
+					writeErrCh <- err
+					sessionCancel()
+					return
+				}
+			}
+		}
+	}()
+
+	// Reader loop.
+	for {
+		_, data, err := conn.Read(sessionCtx)
+		if err != nil {
+			return false, true
+		}
+		var pkt WSPacket
+		if err := json.Unmarshal(data, &pkt); err != nil {
+			continue
+		}
+
+		// Protocol rule #1: ack every frame carrying _ack_id immediately, even repeats.
+		if pkt.AckID != "" {
+			ackData, _ := json.Marshal(map[string]string{"ack_id": pkt.AckID})
+			_ = w.Send(WSPacket{Type: "session.ack", Data: ackData})
+		}
+
+		switch pkt.Type {
+		case "pong":
+			continue
+		case "error", "error.dupe":
+			return pkt.Type == "error.dupe", true
+		default:
+			if w.opts.OnPacket != nil {
+				w.opts.OnPacket(pkt)
+			}
+		}
+	}
+}
+
+func (w *WSClient) writeRaw(ctx context.Context, conn *websocket.Conn, raw []byte) error {
+	writeCtx, cancel := context.WithTimeout(ctx, 10*time.Second)
+	defer cancel()
+	return conn.Write(writeCtx, websocket.MessageText, raw)
+}
+
+func mustJSON(v any) []byte {
+	b, _ := json.Marshal(v)
+	return b
+}

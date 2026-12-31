@@ -1,0 +1,668 @@
+package app
+
+import (
+	"context"
+	"net/url"
+	"strings"
+
+	"solian/internal/network"
+	"solian/locales"
+
+	"src.solsynth.dev/islandui/iuf/blueprints/iui"
+	s "src.solsynth.dev/islandui/iuf/style"
+	"src.solsynth.dev/islandui/iuf/ui"
+	"src.solsynth.dev/islandui/iuf/ui/richtext"
+)
+
+// ComposeSource optionally publishes new posts.
+type ComposeSource interface {
+	CreatePost(ctx context.Context, req network.CreatePostRequest) (network.Post, error)
+}
+
+type composeMode uint8
+
+const (
+	composeMoment composeMode = iota
+	composeArticle
+	composeLink
+)
+
+// composeState is the live draft of one composer surface. The rich text
+// document owns the body; the title, description and link are signals.
+type composeState struct {
+	mode        composeMode
+	title       *ui.Signal[string]
+	description *ui.Signal[string]
+	linkURL     *ui.Signal[string]
+	doc         *richtext.Document
+	publishing  *ui.Signal[bool]
+}
+
+func newComposeState(mode composeMode) *composeState {
+	return &composeState{
+		mode:        mode,
+		title:       ui.NewSignal(""),
+		description: ui.NewSignal(""),
+		linkURL:     ui.NewSignal(""),
+		doc:         richtext.NewDocument(richtext.ParseMarkdown("")),
+		publishing:  ui.NewSignal(false),
+	}
+}
+
+// composeDockMotion animates the floating Moments composer as it opens,
+// minimizes and expands.
+var composeDockMotion = ui.Animate(&ui.Transition{
+	Animation:    ui.Animation{Duration: iui.DurationBase, Ease: iui.EaseOut},
+	Opacity:      true,
+	Pose:         true,
+	Position:     true,
+	Width:        true,
+	Height:       true,
+	Colors:       true,
+	Radius:       true,
+	Shadow:       true,
+	ExitDuration: iui.DurationFast,
+	ExitEase:     iui.EaseIn,
+})
+
+// composeSheetMotion animates the compose chooser and link post sheets.
+var composeSheetMotion = ui.Animate(&ui.Transition{
+	Animation:    ui.Animation{Duration: iui.DurationBase, Ease: iui.EaseOut},
+	Opacity:      true,
+	Pose:         true,
+	Position:     true,
+	ExitDuration: iui.DurationFast,
+	ExitEase:     iui.EaseIn,
+})
+
+func composeRichLabels() iui.RichTextToolbarLabels {
+	return iui.RichTextToolbarLabels{
+		Bold:            locales.ComposeBold(),
+		Italic:          locales.ComposeItalic(),
+		Underline:       locales.ComposeUnderline(),
+		Strikethrough:   locales.ComposeStrikethrough(),
+		Code:            locales.ComposeCode(),
+		Heading1:        locales.ComposeHeading1(),
+		Heading2:        locales.ComposeHeading2(),
+		Bullets:         locales.ComposeBullets(),
+		Numbers:         locales.ComposeNumbers(),
+		Quote:           locales.ComposeQuote(),
+		CodeBlock:       locales.ComposeCodeBlock(),
+		Link:            locales.ComposeLink(),
+		LinkField:       locales.ComposeLinkField(),
+		LinkPlaceholder: locales.ComposeLinkPlaceholder(),
+		LinkApply:       locales.ComposeLinkApply(),
+		LinkRemove:      locales.ComposeLinkRemove(),
+		Undo:            locales.ComposeUndo(),
+		Redo:            locales.ComposeRedo(),
+	}
+}
+
+func (a *App) composeAuthed() (ComposeSource, bool) {
+	cs, hasSource := a.source.(ComposeSource)
+	authed := strings.TrimSpace(a.token) != "" || (hasSource && a.source != nil && isStubSource(a.source))
+	return cs, authed && hasSource
+}
+
+func validLinkURL(raw string) bool {
+	u, err := url.Parse(raw)
+	if err != nil {
+		return false
+	}
+	if u.Scheme != "http" && u.Scheme != "https" {
+		return false
+	}
+	return strings.TrimSpace(u.Host) != ""
+}
+
+// publishCompose validates and sends the draft, toasting the result and
+// calling onDone once the server accepted it.
+func (a *App) publishCompose(c *ui.Context, st *composeState, onDone func()) {
+	if st == nil || st.publishing.Peek() {
+		return
+	}
+	req := network.CreatePostRequest{
+		Title:       strings.TrimSpace(st.title.Peek()),
+		Description: strings.TrimSpace(st.description.Peek()),
+	}
+	var published string
+	switch st.mode {
+	case composeLink:
+		link := strings.TrimSpace(st.linkURL.Peek())
+		if !validLinkURL(link) {
+			showSnackbar(c, locales.ComposeLinkInvalid())
+			return
+		}
+		req.Type = 2
+		req.Content = link
+		published = locales.ComposeLinkPublished()
+	case composeArticle:
+		body := strings.TrimSpace(st.doc.Text().Markdown())
+		if body == "" && req.Title == "" {
+			return
+		}
+		req.Type = 1
+		req.Content = body
+		published = locales.ComposeArticlePublished()
+	default:
+		body := strings.TrimSpace(st.doc.Text().Markdown())
+		if body == "" {
+			return
+		}
+		req.Type = 0
+		req.Content = body
+		published = locales.ComposeMomentPublished()
+	}
+	cs, ok := a.composeAuthed()
+	if !ok {
+		showSnackbar(c, locales.ComposeSignInRequired())
+		return
+	}
+	st.publishing.Set(true)
+	go func() {
+		_, err := cs.CreatePost(context.Background(), req)
+		c.Post(func() {
+			st.publishing.Set(false)
+			if err != nil {
+				showSnackbar(c, err.Error())
+				return
+			}
+			showSnackbar(c, published)
+			if onDone != nil {
+				onDone()
+			}
+			a.timeline.refresh()
+		})
+	}()
+}
+
+func (a *App) composeSignInBanner() {
+	ui.Row().Style(s.Of(
+		s.Direction(s.Horizontal), s.Width(s.Fill), s.Padding(12, 16), s.Gap(10),
+		s.Align(s.Center), s.Justify(s.SpaceBetween),
+		s.Radius(iui.RadiusCard), s.Background(iui.CardBg),
+	)).Children(func() {
+		ui.Text(locales.ComposeSignInRequired()).Style(s.Of(
+			s.Font(iui.FontSans), s.FontSize(13.5), s.TextColor(iui.Dim), s.Grow(1),
+		))
+		iui.Button(locales.SettingsTitle(), iui.ButtonOptions{
+			Size:    iui.SizeSmall,
+			OnClick: a.openSettings,
+		})
+	})
+}
+
+func (a *App) composePublishButton(st *composeState, label string, onDone func()) {
+	ui.Dynamic(func() {
+		c := ui.Current()
+		busy := st.publishing.Get()
+		text := label
+		if busy {
+			text = locales.ComposePublishing()
+		}
+		iui.ButtonPrimary(text, iui.ButtonOptions{
+			Size:     iui.SizeSmall,
+			Disabled: busy,
+			OnClick:  func() { a.publishCompose(c, st, onDone) },
+		})
+	})
+}
+
+// composePage renders Solian's Post Composer screen: a centered card with
+// an optional title and the IslandUI rich text editor.
+func (a *App) composePage(wide func() bool) {
+	st := newComposeState(composeMoment)
+	page := ui.Column().Style(s.Of(
+		s.Width(s.Fill), s.Height(s.Fill), s.Background(iui.Base100),
+	))
+	page.Children(func() {
+		a.subPageHeader(locales.ComposeTitle(), iui.EditIcon, func() {
+			a.composePublishButton(st, locales.ComposePublish(), func() { a.popRoute() })
+		})
+		host := ui.Box().Style(s.Of(s.Grow(1), s.Width(s.Fill), s.MinHeight(0), s.Align(s.Center)))
+		host.Children(func() {
+			col := ui.Column().Style(s.Of(
+				s.Width(s.Fill), s.MaxWidth(720), s.Height(s.Fill), s.MinHeight(0),
+				s.Padding(12, 12, 24, 12), s.Gap(12),
+			))
+			col.Children(func() {
+				if _, ok := a.composeAuthed(); !ok {
+					a.composeSignInBanner()
+				}
+				card := ui.Column().Style(s.Of(
+					s.Width(s.Fill), s.Grow(1), s.MinHeight(0), s.Padding(16), s.Gap(12),
+					s.Radius(iui.RadiusCard), s.Background(iui.CardBg),
+				))
+				card.Children(func() {
+					iui.TextField(st.title, iui.FieldOptions{
+						Label:       locales.ComposeTitleLabel(),
+						Placeholder: locales.ComposeTitlePlaceholder(),
+						Size:        iui.FieldSmall,
+					})
+					iui.TextField(st.description, iui.FieldOptions{
+						Label:       locales.ComposeDescriptionLabel(),
+						Placeholder: locales.ComposeDescriptionPlaceholder(),
+						Size:        iui.FieldSmall,
+					})
+					ed := iui.RichTextEditor(st.doc, iui.RichTextEditorOptions{
+						Label:       locales.ComposeBodyLabel(),
+						Placeholder: locales.ComposeBodyPlaceholder(),
+						Toolbar:     true,
+						MinHeight:   160,
+						Labels:      composeRichLabels(),
+					})
+					ed.Style(s.Of(s.Grow(1), s.MinHeight(0)))
+				})
+			})
+		})
+	})
+}
+
+// openArticleCompose pushes the full-screen article composer.
+func (a *App) openArticleCompose() {
+	a.pushRoute(route{kind: routeComposeArticle})
+}
+
+// articleComposePage renders the full-screen article editor with zen mode and
+// a live Markdown preview.
+func (a *App) articleComposePage(wide func() bool) {
+	st := newComposeState(composeArticle)
+	zen := ui.NewSignal(false)
+	preview := ui.NewSignal(false)
+
+	page := ui.Column().Style(s.Of(
+		s.Width(s.Fill), s.Height(s.Fill), s.Background(iui.Base100),
+	))
+	page.Children(func() {
+		ui.Show(func() bool { return !zen.Get() }, func() {
+			a.subPageHeader(locales.ComposeArticleTitle(), iui.ArticleIcon, func() {
+				headerIcon(locales.ComposePreview(), iui.PreviewIcon, func() {
+					preview.Set(!preview.Peek())
+				})
+				headerIcon(locales.ComposeArticleZen(), iui.OpenInFullIcon, func() {
+					zen.Set(true)
+				})
+				a.composePublishButton(st, locales.ComposePublish(), func() { a.popRoute() })
+			})
+		})
+		host := ui.Box().Style(s.Of(s.Grow(1), s.Width(s.Fill), s.MinHeight(0), s.Align(s.Center)))
+		host.Children(func() {
+			col := ui.Column().Style(s.Of(
+				s.Width(s.Fill), s.MaxWidth(840), s.Height(s.Fill), s.MinHeight(0),
+				s.Padding(16, 16, 24, 16), s.Gap(12),
+			))
+			col.Children(func() {
+				if _, ok := a.composeAuthed(); !ok {
+					a.composeSignInBanner()
+				}
+				ui.Show(func() bool { return preview.Get() && !wide() }, func() {
+					a.articlePreviewPane(st, true)
+				})
+				ui.Show(func() bool { return !preview.Get() || wide() }, func() {
+					row := ui.Row().Style(s.Of(
+						s.Direction(s.Horizontal), s.Width(s.Fill), s.Height(s.Fill),
+						s.MinHeight(0), s.Gap(16), s.Align(s.Stretch),
+					))
+					row.Children(func() {
+						editorPane := ui.Column().Style(s.Of(
+							s.Grow(1), s.Basis(0), s.MinWidth(0), s.Height(s.Fill), s.MinHeight(0), s.Gap(12),
+						))
+						editorPane.Children(func() {
+							iui.TextField(st.title, iui.FieldOptions{
+								Label:       locales.ComposeTitleLabel(),
+								Placeholder: locales.ComposeTitlePlaceholder(),
+								Size:        iui.FieldSmall,
+							})
+							iui.TextField(st.description, iui.FieldOptions{
+								Label:       locales.ComposeDescriptionLabel(),
+								Placeholder: locales.ComposeDescriptionPlaceholder(),
+								Size:        iui.FieldSmall,
+							})
+							ed := iui.RichTextEditor(st.doc, iui.RichTextEditorOptions{
+								Label:       locales.ComposeBodyLabel(),
+								Placeholder: locales.ComposeArticlePlaceholder(),
+								Toolbar:     true,
+								MinHeight:   240,
+								Labels:      composeRichLabels(),
+							})
+							ed.Style(s.Of(s.Grow(1), s.MinHeight(0)))
+						})
+						ui.Show(func() bool { return preview.Get() && wide() }, func() {
+							previewPane := ui.Column().Style(s.Of(
+								s.Grow(1), s.Basis(0), s.MinWidth(0), s.Height(s.Fill), s.MinHeight(0),
+							))
+							previewPane.Children(func() {
+								a.articlePreviewPane(st, false)
+							})
+						})
+					})
+				})
+			})
+		})
+		ui.Show(func() bool { return zen.Get() }, func() {
+			ui.Overlay(func() {
+				floating := ui.Row().Style(s.Of(
+					s.Position(s.Absolute), s.Right(16), s.Top(iui.TitleBarHeight+12),
+					s.ZIndex(1300), s.Padding(4), s.Gap(4), s.Align(s.Center),
+					s.Radius(iui.RadiusCapsule), s.Background(iui.Base200.Alpha(0.92)),
+					s.Shadow(s.BoxShadow{Y: 8, Blur: 24, Spread: -10, Color: s.RGBA(0, 0, 0, 0.45)}),
+					composeSheetMotion,
+					s.Enter(s.Opacity(0), s.Y(-8)), s.Exit(s.Opacity(0), s.Y(-8)),
+				))
+				floating.Children(func() {
+					headerIcon(locales.ComposePreview(), iui.PreviewIcon, func() {
+						preview.Set(!preview.Peek())
+					})
+					exit := iui.Button(locales.ComposeArticleExitZen(), iui.ButtonOptions{
+						Size: iui.SizeXSmall, Kind: iui.KindQuiet,
+						OnClick: func() { zen.Set(false) },
+					})
+					exit.Children(func() {
+						ui.Icon(iui.CloseFullscreenIcon).Style(s.Of(s.Width(16), s.Height(16)))
+						ui.Text(locales.ComposeArticleExitZen())
+					})
+				})
+			})
+		})
+	})
+}
+
+func (a *App) articlePreviewPane(st *composeState, card bool) {
+	host := ui.Column().Style(s.Of(
+		s.Width(s.Fill), s.Height(s.Fill), s.MinHeight(0),
+		s.Radius(iui.RadiusCard), s.Background(iui.CardBg), s.Overflow(s.Clip),
+	))
+	if card {
+		host.Style(s.Of(s.Grow(1), s.MinHeight(0)))
+	} else {
+		host.Style(s.Of(s.Height(s.Fill)))
+	}
+	host.Children(func() {
+		sv := iui.ScrollView(iui.ScrollOptions{Extent: 24, Color: iui.CardBg}, func() {
+			ui.Dynamic(func() {
+				col := ui.Column().Style(s.Of(
+					s.Width(s.Fill), s.Padding(20), s.Gap(12),
+				))
+				col.Children(func() {
+					if title := strings.TrimSpace(st.title.Get()); title != "" {
+						ui.Text(title).Style(s.Of(
+							s.Font(iui.FontSans), s.FontSize(22), s.FontWeight(s.Bold),
+							s.LineHeight(1.3), s.TextColor(iui.BaseContent),
+						))
+					}
+					if desc := strings.TrimSpace(st.description.Get()); desc != "" {
+						ui.Text(desc).Style(s.Of(
+							s.Font(iui.FontSans), s.FontSize(14), s.LineHeight(1.55),
+							s.TextColor(iui.Dim),
+						))
+					}
+					md := strings.TrimSpace(st.doc.Text().Markdown())
+					if md == "" {
+						iui.EmptyState(iui.EmptyStateOptions{
+							Icon:  iui.PreviewIcon,
+							Title: locales.ComposePreviewEmpty(),
+						})
+						return
+					}
+					iui.MarkdownContent(md, a.md)
+				})
+			})
+		})
+		sv.Style(s.Of(s.Grow(1), s.MinHeight(0)))
+	})
+}
+
+// composeMenuView is the chooser the FAB opens: post, link post, Moments
+// overlay, or full-screen article.
+func (a *App) composeMenuView(c *ui.Context) {
+	ui.DialogBase(a.composeMenu, func(backdrop, panel ui.Element) {
+		backdrop.Style(s.Of(
+			s.Justify(s.End), s.Align(s.Center),
+			s.Background(s.RGBA(0, 0, 0, 0.45)), s.Padding(16),
+		))
+		panel.Style(s.Of(
+			s.Width(s.Fill), s.MaxWidth(440), s.Background(iui.Base200),
+			s.TextColor(iui.BaseContent), s.Font(iui.FontSans),
+			sheetStyle(iui.RadiusSheet),
+			s.Shadow(s.BoxShadow{Y: 24, Blur: 60, Spread: -24, Color: s.RGBA(0, 0, 0, 0.60)}),
+			composeSheetMotion,
+			s.Enter(s.Opacity(0), s.Y(24)), s.Exit(s.Opacity(0), s.Y(16)),
+		)).Label(locales.ComposeMenuTitle())
+		panel.Children(func() {
+			ui.Column().Style(s.Of(s.Width(s.Fill), s.Padding(12), s.Gap(4))).Children(func() {
+				ui.Text(locales.ComposeMenuTitle()).Style(s.Of(
+					s.FontSize(12), s.FontWeight(s.Semibold), s.LetterSpacing(0.10),
+					s.TextColor(iui.Faint), s.Padding(4, 10),
+				))
+				option := func(title, desc string, icon *ui.SVG, onClick func()) {
+					row := ui.ButtonBase().Label(title).Style(s.Of(
+						s.Direction(s.Horizontal), s.Width(s.Fill), s.Padding(10, 12), s.Gap(12),
+						s.Align(s.Center), s.Justify(s.Start), s.Radius(iui.RadiusControl),
+						s.Background(s.Transparent), s.TextColor(iui.BaseContent),
+						s.Hover(s.Background(iui.PillBg)),
+						s.Pressed(s.Background(iui.Base300)),
+						appMotion,
+					))
+					row.OnClick(func() {
+						a.composeMenu.Set(false)
+						onClick()
+					})
+					row.Children(func() {
+						tile := ui.Box().Style(s.Of(
+							s.Width(36), s.Height(36), s.NoShrink(true), s.Radius(12),
+							s.Background(iui.PrimarySoft), s.TextColor(iui.Primary),
+							s.Align(s.Center), s.Justify(s.Center),
+						))
+						tile.Children(func() {
+							ui.Icon(icon).Style(s.Of(s.Width(18), s.Height(18)))
+						})
+						copy := ui.Column().Style(s.Of(s.Grow(1), s.MinWidth(0), s.Gap(2)))
+						copy.Children(func() {
+							ui.Text(title).Style(s.Of(
+								s.FontSize(14), s.FontWeight(s.Semibold), s.TextColor(iui.BaseContent),
+							))
+							ui.Text(desc).Style(s.Of(
+								s.FontSize(12), s.LineHeight(1.4), s.TextColor(iui.Dim),
+							))
+						})
+					})
+				}
+				option(locales.ComposeOptionPost(), locales.ComposeOptionPostDesc(), iui.EditIcon, func() {
+					a.pushRoute(route{kind: routeCompose})
+				})
+				option(locales.ComposeOptionLink(), locales.ComposeOptionLinkDesc(), iui.LinkIcon, a.openLinkCompose)
+				option(locales.ComposeOptionMoment(), locales.ComposeOptionMomentDesc(), iui.NotesIcon, a.openMomentCompose)
+				option(locales.ComposeOptionArticle(), locales.ComposeOptionArticleDesc(), iui.ArticleIcon, a.openArticleCompose)
+			})
+		})
+	})
+}
+
+// sheetStyle returns the rounded sheet surface used by the overlays.
+func sheetStyle(radius float32) s.Attr {
+	return s.Of(s.Radius(radius), s.Overflow(s.Clip))
+}
+
+// openMomentCompose opens the floating Moments composer overlay.
+func (a *App) openMomentCompose() {
+	a.momentState = newComposeState(composeMoment)
+	a.momentMin.Set(false)
+	a.momentExpanded.Set(false)
+	a.momentOpen.Set(true)
+}
+
+// momentOverlay is the floating quick composer for Moments: anchored bottom
+// right, minimizable and expandable, above the page.
+func (a *App) momentOverlay() {
+	ui.Show(func() bool { return a.momentOpen.Get() }, func() {
+		st := a.momentState
+		if st == nil {
+			return
+		}
+		ui.Overlay(func() {
+			dock := ui.Column().Style(s.Of(
+				s.Position(s.Absolute), s.Right(20), s.Bottom(20), s.ZIndex(1200),
+				s.Width(func() float32 {
+					if a.momentExpanded.Get() {
+						return 700
+					}
+					return 520
+				}),
+				s.Height(func() float32 {
+					if a.momentMin.Get() {
+						return 52
+					}
+					if a.momentExpanded.Get() {
+						return 720
+					}
+					return 560
+				}),
+				s.Radius(iui.RadiusSheet), s.Background(iui.Base200), s.Overflow(s.Clip),
+				s.Shadow(s.BoxShadow{Y: 22, Blur: 56, Spread: -20, Color: s.RGBA(0, 0, 0, 0.55)}),
+				composeDockMotion,
+				s.Enter(s.Opacity(0), s.Y(18), s.Scale(0.97)),
+				s.Exit(s.Opacity(0), s.Y(14), s.Scale(0.98)),
+			))
+			dock.Children(func() {
+				head := ui.Row().Style(s.Of(
+					s.Direction(s.Horizontal), s.Width(s.Fill), s.Height(52), s.NoShrink(true),
+					s.Padding(0, 10, 0, 16), s.Gap(8), s.Align(s.Center),
+					s.Background(iui.Base200),
+				))
+				head.Children(func() {
+					ui.Icon(iui.NotesIcon).Style(s.Of(s.Width(18), s.Height(18), s.TextColor(iui.Primary), s.NoShrink(true)))
+					ui.Text(locales.ComposeMomentTitle()).Style(s.Of(
+						s.Font(iui.FontSans), s.FontSize(14), s.FontWeight(s.Semibold),
+						s.TextColor(iui.BaseContent), s.Grow(1), s.MinWidth(0), s.SingleLine(true),
+					))
+					headerIcon(locales.ComposeMinimize(), iui.MinimizeIcon, func() {
+						a.momentMin.Set(!a.momentMin.Peek())
+					})
+					expand := ui.ButtonBase().Label(locales.ComposeExpand()).Tooltip(locales.ComposeExpand()).
+						TooltipPlacement(ui.Placement{Side: ui.SideBottom, Align: s.Center, Offset: 6}).
+						Style(s.Of(
+							s.Width(40), s.Height(40), s.NoShrink(true), s.Radius(20),
+							s.Align(s.Center), s.Justify(s.Center),
+							s.Background(s.Transparent), s.TextColor(iui.BaseContent),
+							s.Hover(s.Background(iui.PillBg)),
+							s.Pressed(s.Background(iui.Base300)),
+							headerMotion,
+						))
+					expand.OnClick(func() {
+						a.momentExpanded.Set(!a.momentExpanded.Peek())
+						a.momentMin.Set(false)
+					})
+					expand.Children(func() {
+						ui.Dynamic(func() {
+							icon := iui.OpenInFullIcon
+							if a.momentExpanded.Get() {
+								icon = iui.CloseFullscreenIcon
+							}
+							ui.Icon(icon).Style(s.Of(s.Width(21), s.Height(21), s.TextColor(iui.BaseContent)))
+						})
+					})
+					a.composePublishButton(st, locales.ComposePublish(), func() {
+						a.momentOpen.Set(false)
+					})
+					headerIcon(locales.Close(), iui.CloseIcon, func() {
+						a.momentOpen.Set(false)
+					})
+				})
+				ui.Show(func() bool { return !a.momentMin.Get() }, func() {
+					body := ui.Column().Style(s.Of(
+						s.Width(s.Fill), s.Grow(1), s.MinHeight(0), s.Padding(16), s.Gap(12),
+					))
+					body.Children(func() {
+						ed := iui.RichTextEditor(st.doc, iui.RichTextEditorOptions{
+							Label:       locales.ComposeBodyLabel(),
+							Placeholder: locales.ComposeMomentPlaceholder(),
+							Toolbar:     true,
+							MinHeight:   160,
+							Labels:      composeRichLabels(),
+						})
+						ed.Style(s.Of(s.Grow(1), s.MinHeight(0)))
+					})
+				})
+			})
+		})
+	})
+}
+
+// openLinkCompose opens the Link post sheet.
+func (a *App) openLinkCompose() {
+	a.linkState = newComposeState(composeLink)
+	a.linkOpen.Set(true)
+}
+
+// linkComposeView is the Link post composer: a URL, title and description
+// published as a Blog post (type 2).
+func (a *App) linkComposeView() {
+	ui.DialogBase(a.linkOpen, func(backdrop, panel ui.Element) {
+		st := a.linkState
+		if st == nil {
+			return
+		}
+		backdrop.Style(s.Of(
+			s.Align(s.Center), s.Justify(s.Center),
+			s.Background(s.RGBA(0, 0, 0, 0.55)), s.Padding(20),
+		))
+		panel.Style(s.Of(
+			s.Width(s.Fill), s.MaxWidth(520), s.Background(iui.Base200),
+			s.TextColor(iui.BaseContent), s.Font(iui.FontSans),
+			sheetStyle(iui.RadiusSheet),
+			s.Shadow(s.BoxShadow{Y: 30, Blur: 80, Spread: -40, Color: s.RGBA(0, 0, 0, 0.70)}),
+			composeSheetMotion,
+			s.Enter(s.Opacity(0), s.Y(12), s.Scale(0.97)),
+			s.Exit(s.Opacity(0), s.Y(8), s.Scale(0.98)),
+		)).Label(locales.ComposeLinkTitle())
+		panel.Children(func() {
+			head := ui.Row().Style(s.Of(
+				s.Direction(s.Horizontal), s.Width(s.Fill), s.Padding(14, 18), s.Gap(10),
+				s.Align(s.Center),
+			))
+			head.Children(func() {
+				ui.Icon(iui.LinkIcon).Style(s.Of(s.Width(19), s.Height(19), s.TextColor(iui.Primary), s.NoShrink(true)))
+				ui.Text(locales.ComposeLinkTitle()).Style(s.Of(
+					s.FontSize(15), s.FontWeight(s.Semibold), s.TextColor(iui.BaseContent), s.Grow(1),
+				))
+				headerIcon(locales.Close(), iui.CloseIcon, func() { a.linkOpen.Set(false) })
+			})
+			body := ui.Column().Style(s.Of(
+				s.Width(s.Fill), s.Padding(16, 20), s.Gap(12),
+			))
+			body.Children(func() {
+				ui.Text(locales.ComposeLinkHint()).Style(iui.VoiceStyle, s.FontSize(12.5))
+				linkField := iui.TextField(st.linkURL, iui.FieldOptions{
+					Label:       locales.ComposeLinkURL(),
+					Placeholder: "https://",
+					Size:        iui.FieldSmall,
+				})
+				linkField.Input.OnSubmit(func() { a.publishCompose(ui.Current(), st, func() { a.linkOpen.Set(false) }) })
+				iui.TextField(st.title, iui.FieldOptions{
+					Label:       locales.ComposeTitleLabel(),
+					Placeholder: locales.ComposeTitlePlaceholder(),
+					Size:        iui.FieldSmall,
+				})
+				iui.TextField(st.description, iui.FieldOptions{
+					Label:       locales.ComposeDescriptionLabel(),
+					Placeholder: locales.ComposeDescriptionPlaceholder(),
+					Size:        iui.FieldSmall,
+				})
+			})
+			foot := ui.Row().Style(s.Of(
+				s.Direction(s.Horizontal), s.Width(s.Fill), s.Padding(12, 18),
+				s.Gap(8), s.Align(s.Center), s.Justify(s.End),
+				s.Background(iui.Base200.Alpha(0.50)),
+			))
+			foot.Children(func() {
+				iui.Button(locales.Cancel(), iui.ButtonOptions{
+					Kind: iui.KindQuiet, Size: iui.SizeSmall,
+					OnClick: func() { a.linkOpen.Set(false) },
+				})
+				a.composePublishButton(st, locales.ComposePublish(), func() {
+					a.linkOpen.Set(false)
+				})
+			})
+		})
+	})
+}

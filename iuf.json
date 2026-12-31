@@ -1,0 +1,14 @@
+{
+  "icon": "assets/icons/primary.png",
+  "name": "Solian",
+  "identifier": "dev.solsynth.solian.next",
+  "out": "build",
+  "version": "5.0.0",
+  "copyright": "© 2027 Solsynth",
+  "urlSchemes": ["solian"],
+  "macos": { "signingIdentity": "Developer ID Application: JunYang Jiang (W7HPZ53V6B)" },
+  "i18n": {
+    "dir": "locales",
+    "source": "en"
+  }
+}

@@ -1,0 +1,342 @@
+package app
+
+import (
+	"context"
+	"errors"
+	"sync"
+	"testing"
+	"time"
+
+	"solian/internal/network"
+	"solian/locales"
+
+	"src.solsynth.dev/islandui/iuf/ui"
+)
+
+type richChatStub struct {
+	mu       sync.Mutex
+	rooms    []network.ChatRoom
+	groups   []network.ChatGroup
+	sums     map[string]network.ChatSummary
+	messages map[string][]network.ChatMessage
+	online   map[string]network.ChatOnlineStatus
+	identity map[string]network.ChatMember
+	failSend bool
+	marked   bool
+	reacted  []string
+}
+
+func (s *richChatStub) ListPosts(ctx context.Context, q network.Query) (network.Page, error) {
+	return network.Page{}, nil
+}
+
+func (s *richChatStub) ListTimeline(ctx context.Context, q network.TimelineQuery) (network.TimelinePage, error) {
+	return network.TimelinePage{}, nil
+}
+
+func (s *richChatStub) GetCurrentAccount(ctx context.Context) (network.CurrentAccount, error) {
+	return network.CurrentAccount{ID: "u-me", Name: "me", Nick: "Sheep"}, nil
+}
+func (s *richChatStub) GetMyCredits(ctx context.Context) (float64, error) { return 0, nil }
+func (s *richChatStub) GetMyBadges(ctx context.Context) ([]network.AccountBadge, error) {
+	return nil, nil
+}
+func (s *richChatStub) GetMyLeveling(ctx context.Context) (network.AccountLeveling, error) {
+	return network.AccountLeveling{}, nil
+}
+
+func (s *richChatStub) ListChatRooms(ctx context.Context) ([]network.ChatRoom, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.rooms, nil
+}
+
+func (s *richChatStub) ListChatRoomsWithGroups(ctx context.Context) (network.ChatRoomList, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return network.ChatRoomList{Rooms: s.rooms, Groups: s.groups}, nil
+}
+
+func (s *richChatStub) GetChatSummary(ctx context.Context) (map[string]network.ChatSummary, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return cloneMap(s.sums), nil
+}
+
+func (s *richChatStub) MarkAllChatsRead(ctx context.Context) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.marked = true
+	return nil
+}
+
+func (s *richChatStub) GetChatOnlineStatus(ctx context.Context, roomID string) (network.ChatOnlineStatus, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.online[roomID], nil
+}
+
+func (s *richChatStub) GetChatRoomIdentity(ctx context.Context, roomID string) (network.ChatMember, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.identity[roomID], nil
+}
+
+func (s *richChatStub) ListChatMessages(ctx context.Context, roomID string, offset, take int) ([]network.ChatMessage, error) {
+	p, err := s.ListChatMessagesPage(ctx, roomID, offset, take)
+	return p.Messages, err
+}
+
+func (s *richChatStub) ListChatMessagesPage(ctx context.Context, roomID string, offset, take int) (network.ChatMessagePage, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	all := s.messages[roomID]
+	if offset >= len(all) {
+		return network.ChatMessagePage{Total: len(all)}, nil
+	}
+	end := min(offset+take, len(all))
+	return network.ChatMessagePage{Messages: all[offset:end], Total: len(all)}, nil
+}
+
+func (s *richChatStub) SendChatMessage(ctx context.Context, roomID, content string) (network.ChatMessage, error) {
+	return s.SendChatMessageWithOptions(ctx, roomID, network.SendChatMessageRequest{Content: content})
+}
+
+func (s *richChatStub) SendChatMessageWithOptions(ctx context.Context, roomID string, req network.SendChatMessageRequest) (network.ChatMessage, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.failSend {
+		return network.ChatMessage{}, errors.New("network timeout")
+	}
+	msg := network.ChatMessage{
+		ID:               "m-sent-" + req.ClientMessageID,
+		ChatRoomID:       roomID,
+		Type:             "text",
+		Content:          req.Content,
+		ClientMessageID:  req.ClientMessageID,
+		RepliedMessageID: req.RepliedMessageID,
+		SenderID:         "mem-me",
+		Sender:           &network.ChatMember{ID: "mem-me", AccountID: "u-me", Account: &network.Account{ID: "u-me", Name: "me", Nick: "Sheep"}},
+		CreatedAt:        time.Date(2026, 12, 31, 14, 30, 0, 0, time.UTC),
+	}
+	s.messages[roomID] = append([]network.ChatMessage{msg}, s.messages[roomID]...)
+	return msg, nil
+}
+
+func (s *richChatStub) UpdateChatMessage(ctx context.Context, roomID, messageID, content string) (network.ChatMessage, error) {
+	return network.ChatMessage{ID: messageID, ChatRoomID: roomID, Content: content}, nil
+}
+
+func (s *richChatStub) DeleteChatMessage(ctx context.Context, roomID, messageID string) error {
+	return nil
+}
+
+func (s *richChatStub) ToggleChatReaction(ctx context.Context, roomID, messageID, symbol string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.reacted = append(s.reacted, messageID+":"+symbol)
+	return nil
+}
+
+func sampleRichChatStub() *richChatStub {
+	t0 := time.Date(2026, 12, 31, 14, 0, 0, 0, time.UTC)
+	alice := &network.ChatMember{
+		ID:        "mem-alice",
+		AccountID: "u-alice",
+		Account:   &network.Account{ID: "u-alice", Name: "alice", Nick: "Alice"},
+	}
+	me := &network.ChatMember{
+		ID:        "mem-me",
+		AccountID: "u-me",
+		Account:   &network.Account{ID: "u-me", Name: "me", Nick: "Sheep"},
+	}
+	realmID := "realm-solar"
+	replyToID := "m1"
+	return &richChatStub{
+		rooms: []network.ChatRoom{
+			{
+				ID:   "r-dm",
+				Type: network.ChatRoomTypeDirect,
+				Members: []network.ChatMember{
+					*me,
+					*alice,
+				},
+				UpdatedAt: t0.Add(10 * time.Minute),
+			},
+			{
+				ID:          "r-dev",
+				Name:        "Solar Dev",
+				Slug:        "solar-dev",
+				Description: "Core engineering discussion",
+				Type:        network.ChatRoomTypeGroup,
+				IsPublic:    true,
+				RealmID:     &realmID,
+				Realm:       &network.Realm{ID: realmID, Slug: "solar", Name: "Solar Network"},
+				UpdatedAt:   t0.Add(5 * time.Minute),
+			},
+		},
+		groups: []network.ChatGroup{
+			{ID: "g-fav", Name: "Pinned Work", Order: 0, RoomIDs: []string{"r-dev"}},
+		},
+		sums: map[string]network.ChatSummary{
+			"r-dm": {
+				UnreadCount: 2,
+				HasUnread:   true,
+				LastMessage: &network.ChatMessage{
+					ID:        "m3",
+					Content:   "See you in the release channel!",
+					Sender:    alice,
+					CreatedAt: t0.Add(10 * time.Minute),
+				},
+			},
+			"r-dev": {
+				UnreadCount: 0,
+				LastMessage: &network.ChatMessage{
+					ID:        "d1",
+					Content:   "Chat port is ready for review.",
+					Sender:    alice,
+					CreatedAt: t0.Add(5 * time.Minute),
+				},
+			},
+		},
+		messages: map[string][]network.ChatMessage{
+			"r-dm": {
+				// Server returns newest-first; store must sort chronologically.
+				{
+					ID:               "m3",
+					ChatRoomID:       "r-dm",
+					RoomSequence:     3,
+					Content:          "See you in the release channel!",
+					SenderID:         "mem-alice",
+					Sender:           alice,
+					RepliedMessageID: &replyToID,
+					ReactionsCount:   map[string]int{"heart": 2},
+					ReactionsMade:    map[string]bool{"heart": true},
+					CreatedAt:        t0.Add(10 * time.Minute),
+				},
+				{
+					ID:           "m2",
+					ChatRoomID:   "r-dm",
+					RoomSequence: 2,
+					Content:      "Working on the 1:1 Solian chat port now.",
+					SenderID:     "mem-me",
+					Sender:       me,
+					CreatedAt:    t0.Add(2 * time.Minute),
+				},
+				{
+					ID:           "m1",
+					ChatRoomID:   "r-dm",
+					RoomSequence: 1,
+					Content:      "Hey! How is SolianNext coming along?",
+					SenderID:     "mem-alice",
+					Sender:       alice,
+					CreatedAt:    t0,
+				},
+			},
+			"r-dev": {
+				{
+					ID:           "d1",
+					ChatRoomID:   "r-dev",
+					RoomSequence: 1,
+					Content:      "Chat port is ready for review.",
+					SenderID:     "mem-alice",
+					Sender:       alice,
+					CreatedAt:    t0.Add(5 * time.Minute),
+				},
+			},
+		},
+		online: map[string]network.ChatOnlineStatus{
+			"r-dm":  {OnlineCount: 2, DirectMessageStatus: &network.AccountStatus{IsOnline: true, Label: "Coding"}},
+			"r-dev": {OnlineCount: 4, OnlineAccounts: []network.Account{{ID: "u-alice", Name: "alice", Nick: "Alice"}}},
+		},
+		identity: map[string]network.ChatMember{
+			"r-dm":  *me,
+			"r-dev": *me,
+		},
+	}
+}
+
+func TestChatRichUIAndInteractions(t *testing.T) {
+	now := time.Date(2026, 12, 31, 14, 20, 0, 0, time.UTC)
+	stub := sampleRichChatStub()
+	a := NewApp(stub, "https://api.solian.app")
+	a.token = "test-tok"
+	a.openChat()
+
+	tt := ui.NewTesterWith(a.View, 1200, 800, ui.TesterOptions{Now: now, Dark: true})
+	defer tt.Close()
+
+	// Wait for rooms, DM title resolution ("Alice"), custom group ("Pinned Work"),
+	// and active room messages to load.
+	pumpUntil(t, tt, "chat rooms and messages", func() bool {
+		return tt.HasText("Alice") &&
+			tt.HasText("Pinned Work") &&
+			tt.HasText("Solar Dev") &&
+			tt.HasText("Hey! How is SolianNext coming along?") &&
+			tt.HasText("See you in the release channel!")
+	})
+
+	// Switch to Solar Dev room.
+	if err := tt.Click("Solar Dev"); err != nil {
+		t.Fatalf("click Solar Dev: %v", err)
+	}
+	pumpUntil(t, tt, "Solar Dev messages", func() bool {
+		return tt.HasText("Chat port is ready for review.") && tt.HasText(locales.ChatOnlineCount(4))
+	})
+
+	// Filter dropdown: open and select Direct only -> Solar Dev hides, Alice stays.
+	if err := tt.Click(locales.ChatTabAll()); err != nil {
+		t.Fatalf("open filter menu: %v", err)
+	}
+	pumpUntil(t, tt, "filter menu open", func() bool {
+		return tt.HasText(locales.ChatTabDirect()) && tt.HasText(locales.ChatTabGroup())
+	})
+	if err := tt.Click(locales.ChatTabDirect()); err != nil {
+		t.Fatalf("select Direct filter: %v", err)
+	}
+	pumpUntil(t, tt, "filtered to Direct", func() bool {
+		return tt.HasText("Alice") && !tt.HasText("Pinned Work")
+	})
+
+	// Clicking '+' expands the composer drawer inside the floating pill.
+	if err := tt.Click(locales.MoreOptions()); err != nil {
+		t.Fatalf("click composer '+': %v", err)
+	}
+	pumpUntil(t, tt, "composer drawer expanded", func() bool {
+		return tt.HasText("Quick") && tt.HasText("Emoji") && tt.HasText("Code")
+	})
+	if err := tt.Click(locales.MoreOptions()); err != nil {
+		t.Fatalf("collapse composer '+': %v", err)
+	}
+	pumpUntil(t, tt, "composer drawer collapsed", func() bool {
+		return !tt.HasText("Code")
+	})
+}
+
+func TestChatMergeAndSortHelpers(t *testing.T) {
+	t0 := time.Date(2026, 12, 31, 10, 0, 0, 0, time.UTC)
+	existing := []chatEntry{
+		{
+			msg:   network.ChatMessage{ClientMessageID: "n1", Content: "optimistic", CreatedAt: t0.Add(3 * time.Minute)},
+			state: chatStateSending,
+		},
+	}
+	threadID := "t-root"
+	incoming := []network.ChatMessage{
+		{ID: "m2", Type: "text", RoomSequence: 2, ClientMessageID: "n1", Content: "optimistic", CreatedAt: t0.Add(3 * time.Minute)},
+		{ID: "m1", Type: "text", RoomSequence: 1, Content: "first", CreatedAt: t0},
+		{ID: "m-thread", Type: "text", RoomSequence: 3, ThreadID: &threadID, Content: "in-thread"},
+		{ID: "m-sys", Type: "system.member.joined", RoomSequence: 4, Content: "joined"},
+		{ID: "m-sync", Type: "messages.sync.links", RoomSequence: 5, Content: ""},
+		{ID: "m-react", Type: "messages.reaction.added", RoomSequence: 6, Content: ""},
+		{ID: "m-upd", Type: "messages.update", RoomSequence: 7, Content: "edit log"},
+		{ID: "m-empty", Type: "text", RoomSequence: 8, Content: "   "},
+	}
+	merged := mergeChatEntries(existing, incoming)
+	if len(merged) != 2 {
+		t.Fatalf("len(merged) = %d, want 2 (deduped nonce + filtered thread/system/mutation/empty)", len(merged))
+	}
+	if merged[0].msg.ID != "m1" || merged[1].msg.ID != "m2" || merged[1].state != chatStateSent {
+		t.Fatalf("unexpected merged order/state: %+v", merged)
+	}
+}

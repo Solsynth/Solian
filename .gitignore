@@ -1,0 +1,19 @@
+# macOS
+.DS_Store
+
+# IUF local build and development outputs
+.iuf/
+/build/
+/Solian.app/
+
+# Go build, test and profiling artifacts
+/soliannext
+*.exe
+*.test
+*.out
+*.prof
+coverage.*
+
+# Local tooling
+.idea/
+.vscode/

@@ -1,0 +1,56 @@
+// SolianNext is a native-UI port of Solian, built on IUF's native UI and the
+// IslandUI blueprint. Explore is the first screen: it reads the Solar Network
+// activity timeline (posts, discovery, friend presence/status and service
+// events) and pages through it as you scroll.
+//
+//	go run .
+//	go run . -server https://api.solian.app
+package main
+
+import (
+	"flag"
+	"log"
+	"os"
+
+	"solian/assets"
+	"solian/internal/app"
+	"solian/internal/network"
+
+	"src.solsynth.dev/islandui/iuf"
+	"src.solsynth.dev/islandui/iuf/ui"
+)
+
+func main() {
+	server := flag.String("server", envOr("SOLIAN_SERVER", network.DefaultServer), "Solar Network API base URL")
+	flag.Parse()
+
+	assets.RegisterFonts()
+	client := network.NewClient(*server)
+	application := app.NewApp(client, client.Server)
+	application.EnableSessionPersistence(app.DefaultSessionPath())
+
+	iuf.App.WhenReady(func() {
+		iuf.NewWindow(iuf.WindowOptions{
+			Title:           "Solar Network",
+			Width:           1510,
+			Height:          949,
+			MinWidth:        420,
+			MinHeight:       560,
+			StateKey:        "solian-next-main",
+			TitleBarStyle:   iuf.TitleBarHiddenInset,
+			TitleBarHeight:  32,
+			BackgroundColor: "light-dark(#f6f2f6, #262528)",
+			Content:         ui.View(application.View),
+		})
+	})
+	if err := iuf.App.Run(); err != nil {
+		log.Fatal(err)
+	}
+}
+
+func envOr(key, fallback string) string {
+	if v := os.Getenv(key); v != "" {
+		return v
+	}
+	return fallback
+}
