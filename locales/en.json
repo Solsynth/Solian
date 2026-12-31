@@ -738,6 +738,46 @@
   "@transactionId": {
     "description": "Label for transaction ID row."
   },
+  "transactionStatusPending": "Pending",
+  "@transactionStatusPending": {
+    "description": "TransactionStatus enum 0."
+  },
+  "transactionStatusFrozen": "Frozen",
+  "@transactionStatusFrozen": {
+    "description": "TransactionStatus enum 1."
+  },
+  "transactionStatusConfirmed": "Confirmed",
+  "@transactionStatusConfirmed": {
+    "description": "TransactionStatus enum 2."
+  },
+  "transactionStatusRefunded": "Refunded",
+  "@transactionStatusRefunded": {
+    "description": "TransactionStatus enum 3."
+  },
+  "transactionStatusCancelled": "Cancelled",
+  "@transactionStatusCancelled": {
+    "description": "TransactionStatus enum 4."
+  },
+  "orderStatusUnpaid": "Unpaid",
+  "@orderStatusUnpaid": {
+    "description": "Wallet OrderStatus enum 0."
+  },
+  "orderStatusPaid": "Paid",
+  "@orderStatusPaid": {
+    "description": "Wallet OrderStatus enum 1."
+  },
+  "orderStatusCancelled": "Cancelled",
+  "@orderStatusCancelled": {
+    "description": "Wallet OrderStatus enum 2."
+  },
+  "orderStatusFinished": "Finished",
+  "@orderStatusFinished": {
+    "description": "Wallet OrderStatus enum 3."
+  },
+  "orderStatusExpired": "Expired",
+  "@orderStatusExpired": {
+    "description": "Wallet OrderStatus enum 4."
+  },
   "settingsToken": "Access token (optional)",
   "@settingsToken": {
     "description": "Label for optional Bearer access token field in Settings."
@@ -1200,6 +1240,56 @@
   "chatNoDescription": "No description",
   "@chatNoDescription": {
     "description": "Fallback subtitle when a room has no description or last message."
+  },
+  "chatTypingOne": "{names} is typing",
+  "@chatTypingOne": {
+    "description": "Activity indicator when one peer is typing.",
+    "placeholders": {
+      "names": {
+        "type": "String",
+        "example": "Alice"
+      }
+    }
+  },
+  "chatTypingMany": "{names} are typing",
+  "@chatTypingMany": {
+    "description": "Activity indicator when multiple peers are typing.",
+    "placeholders": {
+      "names": {
+        "type": "String",
+        "example": "Alice, Bob"
+      }
+    }
+  },
+  "chatSpeakingOne": "{names} is speaking",
+  "@chatSpeakingOne": {
+    "description": "Activity indicator when one peer is speaking.",
+    "placeholders": {
+      "names": {
+        "type": "String",
+        "example": "Alice"
+      }
+    }
+  },
+  "chatSpeakingMany": "{names} are speaking",
+  "@chatSpeakingMany": {
+    "description": "Activity indicator when multiple peers are speaking.",
+    "placeholders": {
+      "names": {
+        "type": "String",
+        "example": "Alice, Bob"
+      }
+    }
+  },
+  "chatReadBy": "Read by {names}",
+  "@chatReadBy": {
+    "description": "Tooltip describing which members have read up to a message.",
+    "placeholders": {
+      "names": {
+        "type": "String",
+        "example": "Alice, Bob"
+      }
+    }
   },
   "suggestedRealm": "Suggested Realm",
   "@suggestedRealm": {
@@ -1884,6 +1974,645 @@
   "cancel": "Cancel",
   "@cancel": {
     "description": "The dismiss button of a dialog."
+  },
+  "createAccount": "Create an Account",
+  "@createAccount": {
+    "description": "Create Account title and card heading."
+  },
+  "createAccountDescription": "New to here? We got you covered!",
+  "@createAccountDescription": {
+    "description": "Subtitle on Create Account card and email stage."
+  },
+  "loginDescription": "Existing user? We’re welcome you back!",
+  "@loginDescription": {
+    "description": "Subtitle on Login card on unauthorized account screen."
+  },
+  "accountDescriptionNone": "No description yet.",
+  "@accountDescriptionNone": {
+    "description": "Fallback bio text when account bio is empty."
+  },
+  "accountActivationAlert": "Activate your account",
+  "@accountActivationAlert": {
+    "description": "Title of unactivated account warning card."
+  },
+  "accountActivationAlertHint": "Unactivated account may lead to various permission issues. Activate your account by clicking the link we sent to your email inbox.",
+  "@accountActivationAlertHint": {
+    "description": "Body of unactivated account warning card."
+  },
+  "accountActivationRequirements": "View activation requirements",
+  "@accountActivationRequirements": {
+    "description": "Button on unactivated account warning card."
+  },
+  "statusCreate": "Add a Status",
+  "@statusCreate": {
+    "description": "Prompt to add a custom account status."
+  },
+  "statusCreateHint": "What’s on your mind? Add a status.",
+  "@statusCreateHint": {
+    "description": "Subtitle under Add a Status."
+  },
+  "statusLabelField": "Status text",
+  "@statusLabelField": {
+    "description": "Label for custom status text input."
+  },
+  "statusSymbolField": "Emoji / symbol (optional)",
+  "@statusSymbolField": {
+    "description": "Label for custom status symbol input."
+  },
+  "statusSave": "Save status",
+  "@statusSave": {
+    "description": "Button to save custom status."
+  },
+  "statusClear": "Clear status",
+  "@statusClear": {
+    "description": "Button to remove custom status."
+  },
+  "statusSaved": "Status updated",
+  "@statusSaved": {
+    "description": "Toast after saving custom status."
+  },
+  "statusCleared": "Status cleared",
+  "@statusCleared": {
+    "description": "Toast after clearing custom status."
+  },
+  "levelingProgressLevel": "Level {level}",
+  "@levelingProgressLevel": {
+    "description": "Level heading on LevelingProgressCard.",
+    "placeholders": {
+      "level": {
+        "type": "int",
+        "example": "5"
+      }
+    }
+  },
+  "levelingProgressExperience": "{exp} EXP",
+  "@levelingProgressExperience": {
+    "description": "Experience label on LevelingProgressCard.",
+    "placeholders": {
+      "exp": {
+        "type": "String",
+        "example": "1.2K"
+      }
+    }
+  },
+  "levelingStage1": "Novice",
+  "@levelingStage1": {
+    "description": "Leveling stage 1."
+  },
+  "levelingStage2": "Apprentice",
+  "@levelingStage2": {
+    "description": "Leveling stage 2."
+  },
+  "levelingStage3": "Journeyman",
+  "@levelingStage3": {
+    "description": "Leveling stage 3."
+  },
+  "levelingStage4": "Adept",
+  "@levelingStage4": {
+    "description": "Leveling stage 4."
+  },
+  "levelingStage5": "Expert",
+  "@levelingStage5": {
+    "description": "Leveling stage 5."
+  },
+  "levelingStage6": "Master",
+  "@levelingStage6": {
+    "description": "Leveling stage 6."
+  },
+  "levelingStage7": "Grandmaster",
+  "@levelingStage7": {
+    "description": "Leveling stage 7."
+  },
+  "levelingStage8": "Legend",
+  "@levelingStage8": {
+    "description": "Leveling stage 8."
+  },
+  "levelingStage9": "Myth",
+  "@levelingStage9": {
+    "description": "Leveling stage 9."
+  },
+  "levelingStage10": "Immortal",
+  "@levelingStage10": {
+    "description": "Leveling stage 10."
+  },
+  "levelingStage11": "Divine",
+  "@levelingStage11": {
+    "description": "Leveling stage 11."
+  },
+  "levelingStage12": "Transcendent",
+  "@levelingStage12": {
+    "description": "Leveling stage 12."
+  },
+  "accountProgress": "Progress",
+  "@accountProgress": {
+    "description": "Account hub row: Progress."
+  },
+  "accountLeveling": "Leveling",
+  "@accountLeveling": {
+    "description": "Account hub row: Leveling."
+  },
+  "accountStore": "Store",
+  "@accountStore": {
+    "description": "Account hub row: Store."
+  },
+  "accountQrCode": "QR Code",
+  "@accountQrCode": {
+    "description": "Account hub row: QR Code."
+  },
+  "accountRelationships": "Relationships",
+  "@accountRelationships": {
+    "description": "Account hub row: Relationships."
+  },
+  "accountStickers": "Stickers",
+  "@accountStickers": {
+    "description": "Account hub row: Stickers."
+  },
+  "accountPulsar": "Solink",
+  "@accountPulsar": {
+    "description": "Account hub row: Solink / Pulsar."
+  },
+  "accountAppSettings": "App Settings",
+  "@accountAppSettings": {
+    "description": "Account hub row: App Settings."
+  },
+  "accountSettings": "Account Settings",
+  "@accountSettings": {
+    "description": "Account hub row: Account Settings."
+  },
+  "createAccountContinueWith": "Continue with {provider}",
+  "@createAccountContinueWith": {
+    "description": "OIDC provider button on Create Account stage 0.",
+    "placeholders": {
+      "provider": {
+        "type": "String",
+        "example": "GitHub"
+      }
+    }
+  },
+  "createAccountOrWithEmail": "Or continue with email",
+  "@createAccountOrWithEmail": {
+    "description": "Divider label between OIDC buttons and email input."
+  },
+  "createAccountEmail": "Email",
+  "@createAccountEmail": {
+    "description": "Email field label."
+  },
+  "createAccountEmailOptional": "Email (Optional)",
+  "@createAccountEmailOptional": {
+    "description": "Email field label when affiliation spell is provided."
+  },
+  "createAccountEmailPlusProblem": "Email addresses cannot contain a plus sign.",
+  "@createAccountEmailPlusProblem": {
+    "description": "Validation error when email contains plus sign."
+  },
+  "createAccountEmailInvalid": "The email address must be valid.",
+  "@createAccountEmailInvalid": {
+    "description": "Validation error when email format is invalid."
+  },
+  "createAccountAffiliationSpell": "Affiliation Spell",
+  "@createAccountAffiliationSpell": {
+    "description": "Affiliation spell / invite code field label."
+  },
+  "createAccountAffiliationSpellHint": "With an affiliation spell, linking an email is optional.",
+  "@createAccountAffiliationSpellHint": {
+    "description": "Helper text for affiliation spell field."
+  },
+  "createAccountHaveInviteCode": "Have an invite code?",
+  "@createAccountHaveInviteCode": {
+    "description": "Link to reveal affiliation spell input."
+  },
+  "createAccountPasswordTooShort": "At least 4 characters.",
+  "@createAccountPasswordTooShort": {
+    "description": "Password too short validation message."
+  },
+  "createAccountPasswordTooLong": "At most 128 characters.",
+  "@createAccountPasswordTooLong": {
+    "description": "Password too long validation message."
+  },
+  "createAccountPasswordWeak": "Weak — try making it longer.",
+  "@createAccountPasswordWeak": {
+    "description": "Weak password strength label."
+  },
+  "createAccountPasswordFair": "Fair — add numbers or symbols to strengthen.",
+  "@createAccountPasswordFair": {
+    "description": "Fair password strength label."
+  },
+  "createAccountPasswordStrong": "Strong password.",
+  "@createAccountPasswordStrong": {
+    "description": "Strong password strength label."
+  },
+  "createAccountShowPassword": "Show password",
+  "@createAccountShowPassword": {
+    "description": "Tooltip to reveal password."
+  },
+  "createAccountHidePassword": "Hide password",
+  "@createAccountHidePassword": {
+    "description": "Tooltip to obscure password."
+  },
+  "createAccountProfile": "Create your profile",
+  "@createAccountProfile": {
+    "description": "Heading for Create Account profile stage."
+  },
+  "createAccountProfileDesc": "Adjust how you look on the Solar Network.",
+  "@createAccountProfileDesc": {
+    "description": "Subtitle for Create Account profile stage."
+  },
+  "createAccountUsernameLabel": "Username",
+  "@createAccountUsernameLabel": {
+    "description": "Username field label on Create Account."
+  },
+  "createAccountNicknameLabel": "Nickname",
+  "@createAccountNicknameLabel": {
+    "description": "Nickname field label on Create Account."
+  },
+  "createAccountUsernameProblem": "Use 2–256 letters, numbers, underscores, or hyphens.",
+  "@createAccountUsernameProblem": {
+    "description": "Validation error for invalid username."
+  },
+  "createAccountUsernamePreview": "Your handle will be @{name}.",
+  "@createAccountUsernamePreview": {
+    "description": "Helper preview showing handle.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "icat"
+      }
+    }
+  },
+  "createAccountUsernameCannotChange": "Username cannot be updated after created.",
+  "@createAccountUsernameCannotChange": {
+    "description": "Helper text under username field."
+  },
+  "createAccountToS": "Review Terms & Conditions",
+  "@createAccountToS": {
+    "description": "Heading for Create Account terms stage."
+  },
+  "createAccountNotice": "Things you need to know before you create an account:",
+  "@createAccountNotice": {
+    "description": "Notice title on Create Account terms stage."
+  },
+  "createAccountTermAgreeBullet": "By continuing, you agree to our terms of services and other terms and conditions.",
+  "@createAccountTermAgreeBullet": {
+    "description": "First bullet point on terms stage."
+  },
+  "createAccountConfirmEmail": "After your account is created, you need to go to your email inbox to activate your account to get permission to use all features.",
+  "@createAccountConfirmEmail": {
+    "description": "Email confirmation bullet on terms stage."
+  },
+  "createAccountNoAltAccounts": "Multiple or alternative accounts are banned from the Solar Network, which violates our terms of service.",
+  "@createAccountNoAltAccounts": {
+    "description": "No alt accounts bullet on terms stage."
+  },
+  "createAccountAgreeTerms": "I’ve read these terms and agree to the terms of service.",
+  "@createAccountAgreeTerms": {
+    "description": "Checkbox label on terms stage."
+  },
+  "createAccountAlmostThere": "Almost There",
+  "@createAccountAlmostThere": {
+    "description": "Heading for Create Account final stage."
+  },
+  "createAccountAlmostThereHint": "You’re one step away from joining the Solar Network!",
+  "@createAccountAlmostThereHint": {
+    "description": "Subtitle for Create Account final stage."
+  },
+  "createAccountCaptchaNotice": "Human verification (CAPTCHA) is required by the server before finishing registration. You can complete registration on the web if the server requires a browser challenge.",
+  "@createAccountCaptchaNotice": {
+    "description": "Hint shown if server requires captcha."
+  },
+  "createAccountOpenWebRegister": "Complete on web",
+  "@createAccountOpenWebRegister": {
+    "description": "Button to open web registration if captcha is required."
+  },
+  "postCreateAccountTitle": "Thanks for joining!",
+  "@postCreateAccountTitle": {
+    "description": "Heading in post-create account confirmation dialog."
+  },
+  "postCreateAccountNext": "What’s next?",
+  "@postCreateAccountNext": {
+    "description": "Subheading in post-create account confirmation dialog."
+  },
+  "postCreateAccountNext1": "Go to your email inbox and receive the account activation email.",
+  "@postCreateAccountNext1": {
+    "description": "First bullet in post-create confirmation."
+  },
+  "postCreateAccountNext2": "Log in to your account and start exploring the Solar Network!",
+  "@postCreateAccountNext2": {
+    "description": "Second bullet in post-create confirmation."
+  },
+  "react": "React",
+  "@react": {
+    "description": "Action chip label to add a reaction to a post."
+  },
+  "reactionOverview": "Overview",
+  "@reactionOverview": {
+    "description": "Overview tab in the post reaction dialog."
+  },
+  "reactionWhoReacted": "Who reacted",
+  "@reactionWhoReacted": {
+    "description": "Who reacted tab in the post reaction dialog."
+  },
+  "reactionPositive": "Positive",
+  "@reactionPositive": {
+    "description": "Positive reactions section title."
+  },
+  "reactionNeutral": "Neutral",
+  "@reactionNeutral": {
+    "description": "Neutral reactions section title."
+  },
+  "reactionNegative": "Negative",
+  "@reactionNegative": {
+    "description": "Negative reactions section title."
+  },
+  "customReactions": "Custom reactions",
+  "@customReactions": {
+    "description": "Custom sticker reactions section title."
+  },
+  "reactionThumbUp": "Thumb Up",
+  "@reactionThumbUp": {
+    "description": "Thumb up reaction name."
+  },
+  "reactionThumbDown": "Thumb Down",
+  "@reactionThumbDown": {
+    "description": "Thumb down reaction name."
+  },
+  "reactionCry": "Cry",
+  "@reactionCry": {
+    "description": "Cry reaction name."
+  },
+  "reactionConfuse": "Confused",
+  "@reactionConfuse": {
+    "description": "Confused reaction name."
+  },
+  "reactionHello": "Hello",
+  "@reactionHello": {
+    "description": "Hello reaction name."
+  },
+  "reactionShock": "Shocked",
+  "@reactionShock": {
+    "description": "Shocked reaction name."
+  },
+  "reactionSpeechless": "Speechless",
+  "@reactionSpeechless": {
+    "description": "Speechless reaction name."
+  },
+  "reactionRidicule": "Ridicule",
+  "@reactionRidicule": {
+    "description": "Ridicule reaction name."
+  },
+  "reactionSalute": "Salute",
+  "@reactionSalute": {
+    "description": "Salute reaction name."
+  },
+  "reactionClap": "Clap",
+  "@reactionClap": {
+    "description": "Clap reaction name."
+  },
+  "reactionLaugh": "Laugh",
+  "@reactionLaugh": {
+    "description": "Laugh reaction name."
+  },
+  "reactionAngry": "Angry",
+  "@reactionAngry": {
+    "description": "Angry reaction name."
+  },
+  "reactionParty": "Party",
+  "@reactionParty": {
+    "description": "Party reaction name."
+  },
+  "reactionPray": "Pray",
+  "@reactionPray": {
+    "description": "Pray reaction name."
+  },
+  "reactionHeart": "Heart",
+  "@reactionHeart": {
+    "description": "Heart reaction name."
+  },
+  "reactionSignInRequired": "Sign in to react to posts.",
+  "@reactionSignInRequired": {
+    "description": "Snackbar shown when reacting while signed out."
+  },
+  "reactionFailed": "Couldn't update reaction: {error}",
+  "@reactionFailed": {
+    "description": "Snackbar shown when toggling a reaction fails.",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "noReactionsYet": "No reactions yet",
+  "@noReactionsYet": {
+    "description": "Empty state when a post has no reactions."
+  },
+  "loadingReactions": "Loading reactions…",
+  "@loadingReactions": {
+    "description": "Loading text in the who-reacted list."
+  },
+  "viewWhoReacted": "View who reacted",
+  "@viewWhoReacted": {
+    "description": "Context menu item on a reaction chip."
+  },
+  "postArticle": "Article",
+  "@postArticle": {
+    "description": "Badge label on an article post preview card."
+  },
+  "postBlog": "Blog",
+  "@postBlog": {
+    "description": "Badge label on a blog post preview card."
+  },
+  "postSponsored": "Sponsored",
+  "@postSponsored": {
+    "description": "Badge shown on sponsored posts."
+  },
+  "pinnedPost": "Pinned post",
+  "@pinnedPost": {
+    "description": "Metadata label for pinned posts."
+  },
+  "repliedTo": "Replied to",
+  "@repliedTo": {
+    "description": "Header label for a referenced replied post."
+  },
+  "forwarded": "Forwarded",
+  "@forwarded": {
+    "description": "Header label for a referenced forwarded post."
+  },
+  "postReferenceUnavailable": "Referenced post is unavailable",
+  "@postReferenceUnavailable": {
+    "description": "Placeholder when a replied or forwarded post was deleted."
+  },
+  "boostedBy": "Boosted by {handle}",
+  "@boostedBy": {
+    "description": "Header label showing who boosted a post.",
+    "placeholders": {
+      "handle": {
+        "type": "String"
+      }
+    }
+  },
+  "postVisibilityFriends": "Friends only",
+  "@postVisibilityFriends": {
+    "description": "Visibility label for friends-only posts."
+  },
+  "postVisibilityUnlisted": "Unlisted",
+  "@postVisibilityUnlisted": {
+    "description": "Visibility label for unlisted posts."
+  },
+  "postVisibilityPrivate": "Private",
+  "@postVisibilityPrivate": {
+    "description": "Visibility label for private posts."
+  },
+  "postVisibilityCloseFriends": "Close friends",
+  "@postVisibilityCloseFriends": {
+    "description": "Visibility label for close-friends posts."
+  },
+  "postVisibilityQuitePublic": "Quiet public",
+  "@postVisibilityQuitePublic": {
+    "description": "Visibility label for quiet-public posts."
+  },
+  "awardPoints": "{points} award points",
+  "@awardPoints": {
+    "description": "Metadata line showing total award points on a post.",
+    "placeholders": {
+      "points": {
+        "type": "int"
+      }
+    }
+  },
+  "postViewsCount": "{count} views",
+  "@postViewsCount": {
+    "description": "Metadata line showing total views on a post.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "postFeaturedOn": "Featured on {dates}",
+  "@postFeaturedOn": {
+    "description": "Metadata line showing dates a post was featured.",
+    "placeholders": {
+      "dates": {
+        "type": "String"
+      }
+    }
+  },
+  "fediversePostDescribe": "Federated post",
+  "@fediversePostDescribe": {
+    "description": "Metadata label indicating a post came from the Fediverse."
+  },
+  "viewEmbedLoadHint": "Tap to load embedded content",
+  "@viewEmbedLoadHint": {
+    "description": "Placeholder hint on a lazy-loaded post embed webview."
+  },
+  "blogWebViewUnavailable": "Embedded web view is unavailable — open in browser.",
+  "@blogWebViewUnavailable": {
+    "description": "Fallback notice when a native WebView cannot be created for a blog post."
+  },
+  "blogUnableToOpen": "Unable to open blog URL",
+  "@blogUnableToOpen": {
+    "description": "Error shown when a blog post has no valid URL."
+  },
+  "reloadPage": "Reload",
+  "@reloadPage": {
+    "description": "Reload button on the blog WebView toolbar."
+  },
+  "postBookmark": "Bookmark",
+  "@postBookmark": {
+    "description": "Action menu item to bookmark a post."
+  },
+  "postUnbookmark": "Remove bookmark",
+  "@postUnbookmark": {
+    "description": "Action menu item to remove a bookmark from a post."
+  },
+  "postBookmarked": "Bookmarked",
+  "@postBookmarked": {
+    "description": "Snackbar after bookmarking a post."
+  },
+  "postUnbookmarked": "Removed from bookmarks",
+  "@postUnbookmarked": {
+    "description": "Snackbar after removing a bookmark."
+  },
+  "postBoost": "Boost",
+  "@postBoost": {
+    "description": "Action menu item to boost a post."
+  },
+  "postBoosted": "Post boosted",
+  "@postBoosted": {
+    "description": "Snackbar after boosting a post."
+  },
+  "embedLinks": "{count, plural, one {1 link} other {{count} links}}",
+  "@embedLinks": {
+    "description": "Header label for a post's embedded links section.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "2"
+      }
+    }
+  },
+  "embedExpand": "Expand",
+  "@embedExpand": {
+    "description": "Button to expand collapsed link embeds."
+  },
+  "embedCollapse": "Collapse",
+  "@embedCollapse": {
+    "description": "Button to collapse expanded link embeds."
+  },
+  "embedLocation": "Location",
+  "@embedLocation": {
+    "description": "Fallback title for a location embed."
+  },
+  "embedOpenMap": "Open in maps",
+  "@embedOpenMap": {
+    "description": "Action label to open a location embed in maps."
+  },
+  "embedSurvey": "Survey",
+  "@embedSurvey": {
+    "description": "Title label for a survey embed card."
+  },
+  "embedSurveyQuestions": "{count, plural, one {1 question} other {{count} questions}}",
+  "@embedSurveyQuestions": {
+    "description": "Question count shown on a survey embed card.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "3"
+      }
+    }
+  },
+  "embedFund": "Fund envelope",
+  "@embedFund": {
+    "description": "Title label for a fund embed card."
+  },
+  "embedCalendarEvent": "Calendar event",
+  "@embedCalendarEvent": {
+    "description": "Title label for a calendar event embed card."
+  },
+  "embedNotableDay": "Notable day",
+  "@embedNotableDay": {
+    "description": "Title label for a notable day embed card."
+  },
+  "embedNotableDayHint": "Shared notable day milestone",
+  "@embedNotableDayHint": {
+    "description": "Subtitle shown on a notable day embed card."
+  },
+  "embedWorkStatus": "Work status",
+  "@embedWorkStatus": {
+    "description": "Header label for a Pulsar work status embed card."
+  },
+  "embedUnavailable": "Embed unavailable",
+  "@embedUnavailable": {
+    "description": "Fallback text when an embedded item cannot be loaded."
+  },
+  "showMoreChainedPosts": "{count, plural, one {Show 1 more chained post} other {Show {count} more chained posts}}",
+  "@showMoreChainedPosts": {
+    "description": "Button that expands collapsed chained posts in a thread.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "2"
+      }
+    }
   },
   "create": "Create",
   "@create": {

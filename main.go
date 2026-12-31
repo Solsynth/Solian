@@ -30,7 +30,7 @@ func main() {
 	application.EnableSessionPersistence(app.DefaultSessionPath())
 
 	iuf.App.WhenReady(func() {
-		iuf.NewWindow(iuf.WindowOptions{
+		win := iuf.NewWindow(iuf.WindowOptions{
 			Title:           "Solar Network",
 			Width:           1510,
 			Height:          949,
@@ -42,6 +42,7 @@ func main() {
 			BackgroundColor: "light-dark(#f6f2f6, #262528)",
 			Content:         ui.View(application.View),
 		})
+		application.SetWindow(win)
 	})
 	if err := iuf.App.Run(); err != nil {
 		log.Fatal(err)
