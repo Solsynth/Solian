@@ -119,16 +119,16 @@ func TestClientAuthHeaderAndWalletAndRealmDetail(t *testing.T) {
 		gotAuth = r.Header.Get("Authorization")
 		w.Header().Set("Content-Type", "application/json")
 		switch r.URL.Path {
-		case "/wallet/wallets/all":
+		case "/stargate/wallets/all":
 			w.Write([]byte(`[{"id":"w1","name":"Main","is_primary":true,"pockets":[{"currency":"points","amount":50}]}]`))
-		case "/wallet/wallets/transactions":
-			w.Write([]byte(`[{"id":"t1","amount":5,"currency":"points","status":"confirmed","description":"Tip"}]`))
-		case "/wallet/wallets/transactions/t1":
-			w.Write([]byte(`{"id":"t1","amount":5,"currency":"points","status":"confirmed","description":"Tip"}`))
-		case "/wallet/wallets/funds":
-			w.Write([]byte(`[{"id":"f1","title":"Pool","currency":"golds","goal":10,"current":3}]`))
-		case "/wallet/wallets/orders":
-			w.Write([]byte(`[{"id":"o1","title":"Pack","currency":"points","amount":20,"status":"paid"}]`))
+		case "/stargate/wallets/transactions":
+			w.Write([]byte(`[{"id":"t1","amount":5,"currency":"points","status":2,"remarks":"Tip"}]`))
+		case "/stargate/wallets/transactions/t1":
+			w.Write([]byte(`{"id":"t1","amount":5,"currency":"points","status":2,"remarks":"Tip"}`))
+		case "/stargate/wallets/funds":
+			w.Write([]byte(`[{"id":"f1","message":"Pool","currency":"golds","total_amount":10,"is_raising":true,"target_amount":10,"raised_amount":3}]`))
+		case "/stargate/wallets/orders":
+			w.Write([]byte(`[{"id":"o1","remarks":"Pack","currency":"points","amount":20,"status":1}]`))
 		case "/passport/realms/solar/boosts":
 			w.Write([]byte(`{"boost_level":3}`))
 		case "/passport/realms/solar/labels":
@@ -151,16 +151,19 @@ func TestClientAuthHeaderAndWalletAndRealmDetail(t *testing.T) {
 	if gotAuth != "Bearer secret-token" {
 		t.Errorf("Authorization = %q, want Bearer secret-token", gotAuth)
 	}
-	if txs, err := c.ListTransactions(context.Background(), 0, 10); err != nil || len(txs) != 1 {
+	if txs, err := c.ListTransactions(context.Background(), 0, 10); err != nil || len(txs) != 1 ||
+		txs[0].Status != 2 || txs[0].Remarks != "Tip" {
 		t.Fatalf("ListTransactions: %+v, err=%v", txs, err)
 	}
-	if tx, err := c.GetTransaction(context.Background(), "t1"); err != nil || tx.ID != "t1" {
+	if tx, err := c.GetTransaction(context.Background(), "t1"); err != nil || tx.ID != "t1" || tx.Remarks != "Tip" {
 		t.Fatalf("GetTransaction: %+v, err=%v", tx, err)
 	}
-	if funds, err := c.ListWalletFunds(context.Background(), 0, 10); err != nil || len(funds) != 1 {
+	if funds, err := c.ListWalletFunds(context.Background(), 0, 10); err != nil || len(funds) != 1 ||
+		funds[0].RaisedAmount != 3 || funds[0].TargetAmount != 10 || !funds[0].IsRaising {
 		t.Fatalf("ListWalletFunds: %+v, err=%v", funds, err)
 	}
-	if orders, err := c.ListWalletOrders(context.Background(), 0, 10); err != nil || len(orders) != 1 {
+	if orders, err := c.ListWalletOrders(context.Background(), 0, 10); err != nil || len(orders) != 1 ||
+		orders[0].Status != 1 || orders[0].Remarks != "Pack" {
 		t.Fatalf("ListWalletOrders: %+v, err=%v", orders, err)
 	}
 	if st, err := c.GetRealmBoostStatus(context.Background(), "solar"); err != nil || st.BoostLevel != 3 {
@@ -239,6 +242,8 @@ func TestClientRichChatEndpoints(t *testing.T) {
 					{"id":"g1","name":"Work","order":0,"room_ids":["r-grp"]}
 				]
 			}`))
+		case r.Method == http.MethodGet && r.URL.Path == "/messager/chat/unread":
+			w.Write([]byte(`7`))
 		case r.Method == http.MethodGet && r.URL.Path == "/messager/chat/summary":
 			w.Write([]byte(`{
 				"r-dm": {"unread_count":2,"has_unread":true,"last_message":{"id":"msg1","chat_room_id":"r-dm","content":"Hey there","created_at":"2026-12-31T10:00:00Z"}}
@@ -282,6 +287,10 @@ func TestClientRichChatEndpoints(t *testing.T) {
 		t.Errorf("DM TitleFor(u-me) = %q, want Alice", got)
 	}
 
+	unread, err := c.GetChatUnreadCount(ctx)
+	if err != nil || unread != 7 {
+		t.Fatalf("GetChatUnreadCount: %d, err=%v", unread, err)
+	}
 	sums, err := c.GetChatSummary(ctx)
 	if err != nil || sums["r-dm"].UnreadCount != 2 || sums["r-dm"].LastMessage == nil {
 		t.Fatalf("GetChatSummary: %+v, err=%v", sums, err)

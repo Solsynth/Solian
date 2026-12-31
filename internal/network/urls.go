@@ -34,6 +34,16 @@ func PostWebURL(p Post) string {
 	return "https://solian.app/posts/" + p.ID
 }
 
+// StickerLookupURL resolves a custom sticker symbol (pack+slug) to its image
+// URL on the Solar Network server.
+func StickerLookupURL(server, symbol string) string {
+	symbol = strings.TrimSpace(symbol)
+	if symbol == "" {
+		return ""
+	}
+	return strings.TrimRight(server, "/") + "/sphere/stickers/lookup/" + symbol + "/open"
+}
+
 // AccountPictureURL resolves an account snapshot's profile picture to the URL
 // that serves it.
 func AccountPictureURL(server string, a *Account) string {
@@ -45,6 +55,22 @@ func AccountPictureURL(server string, a *Account) string {
 
 // AccountBackgroundURL resolves an account snapshot's profile background.
 func AccountBackgroundURL(server string, a *Account) string {
+	if a == nil || a.Profile == nil || a.Profile.Background == nil {
+		return ""
+	}
+	return FileURL(server, a.Profile.Background.ID, a.Profile.Background.URL)
+}
+
+// CurrentAccountPictureURL resolves the signed-in account's profile picture.
+func CurrentAccountPictureURL(server string, a *CurrentAccount) string {
+	if a == nil || a.Profile == nil || a.Profile.Picture == nil {
+		return ""
+	}
+	return FileURL(server, a.Profile.Picture.ID, a.Profile.Picture.URL)
+}
+
+// CurrentAccountBackgroundURL resolves the signed-in account's profile background.
+func CurrentAccountBackgroundURL(server string, a *CurrentAccount) string {
 	if a == nil || a.Profile == nil || a.Profile.Background == nil {
 		return ""
 	}

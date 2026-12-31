@@ -149,3 +149,36 @@ func (c *Client) RedeemAuthChallenge(ctx context.Context, challengeID string) (A
 	}, &tok)
 	return tok, err
 }
+
+// ValidateAccount validates an email, affiliation spell, or username before
+// account creation via POST /stargate/accounts/validate.
+func (c *Client) ValidateAccount(ctx context.Context, req ValidateAccountRequest) error {
+	return c.postJSON(ctx, "/stargate/accounts/validate", req, nil)
+}
+
+// CreateAccount registers a new Solar Network account via POST /stargate/accounts.
+func (c *Client) CreateAccount(ctx context.Context, req CreateAccountRequest) error {
+	return c.postJSON(ctx, "/stargate/accounts", req, nil)
+}
+
+// RevokeCurrentSession revokes the active bearer session on the server.
+func (c *Client) RevokeCurrentSession(ctx context.Context) error {
+	return c.deleteJSON(ctx, "/stargate/auth/sessions/current", nil, nil)
+}
+
+// SetAccountStatus creates or updates the signed-in user's custom status.
+func (c *Client) SetAccountStatus(ctx context.Context, req SetAccountStatusRequest, isUpdate bool) (AccountStatus, error) {
+	var st AccountStatus
+	var err error
+	if isUpdate {
+		err = c.patchJSON(ctx, "/stargate/accounts/me/statuses", req, &st)
+	} else {
+		err = c.postJSON(ctx, "/stargate/accounts/me/statuses", req, &st)
+	}
+	return st, err
+}
+
+// DeleteAccountStatus clears the signed-in user's custom status.
+func (c *Client) DeleteAccountStatus(ctx context.Context) error {
+	return c.deleteJSON(ctx, "/stargate/accounts/me/statuses", nil, nil)
+}

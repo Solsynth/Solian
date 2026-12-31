@@ -9,26 +9,261 @@ import (
 	"solian/locales"
 )
 
-// Post is the subset of SnPost the timeline shows. The JSON field names match
-// the server's snake_case payload.
+// Post is the subset of SnPost the timeline and post detail views show. The
+// JSON field names match the server's snake_case payload.
 type Post struct {
-	ID             string         `json:"id"`
-	Title          string         `json:"title"`
-	Content        string         `json:"content"`
-	Type           int            `json:"type"`
-	PublishedAt    *time.Time     `json:"published_at"`
-	EditedAt       *time.Time     `json:"edited_at"`
-	CreatedAt      time.Time      `json:"created_at"`
-	Publisher      *Publisher     `json:"publisher"`
-	Attachments    []Attachment   `json:"attachments"`
-	ReactionsCount map[string]int `json:"reactions_count"`
-	RepliesCount   int            `json:"replies_count"`
-	BoostCount     int            `json:"boost_count"`
-	Upvotes        int            `json:"upvotes"`
-	Downvotes      int            `json:"downvotes"`
-	ViewsTotal     int            `json:"views_total"`
-	Tags           []Tag          `json:"tags"`
-	Categories     []Category     `json:"categories"`
+	ID              string               `json:"id"`
+	Title           string               `json:"title"`
+	Description     string               `json:"description"`
+	Content         string               `json:"content"`
+	ContentType     int                  `json:"content_type"`
+	Type            int                  `json:"type"`
+	Visibility      int                  `json:"visibility"`
+	PinMode         *int                 `json:"pin_mode"`
+	Sponsored       bool                 `json:"sponsored"`
+	IsTruncated     bool                 `json:"is_truncated"`
+	IsBookmarked    bool                 `json:"is_bookmarked"`
+	AwardedScore    int                  `json:"awarded_score"`
+	FediverseURI    *string              `json:"fediverse_uri"`
+	IsCached        bool                 `json:"is_cached"`
+	PublishedAt     *time.Time           `json:"published_at"`
+	EditedAt        *time.Time           `json:"edited_at"`
+	CreatedAt       time.Time            `json:"created_at"`
+	Publisher       *Publisher           `json:"publisher"`
+	Realm           *Realm               `json:"realm"`
+	BoostedBy       *Publisher           `json:"boosted_by"`
+	Attachments     []Attachment         `json:"attachments"`
+	ReactionsCount  map[string]int       `json:"reactions_count"`
+	ReactionsMade   map[string]bool      `json:"reactions_made"`
+	RepliesCount    int                  `json:"replies_count"`
+	BoostCount      int                  `json:"boost_count"`
+	Upvotes         int                  `json:"upvotes"`
+	Downvotes       int                  `json:"downvotes"`
+	ViewsTotal      int                  `json:"views_total"`
+	Tags            []Tag                `json:"tags"`
+	Categories      []Category           `json:"categories"`
+	RepliedPostID   *string              `json:"replied_post_id"`
+	RepliedPost     *Post                `json:"replied_post"`
+	RepliedGone     bool                 `json:"replied_gone"`
+	ForwardedPostID *string              `json:"forwarded_post_id"`
+	ForwardedPost   *Post                `json:"forwarded_post"`
+	ForwardedGone   bool                 `json:"forwarded_gone"`
+	ChainedPostID   *string              `json:"chained_post_id"`
+	ChainedPost     *Post                `json:"chained_post"`
+	ChainedPosts    []Post               `json:"chained_posts"`
+	ChainedCount    int                  `json:"chained_count"`
+	EmbedView       *PostEmbedView       `json:"embed_view"`
+	Meta            map[string]any       `json:"meta"`
+	FeaturedRecords []PostFeaturedRecord `json:"featured_records"`
+}
+
+// PostEmbedView describes an embedded WebView attached to a post (SnPostEmbedView).
+type PostEmbedView struct {
+	URI         string   `json:"uri"`
+	AspectRatio *float64 `json:"aspect_ratio"`
+	Renderer    int      `json:"renderer"`
+}
+
+// PostFeaturedRecord records when a post was featured on Solar Network.
+type PostFeaturedRecord struct {
+	ID         string     `json:"id"`
+	PostID     string     `json:"post_id"`
+	FeaturedAt *time.Time `json:"featured_at"`
+	CreatedAt  time.Time  `json:"created_at"`
+}
+
+// PostLinkEmbed is a scraped link card stored inside post.Meta["embeds"].
+type PostLinkEmbed struct {
+	Type        string `json:"type"`
+	URL         string `json:"url"`
+	Title       string `json:"title"`
+	Description string `json:"description"`
+	ImageURL    string `json:"image_url"`
+	FaviconURL  string `json:"favicon_url"`
+	SiteName    string `json:"site_name"`
+}
+
+// PostReaction is one user's reaction on a post (SnPostReaction).
+type PostReaction struct {
+	ID        string     `json:"id"`
+	Symbol    string     `json:"symbol"`
+	Attitude  int        `json:"attitude"`
+	PostID    string     `json:"post_id"`
+	CreatedAt time.Time  `json:"created_at"`
+	Publisher *Publisher `json:"publisher"`
+	Account   *Account   `json:"account"`
+}
+
+// ReactionPage is one response of ListPostReactions.
+type ReactionPage struct {
+	Reactions []PostReaction
+	Total     int
+}
+
+// BlogURL returns the external blog URL for a type==2 blog post, checking
+// Content first and then EmbedView.URI (matching Solian's _getBlogUrl).
+func (p Post) BlogURL() string {
+	candidates := []string{strings.TrimSpace(p.Content)}
+	if p.EmbedView != nil {
+		candidates = append(candidates, strings.TrimSpace(p.EmbedView.URI))
+	}
+	for _, raw := range candidates {
+		if raw == "" {
+			continue
+		}
+		if strings.HasPrefix(raw, "http://") || strings.HasPrefix(raw, "https://") {
+			return raw
+		}
+	}
+	return ""
+}
+
+// Thumbnail resolves an article's cover image from meta["thumbnail"], accepting
+// either an attachment ID string or an embedded file object map.
+func (p Post) Thumbnail() *Attachment {
+	if p.Meta == nil {
+		return nil
+	}
+	raw, ok := p.Meta["thumbnail"]
+	if !ok || raw == nil {
+		return nil
+	}
+	var thumbID string
+	switch v := raw.(type) {
+	case string:
+		thumbID = strings.TrimSpace(v)
+	case map[string]any:
+		if id, ok := v["id"].(string); ok {
+			thumbID = strings.TrimSpace(id)
+		}
+	}
+	if thumbID == "" {
+		return nil
+	}
+	for i := range p.Attachments {
+		if p.Attachments[i].ID == thumbID {
+			att := p.Attachments[i]
+			return &att
+		}
+	}
+	if m, ok := raw.(map[string]any); ok {
+		if b, err := json.Marshal(m); err == nil {
+			var att Attachment
+			if err := json.Unmarshal(b, &att); err == nil && att.ID != "" {
+				return &att
+			}
+		}
+	}
+	return nil
+}
+
+// LinkEmbeds extracts all link-type embeds from meta["embeds"].
+func (p Post) LinkEmbeds() []PostLinkEmbed {
+	if p.Meta == nil {
+		return nil
+	}
+	rawList, ok := p.Meta["embeds"].([]any)
+	if !ok || len(rawList) == 0 {
+		return nil
+	}
+	out := make([]PostLinkEmbed, 0, len(rawList))
+	for _, item := range rawList {
+		m, ok := item.(map[string]any)
+		if !ok {
+			continue
+		}
+		if typ, _ := m["type"].(string); typ != "link" {
+			continue
+		}
+		b, err := json.Marshal(m)
+		if err != nil {
+			continue
+		}
+		var emb PostLinkEmbed
+		if err := json.Unmarshal(b, &emb); err == nil && strings.TrimSpace(emb.URL) != "" {
+			out = append(out, emb)
+		}
+	}
+	return out
+}
+
+// BlogLinkPreview returns the scraped link embed matching a blog post's URL.
+func (p Post) BlogLinkPreview() *PostLinkEmbed {
+	if p.Type != 2 {
+		return nil
+	}
+	target := strings.TrimRight(strings.TrimSpace(p.Content), "/")
+	for _, emb := range p.LinkEmbeds() {
+		if strings.TrimRight(strings.TrimSpace(emb.URL), "/") == target {
+			cp := emb
+			return &cp
+		}
+	}
+	return nil
+}
+
+// VisibleLinkEmbeds returns scraped link embeds excluding the blog post's own
+// URL (which is already shown in the blog preview card).
+func (p Post) VisibleLinkEmbeds() []PostLinkEmbed {
+	all := p.LinkEmbeds()
+	if p.Type != 2 || strings.TrimSpace(p.Content) == "" {
+		return all
+	}
+	target := strings.TrimRight(strings.TrimSpace(p.Content), "/")
+	out := make([]PostLinkEmbed, 0, len(all))
+	for _, emb := range all {
+		if strings.TrimRight(strings.TrimSpace(emb.URL), "/") == target {
+			continue
+		}
+		out = append(out, emb)
+	}
+	return out
+}
+
+// RawEmbeds returns all non-link embed maps from post.Meta["embeds"]
+// (survey, fund, location, calendar_event, notable_day, work_status, etc.).
+func (p Post) RawEmbeds() []map[string]any {
+	if p.Meta == nil {
+		return nil
+	}
+	rawList, ok := p.Meta["embeds"].([]any)
+	if !ok || len(rawList) == 0 {
+		return nil
+	}
+	out := make([]map[string]any, 0, len(rawList))
+	for _, item := range rawList {
+		m, ok := item.(map[string]any)
+		if !ok {
+			continue
+		}
+		if typ, _ := m["type"].(string); typ == "" || typ == "link" {
+			continue
+		}
+		out = append(out, m)
+	}
+	return out
+}
+
+// HasAnyEmbeds reports whether the post carries any link or structured embeds.
+func (p Post) HasAnyEmbeds() bool {
+	return len(p.VisibleLinkEmbeds()) > 0 || len(p.RawEmbeds()) > 0
+}
+
+// SurveySummary is the subset of a Solar Network survey shown on a post embed.
+type SurveySummary struct {
+	ID          string `json:"id"`
+	Title       string `json:"title"`
+	Description string `json:"description"`
+	Questions   []any  `json:"questions"`
+	UserAnswer  any    `json:"user_answer"`
+}
+
+// CalendarEventSummary is the subset of a calendar event shown on a post embed.
+type CalendarEventSummary struct {
+	ID          string    `json:"id"`
+	Title       string    `json:"title"`
+	Description string    `json:"description"`
+	StartTime   time.Time `json:"start_time"`
 }
 
 // When is the time the post was published, falling back to creation time.
@@ -52,14 +287,91 @@ type Publisher struct {
 	ActivityPub *ActivityPub `json:"activitypub"`
 }
 
+// UsernameColor configures custom plain or gradient username styling from
+// SnAccountProfile.username_color.
+type UsernameColor struct {
+	Type      string   `json:"type"`
+	Value     string   `json:"value"`
+	Direction string   `json:"direction"`
+	Colors    []string `json:"colors"`
+}
+
+// PerkSubscription is the Stellar membership tier attached to an account.
+type PerkSubscription struct {
+	ID         string `json:"id"`
+	Identifier string `json:"identifier"`
+	IsActive   *bool  `json:"is_active"`
+}
+
+// Active reports whether the subscription is currently active. When is_active
+// is omitted from a partial payload, a non-empty identifier is treated as active.
+func (p *PerkSubscription) Active() bool {
+	if p == nil || strings.TrimSpace(p.Identifier) == "" {
+		return false
+	}
+	if p.IsActive != nil {
+		return *p.IsActive
+	}
+	return true
+}
+
+// VerificationMark is the verified badge attached to an account profile.
+type VerificationMark struct {
+	Type        int    `json:"type"`
+	Title       string `json:"title"`
+	Description string `json:"description"`
+	VerifiedBy  string `json:"verified_by"`
+}
+
+// IsNamedUsernameColor reports whether name is one of Solian's 16 built-in
+// plain username colors (allowed on solian.stellar.primary).
+func IsNamedUsernameColor(name string) bool {
+	switch strings.ToLower(strings.TrimSpace(name)) {
+	case "red", "blue", "green", "yellow", "purple", "orange", "pink", "cyan",
+		"lime", "indigo", "teal", "amber", "brown", "grey", "black", "white":
+		return true
+	default:
+		return false
+	}
+}
+
+func effectiveUsernameColor(uc *UsernameColor, perk *PerkSubscription) *UsernameColor {
+	if uc == nil || perk == nil {
+		return nil
+	}
+	switch perk.Identifier {
+	case "solian.stellar.primary":
+		if uc.Type == "plain" && IsNamedUsernameColor(uc.Value) {
+			return uc
+		}
+	case "solian.stellar.nova":
+		if uc.Type == "plain" {
+			return uc
+		}
+	case "solian.stellar.supernova":
+		return uc
+	}
+	return nil
+}
+
 // Account is the account behind a publisher or chat member; its profile
-// carries the presence and avatar used by the feed and chat.
+// carries the presence, avatar, and custom username color used by the app.
 type Account struct {
-	ID          string          `json:"id"`
-	Name        string          `json:"name"`
-	Nick        string          `json:"nick"`
-	AutomatedID *string         `json:"automated_id"`
-	Profile     *AccountProfile `json:"profile"`
+	ID               string            `json:"id"`
+	Name             string            `json:"name"`
+	Nick             string            `json:"nick"`
+	AutomatedID      *string           `json:"automated_id"`
+	Profile          *AccountProfile   `json:"profile"`
+	PerkSubscription *PerkSubscription `json:"perk_subscription"`
+}
+
+// EffectiveUsernameColor returns the account's UsernameColor when its Stellar
+// membership tier permits it, or nil otherwise.
+func (a *Account) EffectiveUsernameColor() *UsernameColor {
+	if a == nil || a.Profile == nil {
+		return nil
+	}
+	return effectiveUsernameColor(a.Profile.UsernameColor, a.PerkSubscription)
 }
 
 // DisplayName returns the account's nick or username.
@@ -75,9 +387,12 @@ func (a *Account) DisplayName() string {
 
 // AccountProfile is the part of an account's profile the timeline and chat read.
 type AccountProfile struct {
-	Picture    *File      `json:"picture"`
-	Background *File      `json:"background"`
-	LastSeenAt *time.Time `json:"last_seen_at"`
+	Picture       *File             `json:"picture"`
+	Background    *File             `json:"background"`
+	LastSeenAt    *time.Time        `json:"last_seen_at"`
+	UsernameColor *UsernameColor    `json:"username_color"`
+	Verification  *VerificationMark `json:"verification"`
+	ActiveBadge   *AccountBadge     `json:"active_badge"`
 }
 
 // Online reports whether the publisher's account was seen in the last five
@@ -332,12 +647,13 @@ func stringValue(raw json.RawMessage) string {
 
 // AccountBadge is a badge awarded to an account.
 type AccountBadge struct {
-	ID          string     `json:"id"`
-	Type        string     `json:"type"`
-	Label       string     `json:"label"`
-	Caption     string     `json:"caption"`
-	ActivatedAt *time.Time `json:"activated_at"`
-	ExpiredAt   *time.Time `json:"expired_at"`
+	ID          string         `json:"id"`
+	Type        string         `json:"type"`
+	Label       string         `json:"label"`
+	Caption     string         `json:"caption"`
+	Meta        map[string]any `json:"meta"`
+	ActivatedAt *time.Time     `json:"activated_at"`
+	ExpiredAt   *time.Time     `json:"expired_at"`
 }
 
 // DisplayLabel returns the badge's human label or its type slug.
@@ -438,36 +754,46 @@ func (w Wallet) PocketAmount(currency string) float64 {
 	return 0
 }
 
-// Transaction is a wallet ledger entry.
+// Transaction is a wallet ledger entry (SnWalletTransaction). Status is the
+// server's TransactionStatus enum: 0 pending, 1 frozen, 2 confirmed,
+// 3 refunded, 4 cancelled.
 type Transaction struct {
-	ID          string    `json:"id"`
-	Amount      float64   `json:"amount"`
-	Currency    string    `json:"currency"`
-	Status      string    `json:"status"`
-	Description string    `json:"description"`
-	FromWallet  string    `json:"from_wallet_id"`
-	ToWallet    string    `json:"to_wallet_id"`
-	CreatedAt   time.Time `json:"created_at"`
+	ID         string    `json:"id"`
+	Amount     float64   `json:"amount"`
+	Currency   string    `json:"currency"`
+	Status     int       `json:"status"`
+	Type       int       `json:"type"`
+	Remarks    string    `json:"remarks"`
+	FromWallet string    `json:"payer_wallet_id"`
+	ToWallet   string    `json:"payee_wallet_id"`
+	CreatedAt  time.Time `json:"created_at"`
 }
 
-// WalletFund is a crowdfunding envelope / pool linked to a wallet.
+// WalletFund is a crowdfunding envelope / pool (SnWalletFund). Raising mode
+// collects toward TargetAmount (RaisedAmount so far); distribute mode holds
+// TotalAmount split among recipients. Status is the server's FundStatus enum.
 type WalletFund struct {
-	ID          string    `json:"id"`
-	Title       string    `json:"title"`
-	Description string    `json:"description"`
-	Currency    string    `json:"currency"`
-	Goal        float64   `json:"goal"`
-	Current     float64   `json:"current"`
-	CreatedAt   time.Time `json:"created_at"`
+	ID              string    `json:"id"`
+	Message         string    `json:"message"`
+	Currency        string    `json:"currency"`
+	TotalAmount     float64   `json:"total_amount"`
+	RemainingAmount float64   `json:"remaining_amount"`
+	IsRaising       bool      `json:"is_raising"`
+	TargetAmount    float64   `json:"target_amount"`
+	RaisedAmount    float64   `json:"raised_amount"`
+	Status          int       `json:"status"`
+	CreatedAt       time.Time `json:"created_at"`
 }
 
-// WalletOrder is a wallet payment order.
+// WalletOrder is a wallet payment order (SnWalletOrder). Status is the
+// server's OrderStatus enum: 0 unpaid, 1 paid, 2 cancelled, 3 finished,
+// 4 expired.
 type WalletOrder struct {
 	ID        string    `json:"id"`
-	Title     string    `json:"title"`
+	Remarks   string    `json:"remarks"`
 	Currency  string    `json:"currency"`
 	Amount    float64   `json:"amount"`
-	Status    string    `json:"status"`
+	Status    int       `json:"status"`
 	CreatedAt time.Time `json:"created_at"`
 }
 
@@ -489,6 +815,7 @@ type ChatMember struct {
 	Status       *AccountStatus `json:"status"`
 	Notify       int            `json:"notify"`
 	ChatGroupID  *string        `json:"chat_group_id"`
+	LastReadAt   *time.Time     `json:"last_read_at"`
 	JoinedAt     *time.Time     `json:"joined_at"`
 	LeaveAt      *time.Time     `json:"leave_at"`
 	ConfirmedAt  *time.Time     `json:"confirmed_at"`
@@ -559,28 +886,35 @@ type ChatRoomList struct {
 
 // ChatRoom is a conversation returned by /messager/chat (SnChatRoom).
 type ChatRoom struct {
-	ID             string       `json:"id"`
-	Name           string       `json:"name"`
-	Slug           string       `json:"slug"`
-	Description    string       `json:"description"`
-	Type           int          `json:"type"`
-	IsCommunity    bool         `json:"is_community"`
-	IsPublic       bool         `json:"is_public"`
-	EncryptionMode int          `json:"encryption_mode"`
-	Picture        *File        `json:"picture"`
-	Background     *File        `json:"background"`
-	AccountID      *string      `json:"account_id"`
-	RealmID        *string      `json:"realm_id"`
-	Realm          *Realm       `json:"realm"`
-	Members        []ChatMember `json:"members"`
-	UnreadCount    int          `json:"unread_count"`
-	CreatedAt      time.Time    `json:"created_at"`
-	UpdatedAt      time.Time    `json:"updated_at"`
+	ID                   string       `json:"id"`
+	Name                 string       `json:"name"`
+	Slug                 string       `json:"slug"`
+	Description          string       `json:"description"`
+	Type                 int          `json:"type"`
+	IsCommunity          bool         `json:"is_community"`
+	IsPublic             bool         `json:"is_public"`
+	IsReadReceiptsPublic *bool        `json:"is_read_receipts_public"`
+	EncryptionMode       int          `json:"encryption_mode"`
+	Picture              *File        `json:"picture"`
+	Background           *File        `json:"background"`
+	AccountID            *string      `json:"account_id"`
+	RealmID              *string      `json:"realm_id"`
+	Realm                *Realm       `json:"realm"`
+	Members              []ChatMember `json:"members"`
+	UnreadCount          int          `json:"unread_count"`
+	CreatedAt            time.Time    `json:"created_at"`
+	UpdatedAt            time.Time    `json:"updated_at"`
 }
 
 // IsDirect reports whether this room is a direct message conversation.
 func (r ChatRoom) IsDirect() bool {
 	return r.Type == ChatRoomTypeDirect
+}
+
+// ReadReceiptsPublic reports whether this room shares peer read receipts
+// (defaults to true when omitted by the server, matching Solian).
+func (r ChatRoom) ReadReceiptsPublic() bool {
+	return r.IsReadReceiptsPublic == nil || *r.IsReadReceiptsPublic
 }
 
 // OtherMembers returns the room's members excluding myAccountID.
@@ -756,17 +1090,39 @@ type CreatePostRequest struct {
 	Realm       string   `json:"realm,omitempty"`
 }
 
+// CurrentAccountProfile is the profile block nested inside CurrentAccount.
+type CurrentAccountProfile struct {
+	Picture          *File             `json:"picture"`
+	Background       *File             `json:"background"`
+	Bio              string            `json:"bio"`
+	Level            int               `json:"level"`
+	Experience       int               `json:"experience"`
+	LevelingProgress float64           `json:"leveling_progress"`
+	UsernameColor    *UsernameColor    `json:"username_color"`
+	Verification     *VerificationMark `json:"verification"`
+	ActiveBadge      *AccountBadge     `json:"active_badge"`
+}
+
 // CurrentAccount is the signed-in user profile returned by /stargate/accounts/me.
 type CurrentAccount struct {
-	ID      string `json:"id"`
-	Name    string `json:"name"`
-	Nick    string `json:"nick"`
-	Email   string `json:"email"`
-	Profile *struct {
-		Picture    *File  `json:"picture"`
-		Background *File  `json:"background"`
-		Bio        string `json:"bio"`
-	} `json:"profile"`
+	ID               string                 `json:"id"`
+	Name             string                 `json:"name"`
+	Nick             string                 `json:"nick"`
+	Email            string                 `json:"email"`
+	AutomatedID      *string                `json:"automated_id"`
+	ActivatedAt      *time.Time             `json:"activated_at"`
+	Profile          *CurrentAccountProfile `json:"profile"`
+	PerkSubscription *PerkSubscription      `json:"perk_subscription"`
+	Badges           []AccountBadge         `json:"badges"`
+}
+
+// EffectiveUsernameColor returns the signed-in account's UsernameColor when
+// its Stellar membership tier permits it, or nil otherwise.
+func (a *CurrentAccount) EffectiveUsernameColor() *UsernameColor {
+	if a == nil || a.Profile == nil {
+		return nil
+	}
+	return effectiveUsernameColor(a.Profile.UsernameColor, a.PerkSubscription)
 }
 
 // DisplayName returns the account's nick or username.
@@ -781,4 +1137,31 @@ func (a CurrentAccount) DisplayName() string {
 type AccountLeveling struct {
 	Level int     `json:"level"`
 	XP    float64 `json:"xp"`
+}
+
+// ValidateAccountRequest is the payload for POST /stargate/accounts/validate.
+type ValidateAccountRequest struct {
+	Email            string `json:"email,omitempty"`
+	AffiliationSpell string `json:"affiliation_spell,omitempty"`
+	Name             string `json:"name,omitempty"`
+}
+
+// CreateAccountRequest is the payload for POST /stargate/accounts.
+type CreateAccountRequest struct {
+	Name             string `json:"name"`
+	Nick             string `json:"nick"`
+	Email            string `json:"email,omitempty"`
+	Password         string `json:"password"`
+	AffiliationSpell string `json:"affiliation_spell,omitempty"`
+	Language         string `json:"language,omitempty"`
+	CaptchaToken     string `json:"captcha_token,omitempty"`
+}
+
+// SetAccountStatusRequest is the payload for POST/PATCH /stargate/accounts/me/statuses.
+type SetAccountStatusRequest struct {
+	Attitude  int        `json:"attitude"`
+	Type      int        `json:"type"`
+	Label     string     `json:"label"`
+	Symbol    string     `json:"symbol,omitempty"`
+	ClearedAt *time.Time `json:"cleared_at,omitempty"`
 }

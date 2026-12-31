@@ -12,6 +12,7 @@ import (
 	"net/url"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"solian/locales"
@@ -73,10 +74,29 @@ type TagPage struct {
 }
 
 // Client talks to a Solar Network server's Sphere, Passport, and Wallet endpoints.
+// One client is shared by every page and fetch goroutine of the app: set
+// the session token through SetToken, which guards it for concurrent reads.
 type Client struct {
 	Server string
 	Token  string
 	HTTP   *http.Client
+
+	mu sync.RWMutex
+}
+
+// SetToken replaces the bearer token a request carries, safely while
+// other goroutines are reading it.
+func (c *Client) SetToken(token string) {
+	c.mu.Lock()
+	c.Token = strings.TrimSpace(token)
+	c.mu.Unlock()
+}
+
+// authToken reads Token under the guard.
+func (c *Client) authToken() string {
+	c.mu.RLock()
+	defer c.mu.RUnlock()
+	return strings.TrimSpace(c.Token)
 }
 
 // NewClient returns a client for server, DefaultServer when server is empty.
@@ -101,7 +121,7 @@ func (c *Client) getJSON(ctx context.Context, path string, params url.Values, ds
 	}
 	req.Header.Set("Accept", "application/json")
 	req.Header.Set("User-Agent", "SolianNext/0.1 (IUF)")
-	if tok := strings.TrimSpace(c.Token); tok != "" {
+	if tok := c.authToken(); tok != "" {
 		req.Header.Set("Authorization", "Bearer "+tok)
 	}
 
@@ -119,10 +139,10 @@ func (c *Client) getJSON(ctx context.Context, path string, params url.Values, ds
 		return 0, err
 	}
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		return 0, errors.New(locales.ServerAnswered(resp.Status))
+		return 0, newAPIError(resp, body, path)
 	}
 	if err := json.Unmarshal(body, dst); err != nil {
-		return 0, errors.New(locales.ReadFailed(path, err.Error()))
+		return 0, &DecodeError{Path: path, Err: err}
 	}
 	total := 0
 	if raw := resp.Header.Get("X-Total"); raw != "" {
@@ -165,7 +185,7 @@ func (c *Client) doJSON(ctx context.Context, method, path string, payload any, d
 	req.Header.Set("Accept", "application/json")
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("User-Agent", "SolianNext/0.1 (IUF)")
-	if tok := strings.TrimSpace(c.Token); tok != "" {
+	if tok := c.authToken(); tok != "" {
 		req.Header.Set("Authorization", "Bearer "+tok)
 	}
 	client := c.HTTP
@@ -182,11 +202,11 @@ func (c *Client) doJSON(ctx context.Context, method, path string, payload any, d
 		return err
 	}
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		return errors.New(locales.ServerAnswered(resp.Status))
+		return newAPIError(resp, body, path)
 	}
 	if dst != nil && len(bytes.TrimSpace(body)) > 0 {
 		if err := json.Unmarshal(body, dst); err != nil {
-			return errors.New(locales.ReadFailed(path, err.Error()))
+			return &DecodeError{Path: path, Err: err}
 		}
 	}
 	return nil
@@ -432,7 +452,7 @@ func (c *Client) ListRealmMembers(ctx context.Context, slug string, offset, take
 // ListWallets fetches the authenticated user's wallets.
 func (c *Client) ListWallets(ctx context.Context) ([]Wallet, error) {
 	var wallets []Wallet
-	if _, err := c.getJSON(ctx, "/wallet/wallets/all", nil, &wallets); err != nil {
+	if _, err := c.getJSON(ctx, "/stargate/wallets/all", nil, &wallets); err != nil {
 		return nil, err
 	}
 	return wallets, nil
@@ -447,7 +467,7 @@ func (c *Client) ListTransactions(ctx context.Context, offset, take int) ([]Tran
 	params.Set("offset", strconv.Itoa(max(offset, 0)))
 	params.Set("take", strconv.Itoa(take))
 	var txs []Transaction
-	if _, err := c.getJSON(ctx, "/wallet/wallets/transactions", params, &txs); err != nil {
+	if _, err := c.getJSON(ctx, "/stargate/wallets/transactions", params, &txs); err != nil {
 		return nil, err
 	}
 	return txs, nil
@@ -456,7 +476,7 @@ func (c *Client) ListTransactions(ctx context.Context, offset, take int) ([]Tran
 // GetTransaction fetches a single transaction by ID.
 func (c *Client) GetTransaction(ctx context.Context, id string) (Transaction, error) {
 	var tx Transaction
-	if _, err := c.getJSON(ctx, "/wallet/wallets/transactions/"+url.PathEscape(id), nil, &tx); err != nil {
+	if _, err := c.getJSON(ctx, "/stargate/wallets/transactions/"+url.PathEscape(id), nil, &tx); err != nil {
 		return Transaction{}, err
 	}
 	return tx, nil
@@ -471,7 +491,7 @@ func (c *Client) ListWalletFunds(ctx context.Context, offset, take int) ([]Walle
 	params.Set("offset", strconv.Itoa(max(offset, 0)))
 	params.Set("take", strconv.Itoa(take))
 	var funds []WalletFund
-	if _, err := c.getJSON(ctx, "/wallet/wallets/funds", params, &funds); err != nil {
+	if _, err := c.getJSON(ctx, "/stargate/wallets/funds", params, &funds); err != nil {
 		return nil, err
 	}
 	return funds, nil
@@ -486,7 +506,7 @@ func (c *Client) ListWalletOrders(ctx context.Context, offset, take int) ([]Wall
 	params.Set("offset", strconv.Itoa(max(offset, 0)))
 	params.Set("take", strconv.Itoa(take))
 	var orders []WalletOrder
-	if _, err := c.getJSON(ctx, "/wallet/wallets/orders", params, &orders); err != nil {
+	if _, err := c.getJSON(ctx, "/stargate/wallets/orders", params, &orders); err != nil {
 		return nil, err
 	}
 	return orders, nil
@@ -525,6 +545,19 @@ func (c *Client) ListChatRooms(ctx context.Context) ([]ChatRoom, error) {
 		return nil, err
 	}
 	return list.Rooms, nil
+}
+
+// GetChatUnreadCount returns the total unread chat message count across all
+// rooms from GET /messager/chat/unread.
+func (c *Client) GetChatUnreadCount(ctx context.Context) (int, error) {
+	var count int
+	if _, err := c.getJSON(ctx, "/messager/chat/unread", nil, &count); err != nil {
+		return 0, err
+	}
+	if count < 0 {
+		return 0, nil
+	}
+	return count, nil
 }
 
 // GetChatSummary fetches per-room unread counts and last messages.
@@ -697,8 +730,9 @@ func (c *Client) ReactPost(ctx context.Context, postID, symbol string, attitude 
 	if err != nil {
 		return false, err
 	}
+	path := "/sphere/posts/" + url.PathEscape(postID) + "/reactions"
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost,
-		c.Server+"/sphere/posts/"+url.PathEscape(postID)+"/reactions",
+		c.Server+path,
 		bytes.NewReader(raw))
 	if err != nil {
 		return false, err
@@ -706,7 +740,7 @@ func (c *Client) ReactPost(ctx context.Context, postID, symbol string, attitude 
 	req.Header.Set("Accept", "application/json")
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("User-Agent", "SolianNext/0.1 (IUF)")
-	if tok := strings.TrimSpace(c.Token); tok != "" {
+	if tok := c.authToken(); tok != "" {
 		req.Header.Set("Authorization", "Bearer "+tok)
 	}
 	client := c.HTTP
@@ -718,12 +752,12 @@ func (c *Client) ReactPost(ctx context.Context, postID, symbol string, attitude 
 		return false, err
 	}
 	defer resp.Body.Close()
-	_, _ = io.ReadAll(io.LimitReader(resp.Body, 1<<20))
+	body, _ := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
 	if resp.StatusCode == http.StatusNoContent {
 		return true, nil
 	}
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		return false, errors.New(locales.ServerAnswered(resp.Status))
+		return false, newAPIError(resp, body, path)
 	}
 	return false, nil
 }

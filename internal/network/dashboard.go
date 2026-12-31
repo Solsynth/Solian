@@ -176,7 +176,7 @@ func (c *Client) GetCheckInResultToday(ctx context.Context) (*CheckInResult, err
 	}
 	req.Header.Set("Accept", "application/json")
 	req.Header.Set("User-Agent", "SolianNext/0.1 (IUF)")
-	if tok := strings.TrimSpace(c.Token); tok != "" {
+	if tok := c.authToken(); tok != "" {
 		req.Header.Set("Authorization", "Bearer "+tok)
 	}
 	hc := c.HTTP

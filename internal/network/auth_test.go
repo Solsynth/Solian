@@ -76,3 +76,53 @@ func TestStagedAuthFlow(t *testing.T) {
 		t.Fatalf("GetCurrentAccount: %+v, err=%v", acc, err)
 	}
 }
+
+func TestAccountCreationAndStatusEndpoints(t *testing.T) {
+	var gotValidate, gotCreate, gotRevoke, gotSetStatus, gotDeleteStatus bool
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		switch {
+		case r.Method == http.MethodPost && r.URL.Path == "/stargate/accounts/validate":
+			gotValidate = true
+			w.WriteHeader(http.StatusNoContent)
+		case r.Method == http.MethodPost && r.URL.Path == "/stargate/accounts":
+			gotCreate = true
+			w.WriteHeader(http.StatusCreated)
+		case r.Method == http.MethodDelete && r.URL.Path == "/stargate/auth/sessions/current":
+			gotRevoke = true
+			w.WriteHeader(http.StatusNoContent)
+		case r.Method == http.MethodPost && r.URL.Path == "/stargate/accounts/me/statuses":
+			gotSetStatus = true
+			w.Write([]byte(`{"id":"st-1","is_customized":true,"label":"Online","type":0}`))
+		case r.Method == http.MethodDelete && r.URL.Path == "/stargate/accounts/me/statuses":
+			gotDeleteStatus = true
+			w.WriteHeader(http.StatusNoContent)
+		default:
+			t.Errorf("unexpected %s %s", r.Method, r.URL.Path)
+			w.WriteHeader(http.StatusNotFound)
+		}
+	}))
+	defer srv.Close()
+
+	c := NewClient(srv.URL)
+	c.Token = "tok-1"
+	if err := c.ValidateAccount(context.Background(), ValidateAccountRequest{Email: "alice@example.com"}); err != nil {
+		t.Fatalf("ValidateAccount: %v", err)
+	}
+	if err := c.CreateAccount(context.Background(), CreateAccountRequest{Name: "alice", Nick: "Alice", Password: "secret"}); err != nil {
+		t.Fatalf("CreateAccount: %v", err)
+	}
+	if _, err := c.SetAccountStatus(context.Background(), SetAccountStatusRequest{Label: "Online"}, false); err != nil {
+		t.Fatalf("SetAccountStatus: %v", err)
+	}
+	if err := c.DeleteAccountStatus(context.Background()); err != nil {
+		t.Fatalf("DeleteAccountStatus: %v", err)
+	}
+	if err := c.RevokeCurrentSession(context.Background()); err != nil {
+		t.Fatalf("RevokeCurrentSession: %v", err)
+	}
+	if !gotValidate || !gotCreate || !gotRevoke || !gotSetStatus || !gotDeleteStatus {
+		t.Fatalf("missing calls: validate=%v create=%v revoke=%v setStatus=%v delStatus=%v",
+			gotValidate, gotCreate, gotRevoke, gotSetStatus, gotDeleteStatus)
+	}
+}
