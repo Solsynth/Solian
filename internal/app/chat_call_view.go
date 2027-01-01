@@ -74,10 +74,11 @@ type chatCallView struct {
 	inviteMember func(member network.ChatMember)
 }
 
-// chatCallPage renders the room call page: the server-side call summary and
-// participants before joining, then the LiveKit call surface (video/audio
-// stage, local device controls, reconnect state, participant moderation and
-// invite picker) for the active call.
+// chatCallPage renders the room call page: the LiveKit call surface
+// (video/audio stage, local device controls, reconnect state, participant
+// moderation and invite picker) for the active call. Room call entries open
+// the Join Call sheet (chatCallJoinSheet) instead; landing is the pre-join
+// view a direct route to the call page still shows before joining.
 func (a *App) chatCallPage(roomID string, wide func() bool) {
 	c := ui.Current()
 	a.calls.attach(c)
@@ -439,90 +440,27 @@ func (v *chatCallView) landing() {
 }
 
 func (v *chatCallView) content() {
+	p := v.preJoin()
 	ui.Column().Style(s.Of(s.Width(s.Fill), s.Gap(12))).Children(func() {
-		v.hero()
-		v.preJoinToggles()
-		v.participantSection()
+		p.hero()
+		p.toggles()
+		p.participantsSection()
 		v.actions()
-		iui.Note(iui.ToneInfo, locales.ChatCallMediaNotice())
+		p.notice()
 	})
 }
 
-func (v *chatCallView) preJoinToggles() {
-	card := ui.Column().Style(s.Of(
-		s.Width(s.Fill), s.Padding(8, 14), s.Radius(iui.RadiusCard), s.Background(iui.CardBg), s.Gap(2),
-	))
-	card.Children(func() {
-		toggleRow := func(label string, onIcon, offIcon iui.Icon, sig *ui.Signal[bool]) {
-			ui.Row().Style(s.Of(
-				s.Direction(s.Horizontal), s.Width(s.Fill), s.Align(s.Center), s.Gap(12), s.Padding(6, 0),
-			)).Children(func() {
-				ui.Dynamic(func() {
-					on := sig.Get()
-					ic := offIcon
-					color := iui.Dim
-					if on {
-						ic = onIcon
-						color = iui.Primary
-					}
-					ic.Element(20).Style(s.Of(s.Width(20), s.Height(20), s.TextColor(color), s.NoShrink(true)))
-				})
-				ui.Text(label).Style(s.Of(
-					s.Grow(1), s.Font(iui.FontSans), s.FontSize(14), s.FontWeight(s.Medium),
-					s.TextColor(iui.BaseContent),
-				))
-				iui.Switch(sig, iui.SwitchOptions{Label: label})
-			})
-		}
-		toggleRow(locales.KindVideo(), iui.GlyphIcon(icons.MaterialVideocam), iui.GlyphIcon(icons.MaterialVideocamOff), v.preJoinCam)
-		ui.Box().Style(s.Of(s.Width(s.Fill), s.Height(1), s.Background(iui.LineSoft)))
-		toggleRow(locales.KindAudio(), iui.GlyphIcon(icons.MaterialMic), iui.GlyphIcon(icons.MaterialMicOff), v.preJoinMic)
-	})
-}
-
-func (v *chatCallView) hero() {
-	title := locales.ChatCallTitle()
-	var pictureURL string
-	if rm := v.room.Get(); rm != nil {
-		if t := strings.TrimSpace(rm.TitleFor(v.myID)); t != "" {
-			title = t
-		}
-		if file := rm.AvatarFile(v.myID); file != nil {
-			pictureURL = chatFileURL(v.app.session.server, file)
-		}
-	} else if call := v.call.Get(); call != nil && call.Room != nil {
-		if t := strings.TrimSpace(call.Room.TitleFor(v.myID)); t != "" {
-			title = t
-		}
+func (v *chatCallView) preJoin() chatCallPreJoinView {
+	return chatCallPreJoinView{
+		app:          v.app,
+		myID:         v.myID,
+		myName:       v.myName,
+		room:         v.room.Get(),
+		call:         v.call.Get(),
+		participants: v.participants.Get(),
+		mic:          v.preJoinMic,
+		cam:          v.preJoinCam,
 	}
-	rows := chatCallRows(v.participants.Get(), false, v.myID, v.myName)
-	status := locales.ChatCallEmptyTitle()
-	if len(rows) > 0 {
-		status = locales.ChatCallOngoingCount(len(rows))
-	}
-
-	card := ui.Column().Style(s.Of(
-		s.Width(s.Fill), s.Padding(12, 14), s.Radius(iui.RadiusCard), s.Background(iui.CardBg),
-	))
-	card.Children(func() {
-		ui.Row().Style(s.Of(
-			s.Direction(s.Horizontal), s.Width(s.Fill), s.Align(s.Center), s.Gap(12),
-		)).Children(func() {
-			av := ui.Box().Style(s.Of(s.Width(48), s.Height(48), s.NoShrink(true)))
-			av.Children(func() {
-				remoteAvatar(title, pictureURL, iui.AvatarOptions{Size: iui.AvatarMd})
-			})
-			ui.Column().Style(s.Of(s.Grow(1), s.MinWidth(0), s.Gap(3))).Children(func() {
-				ui.Text(title).Style(s.Of(
-					s.Font(iui.FontSans), s.FontSize(16), s.FontWeight(s.Bold),
-					s.TextColor(iui.BaseContent), s.SingleLine(true),
-				))
-				ui.Text(status).Style(s.Of(
-					s.Font(iui.FontSans), s.FontSize(12.5), s.TextColor(iui.Dim), s.SingleLine(true),
-				))
-			})
-		})
-	})
 }
 
 func (v *chatCallView) actions() {
@@ -544,69 +482,6 @@ func (v *chatCallView) actions() {
 		iui.Button(locales.ChatCallInvite(), iui.ButtonOptions{
 			Size:    iui.SizeSmall,
 			OnClick: v.openInvite,
-		})
-	})
-}
-
-func (v *chatCallView) participantSection() {
-	call := v.call.Get()
-	room := v.room.Get()
-	rows := v.participants.Get()
-
-	head := ui.Row().Style(s.Of(
-		s.Direction(s.Horizontal), s.Width(s.Fill), s.Align(s.Center), s.Gap(8),
-	))
-	head.Children(func() {
-		ui.Text(locales.ChatCallParticipants()).Style(s.Of(
-			s.Font(iui.FontSans), s.FontSize(13), s.FontWeight(s.Bold), s.TextColor(iui.Dim), s.Grow(1),
-		))
-		ui.Text(locales.ChatMembersCount(len(rows))).Style(s.Of(
-			s.Font(iui.FontSans), s.FontSize(12), s.TextColor(iui.Faint),
-		))
-	})
-
-	if len(rows) == 0 {
-		iui.EmptyState(iui.EmptyStateOptions{
-			Icon: iui.GlyphIcon(icons.MaterialGroup),
-			Body: locales.ChatCallEmptyBody(),
-		})
-		return
-	}
-	// Centered avatar wrap matching Flutter's PendingJoinSheet participant grid.
-	ui.Box().Style(s.Of(
-		s.Width(s.Fill), s.Padding(16, 12), s.Radius(iui.RadiusCard), s.Background(iui.CardBg),
-		s.Align(s.Center), s.Justify(s.Center),
-	)).Children(func() {
-		ui.Row().Style(s.Of(
-			s.Direction(s.Horizontal), s.Wrap(true), s.GapX(22), s.GapY(16),
-			s.Align(s.Start), s.Justify(s.Center),
-		)).Children(func() {
-			for _, p := range rows {
-				name := chatCallParticipantName(p)
-				isMe := chatCallParticipantAccountID(p) == v.myID && v.myID != ""
-				isHost := chatCallParticipantIsHost(p, call, room)
-				ui.Column().Style(s.Of(s.Width(104), s.Align(s.Center), s.Gap(6))).Children(func() {
-					ui.Box().Style(s.Of(s.Width(72), s.Height(72), s.NoShrink(true))).Children(func() {
-						remoteAvatar(name, chatCallParticipantPictureURL(v.app.session.server, p), iui.AvatarOptions{Size: iui.AvatarLg, SizePx: 72})
-					})
-					ui.Text(name).Style(s.Of(
-						s.Font(iui.FontSans), s.FontSize(13), s.FontWeight(s.Semibold),
-						s.TextColor(iui.BaseContent), s.SingleLine(true), s.TextAlign(s.Center), s.Width(100),
-					))
-					if isMe || isHost {
-						ui.Row().Style(s.Of(
-							s.Direction(s.Horizontal), s.Align(s.Center), s.Justify(s.Center), s.Gap(4),
-						)).Children(func() {
-							if isMe {
-								v.app.chatDetailBadge(locales.You(), iui.Primary)
-							}
-							if isHost {
-								v.app.chatDetailBadge(locales.ChatCallHost(), iui.Secondary)
-							}
-						})
-					}
-				})
-			}
 		})
 	})
 }

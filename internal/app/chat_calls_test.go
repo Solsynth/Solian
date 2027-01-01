@@ -324,9 +324,14 @@ func TestChatCallsOpenRoutes(t *testing.T) {
 	if got := chatCallPath(" r-dev "); got != "/chat/rooms/r-dev/call" {
 		t.Fatalf("chatCallPath = %q", got)
 	}
+	// Without an active call the entry opens the Join Call sheet over the
+	// current page instead of navigating to the dedicated call page.
 	app.openChatCall("r-dev")
-	if got := app.nav.router.Path(); got != "/chat/rooms/r-dev/call" {
-		t.Fatalf("call route = %q", got)
+	if got := app.nav.router.Path(); got == "/chat/rooms/r-dev/call" {
+		t.Fatalf("join navigated to the call page: %q", got)
+	}
+	if !app.callJoin.open.Peek() || app.callJoin.roomID.Peek() != "r-dev" {
+		t.Fatalf("join sheet = open %v room %q", app.callJoin.open.Peek(), app.callJoin.roomID.Peek())
 	}
 	app.openChatCallInvite("r-dev")
 	if got := app.nav.router.Path(); got != "/chat/rooms/r-dev/call" {
@@ -335,6 +340,114 @@ func TestChatCallsOpenRoutes(t *testing.T) {
 	if got := app.nav.router.Query(chatCallInviteQueryKey); got != "1" {
 		t.Fatalf("call invite query = %q, want 1", got)
 	}
+}
+
+func TestChatCallJoinSheetStartWithToggles(t *testing.T) {
+	src := newChatCallsStub()
+	src.set(func(s *chatCallsStub) {
+		s.call.Sender = nil
+		s.participants = nil
+	})
+	app := NewApp(src, network.DefaultServer)
+	app.session.token = "tok"
+	app.session.me.Set(&network.CurrentAccount{ID: "u-me", Name: "me", Nick: "Sheep"})
+	app.calls.backend = livekit.NewFakeBackend()
+	app.calls.reconnectBase = 5 * time.Millisecond
+	app.openChatCall("r-dev")
+	tt := ui.NewTesterWith(app.View, 1200, 820, ui.TesterOptions{
+		Now:  time.Date(2027, 1, 1, 12, 0, 0, 0, time.UTC),
+		Dark: true,
+	})
+	defer tt.Close()
+	t.Cleanup(func() { app.calls.Leave(false) })
+
+	pumpUntil(t, tt, "join sheet", func() bool {
+		return tt.HasText(locales.ChatCallTitle()) &&
+			tt.HasText("Launch Room") &&
+			tt.HasText(locales.ChatCallStart()) &&
+			tt.HasText(locales.KindVideo()) &&
+			tt.HasText(locales.KindAudio()) &&
+			tt.HasText(locales.ChatCallMediaNotice())
+	})
+	if got := app.nav.router.Path(); got == chatCallPath("r-dev") {
+		t.Fatalf("join opened the call page before joining: %q", got)
+	}
+
+	// Escape dismisses the sheet without leaving the current page.
+	tt.Key(0, ui.KeyEscape)
+	pumpUntil(t, tt, "join sheet dismissed", func() bool {
+		return !tt.HasText(locales.ChatCallStart()) && !app.callJoin.open.Peek()
+	})
+	if got := app.nav.router.Path(); got == chatCallPath("r-dev") {
+		t.Fatalf("dismissing the join sheet navigated: %q", got)
+	}
+
+	// Reopen and start with camera only: the toggles pass into the call.
+	app.openChatCall("r-dev")
+	pumpUntil(t, tt, "join sheet reopened", func() bool { return tt.HasText(locales.ChatCallStart()) })
+	if err := tt.Click(locales.KindVideo()); err != nil {
+		t.Fatalf("camera toggle: %v", err)
+	}
+	if err := tt.Click(locales.KindAudio()); err != nil {
+		t.Fatalf("microphone toggle: %v", err)
+	}
+	if err := tt.Click(locales.ChatCallStart()); err != nil {
+		t.Fatalf("start call from sheet: %v", err)
+	}
+	pumpUntil(t, tt, "started call stage", func() bool {
+		return app.nav.router.Path() == chatCallPath("r-dev") &&
+			tt.HasText(locales.ChatCallLeave()) &&
+			tt.HasText(locales.ChatCallCameraOn()) &&
+			tt.HasText(locales.ChatCallMicrophoneOff())
+	})
+	pumpUntil(t, tt, "join sheet closed", func() bool {
+		return !tt.HasText(locales.ChatCallStart()) && !tt.HasText(locales.ChatCallMediaNotice())
+	})
+	room := chatCallFakeRoom(t, app, tt, 0)
+	pumpUntil(t, tt, "camera only joined", func() bool {
+		snap := callSnapshotAt(app)
+		return snap != nil && snap.Phase == callConnected && snap.CameraOn && !snap.MicOn &&
+			room.CamEnabled() && !room.MicEnabled()
+	})
+}
+
+func TestChatCallJoinSheetLoadErrorRetry(t *testing.T) {
+	src := newChatCallsStub()
+	alice := chatCallTestMember("mem-alice", "u-alice", "Alice")
+	src.set(func(s *chatCallsStub) {
+		s.callErr = &network.APIError{
+			Status: 400, Code: "CHAT_CALL_SESSION_NOT_CONFIGURED",
+			Message: "Call session is not properly configured.",
+		}
+		s.call.Sender = &alice
+		s.participants = []network.ChatCallParticipant{chatCallTestParticipant(alice)}
+	})
+	app := NewApp(src, network.DefaultServer)
+	app.session.token = "tok"
+	app.session.me.Set(&network.CurrentAccount{ID: "u-me", Name: "me", Nick: "Sheep"})
+	app.openChatCallJoin("r-dev")
+	tt := ui.NewTesterWith(func() {
+		app.chatCallJoinSheet()
+	}, 1000, 900, ui.TesterOptions{Dark: true})
+	defer tt.Close()
+
+	pumpUntil(t, tt, "join sheet load error", func() bool {
+		return tt.HasText(locales.FailedLoad()) &&
+			tt.HasText("Call session is not properly configured.") &&
+			tt.HasText(locales.Retry())
+	})
+	if tt.HasText(locales.ChatCallJoin()) || tt.HasText(locales.ChatCallStart()) {
+		t.Fatalf("join action offered on load error: %q", tt.Texts())
+	}
+	src.set(func(s *chatCallsStub) { s.callErr = nil })
+	if err := tt.Click(locales.Retry()); err != nil {
+		t.Fatalf("retry join sheet load: %v", err)
+	}
+	pumpUntil(t, tt, "join sheet loaded after retry", func() bool {
+		return tt.HasText("Alice") &&
+			tt.HasText(locales.ChatCallOngoingCount(1)) &&
+			tt.HasText(locales.ChatCallJoin())
+	})
 }
 
 func TestChatCallPageOngoingJoinMediaControlsModerateLeave(t *testing.T) {
@@ -801,6 +914,7 @@ func TestChatCallRoomBanner(t *testing.T) {
 		ui.Box().Style(s.Of(s.Width(s.Fill), s.Height(s.Fill))).Children(func() {
 			app.chatCallRoomBanner("r-dev")
 		})
+		app.chatCallJoinSheet()
 	})
 	defer tt.Close()
 
@@ -813,9 +927,13 @@ func TestChatCallRoomBanner(t *testing.T) {
 	if err := tt.Click(locales.ChatCallJoin()); err != nil {
 		t.Fatalf("click banner join: %v", err)
 	}
-	tt.Frame()
-	if got := app.nav.router.Path(); got != "/chat/rooms/r-dev/call" {
-		t.Fatalf("banner join route = %q", got)
+	pumpUntil(t, tt, "join sheet from banner", func() bool {
+		return app.callJoin.open.Peek() &&
+			tt.HasText("Launch Room") &&
+			tt.HasText(locales.ChatCallJoin())
+	})
+	if got := app.nav.router.Path(); got == "/chat/rooms/r-dev/call" {
+		t.Fatalf("banner join navigated to the call page: %q", got)
 	}
 
 	// No active call in the room: the banner stays hidden.

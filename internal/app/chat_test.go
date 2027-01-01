@@ -533,3 +533,62 @@ func TestChatNewMessageAnimationsAndOnlineFriendsStrip(t *testing.T) {
 		t.Fatal("batch >= 10 messages should skip enter animation")
 	}
 }
+
+func TestChatFabOpensCreateSheet(t *testing.T) {
+	now := time.Date(2026, 12, 31, 14, 20, 0, 0, time.UTC)
+	a := NewApp(sampleRichChatStub(), "https://api.solian.app")
+	a.session.token = "test-token"
+	a.openChat()
+
+	tt := ui.NewTesterWith(a.View, 1200, 800, ui.TesterOptions{Now: now})
+	defer tt.Close()
+
+	pumpUntil(t, tt, "chat rooms", func() bool { return tt.HasText("Alice") })
+	if tt.HasText(locales.CreateDirectMessage()) {
+		t.Fatal("create sheet should start closed")
+	}
+	if err := tt.Click(locales.CreateChatRoom()); err != nil {
+		t.Fatalf("click create FAB: %v", err)
+	}
+	pumpUntil(t, tt, "create sheet", func() bool {
+		return tt.HasText(locales.CreateDirectMessage()) &&
+			tt.HasText(locales.Invites()) &&
+			tt.HasText(locales.ChatGroups())
+	})
+	if !tt.Animating() {
+		t.Error("create sheet should enter with motion")
+	}
+	settleMotion(tt)
+
+	// Escape dismisses the sheet without changing the page.
+	tt.Key(0, ui.KeyEscape)
+	pumpUntil(t, tt, "sheet dismissed", func() bool { return !tt.HasText(locales.CreateDirectMessage()) })
+
+	// Choosing Send new DM closes the sheet and opens the DM picker.
+	if err := tt.Click(locales.CreateChatRoom()); err != nil {
+		t.Fatalf("reopen create sheet: %v", err)
+	}
+	pumpUntil(t, tt, "create sheet reopened", func() bool { return tt.HasText(locales.CreateDirectMessage()) })
+	if err := tt.Click(locales.CreateDirectMessage()); err != nil {
+		t.Fatalf("choose direct message: %v", err)
+	}
+	pumpUntil(t, tt, "direct message picker", func() bool { return tt.HasText(locales.SearchAccounts()) })
+	settleMotion(tt)
+	if tt.HasText(locales.Invites()) {
+		t.Fatal("create sheet stayed open after choosing an action")
+	}
+	if err := tt.Click(locales.Close()); err != nil {
+		t.Fatalf("close direct message picker: %v", err)
+	}
+	pumpUntil(t, tt, "direct message picker closed", func() bool { return !tt.HasText(locales.SearchAccounts()) })
+
+	// Choosing Chat Groups opens the groups manager page.
+	if err := tt.Click(locales.CreateChatRoom()); err != nil {
+		t.Fatalf("reopen create sheet: %v", err)
+	}
+	pumpUntil(t, tt, "create sheet reopened", func() bool { return tt.HasText(locales.ChatGroups()) })
+	if err := tt.Click(locales.ChatGroups()); err != nil {
+		t.Fatalf("choose chat groups: %v", err)
+	}
+	pumpUntil(t, tt, "chat groups page", func() bool { return a.nav.router.Path() == pathChatGroups })
+}

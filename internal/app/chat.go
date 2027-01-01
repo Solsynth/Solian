@@ -170,7 +170,7 @@ func (a *App) chatPage(wide func() bool) {
 
 	})
 	a.chatReactionSheet(st)
-	a.chatCreateMenuDialog(st, c)
+	a.chatDirectDialog(st, c)
 	a.chatDetailDialog(st)
 }
 
@@ -369,6 +369,7 @@ func (a *App) chatSidebar(st *chatStore) {
 		})
 
 		// Floating '+' FAB at bottom-right of the sidebar (Solian's ChatFabWidget).
+		// Its action sheet opens above it, the way Solian's create sheet does.
 		fab := ui.ButtonBase().Label(locales.CreateChatRoom()).Tooltip(locales.CreateChatRoom()).Style(s.Of(
 			s.Position(s.Absolute), s.Right(14),
 			s.Bottom(func() float32 {
@@ -388,9 +389,23 @@ func (a *App) chatSidebar(st *chatStore) {
 			s.Hover(s.Opacity(0.92)),
 			navMotion,
 		))
-		fab.OnClick(func() { st.createMenuOpen.Set(true) })
+		fab.OnClick(func() { st.createMenuOpen.Set(!st.createMenuOpen.Peek()) })
 		fab.Children(func() {
 			iui.GlyphIcon(icons.MaterialAdd).Element(24).Style(s.Of(s.Width(24), s.Height(24), s.TextColor(iui.FabInk)))
+		})
+		iui.Sheet(fab, st.createMenuOpen, []iui.SheetItem{
+			{Label: locales.CreateChatRoom(), Icon: iui.GlyphIcon(icons.MaterialAdd), OnClick: func() { a.openChatRoomForm("") }},
+			{Label: locales.CreateDirectMessage(), Icon: iui.GlyphIcon(icons.MaterialAccountCircle), OnClick: func() {
+				st.directQuery.Set("")
+				st.directResults.Set(nil)
+				st.directErr.Set("")
+				st.directOpen.Set(true)
+			}},
+			{Label: locales.Invites(), Icon: iui.GlyphIcon(icons.MaterialMail), OnClick: a.openChatInvites},
+			{Label: locales.ChatGroups(), Icon: iui.GlyphIcon(icons.MaterialFolder), OnClick: a.openChatGroups},
+		}, iui.SheetOptions{
+			Label: locales.CreateChatRoom(),
+			Place: ui.Placement{Side: ui.SideTop, Align: s.End, Offset: 8},
 		})
 	})
 }

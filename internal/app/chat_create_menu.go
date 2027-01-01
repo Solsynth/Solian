@@ -8,40 +8,13 @@ import (
 	"solian/locales"
 
 	"src.solsynth.dev/islandui/iuf/blueprints/iui"
-	"src.solsynth.dev/islandui/iuf/icons"
 	s "src.solsynth.dev/islandui/iuf/style"
 	"src.solsynth.dev/islandui/iuf/ui"
 )
 
-func (a *App) chatCreateMenuDialog(st *chatStore, c *ui.Context) {
-	iui.Dialog(st.createMenuOpen, iui.DialogOptions{
-		Title:      locales.CreateChatRoom(),
-		CloseLabel: locales.Close(),
-		MaxWidth:   420,
-	}, func() {
-		ui.Column().Style(s.Of(s.Width(s.Fill), s.Padding(8, 8, 12, 12), s.Gap(4))).Children(func() {
-			a.chatCreateMenuItem(iui.GlyphIcon(icons.MaterialAdd), locales.CreateChatRoom(), "", func() {
-				st.createMenuOpen.Set(false)
-				a.openChatRoomForm("")
-			})
-			a.chatCreateMenuItem(iui.GlyphIcon(icons.MaterialAccountCircle), locales.CreateDirectMessage(), "", func() {
-				st.createMenuOpen.Set(false)
-				st.directQuery.Set("")
-				st.directResults.Set(nil)
-				st.directErr.Set("")
-				st.directOpen.Set(true)
-			})
-			a.chatCreateMenuItem(iui.GlyphIcon(icons.MaterialMail), locales.Invites(), "", func() {
-				st.createMenuOpen.Set(false)
-				a.openChatInvites()
-			})
-			a.chatCreateMenuItem(iui.GlyphIcon(icons.MaterialFolder), locales.ChatGroups(), "", func() {
-				st.createMenuOpen.Set(false)
-				a.openChatGroups()
-			})
-		})
-	})
-
+// chatDirectDialog is the direct-message picker opened from the sidebar FAB's
+// create sheet: search accounts and start a DM room.
+func (a *App) chatDirectDialog(st *chatStore, c *ui.Context) {
 	iui.Dialog(st.directOpen, iui.DialogOptions{
 		Title:      locales.CreateDirectMessage(),
 		CloseLabel: locales.Close(),
@@ -118,35 +91,6 @@ func (a *App) chatCreateMenuDialog(st *chatStore, c *ui.Context) {
 				st.directResults.Set(res.Accounts)
 			})
 		}()
-	})
-}
-
-func (a *App) chatCreateMenuItem(icon iui.Icon, title, subtitle string, onClick func()) {
-	btn := ui.ButtonBase().Label(title).Style(s.Of(
-		s.Direction(s.Horizontal), s.Width(s.Fill), s.Align(s.Center), s.Gap(12),
-		s.Padding(10, 12), s.Radius(iui.RadiusControl), s.Background(s.Transparent),
-		s.Hover(s.Background(iui.CardBgHover)), cardMotion,
-	))
-	btn.OnClick(onClick)
-	btn.Children(func() {
-		box := ui.Box().Style(s.Of(
-			s.Width(36), s.Height(36), s.NoShrink(true), s.Radius(18), s.Background(iui.Primary.Alpha(0.14)),
-			s.Align(s.Center), s.Justify(s.Center),
-		))
-		box.Children(func() {
-			icon.Element(18).Style(s.Of(s.Width(18), s.Height(18), s.TextColor(iui.Primary)))
-		})
-		ui.Column().Style(s.Of(s.Grow(1), s.MinWidth(0), s.Gap(2))).Children(func() {
-			ui.Text(title).Style(s.Of(
-				s.Font(iui.FontSans), s.FontSize(14), s.FontWeight(s.Semibold), s.TextColor(iui.BaseContent),
-			))
-			if subtitle != "" {
-				ui.Text(subtitle).Style(s.Of(
-					s.Font(iui.FontSans), s.FontSize(11.5), s.TextColor(iui.Dim),
-				))
-			}
-		})
-		iui.GlyphIcon(icons.MaterialChevronRight).Element(18).Style(s.Of(s.Width(18), s.Height(18), s.TextColor(iui.Faint)))
 	})
 }
 

@@ -65,9 +65,19 @@ func chatCallPath(roomID string) string {
 	return pathChat + "/rooms/" + pathSegment(strings.TrimSpace(roomID)) + "/call"
 }
 
-// openChatCall opens the call page for roomID.
+// openChatCall opens roomID's call: the call page when this session is
+// already joining or in that call, otherwise the Join Call sheet over the
+// current page.
 func (a *App) openChatCall(roomID string) {
-	a.pushRoute(chatCallPath(roomID))
+	roomID = strings.TrimSpace(roomID)
+	if roomID == "" {
+		return
+	}
+	if a.calls.starting(roomID) {
+		a.pushRoute(chatCallPath(roomID))
+		return
+	}
+	a.openChatCallJoin(roomID)
 }
 
 // openChatCallInvite opens the call page for roomID with the invite picker

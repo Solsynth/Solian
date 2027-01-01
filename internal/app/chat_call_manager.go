@@ -500,6 +500,18 @@ func (m *callManager) resolveInfoLocked(identity, name string) *network.ChatCall
 	return nil
 }
 
+// starting reports whether roomID's call is being joined or is active for
+// this session, so call entries open the call surface rather than the join
+// sheet.
+func (m *callManager) starting(roomID string) bool {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if m.roomID != roomID {
+		return false
+	}
+	return m.hasJoined || m.phase == callConnecting || m.phase == callConnected || m.phase == callReconnecting
+}
+
 // Join starts or joins roomID's call. It returns an error only for immediate
 // conditions (no source, already in another call); network and connection
 // failures land in the published snapshot's Error for the page to show.
