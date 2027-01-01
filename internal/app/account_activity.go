@@ -564,147 +564,135 @@ func (a *App) accountSettingsPage(wide func() bool) {
 							})
 							return
 						}
-						settingsSection(locales.AccountProfileTitle(), func() {
-							ui.Dynamic(func() {
-								iui.SegmentedList([]iui.SegmentedListItem{
-									{
-										Icon:     iui.EditIcon,
-										Title:    locales.UpdateYourProfile(),
-										Subtitle: locales.UpdateYourProfileDescription(),
-										OnClick:  a.openAccountUpdateProfile,
-									},
-									{
-										Icon:     iui.DashboardCustomizeIcon,
-										Title:    locales.EditBoard(),
-										Subtitle: locales.EditBoardDescription(),
-										OnClick:  a.openAccountBoardEdit,
-									},
-									{
-										Icon:     iui.BadgeIcon,
-										Title:    locales.ChangeName(),
-										Subtitle: locales.ChangeNameDescription(),
-										OnClick:  func() { a.openNameChangeDialog(ns, c) },
-									},
-								})
-							})
-						})
-						settingsSection(locales.AccountPublishingTitle(), func() {
-							iui.SegmentedList([]iui.SegmentedListItem{
+						ui.Dynamic(func() {
+							iui.GroupedList([]iui.GroupedListItem{
 								{
 									Icon:     iui.GlyphIcon(icons.MaterialEdit),
-									Title:    locales.DefaultPublisher(),
-									Subtitle: locales.DefaultPublisherDescription(),
-									OnClick:  func() { a.openPublishingDialog(ps, c) },
+									Title:    locales.UpdateYourProfile(),
+									Subtitle: locales.UpdateYourProfileDescription(),
+									OnClick:  a.openAccountUpdateProfile,
 								},
-							})
+								{
+									Icon:     iui.GlyphIcon(icons.MaterialDashboardCustomize),
+									Title:    locales.EditBoard(),
+									Subtitle: locales.EditBoardDescription(),
+									OnClick:  a.openAccountBoardEdit,
+								},
+								{
+									Icon:     iui.GlyphIcon(icons.MaterialBadge),
+									Title:    locales.ChangeName(),
+									Subtitle: locales.ChangeNameDescription(),
+									OnClick:  func() { a.openNameChangeDialog(ns, c) },
+								},
+							}, iui.GroupedListOptions{Title: locales.AccountProfileTitle()})
 						})
-						settingsSection(locales.AccountSecurityTitle(), func() {
-							iui.SegmentedList([]iui.SegmentedListItem{
-								{
-									Icon:     iui.SecurityIcon,
-									Title:    locales.SecurityMode(),
-									Subtitle: locales.SecurityModeDescription(),
-									OnClick:  a.openSecurityPreferences,
-								},
-								{
-									Icon:     iui.KeyIcon,
-									Title:    locales.AccountAuthFactor(),
-									Subtitle: locales.AccountAuthFactorDescription(),
-									OnClick:  a.openAuthFactors,
-								},
-								{
-									Icon:     iui.ContactMailIcon,
-									Title:    locales.AccountContactMethod(),
-									Subtitle: locales.AccountContactMethodDescription(),
-									OnClick:  a.openContacts,
-								},
-								{
-									Icon:     iui.AccountCircleIcon,
-									Title:    locales.AuthDevicesTab(),
-									Subtitle: locales.AuthDevicesDescription(),
-									OnClick:  a.openAuthDevices,
-								},
-								{
-									Icon:     iui.PlugIcon,
-									Title:    locales.AuthSessionsTab(),
-									Subtitle: locales.AuthSessionsDescription(),
-									OnClick:  a.openAuthSessions,
-								},
-								{
-									Icon:     iui.GlobeIcon,
-									Title:    locales.AuthorizedApps(),
-									Subtitle: locales.AuthorizedAppsDescription(),
-									OnClick:  a.openAuthorizedApps,
-								},
-								{
-									Icon:     iui.LinkIcon,
-									Title:    locales.AccountConnections(),
-									Subtitle: locales.AccountConnectionsDescription(),
-									OnClick:  a.openConnections,
-								},
-								{
-									Icon:     iui.PasswordIcon,
-									Title:    locales.ApiKeys(),
-									Subtitle: locales.ApiKeysDescription(),
-									OnClick:  a.openAPIKeys,
-								},
-								{
-									Icon:     iui.CloudSyncIcon,
-									Title:    locales.StorageSettings(),
-									Subtitle: locales.StorageSettingsDescription(),
-									OnClick:  a.openWebDAV,
-								},
-							})
-						})
-						settingsSection(locales.AccountActivityTitle(), func() {
-							iui.SegmentedList([]iui.SegmentedListItem{
-								{
-									Icon:     iui.ScheduleIcon,
-									Title:    locales.ActionLogs(),
-									Subtitle: locales.ActionLogsDescription(),
-									OnClick:  a.openActionLogs,
-								},
-								{
-									Icon:     iui.BlockIcon,
-									Title:    locales.Punishments(),
-									Subtitle: locales.PunishmentsDescription(),
-									OnClick:  a.openPunishments,
-								},
-								{
-									Icon:     iui.AutoFixHighIcon,
-									Title:    locales.Affiliations(),
-									Subtitle: locales.AffiliationsDescription(),
-									OnClick:  a.openAffiliations,
-								},
-							})
-						})
-						settingsSection(locales.AccountNotificationPreferencesTitle(), func() {
-							iui.SegmentedList([]iui.SegmentedListItem{
-								{
-									Icon:     iui.NotificationsIcon,
-									Title:    locales.NotificationPreferences(),
-									Subtitle: locales.NotificationPreferencesDescription(),
-									OnClick:  func() { a.openNotificationPrefs(nps, c, "topics") },
-								},
-								{
-									Icon:     iui.NotificationsIcon,
-									Title:    locales.NotificationSubscriptions(),
-									Subtitle: locales.NotificationSubscriptionsDescription(),
-									OnClick:  func() { a.openNotificationPrefs(nps, c, "subscriptions") },
-								},
-							})
-						})
-						settingsSection(locales.AccountDangerZoneTitle(), func() {
-							iui.SegmentedList([]iui.SegmentedListItem{
-								{
-									Icon:     iui.DeleteForeverIcon,
-									Title:    locales.AccountDeletion(),
-									Subtitle: locales.AccountDeletionHint(),
-									Danger:   true,
-									OnClick:  func() { dangerOpen.Set(true) },
-								},
-							})
-						})
+						iui.GroupedList([]iui.GroupedListItem{
+							{
+								Icon:     iui.GlyphIcon(icons.MaterialEdit),
+								Title:    locales.DefaultPublisher(),
+								Subtitle: locales.DefaultPublisherDescription(),
+								OnClick:  func() { a.openPublishingDialog(ps, c) },
+							},
+						}, iui.GroupedListOptions{Title: locales.AccountPublishingTitle()})
+						iui.GroupedList([]iui.GroupedListItem{
+							{
+								Icon:     iui.GlyphIcon(icons.MaterialSecurity),
+								Title:    locales.SecurityMode(),
+								Subtitle: locales.SecurityModeDescription(),
+								OnClick:  a.openSecurityPreferences,
+							},
+							{
+								Icon:     iui.GlyphIcon(icons.MaterialKey),
+								Title:    locales.AccountAuthFactor(),
+								Subtitle: locales.AccountAuthFactorDescription(),
+								OnClick:  a.openAuthFactors,
+							},
+							{
+								Icon:     iui.GlyphIcon(icons.MaterialContactMail),
+								Title:    locales.AccountContactMethod(),
+								Subtitle: locales.AccountContactMethodDescription(),
+								OnClick:  a.openContacts,
+							},
+							{
+								Icon:     iui.GlyphIcon(icons.MaterialAccountCircle),
+								Title:    locales.AuthDevicesTab(),
+								Subtitle: locales.AuthDevicesDescription(),
+								OnClick:  a.openAuthDevices,
+							},
+							{
+								Icon:     iui.GlyphIcon(icons.MaterialExtension),
+								Title:    locales.AuthSessionsTab(),
+								Subtitle: locales.AuthSessionsDescription(),
+								OnClick:  a.openAuthSessions,
+							},
+							{
+								Icon:     iui.GlyphIcon(icons.MaterialTravelExplore),
+								Title:    locales.AuthorizedApps(),
+								Subtitle: locales.AuthorizedAppsDescription(),
+								OnClick:  a.openAuthorizedApps,
+							},
+							{
+								Icon:     iui.GlyphIcon(icons.MaterialLink),
+								Title:    locales.AccountConnections(),
+								Subtitle: locales.AccountConnectionsDescription(),
+								OnClick:  a.openConnections,
+							},
+							{
+								Icon:     iui.GlyphIcon(icons.MaterialPassword),
+								Title:    locales.ApiKeys(),
+								Subtitle: locales.ApiKeysDescription(),
+								OnClick:  a.openAPIKeys,
+							},
+							{
+								Icon:     iui.GlyphIcon(icons.MaterialCloudSync),
+								Title:    locales.StorageSettings(),
+								Subtitle: locales.StorageSettingsDescription(),
+								OnClick:  a.openWebDAV,
+							},
+						}, iui.GroupedListOptions{Title: locales.AccountSecurityTitle()})
+						iui.GroupedList([]iui.GroupedListItem{
+							{
+								Icon:     iui.GlyphIcon(icons.MaterialSchedule),
+								Title:    locales.ActionLogs(),
+								Subtitle: locales.ActionLogsDescription(),
+								OnClick:  a.openActionLogs,
+							},
+							{
+								Icon:     iui.GlyphIcon(icons.MaterialBlock),
+								Title:    locales.Punishments(),
+								Subtitle: locales.PunishmentsDescription(),
+								OnClick:  a.openPunishments,
+							},
+							{
+								Icon:     iui.GlyphIcon(icons.MaterialAutoFixHigh),
+								Title:    locales.Affiliations(),
+								Subtitle: locales.AffiliationsDescription(),
+								OnClick:  a.openAffiliations,
+							},
+						}, iui.GroupedListOptions{Title: locales.AccountActivityTitle()})
+						iui.GroupedList([]iui.GroupedListItem{
+							{
+								Icon:     iui.GlyphIcon(icons.MaterialNotifications),
+								Title:    locales.NotificationPreferences(),
+								Subtitle: locales.NotificationPreferencesDescription(),
+								OnClick:  func() { a.openNotificationPrefs(nps, c, "topics") },
+							},
+							{
+								Icon:     iui.GlyphIcon(icons.MaterialNotifications),
+								Title:    locales.NotificationSubscriptions(),
+								Subtitle: locales.NotificationSubscriptionsDescription(),
+								OnClick:  func() { a.openNotificationPrefs(nps, c, "subscriptions") },
+							},
+						}, iui.GroupedListOptions{Title: locales.AccountNotificationPreferencesTitle()})
+						iui.GroupedList([]iui.GroupedListItem{
+							{
+								Icon:     iui.GlyphIcon(icons.MaterialDeleteForever),
+								Title:    locales.AccountDeletion(),
+								Subtitle: locales.AccountDeletionHint(),
+								Danger:   true,
+								OnClick:  func() { dangerOpen.Set(true) },
+							},
+						}, iui.GroupedListOptions{Title: locales.AccountDangerZoneTitle()})
 					})
 				})
 				sv.Style(s.Of(s.Grow(1), s.MinHeight(0)))

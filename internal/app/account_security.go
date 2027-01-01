@@ -813,7 +813,7 @@ func (a *App) authFactorsPage(wide func() bool) {
 				if len(factors.Get()) == 0 {
 					return
 				}
-				iui.SegmentedList([]iui.SegmentedListItem{{
+				iui.GroupedList([]iui.GroupedListItem{{
 					Icon:     iui.GlyphIcon(icons.MaterialPassword),
 					Title:    locales.AccountPasswordChange(),
 					Subtitle: locales.AccountPasswordChangeDescription(),
@@ -2244,10 +2244,10 @@ func (a *App) securityPreferencesPage(wide func() bool) {
 				ui.Dynamic(func() {
 					cur := mode.Get()
 					busy := saving.Get()
-					items := make([]iui.SegmentedListItem, 0, 3)
+					items := make([]iui.GroupedListItem, 0, 3)
 					for _, opt := range securityModeOptions() {
 						o := opt
-						items = append(items, iui.SegmentedListItem{
+						items = append(items, iui.GroupedListItem{
 							Icon:     o.icon,
 							Title:    o.title,
 							Subtitle: o.desc,
@@ -2263,7 +2263,7 @@ func (a *App) securityPreferencesPage(wide func() bool) {
 							},
 						})
 					}
-					iui.SegmentedList(items)
+					iui.GroupedList(items)
 				})
 			})
 		})

@@ -869,25 +869,25 @@ func (a *App) affiliationDetailPage(id string, wide func() bool) {
 									s.Font(iui.FontSans), s.FontSize(13), s.FontWeight(s.Bold),
 									s.TextColor(iui.Dim), s.Padding(4, 0),
 								))
-								rows := []iui.SegmentedListItem{
+								rows := []iui.GroupedListItem{
 									{Icon: iui.GlyphIcon(icons.MaterialSchedule), Title: locales.AffiliationCreatedAt(), Subtitle: absoluteTime(c.Locale(), sp.CreatedAt)},
 								}
 								if sp.AffectedAt != nil {
-									rows = append(rows, iui.SegmentedListItem{
+									rows = append(rows, iui.GroupedListItem{
 										Icon: iui.FilledGlyphIcon(icons.MaterialCheckCircle), Title: locales.AffiliationUsedAt(),
 										Subtitle: absoluteTime(c.Locale(), *sp.AffectedAt),
 									})
 								}
 								if sp.ExpiresAt != nil {
-									rows = append(rows, iui.SegmentedListItem{
+									rows = append(rows, iui.GroupedListItem{
 										Icon: iui.GlyphIcon(icons.MaterialTimerOff), Title: locales.AffiliationExpiresAt(),
 										Subtitle: absoluteTime(c.Locale(), *sp.ExpiresAt),
 									})
 								}
 								rows = append(rows,
-									iui.SegmentedListItem{Icon: iui.PushPinIcon, Title: locales.AffiliationMaxUsages(), Subtitle: affiliationUsageLabel(sp)},
-									iui.SegmentedListItem{
-										Icon: iui.QuizIcon, Title: locales.AffiliationOnboardingTests(),
+									iui.GroupedListItem{Icon: iui.FilledGlyphIcon(icons.MaterialPushPin), Title: locales.AffiliationMaxUsages(), Subtitle: affiliationUsageLabel(sp)},
+									iui.GroupedListItem{
+										Icon: iui.GlyphIcon(icons.MaterialQuiz), Title: locales.AffiliationOnboardingTests(),
 										Subtitle: func() string {
 											if sp.SkipTests() {
 												return locales.AffiliationOnboardingTestsSkipped()
@@ -896,7 +896,7 @@ func (a *App) affiliationDetailPage(id string, wide func() bool) {
 										}(),
 									},
 								)
-								iui.SegmentedList(rows)
+								iui.GroupedList(rows)
 
 								if isInvite {
 									notice := ui.Column().Style(s.Of(

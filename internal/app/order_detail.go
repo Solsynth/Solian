@@ -630,55 +630,55 @@ func (a *App) orderDetailBody(c *ui.Context, order network.OrderDetail, revealed
 	}
 
 	orderDetailSectionTitle(locales.Details())
-	rows := []iui.SegmentedListItem{
+	rows := []iui.GroupedListItem{
 		{Icon: statusIcon, Title: locales.TransactionStatus(), Subtitle: statusLabel},
 	}
 	if merchant != "" {
-		rows = append(rows, iui.SegmentedListItem{
+		rows = append(rows, iui.GroupedListItem{
 			Icon: iui.GlyphIcon(icons.MaterialStorefront), Title: locales.WalletMerchant(), Subtitle: merchant,
 		})
 	}
 	if developer != "" && developer != merchant {
-		rows = append(rows, iui.SegmentedListItem{
+		rows = append(rows, iui.GroupedListItem{
 			Icon: iui.GlyphIcon(icons.MaterialBadge), Title: locales.DeveloperBadgeName(), Subtitle: developer,
 		})
 	}
 	if payer := orderDetailPayer(order); payer != "" {
-		rows = append(rows, iui.SegmentedListItem{
+		rows = append(rows, iui.GroupedListItem{
 			Icon: iui.GlyphIcon(icons.MaterialAccountBalanceWallet), Title: locales.WalletPaymentSource(), Subtitle: payer,
 		})
 	}
-	rows = append(rows, iui.SegmentedListItem{
+	rows = append(rows, iui.GroupedListItem{
 		Icon: iui.GlyphIcon(icons.MaterialSchedule), Title: locales.Date(), Subtitle: absoluteTime(c.Locale(), order.CreatedAt),
 	})
 	if order.ExpiredAt != nil {
 		expired := order.Status == network.OrderStatusUnpaid && !order.ExpiredAt.After(now)
-		rows = append(rows, iui.SegmentedListItem{
+		rows = append(rows, iui.GroupedListItem{
 			Icon: iui.GlyphIcon(icons.MaterialTimerOff), Title: locales.ExpiresAt(),
 			Subtitle: absoluteTime(c.Locale(), *order.ExpiredAt), Danger: expired,
 		})
 	}
 	if paidAt := order.PaidAt(); paidAt != nil {
-		rows = append(rows, iui.SegmentedListItem{
+		rows = append(rows, iui.GroupedListItem{
 			Icon: iui.FilledGlyphIcon(icons.MaterialCheckCircle), Title: locales.PaidAt(), Subtitle: absoluteTime(c.Locale(), *paidAt),
 		})
 	}
 	if remarks != "" && remarks != title {
-		rows = append(rows, iui.SegmentedListItem{
+		rows = append(rows, iui.GroupedListItem{
 			Icon: iui.GlyphIcon(icons.MaterialDescription), Title: locales.Remarks(), Subtitle: remarks,
 		})
 	}
-	iui.SegmentedList(rows)
+	iui.GroupedList(rows)
 
 	if methods := order.PaymentMethods(); len(methods) > 0 {
 		orderDetailSectionTitle(locales.PaymentMethods())
-		methodRows := make([]iui.SegmentedListItem, 0, len(methods))
+		methodRows := make([]iui.GroupedListItem, 0, len(methods))
 		for _, method := range methods {
-			methodRows = append(methodRows, iui.SegmentedListItem{
+			methodRows = append(methodRows, iui.GroupedListItem{
 				Icon: orderPaymentMethodIcon(method), Title: orderPaymentMethodLabel(method),
 			})
 		}
-		iui.SegmentedList(methodRows)
+		iui.GroupedList(methodRows)
 	}
 
 	refs := make([][2]string, 0, 2)
