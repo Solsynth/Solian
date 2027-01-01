@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/url"
 	"strings"
+	"sync/atomic"
 
 	"solian/internal/network"
 	"solian/locales"
@@ -36,6 +37,7 @@ type composeState struct {
 	linkURL     *ui.Signal[string]
 	doc         *richtext.Document
 	publishing  *ui.Signal[bool]
+	attachments  *ui.Signal[[]*composerAttachment]
 }
 
 func newComposeState(mode composeMode) *composeState {
@@ -46,6 +48,7 @@ func newComposeState(mode composeMode) *composeState {
 		linkURL:     ui.NewSignal(""),
 		doc:         richtext.NewDocument(richtext.ParseMarkdown("")),
 		publishing:  ui.NewSignal(false),
+		attachments:  ui.NewSignalFunc[[]*composerAttachment](nil, nil),
 	}
 }
 
@@ -121,6 +124,7 @@ func (a *App) publishCompose(c *ui.Context, st *composeState, onDone func()) {
 	if st == nil || st.publishing.Peek() {
 		return
 	}
+	atts := st.attachments.Peek()
 	req := network.CreatePostRequest{
 		Title:       strings.TrimSpace(st.title.Peek()),
 		Description: strings.TrimSpace(st.description.Peek()),
@@ -138,7 +142,7 @@ func (a *App) publishCompose(c *ui.Context, st *composeState, onDone func()) {
 		published = locales.ComposeLinkPublished()
 	case composeArticle:
 		body := strings.TrimSpace(st.doc.Text().Markdown())
-		if body == "" && req.Title == "" {
+		if body == "" && req.Title == "" && len(atts) == 0 {
 			return
 		}
 		req.Type = 1
@@ -146,7 +150,7 @@ func (a *App) publishCompose(c *ui.Context, st *composeState, onDone func()) {
 		published = locales.ComposeArticlePublished()
 	default:
 		body := strings.TrimSpace(st.doc.Text().Markdown())
-		if body == "" {
+		if body == "" && len(atts) == 0 {
 			return
 		}
 		req.Type = 0
@@ -159,11 +163,36 @@ func (a *App) publishCompose(c *ui.Context, st *composeState, onDone func()) {
 		return
 	}
 	st.publishing.Set(true)
+	taskTitle := req.Title
+	if taskTitle == "" {
+		taskTitle = locales.TaskPublishingPost()
+	}
+	taskID := a.tasks.addTask(taskTitle, taskTypePostPublish, taskInProgress, map[string]any{
+		"attachmentCount": len(atts),
+	})
+	jobCtx, cancelJob := context.WithCancel(context.Background())
+	var userCancelled atomic.Bool
+	a.tasks.setCancel(taskID, func() {
+		userCancelled.Store(true)
+		cancelJob()
+		for _, att := range atts {
+			if att.Entry != nil {
+				att.Entry.cancel()
+			}
+		}
+	})
 	go func() {
 		_, err := cs.CreatePost(context.Background(), req)
 		c.Post(func() {
+			defer cancelJob()
 			st.publishing.Set(false)
 			if err != nil {
+				if cancelled {
+					a.tasks.finishTask(taskID, taskCancelled, locales.TaskStatusCancelled(), "", nil)
+					showSnackbar(c, locales.TaskStatusCancelled())
+					return
+				}
+				a.tasks.finishTask(taskID, taskFailed, locales.TaskPublishFailed(), err.Error(), nil)
 				showSnackbar(c, err.Error())
 				return
 			}
@@ -239,6 +268,7 @@ func (a *App) openArticleCompose() {
 // a live Markdown preview.
 func (a *App) articleComposePage(wide func() bool) {
 	st := newComposeState(composeArticle)
+	ui.OnCleanup(func() { a.clearAttachments(st.attachments) })
 	zen := ui.NewSignal(false)
 	preview := ui.NewSignal(false)
 
@@ -296,6 +326,10 @@ func (a *App) articleComposePage(wide func() bool) {
 								Toolbar:     true,
 								MinHeight:   240,
 								Labels:      composeRichLabels(),
+								Actions:     composeToolbarActions(a, st),
+								OnPaste: func(text string) bool {
+									return a.attachPasted(ui.Current(), st.attachments, "post", text)
+								},
 							})
 							ed.Style(s.Of(s.Grow(1), s.MinHeight(0)))
 						})
@@ -460,6 +494,7 @@ func (a *App) composePostPage(wide func() bool) {
 		st = newComposeState(composeMoment)
 		a.momentState = st
 	}
+	ui.OnCleanup(func() { a.clearAttachments(st.attachments) })
 	page := ui.Column().Style(s.Of(
 		s.Width(s.Fill), s.Height(s.Fill), s.Background(iui.Base100),
 	))
@@ -487,6 +522,10 @@ func (a *App) composePostPage(wide func() bool) {
 					Toolbar:     true,
 					MinHeight:   160,
 					Labels:      composeRichLabels(),
+					Actions:     composeToolbarActions(a, st),
+					OnPaste: func(text string) bool {
+						return a.attachPasted(ui.Current(), st.attachments, "post", text)
+					},
 				})
 				ed.Style(s.Of(s.Grow(1), s.MinHeight(0)))
 			})
@@ -498,6 +537,9 @@ func (a *App) composePostPage(wide func() bool) {
 // screens and pushes the full-page composer on narrow screens, as Solian's
 // PostComposeScreen.show does.
 func (a *App) openMomentCompose() {
+	if a.momentState != nil {
+		a.clearAttachments(a.momentState.attachments)
+	}
 	a.momentState = newComposeState(composeMoment)
 	a.momentMin.Set(false)
 	a.momentExpanded.Set(false)
@@ -620,6 +662,10 @@ func (a *App) momentOverlay() {
 							Toolbar:     true,
 							MinHeight:   160,
 							Labels:      composeRichLabels(),
+							Actions:     composeToolbarActions(a, st),
+							OnPaste: func(text string) bool {
+								return a.attachPasted(ui.Current(), st.attachments, "post", text)
+							},
 						})
 						ed.Style(s.Of(s.Grow(1), s.MinHeight(0)))
 					})

@@ -128,6 +128,19 @@ type App struct {
 	reactionDialogPost   *ui.Signal[*network.Post]
 	reactionDialogTab    *ui.Signal[string]
 	reactionDialogFilter *ui.Signal[string]
+
+	// Background tasks (file uploads, post publishing) and their sheet.
+
+	// System overlay windows (desktop) and the top notification lane.
+	taskWin             *overlayWindow
+	taskWinShown        *ui.Signal[bool]
+	taskWinWant         bool
+	taskWinSyncPosted   bool
+	notices             *notificationOverlayStore
+	noticeWin           *overlayWindow
+	noticeWinShown      *ui.Signal[bool]
+	noticeWinWant       bool
+	noticeWinSyncPosted bool
 }
 
 // NewApp wires the app to its data source (the Solar Network client in main).
@@ -150,6 +163,9 @@ func NewApp(source Source, server string) *App {
 		me:              ui.NewSignalFunc[*network.CurrentAccount](nil, nil),
 		notifUnread:     ui.NewSignal(0),
 		chatUnread:      ui.NewSignal(0),
+		taskWinShown:    ui.NewSignal(false),
+		noticeWinShown:  ui.NewSignal(false),
+		notices:         newNotificationOverlayStore(),
 		wsEnabled:       ui.NewSignal(false),
 		wsState:         ui.NewSignal(network.WSStateDisconnected),
 		wsListeners:     map[uint64]func(network.WSPacket){},
@@ -170,6 +186,8 @@ func NewApp(source Source, server string) *App {
 	}
 	a.queries = newAppQueries(a)
 	a.timeline = newTimeline(a)
+	a.tasks = newTaskStore()
+	a.uploads = newUploadManager(a)
 	return a
 }
 
@@ -425,6 +443,7 @@ func (a *App) applyToken(token, refreshToken string, persist bool) {
 		a.notifSeenIDs = newBoundedIDSet(512)
 		a.chatSeenIDs = newBoundedIDSet(512)
 		a.stopWebSocket()
+		a.clearNotices()
 	} else if a.wsCtx != nil && a.token != prev {
 		a.restartWebSocket(a.wsCtx)
 	}
@@ -441,6 +460,9 @@ func (a *App) View() {
 	a.momentMin = ui.NewSignal(false)
 	a.momentExpanded = ui.NewSignal(false)
 	a.linkOpen = ui.NewSignal(false)
+	a.taskSheet = ui.NewSignal(false)
+	a.taskExpanded = ui.NewSignalFunc(map[string]bool{}, nil)
+	a.tasks.attach(c)
 	a.reactionOverrides = ui.NewSignalFunc(map[string]reactionSnapshot{}, nil)
 	a.bookmarkOverrides = ui.NewSignalFunc(map[string]bool{}, nil)
 	a.reactionDialogOpen = ui.NewSignal(false)
@@ -481,6 +503,9 @@ func (a *App) View() {
 	a.composeMenuView(c)
 	a.momentOverlay()
 	a.linkComposeView()
+	a.taskOverlay(c)
+	a.notificationsOverlay(c)
+	a.taskSheetView()
 }
 
 func (a *App) rail() {

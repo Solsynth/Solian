@@ -108,6 +108,7 @@ func (s *richChatStub) SendChatMessageWithOptions(ctx context.Context, roomID st
 	if s.failSend {
 		return network.ChatMessage{}, errors.New("network timeout")
 	}
+	s.sent = append(s.sent, req)
 	msg := network.ChatMessage{
 		ID:               "m-sent-" + req.ClientMessageID,
 		ChatRoomID:       roomID,

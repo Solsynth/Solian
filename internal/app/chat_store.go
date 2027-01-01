@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"slices"
 	"sort"
@@ -11,6 +12,7 @@ import (
 	"time"
 
 	"solian/internal/network"
+	"solian/locales"
 
 	"src.solsynth.dev/islandui/iuf/ui"
 )
@@ -80,6 +82,11 @@ type chatEntry struct {
 	msg     network.ChatMessage
 	state   chatSendState
 	errText string
+	// localAttachments are the composer attachments of a message still
+	// uploading or failed to send, kept so a retry joins the same uploads.
+	localAttachments []*composerAttachment
+	uploading        bool
+	uploadProgress   float64
 }
 
 func (e chatEntry) key() string {
@@ -152,6 +159,7 @@ type chatStore struct {
 	composerExpanded *ui.Signal[bool]
 	composerTab      *ui.Signal[int]
 	draft            *ui.Signal[string]
+	attachments      *ui.Signal[[]*composerAttachment]
 	replyingTo       *ui.Signal[*network.ChatMessage]
 	editingMsg       *ui.Signal[*network.ChatMessage]
 
@@ -320,6 +328,7 @@ func (st *chatStore) wsClient() *network.WSClient {
 }
 
 func (st *chatStore) close() {
+	st.clearAttachments()
 	if ws := st.wsClient(); ws != nil {
 		if active := st.activeRoomID.Peek(); active != "" {
 			_ = ws.UnsubscribeRoom(active)
@@ -1150,6 +1159,7 @@ func (st *chatStore) selectRoom(roomID string) {
 		st.editingMsg.Set(nil)
 		st.infoOpen.Set(false)
 		st.composerExpanded.Set(false)
+		st.clearAttachments()
 	}
 	st.clearRoomUnread(roomID)
 
@@ -1409,11 +1419,15 @@ func (st *chatStore) cancelComposerAction() {
 func (st *chatStore) submitComposer() {
 	roomID := st.activeRoomID.Peek()
 	text := strings.TrimSpace(st.draft.Peek())
-	if roomID == "" || text == "" || st.cs == nil {
+	atts := st.attachments.Peek()
+	if roomID == "" || (text == "" && len(atts) == 0) || st.cs == nil {
 		return
 	}
 
 	if editing := st.editingMsg.Peek(); editing != nil {
+		if text == "" {
+			return
+		}
 		msgID := editing.ID
 		st.editingMsg.Set(nil)
 		st.draft.Set("")
@@ -1451,6 +1465,7 @@ func (st *chatStore) submitComposer() {
 	st.replyingTo.Set(nil)
 	st.composerExpanded.Set(false)
 	st.draft.Set("")
+	st.attachments.Set(nil)
 	st.lastTypingSentAt = time.Time{}
 
 	nonce := nextChatNonce()
@@ -1486,27 +1501,33 @@ func (st *chatStore) submitComposer() {
 
 	curMap := cloneMap(st.messagesByRoom.Peek())
 	curMap[roomID] = append(slices.Clone(curMap[roomID]), chatEntry{
-		msg:   optimistic,
-		state: chatStateSending,
+		msg:              optimistic,
+		state:            chatStateSending,
+		localAttachments: atts,
+		uploading:        len(atts) > 0,
 	})
 	st.messagesByRoom.Set(curMap)
 	st.scrollToBottom(true)
 
-	st.dispatchSend(roomID, nonce, text, replyID)
+	st.dispatchSend(roomID, nonce, text, replyID, atts)
 }
 
 func (st *chatStore) retrySend(roomID, nonce string) {
 	entries := st.messagesByRoom.Peek()[roomID]
 	var text string
 	var replyID *string
+	var atts []*composerAttachment
 	found := false
 	nextEntries := slices.Clone(entries)
 	for i := range nextEntries {
 		if nextEntries[i].msg.ClientMessageID == nonce {
 			nextEntries[i].state = chatStateSending
 			nextEntries[i].errText = ""
+			nextEntries[i].uploading = len(nextEntries[i].localAttachments) > 0
+			nextEntries[i].uploadProgress = 0
 			text = nextEntries[i].msg.Content
 			replyID = nextEntries[i].msg.RepliedMessageID
+			atts = nextEntries[i].localAttachments
 			found = true
 			break
 		}
@@ -1517,24 +1538,41 @@ func (st *chatStore) retrySend(roomID, nonce string) {
 	curMap := cloneMap(st.messagesByRoom.Peek())
 	curMap[roomID] = nextEntries
 	st.messagesByRoom.Set(curMap)
-	st.dispatchSend(roomID, nonce, text, replyID)
+	st.dispatchSend(roomID, nonce, text, replyID, atts)
 }
 
-func (st *chatStore) dispatchSend(roomID, nonce, text string, replyID *string) {
+func (st *chatStore) dispatchSend(roomID, nonce, text string, replyID *string, atts []*composerAttachment) {
 	go func() {
 		var (
 			sent network.ChatMessage
 			err  error
 		)
-		if st.rich != nil {
-			sent, err = st.rich.SendChatMessageWithOptions(st.ctx, roomID, network.SendChatMessageRequest{
-				Content:          text,
-				ClientMessageID:  nonce,
-				Nonce:            nonce,
-				RepliedMessageID: replyID,
+		ids, uploadErr := st.app.uploadedAttachmentIDs(atts, func(i, total int, fraction float64) {
+			progress := (float64(i) + fraction) / float64(total)
+			st.c.Post(func() {
+				st.setUploadProgress(roomID, nonce, progress)
+				st.sendUploadingStatus(roomID, progress, false)
 			})
-		} else {
-			sent, err = st.cs.SendChatMessage(st.ctx, roomID, text)
+		})
+		if uploadErr != nil {
+			err = uploadErr
+		} else if len(atts) > 0 {
+			st.c.Post(func() { st.sendUploadingStatus(roomID, 1, true) })
+		}
+		if err == nil {
+			if st.rich != nil {
+				sent, err = st.rich.SendChatMessageWithOptions(st.ctx, roomID, network.SendChatMessageRequest{
+					Content:          text,
+					ClientMessageID:  nonce,
+					Nonce:            nonce,
+					RepliedMessageID: replyID,
+					AttachmentsID:    ids,
+				})
+			} else if len(ids) > 0 {
+				err = errors.New("this connection cannot attach files")
+			} else {
+				sent, err = st.cs.SendChatMessage(st.ctx, roomID, text)
+			}
 		}
 		if st.ctx.Err() != nil {
 			return
@@ -1547,6 +1585,7 @@ func (st *chatStore) dispatchSend(roomID, nonce, text string, replyID *string) {
 					if entries[i].msg.ClientMessageID == nonce {
 						entries[i].state = chatStateFailed
 						entries[i].errText = err.Error()
+						entries[i].uploading = false
 						break
 					}
 				}
@@ -1555,6 +1594,20 @@ func (st *chatStore) dispatchSend(roomID, nonce, text string, replyID *string) {
 				showSnackbar(st.c, err.Error())
 				return
 			}
+			for _, att := range atts {
+				st.app.uploads.forget(att.ID)
+			}
+			curMap := cloneMap(st.messagesByRoom.Peek())
+			entries := slices.Clone(curMap[roomID])
+			for i := range entries {
+				if entries[i].msg.ClientMessageID == nonce {
+					entries[i].localAttachments = nil
+					entries[i].uploading = false
+					break
+				}
+			}
+			curMap[roomID] = entries
+			st.messagesByRoom.Set(curMap)
 			if sent.ClientMessageID == "" {
 				sent.ClientMessageID = nonce
 			}

@@ -43,6 +43,7 @@ func main() {
 			Content:         ui.View(application.View),
 		})
 		application.SetWindow(win)
+		win.OnClosed(application.CloseOverlayWindow)
 	})
 	if err := iuf.App.Run(); err != nil {
 		log.Fatal(err)

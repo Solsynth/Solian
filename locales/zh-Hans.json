@@ -735,4 +735,14 @@
   "calendarEvent": "日程",
   "previousMonth": "上个月",
   "nextMonth": "下个月"
+  "removeAttachment": "移除 {name}",
+  "taskPublishedPost": "帖子已发布",
+  "taskStageCreatingUpload": "创建上传",
+  "taskStageUploadingSource": "上传源文件",
+  "taskStageUploadingThumbnail": "上传缩略图",
+  "taskWorking": "进行中",
+  "tasks": "任务",
+  "untitled": "未命名",
+  "socialCreditsInfo": "关于社交信用",
+  "tasksCount": "{count} 个任务",
 }

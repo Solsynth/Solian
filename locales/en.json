@@ -2694,98 +2694,140 @@
   "@countdownSecondsFuture": {
     "description": "Future countdown in seconds.",
     "placeholders": {
-      "count": {"type": "String", "example": "30"}
+      "count": {
+        "type": "String",
+        "example": "30"
+      }
     }
   },
   "countdownSecondsPast": "{count}s ago",
   "@countdownSecondsPast": {
     "description": "Past countdown in seconds.",
     "placeholders": {
-      "count": {"type": "String", "example": "30"}
+      "count": {
+        "type": "String",
+        "example": "30"
+      }
     }
   },
   "countdownMinutesFuture": "in {count}m",
   "@countdownMinutesFuture": {
     "description": "Future countdown in minutes.",
     "placeholders": {
-      "count": {"type": "String", "example": "5"}
+      "count": {
+        "type": "String",
+        "example": "5"
+      }
     }
   },
   "countdownMinutesPast": "{count}m ago",
   "@countdownMinutesPast": {
     "description": "Past countdown in minutes.",
     "placeholders": {
-      "count": {"type": "String", "example": "5"}
+      "count": {
+        "type": "String",
+        "example": "5"
+      }
     }
   },
   "countdownHoursFuture": "in {count}h",
   "@countdownHoursFuture": {
     "description": "Future countdown in hours.",
     "placeholders": {
-      "count": {"type": "String", "example": "3"}
+      "count": {
+        "type": "String",
+        "example": "3"
+      }
     }
   },
   "countdownHoursPast": "{count}h ago",
   "@countdownHoursPast": {
     "description": "Past countdown in hours.",
     "placeholders": {
-      "count": {"type": "String", "example": "3"}
+      "count": {
+        "type": "String",
+        "example": "3"
+      }
     }
   },
   "countdownDaysFuture": "in {count}d",
   "@countdownDaysFuture": {
     "description": "Future countdown in days.",
     "placeholders": {
-      "count": {"type": "String", "example": "2"}
+      "count": {
+        "type": "String",
+        "example": "2"
+      }
     }
   },
   "countdownDaysPast": "{count}d ago",
   "@countdownDaysPast": {
     "description": "Past countdown in days.",
     "placeholders": {
-      "count": {"type": "String", "example": "2"}
+      "count": {
+        "type": "String",
+        "example": "2"
+      }
     }
   },
   "countdownWeeksFuture": "in {count}w",
   "@countdownWeeksFuture": {
     "description": "Future countdown in weeks.",
     "placeholders": {
-      "count": {"type": "String", "example": "1"}
+      "count": {
+        "type": "String",
+        "example": "1"
+      }
     }
   },
   "countdownWeeksPast": "{count}w ago",
   "@countdownWeeksPast": {
     "description": "Past countdown in weeks.",
     "placeholders": {
-      "count": {"type": "String", "example": "1"}
+      "count": {
+        "type": "String",
+        "example": "1"
+      }
     }
   },
   "countdownMonthsFuture": "in {count}mo",
   "@countdownMonthsFuture": {
     "description": "Future countdown in months.",
     "placeholders": {
-      "count": {"type": "String", "example": "2"}
+      "count": {
+        "type": "String",
+        "example": "2"
+      }
     }
   },
   "countdownMonthsPast": "{count}mo ago",
   "@countdownMonthsPast": {
     "description": "Past countdown in months.",
     "placeholders": {
-      "count": {"type": "String", "example": "2"}
+      "count": {
+        "type": "String",
+        "example": "2"
+      }
     }
   },
   "countdownYearsFuture": "in {count}y",
   "@countdownYearsFuture": {
     "description": "Future countdown in years.",
     "placeholders": {
-      "count": {"type": "String", "example": "1"}
+      "count": {
+        "type": "String",
+        "example": "1"
+      }
     }
   },
   "countdownYearsPast": "{count}y ago",
   "@countdownYearsPast": {
     "description": "Past countdown in years.",
     "placeholders": {
-      "count": {"type": "String", "example": "1"}
+      "count": {
+        "type": "String",
+        "example": "1"
+      }
     }
   },
   "eventAllDay": "All Day",
@@ -3012,7 +3054,10 @@
   "@eventHubSearchResults": {
     "description": "Heading over calendar search results.",
     "placeholders": {
-      "count": {"type": "String", "example": "3"}
+      "count": {
+        "type": "String",
+        "example": "3"
+      }
     }
   },
   "eventHubSelectedDate": "Selected date",
@@ -3043,7 +3088,10 @@
   "@eventHubWeekNumber": {
     "description": "Title of a week in the calendar week view.",
     "placeholders": {
-      "week": {"type": "String", "example": "1"}
+      "week": {
+        "type": "String",
+        "example": "1"
+      }
     }
   },
   "eventHubWeekdayFri": "Fri",
@@ -3261,5 +3309,705 @@
   "nextMonth": "Next month",
   "@nextMonth": {
     "description": "Accessible label for the calendar's next month button."
-  }
+  "@addReaction": {
+    "description": "Button that opens the custom reaction picker."
+  },
+  "@attachFiles": {
+    "description": "Button label for picking files to attach."
+  },
+  "@attachmentOnCloud": {
+    "description": "Label for an attachment stored in the cloud."
+  },
+  "@attitudeNegative": {
+    "description": "Reaction attitude option: negative."
+  },
+  "@attitudeNeutral": {
+    "description": "Reaction attitude option: neutral."
+  },
+  "@attitudePositive": {
+    "description": "Reaction attitude option: positive."
+  },
+  "@cancelUpload": {
+    "description": "Button that cancels an upload."
+  },
+  "@chatAttachAudio": {
+    "description": "Composer attachment option: audio files."
+  },
+  "@chatAttachFile": {
+    "description": "Composer attachment option: any file."
+  },
+  "@chatAttachImage": {
+    "description": "Composer attachment option: image files."
+  },
+  "@chatAttachVideo": {
+    "description": "Composer attachment option: video files."
+  },
+  "@chatComposerAttachments": {
+    "description": "Chat composer drawer tab: attachments."
+  },
+  "@chatComposerBold": {
+    "description": "Chat composer formatting action: bold."
+  },
+  "@chatComposerCode": {
+    "description": "Chat composer formatting action: code block."
+  },
+  "@chatComposerFeatures": {
+    "description": "Chat composer drawer tab: formatting actions."
+  },
+  "@chatComposerLink": {
+    "description": "Chat composer formatting action: link."
+  },
+  "@chatComposerQuote": {
+    "description": "Chat composer formatting action: block quote."
+  },
+  "@chatMessageNotFound": {
+    "description": "Toast when a jump target message is missing."
+  },
+  "@copyStickerCode": {
+    "description": "Context menu action copying a sticker placeholder."
+  },
+  "@customReaction": {
+    "description": "Reaction picker tab for sticker reactions."
+  },
+  "@customReactionHint": {
+    "description": "Explanation under the custom reaction picker."
+  },
+  "@loadMore": {
+    "description": "Button that loads the next page."
+  },
+  "@marketplace": {
+    "description": "Sticker page tab: the public marketplace."
+  },
+  "@moveDown": {
+    "description": "Reorder action moving an item down."
+  },
+  "@moveUp": {
+    "description": "Reorder action moving an item up."
+  },
+  "@myStickers": {
+    "description": "Sticker page tab: owned sticker packs."
+  },
+  "@noStickerPacks": {
+    "description": "Empty state when no sticker packs exist."
+  },
+  "@noStickersInPack": {
+    "description": "Empty state inside a sticker pack."
+  },
+  "@orderByPopularity": {
+    "description": "Sticker pack sort option."
+  },
+  "@orderByReleaseDate": {
+    "description": "Sticker pack sort option."
+  },
+  "@reactionAttitude": {
+    "description": "Heading above the reaction attitude choices."
+  },
+  "@reactionHistory": {
+    "description": "Reaction picker tab listing recent reactions."
+  },
+  "removeAttachment": "Remove {name}",
+  "@removeAttachment": {
+    "description": "Button removing one attachment.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "photo.png"
+      }
+    }
+  },
+  "@retryUpload": {
+    "description": "Button retrying a failed upload."
+  },
+  "@stickerCodeCopied": {
+    "description": "Toast after copying a sticker placeholder."
+  },
+  "@stickerPackAdd": {
+    "description": "Button adding a sticker pack to the collection."
+  },
+  "@stickerPackAdded": {
+    "description": "Toast after adding a sticker pack."
+  },
+  "@stickerPackCount": {
+    "description": "How many stickers a pack holds.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "12"
+      }
+    }
+  },
+  "@stickerPackNotFound": {
+    "description": "Empty state for a missing sticker pack."
+  },
+  "@stickerPackRemove": {
+    "description": "Button removing a sticker pack from the collection."
+  },
+  "@stickerPackRemoveConfirm": {
+    "description": "Confirmation body before removing a sticker pack."
+  },
+  "@stickerPackRemoved": {
+    "description": "Toast after removing a sticker pack."
+  },
+  "@stickerPackTitle": {
+    "description": "Title of the sticker pack sheet."
+  },
+  "@stickerPackUnavailable": {
+    "description": "Error shown when a sticker pack cannot load."
+  },
+  "@stickerPlaceholder": {
+    "description": "Label for the custom sticker reaction input."
+  },
+  "@stickerSearch": {
+    "description": "Sticker search field placeholder."
+  },
+  "@stickerSignInBody": {
+    "description": "Sticker page sign-in prompt body."
+  },
+  "@stickerSignInTitle": {
+    "description": "Sticker page sign-in prompt title."
+  },
+  "@stickers": {
+    "description": "Composer action opening the sticker picker."
+  },
+  "@taskChunksCount": {
+    "description": "Upload rate line: chunks uploaded.",
+    "placeholders": {
+      "current": {
+        "type": "String",
+        "example": "2"
+      },
+      "total": {
+        "type": "String",
+        "example": "3"
+      }
+    }
+  },
+  "@taskCompletedJustNow": {
+    "description": "Task pill subtitle after a single task completes."
+  },
+  "@taskDownloading": {
+    "description": "Task status line while downloading."
+  },
+  "@taskFileTransmission": {
+    "description": "Task details heading for uploads and downloads."
+  },
+  "@taskMoreCount": {
+    "description": "Task pill subtitle suffix for other visible tasks.",
+    "placeholders": {
+      "count": {
+        "type": "String",
+        "example": "2"
+      }
+    }
+  },
+  "@taskOverlay": {
+    "description": "Window title of the floating task overlay."
+  },
+  "@taskPostPublishPublishing": {
+    "description": "Task stage while a post is publishing."
+  },
+  "@taskProcessing": {
+    "description": "Task status line while processing."
+  },
+  "@taskProgress": {
+    "description": "Accessible suffix after a task percentage."
+  },
+  "@taskPublishFailed": {
+    "description": "Task title when publishing a post failed."
+  },
+  "taskPublishedPost": "Post published",
+  "@taskPublishedPost": {
+    "description": "Task title when a post published."
+  },
+  "@taskPublishingPost": {
+    "description": "Task title while a post is publishing."
+  },
+  "@taskStageCompleted": {
+    "description": "Upload stage label: completed."
+  },
+  "@taskStageCreatingUpload": {
+    "description": "Upload stage label: creating upload."
+  },
+  "@taskStageFallingBack": {
+    "description": "Upload stage label: falling back to direct upload."
+  },
+  "@taskStageFinalizing": {
+    "description": "Upload stage label: finalizing."
+  },
+  "taskStageHashing": "Hashing file",
+  "@taskStageHashing": {
+    "description": "Upload stage label: hashing the file."
+  },
+  "@taskStagePreparing": {
+    "description": "Upload stage label: preparing."
+  },
+  "taskStagePreparingMedia": "Preparing media",
+  "@taskStagePreparingMedia": {
+    "description": "Upload stage label: preparing media."
+  },
+  "@taskStageUploadingCompression": {
+    "description": "Upload stage label: uploading the compressed copy."
+  },
+  "taskStageUploadingSource": "Uploading source",
+  "@taskStageUploadingSource": {
+    "description": "Upload stage label: uploading the source file."
+  },
+  "taskStageUploadingThumbnail": "Uploading thumbnail",
+  "@taskStageUploadingThumbnail": {
+    "description": "Upload stage label: uploading the thumbnail."
+  },
+  "@taskStatusCancelled": {
+    "description": "Task status label: cancelled."
+  },
+  "@taskStatusCompleted": {
+    "description": "Task status label: completed."
+  },
+  "@taskStatusExpired": {
+    "description": "Task status label: expired."
+  },
+  "@taskStatusFailed": {
+    "description": "Task status label: failed."
+  },
+  "@taskStatusInProgress": {
+    "description": "Task status label: in progress."
+  },
+  "@taskStatusPaused": {
+    "description": "Task status label: paused."
+  },
+  "@taskStatusPending": {
+    "description": "Task status label: pending."
+  },
+  "@taskTypeAccountCheckIn": {
+    "description": "Task type label: daily check-in."
+  },
+  "@taskTypeDriveDownload": {
+    "description": "Task type label: drive download."
+  },
+  "@taskTypeDriveUpload": {
+    "description": "Task type label: drive upload."
+  },
+  "@taskTypePostPublish": {
+    "description": "Task type label: post publishing."
+  },
+  "@taskUploadCanceled": {
+    "description": "Task title when an upload was canceled.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "photo.png"
+      }
+    }
+  },
+  "@taskUploadFailed": {
+    "description": "Task title when an upload failed.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "photo.png"
+      }
+    }
+  },
+  "@taskUploadedFile": {
+    "description": "Task title when a file finished uploading.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "photo.png"
+      }
+    }
+  },
+  "@taskUploadingFile": {
+    "description": "Task title while a file is uploading.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "photo.png"
+      }
+    }
+  },
+  "taskWorking": "Working",
+  "@taskWorking": {
+    "description": "Task pill subtitle while a task is active."
+  },
+  "tasks": "Tasks",
+  "@tasks": {
+    "description": "Accessible label of the task overlay."
+  },
+  "@tasksCancel": {
+    "description": "Button that cancels a task."
+  },
+  "@tasksClearAll": {
+    "description": "Button clearing every task."
+  },
+  "@tasksClearFinished": {
+    "description": "Button clearing finished tasks."
+  },
+  "@tasksEmpty": {
+    "description": "Empty state of the tasks sheet."
+  },
+  "@tasksTitle": {
+    "description": "Title of the tasks sheet."
+  },
+  "@tasksTotalCount": {
+    "description": "Header count of the tasks sheet.",
+    "placeholders": {
+      "count": {
+        "type": "String",
+        "example": "3"
+      }
+    }
+  },
+  "untitled": "Untitled",
+  "@untitled": {
+    "description": "Fallback title for an untitled item."
+  },
+  "@uploadingPercent": {
+    "description": "Upload progress label.",
+    "placeholders": {
+      "percent": {
+        "type": "String",
+        "example": "42"
+      }
+    }
+  },
+  "@progressTitle": {
+    "description": "Progress page title and hub row."
+  },
+  "@progressSignInBody": {
+    "description": "Progress page sign-in prompt body."
+  },
+  "@tabAchievements": {
+    "description": "Progress page: achievements tab."
+  },
+  "@tabQuests": {
+    "description": "Progress page: quests tab."
+  },
+  "@tabRewards": {
+    "description": "Progress page: rewards tab."
+  },
+  "@searchAchievements": {
+    "description": "Achievements search field placeholder."
+  },
+  "@noAchievements": {
+    "description": "Achievements tab empty state."
+  },
+  "@noQuests": {
+    "description": "Quests tab empty state."
+  },
+  "@noSearchResults": {
+    "description": "Empty search results title."
+  },
+  "@overallProgress": {
+    "description": "Achievement stats card heading."
+  },
+  "@completedCount": {
+    "description": "Stat item label for completed count."
+  },
+  "@hiddenCount": {
+    "description": "Stat item label for hidden achievements count."
+  },
+  "@completedAtTime": {
+    "description": "Achievement detail: completion time.",
+    "placeholders": {
+      "time": {
+        "type": "String",
+        "example": "2h ago"
+      }
+    }
+  },
+  "@stagesTitle": {
+    "description": "Achievement detail: series stages heading."
+  },
+  "@rewardsTitle": {
+    "description": "Achievement detail: rewards heading."
+  },
+  "@rewardExperience": {
+    "description": "Reward row: experience points.",
+    "placeholders": {
+      "count": {
+        "type": "String",
+        "example": "50"
+      }
+    }
+  },
+  "@nextReset": {
+    "description": "Quest card: next reset time.",
+    "placeholders": {
+      "time": {
+        "type": "String",
+        "example": "tomorrow"
+      }
+    }
+  },
+  "@questDaily": {
+    "description": "Quest schedule badge: daily."
+  },
+  "@questWeekly": {
+    "description": "Quest schedule badge: weekly."
+  },
+  "@questMonthly": {
+    "description": "Quest schedule badge: monthly."
+  },
+  "@noRewardsYet": {
+    "description": "Rewards tab empty state."
+  },
+  "@badgeInfoDescription": {
+    "description": "Badges tab intro card body."
+  },
+  "@activate": {
+    "description": "Button that activates a badge."
+  },
+  "@failedLoad": {
+    "description": "Generic failed-to-load heading."
+  },
+  "@levelingTitle": {
+    "description": "Leveling page title and hub row."
+  },
+  "@levelingSignInBody": {
+    "description": "Leveling page sign-in prompt body."
+  },
+  "@levelingExperience": {
+    "description": "Level progress line: experience total.",
+    "placeholders": {
+      "exp": {
+        "type": "String",
+        "example": "1.2K"
+      }
+    }
+  },
+  "@levelingHistoryTitle": {
+    "description": "Leveling history list heading."
+  },
+  "@socialCreditsTitle": {
+    "description": "Social credits tab title."
+  },
+  "@socialCreditsPoor": {
+    "description": "Social credit tier under 100."
+  },
+  "@socialCreditsNormal": {
+    "description": "Social credit tier 100-150."
+  },
+  "@socialCreditsGood": {
+    "description": "Social credit tier 150-200."
+  },
+  "@socialCreditsExcellent": {
+    "description": "Social credit tier 200+."
+  },
+  "@socialCreditsDescription": {
+    "description": "Social credits explanation dialog body."
+  },
+  "@noHistoryYet": {
+    "description": "Empty history list state."
+  },
+  "@relationshipsTitle": {
+    "description": "Relationships page title and hub row."
+  },
+  "@relationshipsSignInBody": {
+    "description": "Relationships page sign-in prompt body."
+  },
+  "@addFriend": {
+    "description": "Relationships page: add friend action."
+  },
+  "@addFriendHint": {
+    "description": "Relationships page: add friend row subtitle."
+  },
+  "@friendRequests": {
+    "description": "Relationships page: friend requests row and sheet title."
+  },
+  "@friendRequestsHint": {
+    "description": "Relationships page: friend requests row subtitle.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "2"
+      }
+    }
+  },
+  "@friendRequestsEmpty": {
+    "description": "Empty state of the friend requests sheet."
+  },
+  "@noRelationships": {
+    "description": "Empty state of the relationships list."
+  },
+  "@relationships": {
+    "description": "Relationships destination label."
+  },
+  "@relationshipStatusCloseFriend": {
+    "description": "Relationship status badge: close friend."
+  },
+  "@relationshipStatusFriend": {
+    "description": "Relationship status badge: friend."
+  },
+  "@relationshipStatusMuted": {
+    "description": "Relationship status badge: muted."
+  },
+  "@relationshipStatusBlocked": {
+    "description": "Relationship status badge: blocked."
+  },
+  "@pendingRequest": {
+    "description": "Relationship status badge: incoming friend request."
+  },
+  "@waitingRequest": {
+    "description": "Relationship status badge: outgoing friend request."
+  },
+  "@requestExpiredIn": {
+    "description": "Relationship status badge: request expiry.",
+    "placeholders": {
+      "time": {
+        "type": "String",
+        "example": "7 days"
+      }
+    }
+  },
+  "@acceptRequest": {
+    "description": "Button accepting a friend request."
+  },
+  "@declineRequest": {
+    "description": "Button declining a friend request."
+  },
+  "@cancelRequest": {
+    "description": "Button withdrawing an outgoing friend request."
+  },
+  "@searchAccounts": {
+    "description": "Add friend dialog: search field label."
+  },
+  "@searchAccountsPlaceholder": {
+    "description": "Add friend dialog: search field placeholder."
+  },
+  "@noAccountsFound": {
+    "description": "Add friend dialog: empty search result."
+  },
+  "@friendRequestsHintShort": {
+    "description": "Friend requests row helper.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Alice"
+      }
+    }
+  },
+  "@relationshipFriend": {
+    "description": "Relationship badge friend."
+  },
+  "@userBlocked": {
+    "description": "Toast after blocking a user."
+  },
+  "@userMuted": {
+    "description": "Toast after muting a user."
+  },
+  "@userUnmuted": {
+    "description": "Toast after unmuting a user."
+  },
+  "@closeFriendAdded": {
+    "description": "Toast after adding a close friend."
+  },
+  "@closeFriendRemoved": {
+    "description": "Toast after removing a close friend."
+  },
+  "@relationshipDeleted": {
+    "description": "Toast after deleting a relationship."
+  },
+  "@aliasUpdated": {
+    "description": "Toast after updating an alias."
+  },
+  "@aliasCleared": {
+    "description": "Toast after clearing an alias."
+  },
+  "@friendRequestAccepted": {
+    "description": "Toast after accepting a friend request.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "@alice"
+      }
+    }
+  },
+  "@friendRequestDeclined": {
+    "description": "Toast after declining a friend request.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "@alice"
+      }
+    }
+  },
+  "@friendRequestSent": {
+    "description": "Toast after sending a friend request.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "@alice"
+      }
+    }
+  },
+  "@addCloseFriend": {
+    "description": "Relationship menu: add close friend."
+  },
+  "@removeCloseFriend": {
+    "description": "Relationship menu: remove close friend."
+  },
+  "@blockUser": {
+    "description": "Relationship menu: block user and duration dialog title."
+  },
+  "@unblockUser": {
+    "description": "Relationship menu: unblock user."
+  },
+  "@muteUser": {
+    "description": "Relationship menu: mute user."
+  },
+  "@unmuteUser": {
+    "description": "Relationship menu and duration dialog: unmute user."
+  },
+  "@updateMuteDuration": {
+    "description": "Relationship menu: change mute duration."
+  },
+  "@setAlias": {
+    "description": "Relationship menu: set alias dialog title."
+  },
+  "@alias": {
+    "description": "Alias input field label."
+  },
+  "@aliasHint": {
+    "description": "Alias input field placeholder."
+  },
+  "@clearAlias": {
+    "description": "Button clearing a relationship alias."
+  },
+  "@forgotRelationship": {
+    "description": "Relationship menu: forget relationship and confirm title."
+  },
+  "@forgotRelationshipConfirm": {
+    "description": "Confirmation body before deleting a relationship.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "@alice"
+      }
+    }
+  },
+  "@duration30Minutes": {
+    "description": "Expiry option: 30 minutes."
+  },
+  "@duration1Hour": {
+    "description": "Expiry option: 1 hour."
+  },
+  "@duration24Hours": {
+    "description": "Expiry option: 24 hours."
+  },
+  "@duration7Days": {
+    "description": "Expiry option: 7 days."
+  },
+  "@duration30Days": {
+    "description": "Expiry option: 30 days."
+  },
+  "@permanent": {
+    "description": "Expiry option: permanent."
+  },
+  "@moreActions": {
+    "description": "Accessible label of a more actions button."
+  },
+  "@socialCreditsInfo": {
+    "description": "Accessible label of the social credits info button."
+  },
+  "tasksCount": "{count} tasks",
 }

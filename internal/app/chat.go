@@ -61,7 +61,13 @@ func (a *App) chatPage(wide func() bool) {
 	}
 
 	st := newChatStore(a, c, cs)
-	ui.OnCleanup(st.close)
+	a.chatActive = st
+	ui.OnCleanup(func() {
+		if a.chatActive == st {
+			a.chatActive = nil
+		}
+		st.close()
+	})
 	st.start(wide())
 	a.observeBottomNavScroll(st.listScroll)
 	ui.Watch(func() bool { return st.activeRoomID.Get() != "" }, func(open, _ bool) {
@@ -1677,7 +1683,14 @@ func (a *App) chatComposerPill(st *chatStore, roomID, roomTitle string) {
 				})
 			})
 
-			// Single-row floating PillSurface composer: [+] [frameless input] [send icon].
+			// Pending attachments sit above the input row, each showing its upload.
+			ui.Show(func() bool { return len(st.attachments.Get()) > 0 }, func() {
+				ui.Box().Style(s.Of(s.Width(s.Fill), s.Padding(2, 4, 0, 4))).Children(func() {
+					a.attachmentStrip(st.attachments, "chat_message", true)
+				})
+			})
+
+			// Single-row floating PillSurface composer: [+] [attach] [frameless input] [send icon].
 			ui.Row().Style(s.Of(
 				s.Direction(s.Horizontal), s.Width(s.Fill), s.Align(s.Center), s.Gap(4),
 			)).Children(func() {
@@ -1707,6 +1720,7 @@ func (a *App) chatComposerPill(st *chatStore, roomID, roomTitle string) {
 							st.sendTypingStatus(roomID)
 						}
 					}).
+					OnPaste(st.pasteAttachments).
 					OnSubmit(st.submitComposer).
 					Style(s.Of(
 						s.Grow(1), s.MinWidth(0), s.Height(36),

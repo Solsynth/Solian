@@ -35,6 +35,7 @@ var (
 	_                    PostActionSource              = (*network.Client)(nil)
 	_                    RealmSource                   = (*network.Client)(nil)
 	_                    RealmDetailSource             = (*network.Client)(nil)
+	_                    UploadSource                  = (*network.Client)(nil)
 )
 
 // isStubSource reports whether src is a non-client source (test stub), which

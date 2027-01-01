@@ -1062,11 +1062,12 @@ type ChatOnlineStatus struct {
 
 // SendChatMessageRequest is the JSON payload for POST /messager/chat/{roomID}/messages.
 type SendChatMessageRequest struct {
-	Content            string  `json:"content,omitempty"`
-	ClientMessageID    string  `json:"client_message_id,omitempty"`
-	Nonce              string  `json:"nonce,omitempty"`
-	RepliedMessageID   *string `json:"replied_message_id,omitempty"`
-	ForwardedMessageID *string `json:"forwarded_message_id,omitempty"`
+	Content            string   `json:"content,omitempty"`
+	ClientMessageID    string   `json:"client_message_id,omitempty"`
+	Nonce              string   `json:"nonce,omitempty"`
+	RepliedMessageID   *string  `json:"replied_message_id,omitempty"`
+	ForwardedMessageID *string  `json:"forwarded_message_id,omitempty"`
+	AttachmentsID      []string `json:"attachments_id,omitempty"`
 }
 
 // Notification is a user notification.
@@ -1081,13 +1082,16 @@ type Notification struct {
 
 // CreatePostRequest is the JSON payload for creating a new post.
 type CreatePostRequest struct {
-	Title       string   `json:"title,omitempty"`
-	Description string   `json:"description,omitempty"`
-	Content     string   `json:"content"`
-	Type        int      `json:"type"`
-	Tags        []string `json:"tags,omitempty"`
-	Categories  []string `json:"categories,omitempty"`
-	Realm       string   `json:"realm,omitempty"`
+	Title       string     `json:"title,omitempty"`
+	Description string     `json:"description,omitempty"`
+	Content     string     `json:"content"`
+	Type        int        `json:"type"`
+	Attachments []string   `json:"attachments,omitempty"`
+	Tags        []string   `json:"tags,omitempty"`
+	Categories  []string   `json:"categories,omitempty"`
+	Realm       string     `json:"realm,omitempty"`
+	DraftedAt   *time.Time `json:"drafted_at,omitempty"`
+	PublishedAt *time.Time `json:"published_at,omitempty"`
 }
 
 // CurrentAccountProfile is the profile block nested inside CurrentAccount.

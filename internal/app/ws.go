@@ -253,6 +253,13 @@ func (a *App) handleAppWSPacket(c *ui.Context, pkt network.WSPacket) {
 		if a.notifUnread != nil {
 			a.notifUnread.Set(a.notifUnread.Peek() + 1)
 		}
+		// Float the notice in the top lane, as Solian's NotificationState
+		// shows pushed notifications in-app or in the system overlay window.
+		if c != nil {
+			if notice, ok := parsePushedNotification(pkt.Data, c.Now()); ok {
+				a.pushNotice(c, notice)
+			}
+		}
 
 	case "messages.new", "messages.update":
 		// When Chat is open, chatStore handles room/notify-aware unread updates.
