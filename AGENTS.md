@@ -65,22 +65,21 @@ tests; do not vendor copies into SolianNext.
 - `main.go` — flags/env, font registration, window creation.
   The window is `TitleBarHiddenInset` at 32 DIP, title "Solar Network",
   background `light-dark(#f6f2f6, #262528)`; `iui.Frame` draws the title bar.
-- `app.go` — `App` model and shell: `iui.Frame`, desktop rail, mobile bottom
-  nav + drawer, FAB, theme shortcuts, Markdown options.
-- `timeline.go`, `timeline_events.go`, `timeline_service.go`,
-  `timeline_cards.go`, `timeline_discovery_card.go`,
-  `timeline_service_card.go` — Explore state and view: event decoding, paging,
-  refresh, load-more, cancellation, header flat↔pill state, friends strip,
-  list rows, top-edge refresh pill, and the timeline event cards.
-- `post.go` — post cards: full, compact status, attachments, metadata,
-  reaction pill, context menu.
-- `client.go`, `timeline.go` — typed client for `GET /sphere/posts`,
-  `GET /sphere/timeline` and models. Public read plus optional bearer auth.
-- `theme.go`, `urls.go` — embedded Nunito + brand mark, WebP decoder import,
-  relative/absolute time formatting, file/avatar URLs.
+- `internal/app/app.go` — the small composition-root facade used by `main`
+  (`NewApp`, `App` alias, default persistence paths). Keep it thin: put new
+  code in `ui` or `store` instead of growing this package.
+- `internal/app/store/` — long-lived non-rendering state: the session
+  (`Session`), preferences (`PreferencesStore`), navigation (`NavStore`),
+  shared query cache (`Queries`) and base source interfaces. Stores must not
+  depend on `ui`; inject callbacks or hooks when they need to notify the app.
+- `internal/app/ui/` — the native UI: `App`, the shell/frame, Explore
+  timeline, post cards, chat, account, creator, wallet and all other pages,
+  plus their tests. Build on `blueprints/iui` components and tokens.
+- `internal/network/` — typed client for the Solar Network API, models, WebSocket
+  and optional source interfaces. Public read plus optional bearer auth.
 - `assets/` — Solian's Nunito faces and brand mark (copied from `Solian/`).
-- `app_test.go`, `client_test.go`, `format_test.go` — tests. Stub `PostSource`;
-  never hit the network in tests.
+- Tests live beside the `ui` code and use stub sources; never hit the network
+  in tests.
 
 ## Architecture
 
