@@ -27,8 +27,10 @@ type Post struct {
 	FediverseURI    *string              `json:"fediverse_uri"`
 	IsCached        bool                 `json:"is_cached"`
 	PublishedAt     *time.Time           `json:"published_at"`
+	DraftedAt       *time.Time           `json:"drafted_at"`
 	EditedAt        *time.Time           `json:"edited_at"`
 	CreatedAt       time.Time            `json:"created_at"`
+	UpdatedAt       time.Time            `json:"updated_at"`
 	Publisher       *Publisher           `json:"publisher"`
 	Realm           *Realm               `json:"realm"`
 	BoostedBy       *Publisher           `json:"boosted_by"`
@@ -666,12 +668,14 @@ func (b AccountBadge) DisplayLabel() string {
 
 // AccountBoardItem is a widget entry on an account's profile board.
 type AccountBoardItem struct {
-	ID        string         `json:"id"`
-	Order     int            `json:"order"`
-	Kind      int            `json:"kind"`
-	WidgetKey string         `json:"widget_key"`
-	IsEnabled bool           `json:"is_enabled"`
-	Payload   map[string]any `json:"payload"`
+	ID                 string         `json:"id"`
+	Order              int            `json:"order"`
+	Kind               int            `json:"kind"`
+	WidgetKey          string         `json:"widget_key"`
+	CustomAppID        *string        `json:"custom_app_id"`
+	CustomAppWidgetKey *string        `json:"custom_app_widget_key"`
+	IsEnabled          bool           `json:"is_enabled"`
+	Payload            map[string]any `json:"payload"`
 }
 
 // AccountTimelineItem is one entry of an account's public status/activity timeline.
@@ -789,12 +793,19 @@ type WalletFund struct {
 // server's OrderStatus enum: 0 unpaid, 1 paid, 2 cancelled, 3 finished,
 // 4 expired.
 type WalletOrder struct {
-	ID        string    `json:"id"`
-	Remarks   string    `json:"remarks"`
-	Currency  string    `json:"currency"`
-	Amount    float64   `json:"amount"`
-	Status    int       `json:"status"`
-	CreatedAt time.Time `json:"created_at"`
+	ID            string         `json:"id"`
+	Status        int            `json:"status"`
+	Currency      string         `json:"currency"`
+	Remarks       string         `json:"remarks"`
+	AppIdentifier string         `json:"app_identifier"`
+	Meta          map[string]any `json:"meta"`
+	Amount        float64        `json:"amount"`
+	ExpiredAt     *time.Time     `json:"expired_at"`
+	PayerWalletID *string        `json:"payer_wallet_id"`
+	PayeeWalletID *string        `json:"payee_wallet_id"`
+	TransactionID *string        `json:"transaction_id"`
+	CreatedAt     time.Time      `json:"created_at"`
+	UpdatedAt     *time.Time     `json:"updated_at"`
 }
 
 // ChatRoomType constants match DysonNetwork.Shared.Models.ChatRoomType.
@@ -820,6 +831,8 @@ type ChatMember struct {
 	LeaveAt      *time.Time     `json:"leave_at"`
 	ConfirmedAt  *time.Time     `json:"confirmed_at"`
 	TimeoutUntil *time.Time     `json:"timeout_until"`
+	BreakUntil   *time.Time     `json:"break_until"`
+	ChatRoom     *ChatRoom      `json:"chat_room"`
 }
 
 // DisplayName resolves the member's visible name with Solian's priority:
@@ -1011,6 +1024,24 @@ type ChatMessage struct {
 	UpdatedAt          time.Time       `json:"updated_at"`
 }
 
+// ChatReaction is one member's reaction on a chat message (SnChatReaction).
+type ChatReaction struct {
+	ID        string      `json:"id"`
+	MessageID string      `json:"message_id"`
+	SenderID  string      `json:"sender_id"`
+	Sender    *ChatMember `json:"sender"`
+	Symbol    string      `json:"symbol"`
+	Attitude  int         `json:"attitude"`
+	CreatedAt time.Time   `json:"created_at"`
+	UpdatedAt time.Time   `json:"updated_at"`
+}
+
+// ChatReactionPage is one response of ListChatReactions.
+type ChatReactionPage struct {
+	Reactions []ChatReaction
+	Total     int
+}
+
 // EffectiveRoomID returns chat_room_id, falling back to room_id.
 func (m ChatMessage) EffectiveRoomID() string {
 	if m.ChatRoomID != "" {
@@ -1099,6 +1130,15 @@ type CurrentAccountProfile struct {
 	Picture          *File             `json:"picture"`
 	Background       *File             `json:"background"`
 	Bio              string            `json:"bio"`
+	FirstName        string            `json:"first_name"`
+	MiddleName       string            `json:"middle_name"`
+	LastName         string            `json:"last_name"`
+	Gender           string            `json:"gender"`
+	Pronouns         string            `json:"pronouns"`
+	Location         string            `json:"location"`
+	TimeZone         string            `json:"time_zone"`
+	Birthday         *time.Time        `json:"birthday"`
+	Links            []ProfileLink     `json:"links"`
 	Level            int               `json:"level"`
 	Experience       int               `json:"experience"`
 	LevelingProgress float64           `json:"leveling_progress"`
@@ -1113,6 +1153,9 @@ type CurrentAccount struct {
 	Name             string                 `json:"name"`
 	Nick             string                 `json:"nick"`
 	Email            string                 `json:"email"`
+	Language         string                 `json:"language"`
+	Region           string                 `json:"region"`
+	IsSuperuser      bool                   `json:"is_superuser"`
 	AutomatedID      *string                `json:"automated_id"`
 	ActivatedAt      *time.Time             `json:"activated_at"`
 	Profile          *CurrentAccountProfile `json:"profile"`
@@ -1168,4 +1211,200 @@ type SetAccountStatusRequest struct {
 	Label     string     `json:"label"`
 	Symbol    string     `json:"symbol,omitempty"`
 	ClearedAt *time.Time `json:"cleared_at,omitempty"`
+}
+
+// StickerSize is a sticker's rendering size hint (SnSticker.Size).
+type StickerSize int
+
+const (
+	StickerSizeAuto StickerSize = iota
+	StickerSizeSmall
+	StickerSizeMedium
+	StickerSizeLarge
+)
+
+// UnmarshalJSON accepts the server's integer enum as well as its string
+// names, as Solian's model does.
+func (s *StickerSize) UnmarshalJSON(raw []byte) error {
+	n, err := decodeStickerEnum(raw, 0)
+	if err != nil {
+		return err
+	}
+	switch n {
+	case 1, 2, 3:
+		*s = StickerSize(n)
+	default:
+		*s = StickerSizeAuto
+	}
+	return nil
+}
+
+// StickerMode is whether a sticker shows as a sticker or an emote.
+type StickerMode int
+
+const (
+	StickerModeSticker StickerMode = iota
+	StickerModeEmote
+)
+
+// UnmarshalJSON accepts the server's integer enum as well as its string
+// names, as Solian's model does.
+func (m *StickerMode) UnmarshalJSON(raw []byte) error {
+	trimmed := strings.TrimSpace(string(raw))
+	if trimmed == "" || trimmed == "null" {
+		*m = StickerModeSticker
+		return nil
+	}
+	var n int
+	if err := json.Unmarshal(raw, &n); err == nil {
+		if n == 1 {
+			*m = StickerModeEmote
+		} else {
+			*m = StickerModeSticker
+		}
+		return nil
+	}
+	var name string
+	if err := json.Unmarshal(raw, &name); err != nil {
+		return err
+	}
+	if strings.EqualFold(strings.TrimSpace(name), "emote") {
+		*m = StickerModeEmote
+	} else {
+		*m = StickerModeSticker
+	}
+	return nil
+}
+
+func decodeStickerEnum(raw []byte, fallback int) (int, error) {
+	trimmed := strings.TrimSpace(string(raw))
+	if trimmed == "" || trimmed == "null" {
+		return fallback, nil
+	}
+	var n int
+	if err := json.Unmarshal(raw, &n); err == nil {
+		return n, nil
+	}
+	var name string
+	if err := json.Unmarshal(raw, &name); err != nil {
+		return fallback, err
+	}
+	switch strings.ToLower(strings.TrimSpace(name)) {
+	case "auto", "sticker":
+		return 0, nil
+	case "small":
+		return 1, nil
+	case "medium":
+		return 2, nil
+	case "large":
+		return 3, nil
+	}
+	return fallback, nil
+}
+
+// Sticker is one sticker in a pack (SnSticker).
+type Sticker struct {
+	ID        string       `json:"id"`
+	Slug      string       `json:"slug"`
+	Name      string       `json:"name"`
+	Image     *File        `json:"image"`
+	Order     int          `json:"order"`
+	Size      StickerSize  `json:"size"`
+	Mode      StickerMode  `json:"mode"`
+	PackID    string       `json:"pack_id"`
+	Pack      *StickerPack `json:"pack"`
+	CreatedAt time.Time    `json:"created_at"`
+	UpdatedAt time.Time    `json:"updated_at"`
+}
+
+// DisplayName returns the sticker's name, falling back to its slug.
+func (s Sticker) DisplayName() string {
+	if name := strings.TrimSpace(s.Name); name != "" {
+		return name
+	}
+	return s.Slug
+}
+
+// Placeholder is the sticker's Markdown placeholder, :prefix+slug:, using
+// packPrefix when the sticker's pack is absent.
+func (s Sticker) Placeholder(packPrefix string) string {
+	prefix := packPrefix
+	if prefix == "" && s.Pack != nil {
+		prefix = s.Pack.Prefix
+	}
+	return ":" + prefix + "+" + s.Slug + ":"
+}
+
+// StickerPack is a pack of stickers (StickerPack).
+type StickerPack struct {
+	ID          string     `json:"id"`
+	Name        string     `json:"name"`
+	Description string     `json:"description"`
+	Prefix      string     `json:"prefix"`
+	PublisherID string     `json:"publisher_id"`
+	Icon        *File      `json:"icon"`
+	Publisher   *Publisher `json:"publisher"`
+	Order       int        `json:"order"`
+	Stickers    []Sticker  `json:"stickers"`
+	CreatedAt   time.Time  `json:"created_at"`
+	UpdatedAt   time.Time  `json:"updated_at"`
+}
+
+// IconURL resolves the pack's icon, or its first sticker's image, to the
+// URL that serves it.
+func (p StickerPack) IconURL(server string) string {
+	if p.Icon != nil {
+		if u := FileURL(server, p.Icon.ID, p.Icon.URL); u != "" {
+			return u
+		}
+	}
+	for _, st := range p.Stickers {
+		if st.Image != nil {
+			if u := FileURL(server, st.Image.ID, st.Image.URL); u != "" {
+				return u
+			}
+		}
+	}
+	return ""
+}
+
+// StickerOwnership is a user's ownership of a sticker pack
+// (StickerPackOwnership).
+type StickerOwnership struct {
+	ID        string       `json:"id"`
+	PackID    string       `json:"pack_id"`
+	Pack      *StickerPack `json:"pack"`
+	AccountID string       `json:"account_id"`
+	Order     int          `json:"order"`
+	CreatedAt time.Time    `json:"created_at"`
+	UpdatedAt time.Time    `json:"updated_at"`
+}
+
+// StickerPackQuery selects one page of the sticker marketplace.
+type StickerPackQuery struct {
+	Offset    int
+	Take      int
+	Publisher string
+	Order     string // "usage" for popularity, else newest
+	Query     string
+}
+
+// StickerPackPage is one response of ListStickerPacks.
+type StickerPackPage struct {
+	Packs []StickerPack
+	Total int
+}
+
+// StickerOrderItem is one owned pack's new order in ReorderOwnedStickerPacks.
+type StickerOrderItem struct {
+	ID    string `json:"id"`
+	Order int    `json:"order"`
+}
+
+// StickerImageURL resolves a sticker's image to the URL that serves it.
+func StickerImageURL(server string, s Sticker) string {
+	if s.Image == nil {
+		return ""
+	}
+	return FileURL(server, s.Image.ID, s.Image.URL)
 }

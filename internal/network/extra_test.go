@@ -265,6 +265,9 @@ func TestClientRichChatEndpoints(t *testing.T) {
 			w.WriteHeader(http.StatusNoContent)
 		case r.Method == http.MethodPost && r.URL.Path == "/messager/chat/r-grp/messages/msg2/reactions":
 			w.Write([]byte(`{"id":"rx1","symbol":"heart"}`))
+		case r.Method == http.MethodGet && r.URL.Path == "/messager/chat/r-grp/messages/msg2/reactions":
+			w.Header().Set("X-Total", "3")
+			w.Write([]byte(`[{"id":"rx1","message_id":"msg2","sender_id":"m-peer","symbol":"cat+wave","attitude":1,"sender":{"id":"m-peer","account_id":"u-alice","account":{"id":"u-alice","name":"alice","nick":"Alice"}}}]`))
 		default:
 			t.Errorf("unexpected %s %s", r.Method, r.URL.Path)
 			w.WriteHeader(http.StatusNotFound)
@@ -326,10 +329,18 @@ func TestClientRichChatEndpoints(t *testing.T) {
 	if err := c.DeleteChatMessage(ctx, "r-grp", "msg3"); err != nil {
 		t.Fatalf("DeleteChatMessage: %v", err)
 	}
-	if err := c.ToggleChatReaction(ctx, "r-grp", "msg2", "heart"); err != nil {
+	if err := c.ToggleChatReaction(ctx, "r-grp", "msg2", "heart", 0); err != nil {
 		t.Fatalf("ToggleChatReaction: %v", err)
 	}
 	if gotMethod != http.MethodPost || !strings.HasSuffix(gotPath, "/reactions") {
 		t.Errorf("last request = %s %s", gotMethod, gotPath)
+	}
+	rxPage, err := c.ListChatReactions(ctx, "r-grp", "msg2", "cat+wave", 0, 20)
+	if err != nil || rxPage.Total != 3 || len(rxPage.Reactions) != 1 {
+		t.Fatalf("ListChatReactions: %+v, err=%v", rxPage, err)
+	}
+	rx := rxPage.Reactions[0]
+	if rx.Symbol != "cat+wave" || rx.Attitude != 1 || rx.Sender == nil || rx.Sender.DisplayName() != "Alice" {
+		t.Errorf("chat reaction = %+v", rx)
 	}
 }

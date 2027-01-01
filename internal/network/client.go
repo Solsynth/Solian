@@ -649,11 +649,31 @@ func (c *Client) DeleteChatMessage(ctx context.Context, roomID, messageID string
 }
 
 // ToggleChatReaction adds or removes a reaction symbol on a chat message.
-func (c *Client) ToggleChatReaction(ctx context.Context, roomID, messageID, symbol string) error {
+func (c *Client) ToggleChatReaction(ctx context.Context, roomID, messageID, symbol string, attitude int) error {
 	return c.postJSON(ctx, "/messager/chat/"+url.PathEscape(roomID)+"/messages/"+url.PathEscape(messageID)+"/reactions", map[string]any{
 		"symbol":   symbol,
-		"attitude": 0,
+		"attitude": attitude,
 	}, nil)
+}
+
+// ListChatReactions lists the reactions on a chat message, optionally only
+// those with symbol, newest first per the server's default ordering.
+func (c *Client) ListChatReactions(ctx context.Context, roomID, messageID, symbol string, offset, take int) (ChatReactionPage, error) {
+	if take <= 0 {
+		take = 40
+	}
+	params := url.Values{}
+	if symbol != "" {
+		params.Set("symbol", symbol)
+	}
+	params.Set("offset", strconv.Itoa(max(offset, 0)))
+	params.Set("take", strconv.Itoa(take))
+	var list []ChatReaction
+	total, err := c.getJSON(ctx, "/messager/chat/"+url.PathEscape(roomID)+"/messages/"+url.PathEscape(messageID)+"/reactions", params, &list)
+	if err != nil {
+		return ChatReactionPage{}, err
+	}
+	return ChatReactionPage{Reactions: list, Total: total}, nil
 }
 
 // ListNotifications fetches the authenticated user's notifications.
