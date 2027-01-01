@@ -5378,7 +5378,7 @@ func (msgs Messages) DashTabDesktop() string {
 	return Catalog.Format(msgs.locale, "dashTabDesktop", nil)
 }
 
-// DashLayoutMobile says "Mobile layout — single column of sections"
+// DashLayoutMobile says "Mobile layout"
 // in the language the app shows.
 //
 // Mobile layout editor heading.
@@ -5386,7 +5386,7 @@ func DashLayoutMobile() string {
 	return Catalog.Say("dashLayoutMobile", nil)
 }
 
-// DashLayoutMobile says "Mobile layout — single column of sections"
+// DashLayoutMobile says "Mobile layout"
 // in the language of msgs.
 //
 // Mobile layout editor heading.
@@ -5394,7 +5394,7 @@ func (msgs Messages) DashLayoutMobile() string {
 	return Catalog.Format(msgs.locale, "dashLayoutMobile", nil)
 }
 
-// DashLayoutDesktop says "Desktop layout — waterfall grid of sections"
+// DashLayoutDesktop says "Desktop layout"
 // in the language the app shows.
 //
 // Desktop layout editor heading.
@@ -5402,7 +5402,7 @@ func DashLayoutDesktop() string {
 	return Catalog.Say("dashLayoutDesktop", nil)
 }
 
-// DashLayoutDesktop says "Desktop layout — waterfall grid of sections"
+// DashLayoutDesktop says "Desktop layout"
 // in the language of msgs.
 //
 // Desktop layout editor heading.
@@ -41588,4 +41588,316 @@ func PublisherRemoveSubscriber() string {
 // in the language of msgs.
 func (msgs Messages) PublisherRemoveSubscriber() string {
 	return Catalog.Format(msgs.locale, "publisherRemoveSubscriber", nil)
+}
+
+// NotLoggedIn says "Not logged in"
+// in the language the app shows.
+func NotLoggedIn() string {
+	return Catalog.Say("notLoggedIn", nil)
+}
+
+// NotLoggedIn says "Not logged in"
+// in the language of msgs.
+func (msgs Messages) NotLoggedIn() string {
+	return Catalog.Format(msgs.locale, "notLoggedIn", nil)
+}
+
+// TapToSignIn says "Tap to sign in"
+// in the language the app shows.
+func TapToSignIn() string {
+	return Catalog.Say("tapToSignIn", nil)
+}
+
+// TapToSignIn says "Tap to sign in"
+// in the language of msgs.
+func (msgs Messages) TapToSignIn() string {
+	return Catalog.Format(msgs.locale, "tapToSignIn", nil)
+}
+
+// ExploreConfig says "Explore settings"
+// in the language the app shows.
+func ExploreConfig() string {
+	return Catalog.Say("exploreConfig", nil)
+}
+
+// ExploreConfig says "Explore settings"
+// in the language of msgs.
+func (msgs Messages) ExploreConfig() string {
+	return Catalog.Format(msgs.locale, "exploreConfig", nil)
+}
+
+// ExploreAggressiveMode says "Aggressive Mode"
+// in the language the app shows.
+func ExploreAggressiveMode() string {
+	return Catalog.Say("exploreAggressiveMode", nil)
+}
+
+// ExploreAggressiveMode says "Aggressive Mode"
+// in the language of msgs.
+func (msgs Messages) ExploreAggressiveMode() string {
+	return Catalog.Format(msgs.locale, "exploreAggressiveMode", nil)
+}
+
+// ExploreAggressiveModeDescription says "Hide low rank post from your timeline."
+// in the language the app shows.
+func ExploreAggressiveModeDescription() string {
+	return Catalog.Say("exploreAggressiveModeDescription", nil)
+}
+
+// ExploreAggressiveModeDescription says "Hide low rank post from your timeline."
+// in the language of msgs.
+func (msgs Messages) ExploreAggressiveModeDescription() string {
+	return Catalog.Format(msgs.locale, "exploreAggressiveModeDescription", nil)
+}
+
+// ExploreTimelineEvents says "Timeline Events"
+// in the language the app shows.
+func ExploreTimelineEvents() string {
+	return Catalog.Say("exploreTimelineEvents", nil)
+}
+
+// ExploreTimelineEvents says "Timeline Events"
+// in the language of msgs.
+func (msgs Messages) ExploreTimelineEvents() string {
+	return Catalog.Format(msgs.locale, "exploreTimelineEvents", nil)
+}
+
+// ExploreTimelineEventsDescription says "Choose which activity events appear alongside posts in Explore."
+// in the language the app shows.
+func ExploreTimelineEventsDescription() string {
+	return Catalog.Say("exploreTimelineEventsDescription", nil)
+}
+
+// ExploreTimelineEventsDescription says "Choose which activity events appear alongside posts in Explore."
+// in the language of msgs.
+func (msgs Messages) ExploreTimelineEventsDescription() string {
+	return Catalog.Format(msgs.locale, "exploreTimelineEventsDescription", nil)
+}
+
+// ExploreEventWorkReviews says "Work reviews"
+// in the language the app shows.
+func ExploreEventWorkReviews() string {
+	return Catalog.Say("exploreEventWorkReviews", nil)
+}
+
+// ExploreEventWorkReviews says "Work reviews"
+// in the language of msgs.
+func (msgs Messages) ExploreEventWorkReviews() string {
+	return Catalog.Format(msgs.locale, "exploreEventWorkReviews", nil)
+}
+
+// ExploreEventWorkStatus says "Work status updates"
+// in the language the app shows.
+func ExploreEventWorkStatus() string {
+	return Catalog.Say("exploreEventWorkStatus", nil)
+}
+
+// ExploreEventWorkStatus says "Work status updates"
+// in the language of msgs.
+func (msgs Messages) ExploreEventWorkStatus() string {
+	return Catalog.Format(msgs.locale, "exploreEventWorkStatus", nil)
+}
+
+// ExploreEventWorkFavorites says "Work favourites"
+// in the language the app shows.
+func ExploreEventWorkFavorites() string {
+	return Catalog.Say("exploreEventWorkFavorites", nil)
+}
+
+// ExploreEventWorkFavorites says "Work favourites"
+// in the language of msgs.
+func (msgs Messages) ExploreEventWorkFavorites() string {
+	return Catalog.Format(msgs.locale, "exploreEventWorkFavorites", nil)
+}
+
+// ExploreEventRealmActivity says "Realm activity"
+// in the language the app shows.
+func ExploreEventRealmActivity() string {
+	return Catalog.Say("exploreEventRealmActivity", nil)
+}
+
+// ExploreEventRealmActivity says "Realm activity"
+// in the language of msgs.
+func (msgs Messages) ExploreEventRealmActivity() string {
+	return Catalog.Format(msgs.locale, "exploreEventRealmActivity", nil)
+}
+
+// ExploreEventFriendPresence says "Friend presence"
+// in the language the app shows.
+func ExploreEventFriendPresence() string {
+	return Catalog.Say("exploreEventFriendPresence", nil)
+}
+
+// ExploreEventFriendPresence says "Friend presence"
+// in the language of msgs.
+func (msgs Messages) ExploreEventFriendPresence() string {
+	return Catalog.Format(msgs.locale, "exploreEventFriendPresence", nil)
+}
+
+// ExploreEventFriendStatus says "Friend statuses"
+// in the language the app shows.
+func ExploreEventFriendStatus() string {
+	return Catalog.Say("exploreEventFriendStatus", nil)
+}
+
+// ExploreEventFriendStatus says "Friend statuses"
+// in the language of msgs.
+func (msgs Messages) ExploreEventFriendStatus() string {
+	return Catalog.Format(msgs.locale, "exploreEventFriendStatus", nil)
+}
+
+// ExploreEventDiscovery says "Discovery suggestions"
+// in the language the app shows.
+func ExploreEventDiscovery() string {
+	return Catalog.Say("exploreEventDiscovery", nil)
+}
+
+// ExploreEventDiscovery says "Discovery suggestions"
+// in the language of msgs.
+func (msgs Messages) ExploreEventDiscovery() string {
+	return Catalog.Format(msgs.locale, "exploreEventDiscovery", nil)
+}
+
+// Reply says "Reply"
+// in the language the app shows.
+func Reply() string {
+	return Catalog.Say("reply", nil)
+}
+
+// Reply says "Reply"
+// in the language of msgs.
+func (msgs Messages) Reply() string {
+	return Catalog.Format(msgs.locale, "reply", nil)
+}
+
+// Forward says "Forward"
+// in the language the app shows.
+func Forward() string {
+	return Catalog.Say("forward", nil)
+}
+
+// Forward says "Forward"
+// in the language of msgs.
+func (msgs Messages) Forward() string {
+	return Catalog.Format(msgs.locale, "forward", nil)
+}
+
+// ChainPost says "Chain Post"
+// in the language the app shows.
+func ChainPost() string {
+	return Catalog.Say("chainPost", nil)
+}
+
+// ChainPost says "Chain Post"
+// in the language of msgs.
+func (msgs Messages) ChainPost() string {
+	return Catalog.Format(msgs.locale, "chainPost", nil)
+}
+
+// PostReplyingTo says "Replying to"
+// in the language the app shows.
+func PostReplyingTo() string {
+	return Catalog.Say("postReplyingTo", nil)
+}
+
+// PostReplyingTo says "Replying to"
+// in the language of msgs.
+func (msgs Messages) PostReplyingTo() string {
+	return Catalog.Format(msgs.locale, "postReplyingTo", nil)
+}
+
+// PostForwardingTo says "Forwarding to"
+// in the language the app shows.
+func PostForwardingTo() string {
+	return Catalog.Say("postForwardingTo", nil)
+}
+
+// PostForwardingTo says "Forwarding to"
+// in the language of msgs.
+func (msgs Messages) PostForwardingTo() string {
+	return Catalog.Format(msgs.locale, "postForwardingTo", nil)
+}
+
+// PostChainingTo says "Chaining to"
+// in the language the app shows.
+func PostChainingTo() string {
+	return Catalog.Say("postChainingTo", nil)
+}
+
+// PostChainingTo says "Chaining to"
+// in the language of msgs.
+func (msgs Messages) PostChainingTo() string {
+	return Catalog.Format(msgs.locale, "postChainingTo", nil)
+}
+
+// DeletePost says "Delete Post"
+// in the language the app shows.
+func DeletePost() string {
+	return Catalog.Say("deletePost", nil)
+}
+
+// DeletePost says "Delete Post"
+// in the language of msgs.
+func (msgs Messages) DeletePost() string {
+	return Catalog.Format(msgs.locale, "deletePost", nil)
+}
+
+// DeletePostHint says "Are you sure to delete this post?"
+// in the language the app shows.
+func DeletePostHint() string {
+	return Catalog.Say("deletePostHint", nil)
+}
+
+// DeletePostHint says "Are you sure to delete this post?"
+// in the language of msgs.
+func (msgs Messages) DeletePostHint() string {
+	return Catalog.Format(msgs.locale, "deletePostHint", nil)
+}
+
+// PostDeleted says "Post deleted"
+// in the language the app shows.
+func PostDeleted() string {
+	return Catalog.Say("postDeleted", nil)
+}
+
+// PostDeleted says "Post deleted"
+// in the language of msgs.
+func (msgs Messages) PostDeleted() string {
+	return Catalog.Format(msgs.locale, "postDeleted", nil)
+}
+
+// PostQuickReply says "Quick reply"
+// in the language the app shows.
+func PostQuickReply() string {
+	return Catalog.Say("postQuickReply", nil)
+}
+
+// PostQuickReply says "Quick reply"
+// in the language of msgs.
+func (msgs Messages) PostQuickReply() string {
+	return Catalog.Format(msgs.locale, "postQuickReply", nil)
+}
+
+// PostQuickReplyPlaceholder says "Write a reply…"
+// in the language the app shows.
+func PostQuickReplyPlaceholder() string {
+	return Catalog.Say("postQuickReplyPlaceholder", nil)
+}
+
+// PostQuickReplyPlaceholder says "Write a reply…"
+// in the language of msgs.
+func (msgs Messages) PostQuickReplyPlaceholder() string {
+	return Catalog.Format(msgs.locale, "postQuickReplyPlaceholder", nil)
+}
+
+// Send says "Send"
+// in the language the app shows.
+func Send() string {
+	return Catalog.Say("send", nil)
+}
+
+// Send says "Send"
+// in the language of msgs.
+func (msgs Messages) Send() string {
+	return Catalog.Format(msgs.locale, "send", nil)
 }

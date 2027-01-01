@@ -1543,11 +1543,11 @@
   "@dashTabDesktop": {
     "description": "Desktop tab in dashboard customization."
   },
-  "dashLayoutMobile": "Mobile layout — single column of sections",
+  "dashLayoutMobile": "Mobile layout",
   "@dashLayoutMobile": {
     "description": "Mobile layout editor heading."
   },
-  "dashLayoutDesktop": "Desktop layout — waterfall grid of sections",
+  "dashLayoutDesktop": "Desktop layout",
   "@dashLayoutDesktop": {
     "description": "Desktop layout editor heading."
   },
@@ -10024,5 +10024,31 @@
   "publisherFediverseFollowerCount": "Followers",
   "publisherFediverseNoFollowers": "No followers yet",
   "publisherFediverseSettingsSaved": "Actor settings updated",
-  "publisherRemoveSubscriber": "Remove Subscriber"
+  "publisherRemoveSubscriber": "Remove Subscriber",
+  "notLoggedIn": "Not logged in",
+  "tapToSignIn": "Tap to sign in",
+  "exploreConfig": "Explore settings",
+  "exploreAggressiveMode": "Aggressive Mode",
+  "exploreAggressiveModeDescription": "Hide low rank post from your timeline.",
+  "exploreTimelineEvents": "Timeline Events",
+  "exploreTimelineEventsDescription": "Choose which activity events appear alongside posts in Explore.",
+  "exploreEventWorkReviews": "Work reviews",
+  "exploreEventWorkStatus": "Work status updates",
+  "exploreEventWorkFavorites": "Work favourites",
+  "exploreEventRealmActivity": "Realm activity",
+  "exploreEventFriendPresence": "Friend presence",
+  "exploreEventFriendStatus": "Friend statuses",
+  "exploreEventDiscovery": "Discovery suggestions",
+  "reply": "Reply",
+  "forward": "Forward",
+  "chainPost": "Chain Post",
+  "postReplyingTo": "Replying to",
+  "postForwardingTo": "Forwarding to",
+  "postChainingTo": "Chaining to",
+  "deletePost": "Delete Post",
+  "deletePostHint": "Are you sure to delete this post?",
+  "postDeleted": "Post deleted",
+  "postQuickReply": "Quick reply",
+  "postQuickReplyPlaceholder": "Write a reply…",
+  "send": "Send"
 }
