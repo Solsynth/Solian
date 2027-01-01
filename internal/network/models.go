@@ -1113,16 +1113,19 @@ type Notification struct {
 
 // CreatePostRequest is the JSON payload for creating a new post.
 type CreatePostRequest struct {
-	Title       string     `json:"title,omitempty"`
-	Description string     `json:"description,omitempty"`
-	Content     string     `json:"content"`
-	Type        int        `json:"type"`
-	Attachments []string   `json:"attachments,omitempty"`
-	Tags        []string   `json:"tags,omitempty"`
-	Categories  []string   `json:"categories,omitempty"`
-	Realm       string     `json:"realm,omitempty"`
-	DraftedAt   *time.Time `json:"drafted_at,omitempty"`
-	PublishedAt *time.Time `json:"published_at,omitempty"`
+	Title           string     `json:"title,omitempty"`
+	Description     string     `json:"description,omitempty"`
+	Content         string     `json:"content"`
+	Type            int        `json:"type"`
+	Attachments     []string   `json:"attachments,omitempty"`
+	Tags            []string   `json:"tags,omitempty"`
+	Categories      []string   `json:"categories,omitempty"`
+	Realm           string     `json:"realm,omitempty"`
+	DraftedAt       *time.Time `json:"drafted_at,omitempty"`
+	PublishedAt     *time.Time `json:"published_at,omitempty"`
+	RepliedPostID   string     `json:"replied_post_id,omitempty"`
+	ForwardedPostID string     `json:"forwarded_post_id,omitempty"`
+	ChainedPostID   string     `json:"chained_post_id,omitempty"`
 }
 
 // CurrentAccountProfile is the profile block nested inside CurrentAccount.

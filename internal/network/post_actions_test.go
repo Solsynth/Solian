@@ -10,6 +10,36 @@ import (
 	"time"
 )
 
+func TestClientCreatePostReplyForwardChainFields(t *testing.T) {
+	var body string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		raw, _ := io.ReadAll(r.Body)
+		body = string(raw)
+		w.Header().Set("Content-Type", "application/json")
+		w.Write([]byte(`{"id":"new","content":"hello"}`))
+	}))
+	defer srv.Close()
+	c := NewClient(srv.URL)
+	c.SetToken("tok")
+	ctx := context.Background()
+	if _, err := c.CreatePost(ctx, CreatePostRequest{
+		Content: "hello", RepliedPostID: "p-reply",
+	}); err != nil {
+		t.Fatalf("CreatePost reply: %v", err)
+	}
+	if !strings.Contains(body, `"replied_post_id":"p-reply"`) || strings.Contains(body, "forwarded_post_id") || strings.Contains(body, "chained_post_id") {
+		t.Fatalf("reply body = %s", body)
+	}
+	if _, err := c.CreatePost(ctx, CreatePostRequest{
+		Content: "hello", ForwardedPostID: "p-forward", ChainedPostID: "p-chain",
+	}); err != nil {
+		t.Fatalf("CreatePost forward/chain: %v", err)
+	}
+	if !strings.Contains(body, `"forwarded_post_id":"p-forward"`) || !strings.Contains(body, `"chained_post_id":"p-chain"`) {
+		t.Fatalf("forward/chain body = %s", body)
+	}
+}
+
 func TestClientDraftsAndPostActions(t *testing.T) {
 	var paths, methods, bodies, queries []string
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

@@ -35,6 +35,23 @@ const (
 	composeLink
 )
 
+// composeTargetKind is the relationship a new post has to an existing post.
+type composeTargetKind uint8
+
+const (
+	composeTargetReply composeTargetKind = iota
+	composeTargetForward
+	composeTargetChain
+)
+
+// composeTarget is the existing post a composer is replying to, forwarding or
+// chaining onto. The server rejects chaining to another publisher's post, so
+// chaining is offered only for the signed-in account's own posts.
+type composeTarget struct {
+	kind composeTargetKind
+	post network.Post
+}
+
 // composeStore owns the composer surfaces: the floating compose menu, the
 // Moments overlay, the link dialog, draft editor seeds and the drafts-changed
 // tick that refreshes the drafts page.
@@ -73,6 +90,7 @@ type composeState struct {
 	stickersOpen *ui.Signal[bool]
 	attachments  *ui.Signal[[]*composerAttachment]
 	editingID    string
+	target       *composeTarget
 }
 
 func newComposeState(mode composeMode) *composeState {
@@ -295,6 +313,16 @@ func (a *App) publishCompose(c *ui.Context, st *composeState, onDone func()) {
 		req.Content = body
 		published = locales.ComposeMomentPublished()
 	}
+	if st.target != nil && st.target.post.ID != "" {
+		switch st.target.kind {
+		case composeTargetReply:
+			req.RepliedPostID = st.target.post.ID
+		case composeTargetForward:
+			req.ForwardedPostID = st.target.post.ID
+		case composeTargetChain:
+			req.ChainedPostID = st.target.post.ID
+		}
+	}
 	cs, ok := a.composeAuthed()
 	if !ok {
 		showSnackbar(c, locales.ComposeSignInRequired())
@@ -372,6 +400,7 @@ func (a *App) publishCompose(c *ui.Context, st *composeState, onDone func()) {
 				if a.compose.draftsDirty != nil {
 					a.compose.draftsDirty.Update(func(n int) int { return n + 1 })
 				}
+				a.timeline.refresh()
 				if onDone != nil {
 					onDone()
 				}
@@ -700,6 +729,7 @@ func (a *App) composePostPage(wide func() bool) {
 				s.Padding(12, 16, 24, 16), s.Gap(12),
 			))
 			col.Children(func() {
+				composeTargetBanner(st)
 				iui.TextField(st.title, iui.FieldOptions{
 					Label:       locales.ComposeTitleLabel(),
 					Placeholder: locales.ComposeTitlePlaceholder(),
@@ -728,10 +758,16 @@ func (a *App) composePostPage(wide func() bool) {
 // screens and pushes the full-page composer on narrow screens, as Solian's
 // PostComposeScreen.show does.
 func (a *App) openMomentCompose() {
+	a.openMomentComposeWithTarget(nil)
+}
+
+func (a *App) openMomentComposeWithTarget(target *composeTarget) {
 	if a.compose.momentState != nil {
 		a.clearAttachments(a.compose.momentState.attachments)
 	}
-	a.compose.momentState = newComposeState(composeMoment)
+	st := newComposeState(composeMoment)
+	st.target = target
+	a.compose.momentState = st
 	a.compose.momentMin.Set(false)
 	a.compose.momentExpanded.Set(false)
 	if c := ui.Current(); c != nil && c.Size().Get().Width < wideBreakpoint {
@@ -739,6 +775,55 @@ func (a *App) openMomentCompose() {
 		return
 	}
 	a.compose.momentOpen.Set(true)
+}
+
+func (a *App) openReplyCompose(p network.Post) {
+	cp := p
+	a.openMomentComposeWithTarget(&composeTarget{kind: composeTargetReply, post: cp})
+}
+
+func (a *App) openForwardCompose(p network.Post) {
+	cp := p
+	a.openMomentComposeWithTarget(&composeTarget{kind: composeTargetForward, post: cp})
+}
+
+func (a *App) openChainCompose(p network.Post) {
+	cp := p
+	a.openMomentComposeWithTarget(&composeTarget{kind: composeTargetChain, post: cp})
+}
+
+func composeTargetHeading(target *composeTarget) (iui.Icon, string) {
+	if target == nil {
+		return iui.Icon{}, ""
+	}
+	name := target.post.Publisher.DisplayName()
+	switch target.kind {
+	case composeTargetForward:
+		return iui.GlyphIcon(icons.MaterialForward), locales.PostForwardingTo() + " " + name
+	case composeTargetChain:
+		return iui.GlyphIcon(icons.MaterialLink), locales.PostChainingTo() + " " + name
+	default:
+		return iui.GlyphIcon(icons.MaterialReply), locales.PostReplyingTo() + " " + name
+	}
+}
+
+// composeTargetBanner shows which post the draft replies to, forwards or
+// chains onto, matching Solian's composer target chip.
+func composeTargetBanner(st *composeState) {
+	if st == nil || st.target == nil {
+		return
+	}
+	icon, label := composeTargetHeading(st.target)
+	ui.Row().Style(s.Of(
+		s.Direction(s.Horizontal), s.Align(s.Center), s.Width(s.Fill), s.Gap(8),
+		s.Padding(8, 12), s.Radius(iui.RadiusControl), s.Background(iui.PrimarySoft),
+	)).Children(func() {
+		icon.Element(16).Style(s.Of(s.Width(16), s.Height(16), s.NoShrink(true), s.TextColor(iui.Primary)))
+		ui.Text(label).Style(s.Of(
+			s.Font(iui.FontSans), s.FontSize(12.5), s.FontWeight(s.Semibold),
+			s.TextColor(iui.Primary), s.SingleLine(true), s.Grow(1), s.MinWidth(0),
+		))
+	})
 }
 
 // momentOverlay is the floating quick composer for Moments: anchored bottom
@@ -842,6 +927,7 @@ func (a *App) momentOverlay() {
 						s.Width(s.Fill), s.Grow(1), s.MinHeight(0), s.Padding(16), s.Gap(12),
 					))
 					body.Children(func() {
+						composeTargetBanner(st)
 						iui.TextField(st.title, iui.FieldOptions{
 							Label:       locales.ComposeTitleLabel(),
 							Placeholder: locales.ComposeTitlePlaceholder(),

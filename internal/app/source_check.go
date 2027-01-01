@@ -42,6 +42,7 @@ var (
 	_                    BookmarksSource               = (*network.Client)(nil)
 	_                    DraftsSource                  = (*network.Client)(nil)
 	_                    EditPostSource                = (*network.Client)(nil)
+	_                    PublisherPostDeleteSource     = (*network.Client)(nil)
 	_                    AccountActivitySource         = (*network.Client)(nil)
 	_                    AffiliationSource             = (*network.Client)(nil)
 	_                    PaymentSource                 = (*network.Client)(nil)

@@ -164,6 +164,24 @@ func (a *App) boostPost(p network.Post) {
 
 func (a *App) postMenuItems(m *ui.Menu, p network.Post) {
 	link := network.PostWebURL(p)
+	owned := a.postOwnedBy(p)
+	_, canEdit := a.session.source.(EditPostSource)
+	_, canDelete := a.session.source.(PublisherPostDeleteSource)
+	if owned && canEdit {
+		m.Item(locales.Edit()).OnClick(func() { a.openDraftEditor(p) })
+	}
+	if owned && canDelete {
+		m.Item(locales.Delete()).Danger().OnClick(func() { a.openDeletePost(p) })
+	}
+	if owned && (canEdit || canDelete) {
+		m.Separator()
+	}
+	m.Item(locales.Reply()).OnClick(func() { a.openReplyCompose(p) })
+	m.Item(locales.Forward()).OnClick(func() { a.openForwardCompose(p) })
+	if owned {
+		m.Item(locales.ChainPost()).OnClick(func() { a.openChainCompose(p) })
+	}
+	m.Separator()
 	m.Item(locales.Reactions()).OnClick(func() { a.openReactionDialog(p, "") })
 	if _, ok := a.session.source.(PostActionSource); ok {
 		bmLabel := locales.PostBookmark()
@@ -248,6 +266,7 @@ func (a *App) postDetailCard(p network.Post, now time.Time, embedded bool) {
 		s.Radius(iui.RadiusCard), s.Background(bg),
 		s.Font(iui.FontSans), s.TextColor(iui.BaseContent),
 	)).Role(ui.RoleArticle).Label(locales.PostDetailBy(p.Publisher.DisplayName()))
+	card.ContextMenu(func(m *ui.Menu) { a.postMenuItems(m, p) })
 	card.Children(func() {
 		if p.RepliedPost != nil || p.RepliedGone {
 			a.referencedReplySection(p, now)
@@ -306,6 +325,7 @@ func (a *App) postDetailCard(p network.Post, now time.Time, embedded bool) {
 			a.postMeta(p, now, true)
 			a.postReactionList(p)
 		}
+		a.postDetailActionRail(p)
 		if p.RepliesCount > 0 || p.BoostCount > 0 || p.Upvotes > 0 || p.ViewsTotal > 0 {
 			ui.Row().Style(s.Of(
 				s.Direction(s.Horizontal), s.Width(s.Fill), s.Align(s.Center),
@@ -1219,9 +1239,10 @@ func (a *App) imageLayers(att network.Attachment, fit ui.Fit, maxSide int) {
 	})
 }
 
-// singleImage draws a lone picture as Solian does: bounded to 300 DIPs tall
-// for landscape pictures and 380 for portrait ones, contained in its box over
-// the BlurHash backdrop so nothing is cropped.
+// singleImage draws a lone picture as Solian does: fit to its aspect ratio
+// within 300 DIPs tall for landscape pictures and 380 for portrait ones,
+// contained in its box over the BlurHash backdrop so nothing is cropped, and
+// left-aligned so a vertical picture keeps its own narrower width.
 func (a *App) singleImage(images []network.Attachment) {
 	att := images[0]
 	ratio := network.ImageRatio(att)
@@ -1231,7 +1252,7 @@ func (a *App) singleImage(images []network.Attachment) {
 	}
 	locale := ui.Current().Locale()
 	btn := ui.ButtonBase().Label(imageCardLabel(locale, att)).Style(s.Of(
-		s.Width(s.Fill), s.AspectRatio(ratio), s.MaxHeight(maxHeight),
+		s.AspectRatio(ratio), s.MaxHeight(maxHeight),
 		s.Radius(iui.RadiusInput), s.Overflow(s.Clip), s.Background(iui.Base300),
 		s.Padding(0),
 	))
@@ -1256,6 +1277,7 @@ func (a *App) imageCarousel(images []network.Attachment) {
 		MaxHeight:    560,
 		Radius:       iui.RadiusInput,
 		Background:   iui.Base300,
+		FadeColor:    iui.CardBg,
 		PrevLabel:    msgs.PreviousImage(),
 		NextLabel:    msgs.NextImage(),
 	}, len(images), func(i int) ui.Element {

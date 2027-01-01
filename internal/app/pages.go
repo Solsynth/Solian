@@ -18,43 +18,26 @@ import (
 // panes and IslandUI surface cards in both light and dark modes.
 var chatCanvasBorder = s.LightDark(s.RGBA(31, 31, 34, 0.07), s.RGBA(255, 255, 255, 0.06))
 
-// subPageHeader draws a consistent Solian floating/pinned top bar with a back
-// button when the router can go back, the drawer's hamburger on narrow
-// screens otherwise, title, and optional trailing action for subpages.
+// subPageHeader draws the shared IslandUI pill header with a back button
+// when the router can go back, the drawer's hamburger on narrow screens
+// otherwise, the page icon and title, and optional trailing actions.
 func (a *App) subPageHeader(title string, icon iui.Icon, trailing func()) {
 	a.subPageHeaderMode(title, icon, trailing, true)
 }
 
-// subPageHeaderMode draws the subpage header with an optional back button;
-// the back button is suppressed when the page is embedded as a sidebar.
+// subPageHeaderMode draws the IslandUI pill header with an optional back
+// button; the back button is suppressed when the page is embedded as a
+// sidebar. The capsule stays in the flow with fixed geometry, matching
+// Solian's PillAppBar with no scroll fade.
 func (a *App) subPageHeaderMode(title string, icon iui.Icon, trailing func(), allowBack bool) {
 	c := ui.Current()
 	canPop := func() bool { return allowBack && a.nav.router.CanGoBack() }
-	bar := ui.Row().Style(s.Of(
-		s.Direction(s.Horizontal), s.Width(s.Fill), s.Height(iui.HeaderHeight),
-		s.NoShrink(true),
-		s.PaddingTop(10), s.PaddingBottom(6),
-		s.PaddingLeft(func() float32 {
-			if c != nil && c.Size().Get().Width < wideBreakpoint {
-				return 10
-			}
-			return 16
-		}),
-		s.PaddingRight(func() float32 {
-			if c != nil && c.Size().Get().Width < wideBreakpoint {
-				return 10
-			}
-			return 16
-		}),
-		s.Align(s.Center), s.Justify(s.SpaceBetween), s.Gap(8),
-		s.BorderWidth(0, 0, 1, 0), s.BorderColor(iui.LineSoft),
+	bar := ui.Box().Style(s.Of(
+		s.Width(s.Fill), s.Height(iui.HeaderHeight), s.NoShrink(true),
+		s.Padding(12, iui.PillSideGutter, 4, iui.PillSideGutter),
 	))
 	bar.Children(func() {
-		left := ui.Row().Style(s.Of(
-			s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(8), s.MinWidth(0), s.Grow(1),
-			s.Padding(0, 4, 0, 4),
-		))
-		left.Children(func() {
+		iui.PillBar(iui.PillBarOptions{Height: iui.PillSplitSize}, func() {
 			ui.Show(canPop, func() {
 				headerIcon(locales.Back(), iui.GlyphIcon(icons.MaterialArrowBack), a.popRoute)
 			})
@@ -64,24 +47,22 @@ func (a *App) subPageHeaderMode(title string, icon iui.Icon, trailing func(), al
 				headerIcon(locales.OpenNavigation(), iui.GlyphIcon(icons.MaterialMenu), a.toggleMenu)
 			})
 			if icon != (iui.Icon{}) {
-				ui.Box().Style(s.Of(
-					s.Width(30), s.Height(30), s.Radius(10), s.NoShrink(true),
-					s.Background(iui.PrimarySoft), s.Align(s.Center), s.Justify(s.Center),
-				)).Children(func() {
-					icon.Element(17).Style(s.Of(s.Width(17), s.Height(17), s.TextColor(iui.Primary)))
-				})
+				icon.Element(20).Style(s.Of(
+					s.Width(20), s.Height(20), s.NoShrink(true), s.TextColor(iui.BaseContent),
+				))
 			}
 			ui.Text(title).Style(s.Of(
 				s.Grow(1), s.MinWidth(0),
-				s.Font(iui.FontSans), s.FontSize(16), s.FontWeight(s.Bold),
+				s.Font(iui.FontSans), s.FontSize(16), s.FontWeight(s.Semibold),
+				s.LetterSpacing(-0.1), s.LineHeight(1.2),
 				s.TextColor(iui.BaseContent), s.SingleLine(true),
 			))
+			if trailing != nil {
+				ui.Row().Style(s.Of(
+					s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(4), s.NoShrink(true),
+				)).Children(trailing)
+			}
 		})
-		if trailing != nil {
-			ui.Row().Style(s.Of(
-				s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(4), s.NoShrink(true),
-			)).Children(trailing)
-		}
 	})
 }
 
@@ -161,6 +142,8 @@ func (a *App) postDetailBody(initial network.Post, embedded bool) {
 	ds, hasDetailSource := a.session.source.(PostDetailSource)
 	loadingReplies := ui.NewSignal(hasDetailSource)
 	repliesErr := ui.NewSignal("")
+	replyText := ui.NewSignal("")
+	replySending := ui.NewSignal(false)
 
 	ctx, cancel := context.WithCancel(context.Background())
 	ui.OnCleanup(cancel)
@@ -180,6 +163,42 @@ func (a *App) postDetailBody(initial network.Post, embedded bool) {
 					return
 				}
 				replies.Set(page.Posts)
+			})
+		}()
+	}
+
+	sendReply := func() {
+		if replySending.Peek() {
+			return
+		}
+		content := strings.TrimSpace(replyText.Peek())
+		target := postSig.Peek()
+		if content == "" || target.ID == "" {
+			return
+		}
+		cs, ok := a.composeAuthed()
+		if !ok {
+			showSnackbar(c, locales.ComposeSignInRequired())
+			return
+		}
+		replySending.Set(true)
+		go func() {
+			post, err := cs.CreatePost(context.Background(), network.CreatePostRequest{
+				Content:       content,
+				Type:          0,
+				RepliedPostID: target.ID,
+			})
+			c.Post(func() {
+				replySending.Set(false)
+				if err != nil {
+					showSnackbar(c, err.Error())
+					return
+				}
+				replyText.Set("")
+				replies.Set(append([]network.Post{post}, replies.Peek()...))
+				updated := postSig.Peek()
+				updated.RepliesCount++
+				postSig.Set(updated)
 			})
 		}()
 	}
@@ -264,7 +283,39 @@ func (a *App) postDetailBody(initial network.Post, embedded bool) {
 			})
 		})
 	})
-	sv.Style(s.Of(s.Grow(1), s.MinHeight(0)))
+
+	outer := ui.Column().Style(s.Of(s.Width(s.Fill), s.Grow(1), s.MinHeight(0)))
+	outer.Children(func() {
+		sv.Style(s.Of(s.Grow(1), s.MinHeight(0)))
+		ui.Box().Style(s.Of(
+			s.Width(s.Fill), s.NoShrink(true), s.Padding(8, 12, 12, 12),
+			s.Background(func() s.Color {
+				if embedded {
+					return iui.CardBg
+				}
+				return iui.Base100
+			}()),
+		)).Children(func() {
+			ui.Row().Style(s.Of(
+				s.Direction(s.Horizontal), s.Width(s.Fill), s.Align(s.Center), s.Gap(8),
+			)).Children(func() {
+				field := iui.TextField(replyText, iui.FieldOptions{
+					Label:       locales.PostQuickReply(),
+					Placeholder: locales.PostQuickReplyPlaceholder(),
+					Size:        iui.FieldSmall,
+				})
+				field.Input.OnSubmit(sendReply)
+				field.Style(s.Of(s.Grow(1), s.MinWidth(0)))
+				ui.Dynamic(func() {
+					btn := iui.IconButton(locales.Send(), iui.GlyphIcon(icons.MaterialSend), iui.ButtonOptions{
+						Disabled: replySending.Get() || strings.TrimSpace(replyText.Get()) == "",
+						OnClick:  sendReply,
+					})
+					btn.Style(s.Of(s.NoShrink(true)))
+				})
+			})
+		})
+	})
 }
 
 // categoriesPage renders Solian's PostCategoriesListScreen (Categories & Tags).
