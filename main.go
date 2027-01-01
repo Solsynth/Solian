@@ -11,6 +11,7 @@ import (
 	"flag"
 	"log"
 	"os"
+	"time"
 
 	"solian/assets"
 	"solian/internal/app"
@@ -18,6 +19,7 @@ import (
 
 	"src.solsynth.dev/islandui/iuf"
 	"src.solsynth.dev/islandui/iuf/ui"
+	"src.solsynth.dev/islandui/iuf/ui/netimage"
 )
 
 func main() {
@@ -25,6 +27,9 @@ func main() {
 	flag.Parse()
 
 	assets.RegisterFonts()
+	// Solian's drive files keep their content per file ID, while the CDN
+	// only gives them an hour; keep them fresh on disk for a week.
+	netimage.SetMinFreshness(7 * 24 * time.Hour)
 	client := network.NewClient(*server)
 	application := app.NewApp(client, client.Server)
 	application.EnablePreferencesPersistence(app.DefaultPreferencesPath())
