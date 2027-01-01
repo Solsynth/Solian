@@ -10,6 +10,7 @@ import (
 	"solian/internal/network"
 	"solian/locales"
 
+	"src.solsynth.dev/islandui/iuf"
 	"src.solsynth.dev/islandui/iuf/blueprints/iui"
 	s "src.solsynth.dev/islandui/iuf/style"
 	"src.solsynth.dev/islandui/iuf/ui"
@@ -68,7 +69,7 @@ func (a *App) chatPage(wide func() bool) {
 		}
 		st.close()
 	})
-	st.start(wide())
+	st.start()
 	if id := strings.TrimSpace(a.router.Query("room")); id != "" {
 		c.Post(func() { st.selectRoom(id) })
 	}
@@ -135,6 +136,7 @@ func (a *App) chatPage(wide func() bool) {
 		})
 
 	})
+	a.chatReactionSheet(st)
 	a.chatCreateMenuDialog(st, c)
 	a.chatDetailDialog(st)
 }
@@ -156,9 +158,10 @@ type chatSidebarItem struct {
 	errMsg       string
 	groupTitle   string
 	groupPicture *network.File
+	groupColor   string
+	groupIcon    string
 	groupKey     string
 	groupRooms   []network.ChatRoom
-	collapsed    bool
 	pinnedRooms  []network.ChatRoom
 	room         network.ChatRoom
 	myID         string
@@ -180,7 +183,6 @@ func (st *chatStore) sidebarItems(locale string) []chatSidebarItem {
 		return []chatSidebarItem{{kind: chatSidebarItemEmpty, key: "__empty__"}}
 	}
 	groups := st.groups.Get()
-	collapsed := st.collapsedGroups.Get()
 	pinnedMap := st.pinnedRoomIDs.Get()
 	myID := st.myAccountID()
 
@@ -207,14 +209,9 @@ func (st *chatStore) sidebarItems(locale string) []chatSidebarItem {
 		groupKey := "group:" + cg.group.ID
 		items = append(items, chatSidebarItem{
 			kind: chatSidebarItemGroup, key: groupKey,
-			groupTitle: cg.group.Name, groupKey: groupKey,
-			groupRooms: cg.rooms, collapsed: collapsed[groupKey],
+			groupTitle: cg.group.Name, groupColor: cg.group.Color, groupIcon: cg.group.Icon,
+			groupKey: groupKey, groupRooms: cg.rooms,
 		})
-		if !collapsed[groupKey] {
-			for _, rm := range cg.rooms {
-				items = append(items, roomItem(rm))
-			}
-		}
 	}
 	for _, rg := range sections.realmGroups {
 		groupKey := "realm:" + rg.realmID
@@ -227,13 +224,8 @@ func (st *chatStore) sidebarItems(locale string) []chatSidebarItem {
 		items = append(items, chatSidebarItem{
 			kind: chatSidebarItemGroup, key: groupKey,
 			groupTitle: title, groupPicture: pic, groupKey: groupKey,
-			groupRooms: rg.rooms, collapsed: collapsed[groupKey],
+			groupRooms: rg.rooms,
 		})
-		if !collapsed[groupKey] {
-			for _, rm := range rg.rooms {
-				items = append(items, roomItem(rm))
-			}
-		}
 	}
 	for _, rm := range sections.ungroupedRooms {
 		items = append(items, roomItem(rm))
@@ -254,8 +246,9 @@ func (a *App) chatSidebar(st *chatStore) {
 		}, func() {
 			bottom := 80 + a.bottomNavClearance(c)
 			ui.Column().Style(s.Of(s.Width(s.Fill), s.Padding(0, 8, bottom, 8), s.Gap(2))).Children(func() {
-				// Top spacer so the first row clears the floating filter pill.
-				ui.Box().Style(s.Height(62))
+				// Top spacer so the first row clears the floating filter pill
+				// band (top gutter + 48px split-bar capsules), matching Solian.
+				ui.Box().Style(s.Height(64))
 
 				ui.For(
 					func() []chatSidebarItem { return st.sidebarItems(c.Locale()) },
@@ -275,7 +268,7 @@ func (a *App) chatSidebar(st *chatStore) {
 									Action: func() {
 										iui.ButtonPrimary(locales.Retry(), iui.ButtonOptions{
 											Size:    iui.SizeSmall,
-											OnClick: func() { st.refreshRooms(false) },
+											OnClick: func() { st.refreshRooms() },
 										})
 									},
 								})
@@ -290,19 +283,7 @@ func (a *App) chatSidebar(st *chatStore) {
 						case chatSidebarItemPinned:
 							a.chatPinnedStrip(st, item.pinnedRooms, st.myAccountIDPeek())
 						case chatSidebarItemGroup:
-							groupRooms := item.groupRooms
-							groupTitle := item.groupTitle
-							groupPic := item.groupPicture
-							groupKey := item.groupKey
-							collapsed := item.collapsed
-							ui.DynamicOn(
-								func() int { return totalUnreadForRooms(groupRooms, st.summaries.Get()) },
-								func(unread int) {
-									a.chatGroupHeader(groupTitle, groupPic, unread, collapsed, func() {
-										st.toggleGroupCollapsed(groupKey)
-									})
-								},
-							)
+							a.chatGroupSection(st, item, c.Locale())
 						case chatSidebarItemRoom:
 							a.chatRoomTile(st, item.room, item.myID, item.pinned, item.locale)
 						}
@@ -337,7 +318,7 @@ func (a *App) chatSidebar(st *chatStore) {
 			s.Hover(s.Opacity(0.92)),
 			navMotion,
 		))
-		fab.OnClick(func() { st.refreshRooms(false) })
+		fab.OnClick(func() { st.createMenuOpen.Set(true) })
 		fab.Children(func() {
 			iui.AddIcon.Element(24).Style(s.Of(s.Width(24), s.Height(24), s.TextColor(iui.FabInk)))
 		})
@@ -363,10 +344,10 @@ func (a *App) chatSidebarFloatingHeader(st *chatStore) {
 			// back button when the chat page was pushed), as Solian's
 			// PillSplitBar does.
 			ui.Show(func() bool { return c.Size().Get().Width < wideBreakpoint }, func() {
-				canPop := func() bool { return len(a.routes.Get()) > 1 }
+				canPop := func() bool { return a.router.CanGoBack() }
 				navBtn := func(label string, icon iui.Icon, onClick func()) {
 					btn := ui.ButtonBase().Label(label).Tooltip(label).Style(s.Of(
-						s.Width(40), s.Height(40), s.NoShrink(true), s.Radius(iui.RadiusCapsule),
+						s.Width(48), s.Height(48), s.NoShrink(true), s.Radius(iui.RadiusCapsule),
 						s.Align(s.Center), s.Justify(s.Center),
 						chatFloatSurface, s.TextColor(iui.BaseContent),
 						s.Hover(s.Background(iui.PillBg)),
@@ -374,7 +355,7 @@ func (a *App) chatSidebarFloatingHeader(st *chatStore) {
 					))
 					btn.OnClick(onClick)
 					btn.Children(func() {
-						icon.Element(21).Style(s.Of(s.Width(21), s.Height(21), s.TextColor(iui.BaseContent)))
+						icon.Element(24).Style(s.Of(s.Width(24), s.Height(24), s.TextColor(iui.BaseContent)))
 					})
 				}
 				ui.Show(canPop, func() {
@@ -390,18 +371,18 @@ func (a *App) chatSidebarFloatingHeader(st *chatStore) {
 				label, icon := chatFilterMeta(tab)
 				btn := ui.ButtonBase().Label(label).Style(s.Of(
 					s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(8),
-					s.Height(40), s.Width(s.Fit), s.NoShrink(true),
-					s.Padding(0, 16), s.Radius(iui.RadiusCapsule),
+					s.Height(48), s.Width(s.Fit), s.NoShrink(true),
+					s.Padding(0, 20), s.Radius(iui.RadiusCapsule),
 					chatFloatSurface,
 					s.TextColor(iui.BaseContent), s.Font(iui.FontSans),
-					s.FontSize(14.5), s.FontWeight(s.Semibold), s.NoWrap(true),
+					s.FontSize(16), s.FontWeight(s.Semibold), s.NoWrap(true),
 					s.Hover(s.Background(iui.PillBg)),
 					s.Pressed(s.Background(iui.Base300)),
 					headerMotion,
 				))
 				btn.OnClick(func() { st.filterMenuOpen.Set(!st.filterMenuOpen.Peek()) })
 				btn.Children(func() {
-					icon.Element(18).Style(s.Of(s.Width(18), s.Height(18), s.NoShrink(true), s.TextColor(iui.BaseContent)))
+					icon.Element(20).Style(s.Of(s.Width(20), s.Height(20), s.NoShrink(true), s.TextColor(iui.BaseContent)))
 					ui.Text(label)
 					// Syncing laps the capsule's own outline, as Solian's
 					// PillSurface loading ring does.
@@ -429,7 +410,7 @@ func (a *App) chatSidebarFloatingHeader(st *chatStore) {
 				if st.totalUnread() > 0 && st.rich != nil {
 					markBtn := ui.ButtonBase().Label(locales.ChatMarkAllRead()).Tooltip(locales.ChatMarkAllRead()).Style(s.Of(
 						s.MarginLeft(4),
-						s.Width(40), s.Height(40), s.NoShrink(true), s.Radius(iui.RadiusCapsule),
+						s.Width(48), s.Height(48), s.NoShrink(true), s.Radius(iui.RadiusCapsule),
 						s.Align(s.Center), s.Justify(s.Center),
 						chatFloatSurface, s.TextColor(iui.BaseContent),
 						s.Hover(s.Background(iui.PillBg)),
@@ -437,7 +418,7 @@ func (a *App) chatSidebarFloatingHeader(st *chatStore) {
 					))
 					markBtn.OnClick(st.markAllRead)
 					markBtn.Children(func() {
-						iui.DoneAllIcon.Element(19).Style(s.Of(s.Width(19), s.Height(19)))
+						iui.DoneAllIcon.Element(24).Style(s.Of(s.Width(24), s.Height(24)))
 					})
 				}
 			})
@@ -447,7 +428,7 @@ func (a *App) chatSidebarFloatingHeader(st *chatStore) {
 
 func (a *App) chatFilterMenu(st *chatStore) {
 	panel := ui.Box().Style(s.Of(
-		s.Position(s.Absolute), s.Top(58), s.Left(12), s.Width(184), s.ZIndex(50),
+		s.Position(s.Absolute), s.Top(64), s.Left(12), s.Width(184), s.ZIndex(50),
 		s.Radius(iui.RadiusCard), s.Background(iui.FrameBg), s.Padding(8),
 		s.Shadow(s.BoxShadow{Y: 16, Blur: 40, Spread: -12, Color: s.RGBA(0, 0, 0, 0.5)}),
 		floatMotion,
@@ -547,22 +528,88 @@ func (a *App) chatPinnedStrip(
 	})
 }
 
-func (a *App) chatGroupHeader(title string, picture *network.File, unread int, collapsed bool, onToggle func()) {
-	btn := ui.ButtonBase().Label(title).Style(s.Of(
-		s.Direction(s.Horizontal), s.Width(s.Fill), s.Padding(8, 12), s.Gap(8),
-		s.Align(s.Center), s.Radius(iui.RadiusChip), s.Background(s.Transparent),
+// chatGroupMotion animates a group's card background and chevron.
+var chatGroupMotion = ui.Animate(&ui.Transition{
+	Animation: ui.Animation{Duration: iui.DurationBase, Ease: iui.EaseOut},
+	Colors:    true,
+	Pose:      true,
+})
+
+// chatGroupPanelMotion grows and shrinks a group's room list, as
+// ui.Collapsible's panel does.
+var chatGroupPanelMotion = ui.Animate(&ui.Transition{
+	Animation: ui.Animation{Duration: iui.DurationBase, Ease: iui.EaseOut},
+})
+
+// chatGroupSection renders one grouped block as Solian's ExpansionTile does:
+// a bare header while collapsed, and a rounded card holding the header plus
+// its rooms while expanded. The card fades in and the rooms collapse in
+// place, so toggling a group never jumps the list.
+func (a *App) chatGroupSection(st *chatStore, item chatSidebarItem, locale string) {
+	myID := st.myAccountID()
+	pinned := st.pinnedRoomIDs.Peek()
+	open := func() bool { return !st.collapsedGroups.Get()[item.groupKey] }
+
+	section := ui.Column().Style(s.Of(
+		s.Width(s.Fill), s.Padding(4, 0, 4, 0), s.Gap(2),
+		s.Radius(iui.RadiusCard), s.Overflow(s.Clip),
+		s.When(open, s.Background(iui.CardBg)),
+		chatGroupMotion,
+	))
+	section.Children(func() {
+		ui.DynamicOn(
+			func() int { return totalUnreadForRooms(item.groupRooms, st.summaries.Get()) },
+			func(unread int) {
+				a.chatGroupHeader(item, unread, open, func() {
+					st.toggleGroupCollapsed(item.groupKey)
+				})
+			},
+		)
+		if len(item.groupRooms) == 0 {
+			return
+		}
+		ui.Show(open, func() {
+			panel := ui.Column().Style(s.Of(
+				s.Width(s.Fill), s.Padding(0, 0, 4, 0), s.Gap(2), s.NoShrink(true),
+				chatGroupPanelMotion,
+				s.Enter(s.Collapse(true)),
+				s.Exit(s.Collapse(true)),
+			))
+			panel.Children(func() {
+				for _, rm := range item.groupRooms {
+					room := rm
+					a.chatRoomTile(st, room, myID, pinned[room.ID], locale)
+				}
+			})
+		})
+	})
+}
+
+func (a *App) chatGroupHeader(item chatSidebarItem, unread int, open func() bool, onToggle func()) {
+	btn := ui.ButtonBase().Label(item.groupTitle).Style(s.Of(
+		s.Direction(s.Horizontal), s.Width(s.Fill), s.Padding(8, 14), s.Gap(12),
+		s.Align(s.Center), s.Radius(iui.RadiusControl), s.Background(s.Transparent),
 		s.Hover(s.Background(iui.CardBgHover)),
 	))
 	btn.OnClick(onToggle)
 	btn.Children(func() {
-		if picture != nil {
-			remoteAvatar(title, chatFileURL(a.server, picture), iui.AvatarOptions{Size: iui.AvatarXs})
-		} else {
-			iui.UsersIcon.Element(16).Style(s.Of(s.Width(16), s.Height(16), s.TextColor(iui.Dim)))
-		}
-		ui.Text(title).Style(s.Of(
-			s.Grow(1), s.MinWidth(0), s.Font(iui.FontSans), s.FontSize(12.5),
-			s.FontWeight(s.Semibold), s.TextColor(iui.Dim), s.SingleLine(true),
+		// The leading mark sits in the room tile's 48px avatar column so its
+		// centre lines up with the avatars of the rooms under it.
+		slot := ui.Box().Style(s.Of(
+			s.Width(48), s.NoShrink(true), s.Align(s.Center), s.Justify(s.Center),
+		))
+		slot.Children(func() {
+			if item.groupPicture != nil {
+				ui.Box().Style(s.Of(s.Width(30), s.Height(30), s.NoShrink(true))).Children(func() {
+					remoteAvatar(item.groupTitle, chatFileURL(a.server, item.groupPicture), iui.AvatarOptions{Size: iui.AvatarSm})
+				})
+			} else {
+				chatGroupMark(item.groupColor, item.groupIcon)
+			}
+		})
+		ui.Text(item.groupTitle).Style(s.Of(
+			s.Grow(1), s.MinWidth(0), s.Font(iui.FontSans), s.FontSize(14),
+			s.FontWeight(s.Semibold), s.TextColor(iui.BaseContent), s.SingleLine(true),
 		))
 		if unread > 0 {
 			label := fmt.Sprintf("%d", unread)
@@ -578,12 +625,70 @@ func (a *App) chatGroupHeader(title string, picture *network.File, unread int, c
 				))
 			})
 		}
-		chev := iui.ChevronIcon
-		if collapsed {
-			chev = iui.ChevronRightIcon
-		}
-		chev.Element(16).Style(s.Of(s.Width(16), s.Height(16), s.TextColor(iui.Faint)))
+		iui.ChevronIcon.Element(20).Style(s.Of(
+			s.Width(20), s.Height(20), s.TextColor(iui.Dim),
+			s.Dynamic(func() s.Attr {
+				if open() {
+					return s.Rotate(180)
+				}
+				return s.Rotate(0)
+			}),
+			ui.Animate(&ui.Transition{
+				Animation: ui.Animation{Duration: iui.DurationBase, Ease: iui.EaseOut},
+				Pose:      true,
+			}),
+		))
 	})
+}
+
+// chatGroupMark is the 30px leading circle of a custom chat group: the
+// group's tinted icon, or its emoji when the icon field holds a custom glyph.
+func chatGroupMark(colorHex, icon string) {
+	color := iui.Primary
+	if c, err := s.ParseHex(colorHex); err == nil {
+		color = c
+	}
+	box := ui.Box().Style(s.Of(
+		s.Width(30), s.Height(30), s.NoShrink(true), s.Radius(iui.RadiusCapsule),
+		s.Align(s.Center), s.Justify(s.Center), s.Background(color.Alpha(0.16)),
+	))
+	box.Children(func() {
+		if glyph, ok := chatGroupEmoji(icon); ok {
+			ui.Text(glyph).Style(s.Of(s.FontSize(15), s.TextColor(color)))
+			return
+		}
+		chatGroupIcon(icon).Element(17).Style(s.Of(s.Width(17), s.Height(17), s.TextColor(color)))
+	})
+}
+
+func chatGroupIcon(id string) iui.Icon {
+	switch id {
+	case "work":
+		return iui.BadgeIcon
+	case "favorite":
+		return iui.FavoriteIcon
+	case "forum":
+		return iui.ChatListIcon
+	case "school":
+		return iui.MenuBookIcon
+	case "bolt":
+		return iui.BoltIcon
+	}
+	return iui.FolderIcon
+}
+
+// chatGroupEmoji reports whether a group's icon field holds a custom glyph
+// (an emoji) instead of one of Solian's preset icon ids.
+func chatGroupEmoji(value string) (string, bool) {
+	value = strings.TrimSpace(value)
+	if value == "" {
+		return "", false
+	}
+	switch value {
+	case "folder", "work", "favorite", "forum", "school", "bolt":
+		return "", false
+	}
+	return value, true
 }
 
 func (a *App) chatRoomTile(
@@ -672,10 +777,38 @@ func (a *App) chatRoomTile(
 						subColor = iui.BaseContent
 						subWeight = s.Medium
 					}
-					ui.Text(preview).Style(s.Of(
-						s.Grow(1), s.MinWidth(0), s.Font(iui.FontSans), s.FontSize(12.5),
-						s.FontWeight(subWeight), s.TextColor(subColor), s.SingleLine(true),
-					))
+					stickerID := ""
+					if sm.LastMessage != nil && !sm.LastMessage.IsDeleted() {
+						if id, ok := stickerOnlyPlaceholder(sm.LastMessage.Content); ok {
+							stickerID = id
+						}
+					}
+					if stickerID != "" {
+						row := ui.Row().Style(s.Of(
+							s.Direction(s.Horizontal), s.Grow(1), s.MinWidth(0), s.Align(s.Center), s.Gap(5),
+						))
+						row.Children(func() {
+							if !room.IsDirect() && sm.LastMessage.Sender != nil {
+								ui.Text(sm.LastMessage.Sender.DisplayName() + ": ").Style(s.Of(
+									s.Font(iui.FontSans), s.FontSize(12.5), s.FontWeight(subWeight),
+									s.TextColor(subColor), s.SingleLine(true),
+								))
+							}
+							netimage.Image(network.StickerLookupURL(a.server, stickerID), netimage.Options{
+								Placeholder: s.Transparent, Fit: ui.Contain, MaxSide: 48,
+							}).Style(s.Of(s.Width(16), s.Height(16), s.NoShrink(true)))
+							if len(sm.LastMessage.Attachments) > 0 {
+								ui.Text(locales.ChatAttachment()).Style(s.Of(
+									s.Font(iui.FontSans), s.FontSize(12), s.TextColor(iui.Dim), s.SingleLine(true),
+								))
+							}
+						})
+					} else {
+						ui.Text(preview).Style(s.Of(
+							s.Grow(1), s.MinWidth(0), s.Font(iui.FontSans), s.FontSize(12.5),
+							s.FontWeight(subWeight), s.TextColor(subColor), s.SingleLine(true),
+						))
+					}
 					if unreadCount > 0 {
 						badgeText := fmt.Sprintf("%d", unreadCount)
 						if unreadCount > 99 {
@@ -727,7 +860,7 @@ func (a *App) chatRoomAvatar(room network.ChatRoom, myID string, size iui.Avatar
 			ui.Box().Style(s.Of(
 				s.Position(s.Absolute), s.Bottom(-2), s.Right(-2),
 				s.Width(20), s.Height(20), s.Radius(iui.RadiusCapsule),
-				s.BorderWidth(1.5), s.BorderColor(iui.Base100), s.Overflow(s.Clip),
+				s.Background(iui.FrameBg), s.Overflow(s.Clip),
 			)).Children(func() {
 				remoteAvatar(room.Realm.DisplayName(), realmURL, iui.AvatarOptions{Size: iui.AvatarXs})
 			})
@@ -828,6 +961,7 @@ func (a *App) chatRoomPane(st *chatStore, showBack bool) {
 										byID[e.msg.ID] = e.msg
 									}
 								}
+								st.messageEls = make(map[string]ui.Element, len(entries))
 
 								now := c.Now()
 								for i, entry := range entries {
@@ -846,41 +980,60 @@ func (a *App) chatRoomPane(st *chatStore, showBack bool) {
 									connectsAbove := prev != nil && sameSenderGroup(prev.msg, entry.msg)
 									connectsBelow := next != nil && sameSenderGroup(entry.msg, next.msg)
 									msgID := entry.msg.ID
-									a.chatMessageBubble(st, roomID, entry, byID, connectsAbove, connectsBelow, now)
-									// Read-receipt avatars update independently so WS receipts
-									// never rebuild the message list or drop focus.
-									if msgID != "" && entry.state == chatStateSent {
-										ui.Dynamic(func() {
-											readMap := st.readReceiptsByRoom.Get()[roomID]
-											readers := computeReadReceiptsForMessage(*room, entries, msgID, myID, readMap)
-											if len(readers) > 0 {
-												a.chatReadReceiptAvatars(readers)
-											}
-										})
+									// Read receipts overlay the message row in a stack so
+									// appearing or clearing them never shifts the bubbles.
+									row := ui.ZStack().Style(s.Of(
+										s.Width(s.Fill), s.Justify(s.Start), s.Align(s.Start),
+									))
+									if msgID != "" {
+										st.messageEls[msgID] = row
 									}
+									row.Children(func() {
+										a.chatMessageBubble(st, roomID, entry, byID, connectsAbove, connectsBelow, now)
+										// Read-receipt avatars update independently so WS receipts
+										// never rebuild the message list or drop focus.
+										if msgID != "" && entry.state == chatStateSent {
+											ui.Dynamic(func() {
+												readMap := st.readReceiptsByRoom.Get()[roomID]
+												readers := computeReadReceiptsForMessage(*room, entries, msgID, myID, readMap)
+												if len(readers) > 0 {
+													a.chatReadReceiptAvatars(readers)
+												}
+											})
+										}
+									})
 								}
 							},
 							func(a, b []chatEntry) bool { return reflect.DeepEqual(a, b) },
 						)
 					})
 
-					// Bottom spacer so the newest message clears the floating composer pill.
+					// Bottom spacer follows the floating composer's measured height
+					// so banners, typing status, attachments and the drawer never
+					// cover the newest message.
 					ui.Box().Style(s.Height(func() float32 {
-						h := float32(82)
-						if st.replyingTo.Get() != nil || st.editingMsg.Get() != nil {
-							h += 46
+						h := st.composerHeight.Get()
+						if h <= 0 {
+							h = 48
 						}
-						if st.composerExpanded.Get() {
-							h += 216
-						}
-						if hasVisibleChatActivity(st.activitiesByRoom.Get()[roomID]) {
-							h += 26
-						}
-						return h
+						return h + 34
 					}))
 				})
 			})
 			sv.Style(s.Of(s.Width(s.Fill), s.Height(s.Fill), s.MinHeight(0)))
+
+			// A jump requested before the target was rendered scrolls it into
+			// view once the rebuilt list has laid it out.
+			ui.AfterFrame(func() {
+				id := st.pendingJump.Peek()
+				if id == "" {
+					return
+				}
+				if el, ok := st.messageEls[id]; ok && el.Valid() {
+					el.ScrollIntoView(ui.ScrollIntoViewOptions{Align: s.Center, Animation: &ui.Smooth})
+					st.pendingJump.Set("")
+				}
+			})
 
 			// 2. Floating full-width RoomAppBar pill at top (exact match of Solian).
 			a.chatRoomHeaderPill(st, *room, roomTitle, myID, showBack)
@@ -896,7 +1049,15 @@ func (a *App) chatRoomPane(st *chatStore, showBack bool) {
 				return st.msgScroll.MaxY()-st.msgScroll.Y() > 160
 			}, func() {
 				fab := ui.ButtonBase().Label(locales.ChatJumpToLatest()).Style(s.Of(
-					s.Position(s.Absolute), s.Right(18), s.Bottom(80), s.ZIndex(25),
+					s.Position(s.Absolute), s.Right(18),
+					s.Bottom(func() float32 {
+						h := st.composerHeight.Get()
+						if h <= 0 {
+							h = 48
+						}
+						return h + 26
+					}),
+					s.ZIndex(25),
 					s.Width(36), s.Height(36), s.Radius(iui.RadiusCapsule),
 					s.Align(s.Center), s.Justify(s.Center),
 					chatFloatSurface, s.TextColor(iui.BaseContent),
@@ -988,10 +1149,32 @@ func (a *App) chatRoomHeaderPill(st *chatStore, room network.ChatRoom, roomTitle
 				})
 			})
 
-			// Trailing icons inside the same full-width pill.
-			headerIcon(locales.Refresh(), iui.RefreshIcon, func() { st.syncLatestMessages(room.ID) })
-			headerIcon(locales.ChatRoomInfo(), iui.MoreVerticalIcon, func() {
-				st.infoOpen.Set(!st.infoOpen.Peek())
+			// Trailing icons inside the same full-width pill: compact 34 DIP
+			// buttons so they sit comfortably in the 52 DIP capsule.
+			ui.Row().Style(s.Of(
+				s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(2), s.NoShrink(true),
+			)).Children(func() {
+				action := func(label string, icon iui.Icon, onClick func()) {
+					btn := ui.ButtonBase().Label(label).Tooltip(label).
+						TooltipPlacement(ui.Placement{Side: ui.SideBottom, Align: s.Center, Offset: 6}).
+						Style(s.Of(
+							s.Width(34), s.Height(34), s.NoShrink(true), s.Radius(17),
+							s.Align(s.Center), s.Justify(s.Center),
+							s.Background(s.Transparent), s.TextColor(iui.BaseContent),
+							s.Hover(s.Background(iui.PillBg)),
+							s.Pressed(s.Background(iui.Base300)),
+							headerMotion,
+						))
+					btn.OnClick(onClick)
+					btn.Children(func() {
+						icon.Element(18).Style(s.Of(s.Width(18), s.Height(18), s.TextColor(iui.BaseContent)))
+					})
+				}
+				action(locales.ChatCallTitle(), iui.CallIcon, func() { a.openChatCall(room.ID) })
+				action(locales.Refresh(), iui.RefreshIcon, func() { st.syncLatestMessages(room.ID) })
+				action(locales.ChatRoomInfo(), iui.MoreVerticalIcon, func() {
+					st.infoOpen.Set(!st.infoOpen.Peek())
+				})
 			})
 		})
 	})
@@ -1057,6 +1240,50 @@ func (a *App) chatRoomInfoPopover(st *chatStore, room network.ChatRoom, roomTitl
 					}
 				})
 			}
+			ui.Box().Style(s.Of(s.Width(s.Fill), s.Height(1), s.Background(iui.LineSoft)))
+			detailBtn := ui.ButtonBase().Label(locales.ChatRoomDetails()).Style(s.Of(
+				s.Direction(s.Horizontal), s.Width(s.Fill), s.Align(s.Center), s.Gap(10),
+				s.Padding(8, 10), s.Radius(iui.RadiusControl), s.Background(s.Transparent),
+				s.Hover(s.Background(iui.PillBg)), cardMotion,
+			))
+			detailBtn.OnClick(func() { a.openChatDetail(st, room) })
+			detailBtn.Children(func() {
+				ui.Column().Style(s.Of(s.Grow(1), s.MinWidth(0), s.Gap(2))).Children(func() {
+					ui.Text(locales.ChatRoomDetails()).Style(s.Of(
+						s.Font(iui.FontSans), s.FontSize(13), s.FontWeight(s.Semibold),
+						s.TextColor(iui.BaseContent),
+					))
+					ui.Text(locales.ChatRoomDetailsHint()).Style(s.Of(
+						s.Font(iui.FontSans), s.FontSize(11.5), s.TextColor(iui.Dim), s.SingleLine(true),
+					))
+				})
+				iui.ChevronRightIcon.Element(18).Style(s.Of(s.Width(18), s.Height(18), s.TextColor(iui.Dim)))
+			})
+			popRow := func(label string, icon iui.Icon, onClick func()) {
+				row := ui.ButtonBase().Label(label).Style(s.Of(
+					s.Direction(s.Horizontal), s.Width(s.Fill), s.Align(s.Center), s.Gap(10),
+					s.Padding(8, 10), s.Radius(iui.RadiusControl), s.Background(s.Transparent),
+					s.Hover(s.Background(iui.PillBg)), cardMotion,
+				))
+				row.OnClick(func() {
+					st.infoOpen.Set(false)
+					onClick()
+				})
+				row.Children(func() {
+					icon.Element(16).Style(s.Of(s.Width(16), s.Height(16), s.TextColor(iui.Dim)))
+					ui.Text(label).Style(s.Of(
+						s.Font(iui.FontSans), s.FontSize(12.5), s.TextColor(iui.BaseContent), s.Grow(1),
+					))
+				})
+			}
+			if room.AccountID != nil && *room.AccountID == myID {
+				popRow(locales.EditChatRoom(), iui.EditIcon, func() { a.openChatRoomForm(room.ID) })
+			}
+			popRow(locales.ChatCallTitle(), iui.CallIcon, func() { a.openChatCall(room.ID) })
+			popRow(locales.ChatPinnedMessages(), iui.PushPinIcon, func() { a.openChatPins(room.ID) })
+			popRow(locales.ChatSearchTitle(), iui.SearchIcon, func() { a.openChatSearch(room.ID) })
+			popRow(locales.SettingsChatRoomStorage(), iui.CloudIcon, a.openChatStorage)
+			popRow(locales.ChatGroups(), iui.FolderIcon, a.openChatGroups)
 		})
 	})
 }
@@ -1150,157 +1377,215 @@ func (a *App) chatMessageBubble(
 			})
 		}
 
-		// Bubble row: [36px avatar gutter] [shrink-wrapped bubble] [spacer] [hover toolbar].
-		ui.Row().Style(s.Of(
-			s.Direction(s.Horizontal), s.Width(s.Fill), s.Align(s.Start), s.Gap(chatBubbleAvatarGp),
+		// Bubble row: [36px avatar gutter] [shrink-wrapped bubble]. The hover
+		// quick-action pill overlays the row in a stack so showing it never
+		// reflows the bubble.
+		ui.ZStack().Style(s.Of(
+			s.Width(s.Fill), s.Justify(s.Start), s.Align(s.Start),
 		)).Children(func() {
-			gutter := ui.Box().Style(s.Of(
-				s.Width(chatBubbleAvatarSz), s.NoShrink(true), s.Align(s.Center),
-			))
-			if showAvatar {
-				gutter.Children(func() {
-					name := m.SenderName()
-					var pic *network.File
-					if m.Sender != nil {
-						pic = m.Sender.AvatarFile()
-					}
-					remoteAvatar(name, chatFileURL(a.server, pic), iui.AvatarOptions{Size: iui.AvatarMd})
-				})
-			}
-
-			// Shrink-wrapped bubble with MessageBubbleShape connected corners.
-			bubble := ui.Column().Style(s.Of(
-				s.Width(s.Fit), s.MaxWidth(580), s.MinWidth(0),
-				s.Radius(tl, chatBubbleRadius, chatBubbleRadius, bl),
-				s.Background(bubbleBg), s.Overflow(s.Clip),
-			))
-			bubble.ContextMenu(func(menu *ui.Menu) {
-				if !m.IsDeleted() && entry.state == chatStateSent {
-					menu.Item(locales.ChatReply()).OnClick(func() { st.startReply(m) })
-				}
-				if strings.TrimSpace(m.Content) != "" && !m.IsDeleted() {
-					menu.Item(locales.ChatCopyText()).OnClick(func() { ui.Current().WriteClipboard(m.Content) })
-				}
-				if st.rich != nil && !m.IsDeleted() && entry.state == chatStateSent && m.ID != "" {
-					for _, r := range defaultChatReactions {
-						sym := r.symbol
-						menu.Item(r.emoji + " " + r.label).OnClick(func() {
-							st.toggleReaction(roomID, m.ID, sym)
-						})
-					}
-				}
-				if isOwn && !m.IsDeleted() && entry.state == chatStateSent && st.rich != nil {
-					menu.Item(locales.ChatEdit()).OnClick(func() { st.startEdit(m) })
-				}
-				if (isOwn && !m.IsDeleted() && st.rich != nil) || entry.state == chatStateFailed {
-					menu.Item(locales.ChatDelete()).OnClick(func() { st.deleteMessage(roomID, entry) })
-				}
-			})
-
-			bubble.Children(func() {
-				// Reply quote band at the top of the bubble (full-bleed, matching Solian).
-				if quoted := resolveQuotedMessage(m, byID); quoted != nil {
-					ui.Column().Style(s.Of(
-						s.Width(s.Fill), s.Padding(6, 12), s.Gap(2),
-						s.Background(iui.Base200Soft),
-						s.BorderWidth(0, 0, 1, 0), s.BorderColor(iui.LineSoft),
-					)).Children(func() {
-						ui.Row().Style(s.Of(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(4))).Children(func() {
-							iui.ReplyArrowIcon.Element(13).Style(s.Of(s.Width(13), s.Height(13), s.TextColor(iui.Dim), s.NoShrink(true)))
-							ui.Text(locales.ChatReplyingTo(quoted.SenderName())).Style(s.Of(
-								s.Font(iui.FontSans), s.FontSize(11.5), s.FontWeight(s.Medium),
-								s.TextColor(iui.Dim), s.SingleLine(true),
-							))
-						})
-						snippet := strings.TrimSpace(quoted.Content)
-						if quoted.IsDeleted() {
-							snippet = locales.ChatMessageDeleted()
-						} else if snippet == "" && len(quoted.Attachments) > 0 {
-							snippet = locales.ChatAttachment()
+			ui.Row().Style(s.Of(
+				s.Direction(s.Horizontal), s.Width(s.Fill), s.Align(s.Start), s.Gap(chatBubbleAvatarGp),
+			)).Children(func() {
+				gutter := ui.Box().Style(s.Of(
+					s.Width(chatBubbleAvatarSz), s.NoShrink(true), s.Align(s.Center),
+				))
+				if showAvatar {
+					gutter.Children(func() {
+						name := m.SenderName()
+						var pic *network.File
+						if m.Sender != nil {
+							pic = m.Sender.AvatarFile()
 						}
-						if snippet != "" {
-							ui.Text(snippet).Style(s.Of(
-								s.Font(iui.FontSans), s.FontSize(12), s.TextColor(iui.Dim), s.SingleLine(true),
-							))
-						}
+						remoteAvatar(name, chatFileURL(a.server, pic), iui.AvatarOptions{Size: iui.AvatarMd})
 					})
 				}
 
-				// Attachments sit full-bleed directly in the bubble (matching Solian's
-				// MessageItemDisplayBubble), clipped by the bubble's own MessageBubbleShape
-				// corners instead of sitting inside the text body's padding.
-				hasBodyText := m.IsDeleted() ||
-					(m.IsEncrypted && strings.TrimSpace(m.Content) == "") ||
-					strings.TrimSpace(m.Content) != ""
-				hasReactions := len(m.ReactionsCount) > 0 && !m.IsDeleted()
-				hasStatus := entry.state == chatStateSending || entry.state == chatStateFailed
-				hasBodyBlock := hasBodyText || hasReactions || hasStatus
+				// Shrink-wrapped bubble with MessageBubbleShape connected corners.
+				bubble := ui.Column().Style(s.Of(
+					s.Width(s.Fit), s.MaxWidth(580), s.MinWidth(0),
+					s.Radius(tl, chatBubbleRadius, chatBubbleRadius, bl),
+					s.Background(bubbleBg), s.Overflow(s.Clip),
+				))
+				bubble.ContextMenu(func(menu *ui.Menu) {
+					if !m.IsDeleted() && entry.state == chatStateSent {
+						menu.Item(locales.ChatReply()).OnClick(func() { st.startReply(m) })
+					}
+					if !m.IsDeleted() && entry.state == chatStateSent && m.ID != "" {
+						menu.Item(locales.ChatThread()).OnClick(func() { a.openChatThread(roomID, m.ID) })
+						menu.Item(locales.ChatPinMessage()).OnClick(func() { a.pinChatMessage(roomID, m.ID) })
+					}
+					if strings.TrimSpace(m.Content) != "" && !m.IsDeleted() {
+						menu.Item(locales.ChatCopyText()).OnClick(func() { ui.Current().WriteClipboard(m.Content) })
+					}
+					if st.rich != nil && !m.IsDeleted() && entry.state == chatStateSent && m.ID != "" {
+						menu.Item(locales.React()).OnClick(func() {
+							st.openReactionSheet(roomID, m.ID, "overview", "")
+						})
+						for _, r := range defaultChatReactions {
+							sym := r.symbol
+							menu.Item(r.emoji + " " + r.label).OnClick(func() {
+								st.toggleReaction(roomID, m.ID, sym, reactionAttitude(sym))
+							})
+						}
+					}
+					if isOwn && !m.IsDeleted() && entry.state == chatStateSent && st.rich != nil {
+						menu.Item(locales.ChatEdit()).OnClick(func() { st.startEdit(m) })
+					}
+					if (isOwn && !m.IsDeleted() && st.rich != nil) || entry.state == chatStateFailed {
+						menu.Item(locales.ChatDelete()).OnClick(func() { st.deleteMessage(roomID, entry) })
+					}
+				})
 
-				if !m.IsDeleted() && len(m.Attachments) > 0 {
-					a.chatMessageAttachments(m.Attachments, hasBodyBlock)
-				}
-
-				if hasBodyBlock {
-					// Body padding matches Solian's compact bubble rhythm.
-					ui.Column().Style(s.Of(s.Padding(7, 12), s.Gap(4))).Children(func() {
-						switch {
-						case m.IsDeleted():
-							ui.Text(locales.ChatMessageDeleted()).Style(s.Of(
-								s.Font(iui.FontSans), s.FontSize(13.5), s.TextColor(iui.Faint),
-							))
-						case m.IsEncrypted && strings.TrimSpace(m.Content) == "":
-							ui.Row().Style(s.Of(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(5))).Children(func() {
-								iui.LockIcon.Element(14).Style(s.Of(s.Width(14), s.Height(14), s.TextColor(iui.Faint)))
-								ui.Text(locales.ChatMessageEncrypted()).Style(s.Of(
-									s.Font(iui.FontSans), s.FontSize(13.5), s.TextColor(iui.Faint),
+				bubble.Children(func() {
+					// Reply quote band at the top of the bubble (full-bleed, matching Solian).
+					if quoted := resolveQuotedMessage(m, byID); quoted != nil {
+						targetID := ""
+						if m.RepliedMessageID != nil {
+							targetID = *m.RepliedMessageID
+						}
+						if targetID == "" {
+							targetID = quoted.ID
+						}
+						band := ui.ButtonBase().Label(locales.ChatReplyingTo(quoted.SenderName())).Style(s.Of(
+							s.Direction(s.Vertical), s.Align(s.Start), s.Width(s.Fill), s.Padding(6, 12), s.Gap(2),
+							s.Background(iui.Base200Soft),
+							s.BorderWidth(0, 0, 1, 0), s.BorderColor(iui.LineSoft),
+							s.Hover(s.Background(iui.PillBg)),
+						))
+						if targetID != "" {
+							band.OnClick(func() { st.jumpToMessage(roomID, targetID) })
+						}
+						band.Children(func() {
+							ui.Row().Style(s.Of(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(4))).Children(func() {
+								iui.ReplyArrowIcon.Element(13).Style(s.Of(s.Width(13), s.Height(13), s.TextColor(iui.Dim), s.NoShrink(true)))
+								ui.Text(locales.ChatReplyingTo(quoted.SenderName())).Style(s.Of(
+									s.Font(iui.FontSans), s.FontSize(11.5), s.FontWeight(s.Medium),
+									s.TextColor(iui.Dim), s.SingleLine(true),
 								))
 							})
-						case strings.TrimSpace(m.Content) != "":
-							content := strings.TrimSpace(m.Content)
-							if looksLikeMarkdown(content) {
-								iui.MarkdownContent(content, a.md)
-							} else {
-								ui.Text(content).Style(s.Of(
-									s.Font(iui.FontSans), s.FontSize(14), s.LineHeight(1.42),
-									s.TextColor(iui.BaseContent),
+							snippet := strings.TrimSpace(quoted.Content)
+							if quoted.IsDeleted() {
+								snippet = locales.ChatMessageDeleted()
+							} else if snippet == "" && len(quoted.Attachments) > 0 {
+								snippet = locales.ChatAttachment()
+							}
+							if snippet != "" {
+								ui.Text(snippet).Style(s.Of(
+									s.Font(iui.FontSans), s.FontSize(12), s.TextColor(iui.Dim), s.SingleLine(true),
 								))
 							}
-						}
+						})
+					}
 
-						if hasReactions {
-							a.chatMessageReactions(st, roomID, m)
-						}
+					// Local attachments of a pending message show their names while the
+					// upload runs; the server's copy replaces them once sent.
+					if len(entry.localAttachments) > 0 && entry.state != chatStateSent {
+						ui.Column().Style(s.Of(
+							s.Width(s.Fill), s.Gap(4), s.Padding(6, 8, 4, 8),
+						)).Children(func() {
+							for _, att := range entry.localAttachments {
+								row := ui.Row().Style(s.Of(
+									s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(8),
+									s.Padding(6, 10), s.Radius(10), s.Background(iui.Base200Soft),
+								))
+								row.Children(func() {
+									att.icon().Element(14).Style(s.Of(s.Width(14), s.Height(14), s.TextColor(iui.Dim)))
+									ui.Text(att.Name).Style(s.Of(
+										s.Font(iui.FontSans), s.FontSize(12.5), s.TextColor(iui.BaseContent), s.SingleLine(true),
+									))
+								})
+							}
+						})
+					}
 
-						if entry.state == chatStateSending {
-							ui.Text(locales.ChatSending()).Style(s.Of(
-								s.Font(iui.FontSans), s.FontSize(10.5), s.TextColor(iui.Faint),
-							))
-						} else if entry.state == chatStateFailed {
-							ui.Row().Style(s.Of(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(8))).Children(func() {
-								ui.Text(locales.ChatSendFailed()).Style(s.Of(
-									s.Font(iui.FontSans), s.FontSize(11), s.FontWeight(s.Medium), s.TextColor(iui.Error),
+					// Attachments sit full-bleed directly in the bubble (matching Solian's
+					// MessageItemDisplayBubble), clipped by the bubble's own MessageBubbleShape
+					// corners instead of sitting inside the text body's padding.
+					hasBodyText := m.IsDeleted() ||
+						(m.IsEncrypted && strings.TrimSpace(m.Content) == "") ||
+						strings.TrimSpace(m.Content) != ""
+					hasReactions := len(m.ReactionsCount) > 0 && !m.IsDeleted()
+					hasStatus := entry.state == chatStateSending || entry.state == chatStateFailed
+					hasBodyBlock := hasBodyText || hasReactions || hasStatus
+
+					if !m.IsDeleted() && len(m.Attachments) > 0 {
+						a.chatMessageAttachments(m.Attachments, hasBodyBlock)
+					}
+
+					if hasBodyBlock {
+						// Body padding matches Solian's compact bubble rhythm.
+						ui.Column().Style(s.Of(s.Padding(7, 12), s.Gap(4))).Children(func() {
+							switch {
+							case m.IsDeleted():
+								ui.Text(locales.ChatMessageDeleted()).Style(s.Of(
+									s.Font(iui.FontSans), s.FontSize(13.5), s.TextColor(iui.Faint),
 								))
-								retryBtn := ui.ButtonBase().Label(locales.Retry()).Style(s.Of(
-									s.Padding(1, 6), s.Radius(6), s.Background(iui.ErrorSoft),
-									s.Font(iui.FontSans), s.FontSize(11), s.FontWeight(s.Semibold), s.TextColor(iui.Error),
-								))
-								nonce := m.ClientMessageID
-								retryBtn.OnClick(func() { st.retrySend(roomID, nonce) })
-								retryBtn.Children(func() { ui.Text(locales.Retry()) })
-							})
-						}
-					})
-				}
+							case m.IsEncrypted && strings.TrimSpace(m.Content) == "":
+								ui.Row().Style(s.Of(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(5))).Children(func() {
+									iui.LockIcon.Element(14).Style(s.Of(s.Width(14), s.Height(14), s.TextColor(iui.Faint)))
+									ui.Text(locales.ChatMessageEncrypted()).Style(s.Of(
+										s.Font(iui.FontSans), s.FontSize(13.5), s.TextColor(iui.Faint),
+									))
+								})
+							case strings.TrimSpace(m.Content) != "":
+								content := strings.TrimSpace(m.Content)
+								if looksLikeMarkdown(content) || len(stickerPlaceholders(content)) > 0 {
+									a.markdownContent(content)
+								} else {
+									ui.Text(content).Style(s.Of(
+										s.Font(iui.FontSans), s.FontSize(14), s.LineHeight(1.42),
+										s.TextColor(iui.BaseContent),
+									))
+								}
+							}
+
+							if hasReactions {
+								a.chatMessageReactions(st, roomID, m)
+							}
+
+							if entry.state == chatStateSending {
+								if entry.uploading {
+									ui.ProgressBar(func() float64 {
+										if cur, ok := st.pendingEntry(roomID, m.ClientMessageID); ok {
+											return cur.uploadProgress
+										}
+										return entry.uploadProgress
+									}).Style(s.Of(s.Width(160), s.Height(4), s.TextColor(iui.Primary)))
+									ui.Text(locales.UploadingPercent(formatSeq(uint64(int(entry.uploadProgress*100 + 0.5))))).Style(s.Of(
+										s.Font(iui.FontSans), s.FontSize(10.5), s.TextColor(iui.Faint),
+									))
+								} else {
+									ui.Text(locales.ChatSending()).Style(s.Of(
+										s.Font(iui.FontSans), s.FontSize(10.5), s.TextColor(iui.Faint),
+									))
+								}
+							} else if entry.state == chatStateFailed {
+								ui.Row().Style(s.Of(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(8))).Children(func() {
+									ui.Text(locales.ChatSendFailed()).Style(s.Of(
+										s.Font(iui.FontSans), s.FontSize(11), s.FontWeight(s.Medium), s.TextColor(iui.Error),
+									))
+									retryBtn := ui.ButtonBase().Label(locales.Retry()).Style(s.Of(
+										s.Padding(1, 6), s.Radius(6), s.Background(iui.ErrorSoft),
+										s.Font(iui.FontSans), s.FontSize(11), s.FontWeight(s.Semibold), s.TextColor(iui.Error),
+									))
+									nonce := m.ClientMessageID
+									retryBtn.OnClick(func() { st.retrySend(roomID, nonce) })
+									retryBtn.Children(func() { ui.Text(locales.Retry()) })
+								})
+							}
+						})
+					}
+				})
+
 			})
 
-			// Spacer pushes hover quick-action pill to the right edge of the row.
-			ui.Box().Style(s.Of(s.Grow(1), s.MinWidth(8)))
-
-			// Hover quick-action pill toolbar (matching Solian's desktop hover bar).
+			// Hover quick-action pill toolbar (matching Solian's desktop hover bar),
+			// pinned to the row's top-right corner as Solian's Stack/Positioned does.
 			ui.Show(func() bool {
 				return hovered.Get() && !m.IsDeleted() && entry.state == chatStateSent
 			}, func() {
 				bar := ui.Row().Style(s.Of(
+					s.Position(s.Absolute), s.Top(4), s.Right(8), s.ZIndex(2),
 					s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(2), s.NoShrink(true),
 					s.Padding(2, 4), s.Radius(iui.RadiusCapsule), s.Background(iui.FrameBg),
 					floatMotion,
@@ -1320,7 +1605,9 @@ func (a *App) chatMessageBubble(
 					}
 					quickBtn(locales.ChatReply(), iui.ReplyArrowIcon, func() { st.startReply(m) })
 					if st.rich != nil && m.ID != "" {
-						quickBtn("❤️", iui.SmilePlusIcon, func() { st.toggleReaction(roomID, m.ID, "heart") })
+						quickBtn(locales.React(), iui.SmilePlusIcon, func() {
+							st.openReactionSheet(roomID, m.ID, "overview", "")
+						})
 					}
 					if isOwn && st.rich != nil {
 						quickBtn(locales.ChatEdit(), iui.EditIcon, func() { st.startEdit(m) })
@@ -1457,9 +1744,18 @@ func (a *App) chatMessageReactions(st *chatStore, roomID string, m network.ChatM
 				s.Background(bg), s.BorderWidth(1), s.BorderColor(border),
 				s.Hover(s.Background(iui.PillBg)),
 			))
-			chip.OnClick(func() { st.toggleReaction(roomID, m.ID, sym) })
+			chip.OnClick(func() { st.toggleReaction(roomID, m.ID, sym, reactionAttitude(sym)) })
+			chip.ContextMenu(func(menu *ui.Menu) {
+				menu.Item(locales.ViewWhoReacted()).OnClick(func() {
+					st.openReactionSheet(roomID, m.ID, "history", sym)
+				})
+			})
 			chip.Children(func() {
-				ui.Text(reactionDisplaySymbol(sym)).Style(s.Of(s.FontSize(12)))
+				if strings.Contains(sym, "+") {
+					a.reactionIcon(sym, 16)
+				} else {
+					ui.Text(reactionDisplaySymbol(sym)).Style(s.Of(s.FontSize(12)))
+				}
 				ui.Textf("%d", count).Style(s.Of(
 					s.Font(iui.FontSans), s.FontSize(11), s.FontWeight(s.Semibold), s.TextColor(fg),
 				))
@@ -1582,8 +1878,8 @@ func (a *App) chatReadReceiptAvatars(readers []network.ChatMember) {
 		extra = len(readers) - maxAvatars
 	}
 	row := ui.Row().Style(s.Of(
+		s.Position(s.Absolute), s.Bottom(4), s.Right(10), s.ZIndex(1),
 		s.Direction(s.Horizontal), s.Align(s.Center),
-		s.Padding(2, 0, 2, chatBubbleAvatarSz+chatBubbleAvatarGp),
 	)).Tooltip(tip)
 	row.Children(func() {
 		for i, m := range visible {
@@ -1654,133 +1950,159 @@ func (a *App) chatActivityIndicator(st *chatStore, roomID string) {
 }
 
 func (a *App) chatComposerPill(st *chatStore, roomID, roomTitle string) {
-	host := ui.Column().Style(s.Of(
 	host := ui.AnimatedView(ui.SmoothSpring(300 * time.Millisecond)).Style(s.Of(
 		s.Position(s.Absolute), s.Left(12), s.Right(12), s.Bottom(12), s.ZIndex(30),
-		s.Gap(4),
 	)).PassThrough(true)
 	host.Children(func() {
+		a.chatComposerCard(st, roomID, roomTitle)
+	})
+}
+
+// chatComposerCard is the floating composer card: activity status, reply and
+// edit banners, attachment strip, input row and the expandable drawer.
+func (a *App) chatComposerCard(st *chatStore, roomID, roomTitle string) {
+	card := ui.Column().Style(s.Of(
+		s.Width(s.Fill), s.Radius(24), chatFloatSurface,
+		s.Padding(6, 8), s.Gap(6),
+	))
+	ui.AfterFrame(func() {
+		if !card.Valid() {
+			return
+		}
+		h := card.Bounds().H
+		prev := st.composerHeight.Peek()
+		if h > 0 && (h-prev > 0.5 || prev-h > 0.5) {
+			st.composerHeight.Set(h)
+		}
+	})
+	card.Children(func() {
+		// Typing status lives inside the composer card surface.
 		a.chatActivityIndicator(st, roomID)
-		ui.Column().Style(s.Of(
-			s.Width(s.Fill), s.Radius(24), chatFloatSurface,
-			s.Padding(6, 8), s.Gap(6),
-		)).Children(func() {
-			// Reply / Edit context banner.
-			ui.Dynamic(func() {
-				reply := st.replyingTo.Get()
-				editing := st.editingMsg.Get()
-				if reply == nil && editing == nil {
-					return
-				}
-				icon := iui.ReplyArrowIcon
-				title := ""
-				snippet := ""
-				if reply != nil {
-					title = locales.ChatReplyingTo(reply.SenderName())
-					snippet = strings.TrimSpace(reply.Content)
-				} else if editing != nil {
-					icon = iui.EditIcon
-					title = locales.ChatEditing()
-					snippet = strings.TrimSpace(editing.Content)
-				}
-				ui.Row().Style(s.Of(
-					s.Direction(s.Horizontal), s.Width(s.Fill), s.Padding(6, 10), s.Gap(8),
-					s.Align(s.Center), s.Radius(iui.RadiusControl), s.Background(iui.CardBg),
-				)).Children(func() {
-					icon.Element(16).Style(s.Of(s.Width(16), s.Height(16), s.TextColor(iui.Primary), s.NoShrink(true)))
-					ui.Column().Style(s.Of(s.Grow(1), s.MinWidth(0), s.Gap(1))).Children(func() {
-						ui.Text(title).Style(s.Of(
-							s.Font(iui.FontSans), s.FontSize(12), s.FontWeight(s.Semibold),
-							s.TextColor(iui.BaseContent), s.SingleLine(true),
-						))
-						if snippet != "" {
-							ui.Text(snippet).Style(s.Of(
-								s.Font(iui.FontSans), s.FontSize(11.5), s.TextColor(iui.Dim), s.SingleLine(true),
-							))
-						}
-					})
-					closeBtn := ui.ButtonBase().Label(locales.Close()).Style(s.Of(
-						s.Width(24), s.Height(24), s.Radius(iui.RadiusCapsule),
-						s.Align(s.Center), s.Justify(s.Center), s.NoShrink(true),
-						s.Background(s.Transparent), s.TextColor(iui.Dim),
-						s.Hover(s.Background(iui.PillBg)),
-					))
-					closeBtn.OnClick(st.cancelComposerAction)
-					closeBtn.Children(func() {
-						iui.CloseIcon.Element(15).Style(s.Of(s.Width(15), s.Height(15)))
-					})
-				})
-			})
 
-			// Pending attachments sit above the input row, each showing its upload.
-			ui.Show(func() bool { return len(st.attachments.Get()) > 0 }, func() {
-				ui.Box().Style(s.Of(s.Width(s.Fill), s.Padding(2, 4, 0, 4))).Children(func() {
-					a.attachmentStrip(st.attachments, "chat_message", true)
-				})
-			})
-
-			// Single-row floating PillSurface composer: [+] [attach] [frameless input] [send icon].
+		// Reply / Edit context banner.
+		ui.Dynamic(func() {
+			reply := st.replyingTo.Get()
+			editing := st.editingMsg.Get()
+			if reply == nil && editing == nil {
+				return
+			}
+			icon := iui.ReplyArrowIcon
+			title := ""
+			snippet := ""
+			if reply != nil {
+				title = locales.ChatReplyingTo(reply.SenderName())
+				snippet = strings.TrimSpace(reply.Content)
+			} else if editing != nil {
+				icon = iui.EditIcon
+				title = locales.ChatEditing()
+				snippet = strings.TrimSpace(editing.Content)
+			}
 			ui.Row().Style(s.Of(
 				s.Direction(s.Horizontal), s.Width(s.Fill), s.Padding(6, 10), s.Gap(8),
 				s.Align(s.Center), s.Radius(iui.RadiusControl), s.Background(iui.CardBg),
 			)).Children(func() {
-				addBtn := ui.ButtonBase().Label(locales.MoreOptions()).Tooltip(locales.MoreOptions()).Style(s.Of(
-					s.Width(36), s.Height(36), s.Radius(iui.RadiusCapsule), s.NoShrink(true),
-					s.Align(s.Center), s.Justify(s.Center),
+				icon.Element(16).Style(s.Of(s.Width(16), s.Height(16), s.TextColor(iui.Primary), s.NoShrink(true)))
+				ui.Column().Style(s.Of(s.Grow(1), s.MinWidth(0), s.Gap(1))).Children(func() {
+					ui.Text(title).Style(s.Of(
+						s.Font(iui.FontSans), s.FontSize(12), s.FontWeight(s.Semibold),
+						s.TextColor(iui.BaseContent), s.SingleLine(true),
+					))
+					if snippet != "" {
+						ui.Text(snippet).Style(s.Of(
+							s.Font(iui.FontSans), s.FontSize(11.5), s.TextColor(iui.Dim), s.SingleLine(true),
+						))
+					}
+				})
+				closeBtn := ui.ButtonBase().Label(locales.Close()).Style(s.Of(
+					s.Width(24), s.Height(24), s.Radius(iui.RadiusCapsule),
+					s.Align(s.Center), s.Justify(s.Center), s.NoShrink(true),
 					s.Background(s.Transparent), s.TextColor(iui.Dim),
-					s.Hover(s.Background(iui.PillBg), s.TextColor(iui.BaseContent)),
+					s.Hover(s.Background(iui.PillBg)),
 				))
 				closeBtn.OnClick(st.cancelComposerAction)
 				closeBtn.Children(func() {
 					iui.CloseIcon.Element(15).Style(s.Of(s.Width(15), s.Height(15)))
 				})
-				addBtn.Children(func() {
-					ui.Dynamic(func() {
-						if st.composerExpanded.Get() {
-							iui.CloseIcon.Element(20).Style(s.Of(s.Width(20), s.Height(20)))
-							return
-						}
-						iui.AddIcon.Element(20).Style(s.Of(s.Width(20), s.Height(20)))
-					})
+			})
+		})
+
+		// Pending attachments sit above the input row, each showing its upload.
+		ui.Show(func() bool { return len(st.attachments.Get()) > 0 }, func() {
+			ui.Box().Style(s.Of(s.Width(s.Fill), s.Padding(2, 4, 0, 4))).Children(func() {
+				a.attachmentStrip(st.attachments, "chat_message", true)
+			})
+		})
+
+		// Single-row floating PillSurface composer: [+] [attach] [frameless input] [send icon].
+		ui.Row().Style(s.Of(
+			s.Direction(s.Horizontal), s.Width(s.Fill), s.Align(s.Center), s.Gap(4),
+		)).Children(func() {
+			addBtn := ui.ButtonBase().Label(locales.MoreOptions()).Tooltip(locales.MoreOptions()).Style(s.Of(
+				s.Width(36), s.Height(36), s.Radius(iui.RadiusCapsule), s.NoShrink(true),
+				s.Align(s.Center), s.Justify(s.Center),
+				s.Background(s.Transparent), s.TextColor(iui.Dim),
+				s.Hover(s.Background(iui.PillBg), s.TextColor(iui.BaseContent)),
+			))
+			addBtn.OnClick(func() {
+				st.composerExpanded.Set(!st.composerExpanded.Peek())
+			})
+			addBtn.Children(func() {
+				ui.Dynamic(func() {
+					if st.composerExpanded.Get() {
+						iui.CloseIcon.Element(20).Style(s.Of(s.Width(20), s.Height(20)))
+						return
+					}
+					iui.AddIcon.Element(20).Style(s.Of(s.Width(20), s.Height(20)))
 				})
+			})
 
-				ui.TextInput(st.draft).
-					Placeholder(locales.ChatMessageHint(roomTitle)).
-					OnChange(func() {
-						if strings.TrimSpace(st.draft.Peek()) != "" {
-							st.sendTypingStatus(roomID)
-						}
-					}).
-					OnPaste(st.pasteAttachments).
-					OnSubmit(st.submitComposer).
-					Style(s.Of(
-						s.Grow(1), s.MinWidth(0), s.Height(36),
-						s.Background(s.Transparent), s.BorderWidth(0),
-						s.Padding(7, 4),
-						s.Font(iui.FontSans), s.FontSize(14), s.TextColor(iui.BaseContent),
-					))
-
-				sendBtn := ui.ButtonBase().Label(locales.ChatSend()).Tooltip(locales.ChatSend()).Style(s.Of(
-					s.Width(36), s.Height(36), s.Radius(iui.RadiusCapsule), s.NoShrink(true),
-					s.Align(s.Center), s.Justify(s.Center),
-					s.Background(s.Transparent), s.TextColor(iui.Primary),
-					s.Hover(s.Background(iui.PillBg)),
+			ui.TextInput(st.draft).
+				Placeholder(locales.ChatMessageHint(roomTitle)).
+				OnChange(func() {
+					if strings.TrimSpace(st.draft.Peek()) != "" {
+						st.sendTypingStatus(roomID)
+					}
+				}).
+				OnPaste(st.pasteAttachments).
+				OnSubmit(func() {
+					if a.EnterToSend() {
+						st.submitComposer()
+					}
+				}).
+				Style(s.Of(
+					s.Grow(1), s.MinWidth(0), s.Height(36),
+					s.Background(s.Transparent), s.BorderWidth(0),
+					s.Padding(7, 4),
+					s.Font(iui.FontSans), s.FontSize(14), s.TextColor(iui.BaseContent),
 				))
-				sendBtn.OnClick(st.submitComposer)
-				sendBtn.Children(func() {
-					iui.SendIcon.Element(20).Style(s.Of(s.Width(20), s.Height(20)))
-				})
-			})
 
-			// Expandable composer drawer inside the same PillSurface, matching
-			// Solian's _ExpandedSection (Actions / Formatting / Emoji tabs).
-			ui.Show(st.composerExpanded.Get, func() {
-				a.chatComposerExpandedDrawer(st)
+			sendBtn := ui.ButtonBase().Label(locales.ChatSend()).Tooltip(locales.ChatSend()).Style(s.Of(
+				s.Width(36), s.Height(36), s.Radius(iui.RadiusCapsule), s.NoShrink(true),
+				s.Align(s.Center), s.Justify(s.Center),
+				s.Background(s.Transparent), s.TextColor(iui.Primary),
+				s.Hover(s.Background(iui.PillBg)),
+			))
+			sendBtn.OnClick(st.submitComposer)
+			sendBtn.Children(func() {
+				iui.SendIcon.Element(20).Style(s.Of(s.Width(20), s.Height(20)))
 			})
+		})
+
+		// Expandable composer drawer inside the same PillSurface, matching
+		// Solian's _ExpandedSection (Features / Attachments / Stickers tabs).
+		ui.Show(st.composerExpanded.Get, func() {
+			a.chatComposerExpandedDrawer(st)
 		})
 	})
 }
 
+// chatComposerDrawerHeight is the fixed height of the expanded composer's
+// content area, matching Solian's kInputDrawerExpandedHeight.
+const chatComposerDrawerHeight float32 = 280
+
+// chatComposerExpandedDrawer is Solian's _ExpandedSection: a rounded sheet
+// under the input row holding the Features / Attachments / Stickers tabs,
+// each an equal third with an underline indicator on the active tab.
 func (a *App) chatComposerExpandedDrawer(st *chatStore) {
 	insertDraft := func(snippet string) {
 		cur := st.draft.Peek()
@@ -1791,110 +2113,172 @@ func (a *App) chatComposerExpandedDrawer(st *chatStore) {
 	}
 
 	drawer := ui.Column().Style(s.Of(
-		s.Width(s.Fill), s.Padding(4, 4, 6, 4), s.Gap(8),
+		s.Width(s.Fill), s.Radius(iui.RadiusCard), s.Background(iui.CardBg),
+		s.Overflow(s.Clip),
 		floatMotion,
 		s.Enter(s.Opacity(0), s.Y(8)),
 		s.Exit(s.Opacity(0), s.Y(8)),
 	))
 	drawer.Children(func() {
-		ui.Box().Style(s.Of(s.Width(s.Fill), s.Height(1), s.Background(iui.LineSoft)))
-
-		// Tab strip matching Solian's compact 32px expanded section tabs.
 		ui.Row().Style(s.Of(
-			s.Direction(s.Horizontal), s.Width(s.Fill), s.Gap(4), s.Align(s.Center),
+			s.Direction(s.Horizontal), s.Width(s.Fill), s.Height(40), s.Align(s.Stretch),
 		)).Children(func() {
 			tabs := []struct {
 				idx   int
 				label string
-				icon  iui.Icon
 			}{
-				{0, "Quick", iui.EditIcon},
-				{1, "Emoji", iui.SmilePlusIcon},
+				{0, locales.ChatComposerFeatures()},
+				{1, locales.ChatComposerAttachments()},
+				{2, locales.Stickers()},
 			}
 			ui.Dynamic(func() {
 				cur := st.composerTab.Get()
 				for _, tb := range tabs {
 					tab := tb
 					active := cur == tab.idx
-					bg := s.Transparent
 					fg := iui.Dim
+					bar := s.Transparent
 					if active {
-						bg = iui.RailActiveBg.Alpha(0.65)
 						fg = iui.BaseContent
+						bar = iui.Primary
 					}
 					btn := ui.ButtonBase().Label(tab.label).Style(s.Of(
-						s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(6),
-						s.Height(30), s.Padding(0, 12), s.Radius(iui.RadiusCapsule),
-						s.Background(bg), s.TextColor(fg),
-						s.Hover(s.Background(iui.PillBg)),
-						s.Font(iui.FontSans), s.FontSize(12.5), s.FontWeight(s.Semibold),
+						s.Direction(s.Vertical), s.Grow(1), s.Height(s.Fill),
+						s.Align(s.Center), s.Background(s.Transparent),
+						s.Hover(s.Background(iui.CardBgHover)),
+						cardMotion,
 					))
 					btn.OnClick(func() { st.composerTab.Set(tab.idx) })
 					btn.Children(func() {
-						tab.icon.Element(15).Style(s.Of(s.Width(15), s.Height(15)))
-						ui.Text(tab.label)
-					})
-				}
-			})
-		})
-
-		// Tab content grid.
-		ui.Dynamic(func() {
-			if st.composerTab.Get() == 1 {
-				emojis := []string{
-					"👍", "❤️", "😂", "🎉", "🙏", "✨", "🔥", "👀",
-					"😮", "😢", "🤔", "😎", "🥳", "🫡", "💯", "🌙",
-				}
-				ui.Row().Style(s.Of(
-					s.Direction(s.Horizontal), s.Wrap(true), s.Gap(6), s.Padding(4, 2),
-				)).Children(func() {
-					for _, em := range emojis {
-						e := em
-						tile := ui.ButtonBase().Label(e).Style(s.Of(
-							s.Width(44), s.Height(40), s.Radius(12),
-							s.Align(s.Center), s.Justify(s.Center),
-							s.Background(iui.CardBg), s.Hover(s.Background(iui.PillBg)),
-						))
-						tile.OnClick(func() { insertDraft(e) })
-						tile.Children(func() {
-							ui.Text(e).Style(s.Of(s.FontSize(20)))
+						ui.Box().Style(s.Of(
+							s.Grow(1), s.Width(s.Fill), s.Align(s.Center), s.Justify(s.Center),
+						)).Children(func() {
+							ui.Text(tab.label).Style(s.Of(
+								s.Font(iui.FontSans), s.FontSize(13.5), s.FontWeight(s.Semibold),
+								s.TextColor(fg), s.SingleLine(true),
+							))
 						})
-					}
-				})
-				return
-			}
-
-			actions := []struct {
-				label   string
-				icon    iui.Icon
-				snippet string
-			}{
-				{"Code", iui.CodeIcon, "```\n\n```"},
-				{"Quote", iui.ReplyArrowIcon, "> "},
-				{"Link", iui.ExternalIcon, "[title](https://)"},
-				{"Bold", iui.EditIcon, "**text**"},
-			}
-			ui.Row().Style(s.Of(
-				s.Direction(s.Horizontal), s.Wrap(true), s.Gap(8), s.Padding(4, 2),
-			)).Children(func() {
-				for _, act := range actions {
-					item := act
-					card := ui.ButtonBase().Label(item.label).Style(s.Of(
-						s.Direction(s.Vertical), s.Align(s.Center), s.Justify(s.Center),
-						s.Width(84), s.Height(72), s.Gap(6),
-						s.Radius(iui.RadiusControl), s.Background(iui.CardBg),
-						s.Hover(s.Background(iui.PillBg)),
-					))
-					card.OnClick(func() { insertDraft(item.snippet) })
-					card.Children(func() {
-						item.icon.Element(20).Style(s.Of(s.Width(20), s.Height(20), s.TextColor(iui.BaseContent)))
-						ui.Text(item.label).Style(s.Of(
-							s.Font(iui.FontSans), s.FontSize(12), s.TextColor(iui.Dim),
+						ui.Box().Style(s.Of(
+							s.Width(28), s.Height(3), s.Radius(2), s.Background(bar),
 						))
 					})
 				}
 			})
 		})
+		ui.Box().Style(s.Of(s.Width(s.Fill), s.Height(1), s.Background(iui.LineSoft)))
+
+		ui.Dynamic(func() {
+			switch st.composerTab.Get() {
+			case 1:
+				a.chatComposerAttachmentsTab(st)
+			case 2:
+				a.stickerPicker(stickerPickerOptions{
+					Height: chatComposerDrawerHeight,
+					OnPick: func(pack network.StickerPack, sticker network.Sticker) {
+						placeholder := ":" + pack.Prefix + "+" + sticker.Slug + ":"
+						if sticker.Mode == network.StickerModeSticker {
+							st.draft.Set(placeholder)
+							st.submitComposer()
+							return
+						}
+						insertDraft(placeholder)
+					},
+				})
+			default:
+				a.chatComposerFeaturesTab(insertDraft)
+			}
+		})
+	})
+}
+
+// chatComposerGrid is the scrollable square-tile grid shared by the expanded
+// composer's Features and Attachments tabs.
+func chatComposerGrid(children func()) {
+	ui.Box().Style(s.Of(
+		s.Width(s.Fill), s.Height(chatComposerDrawerHeight), s.Padding(12),
+	)).Children(func() {
+		sv := iui.ScrollView(iui.ScrollOptions{Extent: 16, Color: iui.CardBg}, func() {
+			ui.Row().Style(s.Of(
+				s.Direction(s.Horizontal), s.Width(s.Fill), s.Wrap(true),
+				s.GapX(8), s.GapY(8),
+			)).Children(children)
+		})
+		sv.Style(s.Of(s.Width(s.Fill), s.Height(s.Fill), s.MinHeight(0)))
+	})
+}
+
+// chatComposerTile is one square feature card: icon above label on a raised
+// surface, as Solian's features grid draws them.
+func chatComposerTile(label string, icon iui.Icon, onClick func()) {
+	tile := ui.ButtonBase().Label(label).Style(s.Of(
+		s.Direction(s.Vertical), s.Align(s.Center), s.Justify(s.Center), s.Gap(6),
+		s.Width(96), s.Height(96), s.NoShrink(true),
+		s.Radius(iui.RadiusControl), s.Background(iui.FrameBg),
+		s.Hover(s.Background(iui.PillBg)),
+		cardMotion,
+	))
+	tile.OnClick(onClick)
+	tile.Children(func() {
+		icon.Element(22).Style(s.Of(s.Width(22), s.Height(22), s.TextColor(iui.BaseContent)))
+		ui.Text(label).Style(s.Of(
+			s.Font(iui.FontSans), s.FontSize(12), s.TextColor(iui.Dim), s.SingleLine(true),
+		))
+	})
+}
+
+func (a *App) chatComposerFeaturesTab(insertDraft func(string)) {
+	actions := []struct {
+		label   string
+		icon    iui.Icon
+		snippet string
+	}{
+		{locales.ChatComposerCode(), iui.CodeIcon, "```\n\n```"},
+		{locales.ChatComposerQuote(), iui.ReplyArrowIcon, "> "},
+		{locales.ChatComposerLink(), iui.ExternalIcon, "[title](https://)"},
+		{locales.ChatComposerBold(), iui.EditIcon, "**text**"},
+	}
+	emojis := []string{
+		"👍", "❤️", "😂", "🎉", "🙏", "✨", "🔥", "👀",
+		"😮", "😢", "🤔", "😎", "🥳", "🫡", "💯", "🌙",
+	}
+	chatComposerGrid(func() {
+		for _, act := range actions {
+			item := act
+			chatComposerTile(item.label, item.icon, func() { insertDraft(item.snippet) })
+		}
+		for _, em := range emojis {
+			e := em
+			tile := ui.ButtonBase().Label(e).Style(s.Of(
+				s.Width(96), s.Height(96), s.NoShrink(true),
+				s.Align(s.Center), s.Justify(s.Center),
+				s.Radius(iui.RadiusControl), s.Background(iui.FrameBg),
+				s.Hover(s.Background(iui.PillBg)),
+				cardMotion,
+			))
+			tile.OnClick(func() { insertDraft(e) })
+			tile.Children(func() {
+				ui.Text(e).Style(s.Of(s.FontSize(28)))
+			})
+		}
+	})
+}
+
+func (a *App) chatComposerAttachmentsTab(st *chatStore) {
+	actions := []struct {
+		label   string
+		icon    iui.Icon
+		filters []iuf.FileFilter
+	}{
+		{locales.ChatAttachImage(), iui.ImageIcon, []iuf.FileFilter{{Name: locales.ChatAttachImage(), MIMETypes: []string{"image/*"}}}},
+		{locales.ChatAttachVideo(), iui.MovieIcon, []iuf.FileFilter{{Name: locales.ChatAttachVideo(), MIMETypes: []string{"video/*"}}}},
+		{locales.ChatAttachAudio(), iui.SoundIcon, []iuf.FileFilter{{Name: locales.ChatAttachAudio(), MIMETypes: []string{"audio/*"}}}},
+		{locales.ChatAttachFile(), iui.AttachFileIcon, nil},
+	}
+	chatComposerGrid(func() {
+		for _, act := range actions {
+			item := act
+			chatComposerTile(item.label, item.icon, func() { st.pickAttachments(item.filters) })
+		}
 	})
 }
 

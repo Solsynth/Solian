@@ -14,16 +14,23 @@ import (
 )
 
 type richChatStub struct {
-	mu       sync.Mutex
-	rooms    []network.ChatRoom
-	groups   []network.ChatGroup
-	sums     map[string]network.ChatSummary
-	messages map[string][]network.ChatMessage
-	online   map[string]network.ChatOnlineStatus
-	identity map[string]network.ChatMember
-	failSend bool
-	marked   bool
-	reacted  []string
+	mu                 sync.Mutex
+	rooms              []network.ChatRoom
+	groups             []network.ChatGroup
+	sums               map[string]network.ChatSummary
+	messages           map[string][]network.ChatMessage
+	online             map[string]network.ChatOnlineStatus
+	identity           map[string]network.ChatMember
+	failSend           bool
+	marked             bool
+	reacted            []string
+	reactedAttitudes   []int
+	reactionListCalls  int
+	lastReactionSymbol string
+	messagePageCalls   int
+	lastMessageOffset  int
+	sent               []network.SendChatMessageRequest
+	chatReactions      map[string][]network.ChatReaction
 }
 
 func (s *richChatStub) ListPosts(ctx context.Context, q network.Query) (network.Page, error) {
@@ -90,6 +97,8 @@ func (s *richChatStub) ListChatMessages(ctx context.Context, roomID string, offs
 func (s *richChatStub) ListChatMessagesPage(ctx context.Context, roomID string, offset, take int) (network.ChatMessagePage, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	s.messagePageCalls++
+	s.lastMessageOffset = offset
 	all := s.messages[roomID]
 	if offset >= len(all) {
 		return network.ChatMessagePage{Total: len(all)}, nil
@@ -132,11 +141,35 @@ func (s *richChatStub) DeleteChatMessage(ctx context.Context, roomID, messageID 
 	return nil
 }
 
-func (s *richChatStub) ToggleChatReaction(ctx context.Context, roomID, messageID, symbol string) error {
+func (s *richChatStub) ToggleChatReaction(ctx context.Context, roomID, messageID, symbol string, attitude int) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.reacted = append(s.reacted, messageID+":"+symbol)
+	s.reactedAttitudes = append(s.reactedAttitudes, attitude)
 	return nil
+}
+
+func (s *richChatStub) ListChatReactions(ctx context.Context, roomID, messageID, symbol string, offset, take int) (network.ChatReactionPage, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.reactionListCalls++
+	s.lastReactionSymbol = symbol
+	if s.chatReactions == nil {
+		return network.ChatReactionPage{}, nil
+	}
+	list := s.chatReactions[messageID]
+	out := make([]network.ChatReaction, 0, len(list))
+	for _, r := range list {
+		if symbol == "" || r.Symbol == symbol {
+			out = append(out, r)
+		}
+	}
+	total := len(out)
+	if offset >= len(out) {
+		return network.ChatReactionPage{Total: total}, nil
+	}
+	end := min(offset+take, len(out))
+	return network.ChatReactionPage{Reactions: out[offset:end], Total: total}, nil
 }
 
 func sampleRichChatStub() *richChatStub {
@@ -267,15 +300,17 @@ func TestChatRichUIAndInteractions(t *testing.T) {
 	tt := ui.NewTesterWith(a.View, 1200, 800, ui.TesterOptions{Now: now, Dark: true})
 	defer tt.Close()
 
-	// Wait for rooms, DM title resolution ("Alice"), custom group ("Pinned Work"),
-	// and active room messages to load.
-	pumpUntil(t, tt, "chat rooms and messages", func() bool {
+	// Wait for rooms, DM title resolution ("Alice") and the custom group
+	// ("Pinned Work"). No room is selected on its own.
+	pumpUntil(t, tt, "chat rooms", func() bool {
 		return tt.HasText("Alice") &&
 			tt.HasText("Pinned Work") &&
 			tt.HasText("Solar Dev") &&
-			tt.HasText("Hey! How is SolianNext coming along?") &&
 			tt.HasText("See you in the release channel!")
 	})
+	if tt.HasText("Hey! How is SolianNext coming along?") {
+		t.Fatal("the chat page auto-selected a room")
+	}
 	// While the list syncs, the filter pill's outline laps as a spinner and
 	// dissolves again once the sync lands.
 	a.chatActive.syncing.Set(true)
@@ -291,6 +326,12 @@ func TestChatRichUIAndInteractions(t *testing.T) {
 	if _, ok := tt.Find(locales.ChatSyncing()); ok {
 		t.Fatal("the header pill spinner should clear once syncing stops")
 	}
+	if err := tt.Click("Alice"); err != nil {
+		t.Fatalf("open Alice room: %v", err)
+	}
+	pumpUntil(t, tt, "DM messages", func() bool {
+		return tt.HasText("Hey! How is SolianNext coming along?")
+	})
 
 	// Switch to Solar Dev room.
 	if err := tt.Click("Solar Dev"); err != nil {
@@ -298,6 +339,26 @@ func TestChatRichUIAndInteractions(t *testing.T) {
 	}
 	pumpUntil(t, tt, "Solar Dev messages", func() bool {
 		return tt.HasText("Chat port is ready for review.") && tt.HasText(locales.ChatOnlineCount(4))
+	})
+
+	// Collapsing a group animates its room list closed and back open.
+	if err := tt.Click("Pinned Work"); err != nil {
+		t.Fatalf("collapse group: %v", err)
+	}
+	if !tt.Animating() {
+		t.Fatal("collapsing a chat group should animate")
+	}
+	pumpUntil(t, tt, "group collapsed", func() bool {
+		return !tt.HasText("Alice: Chat port is ready for review.")
+	})
+	if err := tt.Click("Pinned Work"); err != nil {
+		t.Fatalf("expand group: %v", err)
+	}
+	if !tt.Animating() {
+		t.Fatal("expanding a chat group should animate")
+	}
+	pumpUntil(t, tt, "group expanded", func() bool {
+		return tt.HasText("Alice: Chat port is ready for review.")
 	})
 
 	// Filter dropdown: open and select Direct only -> Solar Dev hides, Alice stays.
@@ -314,19 +375,29 @@ func TestChatRichUIAndInteractions(t *testing.T) {
 		return tt.HasText("Alice") && !tt.HasText("Pinned Work")
 	})
 
-	// Clicking '+' expands the composer drawer inside the floating pill.
+	// Clicking '+' expands the composer drawer inside the floating pill:
+	// Features / Attachments / Stickers tabs over a tile grid.
 	if err := tt.Click(locales.MoreOptions()); err != nil {
 		t.Fatalf("click composer '+': %v", err)
 	}
 	pumpUntil(t, tt, "composer drawer expanded", func() bool {
-		return tt.HasText("Quick") && tt.HasText("Emoji") && tt.HasText("Code")
+		return tt.HasText(locales.ChatComposerFeatures()) &&
+			tt.HasText(locales.ChatComposerAttachments()) &&
+			tt.HasText(locales.Stickers()) &&
+			tt.HasText(locales.ChatComposerCode())
 	})
 	settleMotion(tt)
+	if err := tt.Click(locales.ChatComposerAttachments()); err != nil {
+		t.Fatalf("open attachments tab: %v", err)
+	}
+	pumpUntil(t, tt, "attachments tab", func() bool {
+		return tt.HasText(locales.ChatAttachImage()) && tt.HasText(locales.ChatAttachFile())
+	})
 	if err := tt.Click(locales.MoreOptions()); err != nil {
 		t.Fatalf("collapse composer '+': %v", err)
 	}
 	pumpUntil(t, tt, "composer drawer collapsed", func() bool {
-		return !tt.HasText("Code")
+		return !tt.HasText(locales.ChatComposerCode())
 	})
 }
 

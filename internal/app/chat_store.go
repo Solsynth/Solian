@@ -14,6 +14,8 @@ import (
 	"solian/internal/network"
 	"solian/locales"
 
+	"src.solsynth.dev/islandui/iuf"
+	s "src.solsynth.dev/islandui/iuf/style"
 	"src.solsynth.dev/islandui/iuf/ui"
 )
 
@@ -37,7 +39,8 @@ type RichChatSource interface {
 	SendChatMessageWithOptions(ctx context.Context, roomID string, req network.SendChatMessageRequest) (network.ChatMessage, error)
 	UpdateChatMessage(ctx context.Context, roomID, messageID, content string) (network.ChatMessage, error)
 	DeleteChatMessage(ctx context.Context, roomID, messageID string) error
-	ToggleChatReaction(ctx context.Context, roomID, messageID, symbol string) error
+	ToggleChatReaction(ctx context.Context, roomID, messageID, symbol string, attitude int) error
+	ListChatReactions(ctx context.Context, roomID, messageID, symbol string, offset, take int) (network.ChatReactionPage, error)
 }
 
 const (
@@ -157,11 +160,49 @@ type chatStore struct {
 	filterMenuOpen   *ui.Signal[bool]
 	infoOpen         *ui.Signal[bool]
 	composerExpanded *ui.Signal[bool]
-	composerTab      *ui.Signal[int]
-	draft            *ui.Signal[string]
-	attachments      *ui.Signal[[]*composerAttachment]
-	replyingTo       *ui.Signal[*network.ChatMessage]
-	editingMsg       *ui.Signal[*network.ChatMessage]
+
+	detailOpen          *ui.Signal[bool]
+	detailRoom          *ui.Signal[*network.ChatRoom]
+	detailIdentity      *ui.Signal[*network.ChatMember]
+	detailMembers       *ui.Signal[[]network.ChatMember]
+	detailLoading       *ui.Signal[bool]
+	detailErr           *ui.Signal[string]
+	detailSaving        *ui.Signal[bool]
+	detailName          *ui.Signal[string]
+	detailDesc          *ui.Signal[string]
+	detailSlug          *ui.Signal[string]
+	detailNick          *ui.Signal[string]
+	detailInviteOpen    *ui.Signal[bool]
+	detailInviteQuery   *ui.Signal[string]
+	detailInviteResults *ui.Signal[[]network.Account]
+	detailInviting      *ui.Signal[bool]
+	detailInviteErr     *ui.Signal[string]
+	detailConfirmOpen   *ui.Signal[bool]
+	detailConfirmKind   *ui.Signal[string]
+	detailConfirmTarget *ui.Signal[*network.ChatMember]
+
+	createMenuOpen *ui.Signal[bool]
+	directOpen     *ui.Signal[bool]
+	directQuery    *ui.Signal[string]
+	directResults  *ui.Signal[[]network.Account]
+	directBusy     *ui.Signal[bool]
+	directErr      *ui.Signal[string]
+	composerTab    *ui.Signal[int]
+	draft          *ui.Signal[string]
+	attachments    *ui.Signal[[]*composerAttachment]
+	replyingTo     *ui.Signal[*network.ChatMessage]
+	editingMsg     *ui.Signal[*network.ChatMessage]
+
+	reactionSheetOpen      *ui.Signal[bool]
+	reactionSheetRoomID    *ui.Signal[string]
+	reactionSheetMessageID *ui.Signal[string]
+	reactionSheetTab       *ui.Signal[string]
+	reactionSheetFilter    *ui.Signal[string]
+
+	pendingJump    *ui.Signal[string]
+	composerHeight *ui.Signal[float32]
+	messageEls     map[string]ui.Element
+	jumpLoading    bool
 
 	loadingRooms    *ui.Signal[bool]
 	loadingMessages *ui.Signal[bool]
@@ -276,43 +317,77 @@ func newChatStore(a *App, c *ui.Context, cs ChatSource) *chatStore {
 	ctx, cancel := context.WithCancel(context.Background())
 	rich, _ := cs.(RichChatSource)
 	st := &chatStore{
-		app:                a,
-		c:                  c,
-		cs:                 cs,
-		rich:               rich,
-		ctx:                ctx,
-		cancel:             cancel,
-		wsState:            ui.NewSignal(network.WSStateDisconnected),
-		rooms:              ui.NewSignalFunc[[]network.ChatRoom](nil, nil),
-		groups:             ui.NewSignalFunc[[]network.ChatGroup](nil, nil),
-		summaries:          ui.NewSignalFunc(map[string]network.ChatSummary{}, nil),
-		activeRoomID:       ui.NewSignal(""),
-		messagesByRoom:     ui.NewSignalFunc(map[string][]chatEntry{}, nil),
-		hasMoreOlder:       ui.NewSignalFunc(map[string]bool{}, nil),
-		onlineByRoom:       ui.NewSignalFunc(map[string]network.ChatOnlineStatus{}, nil),
-		myMemberByRoom:     ui.NewSignalFunc(map[string]network.ChatMember{}, nil),
-		activitiesByRoom:   ui.NewSignalFunc(map[string][]chatActivityStatus{}, nil),
-		readReceiptsByRoom: ui.NewSignalFunc(map[string]map[string]time.Time{}, nil),
-		pinnedRoomIDs:      ui.NewSignalFunc(map[string]bool{}, nil),
-		collapsedGroups:    ui.NewSignalFunc(map[string]bool{}, nil),
-		filterTab:          ui.NewSignal(chatFilterAll),
-		filterMenuOpen:     ui.NewSignal(false),
-		infoOpen:           ui.NewSignal(false),
-		composerExpanded:   ui.NewSignal(false),
-		composerTab:        ui.NewSignal(0),
-		draft:              ui.NewSignal(""),
-		replyingTo:         ui.NewSignalFunc[*network.ChatMessage](nil, nil),
-		editingMsg:         ui.NewSignalFunc[*network.ChatMessage](nil, nil),
-		loadingRooms:       ui.NewSignal(cs != nil),
-		loadingMessages:    ui.NewSignal(false),
-		loadingOlder:       ui.NewSignal(false),
-		syncing:            ui.NewSignal(false),
-		markingAllRead:     ui.NewSignal(false),
-		errMsg:             ui.NewSignal(""),
-		listScroll:         ui.NewScrollState(),
-		msgScroll:          ui.NewScrollState(),
-		seenUnreadIDs:      newBoundedIDSet(512),
-		nowFn:              time.Now,
+		app:                    a,
+		c:                      c,
+		cs:                     cs,
+		rich:                   rich,
+		ctx:                    ctx,
+		cancel:                 cancel,
+		wsState:                ui.NewSignal(network.WSStateDisconnected),
+		rooms:                  ui.NewSignalFunc[[]network.ChatRoom](nil, nil),
+		groups:                 ui.NewSignalFunc[[]network.ChatGroup](nil, nil),
+		summaries:              ui.NewSignalFunc(map[string]network.ChatSummary{}, nil),
+		activeRoomID:           ui.NewSignal(""),
+		messagesByRoom:         ui.NewSignalFunc(map[string][]chatEntry{}, nil),
+		hasMoreOlder:           ui.NewSignalFunc(map[string]bool{}, nil),
+		onlineByRoom:           ui.NewSignalFunc(map[string]network.ChatOnlineStatus{}, nil),
+		myMemberByRoom:         ui.NewSignalFunc(map[string]network.ChatMember{}, nil),
+		activitiesByRoom:       ui.NewSignalFunc(map[string][]chatActivityStatus{}, nil),
+		readReceiptsByRoom:     ui.NewSignalFunc(map[string]map[string]time.Time{}, nil),
+		pinnedRoomIDs:          ui.NewSignalFunc(map[string]bool{}, nil),
+		collapsedGroups:        ui.NewSignalFunc(map[string]bool{}, nil),
+		filterTab:              ui.NewSignal(chatFilterAll),
+		filterMenuOpen:         ui.NewSignal(false),
+		infoOpen:               ui.NewSignal(false),
+		composerExpanded:       ui.NewSignal(false),
+		detailOpen:             ui.NewSignal(false),
+		detailRoom:             ui.NewSignalFunc[*network.ChatRoom](nil, nil),
+		detailIdentity:         ui.NewSignalFunc[*network.ChatMember](nil, nil),
+		detailMembers:          ui.NewSignalFunc[[]network.ChatMember](nil, nil),
+		detailLoading:          ui.NewSignal(false),
+		detailErr:              ui.NewSignal(""),
+		detailSaving:           ui.NewSignal(false),
+		detailName:             ui.NewSignal(""),
+		detailDesc:             ui.NewSignal(""),
+		detailSlug:             ui.NewSignal(""),
+		detailNick:             ui.NewSignal(""),
+		detailInviteOpen:       ui.NewSignal(false),
+		detailInviteQuery:      ui.NewSignal(""),
+		detailInviteResults:    ui.NewSignalFunc[[]network.Account](nil, nil),
+		detailInviting:         ui.NewSignal(false),
+		detailInviteErr:        ui.NewSignal(""),
+		detailConfirmOpen:      ui.NewSignal(false),
+		detailConfirmKind:      ui.NewSignal(""),
+		detailConfirmTarget:    ui.NewSignalFunc[*network.ChatMember](nil, nil),
+		createMenuOpen:         ui.NewSignal(false),
+		directOpen:             ui.NewSignal(false),
+		directQuery:            ui.NewSignal(""),
+		directResults:          ui.NewSignalFunc[[]network.Account](nil, nil),
+		directBusy:             ui.NewSignal(false),
+		directErr:              ui.NewSignal(""),
+		composerTab:            ui.NewSignal(0),
+		draft:                  ui.NewSignal(""),
+		attachments:            ui.NewSignalFunc[[]*composerAttachment](nil, nil),
+		replyingTo:             ui.NewSignalFunc[*network.ChatMessage](nil, nil),
+		editingMsg:             ui.NewSignalFunc[*network.ChatMessage](nil, nil),
+		reactionSheetOpen:      ui.NewSignal(false),
+		reactionSheetRoomID:    ui.NewSignal(""),
+		reactionSheetMessageID: ui.NewSignal(""),
+		reactionSheetTab:       ui.NewSignal("overview"),
+		reactionSheetFilter:    ui.NewSignal(""),
+		pendingJump:            ui.NewSignal(""),
+		composerHeight:         ui.NewSignal(float32(48)),
+		messageEls:             map[string]ui.Element{},
+		loadingRooms:           ui.NewSignal(cs != nil),
+		loadingMessages:        ui.NewSignal(false),
+		loadingOlder:           ui.NewSignal(false),
+		syncing:                ui.NewSignal(false),
+		markingAllRead:         ui.NewSignal(false),
+		errMsg:                 ui.NewSignal(""),
+		listScroll:             ui.NewScrollState(),
+		msgScroll:              ui.NewScrollState(),
+		seenUnreadIDs:          newBoundedIDSet(512),
+		nowFn:                  time.Now,
 	}
 	return st
 }
@@ -844,7 +919,7 @@ func (st *chatStore) activityAndSubscribeLoop() {
 
 // start loads rooms, summaries, current account (if missing), and kicks off
 // gentle background sync when connected to a real network client.
-func (st *chatStore) start(autoSelectFirst bool) {
+func (st *chatStore) start() {
 	if st.cs == nil {
 		return
 	}
@@ -865,7 +940,7 @@ func (st *chatStore) start(autoSelectFirst bool) {
 		}
 	}
 
-	st.loadRooms(autoSelectFirst)
+	st.loadRooms()
 
 	// Share the app-level WebSocket connection (established at startup); keep a
 	// gentle fallback sync only when the socket is not connected.
@@ -1054,7 +1129,7 @@ func (st *chatStore) fallbackPollLoop() {
 	}
 }
 
-func (st *chatStore) refreshRooms(autoSelectFirst bool) {
+func (st *chatStore) refreshRooms() {
 	if st.cs == nil {
 		return
 	}
@@ -1064,12 +1139,13 @@ func (st *chatStore) refreshRooms(autoSelectFirst bool) {
 		st.syncing.Set(true)
 	}
 	st.errMsg.Set("")
-	st.loadRooms(autoSelectFirst)
+	st.loadRooms()
 }
 
 // loadRooms fetches the room list without touching signals up front, so the
-// initial call from a view body stays read-only.
-func (st *chatStore) loadRooms(autoSelectFirst bool) {
+// initial call from a view body stays read-only. It never selects a room:
+// the conversation stays empty until the reader picks one.
+func (st *chatStore) loadRooms() {
 	go func() {
 		var (
 			rooms  []network.ChatRoom
@@ -1101,10 +1177,6 @@ func (st *chatStore) loadRooms(autoSelectFirst bool) {
 			st.rooms.Set(rooms)
 			st.seedReadReceiptsFromRooms(rooms)
 			st.groups.Set(groups)
-			if autoSelectFirst && len(rooms) > 0 && st.activeRoomID.Peek() == "" {
-				sorted := sortChatRooms(rooms, st.summaries.Peek())
-				st.selectRoom(sorted[0].ID)
-			}
 		})
 	}()
 
@@ -1146,6 +1218,8 @@ func (st *chatStore) selectRoom(roomID string) {
 		st.replyingTo.Set(nil)
 		st.editingMsg.Set(nil)
 		st.infoOpen.Set(false)
+		st.pendingJump.Set("")
+		st.messageEls = map[string]ui.Element{}
 		return
 	}
 	st.activeRoomID.Set(roomID)
@@ -1158,6 +1232,8 @@ func (st *chatStore) selectRoom(roomID string) {
 		st.replyingTo.Set(nil)
 		st.editingMsg.Set(nil)
 		st.infoOpen.Set(false)
+		st.pendingJump.Set("")
+		st.messageEls = map[string]ui.Element{}
 		st.composerExpanded.Set(false)
 		st.clearAttachments()
 	}
@@ -1620,6 +1696,70 @@ func (st *chatStore) dispatchSend(roomID, nonce, text string, replyID *string, a
 	}()
 }
 
+// setUploadProgress updates the pending message's upload bar as its
+// attachments upload.
+func (st *chatStore) setUploadProgress(roomID, nonce string, progress float64) {
+	if progress < 0 {
+		progress = 0
+	}
+	if progress > 1 {
+		progress = 1
+	}
+	curMap := cloneMap(st.messagesByRoom.Peek())
+	entries := slices.Clone(curMap[roomID])
+	changed := false
+	for i := range entries {
+		if entries[i].msg.ClientMessageID != nonce {
+			continue
+		}
+		if progress > entries[i].uploadProgress {
+			entries[i].uploadProgress = progress
+			changed = true
+		}
+		if entries[i].uploading && progress >= 1 {
+			entries[i].uploading = false
+			changed = true
+		}
+		break
+	}
+	if !changed {
+		return
+	}
+	curMap[roomID] = entries
+	st.messagesByRoom.Set(curMap)
+}
+
+// pickAttachments opens the file picker for the chat composer, limited to
+// the given filters when any are set.
+func (st *chatStore) pickAttachments(filters []iuf.FileFilter) {
+	st.app.pickAndAttach(st.c, st.attachments, "chat_message", filters)
+}
+
+// pasteAttachments attaches clipboard pictures and files to the chat
+// composer; it reports whether the paste was consumed.
+func (st *chatStore) pasteAttachments(text string) bool {
+	return st.app.attachPasted(st.c, st.attachments, "chat_message", text)
+}
+
+// clearAttachments drops the composer's attachments and cancels their uploads.
+func (st *chatStore) clearAttachments() {
+	st.app.clearAttachments(st.attachments)
+}
+
+// pendingEntry returns the live row of a pending message by client nonce, so
+// its upload bar follows progress without rebuilding the whole list.
+func (st *chatStore) pendingEntry(roomID, nonce string) (chatEntry, bool) {
+	if nonce == "" {
+		return chatEntry{}, false
+	}
+	for _, e := range st.messagesByRoom.Get()[roomID] {
+		if e.msg.ClientMessageID == nonce {
+			return e, true
+		}
+	}
+	return chatEntry{}, false
+}
+
 func (st *chatStore) deleteMessage(roomID string, entry chatEntry) {
 	if entry.state != chatStateSent || entry.msg.ID == "" {
 		curMap := cloneMap(st.messagesByRoom.Peek())
@@ -1664,7 +1804,23 @@ func (st *chatStore) deleteMessage(roomID string, entry chatEntry) {
 	}()
 }
 
-func (st *chatStore) toggleReaction(roomID, msgID, symbol string) {
+// openReactionSheet opens the chat message reaction sheet on tab (overview,
+// history or custom), optionally filtered to one symbol in history.
+func (st *chatStore) openReactionSheet(roomID, msgID, tab, filter string) {
+	if st.reactionSheetOpen == nil || roomID == "" || msgID == "" {
+		return
+	}
+	if tab == "" {
+		tab = "overview"
+	}
+	st.reactionSheetRoomID.Set(roomID)
+	st.reactionSheetMessageID.Set(msgID)
+	st.reactionSheetFilter.Set(filter)
+	st.reactionSheetTab.Set(tab)
+	st.reactionSheetOpen.Set(true)
+}
+
+func (st *chatStore) toggleReaction(roomID, msgID, symbol string, attitude int) {
 	if st.rich == nil || msgID == "" || symbol == "" {
 		return
 	}
@@ -1696,7 +1852,7 @@ func (st *chatStore) toggleReaction(roomID, msgID, symbol string) {
 	st.messagesByRoom.Set(curMap)
 
 	go func() {
-		err := st.rich.ToggleChatReaction(st.ctx, roomID, msgID, symbol)
+		err := st.rich.ToggleChatReaction(st.ctx, roomID, msgID, symbol, attitude)
 		if st.ctx.Err() != nil {
 			return
 		}
@@ -1739,6 +1895,111 @@ func (st *chatStore) scrollToBottom(animated bool) {
 	} else {
 		st.msgScroll.ScrollTo(0, maxY)
 	}
+}
+
+// jumpToMessage scrolls the timeline to msgID, loading older pages until it
+// is in memory when it is not loaded yet, as Solian's MessageQuoteWidget's
+// onJump does.
+func (st *chatStore) jumpToMessage(roomID, msgID string) {
+	if st == nil || msgID == "" || st.activeRoomID.Peek() != roomID {
+		return
+	}
+	if el, ok := st.messageEls[msgID]; ok && el.Valid() {
+		st.pendingJump.Set("")
+		el.ScrollIntoView(ui.ScrollIntoViewOptions{Align: s.Center, Animation: &ui.Smooth})
+		return
+	}
+	for _, e := range st.messagesByRoom.Peek()[roomID] {
+		if e.msg.ID == msgID {
+			st.pendingJump.Set(msgID)
+			return
+		}
+	}
+	if st.cs == nil || st.jumpLoading {
+		return
+	}
+	if !st.hasMoreOlder.Peek()[roomID] {
+		showSnackbar(st.c, locales.ChatMessageNotFound())
+		return
+	}
+	st.jumpLoading = true
+	cur := st.messagesByRoom.Peek()[roomID]
+	serverCount := 0
+	for _, e := range cur {
+		if e.state == chatStateSent && e.msg.ID != "" {
+			serverCount++
+		}
+	}
+	go func() {
+		var (
+			fetched    []network.ChatMessage
+			total      int
+			found      bool
+			reachedEnd bool
+			offset     = serverCount
+		)
+		for pageIdx := 0; pageIdx < 25; pageIdx++ {
+			var (
+				msgs   []network.ChatMessage
+				ptotal int
+				err    error
+			)
+			if st.rich != nil {
+				var page network.ChatMessagePage
+				page, err = st.rich.ListChatMessagesPage(st.ctx, roomID, offset, chatMessagePageSize)
+				msgs = page.Messages
+				ptotal = page.Total
+			} else {
+				msgs, err = st.cs.ListChatMessages(st.ctx, roomID, offset, chatMessagePageSize)
+				ptotal = offset + len(msgs)
+			}
+			if st.ctx.Err() != nil {
+				return
+			}
+			if err != nil {
+				st.c.Post(func() {
+					st.jumpLoading = false
+					showSnackbar(st.c, err.Error())
+				})
+				return
+			}
+			if ptotal > 0 {
+				total = ptotal
+			}
+			fetched = append(fetched, msgs...)
+			for _, m := range msgs {
+				if m.ID == msgID {
+					found = true
+				}
+			}
+			offset += len(msgs)
+			if len(msgs) < chatMessagePageSize || (total > 0 && offset >= total) {
+				reachedEnd = true
+			}
+			if found || reachedEnd {
+				break
+			}
+		}
+		st.c.Post(func() {
+			st.jumpLoading = false
+			if st.activeRoomID.Peek() != roomID {
+				return
+			}
+			if len(fetched) > 0 {
+				st.applyRoomMessages(roomID, fetched, total, false)
+			}
+			if found {
+				st.pendingJump.Set(msgID)
+				return
+			}
+			if reachedEnd {
+				hm := cloneMap(st.hasMoreOlder.Peek())
+				hm[roomID] = false
+				st.hasMoreOlder.Set(hm)
+			}
+			showSnackbar(st.c, locales.ChatMessageNotFound())
+		})
+	}()
 }
 
 // shouldDisplayChatMessage reports whether m is a user-visible timeline message
