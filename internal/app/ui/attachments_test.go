@@ -1,0 +1,198 @@
+package ui
+
+import (
+	"testing"
+	"time"
+
+	"solian/internal/network"
+	"src.solsynth.dev/islandui/iuf/ui"
+)
+
+func TestPostImagesCarouselAndLightbox(t *testing.T) {
+	src := &fakeSource{}
+	withImages := makePost("p1", "Gallery", "Three pictures", 5*time.Minute)
+	withImages.Attachments = []network.Attachment{
+		{ID: "a", Name: "alpine.jpg", MimeType: "image/jpeg", URL: "http://127.0.0.1:1/a.jpg", Width: 1200, Height: 800, Size: 1234567},
+		{ID: "b", Name: "beach.jpg", MimeType: "image/jpeg", URL: "http://127.0.0.1:1/b.jpg", Width: 800, Height: 1200, Size: 2345678},
+		{ID: "c", Name: "canyon.jpg", MimeType: "image/jpeg", URL: "http://127.0.0.1:1/c.jpg", Width: 1000, Height: 1000, Size: 3456789},
+	}
+	src.setList(func(q network.Query) (network.Page, error) {
+		return network.Page{Posts: []network.Post{withImages}, Total: 1}, nil
+	})
+	app, tt := newTestApp(src, 1510, 949)
+	defer tt.Close()
+
+	pumpUntil(t, tt, "the image cards", func() bool {
+		a, okA := tt.Find("View image alpine.jpg")
+		_, okB := tt.Find("View image beach.jpg")
+		return okA && okB && a.W > 0
+	})
+	first, _ := tt.Find("View image alpine.jpg")
+	second, _ := tt.Find("View image beach.jpg")
+	if first.Y != second.Y {
+		t.Errorf("carousel cards are not in one horizontal row: first Y=%.1f, second Y=%.1f", first.Y, second.Y)
+	}
+	if second.X <= first.X+first.W {
+		t.Errorf("second card X=%.1f overlaps first card (X=%.1f W=%.1f)", second.X, first.X, first.W)
+	}
+	if first.W >= 664-1 || first.W < 400 {
+		t.Errorf("first carousel card W=%.1f, want 75%% of the body width (~498)", first.W)
+	}
+	if _, ok := tt.Find("Scroll fade end"); !ok {
+		t.Error("carousel is missing the right edge scroll fade")
+	}
+
+	// Clicking a card opens the lightbox on that picture instead of opening
+	// the post.
+	if err := tt.Click("View image alpine.jpg"); err != nil {
+		t.Fatalf("open first image: %v", err)
+	}
+	pumpUntil(t, tt, "the lightbox", func() bool { return tt.HasText("1 / 3 · Image · 1.2 MB") })
+	if !tt.HasText("alpine.jpg") {
+		t.Errorf("lightbox title missing: %q", tt.Texts())
+	}
+	if app.nav.PanePost.Peek() != nil {
+		t.Error("clicking a picture opened the post's detail pane")
+	}
+	tt.Key(0, ui.KeyRight)
+	pumpUntil(t, tt, "the second picture", func() bool { return tt.HasText("2 / 3 · Image · 2.2 MB") })
+	if !tt.HasText("beach.jpg") {
+		t.Errorf("second picture title missing: %q", tt.Texts())
+	}
+	tt.Key(0, ui.KeyEscape)
+	pumpUntil(t, tt, "the lightbox to close", func() bool { return !tt.HasText("2 / 3 · Image · 2.2 MB") })
+	if app.nav.Router.Path() != pathExplore || app.nav.PanePost.Peek() != nil {
+		t.Error("Escape closed the Explore page instead of only the lightbox")
+	}
+
+	tt.Key(0, ui.KeyEscape)
+	tt.Frame()
+}
+
+func TestSingleImageOpensLightbox(t *testing.T) {
+	src := &fakeSource{}
+	solo := makePost("p2", "One picture", "Just one", 6*time.Minute)
+	solo.Attachments = []network.Attachment{
+		{ID: "s", Name: "solo.jpg", MimeType: "image/jpeg", URL: "http://127.0.0.1:1/s.jpg", Width: 1600, Height: 900, Size: 512000},
+	}
+	src.setList(func(q network.Query) (network.Page, error) {
+		return network.Page{Posts: []network.Post{solo}, Total: 1}, nil
+	})
+	_, tt := newTestApp(src, 1510, 949)
+	defer tt.Close()
+
+	pumpUntil(t, tt, "the single image card", func() bool {
+		b, ok := tt.Find("View image solo.jpg")
+		return ok && b.W > 0
+	})
+	if err := tt.Click("View image solo.jpg"); err != nil {
+		t.Fatalf("open solo image: %v", err)
+	}
+	pumpUntil(t, tt, "the single-image lightbox", func() bool { return tt.HasText("Image · 500 KB") })
+	if !tt.HasText("solo.jpg") {
+		t.Errorf("solo title missing: %q", tt.Texts())
+	}
+	if tt.HasText("Previous image") || tt.HasText("Next image") {
+		t.Error("single-image lightbox offered previous/next")
+	}
+	tt.Key(0, ui.KeyEscape)
+	pumpUntil(t, tt, "the lightbox to close", func() bool { return !tt.HasText("Image · 500 KB") })
+}
+
+// TestSingleVerticalImageFitsContentLeftAligned proves a portrait preview
+// takes its aspect-ratio width up to the max height, flush with the post
+// body's left edge, instead of stretching across the whole body.
+func TestSingleVerticalImageFitsContentLeftAligned(t *testing.T) {
+	src := &fakeSource{}
+	portrait := makePost("p3", "Portrait post", "Portrait body", 7*time.Minute)
+	portrait.Attachments = []network.Attachment{
+		{ID: "v", Name: "portrait.jpg", MimeType: "image/jpeg", URL: "http://127.0.0.1:1/v.jpg", Width: 1000, Height: 1500, Size: 512000},
+	}
+	src.setList(func(q network.Query) (network.Page, error) {
+		return network.Page{Posts: []network.Post{portrait}, Total: 1}, nil
+	})
+	_, tt := newTestApp(src, 1510, 949)
+	defer tt.Close()
+
+	var card, body ui.Rect
+	pumpUntil(t, tt, "the portrait preview", func() bool {
+		var okCard, okBody bool
+		card, okCard = tt.Find("View image portrait.jpg")
+		body, okBody = tt.Find("Portrait body")
+		return okCard && okBody && card.W > 0
+	})
+	if d := card.X - body.X; d < -1 || d > 1 {
+		t.Errorf("portrait card X=%.1f, want the body's left edge %.1f", card.X, body.X)
+	}
+	if card.H < 379 || card.H > 381 {
+		t.Errorf("portrait card H=%.1f, want the 380 max height", card.H)
+	}
+	wantW := 380 * 1000.0 / 1500.0
+	if d := float64(card.W) - wantW; d < -2 || d > 2 {
+		t.Errorf("portrait card W=%.1f, want %.1f (aspect-fitted to 380)", card.W, wantW)
+	}
+}
+
+// TestLightboxFliesFromThumbnail proves opening the lightbox shares the
+// picture's element with its post preview: the picture flies from the
+// thumbnail's box to its fitted place on the stage.
+func TestLightboxFliesFromThumbnail(t *testing.T) {
+	src := &fakeSource{}
+	banner := makePost("p4", "Banner post", "Banner body", 8*time.Minute)
+	banner.Attachments = []network.Attachment{
+		{ID: "b", Name: "banner.jpg", MimeType: "image/jpeg", URL: "http://127.0.0.1:1/banner.jpg", Width: 1600, Height: 900, Size: 512000},
+	}
+	src.setList(func(q network.Query) (network.Page, error) {
+		return network.Page{Posts: []network.Post{banner}, Total: 1}, nil
+	})
+	_, tt := newTestApp(src, 1510, 900)
+	defer tt.Close()
+
+	var thumb ui.Rect
+	pumpUntil(t, tt, "the banner preview", func() bool {
+		var ok bool
+		thumb, ok = tt.Find("View image banner.jpg")
+		return ok && thumb.W > 0
+	})
+	if err := tt.Click("View image banner.jpg"); err != nil {
+		t.Fatalf("open the lightbox: %v", err)
+	}
+	tt.Advance(50 * time.Millisecond)
+	mid, ok := tt.Find("banner.jpg")
+	if !ok {
+		t.Fatal("lightbox picture missing mid-flight")
+	}
+	if !(mid.W > thumb.W+10 && mid.W < 1400) || !(mid.X < thumb.X-1 && mid.X > 1) {
+		t.Errorf("picture did not fly from the thumbnail: thumb=%+v mid=%+v", thumb, mid)
+	}
+	tt.Advance(500 * time.Millisecond)
+	end, ok := tt.Find("banner.jpg")
+	if !ok {
+		t.Fatal("lightbox picture missing after the flight")
+	}
+	if end.W < 1499 || end.H < 849-2 || end.H > 849+2 {
+		t.Errorf("picture settled at %+v, want 1500x849 centered on the 1510-wide stage", end)
+	}
+}
+
+func TestCarouselRatio(t *testing.T) {
+	att := func(w, h float64) network.Attachment {
+		return network.Attachment{Width: w, Height: h}
+	}
+	cases := []struct {
+		name string
+		atts []network.Attachment
+		want float32
+	}{
+		{"none", []network.Attachment{{}}, 4.0 / 3.0},
+		{"one wide", []network.Attachment{att(1600, 900)}, 16.0 / 9.0},
+		{"common", []network.Attachment{att(1600, 900), att(1920, 1080), att(1000, 1000)}, 16.0 / 9.0},
+		{"tie median", []network.Attachment{att(1200, 800), att(800, 1200), att(1000, 1000)}, 1},
+		{"two tie median", []network.Attachment{att(1000, 1000), att(1600, 900)}, (1 + 16.0/9.0) / 2},
+	}
+	for _, c := range cases {
+		if got := carouselRatio(c.atts); got != c.want {
+			t.Errorf("%s: carouselRatio = %v, want %v", c.name, got, c.want)
+		}
+	}
+}
