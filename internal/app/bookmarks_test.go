@@ -37,7 +37,7 @@ func TestBookmarksPageTabsAndUnbookmark(t *testing.T) {
 	}
 	app, tt := newTestApp(src, 1280, 900)
 	tt.Frame()
-	app.me.Set(&network.CurrentAccount{ID: "u1", Name: "me", Nick: "Me"})
+	app.session.me.Set(&network.CurrentAccount{ID: "u1", Name: "me", Nick: "Me"})
 	app.openBookmarks()
 
 	pumpUntil(t, tt, "bookmarks tab", func() bool {

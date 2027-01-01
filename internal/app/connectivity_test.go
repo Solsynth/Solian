@@ -369,7 +369,7 @@ func TestConnectivityRunScanFallsBackToTCPAndHandlesNoReachable(t *testing.T) {
 func TestOpenConnectivityPushesRoute(t *testing.T) {
 	app := NewApp(&fakeSource{}, "")
 	app.openConnectivity()
-	if got := app.router.Path(); got != pathConnectivity {
+	if got := app.nav.router.Path(); got != pathConnectivity {
 		t.Fatalf("route = %q, want %q", got, pathConnectivity)
 	}
 }

@@ -8,8 +8,8 @@ import (
 
 // The call management endpoints live in LightHouse's messager realtime
 // module under /messager/chat/realtime. They manage call records,
-// participants, invites and moderation (mute/kick); a LiveKit WebRTC client
-// is still required to actually stream audio or video.
+// participants, invites and moderation (mute/kick); media itself runs over
+// LiveKit through the endpoint and token JoinChatCall returns.
 const chatRealtimeBase = "/messager/chat/realtime"
 
 func chatRealtimeRoomPath(roomID string) string {
@@ -67,8 +67,8 @@ type ChatCallSummary struct {
 
 // ChatCallJoin is the answer of JoinChatCall (LightHouse
 // JoinCallResponse): the provider's endpoint and media token plus the call's
-// participant snapshot. SolianNext has no WebRTC client, so it never opens a
-// media connection with the token.
+// participant snapshot. The app connects to Endpoint with Token through
+// IUF's LiveKit plugin.
 type ChatCallJoin struct {
 	Provider     string                `json:"provider"`
 	Endpoint     string                `json:"endpoint"`

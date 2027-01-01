@@ -89,8 +89,8 @@ func boardNormalize(items []network.AccountBoardItem, fresh bool) []network.Acco
 // reorder widgets, add text/image widgets, and save.
 func (a *App) accountBoardEditorPage(wide func() bool) {
 	c := ui.Current()
-	src, hasSource := a.source.(AccountBoardSource)
-	authed := strings.TrimSpace(a.token) != "" || (a.source != nil && isStubSource(a.source))
+	src, hasSource := a.session.source.(AccountBoardSource)
+	authed := strings.TrimSpace(a.session.token) != "" || (a.session.source != nil && isStubSource(a.session.source))
 	canSave := hasSource && authed
 
 	items := ui.NewSignalFunc[[]network.AccountBoardItem](nil, nil)
@@ -173,7 +173,7 @@ func (a *App) accountBoardEditorPage(wide func() bool) {
 		if !canSave || uploading.Peek() {
 			return
 		}
-		pick := a.pickFiles
+		pick := a.shell.pickFiles
 		if pick == nil {
 			pick = defaultPickFiles
 		}

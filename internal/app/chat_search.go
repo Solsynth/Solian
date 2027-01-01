@@ -80,8 +80,8 @@ func flattenChatSearchRows(groups []network.ChatSearchRoomGroup) []chatSearchRow
 func (a *App) chatSearchPage(roomID string, wide func() bool) {
 	c := ui.Current()
 	roomID = strings.TrimSpace(roomID)
-	src, hasSource := a.source.(ChatSearchSource)
-	authed := strings.TrimSpace(a.token) != "" || (hasSource && a.source != nil && isStubSource(a.source))
+	src, hasSource := a.session.source.(ChatSearchSource)
+	authed := strings.TrimSpace(a.session.token) != "" || (hasSource && a.session.source != nil && isStubSource(a.session.source))
 	canFetch := hasSource && authed
 
 	query := ui.NewSignal("")
@@ -186,7 +186,7 @@ func (a *App) chatSearchPage(roomID string, wide func() bool) {
 	}
 
 	myID := ""
-	if me := a.me.Peek(); me != nil {
+	if me := a.session.me.Peek(); me != nil {
 		myID = me.ID
 	}
 

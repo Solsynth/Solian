@@ -159,7 +159,7 @@ func (t *timeline) view() {
 	c := ui.Current()
 	t.c = c
 	t.mode = timelineModeFor(t.owner.Preferences().ExploreMode)
-	t.pages = t.owner.queries.timeline.Watch(t.mode)
+	t.pages = t.owner.session.queries.timeline.Watch(t.mode)
 	t.startAuxFetch()
 	t.owner.observeBottomNavScroll(t.scroll)
 
@@ -262,6 +262,7 @@ func (t *timeline) entrancesMenu() {
 					s.TextColor(iui.BaseContent), s.Font(iui.FontSans), s.FontSize(13.5),
 					s.Hover(s.Background(iui.PillBg)),
 					s.Pressed(s.Background(iui.Base300)),
+					iui.ButtonMotion,
 				))
 				btn.OnClick(func() {
 					t.moreOpen.Set(false)
@@ -398,7 +399,12 @@ func (t *timeline) featuredSection(posts []network.Post) {
 		})
 
 		ui.Show(t.featuredOpen.Get, func() {
-			strip := ui.Box().Style(s.Of(s.Width(s.Fill), s.PaddingBottom(12)))
+			strip := ui.Box().Style(s.Of(
+				s.Width(s.Fill), s.PaddingBottom(12),
+				iui.CollapseMotion,
+				s.Enter(s.Collapse(true), s.Opacity(0)),
+				s.Exit(s.Collapse(true), s.Opacity(0)),
+			))
 			strip.Children(func() {
 				iui.HScroll(iui.HScrollOptions{
 					Gap:       12,
@@ -493,7 +499,7 @@ func (t *timeline) friendTile(f FriendEntry) {
 		))
 		holder.Children(func() {
 			ui.Box().Style(s.Of(s.Width(44), s.Height(44), s.Radius(22), s.Overflow(s.Clip))).Children(func() {
-				remoteAvatar(name, network.PublisherAvatarURL(t.owner.server, pub), iui.AvatarOptions{Size: iui.AvatarLg})
+				remoteAvatar(name, network.PublisherAvatarURL(t.owner.session.server, pub), iui.AvatarOptions{Size: iui.AvatarLg})
 			})
 			dot := ui.Box().Style(s.Of(
 				s.Position(s.Absolute), s.Right(0), s.Bottom(0),
@@ -540,34 +546,16 @@ func remoteAvatar(name, url string, opts iui.AvatarOptions) ui.Element {
 	return host
 }
 
-var headerMotion = ui.Animate(&ui.Transition{
-	Animation:    ui.Animation{Duration: iui.DurationBase, Ease: iui.EaseOut},
-	Colors:       true,
-	Radius:       true,
-	Shadow:       true,
-	Opacity:      true,
-	Pose:         true,
-	ExitDuration: iui.DurationFast,
-	ExitEase:     iui.EaseIn,
-})
+var (
+	headerMotion  = iui.HeaderMotion
+	floatMotion   = iui.FloatMotion
+	contentMotion = iui.ContentMotion
+)
 
-var floatMotion = ui.Animate(&ui.Transition{
-	Animation:    ui.Animation{Duration: iui.DurationBase, Ease: iui.EaseOut},
-	Opacity:      true,
-	Pose:         true,
-	Position:     true,
-	ExitDuration: iui.DurationFast,
-	ExitEase:     iui.EaseIn,
-})
-
-var contentMotion = ui.Animate(&ui.Transition{
-	Animation:    ui.Animation{Duration: iui.DurationBase, Ease: iui.EaseOut},
-	Opacity:      true,
-	ExitDuration: iui.DurationFast,
-	ExitEase:     iui.EaseIn,
-})
-
-var pillShadow = s.BoxShadow{Y: 6, Blur: 18, Spread: -6, Color: s.RGBA(0, 0, 0, 0.35)}
+var pillShadow = s.BoxShadow{
+	Y: 4, Blur: 14, Spread: -4,
+	Color: s.LightDark(s.RGBA(20, 18, 28, 0.10), s.RGBA(0, 0, 0, 0.40)),
+}
 
 // header is the Explore page's floating header: plain controls at the top,
 // turning into dark pills once the feed scrolls under them.
@@ -603,7 +591,7 @@ func (t *timeline) header(wide func() bool) {
 							s.Exit(s.Opacity(0), s.Scale(0.9)),
 						))
 					btn.OnClick(func() {
-						t.owner.menuOpen.Set(!t.owner.menuOpen.Peek())
+						t.owner.shell.menuOpen.Set(!t.owner.shell.menuOpen.Peek())
 					})
 					btn.Children(func() {
 						iui.MenuIcon.Element(22).Style(s.Of(s.Width(22), s.Height(22), s.TextColor(iui.BaseContent)))
@@ -747,11 +735,11 @@ func (t *timeline) syncRefreshing() {
 // refresh revalidates the timeline in place: the feed keeps its rows and the
 // refreshing signal stays up until the first page lands or fails.
 func (t *timeline) refresh() {
-	t.owner.queries.timeline.Invalidate(t.mode)
+	t.owner.session.queries.timeline.Invalidate(t.mode)
 }
 
 func (t *timeline) loadMore() {
-	t.owner.queries.timeline.LoadMore(t.mode)
+	t.owner.session.queries.timeline.LoadMore(t.mode)
 }
 
 // startAuxFetch loads the friends strip and featured carousel once. They are

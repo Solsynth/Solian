@@ -292,19 +292,19 @@ func renderPublisherProfileInitial(app *App, initial *network.Publisher, wide bo
 func TestPublisherProfileOpenersPushRoutes(t *testing.T) {
 	app := NewApp(&fakeSource{}, "")
 	app.openPublisherProfile("icat")
-	if got := app.router.Path(); got != "/publishers/icat" {
+	if got := app.nav.router.Path(); got != "/publishers/icat" {
 		t.Fatalf("openPublisherProfile route = %q, want /publishers/icat", got)
 	}
 	app.openPublisherProfile("  ")
-	if got := app.router.Path(); got != "/publishers/icat" {
+	if got := app.nav.router.Path(); got != "/publishers/icat" {
 		t.Fatalf("blank openPublisherProfile pushed %q", got)
 	}
 	app.openFediverseActor("actor-uuid")
-	if got := app.router.Path(); got != "/fediverse/actors/actor-uuid" {
+	if got := app.nav.router.Path(); got != "/fediverse/actors/actor-uuid" {
 		t.Fatalf("openFediverseActor route = %q, want /fediverse/actors/actor-uuid", got)
 	}
 	app.openFediverseActor("")
-	if got := app.router.Path(); got != "/fediverse/actors/actor-uuid" {
+	if got := app.nav.router.Path(); got != "/fediverse/actors/actor-uuid" {
 		t.Fatalf("blank openFediverseActor pushed %q", got)
 	}
 }
@@ -352,7 +352,7 @@ func TestPublisherProfileHeaderHeatmapCollectionsAndPinned(t *testing.T) {
 	})
 
 	app := NewApp(src, network.DefaultServer)
-	app.token = "tok"
+	app.session.token = "tok"
 	tt := renderPublisherProfileByName(app, "icat", false)
 	defer tt.Close()
 
@@ -422,7 +422,7 @@ func TestPublisherProfileSubscribeNotifyAndUnsubscribe(t *testing.T) {
 	src.setList(func(q network.Query) (network.Page, error) { return network.Page{}, nil })
 
 	app := NewApp(src, network.DefaultServer)
-	app.token = "tok"
+	app.session.token = "tok"
 	tt := renderPublisherProfileByName(app, "icat", false)
 	defer tt.Close()
 
@@ -479,7 +479,7 @@ func TestPublisherProfileOverflowMenuCopiesLinkAndBlocks(t *testing.T) {
 	src.setList(func(q network.Query) (network.Page, error) { return network.Page{}, nil })
 
 	app := NewApp(src, network.DefaultServer)
-	app.token = "tok"
+	app.session.token = "tok"
 	tt := renderPublisherProfileByName(app, "icat", false)
 	defer tt.Close()
 
@@ -542,7 +542,7 @@ func TestPublisherProfileSurveysAndStickersTabs(t *testing.T) {
 	src.packsTotal = 1
 
 	app := NewApp(src, network.DefaultServer)
-	app.token = "tok"
+	app.session.token = "tok"
 	tt := renderPublisherProfileByName(app, "icat", false)
 	defer tt.Close()
 
@@ -567,7 +567,7 @@ func TestPublisherProfileSurveysAndStickersTabs(t *testing.T) {
 		t.Fatalf("open survey: %v", err)
 	}
 	pumpUntil(t, tt, "survey route", func() bool {
-		return app.router.Path() == "/surveys/s1"
+		return app.nav.router.Path() == "/surveys/s1"
 	})
 }
 
@@ -614,7 +614,7 @@ func TestPublisherProfileFediverseActorDeepLink(t *testing.T) {
 	})
 
 	app := NewApp(src, network.DefaultServer)
-	app.token = "tok"
+	app.session.token = "tok"
 	tt := renderPublisherProfileByName(app, "actor-uuid", false)
 	defer tt.Close()
 
@@ -695,7 +695,7 @@ func TestPublisherProfileSeededRemoteActorResolvesByActorID(t *testing.T) {
 	}
 
 	app := NewApp(src, network.DefaultServer)
-	app.token = "tok"
+	app.session.token = "tok"
 	seed := &network.Publisher{ID: "actor-uuid", Name: "alice", Nick: "Alice"}
 	tt := renderPublisherProfileInitial(app, seed, true)
 	defer tt.Close()
@@ -739,7 +739,7 @@ func TestPublisherProfileSignedOutActionsOfferSignIn(t *testing.T) {
 	if err := tt.Click(locales.SignIn()); err != nil {
 		t.Fatalf("click sign in: %v", err)
 	}
-	pumpUntil(t, tt, "login route", func() bool { return app.router.Path() == pathLogin })
+	pumpUntil(t, tt, "login route", func() bool { return app.nav.router.Path() == pathLogin })
 }
 
 func TestPublisherProfileFetchErrorRetry(t *testing.T) {

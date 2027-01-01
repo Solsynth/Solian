@@ -169,7 +169,7 @@ func (t *timeline) discoveryRealmCard(realm network.Realm, width s.Length) {
 	card.Children(func() {
 		avatar := ui.Box().Style(s.Of(s.Width(40), s.Height(40), s.NoShrink(true), s.Radius(20), s.Overflow(s.Clip)))
 		avatar.Children(func() {
-			remoteAvatar(name, network.RealmPictureURL(t.owner.server, &realm), iui.AvatarOptions{Size: iui.AvatarMd})
+			remoteAvatar(name, network.RealmPictureURL(t.owner.session.server, &realm), iui.AvatarOptions{Size: iui.AvatarMd})
 		})
 		ui.Column().Style(s.Of(s.Grow(1), s.MinWidth(0), s.Gap(1))).Children(func() {
 			ui.Text(name).Style(s.Of(

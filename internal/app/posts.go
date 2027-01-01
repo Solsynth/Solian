@@ -17,12 +17,7 @@ import (
 	"src.solsynth.dev/islandui/iuf/ui/netimage"
 )
 
-var cardMotion = ui.Animate(&ui.Transition{
-	Animation: ui.Animation{Duration: iui.DurationBase, Ease: iui.EaseOut},
-	Colors:    true,
-	Shadow:    true,
-	Radius:    true,
-})
+var cardMotion = iui.CardMotion
 
 // postCard is one post in the feed: a Solian card on CardBg, with references,
 // author, Markdown / article / blog preview, media, embeds, metadata,
@@ -84,8 +79,8 @@ func (a *App) postCardWithBg(p network.Post, bg s.Color) {
 }
 
 func (a *App) postBookmarked(p network.Post) bool {
-	if a.bookmarkOverrides != nil {
-		if ov, ok := a.bookmarkOverrides.Get()[p.ID]; ok {
+	if a.reactions.bookmarks != nil {
+		if ov, ok := a.reactions.bookmarks.Get()[p.ID]; ok {
 			return ov
 		}
 	}
@@ -94,11 +89,11 @@ func (a *App) postBookmarked(p network.Post) bool {
 
 func (a *App) toggleBookmark(p network.Post) {
 	c := ui.Current()
-	as, ok := a.source.(PostActionSource)
+	as, ok := a.session.source.(PostActionSource)
 	if !ok {
 		return
 	}
-	if _, isClient := a.source.(*network.Client); isClient && strings.TrimSpace(a.token) == "" {
+	if _, isClient := a.session.source.(*network.Client); isClient && strings.TrimSpace(a.session.token) == "" {
 		if c != nil {
 			showSnackbar(c, locales.ReactionSignInRequired())
 		}
@@ -106,12 +101,12 @@ func (a *App) toggleBookmark(p network.Post) {
 	}
 	was := a.postBookmarked(p)
 	next := !was
-	if a.bookmarkOverrides != nil {
-		cur := a.bookmarkOverrides.Peek()
+	if a.reactions.bookmarks != nil {
+		cur := a.reactions.bookmarks.Peek()
 		m := make(map[string]bool, len(cur)+1)
 		maps.Copy(m, cur)
 		m[p.ID] = next
-		a.bookmarkOverrides.Set(m)
+		a.reactions.bookmarks.Set(m)
 	}
 	go func() {
 		err := as.ToggleBookmark(context.Background(), p.ID, was)
@@ -120,12 +115,12 @@ func (a *App) toggleBookmark(p network.Post) {
 		}
 		c.Post(func() {
 			if err != nil {
-				if a.bookmarkOverrides != nil {
-					cur := a.bookmarkOverrides.Peek()
+				if a.reactions.bookmarks != nil {
+					cur := a.reactions.bookmarks.Peek()
 					m := make(map[string]bool, len(cur)+1)
 					maps.Copy(m, cur)
 					m[p.ID] = was
-					a.bookmarkOverrides.Set(m)
+					a.reactions.bookmarks.Set(m)
 				}
 				showSnackbar(c, err.Error())
 				return
@@ -141,11 +136,11 @@ func (a *App) toggleBookmark(p network.Post) {
 
 func (a *App) boostPost(p network.Post) {
 	c := ui.Current()
-	as, ok := a.source.(PostActionSource)
+	as, ok := a.session.source.(PostActionSource)
 	if !ok {
 		return
 	}
-	if _, isClient := a.source.(*network.Client); isClient && strings.TrimSpace(a.token) == "" {
+	if _, isClient := a.session.source.(*network.Client); isClient && strings.TrimSpace(a.session.token) == "" {
 		if c != nil {
 			showSnackbar(c, locales.ReactionSignInRequired())
 		}
@@ -169,7 +164,7 @@ func (a *App) boostPost(p network.Post) {
 func (a *App) postMenuItems(m *ui.Menu, p network.Post) {
 	link := network.PostWebURL(p)
 	m.Item(locales.Reactions()).OnClick(func() { a.openReactionDialog(p, "") })
-	if _, ok := a.source.(PostActionSource); ok {
+	if _, ok := a.session.source.(PostActionSource); ok {
 		bmLabel := locales.PostBookmark()
 		if a.postBookmarked(p) {
 			bmLabel = locales.PostUnbookmark()
@@ -295,7 +290,7 @@ func (a *App) postDetailCard(p network.Post, now time.Time, embedded bool) {
 		} else {
 			a.postHeader(p, now, true)
 			if p.Type == 1 {
-				if thumb := p.Thumbnail(); thumb != nil && network.AttachmentURL(a.server, *thumb) != "" {
+				if thumb := p.Thumbnail(); thumb != nil && network.AttachmentURL(a.session.server, *thumb) != "" {
 					a.singleImage([]network.Attachment{*thumb})
 				}
 			}
@@ -467,6 +462,7 @@ func (a *App) postHeader(p network.Post, now time.Time, isFullPost bool) {
 							s.Padding(2, 8), s.Radius(iui.RadiusCapsule),
 							s.Background(iui.PillBg.Alpha(0.75)), s.NoShrink(true),
 							s.Hover(s.Background(iui.Base300)),
+							iui.ButtonMotion,
 						))
 						realmBtn.OnClick(func() { a.openRealm(realm) })
 						realmBtn.Children(func() {
@@ -605,8 +601,8 @@ func (a *App) postArticlePreviewCard(p network.Post) {
 		s.Overflow(s.Clip),
 	))
 	card.Children(func() {
-		if thumb != nil && network.AttachmentURL(a.server, *thumb) != "" {
-			img := netimage.Image(network.AttachmentURL(a.server, *thumb), netimage.Options{
+		if thumb != nil && network.AttachmentURL(a.session.server, *thumb) != "" {
+			img := netimage.Image(network.AttachmentURL(a.session.server, *thumb), netimage.Options{
 				Placeholder: iui.Base300,
 				Fit:         ui.Cover,
 				MaxSide:     1200,
@@ -734,6 +730,7 @@ func (a *App) referencedReplySection(p network.Post, now time.Time) {
 			s.Direction(s.Horizontal), s.Width(s.Fill), s.Align(s.Center),
 			s.Justify(s.SpaceBetween), s.Padding(2, 4), s.Radius(iui.RadiusMark),
 			s.Background(s.Transparent), s.Hover(s.Background(iui.PillBg.Alpha(0.6))),
+			iui.ButtonMotion,
 		))
 		toggle.OnClick(func() { collapsed.Set(!collapsed.Peek()) })
 		toggle.Children(func() {
@@ -743,18 +740,19 @@ func (a *App) referencedReplySection(p network.Post, now time.Time) {
 					s.Font(iui.FontSans), s.FontSize(12), s.FontWeight(s.Medium), s.TextColor(iui.Dim),
 				))
 			})
-			ui.Dynamic(func() {
-				icon := iui.KeyboardArrowUpIcon
-				if collapsed.Get() {
-					icon = iui.ChevronIcon
-				}
-				icon.Element(16).Style(s.Of(s.Width(16), s.Height(16), s.TextColor(iui.Dim)))
-			})
+			iui.KeyboardArrowUpIcon.Element(16).Style(s.Of(
+				s.Width(16), s.Height(16), s.TextColor(iui.Dim),
+				s.When(collapsed.Get, s.Rotate(180)),
+				iui.ButtonMotion,
+			))
 		})
 
 		ui.Show(func() bool { return !collapsed.Get() }, func() {
 			row := ui.Row().Style(s.Of(
 				s.Direction(s.Horizontal), s.Width(s.Fill), s.Align(s.Stretch), s.Gap(10),
+				iui.CollapseMotion,
+				s.Enter(s.Collapse(true), s.Opacity(0)),
+				s.Exit(s.Collapse(true), s.Opacity(0)),
 			))
 			row.Children(func() {
 				// Threading line column aligned under the 36px avatar.
@@ -926,7 +924,7 @@ func (a *App) postChainedHeadAndChildren(p network.Post, now time.Time, isFullPo
 		ui.Column().Style(s.Of(s.Grow(1), s.MinWidth(0), s.Gap(8), s.PaddingBottom(8))).Children(func() {
 			a.postHeaderWithoutAvatar(p, now, isFullPost)
 			if isFullPost && p.Type == 1 {
-				if thumb := p.Thumbnail(); thumb != nil && network.AttachmentURL(a.server, *thumb) != "" {
+				if thumb := p.Thumbnail(); thumb != nil && network.AttachmentURL(a.session.server, *thumb) != "" {
 					a.singleImage([]network.Attachment{*thumb})
 				}
 			}
@@ -973,6 +971,7 @@ func (a *App) postChainedHeadAndChildren(p network.Post, now time.Time, isFullPo
 						s.Padding(4, 10), s.Radius(iui.RadiusCapsule),
 						s.Background(s.Transparent), s.TextColor(iui.Primary),
 						s.Hover(s.Background(iui.PillBg)),
+						iui.ButtonMotion,
 					))
 					btn.OnClick(func() { expanded.Set(true) })
 					btn.Children(func() {
@@ -1082,6 +1081,7 @@ func (a *App) postHeaderWithoutAvatar(p network.Post, now time.Time, isFullPost 
 							s.Padding(2, 8), s.Radius(iui.RadiusCapsule),
 							s.Background(iui.PillBg.Alpha(0.75)), s.NoShrink(true),
 							s.Hover(s.Background(iui.Base300)),
+							iui.ButtonMotion,
 						))
 						realmBtn.OnClick(func() { a.openRealm(realm) })
 						realmBtn.Children(func() {
@@ -1145,18 +1145,12 @@ func (a *App) postReplyPreviewFooter(p network.Post) {
 // avatar shows the publisher's picture over the IslandUI initials avatar.
 func (a *App) avatar(p *network.Publisher, size float32) {
 	name := p.DisplayName()
-	var opts iui.AvatarOptions
-	switch size {
-	case 48:
-		opts.Size = iui.AvatarLg
-	case 28:
-		opts.Size = iui.AvatarSm
-	default:
-		opts.Size = iui.AvatarMd
-	}
+	// Size the avatar to the requested diameter: the preset buckets round
+	// 24/32/34 up to 28/36 and overflow the holder.
+	opts := iui.AvatarOptions{SizePx: size}
 	holder := ui.Box().Style(s.Of(s.Width(size), s.Height(size), s.NoShrink(true)))
 	holder.Children(func() {
-		remoteAvatar(name, network.PublisherAvatarURL(a.server, p), opts)
+		remoteAvatar(name, network.PublisherAvatarURL(a.session.server, p), opts)
 	})
 }
 
@@ -1165,7 +1159,7 @@ func (a *App) postAttachments(p network.Post) {
 	locale := c.Locale()
 	var images, files []network.Attachment
 	for _, att := range p.Attachments {
-		if att.IsImage() && network.AttachmentURL(a.server, att) != "" {
+		if att.IsImage() && network.AttachmentURL(a.session.server, att) != "" {
 			images = append(images, att)
 		} else if !att.IsImage() {
 			files = append(files, att)
@@ -1202,7 +1196,7 @@ func imageCardLabel(locale string, att network.Attachment) string {
 // imageLayers paints an image attachment's card: its BlurHash backdrop until
 // the picture comes, then the picture over it, fitted as fit says.
 func (a *App) imageLayers(att network.Attachment, fit ui.Fit, maxSide int) {
-	url := network.AttachmentURL(a.server, att)
+	url := network.AttachmentURL(a.session.server, att)
 	bh := att.BlurHash()
 	if bh != "" {
 		ui.Box().Style(s.Of(
@@ -1396,6 +1390,7 @@ func (a *App) postMeta(p network.Post, now time.Time, isFullPost bool) {
 				tagBtn := ui.ButtonBase().Label(tagText).Style(s.Of(
 					s.Background(s.Transparent), s.Padding(2, 4), s.Radius(iui.RadiusMark),
 					s.Hover(s.Background(iui.PillBg)),
+					iui.ButtonMotion,
 				))
 				tagBtn.OnClick(func() { a.openTag(tg) })
 				tagBtn.Children(func() {
@@ -1436,6 +1431,7 @@ func (a *App) postMeta(p network.Post, now time.Time, isFullPost bool) {
 				catBtn := ui.ButtonBase().Label(label).Style(s.Of(
 					s.Background(s.Transparent), s.Padding(2, 4), s.Radius(iui.RadiusMark),
 					s.Hover(s.Background(iui.PillBg)),
+					iui.ButtonMotion,
 				))
 				catBtn.OnClick(func() { a.openCategory(cat) })
 				catBtn.Children(func() {

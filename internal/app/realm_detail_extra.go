@@ -279,7 +279,7 @@ func newRealmDetailExtras(
 	ctx, cancel := context.WithCancel(context.Background())
 	ui.OnCleanup(cancel)
 	slug = strings.TrimSpace(slug)
-	_, hasManage := a.source.(RealmManageSource)
+	_, hasManage := a.session.source.(RealmManageSource)
 	roomsLoading := hasManage && slug != ""
 	return &realmDetailExtras{
 		a:              a,
@@ -313,14 +313,14 @@ func (e *realmDetailExtras) manageable() bool {
 	if e.slug == "" {
 		return false
 	}
-	_, ok := e.a.source.(RealmManageSource)
+	_, ok := e.a.session.source.(RealmManageSource)
 	return ok
 }
 
 // authed reports whether the page may call signed-in endpoints, using the same
 // rule as the other account pages (a configured token, or a test stub source).
 func (e *realmDetailExtras) authed() bool {
-	return strings.TrimSpace(e.a.token) != "" || (e.a.source != nil && isStubSource(e.a.source))
+	return strings.TrimSpace(e.a.session.token) != "" || (e.a.session.source != nil && isStubSource(e.a.session.source))
 }
 
 // canPurchase reports whether the boost sheet can open an order and pay it.
@@ -328,7 +328,7 @@ func (e *realmDetailExtras) canPurchase() bool {
 	if !e.manageable() || !e.authed() {
 		return false
 	}
-	_, ok := e.a.source.(PaymentSource)
+	_, ok := e.a.session.source.(PaymentSource)
 	return ok
 }
 
@@ -344,9 +344,9 @@ func (e *realmDetailExtras) startBoostStatus() {
 		return
 	}
 	var src realmBoostStatusSource
-	if ds, ok := e.a.source.(RealmDetailSource); ok {
+	if ds, ok := e.a.session.source.(RealmDetailSource); ok {
 		src = ds
-	} else if ms, ok := e.a.source.(RealmManageSource); ok {
+	} else if ms, ok := e.a.session.source.(RealmManageSource); ok {
 		src = ms
 	} else {
 		return
@@ -364,7 +364,7 @@ func (e *realmDetailExtras) startBoostStatus() {
 // startChatRooms fetches the realm's chat rooms without writing signals in the
 // view; retryChatRooms shows the loading state from a click handler first.
 func (e *realmDetailExtras) startChatRooms() {
-	src, ok := e.a.source.(RealmManageSource)
+	src, ok := e.a.session.source.(RealmManageSource)
 	if !ok || e.slug == "" {
 		return
 	}
@@ -423,7 +423,7 @@ func (e *realmDetailExtras) openBoostSheet() {
 // sheet's availability hint. A source without WalletSource leaves the balance
 // unavailable rather than blocking the purchase.
 func (e *realmDetailExtras) loadWallets() {
-	ws, ok := e.a.source.(WalletSource)
+	ws, ok := e.a.session.source.(WalletSource)
 	if !ok {
 		e.walletsLoading.Set(false)
 		e.walletErr.Set("")
@@ -453,7 +453,7 @@ func (e *realmDetailExtras) submitBoost() {
 	if e.busy.Peek() {
 		return
 	}
-	src, ok := e.a.source.(RealmManageSource)
+	src, ok := e.a.session.source.(RealmManageSource)
 	if !ok || e.slug == "" {
 		return
 	}
@@ -508,7 +508,7 @@ func (e *realmDetailExtras) submitBoost() {
 			Currency: orderCurrency,
 			Remarks:  realmDetailFormat("realmBoostOrderRemarks", map[string]any{"name": realmName}),
 		}
-		if getter, ok := e.a.source.(realmBoostOrderSource); ok {
+		if getter, ok := e.a.session.source.(realmBoostOrderSource); ok {
 			if fetched, ferr := getter.GetWalletOrder(e.ctx, order.OrderID); ferr == nil {
 				walletOrder = fetched
 			}
@@ -542,7 +542,7 @@ func (e *realmDetailExtras) openLeaderboard() {
 
 // loadLeaderboard fetches the top boosters of the realm for the dialog.
 func (e *realmDetailExtras) loadLeaderboard() {
-	src, ok := e.a.source.(RealmManageSource)
+	src, ok := e.a.session.source.(RealmManageSource)
 	if !ok || e.slug == "" {
 		return
 	}
@@ -929,7 +929,7 @@ func (e *realmDetailExtras) leaderboardRow(rank int, entry network.RealmBoostLea
 			s.Width(36), s.Height(36), s.Radius(18), s.Overflow(s.Clip), s.NoShrink(true),
 		)).Children(func() {
 			if entry.Account != nil {
-				remoteAvatar(name, network.AccountPictureURL(e.a.server, entry.Account), iui.AvatarOptions{Size: iui.AvatarMd})
+				remoteAvatar(name, network.AccountPictureURL(e.a.session.server, entry.Account), iui.AvatarOptions{Size: iui.AvatarMd})
 			} else {
 				iui.UserAvatar("?", nil, iui.AvatarOptions{Size: iui.AvatarMd})
 			}
@@ -1039,7 +1039,7 @@ func (e *realmDetailExtras) chatRoomsSignIn() {
 // unread count, matching Solian's ChatRoomListTile with showPublicBadge.
 func (e *realmDetailExtras) chatRoomRow(room network.ChatRoom) {
 	myID := ""
-	if me := e.a.me.Get(); me != nil {
+	if me := e.a.session.me.Get(); me != nil {
 		myID = me.ID
 	}
 	title := room.TitleFor(myID)

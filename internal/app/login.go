@@ -137,7 +137,7 @@ func (a *App) loginContent(ctx context.Context) {
 	}
 
 	enterFactor := func(f network.AuthFactor) {
-		auth, ok := a.source.(AuthSource)
+		auth, ok := a.session.source.(AuthSource)
 		ch := challengeSig.Peek()
 		if !ok || ch == nil {
 			return
@@ -169,7 +169,7 @@ func (a *App) loginContent(ctx context.Context) {
 	}
 
 	startChallenge := func() {
-		auth, ok := a.source.(AuthSource)
+		auth, ok := a.session.source.(AuthSource)
 		if !ok {
 			errSig.Set("Auth is not available")
 			return
@@ -212,7 +212,7 @@ func (a *App) loginContent(ctx context.Context) {
 	}
 
 	requestCode := func() {
-		auth, ok := a.source.(AuthSource)
+		auth, ok := a.session.source.(AuthSource)
 		ch := challengeSig.Peek()
 		f := activeFactorSig.Peek()
 		if !ok || ch == nil || f == nil || sendingCode.Peek() || busy.Peek() {
@@ -233,7 +233,7 @@ func (a *App) loginContent(ctx context.Context) {
 	}
 
 	verifyFactor := func() {
-		auth, ok := a.source.(AuthSource)
+		auth, ok := a.session.source.(AuthSource)
 		ch := challengeSig.Peek()
 		f := activeFactorSig.Peek()
 		secret := secretDraft.Peek()
@@ -282,7 +282,7 @@ func (a *App) loginContent(ctx context.Context) {
 				a.setSession(tok.Token, tok.RefreshToken)
 				resetLogin()
 				a.fetchCurrentAccount(c, false)
-				a.refreshUnreadCounts(c)
+				a.realtime.refreshUnreadCounts(c)
 				a.replaceRoute(pathAccountHub)
 			})
 		}()

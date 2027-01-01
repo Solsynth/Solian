@@ -137,7 +137,7 @@ func TestChatRoomDetailSettingsInviteAndDelete(t *testing.T) {
 	src := newChatDetailStub()
 	app, tt := newTestApp(src, 1280, 900)
 	tt.Frame()
-	app.me.Set(&network.CurrentAccount{ID: "u-me", Name: "me", Nick: "Sheep"})
+	app.session.me.Set(&network.CurrentAccount{ID: "u-me", Name: "me", Nick: "Sheep"})
 	tt.Frame()
 	app.openChat()
 	pumpUntil(t, tt, "chat rooms", func() bool { return tt.HasText("Dev Chat") })

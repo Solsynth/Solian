@@ -276,7 +276,7 @@ func TestSearchRealmsSettingsAboutAndAccountPages(t *testing.T) {
 		t.Fatalf("open search: %v", err)
 	}
 	pumpUntil(t, tt, "search empty state", func() bool { return tt.HasText(locales.SearchEmptyTitle()) })
-	if app.router.CanGoBack() {
+	if app.nav.router.CanGoBack() {
 		t.Fatal("rail search left history behind, want a fresh root")
 	}
 	if tt.HasText(locales.Back()) {
@@ -292,7 +292,7 @@ func TestSearchRealmsSettingsAboutAndAccountPages(t *testing.T) {
 		t.Fatalf("open realms: %v", err)
 	}
 	pumpUntil(t, tt, "realms list", func() bool { return tt.HasText("Solar Hub") })
-	if app.router.CanGoBack() {
+	if app.nav.router.CanGoBack() {
 		t.Fatal("rail realms left history behind, want a fresh root")
 	}
 	if err := tt.Click("Solar Hub"); err != nil {
@@ -343,18 +343,18 @@ func TestSearchRealmsSettingsAboutAndAccountPages(t *testing.T) {
 	pumpUntil(t, tt, "dashboard unauthorized card", func() bool {
 		return tt.HasText(locales.WelcomeToSolarNetwork()) && tt.HasText(locales.SignIn())
 	})
-	if app.router.CanGoBack() {
+	if app.nav.router.CanGoBack() {
 		t.Fatal("rail dashboard left history behind, want a fresh root")
 	}
 
 	// Dashboard signed in renders floating ClockCard and overview cards.
-	app.me.Set(&network.CurrentAccount{ID: "u1", Name: "icat", Nick: "iCat"})
+	app.session.me.Set(&network.CurrentAccount{ID: "u1", Name: "icat", Nick: "iCat"})
 	app.replaceRoute(pathExplore)
 	app.replaceRoute(pathDashboard)
 	pumpUntil(t, tt, "dashboard signed-in cards", func() bool {
 		return tt.HasText("New reply") && tt.HasText("General Chat")
 	})
-	app.me.Set(nil)
+	app.session.me.Set(nil)
 	tt.Frame()
 
 	// Wallet renders hero balance, SegmentedTabs, and Transaction Detail.
@@ -435,7 +435,7 @@ func TestSearchRealmsSettingsAboutAndAccountPages(t *testing.T) {
 
 	// Account hub loads profile when signed in and returns to the unauthorized
 	// Account screen on sign out.
-	app.me.Set(&network.CurrentAccount{ID: "u1", Name: "icat", Nick: "iCat"})
+	app.session.me.Set(&network.CurrentAccount{ID: "u1", Name: "icat", Nick: "iCat"})
 	tt.Frame()
 	if err := tt.Click(locales.NavAccount()); err != nil {
 		t.Fatalf("open account hub: %v", err)
@@ -631,8 +631,8 @@ func TestSessionPersistence(t *testing.T) {
 	// and loads the signed-in account on mount.
 	app2 := NewApp(src, "https://api.solian.app")
 	app2.EnableSessionPersistence(sessPath)
-	if app2.token != "persisted-tok" {
-		t.Fatalf("restored token = %q, want persisted-tok", app2.token)
+	if app2.session.token != "persisted-tok" {
+		t.Fatalf("restored token = %q, want persisted-tok", app2.session.token)
 	}
 	tt := ui.NewTesterWith(app2.View, 1280, 820, ui.TesterOptions{
 		Now: time.Date(2026, 4, 20, 12, 0, 0, 0, time.UTC),
@@ -652,7 +652,7 @@ func TestSessionPersistence(t *testing.T) {
 	}
 	app3 := NewApp(src, "https://api.solian.app")
 	app3.EnableSessionPersistence(sessPath)
-	if app3.token != "" {
-		t.Fatalf("token after sign-out = %q, want empty", app3.token)
+	if app3.session.token != "" {
+		t.Fatalf("token after sign-out = %q, want empty", app3.session.token)
 	}
 }

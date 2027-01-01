@@ -71,8 +71,8 @@ func checkInLevelColor(level int) s.Color {
 // and tips, with a draw action that refreshes the status from the server.
 func (a *App) checkInPage(wide func() bool) {
 	c := ui.Current()
-	src, hasSource := a.source.(CheckInSource)
-	authed := strings.TrimSpace(a.token) != "" || (hasSource && a.source != nil && isStubSource(a.source))
+	src, hasSource := a.session.source.(CheckInSource)
+	authed := strings.TrimSpace(a.session.token) != "" || (hasSource && a.session.source != nil && isStubSource(a.session.source))
 	canFetch := hasSource && authed
 
 	result := ui.NewSignalFunc[*network.CheckInResult](nil, nil)
@@ -409,8 +409,8 @@ func formatCreditDelta(v float64) string {
 // tier scale and the paged social-credit history.
 func (a *App) creditsPage(wide func() bool) {
 	c := ui.Current()
-	src, hasSource := a.source.(CreditsSource)
-	authed := strings.TrimSpace(a.token) != "" || (hasSource && a.source != nil && isStubSource(a.source))
+	src, hasSource := a.session.source.(CreditsSource)
+	authed := strings.TrimSpace(a.session.token) != "" || (hasSource && a.session.source != nil && isStubSource(a.session.source))
 	canFetch := hasSource && authed
 
 	score := ui.NewSignalFunc[*float64](nil, nil)

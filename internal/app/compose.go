@@ -34,6 +34,32 @@ const (
 	composeLink
 )
 
+// composeStore owns the composer surfaces: the floating compose menu, the
+// Moments overlay, the link dialog, draft editor seeds and the drafts-changed
+// tick that refreshes the drafts page.
+type composeStore struct {
+	menu           *ui.Signal[bool]
+	momentOpen     *ui.Signal[bool]
+	momentMin      *ui.Signal[bool]
+	momentExpanded *ui.Signal[bool]
+	momentState    *composeState
+	articleSeed    *composeState
+	linkOpen       *ui.Signal[bool]
+	linkState      *composeState
+	draftsDirty    *ui.Signal[int]
+}
+
+func newComposeStore() *composeStore {
+	return &composeStore{
+		menu:           ui.NewSignal(false),
+		momentOpen:     ui.NewSignal(false),
+		momentMin:      ui.NewSignal(false),
+		momentExpanded: ui.NewSignal(false),
+		linkOpen:       ui.NewSignal(false),
+		draftsDirty:    ui.NewSignal(0),
+	}
+}
+
 // composeState is the live draft of one composer surface. The rich text
 // document owns the body; the title, description and link are signals.
 type composeState struct {
@@ -122,7 +148,7 @@ func (a *App) composeAttachmentStrip(st *composeState) {
 // composeDockMotion animates the floating Moments composer as it opens,
 // minimizes and expands.
 var composeDockMotion = ui.Animate(&ui.Transition{
-	Animation:    ui.Animation{Duration: iui.DurationBase, Ease: iui.EaseOut},
+	Animation:    ui.Animation{Duration: iui.DurationSlow, Ease: iui.EaseMorph},
 	Opacity:      true,
 	Pose:         true,
 	Position:     true,
@@ -136,14 +162,7 @@ var composeDockMotion = ui.Animate(&ui.Transition{
 })
 
 // composeSheetMotion animates the compose chooser and link post sheets.
-var composeSheetMotion = ui.Animate(&ui.Transition{
-	Animation:    ui.Animation{Duration: iui.DurationBase, Ease: iui.EaseOut},
-	Opacity:      true,
-	Pose:         true,
-	Position:     true,
-	ExitDuration: iui.DurationFast,
-	ExitEase:     iui.EaseIn,
-})
+var composeSheetMotion = iui.FloatMotion
 
 func composeRichLabels() iui.RichTextToolbarLabels {
 	return iui.RichTextToolbarLabels{
@@ -169,8 +188,8 @@ func composeRichLabels() iui.RichTextToolbarLabels {
 }
 
 func (a *App) composeAuthed() (ComposeSource, bool) {
-	cs, hasSource := a.source.(ComposeSource)
-	authed := strings.TrimSpace(a.token) != "" || (hasSource && a.source != nil && isStubSource(a.source))
+	cs, hasSource := a.session.source.(ComposeSource)
+	authed := strings.TrimSpace(a.session.token) != "" || (hasSource && a.session.source != nil && isStubSource(a.session.source))
 	return cs, authed && hasSource
 }
 
@@ -221,19 +240,17 @@ func (a *App) openDraftEditor(p network.Post) {
 	case 1:
 		st := newComposeState(composeArticle)
 		seedComposeState(st, p)
-		a.articleSeed = st
+		a.compose.articleSeed = st
 		a.pushRoute(pathComposeArticle)
 	case 2:
 		st := newComposeState(composeLink)
 		seedComposeState(st, p)
-		a.linkState = st
-		if a.linkOpen != nil {
-			a.linkOpen.Set(true)
-		}
+		a.compose.linkState = st
+		a.compose.linkOpen.Set(true)
 	default:
 		st := newComposeState(composeMoment)
 		seedComposeState(st, p)
-		a.momentState = st
+		a.compose.momentState = st
 		a.pushRoute(pathComposePost)
 	}
 }
@@ -311,7 +328,7 @@ func (a *App) publishCompose(c *ui.Context, st *composeState, onDone func()) {
 		if err == nil {
 			req.Attachments = ids
 			if editingID != "" {
-				es, ok := a.source.(EditPostSource)
+				es, ok := a.session.source.(EditPostSource)
 				if !ok {
 					err = errors.New("editing posts is unavailable")
 				} else {
@@ -351,8 +368,8 @@ func (a *App) publishCompose(c *ui.Context, st *composeState, onDone func()) {
 			if editingID != "" {
 				st.editingID = ""
 				showSnackbar(c, locales.DraftSaved())
-				if a.draftsDirty != nil {
-					a.draftsDirty.Update(func(n int) int { return n + 1 })
+				if a.compose.draftsDirty != nil {
+					a.compose.draftsDirty.Update(func(n int) int { return n + 1 })
 				}
 				if onDone != nil {
 					onDone()
@@ -432,8 +449,8 @@ func (a *App) openArticleCompose() {
 // articleComposePage renders the full-screen article editor with zen mode and
 // a live Markdown preview.
 func (a *App) articleComposePage(wide func() bool) {
-	st := a.articleSeed
-	a.articleSeed = nil
+	st := a.compose.articleSeed
+	a.compose.articleSeed = nil
 	if st == nil {
 		st = newComposeState(composeArticle)
 	}
@@ -592,7 +609,7 @@ func (a *App) articlePreviewPane(st *composeState, card bool) {
 // composeMenuView is the chooser the FAB opens: post, link post, Moments
 // overlay, or full-screen article.
 func (a *App) composeMenuView(c *ui.Context) {
-	ui.DialogBase(a.composeMenu, func(backdrop, panel ui.Element) {
+	ui.DialogBase(a.compose.menu, func(backdrop, panel ui.Element) {
 		backdrop.Style(s.Of(
 			s.Justify(s.End), s.Align(s.Center),
 			s.Background(s.RGBA(0, 0, 0, 0.45)), s.Padding(16),
@@ -621,7 +638,7 @@ func (a *App) composeMenuView(c *ui.Context) {
 						appMotion,
 					))
 					row.OnClick(func() {
-						a.composeMenu.Set(false)
+						a.compose.menu.Set(false)
 						onClick()
 					})
 					row.Children(func() {
@@ -660,10 +677,10 @@ func sheetStyle(radius float32) s.Attr {
 // composePostPage renders the narrow screen's full-page Moments composer, the
 // counterpart of Solian's PostComposeRoute pushed by PostComposeScreen.show.
 func (a *App) composePostPage(wide func() bool) {
-	st := a.momentState
+	st := a.compose.momentState
 	if st == nil {
 		st = newComposeState(composeMoment)
-		a.momentState = st
+		a.compose.momentState = st
 	}
 	ui.OnCleanup(func() { a.clearAttachments(st.attachments) })
 	page := ui.Column().Style(s.Of(
@@ -710,25 +727,25 @@ func (a *App) composePostPage(wide func() bool) {
 // screens and pushes the full-page composer on narrow screens, as Solian's
 // PostComposeScreen.show does.
 func (a *App) openMomentCompose() {
-	if a.momentState != nil {
-		a.clearAttachments(a.momentState.attachments)
+	if a.compose.momentState != nil {
+		a.clearAttachments(a.compose.momentState.attachments)
 	}
-	a.momentState = newComposeState(composeMoment)
-	a.momentMin.Set(false)
-	a.momentExpanded.Set(false)
+	a.compose.momentState = newComposeState(composeMoment)
+	a.compose.momentMin.Set(false)
+	a.compose.momentExpanded.Set(false)
 	if c := ui.Current(); c != nil && c.Size().Get().Width < wideBreakpoint {
 		a.pushRoute(pathComposePost)
 		return
 	}
-	a.momentOpen.Set(true)
+	a.compose.momentOpen.Set(true)
 }
 
 // momentOverlay is the floating quick composer for Moments: anchored bottom
 // right, minimizable and expandable, above the page.
 func (a *App) momentOverlay() {
 	c := ui.Current()
-	ui.Show(func() bool { return a.momentOpen.Get() }, func() {
-		st := a.momentState
+	ui.Show(func() bool { return a.compose.momentOpen.Get() }, func() {
+		st := a.compose.momentState
 		if st == nil {
 			return
 		}
@@ -754,16 +771,16 @@ func (a *App) momentOverlay() {
 				s.ZIndex(1200),
 				s.Width(func() float32 {
 					desired := float32(520)
-					if a.momentExpanded.Get() {
+					if a.compose.momentExpanded.Get() {
 						desired = 700
 					}
 					return min(desired, availW())
 				}),
 				s.Height(func() float32 {
 					desired := float32(560)
-					if a.momentMin.Get() {
+					if a.compose.momentMin.Get() {
 						desired = 52
-					} else if a.momentExpanded.Get() {
+					} else if a.compose.momentExpanded.Get() {
 						desired = 720
 					}
 					return min(desired, availH())
@@ -787,7 +804,7 @@ func (a *App) momentOverlay() {
 						s.TextColor(iui.BaseContent), s.Grow(1), s.MinWidth(0), s.SingleLine(true),
 					))
 					composeCompactIcon(locales.ComposeMinimize(), iui.MinimizeIcon, func() {
-						a.momentMin.Set(!a.momentMin.Peek())
+						a.compose.momentMin.Set(!a.compose.momentMin.Peek())
 					})
 					expand := ui.ButtonBase().Label(locales.ComposeExpand()).Tooltip(locales.ComposeExpand()).
 						TooltipPlacement(ui.Placement{Side: ui.SideBottom, Align: s.Center, Offset: 6}).
@@ -800,26 +817,26 @@ func (a *App) momentOverlay() {
 							headerMotion,
 						))
 					expand.OnClick(func() {
-						a.momentExpanded.Set(!a.momentExpanded.Peek())
-						a.momentMin.Set(false)
+						a.compose.momentExpanded.Set(!a.compose.momentExpanded.Peek())
+						a.compose.momentMin.Set(false)
 					})
 					expand.Children(func() {
 						ui.Dynamic(func() {
 							icon := iui.OpenInFullIcon
-							if a.momentExpanded.Get() {
+							if a.compose.momentExpanded.Get() {
 								icon = iui.CloseFullscreenIcon
 							}
 							icon.Element(18).Style(s.Of(s.Width(18), s.Height(18), s.TextColor(iui.BaseContent)))
 						})
 					})
 					a.composePublishButton(st, locales.ComposePublish(), iui.SizeXSmall, func() {
-						a.momentOpen.Set(false)
+						a.compose.momentOpen.Set(false)
 					})
 					composeCompactIcon(locales.Close(), iui.CloseIcon, func() {
-						a.momentOpen.Set(false)
+						a.compose.momentOpen.Set(false)
 					})
 				})
-				ui.Show(func() bool { return !a.momentMin.Get() }, func() {
+				ui.Show(func() bool { return !a.compose.momentMin.Get() }, func() {
 					body := ui.Column().Style(s.Of(
 						s.Width(s.Fill), s.Grow(1), s.MinHeight(0), s.Padding(16), s.Gap(12),
 					))
@@ -852,15 +869,15 @@ func (a *App) momentOverlay() {
 
 // openLinkCompose opens the Link post sheet.
 func (a *App) openLinkCompose() {
-	a.linkState = newComposeState(composeLink)
-	a.linkOpen.Set(true)
+	a.compose.linkState = newComposeState(composeLink)
+	a.compose.linkOpen.Set(true)
 }
 
 // linkComposeView is the Link post composer: a URL, title and description
 // published as a Blog post (type 2).
 func (a *App) linkComposeView() {
-	ui.DialogBase(a.linkOpen, func(backdrop, panel ui.Element) {
-		st := a.linkState
+	ui.DialogBase(a.compose.linkOpen, func(backdrop, panel ui.Element) {
+		st := a.compose.linkState
 		if st == nil {
 			return
 		}
@@ -887,7 +904,7 @@ func (a *App) linkComposeView() {
 				ui.Text(locales.ComposeLinkTitle()).Style(s.Of(
 					s.FontSize(15), s.FontWeight(s.Semibold), s.TextColor(iui.BaseContent), s.Grow(1),
 				))
-				composeCompactIcon(locales.Close(), iui.CloseIcon, func() { a.linkOpen.Set(false) })
+				composeCompactIcon(locales.Close(), iui.CloseIcon, func() { a.compose.linkOpen.Set(false) })
 			})
 			body := ui.Column().Style(s.Of(
 				s.Width(s.Fill), s.Padding(16, 20), s.Gap(12),
@@ -899,7 +916,7 @@ func (a *App) linkComposeView() {
 					Placeholder: "https://",
 					Size:        iui.FieldSmall,
 				})
-				linkField.Input.OnSubmit(func() { a.publishCompose(ui.Current(), st, func() { a.linkOpen.Set(false) }) })
+				linkField.Input.OnSubmit(func() { a.publishCompose(ui.Current(), st, func() { a.compose.linkOpen.Set(false) }) })
 				iui.TextField(st.title, iui.FieldOptions{
 					Label:       locales.ComposeTitleLabel(),
 					Placeholder: locales.ComposeTitlePlaceholder(),
@@ -919,10 +936,10 @@ func (a *App) linkComposeView() {
 			foot.Children(func() {
 				iui.Button(locales.Cancel(), iui.ButtonOptions{
 					Kind: iui.KindQuiet, Size: iui.SizeXSmall,
-					OnClick: func() { a.linkOpen.Set(false) },
+					OnClick: func() { a.compose.linkOpen.Set(false) },
 				})
 				a.composePublishButton(st, locales.ComposePublish(), iui.SizeXSmall, func() {
-					a.linkOpen.Set(false)
+					a.compose.linkOpen.Set(false)
 				})
 			})
 		})

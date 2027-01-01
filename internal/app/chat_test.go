@@ -31,6 +31,13 @@ type richChatStub struct {
 	lastMessageOffset  int
 	sent               []network.SendChatMessageRequest
 	chatReactions      map[string][]network.ChatReaction
+	friendsOverview    []network.FriendOverviewItem
+}
+
+func (s *richChatStub) ListFriendsOverview(ctx context.Context, includeOffline bool) ([]network.FriendOverviewItem, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.friendsOverview, nil
 }
 
 func (s *richChatStub) ListPosts(ctx context.Context, q network.Query) (network.Page, error) {
@@ -294,7 +301,7 @@ func TestChatRichUIAndInteractions(t *testing.T) {
 	now := time.Date(2026, 12, 31, 14, 20, 0, 0, time.UTC)
 	stub := sampleRichChatStub()
 	a := NewApp(stub, "https://api.solian.app")
-	a.token = "test-tok"
+	a.session.token = "test-tok"
 	a.openChat()
 
 	tt := ui.NewTesterWith(a.View, 1200, 800, ui.TesterOptions{Now: now, Dark: true})
@@ -313,7 +320,7 @@ func TestChatRichUIAndInteractions(t *testing.T) {
 	}
 	// While the list syncs, the filter pill's outline laps as a spinner and
 	// dissolves again once the sync lands.
-	a.chatActive.syncing.Set(true)
+	a.shell.activeChat.syncing.Set(true)
 	tt.Frame()
 	if _, ok := tt.Find(locales.ChatSyncing()); !ok {
 		t.Fatal("syncing the chat list should show the header pill spinner")
@@ -321,7 +328,7 @@ func TestChatRichUIAndInteractions(t *testing.T) {
 	if !tt.Animating() {
 		t.Fatal("the header pill spinner should animate in")
 	}
-	a.chatActive.syncing.Set(false)
+	a.shell.activeChat.syncing.Set(false)
 	settleMotion(tt)
 	if _, ok := tt.Find(locales.ChatSyncing()); ok {
 		t.Fatal("the header pill spinner should clear once syncing stops")
@@ -426,5 +433,103 @@ func TestChatMergeAndSortHelpers(t *testing.T) {
 	}
 	if merged[0].msg.ID != "m1" || merged[1].msg.ID != "m2" || merged[1].state != chatStateSent {
 		t.Fatalf("unexpected merged order/state: %+v", merged)
+	}
+}
+
+func TestChatNewMessageAnimationsAndOnlineFriendsStrip(t *testing.T) {
+	now := time.Date(2026, 12, 31, 14, 20, 0, 0, time.UTC)
+	stub := sampleRichChatStub()
+	stub.friendsOverview = []network.FriendOverviewItem{
+		{
+			Account: network.Account{ID: "u-alice", Name: "alice", Nick: "Alice"},
+			Status:  network.AccountStatus{IsOnline: true, Label: "Coding"},
+		},
+	}
+	a := NewApp(stub, "https://api.solian.app")
+	a.session.token = "test-tok"
+	a.openChat()
+
+	tt := ui.NewTesterWith(a.View, 1200, 800, ui.TesterOptions{Now: now, Dark: true})
+	defer tt.Close()
+
+	// Online friend Alice's DM should appear in the quick-access strip at the top
+	// even though it is not pinned, so Alice's label appears twice (strip + list).
+	pumpUntil(t, tt, "online friend DM in quick-access strip", func() bool {
+		count := 0
+		for _, ai := range tt.AccessAll() {
+			if ai.Name == "Alice" && ai.Role == ui.RoleButton {
+				count++
+			}
+		}
+		return count >= 2
+	})
+
+	// Open Alice's DM and settle initial load (initial messages do not animate).
+	if err := tt.Click("Alice"); err != nil {
+		t.Fatalf("open Alice DM: %v", err)
+	}
+	pumpUntil(t, tt, "initial messages loaded", func() bool {
+		return tt.HasText("See you in the release channel!")
+	})
+	settleMotion(tt)
+	if tt.Animating() {
+		t.Fatal("initial room load should be settled, not animating")
+	}
+
+	// Sending a new message triggers the Flutter-matched enter animation.
+	a.shell.activeChat.draft.Set("Animated hello!")
+	a.shell.activeChat.submitComposer()
+	tt.Frame()
+	if !tt.HasText("Animated hello!") {
+		t.Fatal("optimistic message should appear immediately")
+	}
+	if !tt.Animating() {
+		t.Fatal("newly sent message should animate in")
+	}
+	settleMotion(tt)
+
+	// Incoming real-time WS message triggers the enter animation.
+	a.shell.activeChat.applyRoomMessagesWithOptions("r-dm", []network.ChatMessage{
+		{
+			ID:           "m-ws-1",
+			ChatRoomID:   "r-dm",
+			RoomSequence: 99,
+			Type:         "text",
+			Content:      "Fresh WS arrival!",
+			SenderID:     "mem-alice",
+			Sender: &network.ChatMember{
+				ID:        "mem-alice",
+				AccountID: "u-alice",
+				Account:   &network.Account{ID: "u-alice", Name: "alice", Nick: "Alice"},
+			},
+			CreatedAt: now.Add(time.Minute),
+		},
+	}, 0, false, true)
+	tt.Frame()
+	if !tt.HasText("Fresh WS arrival!") {
+		t.Fatal("WS message should render")
+	}
+	if !tt.Animating() {
+		t.Fatal("newly arriving WS message should animate in")
+	}
+	settleMotion(tt)
+
+	// A large batch (>= 10 messages) skips entrance animations (matching Flutter).
+	batch := make([]network.ChatMessage, 12)
+	for i := range batch {
+		batch[i] = network.ChatMessage{
+			ID:           "m-batch-" + string(rune('a'+i)),
+			ChatRoomID:   "r-dm",
+			RoomSequence: int64(200 + i),
+			Type:         "text",
+			Content:      "Batch message",
+			SenderID:     "mem-alice",
+			CreatedAt:    now.Add(time.Duration(i+2) * time.Minute),
+		}
+	}
+	a.shell.activeChat.applyRoomMessagesWithOptions("r-dm", batch, 0, false, true)
+	tt.Frame()
+	if _, ok := a.shell.activeChat.messageEnterStagger("r-dm", "m:m-batch-a"); ok {
+		t.Fatal("batch >= 10 messages should skip enter animation")
 	}
 }

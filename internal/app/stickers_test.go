@@ -292,7 +292,7 @@ func TestStickerMarkdownPackSheetAndOwnership(t *testing.T) {
 		return api.acquireCount() == 1 && tt.HasText(locales.StickerPackRemove())
 	})
 	pumpUntil(t, tt, "owned pack store refreshed", func() bool {
-		return app.ownedStickersLoaded.Peek() && len(app.ownedStickers.Peek()) == 1
+		return app.stickers.ownedLoaded.Peek() && len(app.stickers.owned.Peek()) == 1
 	})
 }
 
@@ -312,7 +312,7 @@ func TestChatStickerPickerSendsStickerAndInsertsEmote(t *testing.T) {
 	base := sampleRichChatStub()
 	src := &stickerChatSource{richChatStub: base, stickerAPI: api}
 	a := NewApp(src, "https://api.solian.app")
-	a.token = "test-tok"
+	a.session.token = "test-tok"
 	a.openChat()
 	now := time.Date(2026, 12, 31, 14, 20, 0, 0, time.UTC)
 	tt := ui.NewTesterWith(a.View, 1200, 800, ui.TesterOptions{Now: now})

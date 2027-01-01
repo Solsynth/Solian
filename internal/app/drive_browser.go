@@ -168,8 +168,8 @@ func (a *App) driveFileRow(locale string, now time.Time, f network.DriveFile, on
 // children.
 func (a *App) driveBrowserPage(wide func() bool) {
 	c := ui.Current()
-	src, hasSource := a.source.(DriveSource)
-	authed := strings.TrimSpace(a.token) != "" || (hasSource && a.source != nil && isStubSource(a.source))
+	src, hasSource := a.session.source.(DriveSource)
+	authed := strings.TrimSpace(a.session.token) != "" || (hasSource && a.session.source != nil && isStubSource(a.session.source))
 	canFetch := hasSource && authed
 
 	// mode is "all" (root of the folder hierarchy), "mine" (every owned
@@ -365,17 +365,17 @@ func (a *App) driveBrowserPage(wide func() bool) {
 					return
 				}
 
-				// Search + new folder toolbar.
+				// Search + new folder toolbar (wraps cleanly on narrow mobile screens).
 				ui.Row().Style(s.Of(
-					s.Direction(s.Horizontal), s.Width(s.Fill), s.Align(s.Center),
-					s.Gap(8), s.PaddingBottom(8), s.NoShrink(true),
+					s.Direction(s.Horizontal), s.Width(s.Fill), s.Wrap(true), s.Align(s.Center),
+					s.GapX(8), s.GapY(8), s.PaddingTop(8), s.PaddingBottom(8), s.NoShrink(true),
 				)).Children(func() {
 					search := iui.SearchField(query, iui.SearchOptions{
 						Placeholder: driveText("searchFiles"),
 						Label:       driveText("searchFiles"),
 						ClearLabel:  locales.ClearSearch(),
 					})
-					search.Style(s.Of(s.Grow(1), s.MinWidth(0)))
+					search.Style(s.Of(s.Grow(1), s.MinWidth(180)))
 					iui.Button(driveText("createNewFolder"), iui.ButtonOptions{
 						Size:    iui.SizeSmall,
 						OnClick: openCreate,
@@ -441,6 +441,7 @@ func (a *App) driveBrowserPage(wide func() bool) {
 							s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(4),
 							s.Padding(4, 8), s.Radius(iui.RadiusCapsule),
 							s.Hover(s.Background(iui.PillBg)),
+							iui.ButtonMotion,
 						))
 						root.OnClick(func() { mode.Set("all") })
 						root.Children(func() {
@@ -464,6 +465,7 @@ func (a *App) driveBrowserPage(wide func() bool) {
 							crumb := ui.ButtonBase().Label(entryName).Style(s.Of(
 								s.Padding(4, 8), s.Radius(iui.RadiusCapsule),
 								s.Hover(s.Background(iui.PillBg)),
+								iui.ButtonMotion,
 							))
 							crumb.OnClick(func() { gotoCrumb(idx) })
 							crumb.Children(func() {

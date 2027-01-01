@@ -18,6 +18,23 @@ import (
 
 const preferencesVersion = 1
 
+// preferencesStore owns the persisted user settings and the signal views
+// read them through. It also carries the locale hook the app installs once
+// the window exists.
+type preferencesStore struct {
+	sig     *ui.Signal[Preferences]
+	path    string
+	applier func(string)
+}
+
+func newPreferencesStore(server string) *preferencesStore {
+	return &preferencesStore{sig: ui.NewSignal(defaultPreferences(server))}
+}
+
+func (p *preferencesStore) Get() Preferences  { return p.sig.Get() }
+func (p *preferencesStore) Peek() Preferences { return p.sig.Peek() }
+func (p *preferencesStore) Set(v Preferences) { p.sig.Set(v) }
+
 // DefaultLanguage is the language the app shows until the user chooses
 // another: the zh-CN copy Solian targets, which the catalog holds as zh-Hans.
 const DefaultLanguage = "zh-Hans"
@@ -237,37 +254,34 @@ func preferenceLines(raw string) []string {
 // change there, as EnableSessionPersistence does for the session. Settings
 // changed before the store is enabled stay in memory only.
 func (a *App) EnablePreferencesPersistence(path string) {
-	a.prefsPath = strings.TrimSpace(path)
-	if a.prefs == nil {
-		a.prefs = ui.NewSignal(defaultPreferences(a.server))
-	}
-	if a.prefsPath == "" {
+	a.prefs.path = strings.TrimSpace(path)
+	if a.prefs.path == "" {
 		return
 	}
-	p := defaultPreferences(a.server)
-	if raw, err := os.ReadFile(a.prefsPath); err == nil {
+	p := defaultPreferences(a.session.server)
+	if raw, err := os.ReadFile(a.prefs.path); err == nil {
 		if err := json.Unmarshal(raw, &p); err != nil {
-			p = defaultPreferences(a.server)
+			p = defaultPreferences(a.session.server)
 		}
 	}
 	p = normalizePreferences(p)
 	// A server applied in Settings applies on the next launch unless the
 	// launch named its own with -server or SOLIAN_SERVER.
-	if a.server == network.DefaultServer && p.Server != "" && p.Server != a.server {
+	if a.session.server == network.DefaultServer && p.Server != "" && p.Server != a.session.server {
 		a.setServer(p.Server)
 	}
 	if p.Server == "" {
-		p.Server = a.server
+		p.Server = a.session.server
 	}
 	a.prefs.Set(p)
 	a.applyStartScreen(p)
 }
 
 func (a *App) persistPreferences() {
-	if a.prefsPath == "" || a.prefs == nil {
+	if a.prefs.path == "" {
 		return
 	}
-	dir := filepath.Dir(a.prefsPath)
+	dir := filepath.Dir(a.prefs.path)
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return
 	}
@@ -275,27 +289,21 @@ func (a *App) persistPreferences() {
 	if err != nil {
 		return
 	}
-	tmp := a.prefsPath + ".tmp"
+	tmp := a.prefs.path + ".tmp"
 	if err := os.WriteFile(tmp, raw, 0o600); err != nil {
 		return
 	}
-	_ = os.Rename(tmp, a.prefsPath)
+	_ = os.Rename(tmp, a.prefs.path)
 }
 
 // Preferences returns the preferences in force now.
 func (a *App) Preferences() Preferences {
-	if a.prefs == nil {
-		return defaultPreferences(a.server)
-	}
 	return a.prefs.Peek()
 }
 
 // updatePrefs applies fn to a copy of the current preferences, normalizes it,
 // publishes it to the view's bindings and saves it when it changed.
 func (a *App) updatePrefs(fn func(*Preferences)) {
-	if a.prefs == nil {
-		return
-	}
 	cur := a.prefs.Peek()
 	next := cur
 	fn(&next)
@@ -310,7 +318,7 @@ func (a *App) updatePrefs(fn func(*Preferences)) {
 		if a.timeline != nil {
 			a.timeline = newTimeline(a)
 		}
-		if a.router != nil && a.router.Path() == pathExplore {
+		if a.nav.router != nil && a.nav.router.Path() == pathExplore {
 			a.replaceRoute(pathExplore)
 		}
 	}
@@ -319,9 +327,6 @@ func (a *App) updatePrefs(fn func(*Preferences)) {
 // applyStartScreen opens the default screen chosen in Settings before the
 // window mounts. Explore is where the router already starts.
 func (a *App) applyStartScreen(p Preferences) {
-	if a.router == nil {
-		return
-	}
 	path := ""
 	switch p.DefaultScreen {
 	case DefaultScreenDashboard:
@@ -331,8 +336,8 @@ func (a *App) applyStartScreen(p Preferences) {
 	case DefaultScreenAccount:
 		path = pathAccountHub
 	}
-	if path != "" && a.router.Path() != path {
-		a.router.Reset(path)
+	if path != "" && a.nav.router.Path() != path {
+		a.nav.router.Reset(path)
 	}
 }
 
@@ -351,8 +356,8 @@ func (a *App) WindowOpacity() float64 {
 func (a *App) setLanguage(tag string) {
 	tag = normalizeLanguageTag(tag)
 	a.updatePrefs(func(p *Preferences) { p.Language = tag })
-	if a.localeApplier != nil {
-		a.localeApplier(tag)
+	if a.prefs.applier != nil {
+		a.prefs.applier(tag)
 	}
 }
 
@@ -367,8 +372,8 @@ func (a *App) setAccent(seed string) {
 func (a *App) setWindowOpacity(v float64) {
 	v = clampWindowOpacity(v)
 	a.updatePrefs(func(p *Preferences) { p.WindowOpacity = v })
-	if a.win != nil {
-		a.win.SetOpacity(v)
+	if a.shell.win != nil {
+		a.shell.win.SetOpacity(v)
 	}
 }
 

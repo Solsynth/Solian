@@ -334,12 +334,12 @@ func TestExploreRendersSolianFrameAndCards(t *testing.T) {
 	// Dark theme shortcut.
 	tt.Key(ui.Cmd|ui.Shift, ui.KeyD)
 	tt.Frame()
-	if app.dark == nil || !app.dark.Peek() {
+	if app.shell.dark == nil || !app.shell.dark.Peek() {
 		t.Error("theme shortcut did not switch to dark")
 	}
 	tt.Key(ui.Cmd|ui.Shift, ui.KeyD)
 	tt.Frame()
-	if app.dark.Peek() {
+	if app.shell.dark.Peek() {
 		t.Error("theme shortcut did not switch back")
 	}
 

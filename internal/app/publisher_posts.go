@@ -43,10 +43,10 @@ func publisherPostTitle(p network.Post) string {
 func (a *App) publisherPostsPage(publisher string, wide func() bool) {
 	c := ui.Current()
 	publisher = strings.TrimPrefix(strings.TrimSpace(publisher), "@")
-	authed := strings.TrimSpace(a.token) != "" || (a.source != nil && isStubSource(a.source))
-	canFetch := a.source != nil && authed
-	editSrc, hasEdit := a.source.(EditPostSource)
-	delSrc, hasDelete := a.source.(PublisherPostDeleteSource)
+	authed := strings.TrimSpace(a.session.token) != "" || (a.session.source != nil && isStubSource(a.session.source))
+	canFetch := a.session.source != nil && authed
+	editSrc, hasEdit := a.session.source.(EditPostSource)
+	delSrc, hasDelete := a.session.source.(PublisherPostDeleteSource)
 
 	posts := ui.NewSignalFunc[[]network.Post](nil, nil)
 	loading := ui.NewSignal(canFetch)
@@ -85,7 +85,7 @@ func (a *App) publisherPostsPage(publisher string, wide func() bool) {
 			errMsg.Set("")
 		}
 		go func() {
-			page, err := a.source.ListPosts(ctx, network.Query{
+			page, err := a.session.source.ListPosts(ctx, network.Query{
 				Publisher: publisher, Order: network.OrderLatest, Offset: off, Take: pageSize,
 			})
 			c.Post(func() {
@@ -256,6 +256,7 @@ func (a *App) publisherPostsPage(publisher string, wide func() bool) {
 												s.Width(34), s.Height(34), s.NoShrink(true), s.Radius(17),
 												s.Align(s.Center), s.Justify(s.Center),
 												s.Background(s.Transparent), s.Hover(s.Background(iui.PillBg)),
+												iui.ButtonMotion,
 											))
 											moreBtn.Menu(func(m *ui.Menu) {
 												m.Item(locales.PostDetails()).OnClick(func() { a.openPublisherPostDetail(publisher, p.ID) })

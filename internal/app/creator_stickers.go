@@ -280,6 +280,7 @@ func creatorStickerIconButton(label string, icon iui.Icon, tone s.Color, disable
 		s.Background(s.Transparent), s.TextColor(tone),
 		s.Hover(s.Background(iui.PillBg), s.TextColor(iui.BaseContent)),
 		s.Disabled(s.Opacity(0.35)),
+		iui.ButtonMotion,
 	))
 	if disabled {
 		btn.Disabled(true)
@@ -300,7 +301,7 @@ func (a *App) uploadCreatorStickerImage(c *ui.Context, keyPrefix string, uploadi
 	if c == nil || uploading == nil || uploading.Peek() {
 		return
 	}
-	pick := a.pickFiles
+	pick := a.shell.pickFiles
 	if pick == nil {
 		pick = defaultPickFiles
 	}
@@ -342,7 +343,7 @@ func (a *App) uploadCreatorStickerImage(c *ui.Context, keyPrefix string, uploadi
 // creatorStickersContent renders the publisher's sticker pack list.
 func (a *App) creatorStickersContent(pubName string) {
 	c := ui.Current()
-	src, hasSource := a.source.(CreatorStickerSource)
+	src, hasSource := a.session.source.(CreatorStickerSource)
 	authed := a.creatorAuthed()
 	canFetch := hasSource && authed
 
@@ -406,7 +407,7 @@ func (a *App) creatorStickersContent(pubName string) {
 		if !canFetch || form.saving.Peek() {
 			return
 		}
-		form.reset(a.server, pack)
+		form.reset(a.session.server, pack)
 		form.open.Set(true)
 	}
 
@@ -419,7 +420,7 @@ func (a *App) creatorStickersContent(pubName string) {
 				return
 			}
 			form.iconID.Set(file.ID)
-			form.iconURL.Set(network.FileURL(a.server, file.ID, file.StorageURL))
+			form.iconURL.Set(network.FileURL(a.session.server, file.ID, file.StorageURL))
 		})
 	}
 
@@ -758,7 +759,7 @@ func (a *App) creatorStickerPackFormDialog(form creatorStickerPackForm) {
 // creatorStickerPackContent renders one publisher pack and its stickers.
 func (a *App) creatorStickerPackContent(pubName, packID string) {
 	c := ui.Current()
-	src, hasSource := a.source.(CreatorStickerSource)
+	src, hasSource := a.session.source.(CreatorStickerSource)
 	authed := a.creatorAuthed()
 	canFetch := hasSource && authed
 
@@ -898,7 +899,7 @@ func (a *App) creatorStickerPackContent(pubName, packID string) {
 		if !canFetch || pack == nil || packForm.saving.Peek() {
 			return
 		}
-		packForm.reset(a.server, pack)
+		packForm.reset(a.session.server, pack)
 		packForm.open.Set(true)
 	}
 
@@ -911,7 +912,7 @@ func (a *App) creatorStickerPackContent(pubName, packID string) {
 				return
 			}
 			packForm.iconID.Set(file.ID)
-			packForm.iconURL.Set(network.FileURL(a.server, file.ID, file.StorageURL))
+			packForm.iconURL.Set(network.FileURL(a.session.server, file.ID, file.StorageURL))
 		})
 	}
 
@@ -968,7 +969,7 @@ func (a *App) creatorStickerPackContent(pubName, packID string) {
 					return
 				}
 				showSnackbar(c, locales.StickerPackDeleted())
-				if a.router.CanGoBack() {
+				if a.nav.router.CanGoBack() {
 					a.popRoute()
 					return
 				}
@@ -995,7 +996,7 @@ func (a *App) creatorStickerPackContent(pubName, packID string) {
 			stickerForm.name.Set(sticker.Name)
 			if sticker.Image != nil {
 				stickerForm.imageID.Set(sticker.Image.ID)
-				stickerForm.imageURL.Set(network.FileURL(a.server, sticker.Image.ID, sticker.Image.URL))
+				stickerForm.imageURL.Set(network.FileURL(a.session.server, sticker.Image.ID, sticker.Image.URL))
 			}
 			stickerForm.size.Set(stickerSizeKey(sticker.Size))
 			stickerForm.mode.Set(stickerModeKey(sticker.Mode))
@@ -1014,7 +1015,7 @@ func (a *App) creatorStickerPackContent(pubName, packID string) {
 				return
 			}
 			stickerForm.imageID.Set(file.ID)
-			stickerForm.imageURL.Set(network.FileURL(a.server, file.ID, file.StorageURL))
+			stickerForm.imageURL.Set(network.FileURL(a.session.server, file.ID, file.StorageURL))
 		})
 	}
 
@@ -1334,7 +1335,7 @@ func (a *App) creatorStickerCard(
 			s.Overflow(s.Clip), s.Align(s.Center), s.Justify(s.Center),
 		))
 		preview.Children(func() {
-			if url := network.StickerImageURL(a.server, sticker); url != "" {
+			if url := network.StickerImageURL(a.session.server, sticker); url != "" {
 				netimage.Image(url, netimage.Options{
 					Placeholder: s.Transparent, Fit: ui.Contain, MaxSide: 192,
 				}).Style(s.Of(s.Width(s.Fill), s.Height(s.Fill), s.Padding(6)))

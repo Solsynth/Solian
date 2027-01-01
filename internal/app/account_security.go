@@ -111,10 +111,10 @@ func (a *App) openAPIKeys() { a.pushRoute(pathAPIKeys) }
 // securityCanFetch reports whether the page has a signed-in source to load
 // from, matching the other authenticated account pages.
 func securityCanFetch(a *App, hasSource bool) bool {
-	if !hasSource || a.source == nil {
+	if !hasSource || a.session.source == nil {
 		return false
 	}
-	return strings.TrimSpace(a.token) != "" || isStubSource(a.source)
+	return strings.TrimSpace(a.session.token) != "" || isStubSource(a.session.source)
 }
 
 // securityActionLabel names a row action for assistive tech and tests so
@@ -531,7 +531,7 @@ func authFactorCard(f network.AuthFactorRecord, onEnable, onDisable, onDelete fu
 // in-app, TOTP, PIN, QR login) and the self-service password change.
 func (a *App) authFactorsPage(wide func() bool) {
 	c := ui.Current()
-	src, hasSource := a.source.(SecuritySource)
+	src, hasSource := a.session.source.(SecuritySource)
 	canFetch := securityCanFetch(a, hasSource)
 	sp := newSudoPrompt()
 
@@ -1113,7 +1113,7 @@ func authSessionCard(
 // expandable child sessions and per-session revocation.
 func (a *App) authSessionsPage(wide func() bool) {
 	c := ui.Current()
-	src, hasSource := a.source.(SessionSource)
+	src, hasSource := a.session.source.(SessionSource)
 	canFetch := securityCanFetch(a, hasSource)
 	sp := newSudoPrompt()
 
@@ -1435,7 +1435,7 @@ func authDeviceCard(
 // rename and per-device revocation.
 func (a *App) authDevicesPage(wide func() bool) {
 	c := ui.Current()
-	src, hasSource := a.source.(DeviceSource)
+	src, hasSource := a.session.source.(DeviceSource)
 	canFetch := securityCanFetch(a, hasSource)
 	sp := newSudoPrompt()
 
@@ -1747,7 +1747,7 @@ func contactCard(cm network.ContactMethod, onVerify, onPrimary, onVisibility, on
 // primary/public toggles, creation and deletion.
 func (a *App) contactsPage(wide func() bool) {
 	c := ui.Current()
-	src, hasSource := a.source.(ContactSource)
+	src, hasSource := a.session.source.(ContactSource)
 	canFetch := securityCanFetch(a, hasSource)
 	sp := newSudoPrompt()
 
@@ -2045,7 +2045,7 @@ func connectionCard(cn network.AccountConnection, onVisibility, onDelete func())
 // toggles and removal.
 func (a *App) connectionsPage(wide func() bool) {
 	c := ui.Current()
-	src, hasSource := a.source.(ConnectionSource)
+	src, hasSource := a.session.source.(ConnectionSource)
 	canFetch := securityCanFetch(a, hasSource)
 	sp := newSudoPrompt()
 
@@ -2170,7 +2170,7 @@ func securityModeOptions() []securityModeOption {
 // securityPreferencesPage renders the account security mode selector.
 func (a *App) securityPreferencesPage(wide func() bool) {
 	c := ui.Current()
-	src, hasSource := a.source.(SecuritySource)
+	src, hasSource := a.session.source.(SecuritySource)
 	canFetch := securityCanFetch(a, hasSource)
 	sp := newSudoPrompt()
 
@@ -2339,7 +2339,7 @@ func authorizedAppCard(c *ui.Context, app network.AuthorizedApp, onRevoke func()
 // authorizedAppsPage renders third-party apps holding access to the account.
 func (a *App) authorizedAppsPage(wide func() bool) {
 	c := ui.Current()
-	src, hasSource := a.source.(AuthorizedAppSource)
+	src, hasSource := a.session.source.(AuthorizedAppSource)
 	canFetch := securityCanFetch(a, hasSource)
 	sp := newSudoPrompt()
 
@@ -2508,7 +2508,7 @@ func apiKeyCard(c *ui.Context, k network.APIKey, onRotate, onRevoke func()) {
 // token is shown once), rotate (new token shown once) and revoke.
 func (a *App) apiKeysPage(wide func() bool) {
 	c := ui.Current()
-	src, hasSource := a.source.(APIKeySource)
+	src, hasSource := a.session.source.(APIKeySource)
 	canFetch := securityCanFetch(a, hasSource)
 	sp := newSudoPrompt()
 

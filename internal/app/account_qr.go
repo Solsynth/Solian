@@ -316,7 +316,7 @@ func (a *App) accountQRIdentityHero(me *network.CurrentAccount, profileURL strin
 		if n := strings.TrimSpace(me.DisplayName()); n != "" {
 			displayName = n
 		}
-		pictureURL = network.CurrentAccountPictureURL(a.server, me)
+		pictureURL = network.CurrentAccountPictureURL(a.session.server, me)
 	}
 	card := ui.Column().Style(s.Of(
 		s.Width(s.Fill), s.Padding(16), s.Gap(14),
@@ -383,8 +383,8 @@ func (a *App) accountQRIdentityHero(me *network.CurrentAccount, profileURL strin
 // replaced by a manual QR auth payload dialog in the header.
 func (a *App) accountQRPage(wide func() bool) {
 	c := ui.Current()
-	src, hasSource := a.source.(AccountQRSource)
-	authed := strings.TrimSpace(a.token) != "" || (hasSource && a.source != nil && isStubSource(a.source))
+	src, hasSource := a.session.source.(AccountQRSource)
+	authed := strings.TrimSpace(a.session.token) != "" || (hasSource && a.session.source != nil && isStubSource(a.session.source))
 	canFetch := hasSource && authed && src != nil
 
 	ctx, cancel := context.WithCancel(context.Background())
@@ -392,13 +392,13 @@ func (a *App) accountQRPage(wide func() bool) {
 
 	// The identity card needs the signed-in account snapshot; a deep link
 	// may arrive before the account hub fetched it.
-	if a.me.Peek() == nil && authed {
-		if cs, ok := a.source.(CurrentAccountSource); ok {
+	if a.session.me.Peek() == nil && authed {
+		if cs, ok := a.session.source.(CurrentAccountSource); ok {
 			go func() {
 				if acc, err := cs.GetCurrentAccount(ctx); err == nil && acc.Name != "" {
 					c.Post(func() {
 						cp := acc
-						a.me.Set(&cp)
+						a.session.me.Set(&cp)
 					})
 				}
 			}()
@@ -758,7 +758,7 @@ func (a *App) accountQRPage(wide func() bool) {
 					)).Children(func() {
 						// Identity hero (loads with the account snapshot).
 						ui.Dynamic(func() {
-							me := a.me.Get()
+							me := a.session.me.Get()
 							if me == nil {
 								card := ui.Column().Style(s.Of(
 									s.Width(s.Fill), s.Padding(16),
@@ -802,7 +802,7 @@ func (a *App) accountQRPage(wide func() bool) {
 								switch section {
 								case "profile":
 									ui.Dynamic(func() {
-										me := a.me.Get()
+										me := a.session.me.Get()
 										if me == nil {
 											iui.LoadingSkeleton(iui.SkeletonOptions{Variant: iui.SkeletonRows, Rows: 3})
 											return
@@ -895,7 +895,7 @@ func (a *App) accountQRPage(wide func() bool) {
 											saveName = "transfer-request-qr"
 										} else {
 											nick := ""
-											if me := a.me.Peek(); me != nil {
+											if me := a.session.me.Peek(); me != nil {
 												nick = strings.TrimSpace(me.Nick)
 												if nick == "" {
 													nick = strings.TrimSpace(me.Name)

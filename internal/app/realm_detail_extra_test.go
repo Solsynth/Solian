@@ -273,7 +273,7 @@ func TestRealmDetailBoostSheetOrdersAndPaysWithPoints(t *testing.T) {
 		},
 	}
 	app := NewApp(src, network.DefaultServer)
-	app.token = "tok"
+	app.session.token = "tok"
 	tt := newRealmDetailTester(t, app, network.Realm{Slug: "solar", Name: "Solar Hub"}, true)
 
 	// The boost card fills with the loaded status and its Solian tier hint.
@@ -391,7 +391,7 @@ func TestRealmDetailBoostSheetRejectsInsufficientBalance(t *testing.T) {
 		},
 	}
 	app := NewApp(src, network.DefaultServer)
-	app.token = "tok"
+	app.session.token = "tok"
 	tt := newRealmDetailTester(t, app, network.Realm{Slug: "solar", Name: "Solar Hub"}, true)
 
 	pumpUntil(t, tt, "boost card loaded", func() bool {
@@ -440,7 +440,7 @@ func TestRealmDetailBoostSheetShowsWalletUnavailableAndStillOrders(t *testing.T)
 		walletsErr: errors.New("wallet offline"),
 	}
 	app := NewApp(src, network.DefaultServer)
-	app.token = "tok"
+	app.session.token = "tok"
 	tt := newRealmDetailTester(t, app, network.Realm{Slug: "solar", Name: "Solar Hub"}, true)
 
 	pumpUntil(t, tt, "boost card", func() bool {
@@ -587,7 +587,7 @@ func TestRealmDetailChatRoomsSectionErrorRetryRowsAndNavigation(t *testing.T) {
 		t.Fatalf("open realm chat room: %v", err)
 	}
 	pumpUntil(t, tt, "chat route opened", func() bool {
-		return app.router.Path() == pathChat
+		return app.nav.router.Path() == pathChat
 	})
 }
 

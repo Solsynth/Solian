@@ -83,7 +83,7 @@ func (a *App) openChatDetail(st *chatStore, room network.ChatRoom) {
 
 func (a *App) loadChatDetail(st *chatStore, roomID string) {
 	c := ui.Current()
-	src, ok := a.source.(ChatDetailSource)
+	src, ok := a.session.source.(ChatDetailSource)
 	if !ok {
 		st.detailLoading.Set(false)
 		st.detailErr.Set(locales.ChatSignInBody())
@@ -126,7 +126,7 @@ func (a *App) loadChatDetail(st *chatStore, roomID string) {
 }
 
 func (a *App) updateChatRoom(st *chatStore, c *ui.Context, roomID string, update network.ChatRoomUpdate) {
-	src, ok := a.source.(ChatDetailSource)
+	src, ok := a.session.source.(ChatDetailSource)
 	if !ok || st.detailSaving.Peek() {
 		return
 	}
@@ -311,7 +311,7 @@ func (a *App) chatDetailDialog(st *chatStore) {
 								s.Radius(iui.RadiusCapsule), s.Hover(s.Background(iui.CardBgHover)), navMotion,
 							))
 							btn.OnClick(func() {
-								src, ok := a.source.(ChatDetailSource)
+								src, ok := a.session.source.(ChatDetailSource)
 								if !ok {
 									return
 								}
@@ -354,7 +354,7 @@ func (a *App) chatDetailDialog(st *chatStore) {
 						iui.Button(locales.Save(), iui.ButtonOptions{
 							Size: iui.SizeSmall,
 							OnClick: func() {
-								src, ok := a.source.(ChatDetailSource)
+								src, ok := a.session.source.(ChatDetailSource)
 								if !ok {
 									return
 								}
@@ -524,7 +524,7 @@ func (a *App) chatDetailDialog(st *chatStore) {
 					))
 					btn.OnClick(func() {
 						st.detailInviting.Set(true)
-						src, ok := a.source.(ChatDetailSource)
+						src, ok := a.session.source.(ChatDetailSource)
 						room := st.detailRoom.Peek()
 						if !ok || room == nil {
 							st.detailInviting.Set(false)
@@ -547,7 +547,7 @@ func (a *App) chatDetailDialog(st *chatStore) {
 					btn.Children(func() {
 						av := ui.Box().Style(s.Of(s.Width(32), s.Height(32), s.NoShrink(true)))
 						av.Children(func() {
-							remoteAvatar(acc.Name, network.AccountPictureURL(a.server, &acc), iui.AvatarOptions{Size: iui.AvatarXs})
+							remoteAvatar(acc.Name, network.AccountPictureURL(a.session.server, &acc), iui.AvatarOptions{Size: iui.AvatarXs})
 						})
 						ui.Column().Style(s.Of(s.Grow(1), s.MinWidth(0), s.Gap(1))).Children(func() {
 							ui.Text(acc.DisplayName()).Style(s.Of(
@@ -606,7 +606,7 @@ func (a *App) chatDetailDialog(st *chatStore) {
 						OnClick: func() {
 							st.detailConfirmOpen.Set(false)
 							room := st.detailRoom.Peek()
-							src, ok := a.source.(ChatDetailSource)
+							src, ok := a.session.source.(ChatDetailSource)
 							if room == nil || !ok {
 								return
 							}
@@ -661,7 +661,7 @@ func (a *App) chatDetailDialog(st *chatStore) {
 			st.detailInviteResults.Set(nil)
 			return
 		}
-		search, ok := a.source.(storeAccountSearchSource)
+		search, ok := a.session.source.(storeAccountSearchSource)
 		if !ok {
 			return
 		}
@@ -742,7 +742,7 @@ func (a *App) chatDetailMemberRow(st *chatStore, c *ui.Context, room network.Cha
 	row.Children(func() {
 		av := ui.Box().Style(s.Of(s.Width(34), s.Height(34), s.NoShrink(true)))
 		av.Children(func() {
-			remoteAvatar(member.DisplayName(), chatMemberPictureURL(a.server, &member), iui.AvatarOptions{Size: iui.AvatarSm})
+			remoteAvatar(member.DisplayName(), chatMemberPictureURL(a.session.server, &member), iui.AvatarOptions{Size: iui.AvatarSm})
 		})
 		ui.Column().Style(s.Of(s.Grow(1), s.MinWidth(0), s.Gap(1))).Children(func() {
 			ui.Row().Style(s.Of(

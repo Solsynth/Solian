@@ -31,17 +31,17 @@ func TestAppWebSocketStartsAtStartupAndTracksUnread(t *testing.T) {
 	// Note: TestAppWebSocketStartsAtStartupAndTracksUnread verifies handleAppWSPacket
 	// listener forwarding and background unread increments/dedupe directly.
 	a := NewApp(network.NewClient(srv.URL), srv.URL)
-	a.me.Set(&network.CurrentAccount{ID: "u-me", Name: "me", Nick: "Me"})
-	a.notifUnread.Set(2)
-	a.chatUnread.Set(1)
+	a.session.me.Set(&network.CurrentAccount{ID: "u-me", Name: "me", Nick: "Me"})
+	a.realtime.notifUnread.Set(2)
+	a.realtime.chatUnread.Set(1)
 
 	// Without chatStore listener: notifications.new increments notifUnread (skipping messages.new topic).
 	notifRaw, _ := json.Marshal(map[string]any{"id": "n-1", "topic": "posts.replies"})
-	a.handleAppWSPacket(nil, network.WSPacket{Type: "notifications.new", Data: notifRaw})
-	a.handleAppWSPacket(nil, network.WSPacket{Type: "notifications.new", Data: notifRaw}) // duplicate
+	a.realtime.handlePacket(nil, network.WSPacket{Type: "notifications.new", Data: notifRaw})
+	a.realtime.handlePacket(nil, network.WSPacket{Type: "notifications.new", Data: notifRaw}) // duplicate
 	chatTopicRaw, _ := json.Marshal(map[string]any{"id": "n-2", "topic": "messages.new"})
-	a.handleAppWSPacket(nil, network.WSPacket{Type: "notifications.new", Data: chatTopicRaw})
-	if got := a.notifUnread.Peek(); got != 3 {
+	a.realtime.handlePacket(nil, network.WSPacket{Type: "notifications.new", Data: chatTopicRaw})
+	if got := a.realtime.notifUnread.Peek(); got != 3 {
 		t.Fatalf("notifUnread = %d, want 3", got)
 	}
 
@@ -58,16 +58,16 @@ func TestAppWebSocketStartsAtStartupAndTracksUnread(t *testing.T) {
 		"type":         "text",
 		"sender":       map[string]any{"id": "mm-me", "account_id": "u-me"},
 	})
-	a.handleAppWSPacket(nil, network.WSPacket{Type: "messages.new", Data: peerRaw})
-	a.handleAppWSPacket(nil, network.WSPacket{Type: "messages.new", Data: peerRaw}) // duplicate
-	a.handleAppWSPacket(nil, network.WSPacket{Type: "messages.new", Data: ownRaw})
-	if got := a.chatUnread.Peek(); got != 2 {
+	a.realtime.handlePacket(nil, network.WSPacket{Type: "messages.new", Data: peerRaw})
+	a.realtime.handlePacket(nil, network.WSPacket{Type: "messages.new", Data: peerRaw}) // duplicate
+	a.realtime.handlePacket(nil, network.WSPacket{Type: "messages.new", Data: ownRaw})
+	if got := a.realtime.chatUnread.Peek(); got != 2 {
 		t.Fatalf("chatUnread = %d, want 2", got)
 	}
 
 	// With a registered listener (e.g. chatStore open): packet is forwarded and app skips blind increment.
 	var received int
-	unsub := a.addWSListener(func(pkt network.WSPacket) {
+	unsub := a.realtime.addListener(func(pkt network.WSPacket) {
 		received++
 	})
 	peerRaw2, _ := json.Marshal(map[string]any{
@@ -76,11 +76,11 @@ func TestAppWebSocketStartsAtStartupAndTracksUnread(t *testing.T) {
 		"type":         "text",
 		"sender":       map[string]any{"id": "mm-peer", "account_id": "u-peer"},
 	})
-	a.handleAppWSPacket(nil, network.WSPacket{Type: "messages.new", Data: peerRaw2})
+	a.realtime.handlePacket(nil, network.WSPacket{Type: "messages.new", Data: peerRaw2})
 	if received != 1 {
 		t.Fatalf("listener received %d packets, want 1", received)
 	}
-	if got := a.chatUnread.Peek(); got != 2 {
+	if got := a.realtime.chatUnread.Peek(); got != 2 {
 		t.Fatalf("chatUnread changed to %d while listener active, want 2", got)
 	}
 	unsub()
@@ -89,17 +89,17 @@ func TestAppWebSocketStartsAtStartupAndTracksUnread(t *testing.T) {
 	a2 := NewApp(&fakeSource{}, network.DefaultServer)
 	tt := ui.NewTesterWith(a2.View, 1024, 768, ui.TesterOptions{Now: time.Date(2026, 12, 31, 12, 0, 0, 0, time.UTC)})
 	tt.Frame()
-	if a2.ws != nil {
+	if a2.realtime.ws != nil {
 		t.Fatal("stub source must not open a real WebSocket")
 	}
 
 	// App-wide WS status pill appears on Explore when enabled & not connected, hides when connected.
-	a2.wsEnabled.Set(true)
-	a2.wsState.Set(network.WSStateReconnecting)
+	a2.realtime.enabled.Set(true)
+	a2.realtime.state.Set(network.WSStateReconnecting)
 	pumpUntil(t, tt, "app-wide ws reconnecting pill", func() bool {
 		return tt.HasText(locales.WsReconnecting())
 	})
-	a2.wsState.Set(network.WSStateConnected)
+	a2.realtime.state.Set(network.WSStateConnected)
 	pumpUntil(t, tt, "app-wide ws pill hides when connected", func() bool {
 		return !tt.HasText(locales.WsReconnecting()) && !tt.HasText(locales.WsDisconnected())
 	})

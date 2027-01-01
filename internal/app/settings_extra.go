@@ -352,7 +352,7 @@ func (a *App) connectionSettingsSection(c *ui.Context, serverDraft *ui.Signal[st
 						// The session outlives the server switch, as it does at
 						// runtime; keep its recorded server in step so the token
 						// still loads on the next launch.
-						a.persistSession()
+						a.session.persist()
 						showSnackbar(c, locales.SettingsServerApplied(next))
 					},
 				})
@@ -362,7 +362,7 @@ func (a *App) connectionSettingsSection(c *ui.Context, serverDraft *ui.Signal[st
 						serverDraft.Set(network.DefaultServer)
 						a.setServer(network.DefaultServer)
 						a.updatePrefs(func(p *Preferences) { p.Server = network.DefaultServer })
-						a.persistSession()
+						a.session.persist()
 						showSnackbar(c, locales.SettingsServerApplied(network.DefaultServer))
 					},
 				})

@@ -22,7 +22,7 @@ type ProfileSource interface {
 }
 
 func (a *App) refreshCurrentAccount(c *ui.Context) {
-	src, ok := a.source.(CurrentAccountSource)
+	src, ok := a.session.source.(CurrentAccountSource)
 	if !ok {
 		return
 	}
@@ -35,7 +35,7 @@ func (a *App) refreshCurrentAccount(c *ui.Context) {
 		}
 		c.Post(func() {
 			cp := acc
-			a.me.Set(&cp)
+			a.session.me.Set(&cp)
 		})
 	}()
 }
@@ -44,7 +44,7 @@ func (a *App) refreshCurrentAccount(c *ui.Context) {
 // profile images, basic info, and profile details.
 func (a *App) accountProfileEditorPage(wide func() bool) {
 	c := ui.Current()
-	me := a.me.Peek()
+	me := a.session.me.Peek()
 	if me == nil {
 		iui.EmptyState(iui.EmptyStateOptions{
 			Icon:  iui.UserIcon,
@@ -56,8 +56,8 @@ func (a *App) accountProfileEditorPage(wide func() bool) {
 	if me.Profile != nil {
 		prof = *me.Profile
 	}
-	src, hasSource := a.source.(ProfileSource)
-	authed := strings.TrimSpace(a.token) != "" || (a.source != nil && isStubSource(a.source))
+	src, hasSource := a.session.source.(ProfileSource)
+	authed := strings.TrimSpace(a.session.token) != "" || (a.session.source != nil && isStubSource(a.session.source))
 	canSave := hasSource && authed
 
 	nick := ui.NewSignal(me.Nick)
@@ -186,7 +186,7 @@ func (a *App) accountProfileEditorPage(wide func() bool) {
 		if !canSave || uploading.Peek() != "" {
 			return
 		}
-		pick := a.pickFiles
+		pick := a.shell.pickFiles
 		if pick == nil {
 			pick = defaultPickFiles
 		}
@@ -282,7 +282,7 @@ func (a *App) accountProfileEditorPage(wide func() bool) {
 							)).Children(func() {
 								av := ui.Box().Style(s.Of(s.Width(64), s.Height(64), s.NoShrink(true)))
 								av.Children(func() {
-									remoteAvatar(me.DisplayName(), network.CurrentAccountPictureURL(a.server, me), iui.AvatarOptions{Size: iui.AvatarLg})
+									remoteAvatar(me.DisplayName(), network.CurrentAccountPictureURL(a.session.server, me), iui.AvatarOptions{Size: iui.AvatarLg})
 								})
 								ui.Column().Style(s.Of(s.Grow(1), s.MinWidth(0), s.Gap(8))).Children(func() {
 									ui.Row().Style(s.Of(

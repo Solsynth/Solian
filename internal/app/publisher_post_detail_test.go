@@ -382,8 +382,8 @@ func TestPublisherPostDetailPageEditsAndDeletes(t *testing.T) {
 		t.Fatalf("edit post: %v", err)
 	}
 	pumpUntil(t, tt, "compose edit route", func() bool {
-		return app.router.Path() == pathComposePost && app.momentState != nil &&
-			app.momentState.editingID == "p1" && app.momentState.title.Peek() == "Managed post"
+		return app.nav.router.Path() == pathComposePost && app.compose.momentState != nil &&
+			app.compose.momentState.editingID == "p1" && app.compose.momentState.title.Peek() == "Managed post"
 	})
 
 	if err := tt.Click(locales.Delete()); err != nil {
@@ -397,7 +397,7 @@ func TestPublisherPostDetailPageEditsAndDeletes(t *testing.T) {
 	}
 	pumpUntil(t, tt, "post deleted and back to posts", func() bool {
 		got := stub.state().deleted
-		return len(got) == 1 && got[0] == "p1" && app.router.Path() == publisherPostsPath("icat")
+		return len(got) == 1 && got[0] == "p1" && app.nav.router.Path() == publisherPostsPath("icat")
 	})
 }
 

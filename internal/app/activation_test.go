@@ -92,7 +92,7 @@ func TestActivationPageActivated(t *testing.T) {
 	}
 	app, tt := activationTestApp(t, src)
 	pumpUntil(t, tt, "activation active", func() bool {
-		return app.router.Path() == pathActivation &&
+		return app.nav.router.Path() == pathActivation &&
 			tt.HasText(locales.ActivationActiveMessage())
 	})
 	for _, want := range []string{
@@ -282,8 +282,8 @@ func TestActivationPageInviteApplyAndError(t *testing.T) {
 func TestActivationPageLoadErrorRetryAndSignIn(t *testing.T) {
 	// Signed out: no activation source, prompt to sign in.
 	signedOutApp, signedOutTT := activationTestApp(t, &fakeSource{})
-	if signedOutApp.router.Path() != pathActivation {
-		t.Fatalf("router path = %q, want %q", signedOutApp.router.Path(), pathActivation)
+	if signedOutApp.nav.router.Path() != pathActivation {
+		t.Fatalf("router path = %q, want %q", signedOutApp.nav.router.Path(), pathActivation)
 	}
 	signedOutTT.Frame()
 	for _, want := range []string{locales.SignIn(), locales.ActivationSignInBody(), locales.SettingsTitle()} {

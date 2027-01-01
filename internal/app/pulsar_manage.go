@@ -377,7 +377,7 @@ func (a *App) openPulsarWork(id string) {
 
 // pulsarAuthed reports whether the app can call authenticated Pulsar routes.
 func (a *App) pulsarAuthed() bool {
-	return strings.TrimSpace(a.token) != "" || (a.source != nil && isStubSource(a.source))
+	return strings.TrimSpace(a.session.token) != "" || (a.session.source != nil && isStubSource(a.session.source))
 }
 
 // ── Labels, icons, and formatting ────────────────────────────────────────
@@ -944,7 +944,7 @@ func (a *App) pulsarManageLoadHistory(st *pulsarManageState, c *ui.Context, src 
 // Activity tab holds now playing, media stats, and playback history.
 func (a *App) pulsarManagePage(wide func() bool) {
 	c := ui.Current()
-	src, hasSource := a.source.(PulsarSource)
+	src, hasSource := a.session.source.(PulsarSource)
 	canFetch := hasSource && a.pulsarAuthed()
 	st := newPulsarManageState(canFetch)
 
@@ -3018,7 +3018,7 @@ func pulsarLinkText(label string, onClick func()) ui.Element {
 func (a *App) pulsarWorkDetailPage(id string, wide func() bool) {
 	c := ui.Current()
 	id = strings.TrimSpace(id)
-	src, hasSource := a.source.(PulsarSource)
+	src, hasSource := a.session.source.(PulsarSource)
 	canFetch := hasSource && a.pulsarAuthed()
 	st := newPulsarWorkState()
 

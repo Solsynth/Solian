@@ -6,7 +6,19 @@
   "version": "5.0.0",
   "copyright": "© 2027 Solsynth",
   "urlSchemes": ["solian"],
-  "macos": { "signingIdentity": "Developer ID Application: JunYang Jiang (W7HPZ53V6B)" },
+  "macos": {
+    "signingIdentity": "Developer ID Application: JunYang Jiang (W7HPZ53V6B)",
+    "infoPlist": {
+      "NSCameraUsageDescription": "Solian uses the camera for video calls.",
+      "NSMicrophoneUsageDescription": "Solian uses the microphone for voice and video calls."
+    }
+  },
+  "ios": {
+    "infoPlist": {
+      "NSCameraUsageDescription": "Solian uses the camera for video calls.",
+      "NSMicrophoneUsageDescription": "Solian uses the microphone for voice and video calls."
+    }
+  },
   "i18n": {
     "dir": "locales",
     "source": "en"

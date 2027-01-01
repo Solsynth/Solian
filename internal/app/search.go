@@ -61,7 +61,7 @@ func (a *App) searchPage(wide func() bool) {
 		errMsg.Set("")
 
 		if tab == "realms" {
-			rs, ok := a.source.(RealmSource)
+			rs, ok := a.session.source.(RealmSource)
 			if !ok {
 				loading.Set(false)
 				realms.Set(nil)
@@ -87,7 +87,7 @@ func (a *App) searchPage(wide func() bool) {
 		order := sortOrder.Peek()
 		media := onlyMedia.Peek()
 		go func() {
-			page, err := a.source.ListPosts(ctx, network.Query{
+			page, err := a.session.source.ListPosts(ctx, network.Query{
 				QueryString: q,
 				Order:       order,
 				OnlyMedia:   media,
@@ -137,7 +137,7 @@ func (a *App) searchPage(wide func() bool) {
 		host := ui.Box().Style(s.Of(s.Grow(1), s.Width(s.Fill), s.MinHeight(0), s.Align(s.Center)))
 		host.Children(func() {
 			feedColumn(func() {
-				ui.Column().Style(s.Of(s.Width(s.Fill), s.Gap(10), s.PaddingBottom(8), s.NoShrink(true))).Children(func() {
+				ui.Column().Style(s.Of(s.Width(s.Fill), s.Gap(10), s.PaddingTop(8), s.PaddingBottom(10), s.NoShrink(true))).Children(func() {
 					se := iui.SearchField(query, iui.SearchOptions{
 						Placeholder: locales.SearchPlaceholder(),
 						Label:       locales.NavSearch(),
@@ -153,10 +153,14 @@ func (a *App) searchPage(wide func() bool) {
 						{Key: "realms", Label: locales.TabRealms()},
 					}, iui.TabBoxOptions{Label: locales.NavSearch()})
 
-					// Filter pills for the Posts tab.
+					// Filter pills for the Posts tab (wrap cleanly on narrow viewports).
 					ui.Show(func() bool { return activeTab.Get() == "posts" }, func() {
 						ui.Row().Style(s.Of(
-							s.Direction(s.Horizontal), s.Width(s.Fill), s.Align(s.Center), s.Gap(8),
+							s.Direction(s.Horizontal), s.Width(s.Fill), s.Wrap(true),
+							s.Align(s.Center), s.GapX(8), s.GapY(6),
+							iui.CollapseMotion,
+							s.Enter(s.Collapse(true), s.Opacity(0)),
+							s.Exit(s.Collapse(true), s.Opacity(0)),
 						)).Children(func() {
 							filterChip(locales.SortLatest(), func() bool { return sortOrder.Get() == network.OrderLatest }, func() {
 								sortOrder.Set(network.OrderLatest)
@@ -210,7 +214,10 @@ func (a *App) searchPage(wide func() bool) {
 								return
 							}
 							sv := iui.ScrollView(iui.ScrollOptions{Extent: 24, Color: iui.Base100}, func() {
-								ui.Column().Style(s.Of(s.Width(s.Fill), s.Gap(10), s.Padding(4, 0, 24, 0))).Children(func() {
+								ui.Column().Style(s.Of(
+									s.Width(s.Fill), s.Gap(10), s.Padding(4, 0, 24, 0),
+									iui.ContentMotion, s.Enter(s.Opacity(0), s.Y(6)),
+								)).Children(func() {
 									for _, r := range list {
 										a.realmCard(r)
 									}

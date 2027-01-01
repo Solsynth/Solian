@@ -115,8 +115,8 @@ func encodeChatExportCSV(rows []chatStorageExportMessage) string {
 // and per-room JSON/CSV export of its messages.
 func (a *App) chatStoragePage(wide func() bool) {
 	c := ui.Current()
-	src, hasSource := a.source.(ChatStorageSource)
-	authed := strings.TrimSpace(a.token) != "" || (hasSource && a.source != nil && isStubSource(a.source))
+	src, hasSource := a.session.source.(ChatStorageSource)
+	authed := strings.TrimSpace(a.session.token) != "" || (hasSource && a.session.source != nil && isStubSource(a.session.source))
 	canFetch := hasSource && authed
 
 	rooms := ui.NewSignalFunc[[]network.ChatRoom](nil, nil)
@@ -234,7 +234,7 @@ func (a *App) chatStoragePage(wide func() bool) {
 	}
 
 	myID := ""
-	if me := a.me.Peek(); me != nil {
+	if me := a.session.me.Peek(); me != nil {
 		myID = me.ID
 	}
 
@@ -330,7 +330,7 @@ func (a *App) chatStoragePage(wide func() bool) {
 									}
 									avatarURL := ""
 									if f := st.room.AvatarFile(myID); f != nil {
-										avatarURL = chatFileURL(a.server, f)
+										avatarURL = chatFileURL(a.session.server, f)
 									}
 									row := ui.Row().Style(s.Of(
 										s.Direction(s.Horizontal), s.Width(s.Fill), s.Align(s.Center),

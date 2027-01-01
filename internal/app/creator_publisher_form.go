@@ -30,8 +30,8 @@ func (a *App) publisherFormPage(editName string, wide func() bool) {
 func (a *App) publisherFormContent(editName string) {
 	c := ui.Current()
 	editing := editName != ""
-	hubSrc, hasHub := a.source.(CreatorHubSource)
-	manageSrc, hasManage := a.source.(PublisherManageSource)
+	hubSrc, hasHub := a.session.source.(CreatorHubSource)
+	manageSrc, hasManage := a.session.source.(PublisherManageSource)
 	authed := a.creatorAuthed()
 	canLoad := hasHub && authed && editing
 	canSave := hasManage && authed
@@ -87,7 +87,7 @@ func (a *App) publisherFormContent(editName string) {
 	}
 
 	goBack := func() {
-		if a.router.CanGoBack() {
+		if a.nav.router.CanGoBack() {
 			a.popRoute()
 			return
 		}
@@ -98,7 +98,7 @@ func (a *App) publisherFormContent(editName string) {
 		if !authed || uploading.Peek() != "" {
 			return
 		}
-		pick := a.pickFiles
+		pick := a.shell.pickFiles
 		if pick == nil {
 			pick = defaultPickFiles
 		}
@@ -185,7 +185,7 @@ func (a *App) publisherFormContent(editName string) {
 				} else {
 					showSnackbar(c, locales.PublisherCreated())
 				}
-				if a.router.CanGoBack() {
+				if a.nav.router.CanGoBack() {
 					a.popRoute()
 				} else {
 					a.replaceRoute(creatorHubPath(pubName))

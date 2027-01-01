@@ -819,7 +819,7 @@ func (a *App) connectivityPageWith(wide func() bool, prober connectivityProber) 
 		prober = connectivityHTTPProber{}
 	}
 	ctx, cancel := context.WithCancel(context.Background())
-	host, httpURL := connectivityScanTarget(a.server)
+	host, httpURL := connectivityScanTarget(a.session.server)
 	st := &connectivityPageState{
 		app:         a,
 		c:           ui.Current(),
@@ -827,7 +827,7 @@ func (a *App) connectivityPageWith(wide func() bool, prober connectivityProber) 
 		prober:      prober,
 		ctx:         ctx,
 		cancel:      cancel,
-		targets:     connectivitySelfCheckTargets(a.server),
+		targets:     connectivitySelfCheckTargets(a.session.server),
 		selfRunning: ui.NewSignal(false),
 		selfResults: ui.NewSignalFunc[[]connectivitySelfCheckResult](nil, nil),
 		cfPhase:     ui.NewSignal(connectivityPhaseIdle),

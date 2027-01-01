@@ -311,7 +311,7 @@ func (we *walletExtra) reloadInvoices() {
 
 // searchPayees runs the transfer dialog's account search for query.
 func (we *walletExtra) searchPayees(query string) {
-	search, ok := we.app.source.(walletAccountSearchSource)
+	search, ok := we.app.session.source.(walletAccountSearchSource)
 	if !ok || query == "" {
 		we.trResults.Set(nil)
 		we.trFinding.Set(false)
@@ -339,7 +339,7 @@ func (we *walletExtra) searchPayees(query string) {
 // pinStatus resolves the account's payment PIN requirement through the shared
 // payment source, the same endpoint the order pay flow reads.
 func (we *walletExtra) pinStatus(ctx context.Context) (network.WalletPinStatus, error) {
-	src, ok := we.app.source.(PaymentSource)
+	src, ok := we.app.session.source.(PaymentSource)
 	if !ok {
 		return network.WalletPinStatus{}, errors.New("no payment source")
 	}
@@ -363,8 +363,8 @@ func (we *walletExtra) fetchPinRequirement(onReady func(needsPin bool)) {
 
 // mutateWallet refreshes the wallet cache after a successful mutation.
 func (we *walletExtra) mutateWallet() {
-	if we.app.queries != nil {
-		we.app.queries.wallet.Invalidate(struct{}{})
+	if we.app.session.queries != nil {
+		we.app.session.queries.wallet.Invalidate(struct{}{})
 	}
 	we.reloadStats()
 }

@@ -24,8 +24,8 @@ type BookmarksSource interface {
 func (a *App) bookmarksPage(wide func() bool) {
 	c := ui.Current()
 	activeTab := ui.NewSignal("bookmarks")
-	src, hasSource := a.source.(BookmarksSource)
-	authed := strings.TrimSpace(a.token) != "" || (hasSource && a.source != nil && isStubSource(a.source))
+	src, hasSource := a.session.source.(BookmarksSource)
+	authed := strings.TrimSpace(a.session.token) != "" || (hasSource && a.session.source != nil && isStubSource(a.session.source))
 	canFetch := hasSource && authed
 
 	bookmarks := ui.NewSignalFunc[[]network.Post](nil, nil)
@@ -45,14 +45,14 @@ func (a *App) bookmarksPage(wide func() bool) {
 	ctx, cancel := context.WithCancel(context.Background())
 	ui.OnCleanup(cancel)
 
-	me := a.me.Get()
+	me := a.session.me.Get()
 	if canFetch && me == nil {
-		if cs, ok := a.source.(CurrentAccountSource); ok {
+		if cs, ok := a.session.source.(CurrentAccountSource); ok {
 			go func() {
 				if acc, err := cs.GetCurrentAccount(ctx); err == nil && acc.Name != "" {
 					c.Post(func() {
 						cp := acc
-						a.me.Set(&cp)
+						a.session.me.Set(&cp)
 					})
 					// Fetch reactions now that the name is known.
 					go func(name string) {
@@ -114,7 +114,7 @@ func (a *App) bookmarksPage(wide func() bool) {
 			return
 		}
 		name := ""
-		if acc := a.me.Peek(); acc != nil {
+		if acc := a.session.me.Peek(); acc != nil {
 			name = acc.Name
 		}
 		if name == "" {
@@ -155,7 +155,7 @@ func (a *App) bookmarksPage(wide func() bool) {
 		loadBookmarks(0, false)
 		// When the account is already loaded, fetch reactions immediately; the
 		// background fetch above handled the not-yet-known case.
-		if a.me.Peek() != nil {
+		if a.session.me.Peek() != nil {
 			loadReactions(0, false)
 		}
 	}

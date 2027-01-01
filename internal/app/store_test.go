@@ -136,7 +136,7 @@ func TestStorePagePlansPurchaseCancelGiftAndBilling(t *testing.T) {
 	}
 	app, tt := newTestApp(src, 1280, 900)
 	tt.Frame()
-	app.me.Set(&network.CurrentAccount{ID: "u1", Name: "me", Nick: "Me"})
+	app.session.me.Set(&network.CurrentAccount{ID: "u1", Name: "me", Nick: "Me"})
 	tt.Frame()
 	app.replaceRoute(pathAccountHub)
 	tt.Frame()
@@ -147,7 +147,7 @@ func TestStorePagePlansPurchaseCancelGiftAndBilling(t *testing.T) {
 		t.Fatalf("open store: %v", err)
 	}
 	pumpUntil(t, tt, "store loaded", func() bool {
-		return app.router.Path() == pathStore && tt.HasText("Stellar") && tt.HasText("Nova") &&
+		return app.nav.router.Path() == pathStore && tt.HasText("Stellar") && tt.HasText("Nova") &&
 			tt.HasText(locales.StoreCurrentPlan()) && tt.HasText(locales.SignOut())
 	})
 

@@ -35,7 +35,7 @@ func (a *App) calendarEventDetailPage(name, eventID string, wide func() bool) {
 
 	ui.Effect(func() {
 		_ = reload.Get()
-		src, ok := a.source.(CalendarEventSource)
+		src, ok := a.session.source.(CalendarEventSource)
 		if !ok {
 			loading.Set(false)
 			errSig.Set(locales.CalendarEventUnavailable())
@@ -57,7 +57,7 @@ func (a *App) calendarEventDetailPage(name, eventID string, wide func() bool) {
 		}()
 	})
 	ui.Effect(func() {
-		src, ok := a.source.(CalendarSubscriptionSource)
+		src, ok := a.session.source.(CalendarSubscriptionSource)
 		if !ok {
 			return
 		}
@@ -75,7 +75,7 @@ func (a *App) calendarEventDetailPage(name, eventID string, wide func() bool) {
 		if name == "me" {
 			return true
 		}
-		if me := a.me.Peek(); me != nil && ev.AccountID != "" && strings.EqualFold(me.ID, ev.AccountID) {
+		if me := a.session.me.Peek(); me != nil && ev.AccountID != "" && strings.EqualFold(me.ID, ev.AccountID) {
 			return true
 		}
 		return false
@@ -85,7 +85,7 @@ func (a *App) calendarEventDetailPage(name, eventID string, wide func() bool) {
 		if ev == nil {
 			return
 		}
-		mut, ok := a.source.(CalendarMutationSource)
+		mut, ok := a.session.source.(CalendarMutationSource)
 		if !ok {
 			confirmDelete.Set(false)
 			return
@@ -124,7 +124,7 @@ func (a *App) calendarEventDetailPage(name, eventID string, wide func() bool) {
 				}
 				locale := c.Locale()
 				if ev.Visibility == network.EventVisibilityPublic && !isOwner(ev) && ev.AccountID != "" {
-					if _, ok := a.source.(CalendarSubscriptionSource); ok {
+					if _, ok := a.session.source.(CalendarSubscriptionSource); ok {
 						subscribed := slices.Contains(subIDs.Get(), ev.AccountID)
 						label := locales.CalendarEventSubscribe()
 						icon := iui.NotificationsIcon
@@ -133,7 +133,7 @@ func (a *App) calendarEventDetailPage(name, eventID string, wide func() bool) {
 							icon = iui.CheckCircleIcon
 						}
 						calendarHeaderIcon(label, icon, func() {
-							src, ok := a.source.(CalendarSubscriptionSource)
+							src, ok := a.session.source.(CalendarSubscriptionSource)
 							if !ok {
 								return
 							}
@@ -212,14 +212,14 @@ func (a *App) calendarEventDetailPage(name, eventID string, wide func() bool) {
 func (a *App) calendarEventDetailContent(ev *network.UserCalendarEvent) {
 	c := ui.Current()
 	locale := c.Locale()
-	hasBg := ev.Background != nil && eventBackgroundURL(a.server, ev.Background) != ""
+	hasBg := ev.Background != nil && eventBackgroundURL(a.session.server, ev.Background) != ""
 	card := ui.Column().Style(s.Of(
 		s.Width(s.Fill), s.Radius(iui.RadiusCard), s.Background(iui.CardBg),
 		s.Overflow(s.Clip),
 	))
 	card.Children(func() {
 		if hasBg {
-			url := eventBackgroundURL(a.server, ev.Background)
+			url := eventBackgroundURL(a.session.server, ev.Background)
 			src := netimage.Load(url, netimage.Options{MaxSide: 1200})
 			ui.Box().Style(s.Of(
 				s.Width(s.Fill), s.Height(180), s.Background(iui.PrimarySoft), s.Overflow(s.Clip),
@@ -235,12 +235,12 @@ func (a *App) calendarEventDetailContent(ev *network.UserCalendarEvent) {
 		}
 		ui.Column().Style(s.Of(s.Width(s.Fill), s.Padding(20, 20), s.Gap(14))).Children(func() {
 			ui.Row().Style(s.Of(s.Direction(s.Horizontal), s.Width(s.Fill), s.Align(s.Center), s.Gap(14))).Children(func() {
-				if ev.Icon != nil && network.FileURL(a.server, ev.Icon.ID, ev.Icon.URL) != "" {
+				if ev.Icon != nil && network.FileURL(a.session.server, ev.Icon.ID, ev.Icon.URL) != "" {
 					ui.Box().Style(s.Of(
 						s.Width(64), s.Height(64), s.Radius(16), s.NoShrink(true), s.Overflow(s.Clip),
 						s.Background(iui.PrimarySoft),
 					)).Children(func() {
-						calendarFileImage(a.server, ev.Icon, 64)
+						calendarFileImage(a.session.server, ev.Icon, 64)
 					})
 				} else {
 					ui.Box().Style(s.Of(

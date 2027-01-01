@@ -31,8 +31,8 @@ func draftIsScheduled(p network.Post, now time.Time) bool {
 // posts, with filters and row actions.
 func (a *App) draftsPage(wide func() bool) {
 	c := ui.Current()
-	src, hasSource := a.source.(DraftsSource)
-	authed := strings.TrimSpace(a.token) != "" || (hasSource && a.source != nil && isStubSource(a.source))
+	src, hasSource := a.session.source.(DraftsSource)
+	authed := strings.TrimSpace(a.session.token) != "" || (hasSource && a.session.source != nil && isStubSource(a.session.source))
 	canFetch := hasSource && authed
 
 	loading := ui.NewSignal(canFetch)
@@ -65,8 +65,8 @@ func (a *App) draftsPage(wide func() bool) {
 		}()
 	}
 
-	if a.draftsDirty != nil {
-		ui.Watch(a.draftsDirty.Get, func(v, prev int) {
+	if a.compose.draftsDirty != nil {
+		ui.Watch(a.compose.draftsDirty.Get, func(v, prev int) {
 			if v != prev {
 				load()
 			}
@@ -429,6 +429,7 @@ func (a *App) draftRow(c *ui.Context, now time.Time, p network.Post, act *draftR
 					s.Width(34), s.Height(34), s.NoShrink(true), s.Radius(17),
 					s.Align(s.Center), s.Justify(s.Center),
 					s.Background(s.Transparent), s.Hover(s.Background(iui.PillBg)),
+					iui.ButtonMotion,
 				))
 			more.Menu(func(m *ui.Menu) {
 				m.Item(locales.Edit()).OnClick(act.onEdit)

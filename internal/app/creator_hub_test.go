@@ -18,7 +18,7 @@ import (
 // creatorTestRouteView renders the creator page for the app's current router
 // path so creator tests exercise the pages without depending on routes.go.
 func creatorTestRouteView(app *App, wide func() bool) {
-	path := app.router.Path()
+	path := app.nav.router.Path()
 	parts := strings.Split(strings.Trim(path, "/"), "/")
 	switch {
 	case len(parts) == 3 && parts[0] == "creators" && parts[2] == "domains":
@@ -90,6 +90,19 @@ type creatorStubSource struct {
 	createdTags []creatorTagCreate
 	updatedTags []creatorTagUpdate
 	released    []creatorTagRelease
+
+	pubQuota     network.PublisherQuota
+	pubStats     network.PublisherStats
+	contentStats network.PublisherContentStats
+	rating       *network.PublisherRatingOverview
+	features     map[string]bool
+	members      []network.PublisherMember
+	subscribers  []network.PublisherSubscriber
+	invites      []network.PublisherInvite
+	accepted     []string
+	declined     []string
+	fedi         network.FediverseStatus
+	fediUpdates  []network.PublisherFediverseSettings
 }
 
 func newCreatorStub() *creatorStubSource {
@@ -277,6 +290,147 @@ func (s *creatorStubSource) ReleasePublisherTag(ctx context.Context, name, slug 
 	return network.PublisherTag{Slug: slug}, nil
 }
 
+func (s *creatorStubSource) GetPublisherQuota(ctx context.Context) (network.PublisherQuota, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.pubQuota, nil
+}
+
+func (s *creatorStubSource) ListPublisherInvites(ctx context.Context) ([]network.PublisherInvite, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return append([]network.PublisherInvite(nil), s.invites...), nil
+}
+
+func (s *creatorStubSource) AcceptPublisherInvite(ctx context.Context, name string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.accepted = append(s.accepted, name)
+	next := s.invites[:0]
+	for _, inv := range s.invites {
+		if inv.Publisher != nil && strings.EqualFold(inv.Publisher.Name, name) {
+			continue
+		}
+		next = append(next, inv)
+	}
+	s.invites = next
+	return nil
+}
+
+func (s *creatorStubSource) DeclinePublisherInvite(ctx context.Context, name string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.declined = append(s.declined, name)
+	next := s.invites[:0]
+	for _, inv := range s.invites {
+		if inv.Publisher != nil && strings.EqualFold(inv.Publisher.Name, name) {
+			continue
+		}
+		next = append(next, inv)
+	}
+	s.invites = next
+	return nil
+}
+
+func (s *creatorStubSource) GetPublisherStats(ctx context.Context, name string) (network.PublisherStats, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.pubStats, nil
+}
+
+func (s *creatorStubSource) GetPublisherContentStats(ctx context.Context, name string) (network.PublisherContentStats, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.contentStats, nil
+}
+
+func (s *creatorStubSource) GetPublisherRatingOverview(ctx context.Context, name string) (*network.PublisherRatingOverview, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.rating == nil {
+		return nil, nil
+	}
+	copied := *s.rating
+	return &copied, nil
+}
+
+func (s *creatorStubSource) GetPublisherFeatures(ctx context.Context, name string) (map[string]bool, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	out := map[string]bool{}
+	for k, v := range s.features {
+		out[k] = v
+	}
+	return out, nil
+}
+
+func (s *creatorStubSource) EnablePublisherFeature(ctx context.Context, name, flag string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.features == nil {
+		s.features = map[string]bool{}
+	}
+	s.features[flag] = true
+	return nil
+}
+
+func (s *creatorStubSource) DisablePublisherFeature(ctx context.Context, name, flag string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.features == nil {
+		s.features = map[string]bool{}
+	}
+	s.features[flag] = false
+	return nil
+}
+
+func (s *creatorStubSource) ListPublisherMembers(ctx context.Context, name string, offset, take int) ([]network.PublisherMember, int, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return append([]network.PublisherMember(nil), s.members...), len(s.members), nil
+}
+
+func (s *creatorStubSource) ListPublisherSubscribers(ctx context.Context, name string, offset, take int) ([]network.PublisherSubscriber, int, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return append([]network.PublisherSubscriber(nil), s.subscribers...), len(s.subscribers), nil
+}
+
+func (s *creatorStubSource) RemovePublisherSubscriber(ctx context.Context, name, accountID string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	next := s.subscribers[:0]
+	for _, row := range s.subscribers {
+		if row.Subscription.AccountID != nil && *row.Subscription.AccountID == accountID {
+			continue
+		}
+		next = append(next, row)
+	}
+	s.subscribers = next
+	return nil
+}
+
+func (s *creatorStubSource) GetPublisherFediverseStatus(ctx context.Context, name string) (network.FediverseStatus, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.fedi, nil
+}
+
+func (s *creatorStubSource) UpdatePublisherFediverseSettings(ctx context.Context, name string, in network.PublisherFediverseSettings) (network.FediverseStatus, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.fediUpdates = append(s.fediUpdates, in)
+	if s.fedi.Actor != nil && s.fedi.Actor.Actor != nil {
+		if in.IsLocked != nil {
+			s.fedi.Actor.Actor.IsLocked = *in.IsLocked
+		}
+		if in.IsDiscoverable != nil {
+			s.fedi.Actor.Actor.IsDiscoverable = *in.IsDiscoverable
+		}
+	}
+	return s.fedi, nil
+}
+
 func TestCreatorHubPublisherListCreateUpdateDelete(t *testing.T) {
 	src := newCreatorStub()
 	src.managed = []network.Publisher{{ID: "p1", Name: "acme", Nick: "Acme", Bio: "Studio"}}
@@ -286,7 +440,7 @@ func TestCreatorHubPublisherListCreateUpdateDelete(t *testing.T) {
 	app.replaceRoute(pathCreators)
 	tt.Frame()
 	pumpUntil(t, tt, "creator hub list", func() bool {
-		return tt.HasText("Acme") && tt.HasText(locales.CreatorHubSelectPublisher()) && tt.HasText(locales.CreatePublisher())
+		return tt.HasText("Acme") && tt.HasText(locales.SelectPublisher()) && tt.HasText(locales.CreatePublisher())
 	})
 
 	// Create publisher from the hub.
@@ -294,7 +448,7 @@ func TestCreatorHubPublisherListCreateUpdateDelete(t *testing.T) {
 		t.Fatalf("open publisher form: %v", err)
 	}
 	pumpUntil(t, tt, "create publisher form", func() bool {
-		return app.router.Path() == pathPublisherForm && tt.HasText(locales.CreatePublisherTitle()) &&
+		return app.nav.router.Path() == pathPublisherForm && tt.HasText(locales.CreatePublisherTitle()) &&
 			tt.HasText(locales.Username()) && tt.HasText(locales.Nickname()) && tt.HasText(locales.Bio())
 	})
 	if err := tt.Focus(locales.Username()); err != nil {
@@ -316,7 +470,7 @@ func TestCreatorHubPublisherListCreateUpdateDelete(t *testing.T) {
 	pumpUntil(t, tt, "publisher created", func() bool {
 		src.mu.Lock()
 		defer src.mu.Unlock()
-		return len(src.created) == 1 && app.router.Path() == pathCreators &&
+		return len(src.created) == 1 && app.nav.router.Path() == pathCreators &&
 			tt.HasText("New Pub") && tt.HasText(locales.PublisherCreated())
 	})
 	src.mu.Lock()
@@ -326,24 +480,33 @@ func TestCreatorHubPublisherListCreateUpdateDelete(t *testing.T) {
 		t.Fatalf("created publisher input = %+v", created)
 	}
 
-	// Select Acme, edit its profile.
+	// Select Acme: the wide shell pushes the selected publisher's hub.
 	if err := tt.Click("Acme"); err != nil {
 		t.Fatalf("select publisher: %v", err)
 	}
 	pumpUntil(t, tt, "publisher overview", func() bool {
 		src.mu.Lock()
 		defer src.mu.Unlock()
-		return src.getCalls["acme"] == 1 && tt.HasText(locales.EditPublisher()) &&
-			tt.HasText(locales.PublisherDomains()) && tt.HasText(locales.PublisherTags()) &&
-			tt.HasText(locales.DeletePublisher())
+		return app.nav.router.Path() == creatorHubPath("acme") && src.getCalls["acme"] == 1 &&
+			tt.HasText(locales.EditPublisher()) && tt.HasText(locales.VerifiedDomains()) &&
+			tt.HasText(locales.PublisherTags()) && tt.HasText(locales.DeletePublisher())
 	})
+	// The selected publisher's sidebar keeps the shell split with an empty
+	// right card; no nested page is open yet.
+	settleMotion(tt)
+	row, ok := tt.Find(locales.EditPublisher())
+	if !ok || row.X+row.W > 640 {
+		t.Fatalf("selected publisher sidebar is not the left shell pane: row=%+v ok=%v", row, ok)
+	}
+	tt.Scroll(ui.Point{X: 300, Y: 500}, 0, 1400)
+	tt.Frame()
 	if err := tt.Click(locales.EditPublisher()); err != nil {
 		t.Fatalf("open edit form: %v", err)
 	}
 	pumpUntil(t, tt, "edit publisher form", func() bool {
 		src.mu.Lock()
 		defer src.mu.Unlock()
-		return app.router.Path() == publisherFormPath("acme") &&
+		return app.nav.router.Path() == publisherFormPath("acme") &&
 			src.getCalls["acme"] >= 2 && tt.HasText(locales.Username()) && tt.HasText(locales.Bio())
 	})
 	if err := tt.Focus(locales.Nickname()); err != nil {
@@ -358,7 +521,7 @@ func TestCreatorHubPublisherListCreateUpdateDelete(t *testing.T) {
 	pumpUntil(t, tt, "publisher updated", func() bool {
 		src.mu.Lock()
 		defer src.mu.Unlock()
-		return src.updated["acme"].Nick == "Acme Updated" && app.router.Path() == pathCreators &&
+		return src.updated["acme"].Nick == "Acme Updated" && app.nav.router.Path() == creatorHubPath("acme") &&
 			tt.HasText("Acme Updated")
 	})
 	src.mu.Lock()
@@ -368,13 +531,9 @@ func TestCreatorHubPublisherListCreateUpdateDelete(t *testing.T) {
 		t.Fatalf("updated publisher input = %+v", updated)
 	}
 
-	// Delete Acme and return to the hub placeholder.
-	if err := tt.Click("Acme Updated"); err != nil {
-		t.Fatalf("select updated publisher: %v", err)
-	}
-	pumpUntil(t, tt, "updated publisher overview", func() bool {
-		return tt.HasText(locales.DeletePublisher()) && tt.HasText(locales.EditPublisher())
-	})
+	// Delete Acme from the selected sidebar and return to the root hub.
+	tt.Scroll(ui.Point{X: 300, Y: 500}, 0, 1400)
+	tt.Frame()
 	if err := tt.Click(locales.DeletePublisher()); err != nil {
 		t.Fatalf("open delete confirm: %v", err)
 	}
@@ -388,8 +547,205 @@ func TestCreatorHubPublisherListCreateUpdateDelete(t *testing.T) {
 		src.mu.Lock()
 		defer src.mu.Unlock()
 		return len(src.deleted) == 1 && src.deleted[0] == "acme" &&
+			app.nav.router.Path() == pathCreators &&
 			!tt.HasText("Acme Updated") && tt.HasText("New Pub") &&
-			tt.HasText(locales.CreatorHubSelectPublisher())
+			tt.HasText(locales.SelectPublisher())
+	})
+}
+
+func TestCreatorHubRailTabEntry(t *testing.T) {
+	src := newCreatorStub()
+	src.managed = []network.Publisher{{ID: "p1", Name: "acme", Nick: "Acme"}}
+	app, tt := newTestApp(src, 1280, 900)
+	defer tt.Close()
+
+	app.replaceRoute(pathWallet)
+	tt.Frame()
+	if err := tt.Click(locales.CreatorHubTitle()); err != nil {
+		t.Fatalf("open creator hub tab: %v", err)
+	}
+	pumpUntil(t, tt, "creator hub from rail", func() bool {
+		return app.nav.router.Path() == pathCreators && tt.HasText("Acme") &&
+			tt.HasText(locales.SelectPublisher()) && tt.HasText(locales.CreatePublisher())
+	})
+	if app.nav.router.CanGoBack() {
+		t.Fatal("creator hub rail tab left history behind, want a fresh root")
+	}
+	if tt.HasText(locales.Back()) {
+		t.Error("expected Back button hidden on non-popable top-level Creator Hub page")
+	}
+}
+
+func TestCreatorHubWideShellNestedPages(t *testing.T) {
+	first := testNow.Add(-700 * time.Hour)
+	last := testNow.Add(-2 * time.Hour)
+	src := newCreatorStub()
+	src.managed = []network.Publisher{{ID: "p1", Name: "acme", Nick: "Acme"}}
+	src.pubQuota = network.PublisherQuota{Total: 9, Used: 5, Remaining: 4, Level: 12, PerkLevel: 2}
+	src.pubStats = network.PublisherStats{PostsCreated: 795, SubscribersCount: 127}
+	src.contentStats = network.PublisherContentStats{
+		PostsCount: 795, WordsCount: 12000, AttachmentsCount: 45,
+		DaysPostedCount: 127, LongestStreakDays: 31,
+		FirstPostedAt: &first, LastPostedAt: &last,
+	}
+	src.rating = &network.PublisherRatingOverview{
+		Rating: 1755, Rank: 1, TotalPublishers: 800, Percentile: 99.9, Grade: "S++",
+	}
+	app, tt := newTestApp(src, 1280, 900)
+	defer tt.Close()
+
+	app.replaceRoute(pathCreators)
+	tt.Frame()
+	pumpUntil(t, tt, "creator hub root shell", func() bool {
+		return app.nav.router.Path() == pathCreators && tt.HasText("Acme") &&
+			tt.HasText(locales.PublisherQuotaSlotUsed()) &&
+			tt.HasText(locales.PublisherCollabInvitation()) &&
+			tt.HasText(locales.CreatePublisher())
+	})
+	settleMotion(tt)
+	// The root hub sits in the left shell pane and the right card is empty:
+	// no "select publisher" placeholder fills the nested router pane.
+	row, ok := tt.Find("Acme")
+	if !ok || row.X+row.W > 640 {
+		t.Fatalf("root publisher row is not in the left pane: %+v ok=%v", row, ok)
+	}
+	if tt.HasText(locales.CreatorHubSelectPublisherHint()) {
+		t.Fatal("wide creator hub root rendered a nested placeholder panel")
+	}
+
+	// Selecting a publisher shows its overview sidebar and keeps the split.
+	if err := tt.Click("Acme"); err != nil {
+		t.Fatalf("select publisher: %v", err)
+	}
+	pumpUntil(t, tt, "selected publisher sidebar", func() bool {
+		return app.nav.router.Path() == creatorHubPath("acme") &&
+			tt.HasText(locales.RatingTooltip("1755.0")) &&
+			tt.HasText("S++") &&
+			tt.HasText(locales.PublisherContentStatsFirstPosted()) &&
+			tt.HasText(locales.PublisherContentStatsLastPosted())
+	})
+	settleMotion(tt)
+	if sideRow, ok := tt.Find(locales.EditPublisher()); !ok || sideRow.X+sideRow.W > 640 {
+		t.Fatalf("selected publisher sidebar row is not left: %+v ok=%v", sideRow, ok)
+	}
+
+	// Nested creator routes render in the right pane beside the same sidebar.
+	app.pushRoute(publisherPostsPath("acme"))
+	pumpUntil(t, tt, "publisher posts in shell", func() bool {
+		return app.nav.router.Path() == publisherPostsPath("acme") &&
+			tt.HasText(locales.PublisherPostsEmpty())
+	})
+	settleMotion(tt)
+	if sideRow, ok := tt.Find(locales.EditPublisher()); !ok || sideRow.X+sideRow.W > 640 {
+		t.Fatalf("nested creator page lost the sidebar: %+v ok=%v", sideRow, ok)
+	}
+	if body, ok := tt.Find(locales.PublisherPostsEmpty()); !ok || body.X < 600 {
+		t.Fatalf("nested posts page is not in the right pane: %+v ok=%v", body, ok)
+	}
+	if err := tt.Click(locales.Back()); err != nil {
+		t.Fatalf("back to selected hub: %v", err)
+	}
+	pumpUntil(t, tt, "back to selected hub", func() bool {
+		return app.nav.router.Path() == creatorHubPath("acme") && !tt.HasText(locales.PublisherPostsEmpty()) &&
+			tt.HasText(locales.EditPublisher())
+	})
+}
+
+func TestCreatorHubRootSelectorAndInvitesDialog(t *testing.T) {
+	src := newCreatorStub()
+	src.managed = []network.Publisher{{ID: "p1", Name: "acme", Nick: "Acme"}}
+	src.pubQuota = network.PublisherQuota{Total: 9, Used: 5, Remaining: 4}
+	src.invites = []network.PublisherInvite{{
+		PublisherID: "p2", AccountID: "a1", Role: network.PublisherRoleEditor,
+		Publisher: &network.Publisher{ID: "p2", Name: "petal", Nick: "Petal"},
+	}}
+	app, tt := newTestApp(src, 1280, 900)
+	defer tt.Close()
+
+	app.replaceRoute(pathCreators)
+	tt.Frame()
+	pumpUntil(t, tt, "root hub with invite", func() bool {
+		return tt.HasText("Acme") && tt.HasText(locales.PublisherCollabInvitationCount(1)) &&
+			tt.HasText(locales.PublisherQuotaSlotUsed())
+	})
+
+	// Header pill opens the publisher picker.
+	if err := tt.Click(locales.SelectPublisher()); err != nil {
+		t.Fatalf("open publisher selector: %v", err)
+	}
+	pumpUntil(t, tt, "publisher selector dialog", func() bool {
+		return tt.HasText(locales.ClearSelection()) && tt.HasText("Petal") == false
+	})
+	if err := tt.Click("Acme"); err != nil {
+		t.Fatalf("pick publisher from dialog: %v", err)
+	}
+	pumpUntil(t, tt, "selected via selector", func() bool {
+		return app.nav.router.Path() == creatorHubPath("acme") && tt.HasText("Acme") &&
+			tt.HasText(locales.EditPublisher())
+	})
+	// Switching back to the root through the selector closes the nested page.
+	if err := tt.Click("Acme"); err != nil {
+		t.Fatalf("open selector from selected hub: %v", err)
+	}
+	pumpUntil(t, tt, "selector dialog from selected hub", func() bool {
+		return tt.HasText(locales.ClearSelection())
+	})
+	if err := tt.Click(locales.ClearSelection()); err != nil {
+		t.Fatalf("clear selection: %v", err)
+	}
+	pumpUntil(t, tt, "cleared selection", func() bool {
+		return app.nav.router.Path() == pathCreators && tt.HasText(locales.CreatePublisher())
+	})
+
+	// The invitations row opens the invites dialog; approving accepts it.
+	if err := tt.Click(locales.PublisherCollabInvitation()); err != nil {
+		t.Fatalf("open invites: %v", err)
+	}
+	pumpUntil(t, tt, "invites dialog", func() bool {
+		return tt.HasText("Petal") && tt.HasText(locales.Approve()) && tt.HasText(locales.Decline())
+	})
+	if err := tt.Click(locales.Approve()); err != nil {
+		t.Fatalf("approve invite: %v", err)
+	}
+	pumpUntil(t, tt, "invite accepted", func() bool {
+		src.mu.Lock()
+		defer src.mu.Unlock()
+		return len(src.accepted) == 1 && src.accepted[0] == "petal" && tt.HasText(locales.InvitesEmpty())
+	})
+}
+
+func TestCreatorHubNarrowShellHidesSidebarOnNestedPage(t *testing.T) {
+	src := newCreatorStub()
+	src.managed = []network.Publisher{{ID: "p1", Name: "acme", Nick: "Acme"}}
+	app, tt := newTestApp(src, 430, 900)
+	defer tt.Close()
+
+	app.replaceRoute(pathCreators)
+	tt.Frame()
+	pumpUntil(t, tt, "narrow hub", func() bool {
+		return app.nav.router.Path() == pathCreators && tt.HasText("Acme") &&
+			tt.HasText(locales.CreatePublisher())
+	})
+	if err := tt.Click("Acme"); err != nil {
+		t.Fatalf("select publisher narrow: %v", err)
+	}
+	pumpUntil(t, tt, "narrow selected hub", func() bool {
+		return app.nav.router.Path() == creatorHubPath("acme") && tt.HasText(locales.Back())
+	})
+	app.pushRoute(publisherPostsPath("acme"))
+	pumpUntil(t, tt, "narrow nested page", func() bool {
+		return app.nav.router.Path() == publisherPostsPath("acme") &&
+			tt.HasText(locales.PublisherPostsEmpty())
+	})
+	settleMotion(tt)
+	if tt.HasText(locales.EditPublisher()) {
+		t.Fatal("narrow nested creator page still rendered the hub sidebar")
+	}
+	if err := tt.Click(locales.Back()); err != nil {
+		t.Fatalf("back from narrow nested page: %v", err)
+	}
+	pumpUntil(t, tt, "narrow back to selected hub", func() bool {
+		return app.nav.router.Path() == creatorHubPath("acme") && tt.HasText(locales.EditPublisher())
 	})
 }
 
@@ -411,7 +767,7 @@ func TestCreatorHubEmptyErrorAndRetry(t *testing.T) {
 		t.Fatalf("retry hub: %v", err)
 	}
 	pumpUntil(t, tt, "hub empty", func() bool {
-		return tt.HasText(locales.CreatorHubEmpty()) && tt.HasText(locales.CreatorHubEmptyHint()) &&
+		return tt.HasText(locales.CreatorHubUnselectedHint()) &&
 			tt.HasText(locales.CreatePublisher())
 	})
 }

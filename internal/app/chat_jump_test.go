@@ -44,7 +44,7 @@ func TestChatQuoteClickScrollsToTargetMessage(t *testing.T) {
 	base.messages["r-dm"] = msgs
 	src := &stickerChatSource{richChatStub: base, stickerAPI: newStickerAPI()}
 	a := NewApp(src, "https://api.solian.app")
-	a.token = "tok"
+	a.session.token = "tok"
 	a.openChat()
 	tt := ui.NewTesterWith(a.View, 1200, 800, ui.TesterOptions{
 		Now:  time.Date(2026, 12, 31, 15, 0, 0, 0, time.UTC),
@@ -96,7 +96,7 @@ func TestChatQuoteClickScrollsToTargetMessage(t *testing.T) {
 func TestChatComposerHeightTracksStatusAndActivityIsInsideCard(t *testing.T) {
 	src := &stickerChatSource{richChatStub: sampleRichChatStub(), stickerAPI: newStickerAPI()}
 	a := NewApp(src, "https://api.solian.app")
-	a.token = "tok"
+	a.session.token = "tok"
 	var st *chatStore
 	view := func() {
 		c := ui.Current()
@@ -148,7 +148,7 @@ func TestChatComposerHeightTracksStatusAndActivityIsInsideCard(t *testing.T) {
 func TestChatHeaderPillControlSizes(t *testing.T) {
 	src := &stickerChatSource{richChatStub: sampleRichChatStub(), stickerAPI: newStickerAPI()}
 	a := NewApp(src, "https://api.solian.app")
-	a.token = "tok"
+	a.session.token = "tok"
 	a.openChat()
 	tt := ui.NewTesterWith(a.View, 1200, 800, ui.TesterOptions{
 		Now:  time.Date(2026, 12, 31, 14, 20, 0, 0, time.UTC),

@@ -79,7 +79,7 @@ func TestNotificationPrefsAndSubscriptionsDialog(t *testing.T) {
 	}
 	app, tt := newTestApp(src, 1280, 900)
 	tt.Frame()
-	app.me.Set(&network.CurrentAccount{ID: "u1", Name: "me", Nick: "Me"})
+	app.session.me.Set(&network.CurrentAccount{ID: "u1", Name: "me", Nick: "Me"})
 	tt.Frame()
 	app.openAccountSettings()
 	pumpUntil(t, tt, "notification rows", func() bool { return tt.HasText(locales.NotificationPreferences()) })

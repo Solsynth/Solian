@@ -85,8 +85,8 @@ func chatGroupColor(value string) s.Color {
 // recolor, delete groups, and move rooms between groups or back to ungrouped.
 func (a *App) chatGroupsPage(wide func() bool) {
 	c := ui.Current()
-	src, hasSource := a.source.(ChatGroupSource)
-	authed := strings.TrimSpace(a.token) != "" || (hasSource && a.source != nil && isStubSource(a.source))
+	src, hasSource := a.session.source.(ChatGroupSource)
+	authed := strings.TrimSpace(a.session.token) != "" || (hasSource && a.session.source != nil && isStubSource(a.session.source))
 	canFetch := hasSource && authed
 
 	rooms := ui.NewSignalFunc[[]network.ChatRoom](nil, nil)
@@ -251,7 +251,7 @@ func (a *App) chatGroupsPage(wide func() bool) {
 	}
 
 	myID := ""
-	if me := a.me.Peek(); me != nil {
+	if me := a.session.me.Peek(); me != nil {
 		myID = me.ID
 	}
 
@@ -377,7 +377,7 @@ func (a *App) chatGroupsPage(wide func() bool) {
 										roomAvatar.Children(func() {
 											url := ""
 											if f := rm.AvatarFile(myID); f != nil {
-												url = chatFileURL(a.server, f)
+												url = chatFileURL(a.session.server, f)
 											}
 											remoteAvatar(title, url, iui.AvatarOptions{Size: iui.AvatarSm})
 										})
@@ -480,6 +480,7 @@ func (a *App) chatGroupsPage(wide func() bool) {
 								s.Width(38), s.Height(38), s.Align(s.Center), s.Justify(s.Center),
 								s.Radius(iui.RadiusCapsule), s.Background(iui.Base200.Alpha(0.70)),
 								s.Hover(s.Background(iui.Base300)),
+								iui.ButtonMotion,
 							))
 							if selected {
 								btn.Style(s.Of(s.Background(iui.Base300), s.BorderWidth(1.5), s.BorderColor(iui.Primary)))

@@ -155,7 +155,7 @@ func (a *App) createAccountPage(wide func() bool) {
 		q.Set("returnUrl", "solian://auth/callback")
 		q.Set("deviceId", devID)
 		q.Set("flow", "login")
-		target := a.server + "/stargate/auth/login/" + provider + "?" + q.Encode()
+		target := a.session.server + "/stargate/auth/login/" + provider + "?" + q.Encode()
 		c.OpenURL(target)
 	}
 
@@ -181,7 +181,7 @@ func (a *App) createAccountPage(wide func() bool) {
 			}
 			goStage(createStagePassword, 1)
 		}
-		src, ok := a.source.(AccountCreationSource)
+		src, ok := a.session.source.(AccountCreationSource)
 		if !ok {
 			advance()
 			return
@@ -222,7 +222,7 @@ func (a *App) createAccountPage(wide func() bool) {
 		if username == "" || nickname == "" || !usernamePattern.MatchString(username) || busy.Peek() {
 			return
 		}
-		src, ok := a.source.(AccountCreationSource)
+		src, ok := a.session.source.(AccountCreationSource)
 		if !ok {
 			goStage(createStageTerms, 1)
 			return
@@ -253,7 +253,7 @@ func (a *App) createAccountPage(wide func() bool) {
 		if busy.Peek() {
 			return
 		}
-		src, ok := a.source.(AccountCreationSource)
+		src, ok := a.session.source.(AccountCreationSource)
 		if !ok {
 			errSig.Set("Account creation is not available")
 			return
@@ -575,6 +575,7 @@ func (a *App) createAccountPage(wide func() bool) {
 												s.Padding(4, 0), s.Background(s.Transparent), s.TextColor(iui.Primary),
 												s.Font(iui.FontSans), s.FontSize(13), s.FontWeight(s.Semibold),
 												s.Hover(s.TextColor(iui.Primary.Alpha(0.75))),
+												iui.ButtonMotion,
 											))
 											termsLink.OnClick(func() { c.OpenURL(solianTermsURL) })
 											termsLink.Children(func() {

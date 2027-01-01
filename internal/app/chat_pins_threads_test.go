@@ -134,8 +134,8 @@ func (s *chatPinsThreadsStub) SendChatThreadReply(ctx context.Context, roomID, t
 func newChatPinsThreadsTester(t *testing.T, src *chatPinsThreadsStub, width, height float32, view func(*App)) (*App, *ui.Tester) {
 	t.Helper()
 	app := NewApp(src, network.DefaultServer)
-	app.token = "tok"
-	app.me.Set(&network.CurrentAccount{ID: "u-me", Name: "me", Nick: "Sheep"})
+	app.session.token = "tok"
+	app.session.me.Set(&network.CurrentAccount{ID: "u-me", Name: "me", Nick: "Sheep"})
 	tt := ui.NewTesterWith(func() { view(app) }, width, height, ui.TesterOptions{
 		Now:  time.Date(2027, 1, 1, 12, 0, 0, 0, time.UTC),
 		Dark: true,
@@ -160,11 +160,11 @@ func pinsThreadsBob() *network.ChatMember {
 func TestChatPinsThreadsOpenRoutes(t *testing.T) {
 	app := NewApp(newChatPinsThreadsStub(), network.DefaultServer)
 	app.openChatPins(" r-dev ")
-	if got := app.router.Path(); got != "/chat/rooms/r-dev/pins" {
+	if got := app.nav.router.Path(); got != "/chat/rooms/r-dev/pins" {
 		t.Fatalf("pins route = %q", got)
 	}
 	app.openChatThread(" r-dev ", " m-root ")
-	if got := app.router.Path(); got != "/chat/rooms/r-dev/threads/m-root" {
+	if got := app.nav.router.Path(); got != "/chat/rooms/r-dev/threads/m-root" {
 		t.Fatalf("thread route = %q", got)
 	}
 }

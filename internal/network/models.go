@@ -711,7 +711,7 @@ type RealmBoostStatus struct {
 	DefaultCurrency  string   `json:"default_currency"`
 }
 
-// RealmMember is one member row returned by /passport/realms/{slug}/members.
+// RealmMember is one member row returned by /stargate/realms/{slug}/members.
 type RealmMember struct {
 	ID        string   `json:"id"`
 	AccountID string   `json:"account_id"`

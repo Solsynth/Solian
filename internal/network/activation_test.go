@@ -21,9 +21,9 @@ func TestClientActivationProgressRecheckAndInvite(t *testing.T) {
 		}
 		w.Header().Set("Content-Type", "application/json")
 		switch {
-		case r.Method == http.MethodGet && r.URL.Path == "/passport/accounts/me/activation/progress":
+		case r.Method == http.MethodGet && r.URL.Path == "/stargate/accounts/me/activation/progress":
 			fmt.Fprint(w, `{"is_activated":false,"tests_enabled":true,"tests_bypassed":false,"require_verified_contact":true,"has_verified_contact":false,"required_requirement_count":2,"completed_requirement_count":1,"tests":[{"key":"entry","title":"Platform entry","available":true,"passed":false,"max_attempts":2,"used_attempt_count":1},{"key":"open","title":"Open exam","available":true,"passed":true,"used_attempt_count":0}]}`)
-		case r.Method == http.MethodPost && r.URL.Path == "/passport/tests/activation/recheck":
+		case r.Method == http.MethodPost && r.URL.Path == "/stargate/tests/activation/recheck":
 			w.WriteHeader(http.StatusOK)
 		case r.Method == http.MethodPost && r.URL.Path == "/stargate/affiliations/registration-invites/consume":
 			fmt.Fprint(w, `{"consumed":true,"skips_tests":true,"is_activated":false,"tests_bypassed":true}`)
@@ -61,7 +61,7 @@ func TestClientActivationProgressRecheckAndInvite(t *testing.T) {
 	if err := c.ConsumeRegistrationInvite(ctx, "INVITE2027"); err != nil {
 		t.Fatalf("ConsumeRegistrationInvite: %v", err)
 	}
-	if len(paths) != 3 || paths[1] != "POST /passport/tests/activation/recheck" ||
+	if len(paths) != 3 || paths[1] != "POST /stargate/tests/activation/recheck" ||
 		paths[2] != "POST /stargate/affiliations/registration-invites/consume" {
 		t.Fatalf("paths = %q", paths)
 	}

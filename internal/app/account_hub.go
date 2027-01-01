@@ -138,7 +138,7 @@ func formatCompactExp(exp int) string {
 }
 
 func (a *App) fetchCurrentAccount(c *ui.Context, silent bool) {
-	src, ok := a.source.(CurrentAccountSource)
+	src, ok := a.session.source.(CurrentAccountSource)
 	if !ok {
 		return
 	}
@@ -151,7 +151,7 @@ func (a *App) fetchCurrentAccount(c *ui.Context, silent bool) {
 		}
 		c.Post(func() {
 			cp := acc
-			a.me.Set(&cp)
+			a.session.me.Set(&cp)
 			if !silent {
 				showSnackbar(c, locales.SignInSucceeded(acc.DisplayName()))
 			}
@@ -160,7 +160,7 @@ func (a *App) fetchCurrentAccount(c *ui.Context, silent bool) {
 }
 
 func (a *App) signOut(c *ui.Context) {
-	if rev, ok := a.source.(SessionRevokeSource); ok && strings.TrimSpace(a.token) != "" {
+	if rev, ok := a.session.source.(SessionRevokeSource); ok && strings.TrimSpace(a.session.token) != "" {
 		go func() {
 			ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 			defer cancel()
@@ -168,9 +168,9 @@ func (a *App) signOut(c *ui.Context) {
 		}()
 	}
 	a.setToken("")
-	a.me.Set(nil)
-	a.notifUnread.Set(0)
-	a.chatUnread.Set(0)
+	a.session.me.Set(nil)
+	a.realtime.notifUnread.Set(0)
+	a.realtime.chatUnread.Set(0)
 	showSnackbar(c, locales.SignedOut())
 }
 
@@ -215,11 +215,7 @@ func (a *App) loginPage(wide func() bool) {
 // AccountScreen always shows the hub sidebar beside its AutoRouter, whose
 // empty child is an empty card. Narrow windows render the hub full-pane.
 func (a *App) accountHubPage(wide func() bool) {
-	if wide() {
-		a.nestedAccountPage(wide, nil)
-		return
-	}
-	a.accountHubPageMode(wide, false)
+	a.nestedAccountPage(wide, nil)
 }
 
 // accountHubPageMode renders the account hub; embedded is true when the hub
@@ -242,18 +238,18 @@ func (a *App) accountHubPageMode(wide func() bool, embedded bool) {
 	oracleDialogOpen := ui.NewSignal(false)
 
 	signedIn := func() bool {
-		return a.me.Peek() != nil || strings.TrimSpace(a.token) != ""
+		return a.session.me.Peek() != nil || strings.TrimSpace(a.session.token) != ""
 	}
 
 	if signedIn() {
-		if src, ok := a.source.(CurrentAccountSource); ok {
+		if src, ok := a.session.source.(CurrentAccountSource); ok {
 			go func() {
 				if acc, err := src.GetCurrentAccount(ctx); err == nil && acc.Name != "" {
 					c.Post(func() {
 						cp := acc
-						a.me.Set(&cp)
+						a.session.me.Set(&cp)
 					})
-					if as, ok := a.source.(AccountSource); ok {
+					if as, ok := a.session.source.(AccountSource); ok {
 						if st, err := as.GetAccountStatus(ctx, acc.Name); err == nil {
 							c.Post(func() {
 								cp := st
@@ -271,8 +267,8 @@ func (a *App) accountHubPageMode(wide func() bool, embedded bool) {
 					})
 				}
 			}()
-		} else if me := a.me.Peek(); me != nil && me.Name != "" {
-			if as, ok := a.source.(AccountSource); ok {
+		} else if me := a.session.me.Peek(); me != nil && me.Name != "" {
+			if as, ok := a.session.source.(AccountSource); ok {
 				go func() {
 					if st, err := as.GetAccountStatus(ctx, me.Name); err == nil {
 						c.Post(func() {
@@ -284,7 +280,7 @@ func (a *App) accountHubPageMode(wide func() bool, embedded bool) {
 			}
 		}
 
-		if ds, ok := a.source.(DashboardSource); ok {
+		if ds, ok := a.session.source.(DashboardSource); ok {
 			go func() {
 				res, err := ds.GetCheckInResultToday(ctx)
 				c.Post(func() {
@@ -307,7 +303,7 @@ func (a *App) accountHubPageMode(wide func() bool, embedded bool) {
 					}
 					c.Post(func() {
 						if signedIn() {
-							a.notifUnread.Set(n)
+							a.realtime.notifUnread.Set(n)
 						}
 					})
 				}
@@ -316,7 +312,7 @@ func (a *App) accountHubPageMode(wide func() bool, embedded bool) {
 	}
 
 	performCheckIn := func() {
-		ds, ok := a.source.(DashboardSource)
+		ds, ok := a.session.source.(DashboardSource)
 		if !ok || checkingInSig.Peek() {
 			return
 		}
@@ -380,13 +376,13 @@ func (a *App) accountHubPageMode(wide func() bool, embedded bool) {
 	))
 	page.Children(func() {
 		ui.Dynamic(func() {
-			me := a.me.Get()
-			if me == nil && strings.TrimSpace(a.token) == "" {
+			me := a.session.me.Get()
+			if me == nil && strings.TrimSpace(a.session.token) == "" {
 				a.unauthorizedAccountView(scroll)
 				return
 			}
 
-			bgURL := network.CurrentAccountBackgroundURL(a.server, me)
+			bgURL := network.CurrentAccountBackgroundURL(a.session.server, me)
 			if bgURL == "" {
 				a.subPageHeaderMode(locales.NavAccount(), iui.UserIcon, nil, !embedded)
 			}
@@ -427,7 +423,7 @@ func (a *App) accountHubPageMode(wide func() bool, embedded bool) {
 
 							// Segmented List Section 1: Account features.
 							ui.Dynamic(func() {
-								unread := a.notifUnread.Get()
+								unread := a.realtime.notifUnread.Get()
 								iui.SegmentedList([]iui.SegmentedListItem{
 									{
 										Icon:    iui.NotificationsIcon,
@@ -459,11 +455,6 @@ func (a *App) accountHubPageMode(wide func() bool, embedded bool) {
 										Icon:    iui.CloudIcon,
 										Title:   locales.Drive(),
 										OnClick: a.openDrive,
-									},
-									{
-										Icon:    iui.StorefrontIcon,
-										Title:   locales.CreatorHubTitle(),
-										OnClick: a.openCreatorHub,
 									},
 									{
 										Icon:    iui.QRCodeIcon,
@@ -526,11 +517,11 @@ func (a *App) accountHubPageMode(wide func() bool, embedded bool) {
 		// The artwork header replaces the top bar; narrow screens still need
 		// the page's leading back/drawer control floating over it.
 		ui.Show(func() bool {
-			me := a.me.Get()
-			return network.CurrentAccountBackgroundURL(a.server, me) != "" &&
+			me := a.session.me.Get()
+			return network.CurrentAccountBackgroundURL(a.session.server, me) != "" &&
 				c.Size().Get().Width < wideBreakpoint
 		}, func() {
-			canPop := func() bool { return a.router.CanGoBack() }
+			canPop := func() bool { return a.nav.router.CanGoBack() }
 			navBtn := func(label string, icon iui.Icon, onClick func()) {
 				btn := ui.ButtonBase().Label(label).Tooltip(label).
 					TooltipPlacement(ui.Placement{Side: ui.SideBottom, Align: s.Center, Offset: 6}).
@@ -606,8 +597,9 @@ func (a *App) unauthorizedAccountView(scroll *ui.ScrollState) {
 func unauthActionCard(icon iui.Icon, title, description string, onClick func()) {
 	btn := ui.ButtonBase().Label(title).Style(s.Of(
 		s.Direction(s.Vertical), s.Width(s.Fill),
-		s.Padding(16), s.Gap(6), s.Align(s.Center),
+		s.Padding(20, 18), s.Gap(8), s.Align(s.Center),
 		s.Radius(iui.RadiusCard), s.Background(iui.CardBg),
+		s.BorderWidth(1), s.BorderColor(chatCanvasBorder),
 		s.Hover(s.Background(iui.CardBgHover)),
 		s.Pressed(s.Background(iui.Base300)),
 		cardMotion,
@@ -616,14 +608,20 @@ func unauthActionCard(icon iui.Icon, title, description string, onClick func()) 
 		btn.OnClick(onClick)
 	}
 	btn.Children(func() {
-		icon.Element(48).Style(s.Of(s.Width(48), s.Height(48), s.TextColor(iui.BaseContent)))
+		ui.Box().Style(s.Of(
+			s.Width(56), s.Height(56), s.Radius(28),
+			s.Background(iui.PrimarySoft),
+			s.Align(s.Center), s.Justify(s.Center),
+		)).Children(func() {
+			icon.Element(28).Style(s.Of(s.Width(28), s.Height(28), s.TextColor(iui.Primary)))
+		})
 		ui.Text(title).Style(s.Of(
 			s.PaddingTop(2),
-			s.Font(iui.FontSans), s.FontSize(15), s.FontWeight(s.Bold),
+			s.Font(iui.FontSans), s.FontSize(15.5), s.FontWeight(s.Bold),
 			s.TextColor(iui.BaseContent), s.TextAlign(s.Center),
 		))
 		ui.Text(description).Style(s.Of(
-			s.Font(iui.FontSans), s.FontSize(13), s.LineHeight(1.4),
+			s.Font(iui.FontSans), s.FontSize(13), s.LineHeight(1.45),
 			s.TextColor(iui.Dim), s.TextAlign(s.Center),
 		))
 	})
@@ -649,7 +647,7 @@ func (a *App) accountHeaderSection(me *network.CurrentAccount, bgURL string) {
 	displayName := locales.SampleAccountName()
 	handle := ""
 	bio := ""
-	avatarURL := network.CurrentAccountPictureURL(a.server, me)
+	avatarURL := network.CurrentAccountPictureURL(a.session.server, me)
 	if me != nil {
 		displayName = me.DisplayName()
 		handle = me.Name
@@ -837,7 +835,7 @@ func (a *App) accountStatusDialog(ctx context.Context, open *ui.Signal[bool], st
 	})
 
 	saveStatus := func() {
-		mut, ok := a.source.(AccountStatusMutationSource)
+		mut, ok := a.session.source.(AccountStatusMutationSource)
 		if !ok || saving.Peek() {
 			return
 		}
@@ -867,7 +865,7 @@ func (a *App) accountStatusDialog(ctx context.Context, open *ui.Signal[bool], st
 	}
 
 	clearStatus := func() {
-		mut, ok := a.source.(AccountStatusMutationSource)
+		mut, ok := a.session.source.(AccountStatusMutationSource)
 		if !ok || saving.Peek() {
 			return
 		}

@@ -63,8 +63,8 @@ func (a *App) chatThreadPage(roomID, messageID string, wide func() bool) {
 	c := ui.Current()
 	roomID = strings.TrimSpace(roomID)
 	messageID = strings.TrimSpace(messageID)
-	src, hasSource := a.source.(ChatThreadSource)
-	authed := strings.TrimSpace(a.token) != "" || (hasSource && a.source != nil && isStubSource(a.source))
+	src, hasSource := a.session.source.(ChatThreadSource)
+	authed := strings.TrimSpace(a.session.token) != "" || (hasSource && a.session.source != nil && isStubSource(a.session.source))
 	canFetch := hasSource && authed && roomID != "" && messageID != ""
 
 	thread := ui.NewSignalFunc[*network.ChatThreadPage](nil, nil)

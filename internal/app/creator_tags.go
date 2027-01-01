@@ -123,7 +123,7 @@ func publisherTagRow(c *ui.Context, rec network.PublisherTagRecord, now time.Tim
 
 func (a *App) publisherTagsContent(pubName string) {
 	c := ui.Current()
-	src, hasSource := a.source.(PublisherTagSource)
+	src, hasSource := a.session.source.(PublisherTagSource)
 	authed := a.creatorAuthed()
 	canFetch := hasSource && authed
 

@@ -50,8 +50,8 @@ func (a *App) openPostCollections(publisher string) {
 func (a *App) postCollectionsPage(publisher string, wide func() bool) {
 	c := ui.Current()
 	publisher = strings.TrimPrefix(strings.TrimSpace(publisher), "@")
-	src, hasSource := a.source.(CollectionSource)
-	authed := strings.TrimSpace(a.token) != "" || (hasSource && a.source != nil && isStubSource(a.source))
+	src, hasSource := a.session.source.(CollectionSource)
+	authed := strings.TrimSpace(a.session.token) != "" || (hasSource && a.session.source != nil && isStubSource(a.session.source))
 	canFetch := hasSource && authed
 
 	publisherSig := ui.NewSignal(publisher)
@@ -94,7 +94,7 @@ func (a *App) postCollectionsPage(publisher string, wide func() bool) {
 		}
 		pub := strings.TrimSpace(publisherSig.Peek())
 		if pub == "" {
-			if lister, ok := a.source.(managedPublisherLister); ok {
+			if lister, ok := a.session.source.(managedPublisherLister); ok {
 				loading.Set(true)
 				errMsg.Set("")
 				go func() {
@@ -599,6 +599,7 @@ func (a *App) postCollectionsPage(publisher string, wide func() bool) {
 												s.Width(34), s.Height(34), s.NoShrink(true), s.Radius(17),
 												s.Align(s.Center), s.Justify(s.Center),
 												s.Background(s.Transparent), s.Hover(s.Background(iui.PillBg)),
+												iui.ButtonMotion,
 											))
 											moreBtn.Menu(func(m *ui.Menu) {
 												m.Item(locales.CollectionOpen()).OnClick(func() { openDetail(item) })

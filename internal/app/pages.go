@@ -13,6 +13,10 @@ import (
 	"src.solsynth.dev/islandui/iuf/ui"
 )
 
+// chatCanvasBorder is the subtle 1px hairline border shared by recessed split
+// panes and IslandUI surface cards in both light and dark modes.
+var chatCanvasBorder = s.LightDark(s.RGBA(31, 31, 34, 0.07), s.RGBA(255, 255, 255, 0.06))
+
 // subPageHeader draws a consistent Solian floating/pinned top bar with a back
 // button when the router can go back, the drawer's hamburger on narrow
 // screens otherwise, title, and optional trailing action for subpages.
@@ -23,31 +27,52 @@ func (a *App) subPageHeader(title string, icon iui.Icon, trailing func()) {
 // subPageHeaderMode draws the subpage header with an optional back button;
 // the back button is suppressed when the page is embedded as a sidebar.
 func (a *App) subPageHeaderMode(title string, icon iui.Icon, trailing func(), allowBack bool) {
-	canPop := func() bool { return allowBack && a.router.CanGoBack() }
+	c := ui.Current()
+	canPop := func() bool { return allowBack && a.nav.router.CanGoBack() }
 	bar := ui.Row().Style(s.Of(
 		s.Direction(s.Horizontal), s.Width(s.Fill), s.Height(iui.HeaderHeight),
-		s.NoShrink(true), s.Padding(12, 16, 4, 16),
+		s.NoShrink(true),
+		s.PaddingTop(10), s.PaddingBottom(6),
+		s.PaddingLeft(func() float32 {
+			if c != nil && c.Size().Get().Width < wideBreakpoint {
+				return 10
+			}
+			return 16
+		}),
+		s.PaddingRight(func() float32 {
+			if c != nil && c.Size().Get().Width < wideBreakpoint {
+				return 10
+			}
+			return 16
+		}),
 		s.Align(s.Center), s.Justify(s.SpaceBetween), s.Gap(8),
+		s.BorderWidth(0, 0, 1, 0), s.BorderColor(iui.LineSoft),
 	))
 	bar.Children(func() {
 		left := ui.Row().Style(s.Of(
 			s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(8), s.MinWidth(0), s.Grow(1),
-			s.Padding(0, 12, 0, 12),
+			s.Padding(0, 4, 0, 4),
 		))
 		left.Children(func() {
 			ui.Show(canPop, func() {
 				headerIcon(locales.Back(), iui.ArrowBackIcon, a.popRoute)
 			})
 			ui.Show(func() bool {
-				return !canPop() && ui.Current().Size().Get().Width < wideBreakpoint
+				return !canPop() && c != nil && c.Size().Get().Width < wideBreakpoint
 			}, func() {
 				headerIcon(locales.OpenNavigation(), iui.MenuIcon, a.toggleMenu)
 			})
 			if icon != (iui.Icon{}) {
-				icon.Element(19).Style(s.Of(s.Width(19), s.Height(19), s.NoShrink(true), s.TextColor(iui.BaseContent)))
+				ui.Box().Style(s.Of(
+					s.Width(30), s.Height(30), s.Radius(10), s.NoShrink(true),
+					s.Background(iui.PrimarySoft), s.Align(s.Center), s.Justify(s.Center),
+				)).Children(func() {
+					icon.Element(17).Style(s.Of(s.Width(17), s.Height(17), s.TextColor(iui.Primary)))
+				})
 			}
 			ui.Text(title).Style(s.Of(
-				s.Font(iui.FontSans), s.FontSize(16), s.FontWeight(s.Semibold),
+				s.Grow(1), s.MinWidth(0),
+				s.Font(iui.FontSans), s.FontSize(16), s.FontWeight(s.Bold),
 				s.TextColor(iui.BaseContent), s.SingleLine(true),
 			))
 		})
@@ -64,19 +89,22 @@ func (a *App) subPageHeaderMode(title string, icon iui.Icon, trailing func(), al
 func (a *App) detailPaneView(p network.Post) {
 	outer := ui.Box().Style(s.Of(
 		s.Width(s.Fill), s.Height(s.Fill),
-		s.Padding(12, 12, 12, 0),
+		s.Padding(10, 12, 10, 0),
 		paneCardMotion, s.Enter(s.Opacity(0)),
 	))
 	outer.Children(func() {
 		card := ui.Column().Style(s.Of(
 			s.Width(s.Fill), s.Height(s.Fill), s.MinHeight(0),
-			s.Radius(iui.RadiusCard), s.Background(iui.CardBg), s.Overflow(s.Clip),
+			s.Radius(iui.RadiusCard), s.Background(iui.CardBg),
+			s.BorderWidth(1), s.BorderColor(chatCanvasBorder),
+			s.Overflow(s.Clip),
 		))
 		card.Children(func() {
 			// Pane header: title + open-in-full-page + close.
 			head := ui.Row().Style(s.Of(
 				s.Direction(s.Horizontal), s.Width(s.Fill), s.Height(52), s.NoShrink(true),
 				s.Padding(0, 12, 0, 16), s.Align(s.Center), s.Justify(s.SpaceBetween), s.Gap(8),
+				s.BorderWidth(0, 0, 1, 0), s.BorderColor(iui.LineSoft),
 			))
 			head.Children(func() {
 				ui.Text(locales.PostDetails()).Style(s.Of(
@@ -85,11 +113,11 @@ func (a *App) detailPaneView(p network.Post) {
 				))
 				ui.Row().Style(s.Of(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(2))).Children(func() {
 					headerIcon(locales.OpenInNewPage(), iui.ExternalIcon, func() {
-						a.panePost.Set(nil)
+						a.nav.panePost.Set(nil)
 						a.openPost(p, true)
 					})
 					headerIcon(locales.Close(), iui.CloseIcon, func() {
-						a.panePost.Set(nil)
+						a.nav.panePost.Set(nil)
 					})
 				})
 			})
@@ -129,7 +157,7 @@ func (a *App) postDetailBody(initial network.Post, embedded bool) {
 	c := ui.Current()
 	postSig := ui.NewSignalFunc(initial, nil)
 	replies := ui.NewSignalFunc[[]network.Post](nil, nil)
-	ds, hasDetailSource := a.source.(PostDetailSource)
+	ds, hasDetailSource := a.session.source.(PostDetailSource)
 	loadingReplies := ui.NewSignal(hasDetailSource)
 	repliesErr := ui.NewSignal("")
 
@@ -244,7 +272,7 @@ func (a *App) categoriesPage(wide func() bool) {
 	activeTab := ui.NewSignal("categories")
 	cats := ui.NewSignalFunc[[]network.Category](nil, nil)
 	tags := ui.NewSignalFunc[[]network.Tag](nil, nil)
-	ts, hasTaxonomySource := a.source.(TaxonomySource)
+	ts, hasTaxonomySource := a.session.source.(TaxonomySource)
 	loading := ui.NewSignal(hasTaxonomySource)
 	errMsg := ui.NewSignal("")
 
@@ -422,7 +450,7 @@ func (a *App) filteredFeedPage(title string, icon iui.Icon, base network.Query, 
 			q.Take = pageSize
 		}
 		go func() {
-			page, err := a.source.ListPosts(ctx, q)
+			page, err := a.session.source.ListPosts(ctx, q)
 			c.Post(func() {
 				if curGen != gen {
 					return

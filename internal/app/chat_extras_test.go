@@ -278,7 +278,7 @@ func chatTestTextCount(tt *ui.Tester, s string) int {
 // can be exercised before route wiring exists.
 func newChatExtraPageTester(src *chatExtrasStub, width, height float32, page func(app *App)) (*App, *ui.Tester) {
 	app := NewApp(src, network.DefaultServer)
-	app.me.Set(&network.CurrentAccount{ID: "u-me", Name: "me", Nick: "Sheep"})
+	app.session.me.Set(&network.CurrentAccount{ID: "u-me", Name: "me", Nick: "Sheep"})
 	tt := ui.NewTesterWith(func() { page(app) }, width, height, ui.TesterOptions{Now: testNow})
 	return app, tt
 }
@@ -291,7 +291,7 @@ func TestChatExtrasOpenMethodsPushRoutes(t *testing.T) {
 	app.openChatGroups()
 	app.openChatSearch("r-dev")
 	app.openChatStorage()
-	got := app.router.History()
+	got := app.nav.router.History()
 	want := []string{
 		pathExplore, chatRoomFormPath("r-1"), pathChatInvites,
 		pathChatGroups, chatSearchPath("r-dev"), pathChatStorage,
@@ -382,8 +382,8 @@ func TestChatRoomFormValidationAndCreate(t *testing.T) {
 		draft.IsPublic || !draft.IsCommunity || !draft.IsReadReceiptsPublic {
 		t.Fatalf("created draft = %+v", draft)
 	}
-	if app.router.Path() != pathChatInvites {
-		t.Fatalf("form did not pop: at %q, want %q", app.router.Path(), pathChatInvites)
+	if app.nav.router.Path() != pathChatInvites {
+		t.Fatalf("form did not pop: at %q, want %q", app.nav.router.Path(), pathChatInvites)
 	}
 }
 
@@ -448,8 +448,8 @@ func TestChatRoomFormEditLoadsAndPatches(t *testing.T) {
 	if update.Description == nil || *update.Description != "Old text" {
 		t.Fatalf("description update = %v", update.Description)
 	}
-	if app.router.Path() != pathChatInvites {
-		t.Fatalf("form did not pop: at %q, want %q", app.router.Path(), pathChatInvites)
+	if app.nav.router.Path() != pathChatInvites {
+		t.Fatalf("form did not pop: at %q, want %q", app.nav.router.Path(), pathChatInvites)
 	}
 }
 

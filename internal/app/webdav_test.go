@@ -184,8 +184,8 @@ func TestWebDAVPageSignInAndRoute(t *testing.T) {
 	app, tt2 := newTestApp(&webdavStubSource{fakeSource: &fakeSource{}}, 1280, 900)
 	t.Cleanup(tt2.Close)
 	app.openWebDAV()
-	if app.router.Path() != pathWebDAV {
-		t.Fatalf("openWebDAV path = %q, want %q", app.router.Path(), pathWebDAV)
+	if app.nav.router.Path() != pathWebDAV {
+		t.Fatalf("openWebDAV path = %q, want %q", app.nav.router.Path(), pathWebDAV)
 	}
 }
 

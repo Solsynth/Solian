@@ -149,35 +149,35 @@ type accountProfileState struct {
 func newAccountProfileState(a *App, c *ui.Context, ctx context.Context, name string) *accountProfileState {
 	var as AccountSource
 	hasAccountSrc := false
-	if v, ok := a.source.(AccountSource); ok {
+	if v, ok := a.session.source.(AccountSource); ok {
 		as, hasAccountSrc = v, true
 	}
 	var ps AccountProfileSource
 	hasProfileSrc := false
-	if v, ok := a.source.(AccountProfileSource); ok {
+	if v, ok := a.session.source.(AccountProfileSource); ok {
 		ps, hasProfileSrc = v, true
 	}
 	var ts AccountProfileTimelineSource
 	hasTimelineSrc := false
-	if v, ok := a.source.(AccountProfileTimelineSource); ok {
+	if v, ok := a.session.source.(AccountProfileTimelineSource); ok {
 		ts, hasTimelineSrc = v, true
 	}
 	var pres AccountPresenceSource
 	hasPresenceSrc := false
-	if v, ok := a.source.(AccountPresenceSource); ok {
+	if v, ok := a.session.source.(AccountPresenceSource); ok {
 		pres, hasPresenceSrc = v, true
 	}
 	var pus AccountPulsarSource
 	hasPulsarSrc := false
-	if v, ok := a.source.(AccountPulsarSource); ok {
+	if v, ok := a.session.source.(AccountPulsarSource); ok {
 		pus, hasPulsarSrc = v, true
 	}
 	var rs AccountRelationshipSource
 	hasRelSrc := false
-	if v, ok := a.source.(AccountRelationshipSource); ok {
+	if v, ok := a.session.source.(AccountRelationshipSource); ok {
 		rs, hasRelSrc = v, true
 	}
-	signedIn := strings.TrimSpace(a.token) != "" || (a.source != nil && isStubSource(a.source))
+	signedIn := strings.TrimSpace(a.session.token) != "" || (a.session.source != nil && isStubSource(a.session.source))
 	canTimeline := name != "" && (hasTimelineSrc || hasAccountSrc)
 	canBoard := name != "" && hasAccountSrc
 
@@ -186,7 +186,7 @@ func newAccountProfileState(a *App, c *ui.Context, ctx context.Context, name str
 		c:              c,
 		ctx:            ctx,
 		name:           name,
-		server:         a.server,
+		server:         a.session.server,
 		signedIn:       signedIn,
 		accountSrc:     as,
 		hasAccountSrc:  hasAccountSrc,
@@ -348,20 +348,20 @@ func (st *accountProfileState) initialLoad() {
 		return
 	}
 	// Fill in the signed-in identity for the live client only: tests and stub
-	// sources treat an unset app.me as signed out, and opening somebody else's
+	// sources treat an unset app.session.me as signed out, and opening somebody else's
 	// profile must not sign the app in on its behalf.
-	if st.signedIn && st.app.me != nil && st.app.me.Peek() == nil && st.app.source != nil && !isStubSource(st.app.source) {
-		if cs, ok := st.app.source.(CurrentAccountSource); ok {
+	if st.signedIn && st.app.session.me != nil && st.app.session.me.Peek() == nil && st.app.session.source != nil && !isStubSource(st.app.session.source) {
+		if cs, ok := st.app.session.source.(CurrentAccountSource); ok {
 			go func() {
 				if me, err := cs.GetCurrentAccount(st.ctx); err == nil && strings.TrimSpace(me.Name) != "" {
 					cp := me
-					st.c.Post(func() { st.app.me.Set(&cp) })
+					st.c.Post(func() { st.app.session.me.Set(&cp) })
 				}
 			}()
 		}
 	}
 	if st.hasAccountSrc {
-		if ps, ok := st.app.source.(PunishmentAdminSource); ok {
+		if ps, ok := st.app.session.source.(PunishmentAdminSource); ok {
 			go func() {
 				if ov, err := ps.GetAccountPunishmentOverview(st.ctx, st.name); err == nil && ov != nil {
 					st.c.Post(func() { st.overview.Set(ov) })
@@ -575,10 +575,10 @@ func (st *accountProfileState) relationshipTargetID() string {
 }
 
 func (st *accountProfileState) viewingSelfPeek() bool {
-	if st.app.me == nil {
+	if st.app.session.me == nil {
 		return false
 	}
-	cur := st.app.me.Peek()
+	cur := st.app.session.me.Peek()
 	if cur == nil {
 		return false
 	}
@@ -594,10 +594,10 @@ func (st *accountProfileState) viewingSelfPeek() bool {
 }
 
 func (st *accountProfileState) viewingSelf() bool {
-	if st.app.me == nil {
+	if st.app.session.me == nil {
 		return false
 	}
-	cur := st.app.me.Get()
+	cur := st.app.session.me.Get()
 	if cur == nil {
 		return false
 	}
@@ -613,10 +613,10 @@ func (st *accountProfileState) viewingSelf() bool {
 }
 
 func (st *accountProfileState) myID() string {
-	if st.app.me == nil {
+	if st.app.session.me == nil {
 		return ""
 	}
-	if cur := st.app.me.Peek(); cur != nil {
+	if cur := st.app.session.me.Peek(); cur != nil {
 		return strings.TrimSpace(cur.ID)
 	}
 	return ""
@@ -1140,7 +1140,7 @@ func (st *accountProfileState) actionCard() ui.Element {
 	card := ui.Column().Style(s.Of(s.Width(s.Fill)))
 	card.Children(func() {
 		ui.Dynamic(func() {
-			me := st.app.me.Get()
+			me := st.app.session.me.Get()
 			// Reading the status signal keeps the action card reactive when it
 			// arrives before the profile and supplies the target account ID.
 			_ = st.status.Get()

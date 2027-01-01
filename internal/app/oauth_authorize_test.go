@@ -126,7 +126,7 @@ func oauthAuthorizeTestApp(t *testing.T, src *oauthAuthorizeStubSource, query ur
 	app.applyToken("tok", "", false)
 	if src.me.Name != "" {
 		me := src.me
-		app.me.Set(&me)
+		app.session.me.Set(&me)
 	}
 	app.openOAuthAuthorize(query)
 	tt := ui.NewTesterWith(func() { app.oauthAuthorizePage(func() bool { return wide }) }, 1280, 900, ui.TesterOptions{Now: testNow})
@@ -245,7 +245,7 @@ func TestOAuthAuthorizePageApproveShowsScopesAndRedirects(t *testing.T) {
 	if err := tt.Click(locales.Done()); err != nil {
 		t.Fatalf("done: %v", err)
 	}
-	pumpUntil(t, tt, "done pops the page", func() bool { return app.router.Path() == pathExplore })
+	pumpUntil(t, tt, "done pops the page", func() bool { return app.nav.router.Path() == pathExplore })
 }
 
 func TestOAuthAuthorizePageDenyOnNarrowLayout(t *testing.T) {
@@ -386,7 +386,7 @@ func TestOAuthAuthorizePageSignedOutRequestsSignIn(t *testing.T) {
 	if err := tt.Click(locales.SignIn()); err != nil {
 		t.Fatalf("click sign in: %v", err)
 	}
-	pumpUntil(t, tt, "sign in route", func() bool { return app.router.Path() == pathLogin })
+	pumpUntil(t, tt, "sign in route", func() bool { return app.nav.router.Path() == pathLogin })
 }
 
 func TestOAuthAuthorizePageNoScopesAndUnknownAppName(t *testing.T) {
@@ -473,7 +473,7 @@ func TestOAuthAuthorizePageDeviceFlow(t *testing.T) {
 	if err := tt.Click(locales.Done()); err != nil {
 		t.Fatalf("done after device approval: %v", err)
 	}
-	pumpUntil(t, tt, "device page pops", func() bool { return app.router.Path() == pathExplore })
+	pumpUntil(t, tt, "device page pops", func() bool { return app.nav.router.Path() == pathExplore })
 }
 
 func TestOAuthAuthorizePageDeviceDeclineAndResolvedStates(t *testing.T) {

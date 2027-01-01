@@ -82,7 +82,7 @@ func realmManagePath(slug string) string { return realmPath(slug) + "/manage" }
 
 func accountPath(name string) string { return "/accounts/" + pathSegment(name) }
 
-func transactionPath(id string) string { return "/wallet/transactions/" + pathSegment(id) }
+func transactionPath(id string) string { return "/stargate/transactions/" + pathSegment(id) }
 
 func calendarPath(name string) string { return "/calendar/" + pathSegment(routeCalendarName(name)) }
 
@@ -206,7 +206,7 @@ func pathInAccountSection(path string) bool {
 	case pathWallet:
 		return false
 	}
-	if strings.HasPrefix(path, "/wallet/") {
+	if strings.HasPrefix(path, "/stargate/") {
 		return false
 	}
 	return strings.HasPrefix(path, "/account/") || strings.HasPrefix(path, "/accounts/")
@@ -215,7 +215,15 @@ func pathInAccountSection(path string) bool {
 // pathIsWallet reports whether the page at path is the wallet or a
 // transaction detail page.
 func pathIsWallet(path string) bool {
-	return path == pathWallet || strings.HasPrefix(path, "/wallet/transactions/") || strings.HasPrefix(path, "/orders/")
+	return path == pathWallet || strings.HasPrefix(path, "/stargate/transactions/") || strings.HasPrefix(path, "/orders/")
+}
+
+// pathIsCreatorSection reports whether the page at path belongs to the
+// Creator Hub tab: the hub root, selected publisher and nested creator pages,
+// plus the publisher create/edit form.
+func pathIsCreatorSection(path string) bool {
+	return strings.HasPrefix(path, pathCreators) ||
+		path == pathPublisherForm || strings.HasPrefix(path, pathPublisherForm+"/")
 }
 
 // pathIsRealmDetail reports whether the page at path is a realm's detail
@@ -353,7 +361,7 @@ func (a *App) routePage(r *ui.Route, wide func() bool) {
 	case r.Match("/orders/{id}"):
 		r.Title(locales.WalletOrder())
 		a.orderDetailPage(r.Param("id"), wide)
-	case r.Match("/wallet/transactions/{id}"):
+	case r.Match("/stargate/transactions/{id}"):
 		r.Title(locales.TransactionDetails())
 		id, tx := routeTransaction(r)
 		a.transactionDetailPage(id, tx, wide)
@@ -435,19 +443,29 @@ func (a *App) routePage(r *ui.Route, wide func() bool) {
 		a.driveBrowserPage(wide)
 	case r.Match("/creators/{name}/surveys/new"):
 		r.Title(locales.SurveyCreate())
-		a.surveyEditorPage("", r.Param("name"), wide)
+		a.creatorSplitPage(wide, r.Param("name"), func() {
+			a.surveyEditorPage("", r.Param("name"), wide)
+		})
 	case r.Match("/creators/{name}/surveys"):
 		r.Title(locales.Surveys())
-		a.surveysPage(r.Param("name"), wide)
+		a.creatorSplitPage(wide, r.Param("name"), func() {
+			a.surveysPage(r.Param("name"), wide)
+		})
 	case r.Match("/creators/{name}/collections"):
 		r.Title(locales.Collections())
-		a.postCollectionsPage(r.Param("name"), wide)
+		a.creatorSplitPage(wide, r.Param("name"), func() {
+			a.postCollectionsPage(r.Param("name"), wide)
+		})
 	case r.Match("/creators/{name}/posts/{post}"):
 		r.Title(locales.PostDetails())
-		a.publisherPostDetailPage(r.Param("name"), r.Param("post"), wide)
+		a.creatorSplitPage(wide, r.Param("name"), func() {
+			a.publisherPostDetailPage(r.Param("name"), r.Param("post"), wide)
+		})
 	case r.Match("/creators/{name}/posts"):
 		r.Title(locales.PublisherPosts())
-		a.publisherPostsPage(r.Param("name"), wide)
+		a.creatorSplitPage(wide, r.Param("name"), func() {
+			a.publisherPostsPage(r.Param("name"), wide)
+		})
 	case r.Match("/creators/{name}/domains"):
 		r.Title(locales.VerifiedDomains())
 		a.publisherDomainsPage(r.Param("name"), wide)

@@ -25,7 +25,7 @@ type ChatPinsSource interface {
 
 // openChatPins opens the pinned messages page for roomID.
 func (a *App) pinChatMessage(roomID, messageID string) {
-	src, ok := a.source.(ChatPinsSource)
+	src, ok := a.session.source.(ChatPinsSource)
 	if !ok {
 		return
 	}
@@ -49,8 +49,8 @@ func (a *App) openChatPins(roomID string) {
 func (a *App) chatPinsPage(roomID string, wide func() bool) {
 	c := ui.Current()
 	roomID = strings.TrimSpace(roomID)
-	src, hasSource := a.source.(ChatPinsSource)
-	authed := strings.TrimSpace(a.token) != "" || (hasSource && a.source != nil && isStubSource(a.source))
+	src, hasSource := a.session.source.(ChatPinsSource)
+	authed := strings.TrimSpace(a.session.token) != "" || (hasSource && a.session.source != nil && isStubSource(a.session.source))
 	canFetch := hasSource && authed && roomID != ""
 
 	pins := ui.NewSignalFunc[[]network.ChatMessagePin](nil, nil)
@@ -288,7 +288,7 @@ func (a *App) chatMessageAvatar(m network.ChatMessage, size iui.AvatarSize) ui.E
 	name := m.SenderName()
 	url := ""
 	if m.Sender != nil {
-		url = chatMemberPictureURL(a.server, m.Sender)
+		url = chatMemberPictureURL(a.session.server, m.Sender)
 	}
 	return remoteAvatar(name, url, iui.AvatarOptions{Size: size})
 }

@@ -102,8 +102,8 @@ func (a *App) realmManageFilterChip(label string, active bool, onClick func()) {
 func (a *App) realmManagePage(slug string, wide func() bool) {
 	c := ui.Current()
 	slug = strings.TrimSpace(slug)
-	src, hasSrc := a.source.(RealmManageSource)
-	canWrite := hasSrc && (strings.TrimSpace(a.token) != "" || (a.source != nil && isStubSource(a.source)))
+	src, hasSrc := a.session.source.(RealmManageSource)
+	canWrite := hasSrc && (strings.TrimSpace(a.session.token) != "" || (a.session.source != nil && isStubSource(a.session.source)))
 
 	realmSig := ui.NewSignal(network.Realm{Slug: slug})
 	currentSlug := ui.NewSignal(slug)
@@ -352,7 +352,7 @@ func (a *App) realmManagePage(slug string, wide func() bool) {
 		if !canWrite || uploading.Peek() != "" {
 			return
 		}
-		pick := a.pickFiles
+		pick := a.shell.pickFiles
 		if pick == nil {
 			pick = defaultPickFiles
 		}
@@ -675,7 +675,7 @@ func (a *App) realmManagePage(slug string, wide func() bool) {
 			preview.Children(func() {
 				banner := ui.Box().Style(s.Of(s.Width(s.Fill), s.Height(140), s.Background(iui.Base300)))
 				banner.Children(func() {
-					if bgURL := network.RealmBackgroundURL(a.server, &r); bgURL != "" {
+					if bgURL := network.RealmBackgroundURL(a.session.server, &r); bgURL != "" {
 						img := netimage.Image(bgURL, netimage.Options{Placeholder: iui.Base300, Fit: ui.Cover, MaxSide: 1200})
 						img.Style(s.Of(s.Width(s.Fill), s.Height(s.Fill)))
 					}
@@ -686,7 +686,7 @@ func (a *App) realmManagePage(slug string, wide func() bool) {
 				)).Children(func() {
 					av := ui.Box().Style(s.Of(s.Width(56), s.Height(56), s.NoShrink(true)))
 					av.Children(func() {
-						remoteAvatar(r.DisplayName(), network.RealmPictureURL(a.server, &r), iui.AvatarOptions{Size: iui.AvatarLg})
+						remoteAvatar(r.DisplayName(), network.RealmPictureURL(a.session.server, &r), iui.AvatarOptions{Size: iui.AvatarLg})
 					})
 					ui.Column().Style(s.Of(s.Grow(1), s.MinWidth(0), s.Gap(8))).Children(func() {
 						ui.Row().Style(s.Of(s.Direction(s.Horizontal), s.Wrap(true), s.Gap(8))).Children(func() {
@@ -800,7 +800,7 @@ func (a *App) realmManagePage(slug string, wide func() bool) {
 			)).Children(func() {
 				av := ui.Box().Style(s.Of(s.Width(36), s.Height(36), s.NoShrink(true)))
 				av.Children(func() {
-					remoteAvatar(display, network.AccountPictureURL(a.server, m.Account), iui.AvatarOptions{Size: iui.AvatarSm})
+					remoteAvatar(display, network.AccountPictureURL(a.session.server, m.Account), iui.AvatarOptions{Size: iui.AvatarSm})
 				})
 				ui.Column().Style(s.Of(s.Grow(1), s.MinWidth(0), s.Gap(3))).Children(func() {
 					ui.Row().Style(s.Of(
@@ -1176,7 +1176,7 @@ func (a *App) realmManagePage(slug string, wide func() bool) {
 								)).Children(func() {
 									av := ui.Box().Style(s.Of(s.Width(44), s.Height(44), s.NoShrink(true)))
 									av.Children(func() {
-										remoteAvatar(r.DisplayName(), network.RealmPictureURL(a.server, &r), iui.AvatarOptions{Size: iui.AvatarLg})
+										remoteAvatar(r.DisplayName(), network.RealmPictureURL(a.session.server, &r), iui.AvatarOptions{Size: iui.AvatarLg})
 									})
 									ui.Column().Style(s.Of(s.Grow(1), s.MinWidth(0), s.Gap(3))).Children(func() {
 										ui.Row().Style(s.Of(

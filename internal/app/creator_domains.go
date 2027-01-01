@@ -71,7 +71,7 @@ func publisherDomainRecordText(pubName string, d network.PublisherDomain) string
 
 func (a *App) publisherDomainsContent(pubName string) {
 	c := ui.Current()
-	src, hasSource := a.source.(PublisherDomainSource)
+	src, hasSource := a.session.source.(PublisherDomainSource)
 	authed := a.creatorAuthed()
 	canFetch := hasSource && authed
 

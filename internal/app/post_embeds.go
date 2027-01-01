@@ -106,6 +106,7 @@ func (a *App) postLinkEmbedsSection(links []network.PostLinkEmbed) {
 			s.Direction(s.Horizontal), s.Width(s.Fill), s.Align(s.Center),
 			s.Justify(s.SpaceBetween), s.Padding(4, 8), s.Radius(iui.RadiusMark),
 			s.Background(s.Transparent), s.Hover(s.Background(iui.PillBg.Alpha(0.6))),
+			iui.ButtonMotion,
 		))
 		header.OnClick(func() { expanded.Set(!expanded.Peek()) })
 		header.Children(func() {
@@ -127,22 +128,28 @@ func (a *App) postLinkEmbedsSection(links []network.PostLinkEmbed) {
 		})
 
 		ui.Dynamic(func() {
-			if !expanded.Get() {
-				a.postLinkEmbedCompactCard(links[0])
-				return
-			}
-			if len(links) == 1 {
-				a.postLinkEmbedFullCard(links[0])
-				return
-			}
-			ui.Row().Style(s.Of(
-				s.Direction(s.Horizontal), s.Width(s.Fill), s.Wrap(true), s.GapX(8), s.GapY(8),
-			)).Children(func() {
-				for _, emb := range links {
-					ui.Box().Style(s.Of(s.Width(210), s.NoShrink(true))).Children(func() {
-						a.postLinkEmbedFullCard(emb)
-					})
+			wrap := ui.Box().Style(s.Of(
+				s.Width(s.Fill), iui.ContentMotion,
+				s.Enter(s.Opacity(0), s.Y(4)),
+			))
+			wrap.Children(func() {
+				if !expanded.Get() {
+					a.postLinkEmbedCompactCard(links[0])
+					return
 				}
+				if len(links) == 1 {
+					a.postLinkEmbedFullCard(links[0])
+					return
+				}
+				ui.Row().Style(s.Of(
+					s.Direction(s.Horizontal), s.Width(s.Fill), s.Wrap(true), s.GapX(8), s.GapY(8),
+				)).Children(func() {
+					for _, emb := range links {
+						ui.Box().Style(s.Of(s.Width(210), s.NoShrink(true))).Children(func() {
+							a.postLinkEmbedFullCard(emb)
+						})
+					}
+				})
 			})
 		})
 	})
@@ -538,7 +545,7 @@ func (a *App) surveyEmbedCard(emb map[string]any) {
 		return
 	}
 	surveySig := ui.NewSignalFunc[*network.SurveySummary](nil, nil)
-	if es, ok := a.source.(EmbedSource); ok {
+	if es, ok := a.session.source.(EmbedSource); ok {
 		ctx, cancel := context.WithCancel(context.Background())
 		ui.OnCleanup(cancel)
 		go func() {
@@ -605,7 +612,7 @@ func (a *App) fundEmbedCard(emb map[string]any) {
 		return
 	}
 	fundSig := ui.NewSignalFunc[*network.WalletFund](nil, nil)
-	if es, ok := a.source.(EmbedSource); ok {
+	if es, ok := a.session.source.(EmbedSource); ok {
 		ctx, cancel := context.WithCancel(context.Background())
 		ui.OnCleanup(cancel)
 		go func() {
@@ -681,7 +688,7 @@ func (a *App) calendarEventEmbedCard(emb map[string]any) {
 		return
 	}
 	evSig := ui.NewSignalFunc[*network.CalendarEventSummary](nil, nil)
-	if es, ok := a.source.(EmbedSource); ok {
+	if es, ok := a.session.source.(EmbedSource); ok {
 		ctx, cancel := context.WithCancel(context.Background())
 		ui.OnCleanup(cancel)
 		go func() {
@@ -793,7 +800,7 @@ func (a *App) inlinePostLinkEmbedCard(postID string) {
 		locale = c.Locale()
 	}
 	postSig := ui.NewSignalFunc[*network.Post](nil, nil)
-	if ds, ok := a.source.(PostDetailSource); ok {
+	if ds, ok := a.session.source.(PostDetailSource); ok {
 		ctx, cancel := context.WithCancel(context.Background())
 		ui.OnCleanup(cancel)
 		go func() {

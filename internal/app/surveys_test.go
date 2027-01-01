@@ -170,7 +170,7 @@ func TestSurveysPageListsAndDeletes(t *testing.T) {
 	if err := tt.Click("Campus life"); err != nil {
 		t.Fatalf("open survey detail: %v", err)
 	}
-	if path := app.router.Path(); path != surveyDetailPath("s1") {
+	if path := app.nav.router.Path(); path != surveyDetailPath("s1") {
 		t.Fatalf("route after opening survey = %q, want %q", path, surveyDetailPath("s1"))
 	}
 

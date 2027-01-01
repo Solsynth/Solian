@@ -11,7 +11,7 @@ func TestPublicAccountAndProfileEndpoints(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		switch r.URL.Path {
-		case "/passport/accounts/icat":
+		case "/stargate/accounts/icat":
 			w.Write([]byte(`{
 				"id":"acc-1",
 				"name":"icat",
@@ -100,7 +100,7 @@ func TestAccountProfileTimelineAndPresenceActivities(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		switch r.URL.Path {
-		case "/passport/accounts/icat/timeline":
+		case "/stargate/accounts/icat/timeline":
 			gotCapability = r.Header.Get("X-Client-Capabilities")
 			gotQuery = r.URL.RawQuery
 			w.Header().Set("X-Total", "3")
@@ -109,7 +109,7 @@ func TestAccountProfileTimelineAndPresenceActivities(t *testing.T) {
 				{"id":"t2","created_at":"2026-12-31T09:00:00Z","event_type":1,"activity":{"id":"a1","type":1,"manual_id":"steam","title":"Portal 2","large_image":"sha256:abc","meta":{"game_id":620}}},
 				{"id":"t3","created_at":"2026-12-31T08:00:00Z","event_type":2,"event":{"id":"e1","created_at":"2026-12-31T08:00:00Z","event_type":"work.status_updated","source":"pulsar","payload":{"status":"watching"}}}
 			]`))
-		case "/passport/activities/icat":
+		case "/stargate/activities/icat":
 			w.Write([]byte(`[{"id":"a1","type":"Music","manual_id":"spotify","title":"Song","subtitle":"Artist","created_at":"2026-12-31T09:00:00Z"}]`))
 		default:
 			t.Errorf("unexpected path %q", r.URL.Path)

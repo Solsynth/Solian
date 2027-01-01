@@ -259,7 +259,7 @@ func TestRealmManageEditsRealmMembersAndLabels(t *testing.T) {
 		boost: network.RealmBoostStatus{BoostLevel: 2, LabelCap: 5, DefaultCurrency: "golds"},
 	}
 	app := NewApp(src, network.DefaultServer)
-	app.token = "tok"
+	app.session.token = "tok"
 	tt := ui.NewTesterWith(func() {
 		app.realmManagePage("solar", func() bool { return true })
 	}, 1280, 900, ui.TesterOptions{Now: testNow})

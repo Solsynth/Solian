@@ -29,7 +29,7 @@ func lightboxLabels(locale string) iui.LightboxLabels {
 // openLightbox opens the viewer on images[index], with the rest of the
 // post's pictures a swipe or arrow away.
 func (a *App) openLightbox(images []network.Attachment, index int) {
-	if len(images) == 0 || a.lightbox == nil {
+	if len(images) == 0 || a.shell.lightbox == nil {
 		return
 	}
 	c := ui.Current()
@@ -37,7 +37,7 @@ func (a *App) openLightbox(images []network.Attachment, index int) {
 	msgs := locales.In(locale)
 	items := make([]iui.LightboxItem, 0, len(images))
 	for _, att := range images {
-		url := network.AttachmentURL(a.server, att)
+		url := network.AttachmentURL(a.session.server, att)
 		if url == "" {
 			continue
 		}
@@ -60,12 +60,12 @@ func (a *App) openLightbox(images []network.Attachment, index int) {
 	if index < 0 || index >= len(items) {
 		index = 0
 	}
-	a.lightbox.Set(&iui.LightboxState{Items: items, Index: index})
+	a.shell.lightbox.Set(&iui.LightboxState{Items: items, Index: index})
 }
 
 // lightboxView mounts the app's lightbox overlay above the frame.
 func (a *App) lightboxView(c *ui.Context) {
-	iui.Lightbox(a.lightbox, iui.LightboxOptions{
+	iui.Lightbox(a.shell.lightbox, iui.LightboxOptions{
 		Labels:   lightboxLabels(c.Locale()),
 		TopInset: iui.TitleBarHeight,
 	})

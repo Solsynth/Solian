@@ -373,7 +373,7 @@ func newCreatorStickerTestApp(src Source) (*App, *ui.Tester) {
 	listPath := creatorStickersPath("acme")
 	tt := ui.NewTesterWith(func() {
 		ui.Dynamic(func() {
-			switch path := app.router.Path(); {
+			switch path := app.nav.router.Path(); {
 			case path == listPath:
 				app.creatorStickersPage("acme", wide)
 			case strings.HasPrefix(path, listPath+"/"):
@@ -461,7 +461,7 @@ func TestCreatorStickersListCreateEditDelete(t *testing.T) {
 	if err := os.WriteFile(coverPath, []byte("\x89PNG\r\n\x1a\nfake"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	app.pickFiles = func(multiple bool, filters []iuf.FileFilter) ([]string, error) {
+	app.shell.pickFiles = func(multiple bool, filters []iuf.FileFilter) ([]string, error) {
 		if multiple {
 			t.Error("pack cover picker should pick one file")
 		}
@@ -621,7 +621,7 @@ func TestCreatorStickerPackDetailUploadEditReorderDelete(t *testing.T) {
 	settleMotion(tt)
 	pumpUntil(t, tt, "pack detail", func() bool {
 		gets := src.getCallsSnapshot()
-		return app.router.Path() == creatorStickerPackPath("acme", "pack-cats") &&
+		return app.nav.router.Path() == creatorStickerPackPath("acme", "pack-cats") &&
 			len(gets) == 1 && gets[0] == "pack-cats" &&
 			tt.HasText("Cats") && tt.HasText("Cat stickers") && tt.HasText("cat") &&
 			tt.HasText("2/24") && tt.HasText("Wave") && tt.HasText(":cat+wave:") &&
@@ -636,7 +636,7 @@ func TestCreatorStickerPackDetailUploadEditReorderDelete(t *testing.T) {
 	if err := os.WriteFile(imgPath, []byte("\x89PNG\r\n\x1a\nfake"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	app.pickFiles = func(multiple bool, filters []iuf.FileFilter) ([]string, error) {
+	app.shell.pickFiles = func(multiple bool, filters []iuf.FileFilter) ([]string, error) {
 		if multiple {
 			t.Error("sticker image picker should pick one file")
 		}
@@ -829,7 +829,7 @@ func TestCreatorStickerPackDetailUploadEditReorderDelete(t *testing.T) {
 	pumpUntil(t, tt, "pack deleted and list shown", func() bool {
 		deleted := src.deletedPackIDs()
 		return len(deleted) == 1 && deleted[0] == "pack-cats" &&
-			app.router.Path() == creatorStickersPath("acme") &&
+			app.nav.router.Path() == creatorStickersPath("acme") &&
 			tt.HasText(locales.StickerPackDeleted()) && tt.HasText(locales.StickerPackEmpty())
 	})
 }

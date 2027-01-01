@@ -137,10 +137,10 @@ func TestDraftsPageFiltersActionsAndEdit(t *testing.T) {
 		t.Fatalf("open draft editor: %v", err)
 	}
 	pumpUntil(t, tt, "composer open", func() bool {
-		return app.router.Path() == pathComposePost && tt.HasText(locales.Save())
+		return app.nav.router.Path() == pathComposePost && tt.HasText(locales.Save())
 	})
 	settleMotion(tt)
-	app.momentState.title.Set("My draft edited")
+	app.compose.momentState.title.Set("My draft edited")
 	if err := tt.Click(locales.Save()); err != nil {
 		t.Fatalf("save draft: %v", err)
 	}

@@ -57,30 +57,27 @@ const (
 // The pill's curves are Flutter's easeOutCubic and easeInCubic, which
 // Solian's TaskOverlay moves on.
 var (
-	taskEaseOutCubic = ui.CubicBezier(0.215, 0.61, 0.355, 1)
-	taskEaseInCubic  = ui.CubicBezier(0.55, 0.055, 0.675, 0.19)
+	taskEaseOutCubic = iui.EaseOut
+	taskEaseInCubic  = iui.EaseIn
 
-	// taskLaneIn and taskLaneOut open and close the lane: 320 ms easeOutCubic
-	// in, 260 ms easeInCubic out (_TaskOverlayHostState._lane).
-	taskLaneIn  = ui.Animation{Duration: 320 * time.Millisecond, Ease: taskEaseOutCubic}
-	taskLaneOut = ui.Animation{Duration: 260 * time.Millisecond, Ease: taskEaseInCubic}
+	// taskLaneIn and taskLaneOut open and close the lane crisply along IUI's
+	// ease-out and ease-in curves.
+	taskLaneIn  = ui.Animation{Duration: iui.DurationSlow, Ease: iui.EaseOut}
+	taskLaneOut = ui.Animation{Duration: iui.DurationBase, Ease: iui.EaseIn}
 
-	// taskUnfoldMotion unfolds the sentence beside the ring 200 ms after the
-	// pill lands, over 300 ms easeOutCubic, and retracts it over 160 ms
-	// easeInCubic without waiting, so the pill is a bare ring again before
-	// the lane closes (TaskOverlay._unfoldDelay, _unfoldDuration,
-	// _retractDuration).
+	// taskUnfoldMotion unfolds the sentence beside the ring 160 ms after the
+	// pill lands, over 240 ms ease-out, and retracts it over 140 ms ease-in
+	// without waiting, so the pill is a bare ring again before the lane closes.
 	taskUnfoldMotion = ui.Animate(&ui.Transition{
-		Animation:    ui.Animation{Duration: 300 * time.Millisecond, Ease: taskEaseOutCubic, Delay: 200 * time.Millisecond},
+		Animation:    ui.Animation{Duration: iui.DurationSlow, Ease: iui.EaseOut, Delay: 160 * time.Millisecond},
 		Opacity:      true,
-		ExitDuration: 160 * time.Millisecond,
-		ExitEase:     taskEaseInCubic,
+		ExitDuration: 140 * time.Millisecond,
+		ExitEase:     iui.EaseIn,
 		ExitDelay:    -1,
 	})
 
-	// taskProgressMotion tweens the ring to each new progress over 260 ms
-	// easeOutCubic, as _TaskRing's TweenAnimationBuilder does.
-	taskProgressMotion = ui.Animation{Duration: 260 * time.Millisecond, Ease: taskEaseOutCubic}
+	// taskProgressMotion tweens the ring to each new progress over 220 ms.
+	taskProgressMotion = ui.Animation{Duration: 220 * time.Millisecond, Ease: iui.EaseMorph}
 )
 
 // taskOverlay mounts the floating pill. It is called once from the app
@@ -114,7 +111,7 @@ func (a *App) taskOverlay(c *ui.Context) {
 	// stacks on the app's canvas here; on desktop it stands in whenever the
 	// system overlay window does not show.
 	visible := func() bool {
-		return !a.taskWinShown.Get() && active.Get()
+		return !a.tasks.winShown.Get() && active.Get()
 	}
 	ui.OverlayTop(func() {
 		a.taskPillLane(c, visible, shown)
@@ -142,7 +139,7 @@ func (a *App) taskPillLane(c *ui.Context, visible func() bool, snap func() taskO
 		s.Opacity(func() float32 { return lane.Get() }),
 		s.Overflow(s.Clip),
 		s.Justify(s.End),
-	)).Hidden(func() bool { return a.taskSheet.Get() || lane.Get() <= 0.0001 }).PassThrough(true).Children(func() {
+	)).Hidden(func() bool { return a.tasks.sheet.Get() || lane.Get() <= 0.0001 }).PassThrough(true).Children(func() {
 		// The lane's own height, pinned to its lower edge: as the lane opens
 		// the pill rises out from behind the bottom edge, as Solian's
 		// OverflowBox keeps it while the clipped room above it grows.
@@ -160,9 +157,9 @@ func (a *App) taskPillLane(c *ui.Context, visible func() bool, snap func() taskO
 // chat composer so the pill never covers them on the canvas.
 func (a *App) taskOverlayClearance(c *ui.Context) float32 {
 	clear := a.bottomNavClearance(c)
-	if a.router.Path() == pathChat && a.chatRoomOpen != nil && a.chatRoomOpen.Get() {
+	if a.nav.router.Path() == pathChat && a.shell.chatRoomOpen != nil && a.shell.chatRoomOpen.Get() {
 		clear += 96
-		if a.chatActive != nil && a.chatActive.attachments != nil && len(a.chatActive.attachments.Get()) > 0 {
+		if a.shell.activeChat != nil && a.shell.activeChat.attachments != nil && len(a.shell.activeChat.attachments.Get()) > 0 {
 			clear += 128
 		}
 	}
@@ -188,7 +185,7 @@ func (a *App) taskPill(c *ui.Context, snap func() taskOverlaySnapshot, unfolded 
 				// in light mode (0.12) and deeper in dark (0.20), as Solian's
 				// Color.alphaBlend does.
 				alpha := float32(0.12)
-				if a.dark.Get() {
+				if a.shell.dark.Get() {
 					alpha = 0.20
 				}
 				return s.Background(taskStatusColor(snap().primary).Alpha(alpha).Over(iui.CardBg))
@@ -357,12 +354,12 @@ func taskProgressFraction(v float64) float64 {
 // sheet there: tapping the pill in the system overlay window does this, as
 // Solian's TaskOverlayWindowApp does.
 func (a *App) openTaskOverlaySheet() {
-	if a.win != nil {
-		a.win.Show()
-		a.win.Focus()
+	if a.shell.win != nil {
+		a.shell.win.Show()
+		a.shell.win.Focus()
 	}
-	if a.taskSheet != nil {
-		a.taskSheet.Set(true)
+	if a.tasks.sheet != nil {
+		a.tasks.sheet.Set(true)
 	}
 }
 
@@ -370,14 +367,14 @@ func (a *App) openTaskOverlaySheet() {
 // list, off the view's own build: overlaid windows are created from event
 // handlers, not mid-frame.
 func (a *App) postTaskOverlaySync(c *ui.Context, want bool) {
-	a.taskWinWant = want
-	if a.taskWinSyncPosted {
+	a.tasks.winWant = want
+	if a.tasks.winSyncPosted {
 		return
 	}
-	a.taskWinSyncPosted = true
+	a.tasks.winSyncPosted = true
 	c.Post(func() {
-		a.taskWinSyncPosted = false
-		a.syncTaskOverlayWindow(a.taskWinWant)
+		a.tasks.winSyncPosted = false
+		a.syncTaskOverlayWindow(a.tasks.winWant)
 	})
 }
 
@@ -390,26 +387,26 @@ func (a *App) syncTaskOverlayWindow(want bool) {
 		return
 	}
 	if !want {
-		if a.taskWin != nil && a.taskWin.showing.Peek() {
-			a.taskWin.hideAfter(taskOverlayExitCloseDelay)
+		if a.tasks.win != nil && a.tasks.win.showing.Peek() {
+			a.tasks.win.hideAfter(taskOverlayExitCloseDelay)
 		}
 		return
 	}
-	if a.taskWin == nil {
-		a.taskWin = a.newOverlayWindow(overlayWindowOptions{
+	if a.tasks.win == nil {
+		a.tasks.win = a.newOverlayWindow(overlayWindowOptions{
 			Title:   locales.TaskOverlay(),
 			Width:   taskOverlayWindowWidth,
 			Height:  taskOverlayWindowHeight,
 			Anchor:  overlayAnchorBottom,
 			Margin:  int(taskOverlayBottomMargin),
-			Showing: a.taskWinShown,
+			Showing: a.tasks.winShown,
 			Content: a.taskOverlayWindowView,
 		})
-		if a.taskWin == nil {
+		if a.tasks.win == nil {
 			return
 		}
 	}
-	a.taskWin.show()
+	a.tasks.win.show()
 }
 
 // taskOverlayWindowView is the overlay window's view: the pill alone on a
@@ -419,7 +416,7 @@ func (a *App) taskOverlayWindowView(ow *overlayWindow) {
 	c := ui.Current()
 	c.Root().Style(s.Background(s.Transparent))
 	ui.Effect(func() {
-		if a.dark.Get() {
+		if a.shell.dark.Get() {
 			c.SetTheme(iui.DarkTheme())
 		} else {
 			c.SetTheme(iui.LightTheme())

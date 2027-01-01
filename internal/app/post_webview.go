@@ -16,14 +16,14 @@ import (
 // SetWindow gives the app the host window so embedded WebViews (blog posts and
 // post embed_view cards) can be created with Window.NewWebView.
 func (a *App) SetWindow(w *iuf.Window) {
-	a.win = w
+	a.shell.win = w
 }
 
 func (a *App) newEmbeddedWebView(rawURL string) *iuf.WebView {
-	if a.win == nil || !iuf.WebViewAvailable() || strings.TrimSpace(rawURL) == "" {
+	if a.shell.win == nil || !iuf.WebViewAvailable() || strings.TrimSpace(rawURL) == "" {
 		return nil
 	}
-	wv, err := a.win.NewWebView(iuf.WebViewOptions{
+	wv, err := a.shell.win.NewWebView(iuf.WebViewOptions{
 		URL:         rawURL,
 		Transparent: true,
 		Page: iuf.PageOptions{

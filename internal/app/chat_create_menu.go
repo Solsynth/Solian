@@ -72,7 +72,7 @@ func (a *App) chatCreateMenuDialog(st *chatStore, c *ui.Context) {
 					btn.Children(func() {
 						av := ui.Box().Style(s.Of(s.Width(32), s.Height(32), s.NoShrink(true)))
 						av.Children(func() {
-							remoteAvatar(acc.Name, network.AccountPictureURL(a.server, &acc), iui.AvatarOptions{Size: iui.AvatarXs})
+							remoteAvatar(acc.Name, network.AccountPictureURL(a.session.server, &acc), iui.AvatarOptions{Size: iui.AvatarXs})
 						})
 						ui.Column().Style(s.Of(s.Grow(1), s.MinWidth(0), s.Gap(1))).Children(func() {
 							ui.Text(acc.DisplayName()).Style(s.Of(
@@ -96,7 +96,7 @@ func (a *App) chatCreateMenuDialog(st *chatStore, c *ui.Context) {
 			st.directResults.Set(nil)
 			return
 		}
-		search, ok := a.source.(storeAccountSearchSource)
+		search, ok := a.session.source.(storeAccountSearchSource)
 		if !ok {
 			return
 		}
@@ -150,7 +150,7 @@ func (a *App) chatCreateMenuItem(icon iui.Icon, title, subtitle string, onClick 
 }
 
 func (a *App) startDirectChat(st *chatStore, c *ui.Context, acc network.Account) {
-	src, ok := a.source.(interface {
+	src, ok := a.session.source.(interface {
 		CreateDirectChat(ctx context.Context, accountID string) (network.ChatRoom, error)
 	})
 	if !ok {

@@ -29,14 +29,14 @@ func TestTaskOverlayStacksOnCanvasAndYieldsToOverlayWindow(t *testing.T) {
 	})
 
 	// While the system overlay window shows the pill, the canvas keeps none.
-	app.taskWinShown.Set(true)
+	app.tasks.winShown.Set(true)
 	tt.Advance(400 * time.Millisecond)
 	tt.Frame()
 	if tt.HasText("Uploading a.png") {
 		t.Errorf("canvas pill still shows while the overlay window is up; texts = %q", tt.Texts())
 	}
 	// When the window leaves, the pill is back on the canvas.
-	app.taskWinShown.Set(false)
+	app.tasks.winShown.Set(false)
 	pumpUntil(t, tt, "canvas pill returns", func() bool { return tt.HasText("Uploading a.png") })
 }
 
@@ -96,7 +96,7 @@ func TestNotificationOverlayCapsulesAndDismiss(t *testing.T) {
 	app, tt := newTestApp(src, 1280, 820)
 	defer tt.Close()
 	tt.Frame()
-	c := app.wsCtx
+	c := app.realtime.ctx
 	if c == nil {
 		t.Fatal("app has no window context")
 	}
@@ -144,7 +144,7 @@ func TestNotificationOverlayPauseHoldsCountdown(t *testing.T) {
 	app, tt := newTestApp(src, 1280, 820)
 	defer tt.Close()
 	tt.Frame()
-	c := app.wsCtx
+	c := app.realtime.ctx
 
 	app.pushNotice(c, overlayNotice{
 		ID: "n3", Topic: "auth.login", Title: "New sign-in",
@@ -171,7 +171,7 @@ func TestNotificationOverlayNarrowFoldsTheRest(t *testing.T) {
 	app, tt := newTestApp(src, 480, 800)
 	defer tt.Close()
 	tt.Frame()
-	c := app.wsCtx
+	c := app.realtime.ctx
 
 	for i := 1; i <= 7; i++ {
 		app.pushNotice(c, overlayNotice{
@@ -221,16 +221,16 @@ func TestPushedNotificationPacket(t *testing.T) {
 	app, tt := newTestApp(src, 1280, 820)
 	defer tt.Close()
 	tt.Frame()
-	app.notifUnread.Set(0)
+	app.realtime.notifUnread.Set(0)
 	pkt, _ := json.Marshal(map[string]any{
 		"id": "n43", "topic": "post.replies", "title": "Reply arrived", "content": "Bob answered",
 	})
-	app.handleAppWSPacket(app.wsCtx, network.WSPacket{Type: "notifications.new", Data: pkt})
+	app.realtime.handlePacket(app.realtime.ctx, network.WSPacket{Type: "notifications.new", Data: pkt})
 	pumpUntil(t, tt, "packet notice", func() bool {
 		return tt.HasText("Reply arrived") && tt.HasText("Bob answered")
 	})
-	if app.notifUnread.Peek() != 1 {
-		t.Errorf("unread = %d, want 1", app.notifUnread.Peek())
+	if app.realtime.notifUnread.Peek() != 1 {
+		t.Errorf("unread = %d, want 1", app.realtime.notifUnread.Peek())
 	}
 }
 
@@ -241,7 +241,7 @@ func TestNotificationOverlayHoverPause(t *testing.T) {
 	app, tt := newTestApp(src, 1280, 820)
 	defer tt.Close()
 	tt.Frame()
-	c := app.wsCtx
+	c := app.realtime.ctx
 
 	app.pushNotice(c, overlayNotice{
 		ID: "n3", Topic: "auth.login", Title: "New sign-in",

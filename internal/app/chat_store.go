@@ -48,7 +48,8 @@ const (
 	chatFilterDirect = 1
 	chatFilterGroup  = 2
 
-	chatMessagePageSize = 40
+	chatMessagePageSize         = 40
+	chatAnimationBatchThreshold = 10
 
 	chatActivityTTL           = 6 * time.Second
 	chatTypingCleanupInterval = 5 * time.Second
@@ -56,6 +57,13 @@ const (
 	chatUploadThrottle        = 1 * time.Second
 	chatSubscribeRefresh      = 4 * time.Minute
 )
+
+// chatFriendsOverviewSource optionally supplies online friends presence for
+// the chat list quick-access strip and DM online badges (implemented by
+// *network.Client via DashboardSource).
+type chatFriendsOverviewSource interface {
+	ListFriendsOverview(ctx context.Context, includeOffline bool) ([]network.FriendOverviewItem, error)
+}
 
 // chatActivityStatus is one active peer typing/speaking/uploading indicator,
 // mirroring Solian's ChatActivityStatus in lib/chat/pods/chat_subscribe.dart.
@@ -98,6 +106,18 @@ func (e chatEntry) key() string {
 	}
 	if e.msg.ClientMessageID != "" {
 		return "local:" + e.msg.ClientMessageID
+	}
+	return fmt.Sprintf("ts:%d", e.msg.CreatedAt.UnixNano())
+}
+
+// stableKey returns an identity key that stays constant across optimistic send
+// and server confirmation (matching Solian's `message.clientMessageId ?? message.id`).
+func (e chatEntry) stableKey() string {
+	if e.msg.ClientMessageID != "" {
+		return "c:" + e.msg.ClientMessageID
+	}
+	if e.msg.ID != "" {
+		return "m:" + e.msg.ID
 	}
 	return fmt.Sprintf("ts:%d", e.msg.CreatedAt.UnixNano())
 }
@@ -150,6 +170,7 @@ type chatStore struct {
 	messagesByRoom     *ui.Signal[map[string][]chatEntry]
 	hasMoreOlder       *ui.Signal[map[string]bool]
 	onlineByRoom       *ui.Signal[map[string]network.ChatOnlineStatus]
+	onlineFriends      *ui.Signal[map[string]network.FriendOverviewItem]
 	myMemberByRoom     *ui.Signal[map[string]network.ChatMember]
 	activitiesByRoom   *ui.Signal[map[string][]chatActivityStatus]
 	readReceiptsByRoom *ui.Signal[map[string]map[string]time.Time]
@@ -213,6 +234,15 @@ type chatStore struct {
 
 	listScroll *ui.ScrollState
 	msgScroll  *ui.ScrollState
+
+	// New-message entrance animation tracking (mirrors Solian's
+	// RoomMessageList + MessageItemWrapper: skip initial load, older history,
+	// and large batches >= 10, and animate each newly arriving key once).
+	roomLoaded         map[string]bool
+	seenMsgKeys        map[string]map[string]struct{}
+	animateMsgStagger  map[string]map[string]int
+	stickToBottomUntil time.Time
+	lastStickMaxY      float32
 
 	seenUnreadIDs    *boundedIDSet
 	lastTypingSentAt time.Time
@@ -331,6 +361,7 @@ func newChatStore(a *App, c *ui.Context, cs ChatSource) *chatStore {
 		messagesByRoom:         ui.NewSignalFunc(map[string][]chatEntry{}, nil),
 		hasMoreOlder:           ui.NewSignalFunc(map[string]bool{}, nil),
 		onlineByRoom:           ui.NewSignalFunc(map[string]network.ChatOnlineStatus{}, nil),
+		onlineFriends:          ui.NewSignalFunc(map[string]network.FriendOverviewItem{}, nil),
 		myMemberByRoom:         ui.NewSignalFunc(map[string]network.ChatMember{}, nil),
 		activitiesByRoom:       ui.NewSignalFunc(map[string][]chatActivityStatus{}, nil),
 		readReceiptsByRoom:     ui.NewSignalFunc(map[string]map[string]time.Time{}, nil),
@@ -386,6 +417,9 @@ func newChatStore(a *App, c *ui.Context, cs ChatSource) *chatStore {
 		errMsg:                 ui.NewSignal(""),
 		listScroll:             ui.NewScrollState(),
 		msgScroll:              ui.NewScrollState(),
+		roomLoaded:             map[string]bool{},
+		seenMsgKeys:            map[string]map[string]struct{}{},
+		animateMsgStagger:      map[string]map[string]int{},
 		seenUnreadIDs:          newBoundedIDSet(512),
 		nowFn:                  time.Now,
 	}
@@ -397,7 +431,7 @@ func (st *chatStore) wsClient() *network.WSClient {
 		return st.ws
 	}
 	if st.app != nil {
-		return st.app.ws
+		return st.app.realtime.ws
 	}
 	return nil
 }
@@ -425,14 +459,14 @@ func (st *chatStore) close() {
 }
 
 func (st *chatStore) myAccountID() string {
-	if me := st.app.me.Get(); me != nil {
+	if me := st.app.session.me.Get(); me != nil {
 		return me.ID
 	}
 	return ""
 }
 
 func (st *chatStore) myAccountIDPeek() string {
-	if me := st.app.me.Peek(); me != nil {
+	if me := st.app.session.me.Peek(); me != nil {
 		return me.ID
 	}
 	return ""
@@ -462,7 +496,7 @@ func (st *chatStore) myMemberInRoomPeek(roomID string) *network.ChatMember {
 }
 
 func (st *chatStore) syncAppChatUnread(sums map[string]network.ChatSummary) {
-	if st.app == nil || st.app.chatUnread == nil {
+	if st.app == nil || st.app.realtime.chatUnread == nil {
 		return
 	}
 	total := 0
@@ -472,7 +506,7 @@ func (st *chatStore) syncAppChatUnread(sums map[string]network.ChatSummary) {
 	if total < 0 {
 		total = 0
 	}
-	st.app.chatUnread.Set(total)
+	st.app.realtime.chatUnread.Set(total)
 }
 
 func (st *chatStore) applyUnreadForArrival(roomID string, msg network.ChatMessage) {
@@ -507,8 +541,8 @@ func (st *chatStore) applyUnreadForArrival(roomID string, msg network.ChatMessag
 	}
 	sums[roomID] = sm
 	st.summaries.Set(sums)
-	if count && st.app != nil && st.app.chatUnread != nil {
-		st.app.chatUnread.Set(st.app.chatUnread.Peek() + 1)
+	if count && st.app != nil && st.app.realtime.chatUnread != nil {
+		st.app.realtime.chatUnread.Set(st.app.realtime.chatUnread.Peek() + 1)
 	}
 }
 
@@ -925,8 +959,8 @@ func (st *chatStore) start() {
 	}
 	// Ensure current account ID is known so DM titles and own-message bubbles
 	// resolve immediately.
-	if st.app.me.Peek() == nil {
-		if as, ok := st.app.source.(CurrentAccountSource); ok {
+	if st.app.session.me.Peek() == nil {
+		if as, ok := st.app.session.source.(CurrentAccountSource); ok {
 			go func() {
 				me, err := as.GetCurrentAccount(st.ctx)
 				if err != nil || st.ctx.Err() != nil {
@@ -934,7 +968,7 @@ func (st *chatStore) start() {
 				}
 				st.c.Post(func() {
 					cp := me
-					st.app.me.Set(&cp)
+					st.app.session.me.Set(&cp)
 				})
 			}()
 		}
@@ -944,12 +978,12 @@ func (st *chatStore) start() {
 
 	// Share the app-level WebSocket connection (established at startup); keep a
 	// gentle fallback sync only when the socket is not connected.
-	if !isStubSource(st.app.source) && strings.TrimSpace(st.app.token) != "" {
+	if !isStubSource(st.app.session.source) && strings.TrimSpace(st.app.session.token) != "" {
 		st.wsEnabled = true
-		st.app.startWebSocket(st.c)
-		st.wsState.Set(st.app.wsState.Peek())
-		st.unsubWS = st.app.addWSListener(st.handleWSPacket)
-		st.unsubWSState = st.app.addWSStateListener(func(state network.WSState, isReconnect bool) {
+		st.app.realtime.start(st.c)
+		st.wsState.Set(st.app.realtime.state.Peek())
+		st.unsubWS = st.app.realtime.addListener(st.handleWSPacket)
+		st.unsubWSState = st.app.realtime.addStateListener(func(state network.WSState, isReconnect bool) {
 			if st.ctx.Err() != nil {
 				return
 			}
@@ -978,7 +1012,7 @@ func (st *chatStore) reconnectWS() {
 	if !st.wsEnabled {
 		return
 	}
-	st.app.restartWebSocket(st.c)
+	st.app.realtime.restart(st.c)
 }
 
 func (st *chatStore) handleWSPacket(pkt network.WSPacket) {
@@ -1024,7 +1058,7 @@ func (st *chatStore) handleWSPacket(pkt network.WSPacket) {
 
 		active := st.activeRoomID.Peek()
 		wasNearBottom := st.msgScroll.MaxY()-st.msgScroll.Y() < 120
-		st.applyRoomMessages(roomID, []network.ChatMessage{msg}, 0, false)
+		st.applyRoomMessagesWithOptions(roomID, []network.ChatMessage{msg}, 0, false, true)
 		if active == roomID {
 			if wasNearBottom {
 				st.scrollToBottom(true)
@@ -1181,6 +1215,57 @@ func (st *chatStore) loadRooms() {
 	}()
 
 	st.fetchSummaries()
+	st.fetchOnlineFriends()
+}
+
+func (st *chatStore) fetchOnlineFriends() {
+	if st.app == nil || st.app.session.source == nil {
+		return
+	}
+	if fs, ok := st.app.session.source.(chatFriendsOverviewSource); ok {
+		go func() {
+			items, err := fs.ListFriendsOverview(st.ctx, false)
+			if err != nil || st.ctx.Err() != nil {
+				return
+			}
+			online := make(map[string]network.FriendOverviewItem, len(items))
+			for _, f := range items {
+				if f.Account.ID != "" && f.ShowsOnlinePresence() {
+					online[f.Account.ID] = f
+				}
+			}
+			st.c.Post(func() {
+				st.onlineFriends.Set(online)
+			})
+		}()
+		return
+	}
+	if fs, ok := st.app.session.source.(FriendsSource); ok {
+		go func() {
+			items, err := fs.ListFriends(st.ctx)
+			if err != nil || st.ctx.Err() != nil {
+				return
+			}
+			online := make(map[string]network.FriendOverviewItem, len(items))
+			for _, f := range items {
+				if !f.Online || f.Publisher == nil || f.Publisher.ID == "" {
+					continue
+				}
+				id := f.Publisher.ID
+				online[id] = network.FriendOverviewItem{
+					Account: network.Account{
+						ID:   id,
+						Name: f.Publisher.Name,
+						Nick: f.Publisher.Nick,
+					},
+					Status: network.AccountStatus{IsOnline: true},
+				}
+			}
+			st.c.Post(func() {
+				st.onlineFriends.Set(online)
+			})
+		}()
+	}
 }
 
 func (st *chatStore) fetchSummaries() {
@@ -1236,6 +1321,9 @@ func (st *chatStore) selectRoom(roomID string) {
 		st.messageEls = map[string]ui.Element{}
 		st.composerExpanded.Set(false)
 		st.clearAttachments()
+		// Returning to a previously visited room should not replay past enter animations.
+		delete(st.animateMsgStagger, roomID)
+		st.stickToBottomUntil = time.Time{}
 	}
 	st.clearRoomUnread(roomID)
 
@@ -1276,7 +1364,8 @@ func (st *chatStore) selectRoom(roomID string) {
 				showSnackbar(st.c, err.Error())
 				return
 			}
-			st.applyRoomMessages(roomID, msgs, total, true)
+			st.applyRoomMessagesWithOptions(roomID, msgs, total, true, false)
+			st.roomLoaded[roomID] = true
 			st.scrollToBottom(false)
 		})
 	}()
@@ -1336,7 +1425,7 @@ func (st *chatStore) syncLatestMessages(roomID string) {
 			}
 			wasNearBottom := st.msgScroll.MaxY()-st.msgScroll.Y() < 120
 			prevCount := len(st.messagesByRoom.Peek()[roomID])
-			st.applyRoomMessages(roomID, msgs, total, false)
+			st.applyRoomMessagesWithOptions(roomID, msgs, total, false, true)
 			if wasNearBottom && len(st.messagesByRoom.Peek()[roomID]) > prevCount {
 				st.scrollToBottom(true)
 			}
@@ -1390,8 +1479,13 @@ func (st *chatStore) loadOlderMessages(roomID string) {
 }
 
 func (st *chatStore) applyRoomMessages(roomID string, incoming []network.ChatMessage, total int, resetHasMore bool) {
+	st.applyRoomMessagesWithOptions(roomID, incoming, total, resetHasMore, false)
+}
+
+func (st *chatStore) applyRoomMessagesWithOptions(roomID string, incoming []network.ChatMessage, total int, resetHasMore, animateNew bool) {
 	curMap := cloneMap(st.messagesByRoom.Peek())
 	merged := mergeChatEntries(curMap[roomID], incoming)
+	st.recordAnimationEligibility(roomID, merged, animateNew)
 	curMap[roomID] = merged
 	st.messagesByRoom.Set(curMap)
 
@@ -1434,8 +1528,8 @@ func (st *chatStore) clearRoomUnread(roomID string) {
 		cur.HasUnread = false
 		next[roomID] = cur
 		st.summaries.Set(next)
-		if decrement > 0 && st.app != nil && st.app.chatUnread != nil {
-			st.app.chatUnread.Set(max(st.app.chatUnread.Peek()-decrement, 0))
+		if decrement > 0 && st.app != nil && st.app.realtime.chatUnread != nil {
+			st.app.realtime.chatUnread.Set(max(st.app.realtime.chatUnread.Peek()-decrement, 0))
 		}
 	}
 }
@@ -1463,8 +1557,8 @@ func (st *chatStore) markAllRead() {
 				sums[k] = v
 			}
 			st.summaries.Set(sums)
-			if st.app != nil && st.app.chatUnread != nil {
-				st.app.chatUnread.Set(0)
+			if st.app != nil && st.app.realtime.chatUnread != nil {
+				st.app.realtime.chatUnread.Set(0)
 			}
 		})
 	}()
@@ -1564,7 +1658,7 @@ func (st *chatStore) submitComposer() {
 		cp := mem
 		optimistic.SenderID = mem.ID
 		optimistic.Sender = &cp
-	} else if me := st.app.me.Peek(); me != nil {
+	} else if me := st.app.session.me.Peek(); me != nil {
 		optimistic.Sender = &network.ChatMember{
 			AccountID: me.ID,
 			Account: &network.Account{
@@ -1582,6 +1676,8 @@ func (st *chatStore) submitComposer() {
 		localAttachments: atts,
 		uploading:        len(atts) > 0,
 	})
+	st.roomLoaded[roomID] = true
+	st.recordAnimationEligibility(roomID, curMap[roomID], true)
 	st.messagesByRoom.Set(curMap)
 	st.scrollToBottom(true)
 
@@ -1885,14 +1981,60 @@ func (st *chatStore) toggleGroupCollapsed(key string) {
 	st.collapsedGroups.Set(next)
 }
 
+func (st *chatStore) recordAnimationEligibility(roomID string, entries []chatEntry, animateNew bool) {
+	seen := st.seenMsgKeys[roomID]
+	if seen == nil {
+		seen = make(map[string]struct{}, len(entries))
+		st.seenMsgKeys[roomID] = seen
+	}
+	var unseen []string
+	for _, e := range entries {
+		k := e.stableKey()
+		if _, ok := seen[k]; !ok {
+			unseen = append(unseen, k)
+		}
+	}
+	if animateNew && st.roomLoaded[roomID] && len(unseen) > 0 && len(unseen) < chatAnimationBatchThreshold {
+		staggers := st.animateMsgStagger[roomID]
+		if staggers == nil {
+			staggers = make(map[string]int, len(unseen))
+			st.animateMsgStagger[roomID] = staggers
+		}
+		for i, k := range unseen {
+			staggers[k] = i % 5
+		}
+	}
+	for _, k := range unseen {
+		seen[k] = struct{}{}
+	}
+}
+
+func (st *chatStore) messageEnterStagger(roomID, stableKey string) (int, bool) {
+	staggers := st.animateMsgStagger[roomID]
+	if staggers == nil {
+		return 0, false
+	}
+	idx, ok := staggers[stableKey]
+	return idx, ok
+}
+
 func (st *chatStore) scrollToBottom(animated bool) {
 	maxY := st.msgScroll.MaxY()
 	if maxY <= 0 {
 		maxY = 1e6
 	}
 	if animated {
-		st.msgScroll.ScrollTo(0, maxY, ui.Animation{Duration: 220 * time.Millisecond, Ease: ui.EaseOutCubic})
+		// Track expanding new-message rows for the duration of their enter
+		// collapse animation (~600ms covers 400ms + max 200ms stagger).
+		now := st.c.Now()
+		if now.IsZero() {
+			now = time.Now()
+		}
+		st.stickToBottomUntil = now.Add(650 * time.Millisecond)
+		st.lastStickMaxY = st.msgScroll.MaxY()
+		st.msgScroll.ScrollTo(0, maxY, ui.Animation{Duration: 260 * time.Millisecond, Ease: ui.CubicBezier(0.25, 1, 0.5, 1)})
 	} else {
+		st.stickToBottomUntil = time.Time{}
 		st.msgScroll.ScrollTo(0, maxY)
 	}
 }

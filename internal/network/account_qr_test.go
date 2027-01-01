@@ -214,7 +214,7 @@ func TestAccountQRPayloadHelpers(t *testing.T) {
 	if bare := BuildWalletTransferQRData("WALLET123", "  "); strings.Contains(bare, "name=") || !strings.Contains(bare, "publicId=WALLET123") {
 		t.Fatalf("transfer payload without name = %q", bare)
 	}
-	if got := BuildWalletTransferRequestShareURL("req-1"); got != "https://solian.app/wallet/transfer/requests/req-1" {
+	if got := BuildWalletTransferRequestShareURL("req-1"); got != "https://solian.app/stargate/transfer/requests/req-1" {
 		t.Fatalf("request share url = %q", got)
 	}
 
@@ -223,7 +223,7 @@ func TestAccountQRPayloadHelpers(t *testing.T) {
 		"https://solian.app/auth/qr/qr-2":         "qr-2",
 		"https://cdn.solian.app/auth/qr/qr-3?x=1": "qr-3",
 		"https://solian.app/accounts/alice":       "",
-		"solian://wallet/transfer?publicId=ABCD":  "",
+		"solian://stargate/transfer?publicId=ABCD":  "",
 		"":                                        "",
 	} {
 		if got := ParseAuthQRChallengeID(raw); got != want {

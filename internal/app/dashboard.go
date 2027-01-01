@@ -100,8 +100,8 @@ func resolveDashboardCardLayouts(layouts []string) []string {
 }
 
 func (a *App) dashboardConfigPath() string {
-	if a.sessionPath != "" {
-		return filepath.Join(filepath.Dir(a.sessionPath), "dashboard.json")
+	if a.session.path != "" {
+		return filepath.Join(filepath.Dir(a.session.path), "dashboard.json")
 	}
 	return ""
 }
@@ -195,7 +195,7 @@ type dashboardState struct {
 }
 
 func (st *dashboardState) fetchWeather() {
-	ds, ok := st.app.source.(DashboardSource)
+	ds, ok := st.app.session.source.(DashboardSource)
 	if !ok {
 		st.weatherLoading.Set(false)
 		st.weatherErr.Set(locales.WeatherLoadFailed())
@@ -218,7 +218,7 @@ func (st *dashboardState) fetchWeather() {
 }
 
 func (st *dashboardState) performCheckIn() {
-	ds, ok := st.app.source.(DashboardSource)
+	ds, ok := st.app.session.source.(DashboardSource)
 	if !ok || st.checkingIn.Peek() {
 		return
 	}
@@ -247,7 +247,7 @@ func (st *dashboardState) performCheckIn() {
 //     chatList, fortuneGraph), bottom-right Customize pill, and full modals.
 func (a *App) dashboardPage(wide func() bool) {
 	c := ui.Current()
-	isAuthed := strings.TrimSpace(a.token) != "" || a.me.Get() != nil
+	isAuthed := strings.TrimSpace(a.session.token) != "" || a.session.me.Get() != nil
 	dashScroll := ui.NewScrollState()
 	a.observeBottomNavScroll(dashScroll)
 
@@ -309,7 +309,7 @@ func (a *App) dashboardPage(wide func() bool) {
 			}
 		}()
 
-		if ds, ok := a.source.(DashboardSource); ok {
+		if ds, ok := a.session.source.(DashboardSource); ok {
 			st.checkInLoading.Set(true)
 			go func() {
 				res, err := ds.GetCheckInResultToday(ctx)
@@ -370,15 +370,15 @@ func (a *App) dashboardPage(wide func() bool) {
 					}
 					c.Post(func() {
 						st.notifUnread.Set(unread)
-						if strings.TrimSpace(a.token) != "" && a.notifUnread != nil {
-							a.notifUnread.Set(unread)
+						if strings.TrimSpace(a.session.token) != "" && a.realtime.notifUnread != nil {
+							a.realtime.notifUnread.Set(unread)
 						}
 					})
 				}
 			}()
 
 			st.fetchWeather()
-		} else if frs, ok := a.source.(FriendsSource); ok {
+		} else if frs, ok := a.session.source.(FriendsSource); ok {
 			// Fallback for stubs that only implement FriendsSource.
 			st.friendsLoading.Set(true)
 			go func() {
@@ -414,7 +414,7 @@ func (a *App) dashboardPage(wide func() bool) {
 			}()
 		}
 
-		if fs, ok := a.source.(FeaturedSource); ok {
+		if fs, ok := a.session.source.(FeaturedSource); ok {
 			st.featuredLoading.Set(true)
 			go func() {
 				list, err := fs.ListFeaturedPosts(ctx)
@@ -429,7 +429,7 @@ func (a *App) dashboardPage(wide func() bool) {
 			}()
 		}
 
-		if ns, ok := a.source.(NotificationSource); ok {
+		if ns, ok := a.session.source.(NotificationSource); ok {
 			st.notifsLoading.Set(true)
 			go func() {
 				list, err := ns.ListNotifications(ctx, 0, 5)
@@ -440,7 +440,7 @@ func (a *App) dashboardPage(wide func() bool) {
 						return
 					}
 					st.notifs.Set(list)
-					if _, hasDS := a.source.(DashboardSource); !hasDS {
+					if _, hasDS := a.session.source.(DashboardSource); !hasDS {
 						unread := 0
 						for _, n := range list {
 							if n.ViewedAt == nil {
@@ -453,7 +453,7 @@ func (a *App) dashboardPage(wide func() bool) {
 			}()
 		}
 
-		if cs, ok := a.source.(ChatSource); ok {
+		if cs, ok := a.session.source.(ChatSource); ok {
 			st.roomsLoading.Set(true)
 			go func() {
 				list, err := cs.ListChatRooms(ctx)
@@ -467,7 +467,7 @@ func (a *App) dashboardPage(wide func() bool) {
 				})
 			}()
 		}
-		if css, ok := a.source.(ChatSummarySource); ok {
+		if css, ok := a.session.source.(ChatSummarySource); ok {
 			go func() {
 				if sum, err := css.GetChatSummary(ctx); err == nil {
 					c.Post(func() { st.chatSummary.Set(sum) })
@@ -593,18 +593,17 @@ func (a *App) dashboardPage(wide func() bool) {
 			a.dashboardOracleModal(st)
 		}
 
-		// Narrow screens float only a glass hamburger at top-left (no header pill).
+		// Narrow screens float only a crisp glass hamburger at top-left (no header pill).
 		ui.Show(func() bool { return !wide() }, func() {
 			btn := ui.ButtonBase().Label(locales.OpenNavigation()).Tooltip(locales.OpenNavigation()).Style(s.Of(
 				s.Position(s.Absolute), s.Left(12), s.Top(12), s.ZIndex(50),
 				s.Width(48), s.Height(48), s.Radius(24),
 				s.Align(s.Center), s.Justify(s.Center),
-				s.Background(iui.FrameBg), s.TextColor(iui.BaseContent),
-				s.Shadow(pillShadow),
+				chatFloatSurface, s.TextColor(iui.BaseContent),
 				s.Hover(s.Background(iui.PillBg)),
 				headerMotion,
 			))
-			btn.OnClick(func() { a.menuOpen.Set(!a.menuOpen.Peek()) })
+			btn.OnClick(func() { a.shell.menuOpen.Set(!a.shell.menuOpen.Peek()) })
 			btn.Children(func() {
 				iui.MenuIcon.Element(22).Style(s.Of(s.Width(22), s.Height(22), s.TextColor(iui.BaseContent)))
 			})
@@ -613,19 +612,17 @@ func (a *App) dashboardPage(wide func() bool) {
 }
 
 func (a *App) dashCustomizeButton(st *dashboardState, floating bool) {
-	bg := iui.CardBg
-	if !floating {
-		bg = iui.RailActiveBg
-	}
 	base := s.Of(
 		s.Direction(s.Horizontal), s.Align(s.Center), s.Justify(s.Center),
 		s.Padding(10, 16), s.Gap(8),
-		s.Radius(iui.RadiusCapsule), s.Background(bg),
+		s.Radius(iui.RadiusCapsule),
 		s.Hover(s.Background(iui.PillBg)),
 		headerMotion,
 	)
 	if floating {
-		base = s.Of(base, s.Shadow(pillShadow))
+		base = s.Of(base, chatFloatSurface)
+	} else {
+		base = s.Of(base, s.Background(iui.RailActiveBg), s.BorderWidth(1), s.BorderColor(chatCanvasBorder))
 	}
 	btn := ui.ButtonBase().Label(locales.DashCustomize()).Style(base)
 	btn.OnClick(func() { st.customizeOpen.Set(true) })
@@ -739,6 +736,7 @@ func (a *App) dashboardUnauthorizedCard(wide func() bool) {
 		s.Width(s.Fill), s.MaxWidth(420), s.Padding(padY, padX),
 		s.Radius(iui.RadiusCard), s.Background(iui.CardBg),
 		s.Align(s.Center), s.Gap(12),
+		iui.ContentMotion, s.Enter(s.Opacity(0), s.Y(8), s.Scale(0.98)),
 	))
 	card.Children(func() {
 		if bm := assets.HelloSticker(); bm != nil {

@@ -57,31 +57,31 @@ const (
 	// AnimatedNotificationItem): the sentence starts unfolding 280 ms after
 	// the drop lands, over 320 ms, and retracts over 160 ms; the capsule
 	// drops in over 300 ms and leaves over 250 ms.
-	notificationExpandDelay      = 280 * time.Millisecond
-	notificationExpandDuration   = 320 * time.Millisecond
-	notificationCollapseDuration = 160 * time.Millisecond
-	notificationEnterDuration    = 300 * time.Millisecond
-	notificationExitDuration     = 250 * time.Millisecond
+	notificationExpandDelay      = 220 * time.Millisecond
+	notificationExpandDuration   = iui.DurationSlow
+	notificationCollapseDuration = 140 * time.Millisecond
+	notificationEnterDuration    = iui.DurationSlow
+	notificationExitDuration     = iui.DurationBase
 )
 
 var (
 	// notificationUnfoldMotion unfolds the sentence beside the leading ring
 	// and retracts it while the capsule is still on screen.
 	notificationUnfoldMotion = ui.Animate(&ui.Transition{
-		Animation:    ui.Animation{Duration: notificationExpandDuration, Ease: taskEaseOutCubic, Delay: notificationExpandDelay},
+		Animation:    ui.Animation{Duration: notificationExpandDuration, Ease: iui.EaseOut, Delay: notificationExpandDelay},
 		Opacity:      true,
 		ExitDuration: notificationCollapseDuration,
-		ExitEase:     taskEaseInCubic,
+		ExitEase:     iui.EaseIn,
 		ExitDelay:    -1,
 	})
 	// notificationEnterMotion drops a capsule in from above the lane while it
 	// takes its room, and lifts it back out as it leaves.
 	notificationEnterMotion = ui.Animate(&ui.Transition{
-		Animation:    ui.Animation{Duration: notificationEnterDuration, Ease: taskEaseOutCubic},
+		Animation:    ui.Animation{Duration: notificationEnterDuration, Ease: iui.EaseOut},
 		Opacity:      true,
 		Pose:         true,
 		ExitDuration: notificationExitDuration,
-		ExitEase:     taskEaseOutCubic,
+		ExitEase:     iui.EaseIn,
 	})
 )
 
@@ -126,6 +126,12 @@ type notificationOverlayStore struct {
 	paused       *ui.Signal[bool]
 	timers       map[string]*noticeTimer
 	removeTimers map[string]func()
+
+	// The desktop top overlay window.
+	win           *overlayWindow
+	winShown      *ui.Signal[bool]
+	winWant       bool
+	winSyncPosted bool
 }
 
 func newNotificationOverlayStore() *notificationOverlayStore {
@@ -134,6 +140,7 @@ func newNotificationOverlayStore() *notificationOverlayStore {
 		paused:       ui.NewSignal(false),
 		timers:       map[string]*noticeTimer{},
 		removeTimers: map[string]func(){},
+		winShown:     ui.NewSignal(false),
 	}
 }
 
@@ -318,14 +325,14 @@ func (a *App) clearNotices() {
 // postNoticeOverlaySync keeps the system top overlay window in step with the
 // notices, off the view's own build.
 func (a *App) postNoticeOverlaySync(c *ui.Context, want bool) {
-	a.noticeWinWant = want
-	if a.noticeWinSyncPosted {
+	a.notices.winWant = want
+	if a.notices.winSyncPosted {
 		return
 	}
-	a.noticeWinSyncPosted = true
+	a.notices.winSyncPosted = true
 	c.Post(func() {
-		a.noticeWinSyncPosted = false
-		a.syncNoticeOverlayWindow(a.noticeWinWant)
+		a.notices.winSyncPosted = false
+		a.syncNoticeOverlayWindow(a.notices.winWant)
 	})
 }
 
@@ -337,26 +344,26 @@ func (a *App) syncNoticeOverlayWindow(want bool) {
 		return
 	}
 	if !want {
-		if a.noticeWin != nil && a.noticeWin.showing.Peek() {
-			a.noticeWin.hide()
+		if a.notices.win != nil && a.notices.win.showing.Peek() {
+			a.notices.win.hide()
 		}
 		return
 	}
-	if a.noticeWin == nil {
-		a.noticeWin = a.newOverlayWindow(overlayWindowOptions{
+	if a.notices.win == nil {
+		a.notices.win = a.newOverlayWindow(overlayWindowOptions{
 			Title:   locales.NotificationsTitle(),
 			Width:   notificationWindowWidth,
 			Height:  notificationWindowHeight,
 			Anchor:  overlayAnchorTop,
 			Margin:  notificationWindowTop,
-			Showing: a.noticeWinShown,
+			Showing: a.notices.winShown,
 			Content: a.noticeWindowView,
 		})
-		if a.noticeWin == nil {
+		if a.notices.win == nil {
 			return
 		}
 	}
-	a.noticeWin.show()
+	a.notices.win.show()
 }
 
 // notificationsOverlay mounts the notification lane. On phones and browsers,
@@ -371,7 +378,7 @@ func (a *App) notificationsOverlay(c *ui.Context) {
 		a.postNoticeOverlaySync(c, len(a.notices.items.Get()) > 0)
 	})
 	ui.OverlayTop(func() {
-		ui.Show(func() bool { return !a.noticeWinShown.Get() }, func() {
+		ui.Show(func() bool { return !a.notices.winShown.Get() }, func() {
 			ui.Box().Style(s.Of(
 				s.Position(s.Absolute), s.Left(0), s.Right(0),
 				s.Top(func() float32 { return c.SafeArea().Get().Top + a.notificationLaneTop() }),
@@ -525,9 +532,9 @@ func (a *App) noticeCapsule(c *ui.Context, n *overlayNotice) ui.Element {
 
 	capsule := ui.ButtonBase().Label(label).OnClick(func() {
 		if strings.TrimSpace(n.ActionURI) != "" {
-			if a.win != nil {
-				a.win.Show()
-				a.win.Focus()
+			if a.shell.win != nil {
+				a.shell.win.Show()
+				a.shell.win.Focus()
 			}
 			a.openNotifications()
 		}
@@ -541,7 +548,7 @@ func (a *App) noticeCapsule(c *ui.Context, n *overlayNotice) ui.Element {
 			// The fill tints the surface with the topic's tone: 0.11 in
 			// light mode, 0.18 in dark.
 			alpha := float32(0.11)
-			if a.dark.Get() {
+			if a.shell.dark.Get() {
 				alpha = 0.18
 			}
 			return s.Background(tone.Alpha(alpha).Over(iui.CardBg))
@@ -561,7 +568,7 @@ func (a *App) noticeCapsule(c *ui.Context, n *overlayNotice) ui.Element {
 		)).Children(func() {
 			ui.Dynamic(func() {
 				track := tone.Alpha(0.12)
-				if a.dark.Get() {
+				if a.shell.dark.Get() {
 					track = tone.Alpha(0.16)
 				}
 				iui.ProgressRing(iui.ProgressRingOptions{
@@ -586,7 +593,7 @@ func (a *App) noticeCapsule(c *ui.Context, n *overlayNotice) ui.Element {
 				ui.Box().Style(s.Of(
 					s.Width(28), s.Height(28), s.Radius(14), s.Overflow(s.Clip),
 				)).Children(func() {
-					remoteAvatar(primary, network.FileURL(a.server, n.Pfp, ""), iui.AvatarOptions{Size: 28})
+					remoteAvatar(primary, network.FileURL(a.session.server, n.Pfp, ""), iui.AvatarOptions{Size: 28})
 				})
 			} else {
 				noticeTopicIcon(n.Topic).Element(notificationCapsuleGlyph).Style(s.Of(
@@ -641,6 +648,7 @@ func (a *App) noticeCapsule(c *ui.Context, n *overlayNotice) ui.Element {
 						s.Width(notificationCloseSize), s.Height(notificationCloseSize),
 						s.Radius(12), s.Align(s.Center), s.Justify(s.Center), s.NoShrink(true),
 						s.Hover(s.Background(iui.LineSoft.Alpha(0.6))),
+						iui.ButtonMotion,
 					)).Children(func() {
 					iui.CloseIcon.Element(15).Style(s.Of(
 						s.Width(15), s.Height(15), s.TextColor(iui.Dim.Alpha(0.75)),
@@ -659,7 +667,7 @@ func (a *App) noticeWindowView(ow *overlayWindow) {
 	c := ui.Current()
 	c.Root().Style(s.Background(s.Transparent))
 	ui.Effect(func() {
-		if a.dark.Get() {
+		if a.shell.dark.Get() {
 			c.SetTheme(iui.DarkTheme())
 		} else {
 			c.SetTheme(iui.LightTheme())
@@ -735,12 +743,12 @@ func collapseWhitespace(text string) string {
 // CloseOverlayWindow closes the app's system overlay windows, as the main
 // window closing or the app quitting does.
 func (a *App) CloseOverlayWindow() {
-	if a.taskWin != nil {
-		a.taskWin.close()
-		a.taskWin = nil
+	if a.tasks.win != nil {
+		a.tasks.win.close()
+		a.tasks.win = nil
 	}
-	if a.noticeWin != nil {
-		a.noticeWin.close()
-		a.noticeWin = nil
+	if a.notices.win != nil {
+		a.notices.win.close()
+		a.notices.win = nil
 	}
 }

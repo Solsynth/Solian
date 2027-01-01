@@ -44,7 +44,7 @@ func (t *timeline) resolveAccount(id string, embedded *network.Account) *network
 	if id == "" {
 		return embedded
 	}
-	if me := t.owner.me.Peek(); me != nil && me.ID == id {
+	if me := t.owner.session.me.Peek(); me != nil && me.ID == id {
 		acct := &network.Account{
 			ID:               me.ID,
 			Name:             me.Name,
@@ -88,7 +88,7 @@ func (t *timeline) accountAvatarEl(a *network.Account, size float32) ui.Element 
 	if name == "" {
 		name = "User"
 	}
-	url := network.AccountPictureURL(t.owner.server, a)
+	url := network.AccountPictureURL(t.owner.session.server, a)
 	box.Children(func() { remoteAvatar(name, url, avatarOptionsFor(size)) })
 	return box
 }
@@ -362,6 +362,7 @@ func (t *timeline) presenceTitleLine(text, url string, secondary bool) {
 			link := ui.ButtonBase().Label(locales.OpenInBrowser()).Tooltip(locales.OpenInBrowser()).Style(s.Of(
 				s.Width(20), s.Height(20), s.NoShrink(true), s.Align(s.Center), s.Justify(s.Center),
 				s.Radius(10), s.Background(s.Transparent), s.Hover(s.Background(iui.PillBg)),
+				iui.ButtonMotion,
 			))
 			link.OnClick(func() { ui.Current().OpenURL(url) })
 			link.Children(func() {
@@ -385,7 +386,7 @@ func (t *timeline) presenceArtworkURL(act timelinePresenceActivity) string {
 		}
 	}
 	for _, raw := range []string{act.LargeImage, act.SmallImage} {
-		if url := resolvePresenceImage(t.owner.server, raw); url != "" {
+		if url := resolvePresenceImage(t.owner.session.server, raw); url != "" {
 			return url
 		}
 	}

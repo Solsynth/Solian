@@ -56,19 +56,19 @@ func TestAccountProfileEditorNestedAndSaves(t *testing.T) {
 	}}
 	app, tt := newTestApp(src, 1280, 900)
 	tt.Frame()
-	app.me.Set(&src.account)
+	app.session.me.Set(&src.account)
 	tt.Frame()
 	app.replaceRoute(pathAccountHub)
 	tt.Frame()
 	app.openAccountSettings()
 	pumpUntil(t, tt, "settings page", func() bool {
-		return app.router.Path() == pathAccountSettings && tt.HasText(locales.UpdateYourProfile())
+		return app.nav.router.Path() == pathAccountSettings && tt.HasText(locales.UpdateYourProfile())
 	})
 	if err := tt.Click(locales.UpdateYourProfile()); err != nil {
 		t.Fatalf("open profile editor: %v", err)
 	}
 	pumpUntil(t, tt, "profile editor", func() bool {
-		return app.router.Path() == pathAccountUpdate &&
+		return app.nav.router.Path() == pathAccountUpdate &&
 			tt.HasText(locales.AccountProfileImages()) && tt.HasText(locales.AccountBasicInfo()) &&
 			tt.HasText(locales.SignOut())
 	})

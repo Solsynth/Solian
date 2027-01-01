@@ -67,8 +67,8 @@ func actionLogStyle(action string) (iui.Icon, s.Color) {
 // with an action search filter.
 func (a *App) actionLogsPage(wide func() bool) {
 	c := ui.Current()
-	src, hasSource := a.source.(AccountActivitySource)
-	authed := strings.TrimSpace(a.token) != "" || (hasSource && a.source != nil && isStubSource(a.source))
+	src, hasSource := a.session.source.(AccountActivitySource)
+	authed := strings.TrimSpace(a.session.token) != "" || (hasSource && a.session.source != nil && isStubSource(a.session.source))
 	canFetch := hasSource && authed
 
 	query := ui.NewSignal("")
@@ -302,8 +302,8 @@ func punishmentStyle(t int) (iui.Icon, s.Color, string) {
 // punishmentsPage renders Solian's PunishmentsScreen list.
 func (a *App) punishmentsPage(wide func() bool) {
 	c := ui.Current()
-	src, hasSource := a.source.(AccountActivitySource)
-	authed := strings.TrimSpace(a.token) != "" || (hasSource && a.source != nil && isStubSource(a.source))
+	src, hasSource := a.session.source.(AccountActivitySource)
+	authed := strings.TrimSpace(a.session.token) != "" || (hasSource && a.session.source != nil && isStubSource(a.session.source))
 	canFetch := hasSource && authed
 
 	items := ui.NewSignalFunc[[]network.Punishment](nil, nil)
@@ -510,7 +510,7 @@ func (a *App) punishmentCard(c *ui.Context, now time.Time, p network.Punishment)
 			)).Children(func() {
 				av := ui.Box().Style(s.Of(s.Width(24), s.Height(24), s.NoShrink(true)))
 				av.Children(func() {
-					remoteAvatar(p.Creator.DisplayName(), network.AccountPictureURL(a.server, p.Creator), iui.AvatarOptions{Size: iui.AvatarXs})
+					remoteAvatar(p.Creator.DisplayName(), network.AccountPictureURL(a.session.server, p.Creator), iui.AvatarOptions{Size: iui.AvatarXs})
 				})
 				ui.Text(locales.PunishmentFrom(p.Creator.DisplayName())).Style(s.Of(
 					s.Font(iui.FontSans), s.FontSize(12), s.TextColor(iui.Primary),
@@ -534,7 +534,7 @@ func (a *App) accountSettingsPage(wide func() bool) {
 	ps := newPublishingState()
 	a.publishingDialog(ps, c)
 	dangerOpen := ui.NewSignal(false)
-	authed := strings.TrimSpace(a.token) != "" || (a.source != nil && isStubSource(a.source))
+	authed := strings.TrimSpace(a.session.token) != "" || (a.session.source != nil && isStubSource(a.session.source))
 	page := ui.Column().Style(s.Of(
 		s.Width(s.Fill), s.Height(s.Fill), s.Background(iui.Base100),
 	))
@@ -732,7 +732,7 @@ func (a *App) accountSettingsPage(wide func() bool) {
 					Size: iui.SizeSmall,
 					OnClick: func() {
 						dangerOpen.Set(false)
-						src, ok := a.source.(interface {
+						src, ok := a.session.source.(interface {
 							RequestDeleteCurrentAccount(ctx context.Context) error
 						})
 						if !ok {

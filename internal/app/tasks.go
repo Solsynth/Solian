@@ -228,6 +228,14 @@ type taskStore struct {
 	clearTimers map[string]func()
 	listeners   map[uint64]func(appTaskEvent)
 	nextSub     uint64
+
+	// The sheet's expanded rows and the desktop task overlay window.
+	sheet         *ui.Signal[bool]
+	expanded      *ui.Signal[map[string]bool]
+	win           *overlayWindow
+	winShown      *ui.Signal[bool]
+	winWant       bool
+	winSyncPosted bool
 }
 
 func newTaskStore() *taskStore {
@@ -236,6 +244,9 @@ func newTaskStore() *taskStore {
 		nowFn:       time.Now,
 		clearTimers: map[string]func(){},
 		listeners:   map[uint64]func(appTaskEvent){},
+		sheet:       ui.NewSignal(false),
+		expanded:    ui.NewSignalFunc(map[string]bool{}, nil),
+		winShown:    ui.NewSignal(false),
 	}
 }
 
@@ -679,13 +690,13 @@ func taskStatusColor(t *appTask) s.Color {
 // taskSheetView is the background tasks sheet: a count and clear actions over
 // expandable task tiles with per-type details.
 func (a *App) taskSheetView() {
-	if a.taskSheet == nil || a.tasks == nil {
+	if a.tasks.sheet == nil || a.tasks == nil {
 		return
 	}
-	if a.taskExpanded == nil {
-		a.taskExpanded = ui.NewSignalFunc(map[string]bool{}, nil)
+	if a.tasks.expanded == nil {
+		a.tasks.expanded = ui.NewSignalFunc(map[string]bool{}, nil)
 	}
-	iui.Dialog(a.taskSheet, iui.DialogOptions{
+	iui.Dialog(a.tasks.sheet, iui.DialogOptions{
 		Title:      locales.TasksTitle(),
 		CloseLabel: locales.Close(),
 		MaxWidth:   460,
@@ -718,6 +729,7 @@ func (a *App) taskSheetView() {
 					s.Background(s.Transparent), s.TextColor(iui.Dim),
 					s.Hover(s.Background(iui.PillBg), s.TextColor(iui.BaseContent)),
 					s.Disabled(s.Opacity(0.4)),
+					iui.ButtonMotion,
 				))
 				clearDone.Disabled(!hasFinished)
 				clearDone.OnClick(a.tasks.clearFinished)
@@ -729,6 +741,7 @@ func (a *App) taskSheetView() {
 					s.Background(s.Transparent), s.TextColor(iui.Dim),
 					s.Hover(s.Background(iui.PillBg), s.TextColor(iui.BaseContent)),
 					s.Disabled(s.Opacity(0.4)),
+					iui.ButtonMotion,
 				))
 				clearAll.Disabled(len(sorted) == 0)
 				clearAll.OnClick(func() {
@@ -777,7 +790,7 @@ func (a *App) taskSheetView() {
 func (a *App) taskTile(t appTask) {
 	task := t
 	iconColor := taskStatusColor(&task)
-	expandedMap := a.taskExpanded.Get()
+	expandedMap := a.tasks.expanded.Get()
 	expanded := expandedMap[task.ID]
 
 	tile := ui.Column().Style(s.Of(
@@ -788,15 +801,16 @@ func (a *App) taskTile(t appTask) {
 		head := ui.ButtonBase().Label(task.Title).Style(s.Of(
 			s.Direction(s.Horizontal), s.Width(s.Fill), s.Align(s.Center),
 			s.Gap(10), s.Padding(10, 14), s.Background(s.Transparent),
-			s.Hover(s.Background(s.Transparent)),
+			s.Hover(s.Background(iui.CardBgHover)),
+			iui.CardMotion,
 		))
 		head.OnClick(func() {
 			next := map[string]bool{}
-			for k, v := range a.taskExpanded.Peek() {
+			for k, v := range a.tasks.expanded.Peek() {
 				next[k] = v
 			}
 			next[task.ID] = !next[task.ID]
-			a.taskExpanded.Set(next)
+			a.tasks.expanded.Set(next)
 		})
 		head.Children(func() {
 			// _StatusIcon at 38: the glyph alone, no background well.
@@ -885,6 +899,9 @@ func (a *App) taskTile(t appTask) {
 func (a *App) taskDetails(task appTask) {
 	ui.Column().Style(s.Of(
 		s.Width(s.Fill), s.Padding(0, 14, 14, 14), s.Gap(8),
+		iui.CollapseMotion,
+		s.Enter(s.Collapse(true), s.Opacity(0)),
+		s.Exit(s.Collapse(true), s.Opacity(0)),
 	)).Children(func() {
 		card := ui.Column().Style(s.Of(
 			s.Width(s.Fill), s.Padding(14), s.Gap(8),

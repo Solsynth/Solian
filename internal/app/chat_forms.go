@@ -60,8 +60,8 @@ func (a *App) chatRoomFormPage(editID string, wide func() bool) {
 	c := ui.Current()
 	editID = strings.TrimSpace(editID)
 	editing := editID != ""
-	src, hasSource := a.source.(ChatExtrasSource)
-	authed := strings.TrimSpace(a.token) != "" || (hasSource && a.source != nil && isStubSource(a.source))
+	src, hasSource := a.session.source.(ChatExtrasSource)
+	authed := strings.TrimSpace(a.session.token) != "" || (hasSource && a.session.source != nil && isStubSource(a.session.source))
 	canFetch := hasSource && authed
 
 	name := ui.NewSignal("")
@@ -121,7 +121,7 @@ func (a *App) chatRoomFormPage(editID string, wide func() bool) {
 		if !canFetch || uploading.Peek() != "" {
 			return
 		}
-		pick := a.pickFiles
+		pick := a.shell.pickFiles
 		if pick == nil {
 			pick = defaultPickFiles
 		}
@@ -411,8 +411,8 @@ func chatInviteTitle(m network.ChatMember, myID string) string {
 // with accept/decline actions and a refresh control.
 func (a *App) chatInvitesPage(wide func() bool) {
 	c := ui.Current()
-	src, hasSource := a.source.(ChatExtrasSource)
-	authed := strings.TrimSpace(a.token) != "" || (hasSource && a.source != nil && isStubSource(a.source))
+	src, hasSource := a.session.source.(ChatExtrasSource)
+	authed := strings.TrimSpace(a.session.token) != "" || (hasSource && a.session.source != nil && isStubSource(a.session.source))
 	canFetch := hasSource && authed
 
 	invites := ui.NewSignalFunc[[]network.ChatMember](nil, nil)
@@ -494,7 +494,7 @@ func (a *App) chatInvitesPage(wide func() bool) {
 	}
 
 	myID := ""
-	if me := a.me.Peek(); me != nil {
+	if me := a.session.me.Peek(); me != nil {
 		myID = me.ID
 	}
 
@@ -572,11 +572,11 @@ func (a *App) chatInviteRow(
 	avatarURL := ""
 	if room != nil {
 		if f := room.AvatarFile(myID); f != nil {
-			avatarURL = chatFileURL(a.server, f)
+			avatarURL = chatFileURL(a.session.server, f)
 		}
 	}
 	if avatarURL == "" {
-		avatarURL = chatMemberPictureURL(a.server, &inv)
+		avatarURL = chatMemberPictureURL(a.session.server, &inv)
 	}
 
 	row := ui.Row().Style(s.Of(

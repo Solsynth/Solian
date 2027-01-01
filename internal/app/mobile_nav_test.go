@@ -39,7 +39,7 @@ func TestNarrowPostPushesDetailAndSwipeBackClosesIt(t *testing.T) {
 		t.Fatalf("click post: %v", err)
 	}
 	pumpUntil(t, tt, "detail route", func() bool {
-		return app.router.Path() == postPath("pa") && tt.HasText(locales.PostDetails())
+		return app.nav.router.Path() == postPath("pa") && tt.HasText(locales.PostDetails())
 	})
 	if tt.HasText("Main navigation") {
 		t.Error("bottom navigation still shown on post detail")
@@ -52,12 +52,12 @@ func TestNarrowPostPushesDetailAndSwipeBackClosesIt(t *testing.T) {
 	// A left-edge swipe right drags the page and closes it.
 	tt.Touch(1, ui.TouchBegan, ui.Point{X: 5, Y: 300})
 	tt.Touch(1, ui.TouchMoved, ui.Point{X: 200, Y: 305})
-	if !app.router.Transitioning() {
+	if !app.nav.router.Transitioning() {
 		t.Error("swipe back did not preview the page going back")
 	}
 	settleMotion(tt)
 	tt.Touch(1, ui.TouchEnded, ui.Point{X: 200, Y: 305})
-	pumpUntil(t, tt, "back on explore", func() bool { return app.router.Path() == pathExplore })
+	pumpUntil(t, tt, "back on explore", func() bool { return app.nav.router.Path() == pathExplore })
 	settleMotion(tt)
 	if !tt.HasText("Main navigation") {
 		t.Error("bottom navigation missing after returning to explore")
@@ -72,16 +72,16 @@ func TestNarrowSwipeBackShortDragCancels(t *testing.T) {
 	if err := tt.Click("Post by iCat: Post title A"); err != nil {
 		t.Fatalf("click post: %v", err)
 	}
-	pumpUntil(t, tt, "detail route", func() bool { return app.router.Path() == postPath("pa") })
+	pumpUntil(t, tt, "detail route", func() bool { return app.nav.router.Path() == postPath("pa") })
 	settleMotion(tt)
 	tt.Touch(1, ui.TouchBegan, ui.Point{X: 5, Y: 300})
 	tt.Touch(1, ui.TouchMoved, ui.Point{X: 60, Y: 300})
 	tt.Touch(1, ui.TouchEnded, ui.Point{X: 60, Y: 300})
 	settleMotion(tt)
-	if app.router.Path() != postPath("pa") {
-		t.Fatalf("short swipe closed the page: %s", app.router.Path())
+	if app.nav.router.Path() != postPath("pa") {
+		t.Fatalf("short swipe closed the page: %s", app.nav.router.Path())
 	}
-	if app.router.Transitioning() {
+	if app.nav.router.Transitioning() {
 		t.Error("cancelled swipe left the router transitioning")
 	}
 }
@@ -104,7 +104,7 @@ func TestNarrowBottomNavFollowsTabRoutesAndDrawerMenu(t *testing.T) {
 		t.Fatalf("go realms: %v", err)
 	}
 	pumpUntil(t, tt, "realms page", func() bool {
-		return app.router.Path() == pathRealms && tt.HasText(locales.CommunityRealms())
+		return app.nav.router.Path() == pathRealms && tt.HasText(locales.CommunityRealms())
 	})
 	if tt.HasText("Main navigation") {
 		t.Error("bottom navigation shown on realms")
@@ -124,7 +124,7 @@ func TestNarrowBottomNavFollowsTabRoutesAndDrawerMenu(t *testing.T) {
 	if err := tt.Click(locales.NavAccount()); err != nil {
 		t.Fatalf("go account: %v", err)
 	}
-	pumpUntil(t, tt, "account hub", func() bool { return app.router.Path() == pathAccountHub })
+	pumpUntil(t, tt, "account hub", func() bool { return app.nav.router.Path() == pathAccountHub })
 	tt.Frame()
 	if !tt.HasText("Main navigation") {
 		t.Error("bottom navigation missing on the account tab")
@@ -136,7 +136,7 @@ func TestNarrowBottomNavFollowsTabRoutesAndDrawerMenu(t *testing.T) {
 	if err := tt.Click(locales.NavDashboard()); err != nil {
 		t.Fatalf("go dashboard: %v", err)
 	}
-	pumpUntil(t, tt, "dashboard", func() bool { return app.router.Path() == pathDashboard })
+	pumpUntil(t, tt, "dashboard", func() bool { return app.nav.router.Path() == pathDashboard })
 	tt.Frame()
 	if !tt.HasText("Main navigation") || !tt.HasText("Open navigation") {
 		t.Errorf("dashboard missing navigation: %q", tt.Texts())
@@ -149,7 +149,7 @@ func TestNarrowBottomNavSlidesAwayOnScroll(t *testing.T) {
 	defer tt.Close()
 	pumpUntil(t, tt, "feed", func() bool { return tt.HasText("Post title A") && tt.HasText("Main navigation") })
 	tt.Scroll(ui.Point{X: 215, Y: 400}, 0, 300)
-	pumpUntil(t, tt, "scroll down hides bar", func() bool { return app.bottomNavHidden.Peek() })
+	pumpUntil(t, tt, "scroll down hides bar", func() bool { return app.shell.bottomNavHidden.Peek() })
 	settleMotion(tt)
 	navDown, ok := tt.Find("Main navigation")
 	if !ok {
@@ -159,7 +159,7 @@ func TestNarrowBottomNavSlidesAwayOnScroll(t *testing.T) {
 		t.Errorf("hidden bottom nav at Y=%v, want off screen", navDown.Y)
 	}
 	tt.Scroll(ui.Point{X: 215, Y: 400}, 0, -300)
-	pumpUntil(t, tt, "scroll up shows bar", func() bool { return !app.bottomNavHidden.Peek() })
+	pumpUntil(t, tt, "scroll up shows bar", func() bool { return !app.shell.bottomNavHidden.Peek() })
 	settleMotion(tt)
 	navUp, _ := tt.Find("Main navigation")
 	if navUp.Y >= 780 {
@@ -221,7 +221,7 @@ func TestNarrowSafeAreaContentAndComposeRoute(t *testing.T) {
 	if err := tt.Click(locales.ComposeOptionPost()); err != nil {
 		t.Fatalf("choose post: %v", err)
 	}
-	pumpUntil(t, tt, "compose page", func() bool { return app.router.Path() == pathComposePost })
+	pumpUntil(t, tt, "compose page", func() bool { return app.nav.router.Path() == pathComposePost })
 	tt.Frame()
 	if !tt.HasText(locales.ComposeMomentTitle()) {
 		t.Errorf("compose page title missing: %q", tt.Texts())

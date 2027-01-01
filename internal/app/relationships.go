@@ -79,8 +79,8 @@ func relationshipIsWaiting(rel network.Relationship, myID string) bool {
 // requests, and the relationship list with its status actions.
 func (a *App) relationshipsPage(wide func() bool) {
 	c := ui.Current()
-	src, hasSource := a.source.(RelationshipSource)
-	authed := strings.TrimSpace(a.token) != "" || (hasSource && a.source != nil && isStubSource(a.source))
+	src, hasSource := a.session.source.(RelationshipSource)
+	authed := strings.TrimSpace(a.session.token) != "" || (hasSource && a.session.source != nil && isStubSource(a.session.source))
 	canFetch := hasSource && authed
 
 	loading := ui.NewSignal(canFetch)
@@ -118,7 +118,7 @@ func (a *App) relationshipsPage(wide func() bool) {
 	ui.OnCleanup(cancel)
 
 	myID := func() string {
-		if me := a.me.Peek(); me != nil {
+		if me := a.session.me.Peek(); me != nil {
 			return me.ID
 		}
 		return ""
@@ -181,13 +181,13 @@ func (a *App) relationshipsPage(wide func() bool) {
 	if canFetch {
 		loadList(0, false)
 		loadRequests()
-		if a.me.Peek() == nil {
-			if cs, ok := a.source.(CurrentAccountSource); ok {
+		if a.session.me.Peek() == nil {
+			if cs, ok := a.session.source.(CurrentAccountSource); ok {
 				go func() {
 					if me, err := cs.GetCurrentAccount(ctx); err == nil && me.Name != "" {
 						c.Post(func() {
 							cp := me
-							a.me.Set(&cp)
+							a.session.me.Set(&cp)
 						})
 					}
 				}()
@@ -512,7 +512,7 @@ func (a *App) relationshipsPage(wide func() bool) {
 							btn.Children(func() {
 								av := ui.Box().Style(s.Of(s.Width(36), s.Height(36), s.NoShrink(true)))
 								av.Children(func() {
-									remoteAvatar(acc.Name, network.AccountPictureURL(a.server, &acc), iui.AvatarOptions{Size: iui.AvatarSm})
+									remoteAvatar(acc.Name, network.AccountPictureURL(a.session.server, &acc), iui.AvatarOptions{Size: iui.AvatarSm})
 								})
 								ui.Column().Style(s.Of(s.Grow(1), s.MinWidth(0), s.Gap(1))).Children(func() {
 									ui.Text(acc.DisplayName()).Style(s.Of(
@@ -761,7 +761,7 @@ func (a *App) relationshipRow(rel network.Relationship, myID string, act *relati
 		av.Children(func() {
 			url := ""
 			if acc != nil {
-				url = network.AccountPictureURL(a.server, acc)
+				url = network.AccountPictureURL(a.session.server, acc)
 			}
 			remoteAvatar(name, url, iui.AvatarOptions{Size: iui.AvatarMd})
 		})
@@ -817,6 +817,7 @@ func (a *App) relationshipRow(rel network.Relationship, myID string, act *relati
 					more := ui.ButtonBase().Label(locales.More()).Style(s.Of(
 						s.Width(36), s.Height(36), s.Radius(18), s.Align(s.Center), s.Justify(s.Center),
 						s.Background(s.Transparent), s.Hover(s.Background(iui.PillBg)),
+						iui.ButtonMotion,
 					))
 					more.Menu(func(m *ui.Menu) {
 						if rel.Status >= network.RelationshipFriends && act.onToggleClose != nil {

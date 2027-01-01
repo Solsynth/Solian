@@ -72,9 +72,9 @@ func TestNavRailAccountAndChatBadges(t *testing.T) {
 	a2.applyToken("tok-123", "", false)
 	tt2 := ui.NewTesterWith(a2.View, 1280, 900, ui.TesterOptions{Now: testNow})
 	pumpUntil(t, tt2, "signed-in account and unread badges", func() bool {
-		return a2.me.Peek() != nil &&
-			a2.notifUnread.Peek() == 4 &&
-			a2.chatUnread.Peek() == 7 &&
+		return a2.session.me.Peek() != nil &&
+			a2.realtime.notifUnread.Peek() == 4 &&
+			a2.realtime.chatUnread.Peek() == 7 &&
 			tt2.HasText("4") &&
 			tt2.HasText("7")
 	})
@@ -95,7 +95,7 @@ func TestNavRailAccountAndChatBadges(t *testing.T) {
 		t.Fatalf("click sign out: %v", err)
 	}
 	pumpUntil(t, tt2, "signed out state", func() bool {
-		return a2.me.Peek() == nil && a2.notifUnread.Peek() == 0 && a2.chatUnread.Peek() == 0
+		return a2.session.me.Peek() == nil && a2.realtime.notifUnread.Peek() == 0 && a2.realtime.chatUnread.Peek() == 0
 	})
 	if item := a2.accountNavItem(false); item.Custom != nil || item.Badge != 0 {
 		t.Fatalf("after signOut account item: custom=%v badge=%d, want nil, 0", item.Custom != nil, item.Badge)

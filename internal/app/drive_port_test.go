@@ -217,7 +217,7 @@ func TestDriveBrowserNavigationSearchAndCreateFolder(t *testing.T) {
 	}
 
 	app := NewApp(stub, "https://api.example")
-	app.token = "tok"
+	app.session.token = "tok"
 	tt := ui.NewTesterWith(func() {
 		app.driveBrowserPage(func() bool { return true })
 	}, 1280, 860, ui.TesterOptions{Now: testNow})
@@ -287,7 +287,7 @@ func TestDriveBrowserNavigationSearchAndCreateFolder(t *testing.T) {
 	if err := tt.Click("inside.png"); err != nil {
 		t.Fatalf("open file row: %v", err)
 	}
-	if path := app.router.Path(); path != filePath("file-inside") {
+	if path := app.nav.router.Path(); path != filePath("file-inside") {
 		t.Errorf("after clicking file route = %q, want %q", path, filePath("file-inside"))
 	}
 
@@ -402,7 +402,7 @@ func TestDriveFileDetailRenameDeleteCopyAndReferences(t *testing.T) {
 	}}
 
 	app := NewApp(stub, "https://api.example")
-	app.token = "tok"
+	app.session.token = "tok"
 	tt := ui.NewTesterWith(func() {
 		app.driveFileDetailPage("file-img", func() bool { return true })
 	}, 1280, 860, ui.TesterOptions{Now: testNow})
@@ -462,7 +462,7 @@ func TestDriveFileDetailRenameDeleteCopyAndReferences(t *testing.T) {
 	if err := tt.Click("copy.png"); err != nil {
 		t.Fatalf("open reference: %v", err)
 	}
-	if path := app.router.Path(); path != filePath("file-other") {
+	if path := app.nav.router.Path(); path != filePath("file-other") {
 		t.Errorf("reference route = %q, want %q", path, filePath("file-other"))
 	}
 	tt.Scroll(ui.Point{X: 640, Y: 500}, 0, -2000)

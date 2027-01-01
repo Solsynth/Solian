@@ -619,7 +619,7 @@ func (a *App) pickAndAttach(c *ui.Context, sig *ui.Signal[[]*composerAttachment]
 	if c == nil || sig == nil {
 		return
 	}
-	pick := a.pickFiles
+	pick := a.shell.pickFiles
 	if pick == nil {
 		pick = defaultPickFiles
 	}
@@ -800,7 +800,7 @@ func (a *App) attachmentChip(sig *ui.Signal[[]*composerAttachment], att *compose
 					URL: att.URL, Width: float64(att.Width), Height: float64(att.Height),
 					Size: att.Size,
 				}
-				if network.AttachmentURL(a.server, existing) == "" {
+				if network.AttachmentURL(a.session.server, existing) == "" {
 					return
 				}
 				a.openLightbox([]network.Attachment{existing}, 0)
@@ -810,7 +810,7 @@ func (a *App) attachmentChip(sig *ui.Signal[[]*composerAttachment], att *compose
 			if !ok {
 				return
 			}
-			url := network.AttachmentURL(a.server, file.Attachment())
+			url := network.AttachmentURL(a.session.server, file.Attachment())
 			if url == "" {
 				return
 			}
@@ -875,6 +875,7 @@ func (a *App) attachmentChip(sig *ui.Signal[[]*composerAttachment], att *compose
 				s.Align(s.Center), s.Justify(s.Center),
 				s.Background(s.RGBA(0, 0, 0, 0.45)), s.TextColor(s.RGB(255, 255, 255)),
 				s.Hover(s.Background(s.RGBA(0, 0, 0, 0.65))),
+				iui.ButtonMotion,
 			))
 			remove.OnClick(func() { a.removeAttachment(sig, att.ID) })
 			remove.Children(func() {
@@ -894,7 +895,7 @@ func (a *App) attachmentCardBackdrop(att *composerAttachment) {
 	if att.kind() == "image" {
 		shown := false
 		if uploaded {
-			url := network.AttachmentURL(a.server, file.Attachment())
+			url := network.AttachmentURL(a.session.server, file.Attachment())
 			if url != "" {
 				ui.Box().Style(s.Of(
 					s.Position(s.Absolute), s.Left(0), s.Top(0), s.Right(0), s.Bottom(0),
@@ -913,7 +914,7 @@ func (a *App) attachmentCardBackdrop(att *composerAttachment) {
 				URL: att.URL, Width: float64(att.Width), Height: float64(att.Height),
 				Size: att.Size,
 			}
-			if url := network.AttachmentURL(a.server, existing); url != "" {
+			if url := network.AttachmentURL(a.session.server, existing); url != "" {
 				ui.Box().Style(s.Of(
 					s.Position(s.Absolute), s.Left(0), s.Top(0), s.Right(0), s.Bottom(0),
 				)).Children(func() {

@@ -102,7 +102,7 @@ func TestAffiliationsPageListDetailAndCreate(t *testing.T) {
 	_ = max
 	app, tt := newTestApp(src, 1280, 900)
 	tt.Frame()
-	app.me.Set(&network.CurrentAccount{ID: "u1", Name: "me", IsSuperuser: true})
+	app.session.me.Set(&network.CurrentAccount{ID: "u1", Name: "me", IsSuperuser: true})
 	tt.Frame()
 	app.openAffiliations()
 	pumpUntil(t, tt, "affiliations loaded", func() bool {
@@ -124,7 +124,7 @@ func TestAffiliationsPageListDetailAndCreate(t *testing.T) {
 		t.Fatalf("open spell detail: %v", err)
 	}
 	pumpUntil(t, tt, "affiliation detail", func() bool {
-		return strings.HasPrefix(app.router.Path(), pathAffiliations+"/") &&
+		return strings.HasPrefix(app.nav.router.Path(), pathAffiliations+"/") &&
 			tt.HasText(locales.AffiliationDetail()) && tt.HasText("alice@example.com") &&
 			tt.HasText(locales.AffiliationUsageLimit("5"))
 	})
@@ -136,7 +136,7 @@ func TestAffiliationsPageListDetailAndCreate(t *testing.T) {
 		t.Fatalf("clipboard = %q, want SAVE10", got)
 	}
 	app.popRoute()
-	pumpUntil(t, tt, "back to affiliations", func() bool { return app.router.Path() == pathAffiliations })
+	pumpUntil(t, tt, "back to affiliations", func() bool { return app.nav.router.Path() == pathAffiliations })
 
 	// Create a tracking spell through the dialog.
 	if err := tt.Click(locales.AffiliationCreate()); err != nil {
@@ -175,7 +175,7 @@ func TestAffiliationsPurchaseAndPayment(t *testing.T) {
 	}
 	app, tt := newTestApp(src, 1280, 900)
 	tt.Frame()
-	app.me.Set(&network.CurrentAccount{ID: "u1", Name: "me"})
+	app.session.me.Set(&network.CurrentAccount{ID: "u1", Name: "me"})
 	tt.Frame()
 	app.openAffiliations()
 	pumpUntil(t, tt, "affiliations empty", func() bool {

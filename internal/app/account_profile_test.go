@@ -374,7 +374,7 @@ func mountProfilePage(t *testing.T, src *profileTestSource, viewer *network.Curr
 func mountProfilePageAt(t *testing.T, src *profileTestSource, viewer *network.CurrentAccount, width, height float32) (*App, *ui.Tester) {
 	t.Helper()
 	app := NewApp(src, network.DefaultServer)
-	app.me.Set(viewer)
+	app.session.me.Set(viewer)
 	tt := ui.NewTesterWith(func() {
 		app.accountPage("icat", func() bool { return true })
 	}, width, height, ui.TesterOptions{Now: testNow, Dark: true})

@@ -28,13 +28,13 @@ type WalletSource interface {
 // Orders), and a clean sign-in prompt when no session token is configured.
 func (a *App) walletPage(wide func() bool) {
 	c := ui.Current()
-	_, hasSource := a.source.(WalletSource)
-	authed := strings.TrimSpace(a.token) != "" || (hasSource && a.source != nil && isStubSource(a.source))
+	_, hasSource := a.session.source.(WalletSource)
+	authed := strings.TrimSpace(a.session.token) != "" || (hasSource && a.session.source != nil && isStubSource(a.session.source))
 
 	selectedTab := ui.NewSignal("transactions")
 	currency := ui.NewSignal("points")
 	balanceVisible := ui.NewSignal(true)
-	extra, hasExtra := a.source.(WalletExtraSource)
+	extra, hasExtra := a.session.source.(WalletExtraSource)
 	we := newWalletExtra(a, c, extra, hasExtra, authed, selectedTab, currency)
 
 	page := ui.Column().Style(s.Of(
@@ -73,7 +73,7 @@ func (a *App) walletPage(wide func() bool) {
 					return
 				}
 
-				data := a.queries.wallet.Watch(struct{}{})
+				data := a.session.queries.wallet.Watch(struct{}{})
 				sv := iui.ScrollView(iui.ScrollOptions{Extent: 28, Color: iui.Base100}, func() {
 					ui.Errored(func(err error, reset func()) {
 						iui.EmptyState(iui.EmptyStateOptions{
@@ -93,8 +93,8 @@ func (a *App) walletPage(wide func() bool) {
 						}, func() {
 							ui.Dynamic(func() {
 								d := data.Get()
-								ui.Column().Style(s.Of(s.Width(s.Fill), s.Gap(12), s.Padding(4, 0, 32, 0))).Children(func() {
-									// Hero balance card.
+								ui.Column().Style(s.Of(s.Width(s.Fill), s.Gap(14), s.Padding(8, 0, 32+a.bottomNavClearance(c), 0))).Children(func() {
+									// Hero balance card: brand-tinted IslandUI card with responsive header wrapping.
 									ui.Dynamic(func() {
 										wallets := d.Wallets
 										var primary network.Wallet
@@ -113,29 +113,38 @@ func (a *App) walletPage(wide func() bool) {
 											amountText = fmt.Sprintf("%.2f %s", primary.PocketAmount(cur), strings.ToUpper(cur))
 										}
 										card := ui.Column().Style(s.Of(
-											s.Width(s.Fill), s.Padding(20, 22), s.Gap(12),
-											s.Radius(iui.RadiusCard), s.Background(iui.CardBg),
+											s.Width(s.Fill), s.Padding(22, 24), s.Gap(14),
+											s.Radius(iui.RadiusCard), s.Background(iui.Tint),
+											s.BorderWidth(1), s.BorderColor(iui.Primary.Alpha(0.18)),
 										))
 										card.Children(func() {
 											ui.Row().Style(s.Of(
-												s.Direction(s.Horizontal), s.Width(s.Fill),
-												s.Align(s.Center), s.Justify(s.SpaceBetween),
+												s.Direction(s.Horizontal), s.Width(s.Fill), s.Wrap(true),
+												s.Align(s.Center), s.Justify(s.SpaceBetween), s.GapX(10), s.GapY(8),
 											)).Children(func() {
 												label := locales.WalletBalance()
 												if strings.TrimSpace(primary.Name) != "" {
 													label = primary.Name
 												}
-												ui.Text(label).Style(s.Of(
-													s.Font(iui.FontSans), s.FontSize(13.5), s.FontWeight(s.Semibold), s.TextColor(iui.Dim),
-												))
+												ui.Row().Style(s.Of(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(8))).Children(func() {
+													ui.Box().Style(s.Of(
+														s.Width(28), s.Height(28), s.Radius(9),
+														s.Background(iui.PrimarySoft), s.Align(s.Center), s.Justify(s.Center),
+													)).Children(func() {
+														iui.WalletIcon.Element(16).Style(s.Of(s.Width(16), s.Height(16), s.TextColor(iui.Primary)))
+													})
+													ui.Text(label).Style(s.Of(
+														s.Font(iui.FontSans), s.FontSize(14), s.FontWeight(s.Semibold), s.TextColor(iui.Dim),
+													))
+												})
 												ui.Row().Style(s.Of(s.Direction(s.Horizontal), s.Gap(6))).Children(func() {
 													filterChip("POINTS", func() bool { return currency.Get() == "points" }, func() { currency.Set("points") })
 													filterChip("GOLDS", func() bool { return currency.Get() == "golds" }, func() { currency.Set("golds") })
 												})
 											})
 											ui.Text(amountText).Style(s.Of(
-												s.Font(iui.FontSans), s.FontSize(34), s.FontWeight(s.Bold),
-												s.LetterSpacing(-0.6), s.TextColor(iui.BaseContent),
+												s.Font(iui.FontSans), s.FontSize(36), s.FontWeight(s.Bold),
+												s.LetterSpacing(-0.8), s.TextColor(iui.BaseContent),
 											))
 											we.publicIDPill()
 										})
@@ -193,6 +202,7 @@ func (a *App) walletPage(wide func() bool) {
 														s.Direction(s.Horizontal), s.Width(s.Fill), s.Padding(14, 16),
 														s.Align(s.Center), s.Justify(s.SpaceBetween), s.Gap(12),
 														s.Radius(iui.RadiusCard), s.Background(iui.CardBg),
+														s.BorderWidth(1), s.BorderColor(chatCanvasBorder),
 														s.Hover(s.Background(iui.CardBgHover)), cardMotion,
 													))
 													orderRow.OnClick(func() { a.openOrderDetail(o.ID) })
@@ -281,7 +291,7 @@ func (a *App) transactionDetailPage(id string, initial network.Transaction, wide
 	ctx, cancel := context.WithCancel(context.Background())
 	ui.OnCleanup(cancel)
 	if id != "" {
-		if ws, ok := a.source.(WalletSource); ok {
+		if ws, ok := a.session.source.(WalletSource); ok {
 			go func() {
 				if tx, err := ws.GetTransaction(ctx, id); err == nil && tx.ID != "" {
 					c.Post(func() { txSig.Set(tx) })

@@ -48,7 +48,7 @@ func TestPostImagesCarouselAndLightbox(t *testing.T) {
 	if !tt.HasText("alpine.jpg") {
 		t.Errorf("lightbox title missing: %q", tt.Texts())
 	}
-	if app.panePost.Peek() != nil {
+	if app.nav.panePost.Peek() != nil {
 		t.Error("clicking a picture opened the post's detail pane")
 	}
 	tt.Key(0, ui.KeyRight)
@@ -58,7 +58,7 @@ func TestPostImagesCarouselAndLightbox(t *testing.T) {
 	}
 	tt.Key(0, ui.KeyEscape)
 	pumpUntil(t, tt, "the lightbox to close", func() bool { return !tt.HasText("2 / 3 · Image · 2.2 MB") })
-	if app.router.Path() != pathExplore || app.panePost.Peek() != nil {
+	if app.nav.router.Path() != pathExplore || app.nav.panePost.Peek() != nil {
 		t.Error("Escape closed the Explore page instead of only the lightbox")
 	}
 

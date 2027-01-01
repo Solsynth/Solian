@@ -292,8 +292,8 @@ func activationContent(
 // refresh, and registration invitation redemption.
 func (a *App) activationPage(wide func() bool) {
 	c := ui.Current()
-	src, hasSource := a.source.(ActivationSource)
-	authed := strings.TrimSpace(a.token) != "" || (hasSource && a.source != nil && isStubSource(a.source))
+	src, hasSource := a.session.source.(ActivationSource)
+	authed := strings.TrimSpace(a.session.token) != "" || (hasSource && a.session.source != nil && isStubSource(a.session.source))
 	canFetch := hasSource && authed
 
 	progress := ui.NewSignalFunc[*network.AccountActivationProgress](nil, nil)

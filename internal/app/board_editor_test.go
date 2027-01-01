@@ -40,7 +40,7 @@ func TestAccountBoardEditorToggleAddAndSave(t *testing.T) {
 	}
 	app, tt := newTestApp(src, 1280, 900)
 	tt.Frame()
-	app.me.Set(&network.CurrentAccount{ID: "u1", Name: "me", Nick: "Me"})
+	app.session.me.Set(&network.CurrentAccount{ID: "u1", Name: "me", Nick: "Me"})
 	tt.Frame()
 	app.replaceRoute(pathAccountHub)
 	tt.Frame()
@@ -50,7 +50,7 @@ func TestAccountBoardEditorToggleAddAndSave(t *testing.T) {
 		t.Fatalf("open board editor: %v", err)
 	}
 	pumpUntil(t, tt, "board editor", func() bool {
-		return app.router.Path() == pathAccountBoard &&
+		return app.nav.router.Path() == pathAccountBoard &&
 			tt.HasText(locales.ActivityPresence()) && tt.HasText(locales.Badges()) &&
 			tt.HasText(locales.SignOut())
 	})

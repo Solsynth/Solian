@@ -115,7 +115,7 @@ func TestCheckInPageDrawsAndRefreshes(t *testing.T) {
 	defer tt.Close()
 
 	pumpUntil(t, tt, "check-in empty state", func() bool {
-		return app.router.Path() == pathCheckIn && tt.HasText(locales.CheckInNone())
+		return app.nav.router.Path() == pathCheckIn && tt.HasText(locales.CheckInNone())
 	})
 	if err := tt.Click(locales.CheckIn()); err != nil {
 		t.Fatalf("draw check-in: %v", err)
@@ -169,7 +169,7 @@ func TestCreditsPageLoadsScoreAndPagesHistory(t *testing.T) {
 	defer tt.Close()
 
 	pumpUntil(t, tt, "credits score and first history page", func() bool {
-		return app.router.Path() == pathCredits && tt.HasText(locales.SocialCreditsGood()) &&
+		return app.nav.router.Path() == pathCredits && tt.HasText(locales.SocialCreditsGood()) &&
 			tt.HasText("162.5") && tt.HasText("81%") && tt.HasText("Helpful reply")
 	})
 	src.mu.Lock()

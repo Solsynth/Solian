@@ -119,8 +119,8 @@ func storeWalletTiers(group network.SubscriptionGroup, requireGift bool) []netwo
 // membership, plans, gifts, and billing.
 func (a *App) storePage(wide func() bool) {
 	c := ui.Current()
-	src, hasSource := a.source.(StoreSource)
-	authed := strings.TrimSpace(a.token) != "" || (a.source != nil && isStubSource(a.source))
+	src, hasSource := a.session.source.(StoreSource)
+	authed := strings.TrimSpace(a.session.token) != "" || (a.session.source != nil && isStubSource(a.session.source))
 	canFetch := hasSource && authed
 
 	group := ui.NewSignalFunc[*network.SubscriptionGroup](nil, nil)
@@ -334,7 +334,7 @@ func (a *App) storePage(wide func() bool) {
 			giftRecipientResults.Set(nil)
 			return
 		}
-		search, ok := a.source.(storeAccountSearchSource)
+		search, ok := a.session.source.(storeAccountSearchSource)
 		if !ok {
 			return
 		}
@@ -1136,7 +1136,7 @@ func (a *App) storeGiftRow(c *ui.Context, g network.WalletGift, sent bool, onCha
 				iui.ButtonDanger(locales.CancelGift(), iui.ButtonOptions{
 					Size: iui.SizeXSmall,
 					OnClick: func() {
-						src := a.source.(StoreSource)
+						src := a.session.source.(StoreSource)
 						go func() {
 							err := src.CancelGift(context.Background(), id)
 							c.Post(func() {

@@ -180,7 +180,7 @@ func newPunishmentHarness(t *testing.T, src *punishmentStubSource, admin bool) *
 	t.Helper()
 	app := NewApp(src, network.DefaultServer)
 	me := &network.CurrentAccount{ID: "u-me", Name: "me", Nick: "Me", IsSuperuser: admin}
-	app.me.Set(me)
+	app.session.me.Set(me)
 	pd := newPunishmentDialogs()
 	h := &punishmentHarness{app: app, pd: pd}
 	h.tt = ui.NewTesterWith(func() {

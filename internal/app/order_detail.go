@@ -385,8 +385,8 @@ func orderDetailItemRow(order network.OrderDetail, item network.OrderItem) {
 // amount, line items, details, references, codes and the pay action.
 func (a *App) orderDetailPage(id string, wide func() bool) {
 	c := ui.Current()
-	src, hasSource := a.source.(OrderDetailSource)
-	authed := strings.TrimSpace(a.token) != "" || (hasSource && a.source != nil && isStubSource(a.source))
+	src, hasSource := a.session.source.(OrderDetailSource)
+	authed := strings.TrimSpace(a.session.token) != "" || (hasSource && a.session.source != nil && isStubSource(a.session.source))
 	canFetch := hasSource && authed && strings.TrimSpace(id) != ""
 
 	order := ui.NewSignalFunc[*network.OrderDetail](nil, nil)

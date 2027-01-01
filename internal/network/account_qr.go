@@ -215,7 +215,7 @@ func (c *Client) GetWalletTransferRequest(ctx context.Context, id string) (Walle
 
 // BuildWalletTransferQRData builds the payload a receiving wallet's transfer
 // QR encodes, matching Solian's buildWalletTransferQrData:
-// solian://wallet/transfer?publicId=...&name=...
+// solian://stargate/transfer?publicId=...&name=...
 func BuildWalletTransferQRData(publicID, displayName string) string {
 	u := url.URL{Scheme: "solian", Host: "wallet", Path: "/transfer"}
 	q := url.Values{}
@@ -231,7 +231,7 @@ func BuildWalletTransferQRData(publicID, displayName string) string {
 // wallet transfer request, matching Solian's
 // buildWalletTransferRequestShareUrl.
 func BuildWalletTransferRequestShareURL(id string) string {
-	return "https://solian.app/wallet/transfer/requests/" + url.PathEscape(strings.TrimSpace(id))
+	return "https://solian.app/stargate/transfer/requests/" + url.PathEscape(strings.TrimSpace(id))
 }
 
 // ParseAuthQRChallengeID extracts a QR login challenge ID from a scanned or

@@ -51,7 +51,7 @@ func affiliationUsageLabel(spell network.AffiliationSpell) string {
 }
 
 func (a *App) affiliationCanManage() bool {
-	me := a.me.Peek()
+	me := a.session.me.Peek()
 	return me != nil && me.IsSuperuser
 }
 
@@ -66,8 +66,8 @@ func (a *App) affiliationStatusPill(label string, ink, bg s.Color) {
 // sort controls, copy/delete actions, and the create/purchase dialog.
 func (a *App) affiliationsPage(wide func() bool) {
 	c := ui.Current()
-	src, hasSource := a.source.(AffiliationSource)
-	authed := strings.TrimSpace(a.token) != "" || (hasSource && a.source != nil && isStubSource(a.source))
+	src, hasSource := a.session.source.(AffiliationSource)
+	authed := strings.TrimSpace(a.session.token) != "" || (hasSource && a.session.source != nil && isStubSource(a.session.source))
 	canFetch := hasSource && authed
 
 	order := ui.NewSignal("date")
@@ -677,8 +677,8 @@ func (a *App) openAffiliationDetail(id string) {
 // spell details and conversion results.
 func (a *App) affiliationDetailPage(id string, wide func() bool) {
 	c := ui.Current()
-	src, hasSource := a.source.(AffiliationSource)
-	authed := strings.TrimSpace(a.token) != "" || (hasSource && a.source != nil && isStubSource(a.source))
+	src, hasSource := a.session.source.(AffiliationSource)
+	authed := strings.TrimSpace(a.session.token) != "" || (hasSource && a.session.source != nil && isStubSource(a.session.source))
 	canFetch := hasSource && authed
 
 	spell := ui.NewSignalFunc[*network.AffiliationSpell](nil, nil)

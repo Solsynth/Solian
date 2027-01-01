@@ -204,8 +204,8 @@ func surveyStatusPill(icon iui.Icon, label string, bg, ink s.Color) ui.Element {
 func (a *App) surveysPage(publisher string, wide func() bool) {
 	c := ui.Current()
 	publisher = strings.TrimSpace(publisher)
-	src, hasSource := a.source.(SurveySource)
-	authed := strings.TrimSpace(a.token) != "" || (hasSource && a.source != nil && isStubSource(a.source))
+	src, hasSource := a.session.source.(SurveySource)
+	authed := strings.TrimSpace(a.session.token) != "" || (hasSource && a.session.source != nil && isStubSource(a.session.source))
 	canFetch := hasSource && authed
 
 	surveys := ui.NewSignalFunc[[]network.Survey](nil, nil)
@@ -401,6 +401,7 @@ func (a *App) surveysPage(publisher string, wide func() bool) {
 												s.Width(34), s.Height(34), s.NoShrink(true), s.Radius(17),
 												s.Align(s.Center), s.Justify(s.Center),
 												s.Background(s.Transparent), s.Hover(s.Background(iui.PillBg)),
+												iui.ButtonMotion,
 											))
 											surveyID := item.ID
 											isDraft := item.IsDraft()
@@ -669,8 +670,8 @@ func surveyAnswerDisplay(q network.SurveyQuestion, raw any) string {
 // withdraw controls, and the publisher's feedback and results view.
 func (a *App) surveyDetailPage(id string, wide func() bool) {
 	c := ui.Current()
-	src, hasSource := a.source.(SurveySource)
-	authed := strings.TrimSpace(a.token) != "" || (hasSource && a.source != nil && isStubSource(a.source))
+	src, hasSource := a.session.source.(SurveySource)
+	authed := strings.TrimSpace(a.session.token) != "" || (hasSource && a.session.source != nil && isStubSource(a.session.source))
 	canFetch := hasSource && authed
 
 	survey := ui.NewSignalFunc[*network.Survey](nil, nil)
@@ -1415,8 +1416,8 @@ func (a *App) surveyEditorPage(id, publisher string, wide func() bool) {
 	c := ui.Current()
 	id = strings.TrimSpace(id)
 	publisher = creatorName(publisher)
-	src, hasSource := a.source.(SurveySource)
-	authed := strings.TrimSpace(a.token) != "" || (hasSource && a.source != nil && isStubSource(a.source))
+	src, hasSource := a.session.source.(SurveySource)
+	authed := strings.TrimSpace(a.session.token) != "" || (hasSource && a.session.source != nil && isStubSource(a.session.source))
 	canFetch := hasSource && authed
 
 	publisherSig := ui.NewSignal(publisher)

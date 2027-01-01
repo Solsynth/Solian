@@ -229,7 +229,7 @@ func TestLevelingPageTabsAndHistory(t *testing.T) {
 	}
 	app, tt := newTestApp(src, 1280, 900)
 	tt.Frame()
-	app.me.Set(&src.me)
+	app.session.me.Set(&src.me)
 	app.openLeveling()
 
 	pumpUntil(t, tt, "leveling tab", func() bool {
@@ -272,7 +272,7 @@ func TestRelationshipsPageActions(t *testing.T) {
 	}
 	app, tt := newTestApp(src, 1280, 900)
 	tt.Frame()
-	app.me.Set(&network.CurrentAccount{ID: "u1", Name: "me", Nick: "Me"})
+	app.session.me.Set(&network.CurrentAccount{ID: "u1", Name: "me", Nick: "Me"})
 	app.openRelationships()
 
 	pumpUntil(t, tt, "relationships list", func() bool {

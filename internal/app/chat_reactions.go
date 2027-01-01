@@ -215,6 +215,7 @@ func (a *App) chatReactionHistoryContent(
 					s.Background(bg), s.TextColor(fg),
 					s.Font(iui.FontSans), s.FontSize(12), s.FontWeight(s.Medium),
 					s.Hover(s.Background(iui.Base300), s.TextColor(iui.BaseContent)),
+					iui.ButtonMotion,
 				))
 				btn.OnClick(func() { st.reactionSheetFilter.Set(sym) })
 				btn.Children(func() {
@@ -262,7 +263,7 @@ func (a *App) chatReactionHistoryContent(
 					if dn := r.Sender.DisplayName(); dn != "" {
 						name = dn
 					}
-					avatarURL = chatFileURL(a.server, r.Sender.AvatarFile())
+					avatarURL = chatFileURL(a.session.server, r.Sender.AvatarFile())
 				}
 				row := ui.Row().Style(s.Of(
 					s.Direction(s.Horizontal), s.Width(s.Fill), s.Align(s.Center),

@@ -12,7 +12,7 @@ import (
 )
 
 // PublicAccountProfile is the public profile block of an account record
-// (GET /passport/accounts/{name}, SnAccountProfile on the server).
+// (GET /stargate/accounts/{name}, SnAccountProfile on the server).
 type PublicAccountProfile struct {
 	ID                 string            `json:"id"`
 	FirstName          string            `json:"first_name"`
@@ -48,7 +48,7 @@ type AccountContact struct {
 	VerifiedAt *time.Time `json:"verified_at"`
 }
 
-// PublicAccount is an account's public record as GET /passport/accounts/{name}
+// PublicAccount is an account's public record as GET /stargate/accounts/{name}
 // answers it. It carries the profile fields the account page renders and the
 // optional public counters a server may include.
 type PublicAccount struct {
@@ -232,10 +232,10 @@ type AccountProfileTimelinePage struct {
 }
 
 // GetAccountByUsername fetches an account's public record by username
-// (GET /passport/accounts/{name}).
+// (GET /stargate/accounts/{name}).
 func (c *Client) GetAccountByUsername(ctx context.Context, name string) (PublicAccount, error) {
 	var acc PublicAccount
-	path := "/passport/accounts/" + url.PathEscape(strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(name), "@")))
+	path := "/stargate/accounts/" + url.PathEscape(strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(name), "@")))
 	if _, err := c.getJSON(ctx, path, nil, &acc); err != nil {
 		return PublicAccount{}, err
 	}
@@ -255,7 +255,7 @@ func (c *Client) GetAccountPublishers(ctx context.Context, accountID string) ([]
 
 // ListAccountProfileTimeline fetches an account's public activity timeline
 // with presence activities and service events decoded
-// (GET /passport/accounts/{name}/timeline). It declares the
+// (GET /stargate/accounts/{name}/timeline). It declares the
 // timeline.service-events capability so the server includes service events.
 func (c *Client) ListAccountProfileTimeline(ctx context.Context, name string, offset, take int) (AccountProfileTimelinePage, error) {
 	if take <= 0 {
@@ -264,7 +264,7 @@ func (c *Client) ListAccountProfileTimeline(ctx context.Context, name string, of
 	params := url.Values{}
 	params.Set("offset", strconv.Itoa(max(offset, 0)))
 	params.Set("take", strconv.Itoa(take))
-	path := "/passport/accounts/" + url.PathEscape(strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(name), "@"))) + "/timeline"
+	path := "/stargate/accounts/" + url.PathEscape(strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(name), "@"))) + "/timeline"
 	var items []AccountProfileTimelineItem
 	total, err := c.getJSONWithHeaders(ctx, path, params, map[string]string{
 		"X-Client-Capabilities": "timeline.service-events",
@@ -276,11 +276,11 @@ func (c *Client) ListAccountProfileTimeline(ctx context.Context, name string, of
 }
 
 // ListAccountPresenceActivities fetches an account's active presence
-// activities (GET /passport/activities/{identifier}). The identifier may be
+// activities (GET /stargate/activities/{identifier}). The identifier may be
 // an account ID or username.
 func (c *Client) ListAccountPresenceActivities(ctx context.Context, identifier string) ([]AccountPresenceActivity, error) {
 	var list []AccountPresenceActivity
-	path := "/passport/activities/" + url.PathEscape(strings.TrimSpace(identifier))
+	path := "/stargate/activities/" + url.PathEscape(strings.TrimSpace(identifier))
 	if _, err := c.getJSON(ctx, path, nil, &list); err != nil {
 		return nil, err
 	}

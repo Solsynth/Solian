@@ -36,13 +36,13 @@ func TestClientPublicRealmsAndGetRealm(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		switch r.URL.Path {
-		case "/passport/realms/public":
+		case "/stargate/realms/public":
 			if !strings.Contains(r.URL.RawQuery, "query=solar") {
 				t.Errorf("realms query = %q, want query=solar", r.URL.RawQuery)
 			}
 			w.Header().Set("X-Total", "1")
 			w.Write([]byte(`[{"id":"r1","slug":"solar","name":"Solar Hub","description":"Community space","is_community":true,"boost_level":2}]`))
-		case "/passport/realms/solar":
+		case "/stargate/realms/solar":
 			w.Write([]byte(`{"id":"r1","slug":"solar","name":"Solar Hub","description":"Community space","is_community":true,"boost_level":2}`))
 		default:
 			t.Errorf("unexpected path %q", r.URL.Path)
@@ -72,15 +72,15 @@ func TestClientPublicAccountEndpoints(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		switch r.URL.Path {
-		case "/passport/accounts/icat/statuses":
+		case "/stargate/accounts/icat/statuses":
 			w.Write([]byte(`{"id":"s1","is_online":true,"is_idle":false,"label":"Coding","symbol":"💻"}`))
-		case "/passport/accounts/icat/badges":
+		case "/stargate/accounts/icat/badges":
 			w.Write([]byte(`[{"id":"b1","type":"founder","label":"Founder","caption":"Early member"}]`))
-		case "/passport/accounts/icat/board":
+		case "/stargate/accounts/icat/board":
 			w.Write([]byte(`[{"id":"w1","order":1,"kind":0,"widget_key":"bio","is_enabled":true}]`))
-		case "/passport/accounts/icat/credits":
+		case "/stargate/accounts/icat/credits":
 			w.Write([]byte(`123.5`))
-		case "/passport/accounts/icat/timeline":
+		case "/stargate/accounts/icat/timeline":
 			w.Header().Set("X-Total", "1")
 			w.Write([]byte(`[{"id":"t1","created_at":"2026-12-31T10:00:00Z","event_type":0,"status":{"label":"Hello","symbol":"✨"}}]`))
 		default:
@@ -129,11 +129,11 @@ func TestClientAuthHeaderAndWalletAndRealmDetail(t *testing.T) {
 			w.Write([]byte(`[{"id":"f1","message":"Pool","currency":"golds","total_amount":10,"is_raising":true,"target_amount":10,"raised_amount":3}]`))
 		case "/stargate/wallets/orders":
 			w.Write([]byte(`[{"id":"o1","remarks":"Pack","currency":"points","amount":20,"status":1}]`))
-		case "/passport/realms/solar/boosts":
+		case "/stargate/realms/solar/boosts":
 			w.Write([]byte(`{"boost_level":3}`))
-		case "/passport/realms/solar/labels":
+		case "/stargate/realms/solar/labels":
 			w.Write([]byte(`[{"id":"l1","name":"Updates"}]`))
-		case "/passport/realms/solar/members":
+		case "/stargate/realms/solar/members":
 			w.Write([]byte(`[{"id":"m1","nick":"Bob"}]`))
 		default:
 			t.Errorf("unexpected path %q", r.URL.Path)
@@ -187,9 +187,9 @@ func TestClientChatNotificationsAndCompose(t *testing.T) {
 			w.Write([]byte(`[{"id":"m1","room_id":"r1","content":"hi"}]`))
 		case r.Method == http.MethodPost && r.URL.Path == "/messager/chat/r1/messages":
 			w.Write([]byte(`{"id":"m2","room_id":"r1","content":"yo"}`))
-		case r.Method == http.MethodGet && r.URL.Path == "/passport/notifications":
+		case r.Method == http.MethodGet && r.URL.Path == "/stargate/notifications":
 			w.Write([]byte(`[{"id":"n1","title":"Ping","body":"Hello"}]`))
-		case r.Method == http.MethodPost && r.URL.Path == "/passport/notifications/n1/read":
+		case r.Method == http.MethodPost && r.URL.Path == "/stargate/notifications/n1/read":
 			w.WriteHeader(http.StatusNoContent)
 		case r.Method == http.MethodPost && r.URL.Path == "/sphere/posts":
 			w.Write([]byte(`{"id":"p-new","title":"Hi","content":"Body"}`))

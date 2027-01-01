@@ -55,7 +55,7 @@ func TestAccountDeletionElevatesWithSudoAndRetries(t *testing.T) {
 	src := &sudoAccountsStub{fakeSource: &fakeSource{}}
 	app, tt := newTestApp(src, 1280, 900)
 	tt.Frame()
-	app.me.Set(&network.CurrentAccount{ID: "u1", Name: "me", Nick: "Me"})
+	app.session.me.Set(&network.CurrentAccount{ID: "u1", Name: "me", Nick: "Me"})
 	tt.Frame()
 	app.openAccountSettings()
 	pumpUntil(t, tt, "settings danger", func() bool { return tt.HasText(locales.AccountDeletion()) })

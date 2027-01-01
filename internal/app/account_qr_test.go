@@ -166,7 +166,7 @@ func accountQRTestApp(t *testing.T, src *accountQRStubSource) (*App, *ui.Tester)
 	app.applyToken("tok", "", false)
 	if src.me.Name != "" {
 		me := src.me
-		app.me.Set(&me)
+		app.session.me.Set(&me)
 	}
 	app.openAccountQR()
 	tt := ui.NewTesterWith(func() { app.accountQRPage(func() bool { return true }) }, 1280, 900, ui.TesterOptions{Now: testNow})
@@ -184,8 +184,8 @@ func TestAccountQRPageProfileCardCopyAndSave(t *testing.T) {
 		},
 	}
 	app, tt := accountQRTestApp(t, src)
-	if app.router.Path() != pathAccountQR {
-		t.Fatalf("router path = %q, want %q", app.router.Path(), pathAccountQR)
+	if app.nav.router.Path() != pathAccountQR {
+		t.Fatalf("router path = %q, want %q", app.nav.router.Path(), pathAccountQR)
 	}
 
 	dir := t.TempDir()
@@ -405,7 +405,7 @@ func TestAccountQRPageTransferUnavailableStates(t *testing.T) {
 		if err := tt.Click(locales.AccountQrOpenWallet()); err != nil {
 			t.Fatalf("open wallet: %v", err)
 		}
-		pumpUntil(t, tt, "wallet route", func() bool { return app.router.Path() == pathWallet })
+		pumpUntil(t, tt, "wallet route", func() bool { return app.nav.router.Path() == pathWallet })
 	})
 
 	t.Run("wallet without public id enables it", func(t *testing.T) {
@@ -476,7 +476,7 @@ func TestAccountQRPageSignedOutEmptyState(t *testing.T) {
 	if err := tt.Click(locales.SettingsTitle()); err != nil {
 		t.Fatalf("open settings from empty state: %v", err)
 	}
-	pumpUntil(t, tt, "settings route", func() bool { return app.router.Path() == pathSettings })
+	pumpUntil(t, tt, "settings route", func() bool { return app.nav.router.Path() == pathSettings })
 }
 
 func TestAccountQRPageDeviceAuthSection(t *testing.T) {

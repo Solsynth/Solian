@@ -10,6 +10,8 @@ import (
 	"solian/internal/network"
 	"solian/locales"
 
+	"src.solsynth.dev/islandui/iuf/plugins/livekit"
+	"src.solsynth.dev/islandui/iuf/plugins/webrtc"
 	s "src.solsynth.dev/islandui/iuf/style"
 	"src.solsynth.dev/islandui/iuf/ui"
 )
@@ -63,6 +65,7 @@ func newChatCallsStub() *chatCallsStub {
 		},
 		joinRes: network.ChatCallJoin{
 			Provider: "LiveKit", CallID: "c1", IsAdmin: true,
+			Endpoint: "wss://livekit.test", Token: "test-token",
 		},
 	}
 }
@@ -101,6 +104,9 @@ func (s *chatCallsStub) JoinChatCall(ctx context.Context, roomID string) (networ
 	join := s.joinRes
 	if join.CallID == "" {
 		join.CallID = s.call.ID
+	}
+	if len(join.Participants) == 0 {
+		join.Participants = append([]network.ChatCallParticipant(nil), s.participants...)
 	}
 	return join, nil
 }
@@ -244,13 +250,73 @@ func chatCallTestParticipant(m network.ChatMember) network.ChatCallParticipant {
 func newChatCallsTester(t *testing.T, src *chatCallsStub, width, height float32, view func(*App)) (*App, *ui.Tester) {
 	t.Helper()
 	app := NewApp(src, network.DefaultServer)
-	app.token = "tok"
-	app.me.Set(&network.CurrentAccount{ID: "u-me", Name: "me", Nick: "Sheep"})
+	app.session.token = "tok"
+	app.session.me.Set(&network.CurrentAccount{ID: "u-me", Name: "me", Nick: "Sheep"})
+	app.calls.backend = livekit.NewFakeBackend()
+	app.calls.reconnectBase = 5 * time.Millisecond
 	tt := ui.NewTesterWith(func() { view(app) }, width, height, ui.TesterOptions{
 		Now:  time.Date(2027, 1, 1, 12, 0, 0, 0, time.UTC),
 		Dark: true,
 	})
+	t.Cleanup(func() { app.calls.Leave(false) })
 	return app, tt
+}
+
+// chatCallFakeRoom waits for the call's LiveKit room to connect and returns
+// the fake handle the tests drive events through.
+func chatCallFakeRoom(t *testing.T, app *App, tt *ui.Tester, idx int) *livekit.FakeRoom {
+	t.Helper()
+	var room *livekit.FakeRoom
+	pumpUntil(t, tt, "fake livekit room", func() bool {
+		fb, ok := app.calls.backend.(*livekit.FakeBackend)
+		if !ok {
+			return false
+		}
+		rooms := fb.Rooms()
+		if len(rooms) <= idx {
+			return false
+		}
+		room = rooms[idx]
+		return true
+	})
+	return room
+}
+
+func chatCallEmitParticipant(room *livekit.FakeRoom, identity, name string) {
+	room.Emit(livekit.Event{
+		Kind:        livekit.EventParticipantConnected,
+		Participant: &livekit.Participant{SID: "PA_" + identity, Identity: identity, Name: name},
+	})
+}
+
+func chatCallEmitAudio(room *livekit.FakeRoom, identity, sid string, muted bool) {
+	room.Emit(livekit.Event{
+		Kind: livekit.EventTrackSubscribed,
+		Track: &livekit.TrackPublication{
+			SID:                 sid,
+			Name:                "microphone",
+			ParticipantIdentity: identity,
+			Kind:                webrtc.TrackKindAudio,
+			Source:              webrtc.TrackSourceMicrophone,
+			Subscribed:          true,
+			Muted:               muted,
+		},
+	})
+}
+
+func chatCallEmitVideo(room *livekit.FakeRoom, identity, sid string, source webrtc.TrackSource, muted bool) {
+	room.Emit(livekit.Event{
+		Kind: livekit.EventTrackSubscribed,
+		Track: &livekit.TrackPublication{
+			SID:                 sid,
+			Name:                "video",
+			ParticipantIdentity: identity,
+			Kind:                webrtc.TrackKindVideo,
+			Source:              source,
+			Subscribed:          true,
+			Muted:               muted,
+		},
+	})
 }
 
 func TestChatCallsOpenRoutes(t *testing.T) {
@@ -259,19 +325,19 @@ func TestChatCallsOpenRoutes(t *testing.T) {
 		t.Fatalf("chatCallPath = %q", got)
 	}
 	app.openChatCall("r-dev")
-	if got := app.router.Path(); got != "/chat/rooms/r-dev/call" {
+	if got := app.nav.router.Path(); got != "/chat/rooms/r-dev/call" {
 		t.Fatalf("call route = %q", got)
 	}
 	app.openChatCallInvite("r-dev")
-	if got := app.router.Path(); got != "/chat/rooms/r-dev/call" {
+	if got := app.nav.router.Path(); got != "/chat/rooms/r-dev/call" {
 		t.Fatalf("call invite route = %q", got)
 	}
-	if got := app.router.Query(chatCallInviteQueryKey); got != "1" {
+	if got := app.nav.router.Query(chatCallInviteQueryKey); got != "1" {
 		t.Fatalf("call invite query = %q, want 1", got)
 	}
 }
 
-func TestChatCallPageOngoingJoinLocalTogglesModerateLeave(t *testing.T) {
+func TestChatCallPageOngoingJoinMediaControlsModerateLeave(t *testing.T) {
 	src := newChatCallsStub()
 	alice := chatCallTestMember("mem-alice", "u-alice", "Alice")
 	bob := chatCallTestMember("mem-bob", "u-bob", "Bob")
@@ -282,11 +348,10 @@ func TestChatCallPageOngoingJoinLocalTogglesModerateLeave(t *testing.T) {
 			chatCallTestParticipant(bob),
 		}
 	})
-	_, tt := newChatCallsTester(t, src, 1000, 1000, func(app *App) {
+	app, tt := newChatCallsTester(t, src, 1000, 1000, func(app *App) {
 		app.snackbar()
 		app.chatCallPage("r-dev", func() bool { return false })
 	})
-	defer tt.Close()
 
 	pumpUntil(t, tt, "ongoing call loaded", func() bool {
 		return tt.HasText(locales.ChatCallTitle()) &&
@@ -297,16 +362,15 @@ func TestChatCallPageOngoingJoinLocalTogglesModerateLeave(t *testing.T) {
 			tt.HasText("Alice") && tt.HasText("Bob") &&
 			tt.HasText(locales.ChatCallJoin()) && tt.HasText(locales.ChatCallInvite())
 	})
-	// Moderation controls and local device switches stay hidden before join.
-	if tt.HasText(locales.ChatCallMuteMember("Alice")) || tt.HasText(locales.ChatCallMicrophoneOn()) {
-		t.Fatalf("join-only controls appeared before joining: %q", tt.Texts())
+	if tt.HasText(locales.ChatCallLeave()) || tt.HasText(locales.ChatCallMicrophoneOn()) {
+		t.Fatalf("joined-call controls appeared before joining: %q", tt.Texts())
 	}
 	snap := src.snapshot()
 	if snap.getCalls != 1 || snap.partsCalls != 1 {
 		t.Fatalf("initial load calls = get %d parts %d, want 1 each", snap.getCalls, snap.partsCalls)
 	}
 
-	// Join the ongoing call.
+	// Join the ongoing call: the manager connects LiveKit and publishes state.
 	if err := tt.Click(locales.ChatCallJoin()); err != nil {
 		t.Fatalf("click join: %v", err)
 	}
@@ -316,30 +380,64 @@ func TestChatCallPageOngoingJoinLocalTogglesModerateLeave(t *testing.T) {
 			tt.HasText(locales.ChatCallLeave()) &&
 			tt.HasText(locales.ChatCallMicrophoneOn()) &&
 			tt.HasText(locales.ChatCallCameraOff()) &&
-			tt.HasText("Sheep") &&
-			tt.HasText(locales.ChatCallMuteMember("Alice")) &&
-			tt.HasText(locales.ChatCallKickMember("Bob"))
+			tt.HasText("Sheep")
 	})
-	// Only the other participants get moderation controls.
-	if tt.HasText(locales.ChatCallMuteMember("Sheep")) || tt.HasText(locales.ChatCallKickMember("Sheep")) {
-		t.Fatalf("self row should not be moderatable: %q", tt.Texts())
-	}
+	room := chatCallFakeRoom(t, app, tt, 0)
+	pumpUntil(t, tt, "initial mic published", func() bool { return room.MicEnabled() })
 
-	// Local microphone/camera switches flip this page's preference state only.
+	// LiveKit participant and track events drive the call stage.
+	chatCallEmitParticipant(room, "Alice", "Alice")
+	chatCallEmitParticipant(room, "Bob", "Bob")
+	chatCallEmitAudio(room, "Alice", "TR_mic_alice", false)
+	chatCallEmitAudio(room, "Bob", "TR_mic_bob", true)
+	pumpUntil(t, tt, "remote participants shown", func() bool {
+		return tt.HasText("Alice") && tt.HasText("Bob")
+	})
+
+	// Local microphone/camera/screen-share controls publish to LiveKit.
 	if err := tt.Click(locales.ChatCallMicrophoneOn()); err != nil {
 		t.Fatalf("click mic on: %v", err)
 	}
-	pumpUntil(t, tt, "mic toggled off", func() bool {
-		return tt.HasText(locales.ChatCallMicrophoneOff()) && !tt.HasText(locales.ChatCallMicrophoneOn())
+	pumpUntil(t, tt, "mic muted", func() bool {
+		return tt.HasText(locales.ChatCallMicrophoneOff()) && !tt.HasText(locales.ChatCallMicrophoneOn()) && !room.MicEnabled()
+	})
+	if err := tt.Click(locales.ChatCallMicrophoneOff()); err != nil {
+		t.Fatalf("click mic off: %v", err)
+	}
+	pumpUntil(t, tt, "mic unmuted", func() bool {
+		return tt.HasText(locales.ChatCallMicrophoneOn()) && room.MicEnabled()
 	})
 	if err := tt.Click(locales.ChatCallCameraOff()); err != nil {
 		t.Fatalf("click camera off: %v", err)
 	}
-	pumpUntil(t, tt, "camera toggled on", func() bool {
-		return tt.HasText(locales.ChatCallCameraOn()) && !tt.HasText(locales.ChatCallCameraOff())
+	pumpUntil(t, tt, "camera on", func() bool {
+		return tt.HasText(locales.ChatCallCameraOn()) && room.CamEnabled()
+	})
+	if err := tt.Click(locales.ChatCallScreenShareOff()); err != nil {
+		t.Fatalf("click screen share: %v", err)
+	}
+	pumpUntil(t, tt, "screen sharing", func() bool {
+		return tt.HasText(locales.ChatCallScreenShareOn()) && room.ScreenEnabled()
+	})
+	if err := tt.Click(locales.ChatCallScreenShareOn()); err != nil {
+		t.Fatalf("stop screen share: %v", err)
+	}
+	pumpUntil(t, tt, "screen share stopped", func() bool {
+		return tt.HasText(locales.ChatCallScreenShareOff()) && !room.ScreenEnabled()
 	})
 
-	// Mute Alice: server mute posts her account and the row shows the muted badge.
+	// Participant moderation lives in the participants dialog.
+	if err := tt.Click(locales.ChatCallParticipants()); err != nil {
+		t.Fatalf("open participants: %v", err)
+	}
+	pumpUntil(t, tt, "moderation controls", func() bool {
+		return tt.HasText(locales.ChatCallMuteMember("Alice")) &&
+			tt.HasText(locales.ChatCallKickMember("Bob"))
+	})
+	if tt.HasText(locales.ChatCallMuteMember("Sheep")) || tt.HasText(locales.ChatCallKickMember("Sheep")) {
+		t.Fatalf("self row should not be moderatable: %q", tt.Texts())
+	}
+
 	if err := tt.Click(locales.ChatCallMuteMember("Alice")); err != nil {
 		t.Fatalf("mute Alice: %v", err)
 	}
@@ -349,19 +447,14 @@ func TestChatCallPageOngoingJoinLocalTogglesModerateLeave(t *testing.T) {
 			tt.HasText(locales.ChatCallMutedBadge()) &&
 			tt.HasText(locales.ChatCallUnmuteMember("Alice"))
 	})
-
-	// Unmute Alice: the badge clears and the action flips back.
 	if err := tt.Click(locales.ChatCallUnmuteMember("Alice")); err != nil {
 		t.Fatalf("unmute Alice: %v", err)
 	}
 	pumpUntil(t, tt, "Alice unmuted", func() bool {
 		snap := src.snapshot()
 		return len(snap.unmuteCalls) == 1 && snap.unmuteCalls[0] == "u-alice" &&
-			!tt.HasText(locales.ChatCallMutedBadge()) &&
 			tt.HasText(locales.ChatCallMuteMember("Alice"))
 	})
-
-	// Kick Bob: his row disappears.
 	if err := tt.Click(locales.ChatCallKickMember("Bob")); err != nil {
 		t.Fatalf("kick Bob: %v", err)
 	}
@@ -370,8 +463,11 @@ func TestChatCallPageOngoingJoinLocalTogglesModerateLeave(t *testing.T) {
 		return len(snap.kickCalls) == 1 && snap.kickCalls[0] == "u-bob" &&
 			!tt.HasText("Bob") && !tt.HasText(locales.ChatCallKickMember("Bob"))
 	})
+	if err := tt.Click(locales.Close()); err != nil {
+		t.Fatalf("close participants: %v", err)
+	}
+	tt.Frame()
 
-	// Leave the call: the session closes locally and controls return to Join.
 	if err := tt.Click(locales.ChatCallLeave()); err != nil {
 		t.Fatalf("leave call: %v", err)
 	}
@@ -381,8 +477,7 @@ func TestChatCallPageOngoingJoinLocalTogglesModerateLeave(t *testing.T) {
 			tt.HasText(locales.ChatCallJoin()) &&
 			!tt.HasText(locales.ChatCallLeave()) &&
 			!tt.HasText("Sheep") &&
-			!tt.HasText(locales.ChatCallMicrophoneOff()) &&
-			!tt.HasText(locales.ChatCallMuteMember("Alice"))
+			!tt.HasText(locales.ChatCallMicrophoneOff())
 	})
 }
 
@@ -455,8 +550,8 @@ func TestChatCallPageInvitePickerSearchAndInvite(t *testing.T) {
 
 	// Open through the route helper so the invite picker starts open.
 	app := NewApp(src, network.DefaultServer)
-	app.token = "tok"
-	app.me.Set(&network.CurrentAccount{ID: "u-me", Name: "me", Nick: "Sheep"})
+	app.session.token = "tok"
+	app.session.me.Set(&network.CurrentAccount{ID: "u-me", Name: "me", Nick: "Sheep"})
 	app.openChatCallInvite("r-dev")
 	tt := ui.NewTesterWith(func() {
 		app.snackbar()
@@ -529,8 +624,8 @@ func TestChatCallPageInviteMembersError(t *testing.T) {
 		s.membersErr = errors.New("members offline")
 	})
 	app := NewApp(src, network.DefaultServer)
-	app.token = "tok"
-	app.me.Set(&network.CurrentAccount{ID: "u-me", Name: "me", Nick: "Sheep"})
+	app.session.token = "tok"
+	app.session.me.Set(&network.CurrentAccount{ID: "u-me", Name: "me", Nick: "Sheep"})
 	app.openChatCallInvite("r-dev")
 	tt := ui.NewTesterWith(func() {
 		app.snackbar()
@@ -554,8 +649,8 @@ func TestChatCallPageInviteNoCandidates(t *testing.T) {
 		s.members = []network.ChatMember{alice, other}
 	})
 	app := NewApp(src, network.DefaultServer)
-	app.token = "tok"
-	app.me.Set(&network.CurrentAccount{ID: "u-me", Name: "me", Nick: "Sheep"})
+	app.session.token = "tok"
+	app.session.me.Set(&network.CurrentAccount{ID: "u-me", Name: "me", Nick: "Sheep"})
 	app.openChatCallInvite("r-dev")
 	tt := ui.NewTesterWith(func() {
 		app.snackbar()
@@ -582,7 +677,7 @@ func TestChatCallPagePermissionErrorsToasted(t *testing.T) {
 		s.muteErr = &network.APIError{Status: 403, Message: "Only room admin can mute participants."}
 		s.kickErr = &network.APIError{Status: 403, Message: "Only room admin can kick participants."}
 	})
-	_, tt := newChatCallsTester(t, src, 1000, 1000, func(app *App) {
+	app, tt := newChatCallsTester(t, src, 1000, 1000, func(app *App) {
 		app.snackbar()
 		app.chatCallPage("r-dev", func() bool { return false })
 	})
@@ -593,6 +688,16 @@ func TestChatCallPagePermissionErrorsToasted(t *testing.T) {
 	})
 	if err := tt.Click(locales.ChatCallJoin()); err != nil {
 		t.Fatalf("join call: %v", err)
+	}
+	pumpUntil(t, tt, "joined call", func() bool {
+		return tt.HasText(locales.ChatCallLeave()) && tt.HasText("Sheep")
+	})
+	room := chatCallFakeRoom(t, app, tt, 0)
+	chatCallEmitParticipant(room, "Alice", "Alice")
+	chatCallEmitAudio(room, "Alice", "TR_mic_alice", false)
+	pumpUntil(t, tt, "remote participant shown", func() bool { return tt.HasText("Alice") })
+	if err := tt.Click(locales.ChatCallParticipants()); err != nil {
+		t.Fatalf("open participants: %v", err)
 	}
 	pumpUntil(t, tt, "moderation controls", func() bool {
 		return tt.HasText(locales.ChatCallMuteMember("Alice")) &&
@@ -709,7 +814,7 @@ func TestChatCallRoomBanner(t *testing.T) {
 		t.Fatalf("click banner join: %v", err)
 	}
 	tt.Frame()
-	if got := app.router.Path(); got != "/chat/rooms/r-dev/call" {
+	if got := app.nav.router.Path(); got != "/chat/rooms/r-dev/call" {
 		t.Fatalf("banner join route = %q", got)
 	}
 

@@ -556,7 +556,7 @@ func (ed *calendarEditor) save() {
 		showSnackbar(c, locales.CalendarEventEndTimeError())
 		return
 	}
-	mut, ok := ed.app.source.(CalendarMutationSource)
+	mut, ok := ed.app.session.source.(CalendarMutationSource)
 	if !ok {
 		showSnackbar(c, locales.EventCalendar())
 		return
@@ -626,7 +626,7 @@ func (ed *calendarEditor) deleteEditing() {
 		return
 	}
 	ev := ed.editing.Peek()
-	mut, ok := ed.app.source.(CalendarMutationSource)
+	mut, ok := ed.app.session.source.(CalendarMutationSource)
 	if ev == nil || !ok {
 		ed.confirmDelete.Set(false)
 		return

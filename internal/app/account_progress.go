@@ -121,8 +121,8 @@ func rewardChips(reward *network.ProgressRewardDefinition) ui.Element {
 func (a *App) progressPage(wide func() bool) {
 	c := ui.Current()
 	activeTab := ui.NewSignal("achievements")
-	src, hasSource := a.source.(ProgressionSource)
-	authed := strings.TrimSpace(a.token) != "" || (hasSource && a.source != nil && isStubSource(a.source))
+	src, hasSource := a.session.source.(ProgressionSource)
+	authed := strings.TrimSpace(a.session.token) != "" || (hasSource && a.session.source != nil && isStubSource(a.session.source))
 	canFetch := hasSource && authed
 
 	loading := ui.NewSignal(canFetch)
@@ -152,7 +152,7 @@ func (a *App) progressPage(wide func() bool) {
 	ui.OnCleanup(cancel)
 
 	loadBadges := func() {
-		if cs, ok := a.source.(CurrentAccountSource); ok {
+		if cs, ok := a.session.source.(CurrentAccountSource); ok {
 			go func() {
 				items, err := cs.GetMyBadges(ctx)
 				c.Post(func() {
@@ -1040,9 +1040,9 @@ func (a *App) progressDetailHeader(
 func (a *App) levelingPage(wide func() bool) {
 	c := ui.Current()
 	activeTab := ui.NewSignal("leveling")
-	src, hasLeveling := a.source.(LevelingSource)
-	cs, hasAccount := a.source.(CurrentAccountSource)
-	authed := strings.TrimSpace(a.token) != "" || (hasLeveling && a.source != nil && isStubSource(a.source))
+	src, hasLeveling := a.session.source.(LevelingSource)
+	cs, hasAccount := a.session.source.(CurrentAccountSource)
+	authed := strings.TrimSpace(a.session.token) != "" || (hasLeveling && a.session.source != nil && isStubSource(a.session.source))
 	canFetch := authed && hasLeveling
 
 	loading := ui.NewSignal(canFetch)
@@ -1138,12 +1138,12 @@ func (a *App) levelingPage(wide func() bool) {
 					credits.Set(&cp)
 				})
 			}()
-			if a.me.Peek() == nil {
+			if a.session.me.Peek() == nil {
 				go func() {
 					if me, err := cs.GetCurrentAccount(ctx); err == nil && me.Name != "" {
 						c.Post(func() {
 							cp := me
-							a.me.Set(&cp)
+							a.session.me.Set(&cp)
 						})
 					}
 				}()
@@ -1204,7 +1204,7 @@ func (a *App) levelingPage(wide func() bool) {
 								return
 							}
 							ui.Dynamic(func() {
-								me := a.me.Get()
+								me := a.session.me.Get()
 								level, exp, progress := 1, 0, 0.0
 								if me != nil && me.Profile != nil {
 									if me.Profile.Level > 0 {
@@ -1399,6 +1399,7 @@ func (a *App) socialCreditsTab(
 					btn := ui.ButtonBase().Label(locales.SocialCreditsInfo()).Style(s.Of(
 						s.Width(32), s.Height(32), s.Radius(16), s.Align(s.Center), s.Justify(s.Center),
 						s.Background(s.Transparent), s.Hover(s.Background(iui.PillBg)),
+						iui.ButtonMotion,
 					))
 					btn.OnClick(func() { infoOpen.Set(true) })
 					btn.Children(func() {

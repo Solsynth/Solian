@@ -100,7 +100,7 @@ func newCalendarState(a *App, c *ui.Context, name string) *calendarState {
 	today := calendarDateOnly(now)
 	isSelf := name == "me" || name == ""
 	if !isSelf {
-		if me := a.me.Peek(); me != nil && strings.EqualFold(strings.TrimSpace(me.Name), name) {
+		if me := a.session.me.Peek(); me != nil && strings.EqualFold(strings.TrimSpace(me.Name), name) {
 			isSelf = true
 		}
 	}
@@ -154,7 +154,7 @@ func (st *calendarState) fetch(year, month int, includeNotable bool) {
 	}
 	st.gen++
 	gen := st.gen
-	src, ok := st.app.source.(CalendarSource)
+	src, ok := st.app.session.source.(CalendarSource)
 	if !ok {
 		st.loading.Set(false)
 		st.errMsg.Set("")
@@ -189,7 +189,7 @@ func (st *calendarState) loadTags() {
 	if !st.isSelf {
 		return
 	}
-	src, ok := st.app.source.(CalendarSearchSource)
+	src, ok := st.app.session.source.(CalendarSearchSource)
 	if !ok {
 		return
 	}
@@ -228,7 +228,7 @@ func (st *calendarState) runSearch() {
 		st.searchResults.Set(nil)
 		return
 	}
-	src, ok := st.app.source.(CalendarSearchSource)
+	src, ok := st.app.session.source.(CalendarSearchSource)
 	if !ok {
 		st.searchResults.Set(nil)
 		st.searchLoading.Set(false)
@@ -368,7 +368,7 @@ func (st *calendarState) openNotableDetail(key string) {
 	st.notableDetail.Set(nil)
 	st.notableErr.Set("")
 	st.notableOpen.Set(true)
-	src, ok := st.app.source.(CalendarSearchSource)
+	src, ok := st.app.session.source.(CalendarSearchSource)
 	if !ok {
 		st.notableErr.Set(locales.EventHubFailedToLoadNotableDay())
 		return
@@ -715,9 +715,9 @@ func (st *calendarState) dayCell(day, focused, selected, today time.Time, entrie
 				s.MarginTop(2), s.Padding(2, 4), s.Radius(5),
 				s.Background(iui.PrimarySoft), s.Overflow(s.Clip),
 			)).Children(func() {
-				if first.Icon != nil && network.FileURL(st.app.server, first.Icon.ID, first.Icon.URL) != "" {
+				if first.Icon != nil && network.FileURL(st.app.session.server, first.Icon.ID, first.Icon.URL) != "" {
 					ui.Box().Style(s.Of(s.Width(12), s.Height(12), s.Radius(3), s.Overflow(s.Clip), s.NoShrink(true))).Children(func() {
-						calendarFileImage(st.app.server, first.Icon, 12)
+						calendarFileImage(st.app.session.server, first.Icon, 12)
 					})
 				} else {
 					iui.EventIcon.Element(11).Style(s.Of(s.Width(11), s.Height(11), s.TextColor(iui.Primary), s.NoShrink(true)))
@@ -974,14 +974,14 @@ func (st *calendarState) statusCard(status network.AccountStatus) {
 
 func (st *calendarState) eventTile(event network.UserCalendarEvent, compact bool) {
 	locale := st.c.Locale()
-	hasBg := event.Background != nil && eventBackgroundURL(st.app.server, event.Background) != ""
+	hasBg := event.Background != nil && eventBackgroundURL(st.app.session.server, event.Background) != ""
 	card := ui.Column().Style(s.Of(
 		s.Width(s.Fill), s.Radius(iui.RadiusCard), s.Background(iui.Base200),
 		s.Overflow(s.Clip), s.NoShrink(true), cardMotion,
 	))
 	card.Children(func() {
 		if hasBg {
-			url := eventBackgroundURL(st.app.server, event.Background)
+			url := eventBackgroundURL(st.app.session.server, event.Background)
 			src := netimage.Load(url, netimage.Options{MaxSide: 720})
 			ui.Box().Style(s.Of(s.Width(s.Fill), s.Height(84), s.Background(iui.PrimarySoft), s.Overflow(s.Clip))).Children(func() {
 				ui.Dynamic(func() {
@@ -1005,9 +1005,9 @@ func (st *calendarState) eventTile(event network.UserCalendarEvent, compact bool
 			id := event.ID
 			main.OnClick(func() { st.openEvent(id) })
 			main.Children(func() {
-				if event.Icon != nil && network.FileURL(st.app.server, event.Icon.ID, event.Icon.URL) != "" {
+				if event.Icon != nil && network.FileURL(st.app.session.server, event.Icon.ID, event.Icon.URL) != "" {
 					ui.Box().Style(s.Of(s.Width(34), s.Height(34), s.Radius(8), s.NoShrink(true), s.Overflow(s.Clip))).Children(func() {
-						calendarFileImage(st.app.server, event.Icon, 34)
+						calendarFileImage(st.app.session.server, event.Icon, 34)
 					})
 				} else {
 					ui.Box().Style(s.Of(

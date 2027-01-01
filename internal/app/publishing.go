@@ -49,7 +49,7 @@ func (a *App) openPublishingDialog(ps *publishingState, c *ui.Context) {
 }
 
 func (a *App) loadPublishingSettings(ps *publishingState, c *ui.Context) {
-	src, ok := a.source.(PublishingSource)
+	src, ok := a.session.source.(PublishingSource)
 	if !ok {
 		ps.loading.Set(false)
 		ps.errMsg.Set(locales.ChatSignInBody())
@@ -173,7 +173,7 @@ func (a *App) publishingRow(label string, pub *network.Publisher, onClick func()
 }
 
 func (a *App) updatePublishingPublisher(ps *publishingState, c *ui.Context, pub network.Publisher) {
-	src, ok := a.source.(PublishingSource)
+	src, ok := a.session.source.(PublishingSource)
 	if !ok || ps.busy.Peek() {
 		return
 	}

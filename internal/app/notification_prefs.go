@@ -117,7 +117,7 @@ func (a *App) openNotificationPrefs(ns *notificationPrefsState, c *ui.Context, t
 }
 
 func (a *App) loadNotificationPrefs(ns *notificationPrefsState, c *ui.Context) {
-	src, ok := a.source.(NotificationPrefsSource)
+	src, ok := a.session.source.(NotificationPrefsSource)
 	if !ok {
 		ns.loading.Set(false)
 		ns.errMsg.Set(locales.ChatSignInBody())
@@ -268,7 +268,7 @@ func (a *App) notificationPrefsDialog(ns *notificationPrefsState, c *ui.Context)
 							ns.customErr.Set(locales.NotificationCustomTopicError())
 							return
 						}
-						src, ok := a.source.(NotificationPrefsSource)
+						src, ok := a.session.source.(NotificationPrefsSource)
 						if !ok {
 							return
 						}
@@ -309,7 +309,7 @@ func (a *App) notificationPrefsDialog(ns *notificationPrefsState, c *ui.Context)
 					OnClick: func() {
 						id := ns.confirmSubID.Get()
 						ns.confirmSubOpen.Set(false)
-						src, ok := a.source.(NotificationPrefsSource)
+						src, ok := a.session.source.(NotificationPrefsSource)
 						if !ok || id == "" {
 							return
 						}
@@ -452,7 +452,7 @@ func (a *App) notificationOptionRow(icon iui.Icon, title, subtitle string, ink s
 }
 
 func (a *App) setNotificationPreference(ns *notificationPrefsState, c *ui.Context, topic string, pref int, reset bool) {
-	src, ok := a.source.(NotificationPrefsSource)
+	src, ok := a.session.source.(NotificationPrefsSource)
 	if !ok || ns.busy.Peek() {
 		return
 	}

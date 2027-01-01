@@ -133,7 +133,7 @@ func (a *App) driveDetailPreview(f network.DriveFile) {
 	mime := strings.ToLower(strings.TrimSpace(f.MimeType))
 	switch {
 	case strings.HasPrefix(mime, "image/"):
-		url := network.FileURL(a.server, f.ID, f.StorageURL)
+		url := network.FileURL(a.session.server, f.ID, f.StorageURL)
 		ratio := float32(16.0 / 9.0)
 		if w, h := f.FileWidth(), f.FileHeight(); w > 0 && h > 0 {
 			ratio = float32(w / h)
@@ -162,7 +162,7 @@ func (a *App) driveDetailPreview(f network.DriveFile) {
 			}).Style(s.Of(s.Width(s.Fill), s.Height(s.Fill)))
 		})
 	case strings.HasPrefix(mime, "video/"):
-		thumb := driveFileThumbnailURL(a.server, f)
+		thumb := driveFileThumbnailURL(a.session.server, f)
 		box := ui.Box().Style(s.Of(
 			s.Width(s.Fill), s.AspectRatio(16.0/9.0), s.MaxHeight(380),
 			s.Radius(iui.RadiusCard), s.Background(iui.Base300), s.Overflow(s.Clip),
@@ -416,8 +416,8 @@ func (a *App) driveDetailContent(c *ui.Context, f network.DriveFile, refs []netw
 // permissions, references, and the rename and delete dialogs.
 func (a *App) driveFileDetailPage(fileID string, wide func() bool) {
 	c := ui.Current()
-	src, hasSource := a.source.(DriveDetailSource)
-	authed := strings.TrimSpace(a.token) != "" || (hasSource && a.source != nil && isStubSource(a.source))
+	src, hasSource := a.session.source.(DriveDetailSource)
+	authed := strings.TrimSpace(a.session.token) != "" || (hasSource && a.session.source != nil && isStubSource(a.session.source))
 	canFetch := hasSource && authed
 
 	file := ui.NewSignalFunc[*network.DriveFile](nil, nil)
@@ -495,7 +495,7 @@ func (a *App) driveFileDetailPage(fileID string, wide func() bool) {
 		if f == nil {
 			return
 		}
-		if u := network.FileURL(a.server, f.ID, f.StorageURL); u != "" {
+		if u := network.FileURL(a.session.server, f.ID, f.StorageURL); u != "" {
 			c.OpenURL(u)
 		}
 	}
@@ -504,7 +504,7 @@ func (a *App) driveFileDetailPage(fileID string, wide func() bool) {
 		if f == nil {
 			return
 		}
-		if u := driveFileDownloadURL(a.server, *f); u != "" {
+		if u := driveFileDownloadURL(a.session.server, *f); u != "" {
 			c.OpenURL(u)
 		}
 	}

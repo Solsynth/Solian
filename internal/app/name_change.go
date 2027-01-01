@@ -58,7 +58,7 @@ func (a *App) openNameChangeDialog(ns *nameChangeState, c *ui.Context) {
 }
 
 func (a *App) loadNameChangeCards(ns *nameChangeState, c *ui.Context) {
-	src, ok := a.source.(NameChangeCardSource)
+	src, ok := a.session.source.(NameChangeCardSource)
 	if !ok {
 		ns.loading.Set(false)
 		ns.errMsg.Set(locales.ChatSignInBody())
@@ -181,7 +181,7 @@ func (a *App) nameChangeCardDialog(ns *nameChangeState, c *ui.Context) {
 		MaxWidth:   420,
 	}, func() {
 		ui.Column().Style(s.Of(s.Width(s.Fill), s.Padding(12, 14, 16, 16), s.Gap(12))).Children(func() {
-			me := a.me.Peek()
+			me := a.session.me.Peek()
 			current := ""
 			if me != nil {
 				current = me.Name
@@ -213,7 +213,7 @@ func (a *App) nameChangeCardDialog(ns *nameChangeState, c *ui.Context) {
 					Size:     iui.SizeSmall,
 					Disabled: ns.using.Get(),
 					OnClick: func() {
-						src, ok := a.source.(NameChangeCardSource)
+						src, ok := a.session.source.(NameChangeCardSource)
 						name := strings.TrimSpace(ns.newName.Peek())
 						if !ok {
 							return
@@ -301,7 +301,7 @@ func (a *App) nameChangeCardRow(ns *nameChangeState, c *ui.Context, card network
 }
 
 func (a *App) orderNameChangeCard(ns *nameChangeState, c *ui.Context) {
-	src, ok := a.source.(NameChangeCardSource)
+	src, ok := a.session.source.(NameChangeCardSource)
 	if !ok || ns.buying.Peek() {
 		return
 	}
@@ -320,7 +320,7 @@ func (a *App) orderNameChangeCard(ns *nameChangeState, c *ui.Context) {
 			ID: created.OrderID, Amount: created.Amount, Currency: "points",
 			Remarks: locales.NameChangeCardSheetTitle(),
 		}
-		if getter, ok := a.source.(interface {
+		if getter, ok := a.session.source.(interface {
 			GetWalletOrder(ctx context.Context, id string) (network.WalletOrder, error)
 		}); ok {
 			if fetched, err := getter.GetWalletOrder(context.Background(), created.OrderID); err == nil {

@@ -115,7 +115,7 @@ func (a *App) runWithSudo(
 }
 
 func (a *App) startSudoPrompt(c *ui.Context, sp *sudoPrompt, onDone func(), onErr func(error)) {
-	src, ok := a.source.(SudoSource)
+	src, ok := a.session.source.(SudoSource)
 	if !ok {
 		if onErr != nil {
 			onErr(errors.New(locales.SudoUnavailable()))
@@ -278,7 +278,7 @@ func (a *App) sudoPromptDialog(sp *sudoPrompt) {
 }
 
 func (a *App) pickSudoFactor(sp *sudoPrompt, c *ui.Context, f network.AuthFactor) {
-	src, ok := a.source.(SudoSource)
+	src, ok := a.session.source.(SudoSource)
 	if !ok {
 		return
 	}
@@ -310,7 +310,7 @@ func (a *App) pickSudoFactor(sp *sudoPrompt, c *ui.Context, f network.AuthFactor
 }
 
 func (a *App) submitSudoFactor(sp *sudoPrompt, c *ui.Context, f network.AuthFactor) {
-	src, ok := a.source.(SudoSource)
+	src, ok := a.session.source.(SudoSource)
 	if !ok || sp.busy.Peek() {
 		return
 	}

@@ -23,21 +23,29 @@ import (
 var dashTonalWell = iui.Base300.Alpha(0.45)
 
 // dashCard renders Solian's _DashboardCard: CardBg surface, RadiusCard (20),
-// zero elevation, clipped, optional click handler.
+// subtle 1px hairline border, clipped, optional click handler.
 func dashCard(onClick func(), body func()) {
 	if onClick != nil {
 		btn := ui.ButtonBase().Style(s.Of(
 			s.Direction(s.Vertical), s.Align(s.Stretch), s.Width(s.Fill),
-			s.Radius(iui.RadiusCard), s.Background(iui.CardBg), s.Overflow(s.Clip),
+			s.Radius(iui.RadiusCard), s.Background(iui.CardBg),
+			s.BorderWidth(1), s.BorderColor(chatCanvasBorder),
+			s.Overflow(s.Clip),
 			s.Hover(s.Background(iui.CardBgHover)),
-			cardMotion,
+			s.Pressed(s.Scale(0.99)),
+			iui.ButtonMotion,
+			s.Enter(s.Opacity(0), s.Y(8)),
 		))
 		btn.OnClick(onClick)
 		btn.Children(body)
 		return
 	}
 	ui.Column().Style(s.Of(
-		s.Width(s.Fill), s.Radius(iui.RadiusCard), s.Background(iui.CardBg), s.Overflow(s.Clip),
+		s.Width(s.Fill), s.Radius(iui.RadiusCard), s.Background(iui.CardBg),
+		s.BorderWidth(1), s.BorderColor(chatCanvasBorder),
+		s.Overflow(s.Clip),
+		iui.ContentMotion,
+		s.Enter(s.Opacity(0), s.Y(8)),
 	)).Children(body)
 }
 
@@ -69,43 +77,11 @@ func dashCardHeader(icon iui.Icon, title string, trailing func()) {
 	})
 }
 
-// dashCircleAvatar renders a circular avatar of exact diameter px, showing the
-// remote image when available and falling back to initials on RailActiveBg.
+// dashCircleAvatar renders a circular avatar of exact diameter px, delegating
+// to remoteAvatar / iui.UserAvatar so avatars stay consistent across every page.
 func dashCircleAvatar(name, url string, px float32) {
-	radius := px / 2
-	initials := "?"
-	if trimmed := strings.TrimSpace(name); trimmed != "" {
-		r, _ := utf8.DecodeRuneInString(trimmed)
-		initials = strings.ToUpper(string(r))
-	}
-	fallback := func() {
-		ui.Box().Style(s.Of(
-			s.Width(px), s.Height(px), s.Radius(radius),
-			s.Background(iui.RailActiveBg), s.Align(s.Center), s.Justify(s.Center),
-		)).Children(func() {
-			ui.Text(initials).Style(s.Of(
-				s.Font(iui.FontSans), s.FontSize(px*0.38), s.FontWeight(s.Bold),
-				s.TextColor(iui.RailActiveInk),
-			))
-		})
-	}
-	if url == "" {
-		fallback()
-		return
-	}
-	src := netimage.Load(url, netimage.Options{MaxSide: int(px * 2)})
-	ui.Box().Style(s.Of(
-		s.Width(px), s.Height(px), s.Radius(radius), s.Overflow(s.Clip),
-	)).Children(func() {
-		ui.Dynamic(func() {
-			if v := src.Get(); v != nil {
-				if bm, ok := v.(*ui.Bitmap); ok && bm != nil {
-					ui.Image(bm).Fit(ui.Cover).Style(s.Of(s.Width(px), s.Height(px)))
-					return
-				}
-			}
-			fallback()
-		})
+	ui.Box().Style(s.Of(s.Width(px), s.Height(px), s.NoShrink(true))).Children(func() {
+		remoteAvatar(name, url, iui.AvatarOptions{SizePx: px})
 	})
 }
 
@@ -312,7 +288,7 @@ func (a *App) dashWeatherCard(st *dashboardState) {
 			refBtn := ui.ButtonBase().Label(locales.WeatherRefresh()).Tooltip(locales.WeatherRefresh()).Style(s.Of(
 				s.Width(32), s.Height(32), s.Radius(16),
 				s.Align(s.Center), s.Justify(s.Center),
-				s.Hover(s.Background(iui.PillBg)),
+				s.Hover(s.Background(iui.PillBg)), iui.ButtonMotion,
 			))
 			refBtn.OnClick(st.fetchWeather)
 			refBtn.Children(func() {
@@ -395,7 +371,7 @@ func (a *App) dashWeatherCard(st *dashboardState) {
 				})
 				retryBtn := ui.ButtonBase().Label(locales.Retry()).Style(s.Of(
 					s.Padding(6, 12), s.Radius(iui.RadiusCapsule),
-					s.Hover(s.Background(iui.PrimarySoft)),
+					s.Hover(s.Background(iui.PrimarySoft)), iui.ButtonMotion,
 				))
 				retryBtn.OnClick(st.fetchWeather)
 				retryBtn.Children(func() {
@@ -484,7 +460,7 @@ func (a *App) dashFeaturedCard(st *dashboardState) {
 			prevBtn := ui.ButtonBase().Label(locales.ScrollFeaturedPrev()).Disabled(idx <= 0).Style(s.Of(
 				s.Width(28), s.Height(28), s.Radius(14),
 				s.Align(s.Center), s.Justify(s.Center),
-				s.Hover(s.Background(iui.PillBg)),
+				s.Hover(s.Background(iui.PillBg)), iui.ButtonMotion,
 			))
 			prevBtn.OnClick(func() {
 				if idx > 0 {
@@ -502,7 +478,7 @@ func (a *App) dashFeaturedCard(st *dashboardState) {
 			nextBtn := ui.ButtonBase().Label(locales.ScrollFeaturedNext()).Disabled(idx >= len(posts)-1).Style(s.Of(
 				s.Width(28), s.Height(28), s.Radius(14),
 				s.Align(s.Center), s.Justify(s.Center),
-				s.Hover(s.Background(iui.PillBg)),
+				s.Hover(s.Background(iui.PillBg)), iui.ButtonMotion,
 			))
 			nextBtn.OnClick(func() {
 				if idx < len(posts)-1 {
@@ -600,7 +576,7 @@ func (a *App) dashFeaturedCard(st *dashboardState) {
 				// First image attachment preview if present.
 				for _, att := range p.Attachments {
 					if strings.HasPrefix(att.MimeType, "image/") && att.ID != "" {
-						imgURL := network.AttachmentURL(a.server, att)
+						imgURL := network.AttachmentURL(a.session.server, att)
 						if imgURL != "" {
 							ui.Box().Style(s.Of(
 								s.Width(s.Fill), s.Height(124), s.Radius(12), s.Overflow(s.Clip),
@@ -692,7 +668,7 @@ func (a *App) dashFriendsCard(st *dashboardState) {
 							name = f.Account.Name
 						}
 						isOnline := f.ShowsOnlinePresence()
-						picURL := network.AccountPictureURL(a.server, &f.Account)
+						picURL := network.AccountPictureURL(a.session.server, &f.Account)
 
 						ui.Column().Style(s.Of(
 							s.Width(72), s.Align(s.Center), s.Gap(6), s.NoShrink(true),
@@ -886,7 +862,7 @@ func (a *App) dashChatCard(st *dashboardState) {
 			now := st.now.Get()
 			locale := st.c.Locale()
 			myID := ""
-			if me := a.me.Peek(); me != nil {
+			if me := a.session.me.Peek(); me != nil {
 				myID = me.ID
 			}
 
@@ -902,7 +878,7 @@ func (a *App) dashChatCard(st *dashboardState) {
 					}
 					var picURL string
 					if af := room.AvatarFile(myID); af != nil && af.ID != "" {
-						picURL = network.FileURL(a.server, af.ID, af.URL)
+						picURL = network.FileURL(a.session.server, af.ID, af.URL)
 					}
 
 					rowBtn := ui.ButtonBase().Label(name).Style(s.Of(
@@ -986,7 +962,7 @@ func (a *App) dashTodayOracleCard(st *dashboardState) {
 			calBtn := ui.ButtonBase().Label(locales.EventCalendar()).Tooltip(locales.EventCalendar()).Style(s.Of(
 				s.Width(32), s.Height(32), s.Radius(16),
 				s.Align(s.Center), s.Justify(s.Center),
-				s.Hover(s.Background(iui.PillBg)),
+				s.Hover(s.Background(iui.PillBg)), iui.ButtonMotion,
 			))
 			calBtn.OnClick(func() {
 				st.app.openCalendar("me")

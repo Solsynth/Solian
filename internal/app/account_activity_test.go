@@ -116,19 +116,19 @@ func TestPunishmentsPageCards(t *testing.T) {
 func TestAccountSettingsOpensActivityPages(t *testing.T) {
 	app, tt := newTestApp(&activityStubSource{fakeSource: &fakeSource{}}, 1280, 900)
 	tt.Frame()
-	app.me.Set(&network.CurrentAccount{ID: "u1", Name: "me", Nick: "Me"})
+	app.session.me.Set(&network.CurrentAccount{ID: "u1", Name: "me", Nick: "Me"})
 	tt.Frame()
 	app.openAccountSettings()
 	pumpUntil(t, tt, "account settings", func() bool {
 		return tt.HasText(locales.AccountSettings()) && tt.HasText(locales.ActionLogs()) && tt.HasText(locales.Punishments())
 	})
-	tt.Scroll(ui.Point{X: 300, Y: 500}, 0, 1100)
+	tt.Scroll(ui.Point{X: 900, Y: 500}, 0, 1100)
 	tt.Frame()
 	if err := tt.Click(locales.ActionLogs()); err != nil {
 		t.Fatalf("open action logs: %v", err)
 	}
 	pumpUntil(t, tt, "action logs page", func() bool {
-		return app.router.Path() == pathActionLogs && tt.HasText(locales.NoActionLogs()) &&
+		return app.nav.router.Path() == pathActionLogs && tt.HasText(locales.NoActionLogs()) &&
 			tt.HasText(locales.SignOut())
 	})
 	// The left account sidebar stays mounted beside the nested page and the
@@ -140,7 +140,7 @@ func TestAccountSettingsOpensActivityPages(t *testing.T) {
 		t.Fatalf("nested back: %v", err)
 	}
 	pumpUntil(t, tt, "back to account settings", func() bool {
-		return app.router.Path() == pathAccountSettings &&
+		return app.nav.router.Path() == pathAccountSettings &&
 			tt.HasText(locales.AccountActivityTitle())
 	})
 }
@@ -148,11 +148,11 @@ func TestAccountSettingsOpensActivityPages(t *testing.T) {
 func TestAccountWideRootKeepsNestedSplitShell(t *testing.T) {
 	app, tt := newTestApp(&activityStubSource{fakeSource: &fakeSource{}}, 1280, 900)
 	tt.Frame()
-	app.me.Set(&network.CurrentAccount{ID: "u1", Name: "me", Nick: "Me"})
+	app.session.me.Set(&network.CurrentAccount{ID: "u1", Name: "me", Nick: "Me"})
 	tt.Frame()
 	app.replaceRoute(pathAccountHub)
 	pumpUntil(t, tt, "account hub split", func() bool {
-		return app.router.Path() == pathAccountHub && tt.HasText(locales.NotificationsTitle())
+		return app.nav.router.Path() == pathAccountHub && tt.HasText(locales.NotificationsTitle())
 	})
 	settleMotion(tt)
 	rootRow, ok := tt.Find(locales.NotificationsTitle())
@@ -170,7 +170,7 @@ func TestAccountWideRootKeepsNestedSplitShell(t *testing.T) {
 	// Opening a nested route keeps the hub at the same rail position.
 	app.openAccountSettings()
 	pumpUntil(t, tt, "account settings nested", func() bool {
-		return app.router.Path() == pathAccountSettings && tt.HasText(locales.AccountActivityTitle())
+		return app.nav.router.Path() == pathAccountSettings && tt.HasText(locales.AccountActivityTitle())
 	})
 	settleMotion(tt)
 	nestedRow, ok := tt.Find(locales.NotificationsTitle())
@@ -186,7 +186,7 @@ func TestAccountWideRootKeepsNestedSplitShell(t *testing.T) {
 		t.Fatalf("back to hub: %v", err)
 	}
 	pumpUntil(t, tt, "back to hub root", func() bool {
-		return app.router.Path() == pathAccountHub && !tt.HasText(locales.AccountActivityTitle())
+		return app.nav.router.Path() == pathAccountHub && !tt.HasText(locales.AccountActivityTitle())
 	})
 	settleMotion(tt)
 	backRow, ok := tt.Find(locales.NotificationsTitle())
@@ -201,11 +201,11 @@ func TestAccountWideRootKeepsNestedSplitShell(t *testing.T) {
 func TestAccountNestedPageNarrowHidesSidebarAndPopsToHub(t *testing.T) {
 	app, tt := newTestApp(&activityStubSource{fakeSource: &fakeSource{}}, 420, 760)
 	tt.Frame()
-	app.me.Set(&network.CurrentAccount{ID: "u1", Name: "me", Nick: "Me"})
+	app.session.me.Set(&network.CurrentAccount{ID: "u1", Name: "me", Nick: "Me"})
 	tt.Frame()
 	app.replaceRoute(pathAccountHub)
 	pumpUntil(t, tt, "account hub", func() bool {
-		return app.router.Path() == pathAccountHub && tt.HasText(locales.AccountSettings())
+		return app.nav.router.Path() == pathAccountHub && tt.HasText(locales.AccountSettings())
 	})
 	tt.Scroll(ui.Point{X: 210, Y: 400}, 0, 900)
 	tt.Frame()
@@ -213,7 +213,7 @@ func TestAccountNestedPageNarrowHidesSidebarAndPopsToHub(t *testing.T) {
 		t.Fatalf("open account settings: %v", err)
 	}
 	pumpUntil(t, tt, "settings narrow", func() bool {
-		return app.router.Path() == pathAccountSettings && tt.HasText(locales.AccountActivityTitle())
+		return app.nav.router.Path() == pathAccountSettings && tt.HasText(locales.AccountActivityTitle())
 	})
 	settleMotion(tt)
 	if tt.HasText(locales.SignOut()) {
@@ -223,7 +223,7 @@ func TestAccountNestedPageNarrowHidesSidebarAndPopsToHub(t *testing.T) {
 		t.Fatalf("narrow back: %v", err)
 	}
 	pumpUntil(t, tt, "narrow back to hub", func() bool {
-		return app.router.Path() == pathAccountHub && tt.HasText(locales.AccountSettings()) &&
+		return app.nav.router.Path() == pathAccountHub && tt.HasText(locales.AccountSettings()) &&
 			!tt.HasText(locales.AccountActivityTitle())
 	})
 }

@@ -14,7 +14,7 @@ type ActivationTestRequirement struct {
 }
 
 // AccountActivationProgress is the signed-in account's activation state from
-// GET /passport/accounts/me/activation/progress.
+// GET /stargate/accounts/me/activation/progress.
 type AccountActivationProgress struct {
 	IsActivated               bool                        `json:"is_activated"`
 	TestsEnabled              bool                        `json:"tests_enabled"`
@@ -30,7 +30,7 @@ type AccountActivationProgress struct {
 // requirements and completion state.
 func (c *Client) GetActivationProgress(ctx context.Context) (AccountActivationProgress, error) {
 	var out AccountActivationProgress
-	if _, err := c.getJSON(ctx, "/passport/accounts/me/activation/progress", nil, &out); err != nil {
+	if _, err := c.getJSON(ctx, "/stargate/accounts/me/activation/progress", nil, &out); err != nil {
 		return AccountActivationProgress{}, err
 	}
 	return out, nil
@@ -39,7 +39,7 @@ func (c *Client) GetActivationProgress(ctx context.Context) (AccountActivationPr
 // RecheckActivation asks Passport to re-evaluate the signed-in account's
 // activation requirements after the user completes a step.
 func (c *Client) RecheckActivation(ctx context.Context) error {
-	return c.postJSON(ctx, "/passport/tests/activation/recheck", nil, nil)
+	return c.postJSON(ctx, "/stargate/tests/activation/recheck", nil, nil)
 }
 
 // ConsumeRegistrationInvite redeems a registration invitation code for the

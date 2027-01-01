@@ -130,7 +130,7 @@ func oauthAuthorizeFirstNonEmpty(values ...string) string {
 // oauthAuthorizeRequest reads the authorization request from the shown route's
 // query.
 func (a *App) oauthAuthorizeRequest() network.OAuthAuthorizeRequest {
-	u, err := url.Parse(a.router.Location())
+	u, err := url.Parse(a.nav.router.Location())
 	if err != nil {
 		return network.OAuthAuthorizeRequest{}
 	}
@@ -408,14 +408,14 @@ func (a *App) oauthAuthorizeRequestBody(
 	scopes := info.ScopeList()
 	clientPicture := ""
 	if info.Picture != nil {
-		clientPicture = network.FileURL(a.server, info.Picture.ID, info.Picture.URL)
+		clientPicture = network.FileURL(a.session.server, info.Picture.ID, info.Picture.URL)
 	}
 	var me *network.CurrentAccount
 	userName, userPicture := "", ""
-	if cur := a.me.Get(); cur != nil {
+	if cur := a.session.me.Get(); cur != nil {
 		me = cur
 		userName = cur.DisplayName()
-		userPicture = network.CurrentAccountPictureURL(a.server, cur)
+		userPicture = network.CurrentAccountPictureURL(a.session.server, cur)
 	}
 
 	intro := func() {
@@ -549,8 +549,8 @@ func (a *App) oauthAuthorizePage(wide func() bool) {
 	userCode := network.NormalizeDeviceUserCode(req.UserCode)
 	isDevice := userCode != ""
 
-	src, hasSource := a.source.(OAuthAuthorizeSource)
-	authed := strings.TrimSpace(a.token) != "" || (hasSource && a.source != nil && isStubSource(a.source))
+	src, hasSource := a.session.source.(OAuthAuthorizeSource)
+	authed := strings.TrimSpace(a.session.token) != "" || (hasSource && a.session.source != nil && isStubSource(a.session.source))
 	canFetch := hasSource && authed && src != nil
 
 	loading := ui.NewSignal(true)
@@ -641,13 +641,13 @@ func (a *App) oauthAuthorizePage(wide func() bool) {
 
 	// The consent card names the account approving the request; a deep link
 	// may arrive before the account hub fetched it.
-	if a.me.Peek() == nil && authed {
-		if cs, ok := a.source.(CurrentAccountSource); ok {
+	if a.session.me.Peek() == nil && authed {
+		if cs, ok := a.session.source.(CurrentAccountSource); ok {
 			go func() {
 				if acc, err := cs.GetCurrentAccount(ctx); err == nil && acc.Name != "" {
 					c.Post(func() {
 						cp := acc
-						a.me.Set(&cp)
+						a.session.me.Set(&cp)
 					})
 				}
 			}()
@@ -706,7 +706,7 @@ func (a *App) oauthAuthorizePage(wide func() bool) {
 	}
 
 	closePage := func() {
-		if a.router.CanGoBack() {
+		if a.nav.router.CanGoBack() {
 			a.popRoute()
 			return
 		}

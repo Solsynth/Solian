@@ -120,9 +120,32 @@ type reactionSnapshot struct {
 	Made   map[string]bool
 }
 
+// reactionsStore holds the post-level overrides and the reaction details
+// dialog: optimistic reaction/bookmark state applied over server data and the
+// dialog that lists who reacted.
+type reactionsStore struct {
+	overrides    *ui.Signal[map[string]reactionSnapshot]
+	bookmarks    *ui.Signal[map[string]bool]
+	dialogOpen   *ui.Signal[bool]
+	dialogPost   *ui.Signal[*network.Post]
+	dialogTab    *ui.Signal[string]
+	dialogFilter *ui.Signal[string]
+}
+
+func newReactionStore() *reactionsStore {
+	return &reactionsStore{
+		overrides:    ui.NewSignalFunc(map[string]reactionSnapshot{}, nil),
+		bookmarks:    ui.NewSignalFunc(map[string]bool{}, nil),
+		dialogOpen:   ui.NewSignal(false),
+		dialogPost:   ui.NewSignalFunc[*network.Post](nil, nil),
+		dialogTab:    ui.NewSignal("overview"),
+		dialogFilter: ui.NewSignal(""),
+	}
+}
+
 func (a *App) postReactions(p network.Post) (map[string]int, map[string]bool) {
-	if a.reactionOverrides != nil {
-		if ov, ok := a.reactionOverrides.Get()[p.ID]; ok {
+	if a.reactions.overrides != nil {
+		if ov, ok := a.reactions.overrides.Get()[p.ID]; ok {
 			return ov.Counts, ov.Made
 		}
 	}
@@ -130,8 +153,8 @@ func (a *App) postReactions(p network.Post) (map[string]int, map[string]bool) {
 }
 
 func (a *App) postReactionsPeek(p network.Post) (map[string]int, map[string]bool) {
-	if a.reactionOverrides != nil {
-		if ov, ok := a.reactionOverrides.Peek()[p.ID]; ok {
+	if a.reactions.overrides != nil {
+		if ov, ok := a.reactions.overrides.Peek()[p.ID]; ok {
 			return ov.Counts, ov.Made
 		}
 	}
@@ -139,38 +162,38 @@ func (a *App) postReactionsPeek(p network.Post) (map[string]int, map[string]bool
 }
 
 func (a *App) setReactionOverride(postID string, counts map[string]int, made map[string]bool) {
-	if a.reactionOverrides == nil {
+	if a.reactions.overrides == nil {
 		return
 	}
-	cur := a.reactionOverrides.Peek()
+	cur := a.reactions.overrides.Peek()
 	next := make(map[string]reactionSnapshot, len(cur)+1)
 	maps.Copy(next, cur)
 	next[postID] = reactionSnapshot{Counts: counts, Made: made}
-	a.reactionOverrides.Set(next)
+	a.reactions.overrides.Set(next)
 }
 
 func (a *App) openReactionDialog(p network.Post, filterSymbol string) {
-	if a.reactionDialogPost == nil || a.reactionDialogOpen == nil {
+	if a.reactions.dialogPost == nil || a.reactions.dialogOpen == nil {
 		return
 	}
 	cp := p
-	a.reactionDialogPost.Set(&cp)
-	if a.reactionDialogFilter != nil {
-		a.reactionDialogFilter.Set(filterSymbol)
+	a.reactions.dialogPost.Set(&cp)
+	if a.reactions.dialogFilter != nil {
+		a.reactions.dialogFilter.Set(filterSymbol)
 	}
-	if a.reactionDialogTab != nil {
+	if a.reactions.dialogTab != nil {
 		if filterSymbol != "" {
-			a.reactionDialogTab.Set("who")
+			a.reactions.dialogTab.Set("who")
 		} else {
-			a.reactionDialogTab.Set("overview")
+			a.reactions.dialogTab.Set("overview")
 		}
 	}
-	a.reactionDialogOpen.Set(true)
+	a.reactions.dialogOpen.Set(true)
 }
 
 func (a *App) toggleReaction(p network.Post, symbol string, attitude int) {
 	c := ui.Current()
-	rs, ok := a.source.(ReactionSource)
+	rs, ok := a.session.source.(ReactionSource)
 	if !ok {
 		if c != nil {
 			showSnackbar(c, locales.ReactionSignInRequired())
@@ -178,7 +201,7 @@ func (a *App) toggleReaction(p network.Post, symbol string, attitude int) {
 		return
 	}
 	// When talking to the real Solar Network server, require a bearer token.
-	if _, isClient := a.source.(*network.Client); isClient && strings.TrimSpace(a.token) == "" {
+	if _, isClient := a.session.source.(*network.Client); isClient && strings.TrimSpace(a.session.token) == "" {
 		if c != nil {
 			showSnackbar(c, locales.ReactionSignInRequired())
 		}
@@ -250,7 +273,7 @@ func (a *App) toggleReaction(p network.Post, symbol string, attitude int) {
 // (pack+slug), or an emoji fallback.
 func (a *App) reactionIcon(symbol string, size float32) {
 	if strings.Contains(symbol, "+") {
-		pic := netimage.Image(network.StickerLookupURL(a.server, symbol), netimage.Options{
+		pic := netimage.Image(network.StickerLookupURL(a.session.server, symbol), netimage.Options{
 			Placeholder: iui.PillBg,
 			Fit:         ui.Contain,
 			MaxSide:     128,
@@ -362,7 +385,7 @@ func (a *App) postReactionList(p network.Post) {
 // PostReactionSheet + ReactionDetailsPopup) at the app root.
 func (a *App) reactionDialogView() {
 	c := ui.Current()
-	if a.reactionDialogOpen == nil || a.reactionDialogPost == nil || a.reactionDialogTab == nil || a.reactionDialogFilter == nil {
+	if a.reactions.dialogOpen == nil || a.reactions.dialogPost == nil || a.reactions.dialogTab == nil || a.reactions.dialogFilter == nil {
 		return
 	}
 
@@ -381,7 +404,7 @@ func (a *App) reactionDialogView() {
 		}
 		loadGen++
 		curGen := loadGen
-		rs, ok := a.source.(ReactionSource)
+		rs, ok := a.session.source.(ReactionSource)
 		if !ok || postID == "" {
 			whoLoading.Set(false)
 			whoList.Set(nil)
@@ -418,33 +441,33 @@ func (a *App) reactionDialogView() {
 	})
 
 	ui.Effect(func() {
-		open := a.reactionDialogOpen.Get()
-		tab := a.reactionDialogTab.Get()
-		sym := a.reactionDialogFilter.Get()
-		p := a.reactionDialogPost.Get()
+		open := a.reactions.dialogOpen.Get()
+		tab := a.reactions.dialogTab.Get()
+		sym := a.reactions.dialogFilter.Get()
+		p := a.reactions.dialogPost.Get()
 		if open && tab == "who" && p != nil {
 			loadWho(p.ID, sym)
 		}
 	})
 
-	iui.Dialog(a.reactionDialogOpen, iui.DialogOptions{
+	iui.Dialog(a.reactions.dialogOpen, iui.DialogOptions{
 		Title:      locales.Reactions(),
 		CloseLabel: locales.Close(),
 		MaxWidth:   560,
 		Height:     600,
 	}, func() {
 		ui.Dynamic(func() {
-			p := a.reactionDialogPost.Get()
+			p := a.reactions.dialogPost.Get()
 			if p == nil {
 				return
 			}
 			counts, made := a.postReactions(*p)
-			activeTab := a.reactionDialogTab.Get()
+			activeTab := a.reactions.dialogTab.Get()
 
 			ui.Column().Style(s.Of(
 				s.Width(s.Fill), s.Padding(14, 18, 24, 18), s.Gap(14),
 			)).Children(func() {
-				iui.SegmentedTabs(a.reactionDialogTab, []iui.Tab{
+				iui.SegmentedTabs(a.reactions.dialogTab, []iui.Tab{
 					{Key: "overview", Label: locales.ReactionOverview()},
 					{Key: "who", Label: locales.ReactionWhoReacted()},
 					{Key: "custom", Label: locales.CustomReaction()},
@@ -459,7 +482,7 @@ func (a *App) reactionDialogView() {
 							return
 						}
 						a.toggleReaction(*p, sym, att)
-						a.reactionDialogOpen.Set(false)
+						a.reactions.dialogOpen.Set(false)
 					})
 				default:
 					a.reactionWhoContent(*p, counts, whoList, whoLoading, whoErr)
@@ -577,11 +600,11 @@ func (a *App) reactionOverviewContent(p network.Post, counts map[string]int, mad
 
 	onPick := func(symbol string, attitude int) {
 		a.toggleReaction(p, symbol, attitude)
-		a.reactionDialogOpen.Set(false)
+		a.reactions.dialogOpen.Set(false)
 	}
 	onWho := func(symbol string) {
-		a.reactionDialogFilter.Set(symbol)
-		a.reactionDialogTab.Set("who")
+		a.reactions.dialogFilter.Set(symbol)
+		a.reactions.dialogTab.Set("who")
 	}
 	ui.Column().Style(s.Of(s.Width(s.Fill), s.Gap(16))).Children(func() {
 		if len(customSyms) > 0 {
@@ -687,7 +710,7 @@ func (a *App) reactionWhoContent(
 	c := ui.Current()
 	now := c.Now()
 	locale := c.Locale()
-	selected := a.reactionDialogFilter.Get()
+	selected := a.reactions.dialogFilter.Get()
 	entries := sortedReactions(counts)
 
 	ui.Column().Style(s.Of(s.Width(s.Fill), s.Gap(12))).Children(func() {
@@ -711,8 +734,9 @@ func (a *App) reactionWhoContent(
 						s.Background(bg), s.TextColor(fg),
 						s.Font(iui.FontSans), s.FontSize(12), s.FontWeight(s.Medium),
 						s.Hover(s.Background(iui.Base300), s.TextColor(iui.BaseContent)),
+						iui.ButtonMotion,
 					))
-					btn.OnClick(func() { a.reactionDialogFilter.Set(sym) })
+					btn.OnClick(func() { a.reactions.dialogFilter.Set(sym) })
 					btn.Children(func() {
 						if sym != "" {
 							a.reactionIcon(sym, 16)
@@ -757,12 +781,12 @@ func (a *App) reactionWhoContent(
 				avatarURL := ""
 				if r.Publisher != nil {
 					name = r.Publisher.DisplayName()
-					avatarURL = network.PublisherAvatarURL(a.server, r.Publisher)
+					avatarURL = network.PublisherAvatarURL(a.session.server, r.Publisher)
 				} else if r.Account != nil {
 					if dn := r.Account.DisplayName(); dn != "" {
 						name = dn
 					}
-					avatarURL = network.AccountPictureURL(a.server, r.Account)
+					avatarURL = network.AccountPictureURL(a.session.server, r.Account)
 				}
 
 				row := ui.Row().Style(s.Of(

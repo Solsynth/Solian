@@ -16,8 +16,8 @@ import (
 func TestChatReadReceiptPacketAndMonotonicUpdates(t *testing.T) {
 	base := time.Date(2026, 12, 31, 12, 0, 0, 0, time.UTC)
 	app := NewApp(&fakeSource{}, network.DefaultServer)
-	app.me.Set(&network.CurrentAccount{ID: "u-me", Name: "me", Nick: "Me"})
-	app.chatUnread.Set(3)
+	app.session.me.Set(&network.CurrentAccount{ID: "u-me", Name: "me", Nick: "Me"})
+	app.realtime.chatUnread.Set(3)
 
 	st := newChatStore(app, nil, nil)
 	st.nowFn = func() time.Time { return base }
@@ -34,7 +34,7 @@ func TestChatReadReceiptPacketAndMonotonicUpdates(t *testing.T) {
 		"r1": {UnreadCount: 2, HasUnread: true},
 	})
 
-	// Own read receipt clears room unread and decrements app.chatUnread.
+	// Own read receipt clears room unread and decrements app.realtime.chatUnread.
 	ownPayload, _ := json.Marshal(map[string]any{
 		"chat_room_id": "r1",
 		"account_id":   "u-me",
@@ -45,8 +45,8 @@ func TestChatReadReceiptPacketAndMonotonicUpdates(t *testing.T) {
 	if sm := st.summaries.Peek()["r1"]; sm.UnreadCount != 0 || sm.HasUnread {
 		t.Fatalf("expected room r1 unread cleared, got %+v", sm)
 	}
-	if got := app.chatUnread.Peek(); got != 1 {
-		t.Fatalf("app.chatUnread = %d, want 1", got)
+	if got := app.realtime.chatUnread.Peek(); got != 1 {
+		t.Fatalf("app.realtime.chatUnread = %d, want 1", got)
 	}
 
 	// Peer read receipt advances last_read_at and rejects older timestamps.
@@ -77,7 +77,7 @@ func TestChatReadReceiptPacketAndMonotonicUpdates(t *testing.T) {
 func TestChatTypingPacketFilteringAndExpiry(t *testing.T) {
 	now := time.Date(2026, 12, 31, 12, 0, 0, 0, time.UTC)
 	app := NewApp(&fakeSource{}, network.DefaultServer)
-	app.me.Set(&network.CurrentAccount{ID: "u-me", Name: "me", Nick: "Me"})
+	app.session.me.Set(&network.CurrentAccount{ID: "u-me", Name: "me", Nick: "Me"})
 
 	st := newChatStore(app, nil, nil)
 	st.nowFn = func() time.Time { return now }

@@ -265,10 +265,10 @@ func (a *App) publisherPostDetailPage(pubName, postID string, wide func() bool) 
 	c := ui.Current()
 	publisher := creatorName(pubName)
 	postID = strings.TrimSpace(postID)
-	src, hasSource := a.source.(PublisherPostDetailSource)
-	delSrc, hasDelete := a.source.(PublisherPostDeleteSource)
-	_, hasEdit := a.source.(EditPostSource)
-	authed := strings.TrimSpace(a.token) != "" || (hasSource && a.source != nil && isStubSource(a.source))
+	src, hasSource := a.session.source.(PublisherPostDetailSource)
+	delSrc, hasDelete := a.session.source.(PublisherPostDeleteSource)
+	_, hasEdit := a.session.source.(EditPostSource)
+	authed := strings.TrimSpace(a.session.token) != "" || (hasSource && a.session.source != nil && isStubSource(a.session.source))
 	canFetch := hasSource && authed
 
 	post := ui.NewSignalFunc[*network.Post](nil, nil)
@@ -464,7 +464,7 @@ func (a *App) publisherPostDetailPage(pubName, postID string, wide func() bool) 
 	// page was pushed from it and replacing the stack otherwise.
 	backToPosts := func() {
 		listPath := publisherPostsPath(publisher)
-		hist := a.router.History()
+		hist := a.nav.router.History()
 		if n := len(hist); n >= 2 {
 			prev := hist[n-2]
 			if prev == listPath || strings.HasPrefix(prev, listPath+"?") {

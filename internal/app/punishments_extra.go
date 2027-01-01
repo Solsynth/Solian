@@ -192,7 +192,7 @@ func (a *App) punishmentDialogViews(pd *punishmentDialogs, c *ui.Context) {
 // punishments. Solian gates the sheets on is_superuser; the server still
 // checks punishments.* permissions and answers 403 otherwise.
 func (a *App) punishmentAdminAllowed() bool {
-	me := a.me.Peek()
+	me := a.session.me.Peek()
 	return me != nil && me.IsSuperuser
 }
 
@@ -206,7 +206,7 @@ func (a *App) openPunishmentCreate(pd *punishmentDialogs, c *ui.Context, target 
 	target = strings.TrimPrefix(strings.TrimSpace(target), "@")
 	locked := target != ""
 	if target == "" {
-		if me := a.me.Peek(); me != nil {
+		if me := a.session.me.Peek(); me != nil {
 			if me.IsSuperuser {
 				target = ""
 				locked = false
@@ -276,8 +276,8 @@ func (a *App) reloadUserPunishments(pd *punishmentDialogs, c *ui.Context) {
 // fetchUserOverview updates the active punishment banner, ignoring failures:
 // the overview is supplementary to the list (Solian swallows it too).
 func (a *App) fetchUserOverview(pd *punishmentDialogs, c *ui.Context, name string) {
-	src, ok := a.source.(PunishmentAdminSource)
-	if !ok || a.source == nil {
+	src, ok := a.session.source.(PunishmentAdminSource)
+	if !ok || a.session.source == nil {
 		return
 	}
 	gen := pd.userGen
@@ -298,8 +298,8 @@ func (a *App) fetchUserOverview(pd *punishmentDialogs, c *ui.Context, name strin
 // fetchUserPunishments loads one page of the account's punishments.
 func (a *App) fetchUserPunishments(pd *punishmentDialogs, c *ui.Context, offset int, appendMode bool) {
 	name := strings.TrimSpace(pd.userUsername.Peek())
-	src, ok := a.source.(PunishmentAdminSource)
-	if !ok || a.source == nil {
+	src, ok := a.session.source.(PunishmentAdminSource)
+	if !ok || a.session.source == nil {
 		pd.userLoading.Set(false)
 		pd.userMoreBusy.Set(false)
 		if !appendMode {
@@ -378,8 +378,8 @@ func (a *App) deletePunishment(pd *punishmentDialogs, c *ui.Context) {
 	if username == "" {
 		username = strings.TrimSpace(pd.userUsername.Peek())
 	}
-	src, ok := a.source.(PunishmentAdminSource)
-	if !ok || a.source == nil || username == "" {
+	src, ok := a.session.source.(PunishmentAdminSource)
+	if !ok || a.session.source == nil || username == "" {
 		pd.deleteOpen.Set(false)
 		showSnackbar(c, locales.PunishmentsSignInBody())
 		return
@@ -423,7 +423,7 @@ func (a *App) submitPunishmentCreate(pd *punishmentDialogs, c *ui.Context) {
 	}
 	username := strings.TrimPrefix(strings.TrimSpace(pd.createUser.Peek()), "@")
 	if username == "" {
-		if me := a.me.Peek(); me != nil && !me.IsSuperuser {
+		if me := a.session.me.Peek(); me != nil && !me.IsSuperuser {
 			username = strings.TrimSpace(me.Name)
 		}
 	}
@@ -461,8 +461,8 @@ func (a *App) submitPunishmentCreate(pd *punishmentDialogs, c *ui.Context) {
 	if kind == network.PunishmentTypePermissionModification {
 		req.BlockedPermissions = append([]string{}, pd.createBlocked.Peek()...)
 	}
-	src, ok := a.source.(PunishmentAdminSource)
-	if !ok || a.source == nil {
+	src, ok := a.session.source.(PunishmentAdminSource)
+	if !ok || a.session.source == nil {
 		pd.createErr.Set(locales.PunishmentsSignInBody())
 		return
 	}

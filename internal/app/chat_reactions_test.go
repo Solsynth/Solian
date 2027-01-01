@@ -41,7 +41,7 @@ func TestChatReactionSheetOverviewHistoryAndCustom(t *testing.T) {
 	}
 	src := &stickerChatSource{richChatStub: base, stickerAPI: api}
 	a := NewApp(src, "https://api.solian.app")
-	a.token = "tok"
+	a.session.token = "tok"
 	a.openChat()
 	tt := ui.NewTesterWith(a.View, 1200, 800, ui.TesterOptions{
 		Now:  time.Date(2026, 12, 31, 14, 20, 0, 0, time.UTC),

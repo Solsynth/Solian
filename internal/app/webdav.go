@@ -197,7 +197,7 @@ func webdavSecretDialog(
 // and confirms deletion before revoking.
 func (a *App) webdavPage(wide func() bool) {
 	c := ui.Current()
-	src, hasSource := a.source.(WebDAVSource)
+	src, hasSource := a.session.source.(WebDAVSource)
 	canFetch := securityCanFetch(a, hasSource)
 
 	tab := ui.NewSignal("webdav")

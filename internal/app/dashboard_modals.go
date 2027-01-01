@@ -153,7 +153,7 @@ func (a *App) dashboardCustomizeModal(st *dashboardState) {
 							// Move up.
 							upBtn := ui.ButtonBase().Disabled(idx == 0).Style(s.Of(
 								s.Width(28), s.Height(28), s.Radius(14),
-								s.Align(s.Center), s.Justify(s.Center), s.Hover(s.Background(iui.PillBg)),
+								s.Align(s.Center), s.Justify(s.Center), s.Hover(s.Background(iui.PillBg)), iui.ButtonMotion,
 							))
 							upBtn.OnClick(func() {
 								if idx > 0 {
@@ -168,7 +168,7 @@ func (a *App) dashboardCustomizeModal(st *dashboardState) {
 							// Move down.
 							dnBtn := ui.ButtonBase().Disabled(idx == len(cur)-1).Style(s.Of(
 								s.Width(28), s.Height(28), s.Radius(14),
-								s.Align(s.Center), s.Justify(s.Center), s.Hover(s.Background(iui.PillBg)),
+								s.Align(s.Center), s.Justify(s.Center), s.Hover(s.Background(iui.PillBg)), iui.ButtonMotion,
 							))
 							dnBtn.OnClick(func() {
 								if idx < len(cur)-1 {
@@ -183,7 +183,7 @@ func (a *App) dashboardCustomizeModal(st *dashboardState) {
 							// Remove.
 							rmBtn := ui.ButtonBase().Label(locales.Close()).Style(s.Of(
 								s.Width(28), s.Height(28), s.Radius(14),
-								s.Align(s.Center), s.Justify(s.Center), s.Hover(s.Background(iui.ErrorSoft)),
+								s.Align(s.Center), s.Justify(s.Center), s.Hover(s.Background(iui.ErrorSoft)), iui.ButtonMotion,
 							))
 							rmBtn.OnClick(func() {
 								next := make([]string, 0, len(cur)-1)
@@ -309,7 +309,7 @@ func (a *App) dashboardWeatherDetailModal(st *dashboardState) {
 		Trailing: func() {
 			refBtn := ui.ButtonBase().Label(locales.WeatherRefresh()).Style(s.Of(
 				s.Width(32), s.Height(32), s.Radius(16),
-				s.Align(s.Center), s.Justify(s.Center), s.Hover(s.Background(iui.PillBg)),
+				s.Align(s.Center), s.Justify(s.Center), s.Hover(s.Background(iui.PillBg)), iui.ButtonMotion,
 			))
 			refBtn.OnClick(st.fetchWeather)
 			refBtn.Children(func() {
@@ -421,7 +421,7 @@ func (a *App) dashboardFriendsModal(st *dashboardState) {
 					if name == "" {
 						name = f.Account.Name
 					}
-					picURL := network.AccountPictureURL(a.server, &f.Account)
+					picURL := network.AccountPictureURL(a.session.server, &f.Account)
 					row := ui.ButtonBase().Label(name).Style(s.Of(
 						s.Direction(s.Horizontal), s.Width(s.Fill), s.Padding(8, 10),
 						s.Radius(14), s.Align(s.Center), s.Gap(12),

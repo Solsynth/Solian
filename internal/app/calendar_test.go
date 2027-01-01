@@ -362,7 +362,7 @@ func TestCalendarEntryFromDashboardCountdownPill(t *testing.T) {
 		t.Fatalf("open calendar from dashboard: %v", err)
 	}
 	pumpUntil(t, tt, "calendar page", func() bool {
-		return strings.HasPrefix(app.router.Path(), "/calendar/") && tt.HasText(locales.EventHubFilters())
+		return strings.HasPrefix(app.nav.router.Path(), "/calendar/") && tt.HasText(locales.EventHubFilters())
 	})
 }
 

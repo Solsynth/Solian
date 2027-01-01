@@ -80,7 +80,7 @@ func TestPreferencesPersistReloadAndStartScreen(t *testing.T) {
 	path := testPreferencesPath(t)
 	app := NewApp(&fakeSource{}, network.DefaultServer)
 	app.EnablePreferencesPersistence(path)
-	app.localeApplier = func(string) {}
+	app.prefs.applier = func(string) {}
 
 	if _, err := os.Stat(path); !os.IsNotExist(err) {
 		t.Fatalf("preferences file written before a change: %v", err)
@@ -132,14 +132,14 @@ func TestPreferencesPersistReloadAndStartScreen(t *testing.T) {
 	if got, want := reloaded.Preferences(), app.Preferences(); got != want {
 		t.Errorf("reloaded preferences = %+v, want %+v", got, want)
 	}
-	if reloaded.server != "https://api.example.test" {
-		t.Errorf("saved server not applied: %q", reloaded.server)
+	if reloaded.session.server != "https://api.example.test" {
+		t.Errorf("saved server not applied: %q", reloaded.session.server)
 	}
-	if reloaded.router.Path() != pathChat {
-		t.Errorf("start screen path = %q, want %q", reloaded.router.Path(), pathChat)
+	if reloaded.nav.router.Path() != pathChat {
+		t.Errorf("start screen path = %q, want %q", reloaded.nav.router.Path(), pathChat)
 	}
-	if _, ok := reloaded.source.(*fakeSource); !ok {
-		t.Errorf("fake source should stay when not a network client: %T", reloaded.source)
+	if _, ok := reloaded.session.source.(*fakeSource); !ok {
+		t.Errorf("fake source should stay when not a network client: %T", reloaded.session.source)
 	}
 
 	// IP override and behaviour hooks expose the same persisted values.
@@ -172,14 +172,14 @@ func TestPreferencesExplicitServerWinsOverSaved(t *testing.T) {
 	}
 	app := NewApp(&fakeSource{}, "https://override.example.test")
 	app.EnablePreferencesPersistence(path)
-	if app.server != "https://override.example.test" {
-		t.Errorf("startup server = %q, want override", app.server)
+	if app.session.server != "https://override.example.test" {
+		t.Errorf("startup server = %q, want override", app.session.server)
 	}
 	if got := app.Preferences().Server; got != "https://saved.example.test" {
 		t.Errorf("saved server pref = %q", got)
 	}
-	if app.router.Path() != pathDashboard {
-		t.Errorf("start screen path = %q, want %q", app.router.Path(), pathDashboard)
+	if app.nav.router.Path() != pathDashboard {
+		t.Errorf("start screen path = %q, want %q", app.nav.router.Path(), pathDashboard)
 	}
 }
 
@@ -266,8 +266,8 @@ func TestPreferencesStoreDisabledAndOpacityClamp(t *testing.T) {
 	if got := app.Preferences().ThemeMode; got != ThemeModeLight {
 		t.Errorf("in-memory theme = %q", got)
 	}
-	if app.prefsPath != "" {
-		t.Errorf("prefsPath = %q, want empty", app.prefsPath)
+	if app.prefs.path != "" {
+		t.Errorf("prefsPath = %q, want empty", app.prefs.path)
 	}
 
 	app.setWindowOpacity(0)
@@ -298,17 +298,17 @@ func TestSavedServerPrefReloadsSessionToken(t *testing.T) {
 	// runtime, and records the new server in both the preferences and session.
 	first.setServer("https://new.example.test")
 	first.updatePrefs(func(p *Preferences) { p.Server = "https://new.example.test" })
-	first.persistSession()
+	first.session.persist()
 
 	// The next launch enables preferences before the session, as main does.
 	next := NewApp(&fakeSource{}, network.DefaultServer)
 	next.EnablePreferencesPersistence(prefPath)
 	next.EnableSessionPersistence(sessPath)
-	if next.server != "https://new.example.test" {
-		t.Errorf("server after reload = %q, want saved server", next.server)
+	if next.session.server != "https://new.example.test" {
+		t.Errorf("server after reload = %q, want saved server", next.session.server)
 	}
-	if next.token != "tok-1" {
-		t.Errorf("token after reload = %q, want tok-1", next.token)
+	if next.session.token != "tok-1" {
+		t.Errorf("token after reload = %q, want tok-1", next.session.token)
 	}
 }
 

@@ -16,7 +16,7 @@ const appVersion = "0.1.0"
 // server and connection controls, the default screen, and cache storage.
 func (a *App) settingsPage(wide func() bool) {
 	c := ui.Current()
-	serverDraft := ui.NewSignal(a.server)
+	serverDraft := ui.NewSignal(a.session.server)
 	clearOpen := ui.NewSignal(false)
 
 	page := ui.Column().Style(s.Of(
@@ -33,7 +33,7 @@ func (a *App) settingsPage(wide func() bool) {
 			))
 			col.Children(func() {
 				sv := iui.ScrollView(iui.ScrollOptions{Extent: 24, Color: iui.Base100}, func() {
-					ui.Column().Style(s.Of(s.Width(s.Fill), s.Gap(16), s.Padding(4, 0, 32, 0))).Children(func() {
+					ui.Column().Style(s.Of(s.Width(s.Fill), s.Gap(16), s.Padding(8, 0, 32+a.bottomNavClearance(c), 0))).Children(func() {
 						a.appearanceSettingsSection()
 
 						// Quick links.
@@ -94,6 +94,7 @@ func (a *App) aboutPage(wide func() bool) {
 			col.Children(func() {
 				ui.Column().Style(s.Of(
 					s.Width(s.Fill), s.Radius(iui.RadiusCard), s.Background(iui.CardBg),
+					s.BorderWidth(1), s.BorderColor(chatCanvasBorder),
 					s.Padding(24), s.Gap(12), s.Align(s.Center),
 				)).Children(func() {
 					iui.BrandLockup(iui.BrandLockupOptions{Name: "Solian", Tagline: "Solar Network", Icon: iui.SVGIcon(solianMark)})
@@ -107,7 +108,7 @@ func (a *App) aboutPage(wide func() bool) {
 				})
 
 				settingsSection(locales.AboutTitle(), func() {
-					infoRow(locales.AboutServer(), a.server)
+					infoRow(locales.AboutServer(), a.session.server)
 					settingsLinkRow(locales.AboutWebsite(), iui.ExternalIcon, func() {
 						c.OpenURL("https://solian.app")
 					})
@@ -120,11 +121,13 @@ func (a *App) aboutPage(wide func() bool) {
 func settingsSection(title string, body func()) {
 	ui.Column().Style(s.Of(s.Width(s.Fill), s.Gap(6))).Children(func() {
 		ui.Text(title).Style(s.Of(
-			s.Font(iui.FontSans), s.FontSize(12.5), s.FontWeight(s.Semibold),
-			s.TextColor(iui.Dim), s.Padding(0, 8),
+			s.Font(iui.FontSans), s.FontSize(12), s.FontWeight(s.Semibold),
+			s.LetterSpacing(0.2), s.TextColor(iui.Dim), s.Padding(0, 10),
 		))
 		ui.Column().Style(s.Of(
-			s.Width(s.Fill), s.Radius(iui.RadiusCard), s.Background(iui.CardBg), s.Overflow(s.Clip),
+			s.Width(s.Fill), s.Radius(iui.RadiusCard), s.Background(iui.CardBg),
+			s.BorderWidth(1), s.BorderColor(chatCanvasBorder),
+			s.Overflow(s.Clip),
 		)).Children(body)
 	})
 }

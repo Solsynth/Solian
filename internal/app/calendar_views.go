@@ -48,6 +48,7 @@ func (st *calendarState) weekView(entries []network.EventCalendarEntry) {
 					s.Direction(s.Vertical), s.Grow(1), s.Basis(0), s.Align(s.Center), s.Gap(4),
 					s.Padding(4, 2), s.Radius(12), s.Background(s.Transparent),
 					s.Hover(s.Background(iui.PillBg)),
+					iui.ButtonMotion,
 				))
 				btn.OnClick(func() { st.selectDay(dayCopy) })
 				btn.Children(func() {

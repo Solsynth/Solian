@@ -283,18 +283,18 @@ func (a *App) fetchPublisherProfile(ctx context.Context, src PublisherProfileSou
 // profile lands.
 func (a *App) publisherProfileView(name string, seed *network.PublisherProfile, wide func() bool) {
 	c := ui.Current()
-	profileSrc, hasProfileSrc := a.source.(PublisherProfileSource)
-	pubSrc, hasPubSrc := a.source.(PublisherSource)
+	profileSrc, hasProfileSrc := a.session.source.(PublisherProfileSource)
+	pubSrc, hasPubSrc := a.session.source.(PublisherSource)
 	canLoadProfile := hasProfileSrc || hasPubSrc
-	activitySrc, hasActivitySrc := a.source.(PublisherActivitySource)
-	subsSrc, hasSubsSrc := a.source.(PublisherSubscriptionSource)
-	relSrc, hasRelSrc := a.source.(PublisherRelationshipSource)
-	fediSrc, hasFediSrc := a.source.(FediverseActorSource)
-	collSrc, hasCollSrc := a.source.(publisherCollectionsSource)
-	collPostsSrc, hasCollPostsSrc := a.source.(publisherCollectionPostsSource)
-	surveySrc, hasSurveySrc := a.source.(publisherSurveyListSource)
-	stickerSrc, hasStickerSrc := a.source.(publisherStickerPackSource)
-	authed := strings.TrimSpace(a.token) != ""
+	activitySrc, hasActivitySrc := a.session.source.(PublisherActivitySource)
+	subsSrc, hasSubsSrc := a.session.source.(PublisherSubscriptionSource)
+	relSrc, hasRelSrc := a.session.source.(PublisherRelationshipSource)
+	fediSrc, hasFediSrc := a.session.source.(FediverseActorSource)
+	collSrc, hasCollSrc := a.session.source.(publisherCollectionsSource)
+	collPostsSrc, hasCollPostsSrc := a.session.source.(publisherCollectionPostsSource)
+	surveySrc, hasSurveySrc := a.session.source.(publisherSurveyListSource)
+	stickerSrc, hasStickerSrc := a.session.source.(publisherStickerPackSource)
+	authed := strings.TrimSpace(a.session.token) != ""
 
 	st := &publisherProfileState{
 		profile:                ui.NewSignalFunc[*network.PublisherProfile](seed, nil),
@@ -382,7 +382,7 @@ func (a *App) publisherProfileView(name string, seed *network.PublisherProfile, 
 		}
 		st.postsLoading.Set(true)
 		go func() {
-			page, err := a.source.ListPosts(ctx, network.Query{Publisher: pubName, Order: network.OrderLatest, Take: pageSize})
+			page, err := a.session.source.ListPosts(ctx, network.Query{Publisher: pubName, Order: network.OrderLatest, Take: pageSize})
 			c.Post(func() {
 				st.postsLoading.Set(false)
 				if err != nil {
@@ -432,7 +432,7 @@ func (a *App) publisherProfileView(name string, seed *network.PublisherProfile, 
 			return
 		}
 		go func() {
-			page, err := a.source.ListPosts(ctx, network.Query{
+			page, err := a.session.source.ListPosts(ctx, network.Query{
 				Publisher: pubName, Order: network.OrderLatest, Offset: offset, Take: pageSize,
 			})
 			c.Post(func() {
@@ -458,7 +458,7 @@ func (a *App) publisherProfileView(name string, seed *network.PublisherProfile, 
 		}
 		pinnedTrue := true
 		go func() {
-			page, err := a.source.ListPosts(ctx, network.Query{
+			page, err := a.session.source.ListPosts(ctx, network.Query{
 				Publisher: pubName, Pinned: &pinnedTrue, Order: network.OrderLatest, Take: 6,
 			})
 			if err == nil && len(page.Posts) > 0 {
@@ -1167,7 +1167,7 @@ func (a *App) publisherProfileHeader(st *publisherProfileState) {
 		))
 		card.Children(func() {
 			if prof.Background != nil {
-				if bgURL := network.FileURL(a.server, prof.Background.ID, prof.Background.URL); bgURL != "" {
+				if bgURL := network.FileURL(a.session.server, prof.Background.ID, prof.Background.URL); bgURL != "" {
 					img := netimage.Image(bgURL, netimage.Options{
 						Placeholder: iui.Base300, Fit: ui.Cover, MaxSide: 1200,
 					})
@@ -1267,7 +1267,7 @@ func (a *App) publisherProfileAvatar(prof network.PublisherProfile, size float32
 		box.Style(s.Radius(size / 2))
 	}
 	box.Children(func() {
-		remoteAvatar(prof.DisplayName(), network.PublisherAvatarURL(a.server, &prof.Publisher), iui.AvatarOptions{
+		remoteAvatar(prof.DisplayName(), network.PublisherAvatarURL(a.session.server, &prof.Publisher), iui.AvatarOptions{
 			Size: iui.AvatarLg, Square: prof.IsOrganization(),
 		})
 	})
@@ -2062,7 +2062,7 @@ func (a *App) publisherCollectionCard(col network.PostCollection, open func()) {
 	card.OnClick(open)
 	card.Children(func() {
 		if col.Background != nil {
-			if bgURL := network.FileURL(a.server, col.Background.ID, col.Background.URL); bgURL != "" {
+			if bgURL := network.FileURL(a.session.server, col.Background.ID, col.Background.URL); bgURL != "" {
 				img := netimage.Image(bgURL, netimage.Options{Placeholder: iui.Base300, Fit: ui.Cover, MaxSide: 900})
 				img.Style(s.Of(s.Width(s.Fill), s.Height(110)))
 			}
@@ -2076,7 +2076,7 @@ func (a *App) publisherCollectionCard(col network.PostCollection, open func()) {
 			))
 			iconBox.Children(func() {
 				if col.Icon != nil {
-					if iconURL := network.FileURL(a.server, col.Icon.ID, col.Icon.URL); iconURL != "" {
+					if iconURL := network.FileURL(a.session.server, col.Icon.ID, col.Icon.URL); iconURL != "" {
 						img := netimage.Image(iconURL, netimage.Options{Placeholder: s.Transparent, Fit: ui.Cover, MaxSide: 120})
 						img.Style(s.Of(s.Width(s.Fill), s.Height(s.Fill)))
 						return

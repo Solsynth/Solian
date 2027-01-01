@@ -118,7 +118,7 @@ func TestComposePickFileAttachment(t *testing.T) {
 	if err := os.WriteFile(path, []byte("hello"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	app.pickFiles = func(multiple bool, filters []iuf.FileFilter) ([]string, error) {
+	app.shell.pickFiles = func(multiple bool, filters []iuf.FileFilter) ([]string, error) {
 		if !multiple {
 			t.Error("file picker should allow multiple files")
 		}
@@ -181,7 +181,7 @@ func TestChatPasteImageSendsAttachment(t *testing.T) {
 	chat := sampleRichChatStub()
 	src := &chatUploadStub{richChatStub: chat}
 	a := NewApp(src, "https://api.solian.app")
-	a.token = "test-token"
+	a.session.token = "test-token"
 	a.openChat()
 
 	tt := ui.NewTesterWith(a.View, 1200, 800, ui.TesterOptions{Now: now, Dark: true})
@@ -387,7 +387,7 @@ func TestUploadManagerJoinsAndCancels(t *testing.T) {
 	app, tt := newTestApp(src, 1280, 820)
 	defer tt.Close()
 	tt.Frame()
-	c := app.wsCtx
+	c := app.realtime.ctx
 	if c == nil {
 		t.Fatal("app view did not record its context")
 	}

@@ -5,6 +5,7 @@ import (
 	"regexp"
 	"sort"
 	"strings"
+	"sync"
 	"time"
 
 	"solian/internal/network"
@@ -30,6 +31,49 @@ type StickerSource interface {
 	ReleaseStickerPack(ctx context.Context, packID string) error
 	IsStickerPackOwned(ctx context.Context, packID string) (bool, error)
 	ReorderOwnedStickerPacks(ctx context.Context, items []network.StickerOrderItem) error
+}
+
+// stickerStore owns sticker metadata lookup, the owned-pack list shared by
+// every picker and the marketplace, and the pack sheet dialog.
+type stickerStore struct {
+	mu       sync.Mutex
+	cache    map[string]network.Sticker
+	tried    map[string]bool
+	inflight map[string]bool
+
+	version     *ui.Signal[int]
+	owned       *ui.Signal[[]network.StickerOwnership]
+	ownedLoad   *ui.Signal[bool]
+	ownedLoaded *ui.Signal[bool]
+	ownedErr    *ui.Signal[string]
+	ownedGen    int
+
+	sheetOpen  *ui.Signal[bool]
+	sheetPack  *ui.Signal[*network.StickerPack]
+	sheetList  *ui.Signal[[]network.Sticker]
+	sheetOwned *ui.Signal[bool]
+	sheetErr   *ui.Signal[string]
+	sheetLoad  *ui.Signal[bool]
+	sheetGen   int
+}
+
+func newStickerStore() *stickerStore {
+	return &stickerStore{
+		cache:       map[string]network.Sticker{},
+		tried:       map[string]bool{},
+		inflight:    map[string]bool{},
+		version:     ui.NewSignal(0),
+		owned:       ui.NewSignalFunc[[]network.StickerOwnership](nil, nil),
+		ownedLoad:   ui.NewSignal(false),
+		ownedLoaded: ui.NewSignal(false),
+		ownedErr:    ui.NewSignal(""),
+		sheetOpen:   ui.NewSignal(false),
+		sheetPack:   ui.NewSignalFunc[*network.StickerPack](nil, nil),
+		sheetList:   ui.NewSignalFunc[[]network.Sticker](nil, nil),
+		sheetOwned:  ui.NewSignal(false),
+		sheetErr:    ui.NewSignal(""),
+		sheetLoad:   ui.NewSignal(false),
+	}
 }
 
 var stickerPlaceholderPattern = regexp.MustCompile(`:([A-Za-z0-9_-]*\+[A-Za-z0-9_-]*):`)
@@ -78,20 +122,20 @@ func stickerOnlyPlaceholder(content string) (string, bool) {
 // again on every render.
 func (a *App) ensureStickerLookup(c *ui.Context, id string) {
 	id = strings.TrimSpace(id)
-	if id == "" || a.stickerVersion == nil {
+	if id == "" || a.stickers.version == nil {
 		return
 	}
-	src, ok := a.source.(StickerSource)
+	src, ok := a.session.source.(StickerSource)
 	if !ok {
 		return
 	}
-	a.stickerMu.Lock()
-	if _, cached := a.stickerCache[id]; cached || a.stickerTried[id] {
-		a.stickerMu.Unlock()
+	a.stickers.mu.Lock()
+	if _, cached := a.stickers.cache[id]; cached || a.stickers.tried[id] {
+		a.stickers.mu.Unlock()
 		return
 	}
-	a.stickerTried[id] = true
-	a.stickerMu.Unlock()
+	a.stickers.tried[id] = true
+	a.stickers.mu.Unlock()
 	go func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 		defer cancel()
@@ -99,17 +143,17 @@ func (a *App) ensureStickerLookup(c *ui.Context, id string) {
 		if err != nil || st.ID == "" {
 			return
 		}
-		a.stickerMu.Lock()
-		a.stickerCache[id] = st
-		a.stickerCache[st.ID] = st
+		a.stickers.mu.Lock()
+		a.stickers.cache[id] = st
+		a.stickers.cache[st.ID] = st
 		if st.Pack != nil && st.Pack.Prefix != "" && st.Slug != "" {
-			a.stickerCache[st.Pack.Prefix+"+"+st.Slug] = st
+			a.stickers.cache[st.Pack.Prefix+"+"+st.Slug] = st
 		}
-		a.stickerMu.Unlock()
+		a.stickers.mu.Unlock()
 		if c != nil {
 			c.Post(func() {
-				if a.stickerVersion != nil {
-					a.stickerVersion.Set(a.stickerVersion.Peek() + 1)
+				if a.stickers.version != nil {
+					a.stickers.version.Set(a.stickers.version.Peek() + 1)
 				}
 			})
 		}
@@ -117,9 +161,9 @@ func (a *App) ensureStickerLookup(c *ui.Context, id string) {
 }
 
 func (a *App) stickerByID(id string) (network.Sticker, bool) {
-	a.stickerMu.Lock()
-	st, ok := a.stickerCache[id]
-	a.stickerMu.Unlock()
+	a.stickers.mu.Lock()
+	st, ok := a.stickers.cache[id]
+	a.stickers.mu.Unlock()
 	return st, ok
 }
 
@@ -129,7 +173,7 @@ func (a *App) stickerByID(id string) (network.Sticker, bool) {
 func (a *App) markdownContent(content string) ui.Element {
 	ids := stickerPlaceholders(content)
 	if len(ids) == 0 {
-		return iui.MarkdownContent(content, a.md).Element
+		return iui.MarkdownContent(content, a.shell.md).Element
 	}
 	c := ui.Current()
 	for _, id := range ids {
@@ -138,8 +182,8 @@ func (a *App) markdownContent(content string) ui.Element {
 	host := ui.Box().Style(s.Of(s.Width(s.Fill)))
 	host.Children(func() {
 		ui.Dynamic(func() {
-			a.stickerVersion.Get()
-			iui.MarkdownContent(content, a.md)
+			a.stickers.version.Get()
+			iui.MarkdownContent(content, a.shell.md)
 		})
 	})
 	return host
@@ -192,7 +236,7 @@ func (a *App) inlineEmote(name string, size float32, standalone bool) (markdown.
 
 func (a *App) stickerInlineElement(name string, standalone bool) ui.Element {
 	c := ui.Current()
-	url := network.StickerLookupURL(a.server, name)
+	url := network.StickerLookupURL(a.session.server, name)
 	label := ":" + name + ":"
 	if st, ok := a.stickerByID(name); ok {
 		if n := st.DisplayName(); n != "" {
@@ -227,20 +271,20 @@ func (a *App) stickerInlineElement(name string, standalone bool) ui.Element {
 // clearStickerState drops cached sticker metadata and owned packs when the
 // session or server changes.
 func (a *App) clearStickerState() {
-	a.stickerMu.Lock()
-	a.stickerCache = map[string]network.Sticker{}
-	a.stickerTried = map[string]bool{}
-	a.stickerInflight = map[string]bool{}
-	a.stickerMu.Unlock()
-	a.ownedStickersGen++
-	if a.ownedStickers != nil {
-		a.ownedStickers.Set(nil)
-		a.ownedStickersLoad.Set(false)
-		a.ownedStickersErr.Set("")
-		a.ownedStickersLoaded.Set(false)
+	a.stickers.mu.Lock()
+	a.stickers.cache = map[string]network.Sticker{}
+	a.stickers.tried = map[string]bool{}
+	a.stickers.inflight = map[string]bool{}
+	a.stickers.mu.Unlock()
+	a.stickers.ownedGen++
+	if a.stickers.owned != nil {
+		a.stickers.owned.Set(nil)
+		a.stickers.ownedLoad.Set(false)
+		a.stickers.ownedErr.Set("")
+		a.stickers.ownedLoaded.Set(false)
 	}
-	if a.stickerVersion != nil {
-		a.stickerVersion.Set(a.stickerVersion.Peek() + 1)
+	if a.stickers.version != nil {
+		a.stickers.version.Set(a.stickers.version.Peek() + 1)
 	}
 }
 
@@ -250,18 +294,18 @@ func (a *App) refreshOwnedStickers(c *ui.Context) {
 	if c == nil {
 		c = ui.Current()
 	}
-	src, ok := a.source.(StickerSource)
+	src, ok := a.session.source.(StickerSource)
 	if !ok {
-		a.ownedStickersLoad.Set(false)
-		a.ownedStickersLoaded.Set(true)
-		a.ownedStickersErr.Set("")
-		a.ownedStickers.Set(nil)
+		a.stickers.ownedLoad.Set(false)
+		a.stickers.ownedLoaded.Set(true)
+		a.stickers.ownedErr.Set("")
+		a.stickers.owned.Set(nil)
 		return
 	}
-	a.ownedStickersGen++
-	gen := a.ownedStickersGen
-	a.ownedStickersLoad.Set(true)
-	a.ownedStickersErr.Set("")
+	a.stickers.ownedGen++
+	gen := a.stickers.ownedGen
+	a.stickers.ownedLoad.Set(true)
+	a.stickers.ownedErr.Set("")
 	go func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 		defer cancel()
@@ -270,16 +314,16 @@ func (a *App) refreshOwnedStickers(c *ui.Context) {
 			return
 		}
 		c.Post(func() {
-			if gen != a.ownedStickersGen {
+			if gen != a.stickers.ownedGen {
 				return
 			}
-			a.ownedStickersLoad.Set(false)
-			a.ownedStickersLoaded.Set(true)
+			a.stickers.ownedLoad.Set(false)
+			a.stickers.ownedLoaded.Set(true)
 			if err != nil {
-				a.ownedStickersErr.Set(err.Error())
+				a.stickers.ownedErr.Set(err.Error())
 				return
 			}
-			a.ownedStickers.Set(list)
+			a.stickers.owned.Set(list)
 		})
 	}()
 }
@@ -298,7 +342,7 @@ func sortedStickers(list []network.Sticker) []network.Sticker {
 
 // acquireStickerPack adds a pack to the collection and refreshes pickers.
 func (a *App) acquireStickerPack(c *ui.Context, packID string, done func()) {
-	src, ok := a.source.(StickerSource)
+	src, ok := a.session.source.(StickerSource)
 	if !ok || packID == "" {
 		return
 	}
@@ -325,7 +369,7 @@ func (a *App) acquireStickerPack(c *ui.Context, packID string, done func()) {
 
 // releaseStickerPack removes a pack from the collection and refreshes pickers.
 func (a *App) releaseStickerPack(c *ui.Context, packID string, done func()) {
-	src, ok := a.source.(StickerSource)
+	src, ok := a.session.source.(StickerSource)
 	if !ok || packID == "" {
 		return
 	}
@@ -354,21 +398,21 @@ func (a *App) releaseStickerPack(c *ui.Context, packID string, done func()) {
 // stickers and an add/remove button for the collection.
 func (a *App) openStickerPackSheet(c *ui.Context, placeholder string) {
 	placeholder = strings.TrimSpace(placeholder)
-	if placeholder == "" || a.stickerSheetOpen == nil {
+	if placeholder == "" || a.stickers.sheetOpen == nil {
 		return
 	}
-	a.stickerSheetGen++
-	gen := a.stickerSheetGen
-	a.stickerSheetPack.Set(nil)
-	a.stickerSheetList.Set(nil)
-	a.stickerSheetOwned.Set(false)
-	a.stickerSheetErr.Set("")
-	a.stickerSheetLoad.Set(true)
-	a.stickerSheetOpen.Set(true)
-	src, ok := a.source.(StickerSource)
+	a.stickers.sheetGen++
+	gen := a.stickers.sheetGen
+	a.stickers.sheetPack.Set(nil)
+	a.stickers.sheetList.Set(nil)
+	a.stickers.sheetOwned.Set(false)
+	a.stickers.sheetErr.Set("")
+	a.stickers.sheetLoad.Set(true)
+	a.stickers.sheetOpen.Set(true)
+	src, ok := a.session.source.(StickerSource)
 	if !ok {
-		a.stickerSheetLoad.Set(false)
-		a.stickerSheetErr.Set(locales.StickerPackUnavailable())
+		a.stickers.sheetLoad.Set(false)
+		a.stickers.sheetErr.Set(locales.StickerPackUnavailable())
 		return
 	}
 	go func() {
@@ -402,38 +446,38 @@ func (a *App) openStickerPackSheet(c *ui.Context, placeholder string) {
 			pack.Stickers = list
 		}
 		c.Post(func() {
-			if gen != a.stickerSheetGen {
+			if gen != a.stickers.sheetGen {
 				return
 			}
-			a.stickerSheetLoad.Set(false)
+			a.stickers.sheetLoad.Set(false)
 			if err != nil {
-				a.stickerSheetErr.Set(err.Error())
+				a.stickers.sheetErr.Set(err.Error())
 				return
 			}
-			a.stickerSheetPack.Set(&pack)
-			a.stickerSheetList.Set(list)
-			a.stickerSheetOwned.Set(owned)
+			a.stickers.sheetPack.Set(&pack)
+			a.stickers.sheetList.Set(list)
+			a.stickers.sheetOwned.Set(owned)
 		})
 	}()
 }
 
 // stickerPackSheetView mounts the pack sheet dialog at the app root.
 func (a *App) stickerPackSheetView() {
-	if a.stickerSheetOpen == nil {
+	if a.stickers.sheetOpen == nil {
 		return
 	}
-	iui.Dialog(a.stickerSheetOpen, iui.DialogOptions{
+	iui.Dialog(a.stickers.sheetOpen, iui.DialogOptions{
 		Title:      locales.StickerPackTitle(),
 		CloseLabel: locales.Close(),
 		MaxWidth:   520,
 		Height:     600,
 	}, func() {
 		ui.Dynamic(func() {
-			loading := a.stickerSheetLoad.Get()
-			errMsg := a.stickerSheetErr.Get()
-			pack := a.stickerSheetPack.Get()
-			list := a.stickerSheetList.Get()
-			owned := a.stickerSheetOwned.Get()
+			loading := a.stickers.sheetLoad.Get()
+			errMsg := a.stickers.sheetErr.Get()
+			pack := a.stickers.sheetPack.Get()
+			list := a.stickers.sheetList.Get()
+			owned := a.stickers.sheetOwned.Get()
 			switch {
 			case loading:
 				iui.LoadingSkeleton(iui.SkeletonOptions{Variant: iui.SkeletonFeed, Rows: 3})
@@ -451,9 +495,9 @@ func (a *App) stickerPackSheetView() {
 			default:
 				a.stickerPackDetailBody(ui.Current(), *pack, list, owned, func(next bool) {
 					if next {
-						a.acquireStickerPack(ui.Current(), pack.ID, func() { a.stickerSheetOwned.Set(true) })
+						a.acquireStickerPack(ui.Current(), pack.ID, func() { a.stickers.sheetOwned.Set(true) })
 					} else {
-						a.releaseStickerPack(ui.Current(), pack.ID, func() { a.stickerSheetOwned.Set(false) })
+						a.releaseStickerPack(ui.Current(), pack.ID, func() { a.stickers.sheetOwned.Set(false) })
 					}
 				})
 			}
@@ -570,7 +614,7 @@ func (a *App) stickerPackIcon(pack network.StickerPack, size, radius float32) {
 		s.Align(s.Center), s.Justify(s.Center),
 	))
 	box.Children(func() {
-		if url := pack.IconURL(a.server); url != "" {
+		if url := pack.IconURL(a.session.server); url != "" {
 			netimage.Image(url, netimage.Options{
 				Placeholder: iui.Base300, Fit: ui.Contain, MaxSide: int(size * 2),
 			}).Style(s.Of(s.Width(s.Fill), s.Height(s.Fill)))
@@ -603,7 +647,7 @@ func (a *App) stickerTile(pack network.StickerPack, sticker network.Sticker, siz
 	))
 	btn.OnClick(onClick)
 	btn.Children(func() {
-		if url := network.StickerImageURL(a.server, sticker); url != "" {
+		if url := network.StickerImageURL(a.session.server, sticker); url != "" {
 			netimage.Image(url, netimage.Options{
 				Placeholder: s.Transparent, Fit: ui.Contain, MaxSide: int(size * 2),
 			}).Style(s.Of(s.Width(s.Fill), s.Height(s.Fill), s.Padding(5)))
@@ -659,7 +703,7 @@ func (a *App) stickerPackChip(pack network.StickerPack, selected bool, onClick f
 			s.Align(s.Center), s.Justify(s.Center),
 		))
 		avatar.Children(func() {
-			if url := pack.IconURL(a.server); url != "" {
+			if url := pack.IconURL(a.session.server); url != "" {
 				netimage.Image(url, netimage.Options{
 					Placeholder: s.Transparent, Fit: ui.Cover, MaxSide: 48,
 				}).Style(s.Of(s.Width(s.Fill), s.Height(s.Fill)))
@@ -691,7 +735,7 @@ func (a *App) stickerPicker(opts stickerPickerOptions) ui.Element {
 	c := ui.Current()
 	selected := ui.NewSignal(0)
 	ui.Effect(func() {
-		if !a.ownedStickersLoaded.Get() && !a.ownedStickersLoad.Get() {
+		if !a.stickers.ownedLoaded.Get() && !a.stickers.ownedLoad.Get() {
 			a.refreshOwnedStickers(c)
 		}
 	})
@@ -716,6 +760,7 @@ func (a *App) stickerPicker(opts stickerPickerOptions) ui.Element {
 						s.Width(28), s.Height(28), s.Radius(14), s.Align(s.Center), s.Justify(s.Center),
 						s.Background(s.Transparent), s.TextColor(iui.Dim),
 						s.Hover(s.Background(iui.PillBg), s.TextColor(iui.BaseContent)),
+						iui.ButtonMotion,
 					))
 					closeBtn.OnClick(opts.OnClose)
 					closeBtn.Children(func() {
@@ -727,9 +772,9 @@ func (a *App) stickerPicker(opts stickerPickerOptions) ui.Element {
 		body := ui.Column().Style(s.Of(s.Width(s.Fill), s.Grow(1), s.MinHeight(0), s.Gap(6)))
 		body.Children(func() {
 			ui.Dynamic(func() {
-				loading := a.ownedStickersLoad.Get()
-				errMsg := a.ownedStickersErr.Get()
-				list := a.ownedStickers.Get()
+				loading := a.stickers.ownedLoad.Get()
+				errMsg := a.stickers.ownedErr.Get()
+				list := a.stickers.owned.Get()
 				if loading && len(list) == 0 {
 					ui.Text(locales.Loading()).Style(s.Of(
 						s.Font(iui.FontSans), s.FontSize(13), s.TextColor(iui.Faint), s.Padding(16, 8),
@@ -744,7 +789,7 @@ func (a *App) stickerPicker(opts stickerPickerOptions) ui.Element {
 						iui.Button(locales.Retry(), iui.ButtonOptions{
 							Size: iui.SizeSmall,
 							OnClick: func() {
-								a.ownedStickersLoaded.Set(false)
+								a.stickers.ownedLoaded.Set(false)
 								a.refreshOwnedStickers(c)
 							},
 						})
@@ -766,7 +811,7 @@ func (a *App) stickerPicker(opts stickerPickerOptions) ui.Element {
 						iui.Button(locales.Refresh(), iui.ButtonOptions{
 							Size: iui.SizeSmall,
 							OnClick: func() {
-								a.ownedStickersLoaded.Set(false)
+								a.stickers.ownedLoaded.Set(false)
 								a.refreshOwnedStickers(c)
 							},
 						})
@@ -829,8 +874,8 @@ func (a *App) stickerPicker(opts stickerPickerOptions) ui.Element {
 // packs with reordering and removal.
 func (a *App) stickersPage(wide func() bool) {
 	c := ui.Current()
-	_, hasSource := a.source.(StickerSource)
-	authed := strings.TrimSpace(a.token) != "" || (hasSource && a.source != nil && isStubSource(a.source))
+	_, hasSource := a.session.source.(StickerSource)
+	authed := strings.TrimSpace(a.session.token) != "" || (hasSource && a.session.source != nil && isStubSource(a.session.source))
 
 	tab := ui.NewSignal("marketplace")
 	sortByUsage := ui.NewSignal(true)
@@ -848,7 +893,7 @@ func (a *App) stickersPage(wide func() bool) {
 	removeTarget := ui.NewSignalFunc[*network.StickerOwnership](nil, nil)
 
 	load := func(offset int, appendMode bool) {
-		src, ok := a.source.(StickerSource)
+		src, ok := a.session.source.(StickerSource)
 		if !ok {
 			loading.Set(false)
 			loadingMore.Set(false)
@@ -1085,7 +1130,7 @@ func (a *App) marketplacePackCard(pack network.StickerPack) {
 								s.Background(iui.Base100), s.Overflow(s.Clip), s.Padding(4),
 							))
 							tile.Children(func() {
-								if url := network.StickerImageURL(a.server, sticker); url != "" {
+								if url := network.StickerImageURL(a.session.server, sticker); url != "" {
 									netimage.Image(url, netimage.Options{
 										Placeholder: s.Transparent, Fit: ui.Contain, MaxSide: 128,
 									}).Style(s.Of(s.Width(s.Fill), s.Height(s.Fill)))
@@ -1143,14 +1188,14 @@ func (a *App) ownedStickersTab(
 		return
 	}
 	ui.Effect(func() {
-		if !a.ownedStickersLoaded.Get() && !a.ownedStickersLoad.Get() {
+		if !a.stickers.ownedLoaded.Get() && !a.stickers.ownedLoad.Get() {
 			a.refreshOwnedStickers(c)
 		}
 	})
 	ui.Dynamic(func() {
-		loading := a.ownedStickersLoad.Get()
-		errMsg := a.ownedStickersErr.Get()
-		list := a.ownedStickers.Get()
+		loading := a.stickers.ownedLoad.Get()
+		errMsg := a.stickers.ownedErr.Get()
+		list := a.stickers.owned.Get()
 		if loading && len(list) == 0 {
 			iui.LoadingSkeleton(iui.SkeletonOptions{Variant: iui.SkeletonFeed, Rows: 3})
 			return
@@ -1161,7 +1206,7 @@ func (a *App) ownedStickersTab(
 				Title: locales.MyStickers(),
 				Body:  errMsg,
 				Action: func() {
-					a.ownedStickersLoaded.Set(false)
+					a.stickers.ownedLoaded.Set(false)
 					a.refreshOwnedStickers(c)
 				},
 			})
@@ -1234,6 +1279,7 @@ func (a *App) ownedPackCard(
 					s.Background(s.Transparent), s.TextColor(iui.Dim),
 					s.Hover(s.Background(iui.PillBg), s.TextColor(iui.BaseContent)),
 					s.Disabled(s.Opacity(0.35)),
+					iui.ButtonMotion,
 				))
 				if disabled {
 					btn.Disabled(true)
@@ -1298,8 +1344,8 @@ func (a *App) moveOwnedStickerPack(c *ui.Context, ordered []network.StickerOwner
 		next[i] = own
 		items[i] = network.StickerOrderItem{ID: own.ID, Order: i}
 	}
-	a.ownedStickers.Set(next)
-	src, ok := a.source.(StickerSource)
+	a.stickers.owned.Set(next)
+	src, ok := a.session.source.(StickerSource)
 	if !ok {
 		return
 	}
@@ -1312,7 +1358,7 @@ func (a *App) moveOwnedStickerPack(c *ui.Context, ordered []network.StickerOwner
 		}
 		c.Post(func() {
 			if err != nil {
-				a.ownedStickers.Set(ordered)
+				a.stickers.owned.Set(ordered)
 				showSnackbar(c, err.Error())
 				return
 			}
@@ -1341,7 +1387,7 @@ func (a *App) stickerPackDetailPage(packID string, wide func() bool) {
 
 	ui.Effect(func() {
 		_ = reload.Get()
-		src, ok := a.source.(StickerSource)
+		src, ok := a.session.source.(StickerSource)
 		if !ok {
 			loading.Set(false)
 			errMsg.Set(locales.StickerPackUnavailable())

@@ -348,7 +348,7 @@ func (c *Client) ListPublicRealms(ctx context.Context, query string, offset, tak
 		params.Set("query", strings.TrimSpace(query))
 	}
 	var realms []Realm
-	total, err := c.getJSON(ctx, "/passport/realms/public", params, &realms)
+	total, err := c.getJSON(ctx, "/stargate/realms/public", params, &realms)
 	if err != nil {
 		return RealmPage{}, err
 	}
@@ -358,7 +358,7 @@ func (c *Client) ListPublicRealms(ctx context.Context, query string, offset, tak
 // GetRealm fetches a single realm by slug.
 func (c *Client) GetRealm(ctx context.Context, slug string) (Realm, error) {
 	var realm Realm
-	if _, err := c.getJSON(ctx, "/passport/realms/"+url.PathEscape(slug), nil, &realm); err != nil {
+	if _, err := c.getJSON(ctx, "/stargate/realms/"+url.PathEscape(slug), nil, &realm); err != nil {
 		return Realm{}, err
 	}
 	return realm, nil
@@ -367,7 +367,7 @@ func (c *Client) GetRealm(ctx context.Context, slug string) (Realm, error) {
 // GetAccountStatus fetches an account's public status.
 func (c *Client) GetAccountStatus(ctx context.Context, name string) (AccountStatus, error) {
 	var status AccountStatus
-	if _, err := c.getJSON(ctx, "/passport/accounts/"+url.PathEscape(name)+"/statuses", nil, &status); err != nil {
+	if _, err := c.getJSON(ctx, "/stargate/accounts/"+url.PathEscape(name)+"/statuses", nil, &status); err != nil {
 		return AccountStatus{}, err
 	}
 	return status, nil
@@ -376,7 +376,7 @@ func (c *Client) GetAccountStatus(ctx context.Context, name string) (AccountStat
 // GetAccountBadges fetches an account's public badges.
 func (c *Client) GetAccountBadges(ctx context.Context, name string) ([]AccountBadge, error) {
 	var badges []AccountBadge
-	if _, err := c.getJSON(ctx, "/passport/accounts/"+url.PathEscape(name)+"/badges", nil, &badges); err != nil {
+	if _, err := c.getJSON(ctx, "/stargate/accounts/"+url.PathEscape(name)+"/badges", nil, &badges); err != nil {
 		return nil, err
 	}
 	return badges, nil
@@ -385,7 +385,7 @@ func (c *Client) GetAccountBadges(ctx context.Context, name string) ([]AccountBa
 // GetAccountBoard fetches an account's public profile board widgets.
 func (c *Client) GetAccountBoard(ctx context.Context, name string) ([]AccountBoardItem, error) {
 	var items []AccountBoardItem
-	if _, err := c.getJSON(ctx, "/passport/accounts/"+url.PathEscape(name)+"/board", nil, &items); err != nil {
+	if _, err := c.getJSON(ctx, "/stargate/accounts/"+url.PathEscape(name)+"/board", nil, &items); err != nil {
 		return nil, err
 	}
 	return items, nil
@@ -394,7 +394,7 @@ func (c *Client) GetAccountBoard(ctx context.Context, name string) ([]AccountBoa
 // GetAccountCredits fetches an account's public social credits score.
 func (c *Client) GetAccountCredits(ctx context.Context, name string) (float64, error) {
 	var credits float64
-	if _, err := c.getJSON(ctx, "/passport/accounts/"+url.PathEscape(name)+"/credits", nil, &credits); err != nil {
+	if _, err := c.getJSON(ctx, "/stargate/accounts/"+url.PathEscape(name)+"/credits", nil, &credits); err != nil {
 		return 0, err
 	}
 	return credits, nil
@@ -409,7 +409,7 @@ func (c *Client) ListAccountTimeline(ctx context.Context, name string, offset, t
 	params.Set("offset", strconv.Itoa(max(offset, 0)))
 	params.Set("take", strconv.Itoa(take))
 	var items []AccountTimelineItem
-	total, err := c.getJSON(ctx, "/passport/accounts/"+url.PathEscape(name)+"/timeline", params, &items)
+	total, err := c.getJSON(ctx, "/stargate/accounts/"+url.PathEscape(name)+"/timeline", params, &items)
 	if err != nil {
 		return AccountTimelinePage{}, err
 	}
@@ -419,7 +419,7 @@ func (c *Client) ListAccountTimeline(ctx context.Context, name string, offset, t
 // GetRealmBoostStatus fetches boost details for a realm.
 func (c *Client) GetRealmBoostStatus(ctx context.Context, slug string) (RealmBoostStatus, error) {
 	var st RealmBoostStatus
-	if _, err := c.getJSON(ctx, "/passport/realms/"+url.PathEscape(slug)+"/boosts", nil, &st); err != nil {
+	if _, err := c.getJSON(ctx, "/stargate/realms/"+url.PathEscape(slug)+"/boosts", nil, &st); err != nil {
 		return RealmBoostStatus{}, err
 	}
 	return st, nil
@@ -428,7 +428,7 @@ func (c *Client) GetRealmBoostStatus(ctx context.Context, slug string) (RealmBoo
 // ListRealmLabels fetches labels defined in a realm.
 func (c *Client) ListRealmLabels(ctx context.Context, slug string) ([]RealmLabel, error) {
 	var labels []RealmLabel
-	if _, err := c.getJSON(ctx, "/passport/realms/"+url.PathEscape(slug)+"/labels", nil, &labels); err != nil {
+	if _, err := c.getJSON(ctx, "/stargate/realms/"+url.PathEscape(slug)+"/labels", nil, &labels); err != nil {
 		return nil, err
 	}
 	return labels, nil
@@ -443,7 +443,7 @@ func (c *Client) ListRealmMembers(ctx context.Context, slug string, offset, take
 	params.Set("offset", strconv.Itoa(max(offset, 0)))
 	params.Set("take", strconv.Itoa(take))
 	var members []RealmMember
-	if _, err := c.getJSON(ctx, "/passport/realms/"+url.PathEscape(slug)+"/members", params, &members); err != nil {
+	if _, err := c.getJSON(ctx, "/stargate/realms/"+url.PathEscape(slug)+"/members", params, &members); err != nil {
 		return nil, err
 	}
 	return members, nil
@@ -685,7 +685,7 @@ func (c *Client) ListNotifications(ctx context.Context, offset, take int) ([]Not
 	params.Set("offset", strconv.Itoa(max(offset, 0)))
 	params.Set("take", strconv.Itoa(take))
 	var list []Notification
-	if _, err := c.getJSON(ctx, "/passport/notifications", params, &list); err != nil {
+	if _, err := c.getJSON(ctx, "/metoer/notifications", params, &list); err != nil {
 		return nil, err
 	}
 	return list, nil
@@ -693,7 +693,7 @@ func (c *Client) ListNotifications(ctx context.Context, offset, take int) ([]Not
 
 // MarkNotificationRead marks a single notification as read.
 func (c *Client) MarkNotificationRead(ctx context.Context, id string) error {
-	return c.postJSON(ctx, "/passport/notifications/"+url.PathEscape(id)+"/read", nil, nil)
+	return c.postJSON(ctx, "/metoer/notifications/"+url.PathEscape(id)+"/read", nil, nil)
 }
 
 // CreatePost publishes a new post to Solar Network.
@@ -715,7 +715,7 @@ func (c *Client) GetCurrentAccount(ctx context.Context) (CurrentAccount, error) 
 // GetMyCredits fetches the signed-in user's social credits score.
 func (c *Client) GetMyCredits(ctx context.Context) (float64, error) {
 	var credits float64
-	if _, err := c.getJSON(ctx, "/passport/accounts/me/credits", nil, &credits); err != nil {
+	if _, err := c.getJSON(ctx, "/stargate/accounts/me/credits", nil, &credits); err != nil {
 		return 0, err
 	}
 	return credits, nil
@@ -724,7 +724,7 @@ func (c *Client) GetMyCredits(ctx context.Context) (float64, error) {
 // GetMyBadges fetches the signed-in user's badges.
 func (c *Client) GetMyBadges(ctx context.Context) ([]AccountBadge, error) {
 	var badges []AccountBadge
-	if _, err := c.getJSON(ctx, "/passport/accounts/me/badges", nil, &badges); err != nil {
+	if _, err := c.getJSON(ctx, "/stargate/accounts/me/badges", nil, &badges); err != nil {
 		return nil, err
 	}
 	return badges, nil
@@ -733,7 +733,7 @@ func (c *Client) GetMyBadges(ctx context.Context) ([]AccountBadge, error) {
 // GetMyLeveling fetches the signed-in user's leveling summary.
 func (c *Client) GetMyLeveling(ctx context.Context) (AccountLeveling, error) {
 	var lv AccountLeveling
-	if _, err := c.getJSON(ctx, "/passport/accounts/me/leveling", nil, &lv); err != nil {
+	if _, err := c.getJSON(ctx, "/stargate/accounts/me/leveling", nil, &lv); err != nil {
 		return AccountLeveling{}, err
 	}
 	return lv, nil

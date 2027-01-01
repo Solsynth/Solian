@@ -51,8 +51,8 @@ func newPayFlow() *payFlow {
 // startPay opens the payment dialog for an order and resolves its PIN
 // requirement before enabling the pay button.
 func (a *App) startPay(c *ui.Context, p *payFlow, order network.WalletOrder, payerWalletID string, onPaid func(network.WalletOrder)) {
-	src, ok := a.source.(PaymentSource)
-	if !ok || (strings.TrimSpace(a.token) == "" && !isStubSource(a.source)) {
+	src, ok := a.session.source.(PaymentSource)
+	if !ok || (strings.TrimSpace(a.session.token) == "" && !isStubSource(a.session.source)) {
 		showSnackbar(c, locales.PaymentFailed())
 		return
 	}
@@ -198,7 +198,7 @@ func (a *App) registerPayDialog(p *payFlow) {
 }
 
 func (a *App) payOrderWith(ctx context.Context, orderID, pin, payerWalletID string) (network.WalletOrder, error) {
-	src, ok := a.source.(PaymentSource)
+	src, ok := a.session.source.(PaymentSource)
 	if !ok {
 		return network.WalletOrder{}, errors.New("no payment source")
 	}

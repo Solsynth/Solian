@@ -22,8 +22,8 @@ type NotificationSource interface {
 // mark-as-read actions.
 func (a *App) notificationsPage(wide func() bool) {
 	c := ui.Current()
-	ns, hasSource := a.source.(NotificationSource)
-	authed := strings.TrimSpace(a.token) != "" || (hasSource && a.source != nil && isStubSource(a.source))
+	ns, hasSource := a.session.source.(NotificationSource)
+	authed := strings.TrimSpace(a.session.token) != "" || (hasSource && a.session.source != nil && isStubSource(a.session.source))
 
 	listSig := ui.NewSignalFunc[[]network.Notification](nil, nil)
 	loading := ui.NewSignal(authed && hasSource)
@@ -69,8 +69,8 @@ func (a *App) notificationsPage(wide func() bool) {
 					}
 				}
 				listSig.Set(next)
-				if wasUnread && a.notifUnread != nil {
-					a.notifUnread.Set(max(a.notifUnread.Peek()-1, 0))
+				if wasUnread && a.realtime.notifUnread != nil {
+					a.realtime.notifUnread.Set(max(a.realtime.notifUnread.Peek()-1, 0))
 				}
 			})
 		}()
@@ -124,15 +124,27 @@ func (a *App) notificationsPage(wide func() bool) {
 						}
 						now := c.Now()
 						locale := c.Locale()
-						ui.Column().Style(s.Of(s.Width(s.Fill), s.Gap(8), s.Padding(4, 0, 24, 0))).Children(func() {
+						ui.Column().Style(s.Of(
+							s.Width(s.Fill), s.Gap(8), s.Padding(8, 0, 24+a.bottomNavClearance(c), 0),
+							iui.ContentMotion, s.Enter(s.Opacity(0), s.Y(6)),
+						)).Children(func() {
 							for _, n := range items {
 								item := n
+								unread := item.ViewedAt == nil
+								rowBg := iui.CardBg
+								rowBorder := chatCanvasBorder
+								if unread {
+									rowBg = iui.Tint
+									rowBorder = iui.Primary.Alpha(0.22)
+								}
 								ui.Row().Style(s.Of(
 									s.Direction(s.Horizontal), s.Width(s.Fill), s.Padding(12, 16), s.Gap(12),
-									s.Align(s.Center), s.Radius(iui.RadiusCard), s.Background(iui.CardBg),
+									s.Align(s.Center), s.Radius(iui.RadiusCard), s.Background(rowBg),
+									s.BorderWidth(1), s.BorderColor(rowBorder),
+									s.Hover(s.Background(iui.CardBgHover)), cardMotion,
 								)).Children(func() {
 									dotColor := s.Transparent
-									if item.ViewedAt == nil {
+									if unread {
 										dotColor = iui.Primary
 									}
 									ui.Box().Style(s.Of(s.Width(8), s.Height(8), s.Radius(4), s.Background(dotColor), s.NoShrink(true)))

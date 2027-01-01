@@ -242,7 +242,7 @@ func TestAccountHubSignedInSolianSections(t *testing.T) {
 	}
 	app := NewApp(src, "https://api.solian.app")
 	app.setSession("tok-signed-in", "ref-1")
-	app.me.Set(acc)
+	app.session.me.Set(acc)
 	tt := ui.NewTesterWith(app.View, 1280, 900, ui.TesterOptions{
 		Now: time.Date(2026, 4, 20, 12, 0, 0, 0, time.UTC),
 	})

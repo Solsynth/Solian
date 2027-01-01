@@ -83,14 +83,14 @@ func TestSettingsSectionsQuickLinksAndServerApply(t *testing.T) {
 	pumpUntil(t, tt, "server applied snackbar", func() bool {
 		return tt.HasText(locales.SettingsServerApplied(network.DefaultServer))
 	})
-	if app.server != network.DefaultServer {
-		t.Errorf("server = %q", app.server)
+	if app.session.server != network.DefaultServer {
+		t.Errorf("server = %q", app.session.server)
 	}
 }
 
 func TestSettingsThemeModeEffectAndReload(t *testing.T) {
 	app, tt, path := newSettingsTestApp(t, ui.TesterOptions{Now: testNow, Dark: true}, 1280, 1500)
-	if app.dark == nil || !app.dark.Peek() {
+	if app.shell.dark == nil || !app.shell.dark.Peek() {
 		t.Fatal("system theme should start dark in a dark appearance")
 	}
 
@@ -98,7 +98,7 @@ func TestSettingsThemeModeEffectAndReload(t *testing.T) {
 		t.Fatalf("choose light: %v", err)
 	}
 	pumpUntil(t, tt, "light theme", func() bool {
-		return app.Preferences().ThemeMode == ThemeModeLight && app.dark != nil && !app.dark.Peek()
+		return app.Preferences().ThemeMode == ThemeModeLight && app.shell.dark != nil && !app.shell.dark.Peek()
 	})
 	if raw := readPreferencesFile(t, path); raw["theme_mode"] != ThemeModeLight {
 		t.Errorf("theme_mode JSON = %#v, want light", raw["theme_mode"])
@@ -108,7 +108,7 @@ func TestSettingsThemeModeEffectAndReload(t *testing.T) {
 		t.Fatalf("choose dark: %v", err)
 	}
 	pumpUntil(t, tt, "dark theme", func() bool {
-		return app.Preferences().ThemeMode == ThemeModeDark && app.dark.Peek()
+		return app.Preferences().ThemeMode == ThemeModeDark && app.shell.dark.Peek()
 	})
 	if raw := readPreferencesFile(t, path); raw["theme_mode"] != ThemeModeDark {
 		t.Errorf("theme_mode JSON = %#v, want dark", raw["theme_mode"])
@@ -118,7 +118,7 @@ func TestSettingsThemeModeEffectAndReload(t *testing.T) {
 		t.Fatalf("choose system: %v", err)
 	}
 	pumpUntil(t, tt, "system theme", func() bool {
-		return app.Preferences().ThemeMode == ThemeModeSystem && app.dark.Peek()
+		return app.Preferences().ThemeMode == ThemeModeSystem && app.shell.dark.Peek()
 	})
 
 	// Leave dark saved, then mount a new App in a light appearance.
@@ -131,7 +131,7 @@ func TestSettingsThemeModeEffectAndReload(t *testing.T) {
 	tt2 := ui.NewTesterWith(reloaded.View, 1280, 900, ui.TesterOptions{Now: testNow, Dark: false})
 	defer tt2.Close()
 	pumpUntil(t, tt2, "restored dark theme", func() bool {
-		return reloaded.dark != nil && reloaded.dark.Peek()
+		return reloaded.shell.dark != nil && reloaded.shell.dark.Peek()
 	})
 	if reloaded.Preferences().ThemeMode != ThemeModeDark {
 		t.Errorf("reloaded theme mode = %q", reloaded.Preferences().ThemeMode)
@@ -141,7 +141,7 @@ func TestSettingsThemeModeEffectAndReload(t *testing.T) {
 func TestSettingsLanguageSwitchPersistsAndCatalogFollows(t *testing.T) {
 	app, tt, path := newSettingsTestApp(t, ui.TesterOptions{Now: testNow}, 1280, 1500)
 	var applied []string
-	app.localeApplier = func(tag string) { applied = append(applied, tag) }
+	app.prefs.applier = func(tag string) { applied = append(applied, tag) }
 
 	if err := tt.Click("English"); err != nil {
 		t.Fatalf("choose English: %v", err)
@@ -232,10 +232,10 @@ func TestSettingsReduceMotionAccentAndOpacity(t *testing.T) {
 
 func TestSettingsClearCacheAction(t *testing.T) {
 	app, tt, _ := newSettingsTestApp(t, ui.TesterOptions{Now: testNow}, 1280, 1500)
-	if len(app.queries.cache.Snapshot()) == 0 {
+	if len(app.session.queries.cache.Snapshot()) == 0 {
 		t.Fatal("expected a cached timeline query before clearing cache")
 	}
-	before := app.stickerVersion.Peek()
+	before := app.stickers.version.Peek()
 
 	tt.Scroll(ui.Point{X: 640, Y: 700}, 0, 2400)
 	tt.Frame()
@@ -251,11 +251,11 @@ func TestSettingsClearCacheAction(t *testing.T) {
 	pumpUntil(t, tt, "cache cleared snackbar", func() bool {
 		return tt.HasText(locales.SettingsCacheCleared())
 	})
-	if got := len(app.queries.cache.Snapshot()); got != 0 {
+	if got := len(app.session.queries.cache.Snapshot()); got != 0 {
 		t.Errorf("query cache entries after clear = %d, want 0", got)
 	}
-	if app.stickerVersion.Peek() <= before {
-		t.Errorf("sticker version %d did not advance past %d", app.stickerVersion.Peek(), before)
+	if app.stickers.version.Peek() <= before {
+		t.Errorf("sticker version %d did not advance past %d", app.stickers.version.Peek(), before)
 	}
 	if tt.HasText(locales.SettingsClearCacheConfirm()) {
 		t.Error("confirmation dialog stayed open after clearing")
@@ -264,7 +264,7 @@ func TestSettingsClearCacheAction(t *testing.T) {
 
 func TestSettingsPersistAcrossNewAppAndStartScreen(t *testing.T) {
 	app, tt, path := newSettingsTestApp(t, ui.TesterOptions{Now: testNow}, 1280, 1500)
-	app.localeApplier = func(string) {}
+	app.prefs.applier = func(string) {}
 
 	if err := tt.Click(locales.SettingsDisableAnimation()); err != nil {
 		t.Fatalf("disable animation: %v", err)
@@ -292,13 +292,13 @@ func TestSettingsPersistAcrossNewAppAndStartScreen(t *testing.T) {
 	if got := reloaded.Preferences(); got != want {
 		t.Errorf("reloaded preferences = %+v, want %+v", got, want)
 	}
-	if reloaded.router.Path() != pathChat {
-		t.Errorf("start screen = %q, want %q", reloaded.router.Path(), pathChat)
+	if reloaded.nav.router.Path() != pathChat {
+		t.Errorf("start screen = %q, want %q", reloaded.nav.router.Path(), pathChat)
 	}
 
 	tt2 := ui.NewTesterWith(reloaded.View, 1280, 900, ui.TesterOptions{Now: testNow})
 	defer tt2.Close()
 	pumpUntil(t, tt2, "chat start screen", func() bool {
-		return reloaded.router.Path() == pathChat
+		return reloaded.nav.router.Path() == pathChat
 	})
 }

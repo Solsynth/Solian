@@ -15,41 +15,80 @@ import (
 	"src.solsynth.dev/islandui/iuf/ui"
 )
 
-func (a *App) startWebSocket(c *ui.Context) {
-	if c == nil || isStubSource(a.source) || strings.TrimSpace(a.token) == "" {
+// realtimeStore owns the app-wide WebSocket connection, its listeners, the
+// unread badges and the seen-ID sets that dedupe at-least-once delivery.
+type realtimeStore struct {
+	app *App
+
+	ws        *network.WSClient
+	enabled   *ui.Signal[bool]
+	state     *ui.Signal[network.WSState]
+	ctx       *ui.Context
+	gen       uint64
+	nextID    uint64
+	listeners map[uint64]func(network.WSPacket)
+	stateSubs map[uint64]func(network.WSState, bool)
+
+	notifSeen   *boundedIDSet
+	chatSeen    *boundedIDSet
+	notifUnread *ui.Signal[int]
+	chatUnread  *ui.Signal[int]
+}
+
+func newRealtimeStore(app *App) *realtimeStore {
+	return &realtimeStore{
+		app:         app,
+		enabled:     ui.NewSignal(false),
+		state:       ui.NewSignal(network.WSStateDisconnected),
+		listeners:   map[uint64]func(network.WSPacket){},
+		stateSubs:   map[uint64]func(network.WSState, bool){},
+		notifSeen:   newBoundedIDSet(512),
+		chatSeen:    newBoundedIDSet(512),
+		notifUnread: ui.NewSignal(0),
+		chatUnread:  ui.NewSignal(0),
+	}
+}
+
+// resetSeen drops the at-least-once dedupe sets, as on sign-out.
+func (r *realtimeStore) resetSeen() {
+	r.notifSeen = newBoundedIDSet(512)
+	r.chatSeen = newBoundedIDSet(512)
+}
+
+func (r *realtimeStore) start(c *ui.Context) {
+	sess := r.app.session
+	if c == nil || isStubSource(sess.source) || strings.TrimSpace(sess.token) == "" {
 		return
 	}
-	if a.ws != nil {
+	if r.ws != nil {
 		return
 	}
-	a.wsCtx = c
-	a.wsGen++
-	gen := a.wsGen
-	if enabled := a.wsEnabled; enabled != nil {
-		// Posted: the app view starts the socket while it is made, where
-		// signals may only be read.
-		c.Post(func() {
-			if a.wsGen == gen {
-				enabled.Set(true)
-			}
-		})
-	}
+	r.ctx = c
+	r.gen++
+	gen := r.gen
+	// Posted: the app view starts the socket while it is made, where
+	// signals may only be read.
+	c.Post(func() {
+		if r.gen == gen {
+			r.enabled.Set(true)
+		}
+	})
 	var sawConnected atomic.Bool
 
-	a.ws = network.NewWSClient(network.WSOptions{
-		Server: a.server,
-		Token:  a.token,
+	r.ws = network.NewWSClient(network.WSOptions{
+		Server: sess.server,
+		Token:  sess.token,
 		OnState: func(state network.WSState) {
 			isReconnect := state == network.WSStateConnected && sawConnected.Swap(true)
 			c.Post(func() {
-				if a.wsGen != gen {
+				if r.gen != gen {
 					return
 				}
-				a.wsState.Set(state)
+				r.state.Set(state)
 				if state == network.WSStateConnected && isReconnect {
-					a.refreshUnreadCounts(c)
+					r.refreshUnreadCounts(c)
 				}
-				for _, fn := range a.wsStateSubs {
+				for _, fn := range r.stateSubs {
 					if fn != nil {
 						fn(state, isReconnect)
 					}
@@ -58,38 +97,36 @@ func (a *App) startWebSocket(c *ui.Context) {
 		},
 		OnPacket: func(pkt network.WSPacket) {
 			c.Post(func() {
-				if a.wsGen != gen {
+				if r.gen != gen {
 					return
 				}
-				a.handleAppWSPacket(c, pkt)
+				r.handlePacket(c, pkt)
 			})
 		},
 	})
-	a.ws.Start()
+	r.ws.Start()
 }
 
-func (a *App) stopWebSocket() {
-	a.wsGen++
-	if a.ws != nil {
-		a.ws.Close()
-		a.ws = nil
+func (r *realtimeStore) stop() {
+	r.gen++
+	if r.ws != nil {
+		r.ws.Close()
+		r.ws = nil
 	}
-	if a.wsState != nil {
-		a.wsState.Set(network.WSStateDisconnected)
-	}
-	if a.wsEnabled != nil && strings.TrimSpace(a.token) == "" {
-		a.wsEnabled.Set(false)
+	r.state.Set(network.WSStateDisconnected)
+	if strings.TrimSpace(r.app.session.token) == "" {
+		r.enabled.Set(false)
 	}
 }
 
-// wsStatusPill renders the app-wide floating WebSocket connection status
+// statusPill renders the app-wide floating WebSocket connection status
 // indicator (matching Solian's AppScaffold pill) above Explore and all subpages.
-func (a *App) wsStatusPill(c *ui.Context) {
+func (r *realtimeStore) statusPill(c *ui.Context) {
 	visible := func() bool {
-		if a.wsEnabled == nil || !a.wsEnabled.Get() {
+		if !r.enabled.Get() {
 			return false
 		}
-		return a.wsState.Get() != network.WSStateConnected
+		return r.state.Get() != network.WSStateConnected
 	}
 	ui.Show(visible, func() {
 		host := ui.Box().Style(s.Of(
@@ -101,7 +138,7 @@ func (a *App) wsStatusPill(c *ui.Context) {
 		)).PassThrough(true)
 		host.Children(func() {
 			ui.Dynamic(func() {
-				wsSt := a.wsState.Get()
+				wsSt := r.state.Get()
 				var (
 					bg          s.Color
 					fg          s.Color
@@ -138,7 +175,7 @@ func (a *App) wsStatusPill(c *ui.Context) {
 				))
 				if interactive {
 					pill.OnClick(func() {
-						a.restartWebSocket(c)
+						r.restart(c)
 					})
 				}
 				pill.Children(func() {
@@ -150,48 +187,69 @@ func (a *App) wsStatusPill(c *ui.Context) {
 	})
 }
 
-func (a *App) restartWebSocket(c *ui.Context) {
-	a.stopWebSocket()
+func (r *realtimeStore) restart(c *ui.Context) {
+	r.stop()
 	if c != nil {
-		a.startWebSocket(c)
+		r.start(c)
 	}
 }
 
-func (a *App) addWSListener(fn func(network.WSPacket)) func() {
+func (r *realtimeStore) addListener(fn func(network.WSPacket)) func() {
 	if fn == nil {
 		return func() {}
 	}
-	a.wsNextID++
-	id := a.wsNextID
-	if a.wsListeners == nil {
-		a.wsListeners = map[uint64]func(network.WSPacket){}
-	}
-	a.wsListeners[id] = fn
+	r.nextID++
+	id := r.nextID
+	r.listeners[id] = fn
 	return func() {
-		delete(a.wsListeners, id)
+		delete(r.listeners, id)
 	}
 }
 
-func (a *App) addWSStateListener(fn func(state network.WSState, isReconnect bool)) func() {
+func (r *realtimeStore) addStateListener(fn func(state network.WSState, isReconnect bool)) func() {
 	if fn == nil {
 		return func() {}
 	}
-	a.wsNextID++
-	id := a.wsNextID
-	if a.wsStateSubs == nil {
-		a.wsStateSubs = map[uint64]func(network.WSState, bool){}
-	}
-	a.wsStateSubs[id] = fn
+	r.nextID++
+	id := r.nextID
+	r.stateSubs[id] = fn
 	return func() {
-		delete(a.wsStateSubs, id)
+		delete(r.stateSubs, id)
 	}
 }
 
-func (a *App) refreshChatUnreadCount(c *ui.Context) {
-	if c == nil || a.source == nil || strings.TrimSpace(a.token) == "" {
+func (r *realtimeStore) refreshUnreadCounts(c *ui.Context) {
+	sess := r.app.session
+	if c == nil || sess.source == nil || strings.TrimSpace(sess.token) == "" {
 		return
 	}
-	if cs, ok := a.source.(ChatUnreadCountSource); ok {
+	if ns, ok := sess.source.(NotificationUnreadCountSource); ok {
+		go func() {
+			ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+			defer cancel()
+			n, err := ns.GetNotificationUnreadCount(ctx)
+			if err != nil {
+				return
+			}
+			if n < 0 {
+				n = 0
+			}
+			c.Post(func() {
+				if strings.TrimSpace(r.app.session.token) != "" {
+					r.notifUnread.Set(n)
+				}
+			})
+		}()
+	}
+	r.refreshChatUnread(c)
+}
+
+func (r *realtimeStore) refreshChatUnread(c *ui.Context) {
+	sess := r.app.session
+	if c == nil || sess.source == nil || strings.TrimSpace(sess.token) == "" {
+		return
+	}
+	if cs, ok := sess.source.(ChatUnreadCountSource); ok {
 		go func() {
 			ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 			defer cancel()
@@ -203,12 +261,12 @@ func (a *App) refreshChatUnreadCount(c *ui.Context) {
 				n = 0
 			}
 			c.Post(func() {
-				if strings.TrimSpace(a.token) != "" {
-					a.chatUnread.Set(n)
+				if strings.TrimSpace(r.app.session.token) != "" {
+					r.chatUnread.Set(n)
 				}
 			})
 		}()
-	} else if css, ok := a.source.(ChatSummarySource); ok {
+	} else if css, ok := sess.source.(ChatSummarySource); ok {
 		go func() {
 			ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 			defer cancel()
@@ -224,23 +282,28 @@ func (a *App) refreshChatUnreadCount(c *ui.Context) {
 				total = 0
 			}
 			c.Post(func() {
-				if strings.TrimSpace(a.token) != "" {
-					a.chatUnread.Set(total)
+				if strings.TrimSpace(r.app.session.token) != "" {
+					r.chatUnread.Set(total)
 				}
 			})
 		}()
 	}
 }
 
-func (a *App) handleAppWSPacket(c *ui.Context, pkt network.WSPacket) {
+func (r *realtimeStore) handlePacket(c *ui.Context, pkt network.WSPacket) {
 	// Dispatch to active page listeners (e.g. chatStore when Chat is open).
-	for _, fn := range a.wsListeners {
+	for _, fn := range r.listeners {
 		if fn != nil {
 			fn(pkt)
 		}
 	}
 
 	switch pkt.Type {
+	case "call.invited":
+		if invite, ok := parseIncomingCallInvite(pkt.Data); ok {
+			r.app.presentIncomingCallInvite(c, invite)
+		}
+
 	case "notifications.new":
 		var payload struct {
 			ID    string `json:"id"`
@@ -250,26 +313,24 @@ func (a *App) handleAppWSPacket(c *ui.Context, pkt network.WSPacket) {
 			return
 		}
 		// Match Solian's NotificationUnreadCountNotifier: dedupe and skip chat message notifications.
-		if payload.ID != "" && !a.notifSeenIDs.add(payload.ID) {
+		if payload.ID != "" && !r.notifSeen.add(payload.ID) {
 			return
 		}
 		if payload.Topic == "messages.new" {
 			return
 		}
-		if a.notifUnread != nil {
-			a.notifUnread.Set(a.notifUnread.Peek() + 1)
-		}
+		r.notifUnread.Set(r.notifUnread.Peek() + 1)
 		// Float the notice in the top lane, as Solian's NotificationState
 		// shows pushed notifications in-app or in the system overlay window.
 		if c != nil {
 			if notice, ok := parsePushedNotification(pkt.Data, c.Now()); ok {
-				a.pushNotice(c, notice)
+				r.app.pushNotice(c, notice)
 			}
 		}
 
 	case "messages.new", "messages.update":
 		// When Chat is open, chatStore handles room/notify-aware unread updates.
-		if len(a.wsListeners) > 0 {
+		if len(r.listeners) > 0 {
 			return
 		}
 		var msg network.ChatMessage
@@ -279,18 +340,16 @@ func (a *App) handleAppWSPacket(c *ui.Context, pkt network.WSPacket) {
 		if !chatAffectsUnreadState(msg) {
 			return
 		}
-		if !a.chatSeenIDs.add(chatArrivalMessageID(msg)) {
+		if !r.chatSeen.add(chatArrivalMessageID(msg)) {
 			return
 		}
-		if me := a.me.Peek(); me != nil && me.ID != "" && msg.SenderAccountID() == me.ID {
+		if me := r.app.session.me.Peek(); me != nil && me.ID != "" && msg.SenderAccountID() == me.ID {
 			return
 		}
-		if a.chatUnread != nil {
-			a.chatUnread.Set(a.chatUnread.Peek() + 1)
-		}
+		r.chatUnread.Set(r.chatUnread.Peek() + 1)
 
 	case "messages.read":
-		if len(a.wsListeners) > 0 {
+		if len(r.listeners) > 0 {
 			return
 		}
 		var payload struct {
@@ -299,8 +358,8 @@ func (a *App) handleAppWSPacket(c *ui.Context, pkt network.WSPacket) {
 		if err := json.Unmarshal(pkt.Data, &payload); err != nil {
 			return
 		}
-		if me := a.me.Peek(); me != nil && me.ID != "" && payload.AccountID == me.ID {
-			a.refreshChatUnreadCount(c)
+		if me := r.app.session.me.Peek(); me != nil && me.ID != "" && payload.AccountID == me.ID {
+			r.refreshChatUnread(c)
 		}
 	}
 }
