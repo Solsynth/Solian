@@ -35,11 +35,7 @@ var navMotion = ui.Animate(&ui.Transition{
 // bottomNavRoute reports whether the current route is one of the bottom
 // navigation's destinations.
 func (a *App) bottomNavRoute() bool {
-	switch a.currentRoute().kind {
-	case routeDashboard, routeExplore, routeChat, routeAccountHub:
-		return true
-	}
-	return false
+	return bottomNavRoute(a.router.Path())
 }
 
 // bottomNavVisible reports whether the narrow frame's floating bottom
@@ -52,7 +48,7 @@ func (a *App) bottomNavVisible(c *ui.Context) bool {
 	if !a.bottomNavRoute() {
 		return false
 	}
-	if a.currentRoute().kind == routeChat && a.chatRoomOpen != nil && a.chatRoomOpen.Get() {
+	if a.router.Path() == pathChat && a.chatRoomOpen != nil && a.chatRoomOpen.Get() {
 		return false
 	}
 	return true
@@ -82,6 +78,13 @@ func (a *App) observeBottomNavScroll(st *ui.ScrollState) {
 	var last, acc float32
 	first := true
 	ui.Watch(st.Y, func(y, _ float32) {
+		if !a.BottomNavHideOnScroll() {
+			first = false
+			last = y
+			acc = 0
+			a.bottomNavHidden.Set(false)
+			return
+		}
 		if first {
 			first = false
 			last = y
@@ -149,20 +152,13 @@ func (a *App) resetNavChrome() {
 	}
 }
 
-// stopSwipeDrag ends an in-progress swipe-back drag without clearing the
-// page's offset: a closing page keeps it as the start of its exit.
+// stopSwipeDrag ends an in-progress swipe-back drag: the router slides the
+// page back to rest over the page before.
 func (a *App) stopSwipeDrag() {
 	a.swipeBackActive = false
-	if a.swipeBackDrag != nil {
-		a.swipeBackDrag.Set(false)
-	}
-}
-
-// resetSwipeBack puts the next page at rest before it enters.
-func (a *App) resetSwipeBack() {
-	a.stopSwipeDrag()
-	if a.swipeBackX != nil {
-		a.swipeBackX.Set(0)
+	if a.swipeBackGesture != nil {
+		a.swipeBackGesture.Cancel()
+		a.swipeBackGesture = nil
 	}
 }
 
@@ -174,16 +170,17 @@ func (a *App) toggleMenu() {
 }
 
 // swipeBackTouch follows a finger landing at the leading edge, dragging the
-// page right with it, and closing it when let go far enough.
+// page right with it through the router's BackGesture, and closing it when
+// let go far enough.
 func (a *App) swipeBackTouch(t ui.Touch) {
 	c := ui.Current()
-	if c == nil || a.swipeBackX == nil || a.swipeBackDrag == nil {
+	if c == nil || a.router == nil {
 		return
 	}
 	width := c.Size().Get().Width
 	switch t.Phase {
 	case ui.TouchBegan:
-		if a.swipeBackActive || len(a.routes.Peek()) <= 1 || width <= 0 || width >= wideBreakpoint {
+		if a.swipeBackActive || !a.router.CanGoBack() || width <= 0 || width >= wideBreakpoint {
 			return
 		}
 		if t.StartX > swipeBackEdgeReach {
@@ -191,54 +188,59 @@ func (a *App) swipeBackTouch(t ui.Touch) {
 		}
 		a.swipeBackActive = true
 		a.swipeBackID = t.ID
-		a.swipeBackX.Set(0)
+		a.swipeBackWidth = width
 	case ui.TouchMoved:
 		if !a.swipeBackActive || t.ID != a.swipeBackID {
 			return
 		}
 		dx, dy := t.X-t.StartX, t.Y-t.StartY
 		adx, ady := absFloat(dx), absFloat(dy)
-		if dx <= 0 || adx < ady {
-			if ady > 12 && ady > adx {
-				a.swipeBackActive = false
-				a.swipeBackDrag.Set(false)
-				a.swipeBackX.Set(0)
+		if a.swipeBackGesture == nil {
+			if dx <= 0 || adx < ady {
+				if ady > 12 && ady > adx {
+					a.swipeBackActive = false
+				}
+				return
 			}
-			return
-		}
-		if !a.swipeBackDrag.Peek() {
 			if dx < 8 {
 				return
 			}
-			a.swipeBackDrag.Set(true)
+			a.swipeBackGesture = a.router.BeginBack()
 		}
-		if dx > width {
-			dx = width
+		if adx < ady {
+			return
 		}
-		a.swipeBackX.Set(dx)
+		if a.swipeBackGesture != nil {
+			progress := dx / a.swipeBackWidth
+			if progress > 1 {
+				progress = 1
+			}
+			a.swipeBackGesture.Update(progress)
+		}
 	case ui.TouchEnded:
 		if !a.swipeBackActive || t.ID != a.swipeBackID {
 			return
 		}
 		a.swipeBackActive = false
-		if !a.swipeBackDrag.Peek() {
-			a.swipeBackX.Set(0)
+		g := a.swipeBackGesture
+		a.swipeBackGesture = nil
+		if g == nil {
 			return
 		}
-		dx := a.swipeBackX.Peek()
-		a.swipeBackDrag.Set(false)
-		if dx >= width*swipeBackFinishRatio {
-			a.popRoute()
+		if t.X-t.StartX >= a.swipeBackWidth*swipeBackFinishRatio {
+			g.Finish()
 		} else {
-			a.swipeBackX.Set(0)
+			g.Cancel()
 		}
 	case ui.TouchCanceled:
 		if !a.swipeBackActive || t.ID != a.swipeBackID {
 			return
 		}
 		a.swipeBackActive = false
-		a.swipeBackDrag.Set(false)
-		a.swipeBackX.Set(0)
+		if a.swipeBackGesture != nil {
+			a.swipeBackGesture.Cancel()
+			a.swipeBackGesture = nil
+		}
 	}
 }
 

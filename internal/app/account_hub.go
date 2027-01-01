@@ -212,6 +212,12 @@ func (a *App) loginPage(wide func() bool) {
 // (lib/accounts/account_screen.dart): _UnauthorizedAccountScreen when signed
 // out, and AccountFeatureWidget when signed in.
 func (a *App) accountHubPage(wide func() bool) {
+	a.accountHubPageMode(wide, false)
+}
+
+// accountHubPageMode renders the account hub; embedded is true when the hub
+// is the left sidebar of the wide nested account shell.
+func (a *App) accountHubPageMode(wide func() bool, embedded bool) {
 	c := ui.Current()
 	scroll := ui.NewScrollState()
 	a.observeBottomNavScroll(scroll)
@@ -226,7 +232,6 @@ func (a *App) accountHubPage(wide func() bool) {
 	countdownsSig := ui.NewSignalFunc[[]network.EventCountdownItem](nil, nil)
 
 	statusDialogOpen := ui.NewSignal(false)
-	qrDialogOpen := ui.NewSignal(false)
 	oracleDialogOpen := ui.NewSignal(false)
 
 	signedIn := func() bool {
@@ -328,61 +333,6 @@ func (a *App) accountHubPage(wide func() bool) {
 	// Status Creation Dialog (matching AccountStatusCreationSheet).
 	a.accountStatusDialog(ctx, statusDialogOpen, statusSig)
 
-	// QR / Profile Link Dialog.
-	iui.Dialog(qrDialogOpen, iui.DialogOptions{
-		Title:      locales.AccountQrCode(),
-		CloseLabel: locales.Close(),
-		MaxWidth:   380,
-		MaxHeight:  380,
-	}, func() {
-		me := a.me.Get()
-		handle := ""
-		displayName := locales.SampleAccountName()
-		if me != nil {
-			handle = me.Name
-			displayName = me.DisplayName()
-		}
-		profileURL := network.AccountWebURL(handle)
-		ui.Column().Style(s.Of(
-			s.Width(s.Fill), s.Padding(24), s.Gap(16), s.Align(s.Center),
-		)).Children(func() {
-			dashCircleAvatar(displayName, network.CurrentAccountPictureURL(a.server, me), 64)
-			ui.Column().Style(s.Of(s.Align(s.Center), s.Gap(2))).Children(func() {
-				accountNameForCurrent(me, displayName, s.Of(
-					s.Font(iui.FontSans), s.FontSize(18), s.FontWeight(s.Bold), s.TextColor(iui.BaseContent),
-				))
-				if handle != "" {
-					ui.Text("@" + handle).Style(s.Of(
-						s.Font(iui.FontSans), s.FontSize(13), s.TextColor(iui.Dim),
-					))
-				}
-			})
-			ui.Box().Style(s.Of(
-				s.Width(s.Fill), s.Padding(10, 14), s.Radius(iui.RadiusControl),
-				s.Background(iui.CardBg), s.Align(s.Center),
-			)).Children(func() {
-				ui.Text(profileURL).Style(s.Of(
-					s.Font(iui.FontMono), s.FontSize(12), s.TextColor(iui.Dim), s.SingleLine(true),
-				))
-			})
-			ui.Row().Style(s.Of(s.Direction(s.Horizontal), s.Gap(8))).Children(func() {
-				iui.PillButton(locales.CopyLink(), iui.CopyIcon, iui.ButtonOptions{
-					Size: iui.SizeSmall,
-					OnClick: func() {
-						c.WriteClipboard(profileURL)
-						showSnackbar(c, locales.LinkCopied())
-					},
-				})
-				iui.PillButton(locales.OpenInBrowser(), iui.ExternalIcon, iui.ButtonOptions{
-					Size: iui.SizeSmall,
-					OnClick: func() {
-						c.OpenURL(profileURL)
-					},
-				})
-			})
-		})
-	})
-
 	// Check-In Oracle Dialog.
 	iui.Dialog(oracleDialogOpen, iui.DialogOptions{
 		Title:      locales.CheckIn(),
@@ -431,7 +381,7 @@ func (a *App) accountHubPage(wide func() bool) {
 
 			bgURL := network.CurrentAccountBackgroundURL(a.server, me)
 			if bgURL == "" {
-				a.subPageHeader(locales.NavAccount(), iui.UserIcon, nil)
+				a.subPageHeaderMode(locales.NavAccount(), iui.UserIcon, nil, !embedded)
 			}
 
 			sv := iui.ScrollView(iui.ScrollOptions{State: scroll, Extent: 28, Color: iui.Base100}, func() {
@@ -479,53 +429,54 @@ func (a *App) accountHubPage(wide func() bool) {
 										OnClick: a.openNotifications,
 									},
 									{
-										Icon:  iui.WorkspacePremiumIcon,
-										Title: locales.AccountProgress(),
-										OnClick: func() {
-											showSnackbar(c, locales.ComingSoon(locales.AccountProgress()))
-										},
+										Icon:    iui.WorkspacePremiumIcon,
+										Title:   locales.AccountProgress(),
+										OnClick: a.openProgress,
 									},
 									{
-										Icon:  iui.TrendingUpIcon,
-										Title: locales.AccountLeveling(),
-										OnClick: func() {
-											showSnackbar(c, locales.ComingSoon(locales.AccountLeveling()))
-										},
+										Icon:    iui.TrendingUpIcon,
+										Title:   locales.AccountLeveling(),
+										OnClick: a.openLeveling,
 									},
 									{
-										Icon:  iui.StorefrontIcon,
-										Title: locales.AccountStore(),
-										OnClick: func() {
-											showSnackbar(c, locales.ComingSoon(locales.AccountStore()))
-										},
+										Icon:    iui.StarIcon,
+										Title:   locales.SocialCreditsTitle(),
+										OnClick: a.openCredits,
 									},
 									{
-										Icon:  iui.QRCodeIcon,
-										Title: locales.AccountQrCode(),
-										OnClick: func() {
-											qrDialogOpen.Set(true)
-										},
+										Icon:    iui.StorefrontIcon,
+										Title:   locales.AccountStore(),
+										OnClick: a.openStore,
 									},
 									{
-										Icon:  iui.UsersIcon,
-										Title: locales.AccountRelationships(),
-										OnClick: func() {
-											showSnackbar(c, locales.ComingSoon(locales.AccountRelationships()))
-										},
+										Icon:    iui.CloudIcon,
+										Title:   locales.Drive(),
+										OnClick: a.openDrive,
 									},
 									{
-										Icon:  iui.MoodIcon,
-										Title: locales.AccountStickers(),
-										OnClick: func() {
-											showSnackbar(c, locales.ComingSoon(locales.AccountStickers()))
-										},
+										Icon:    iui.StorefrontIcon,
+										Title:   locales.CreatorHubTitle(),
+										OnClick: a.openCreatorHub,
 									},
 									{
-										Icon:  iui.PodcastsIcon,
-										Title: locales.AccountPulsar(),
-										OnClick: func() {
-											showSnackbar(c, locales.ComingSoon(locales.AccountPulsar()))
-										},
+										Icon:    iui.QRCodeIcon,
+										Title:   locales.AccountQrCodeTitle(),
+										OnClick: a.openAccountQR,
+									},
+									{
+										Icon:    iui.UsersIcon,
+										Title:   locales.AccountRelationships(),
+										OnClick: a.openRelationships,
+									},
+									{
+										Icon:    iui.StickerIcon,
+										Title:   locales.AccountStickers(),
+										OnClick: a.openStickerMarketplace,
+									},
+									{
+										Icon:    iui.PodcastsIcon,
+										Title:   locales.AccountPulsar(),
+										OnClick: a.openPulsarManage,
 									},
 								})
 							})
@@ -538,15 +489,9 @@ func (a *App) accountHubPage(wide func() bool) {
 									OnClick: a.openSettings,
 								},
 								{
-									Icon:  iui.ManageAccountsIcon,
-									Title: locales.AccountSettings(),
-									OnClick: func() {
-										if me != nil && strings.TrimSpace(me.Name) != "" {
-											a.openAccount(me.Name)
-										} else {
-											showSnackbar(c, locales.ComingSoon(locales.AccountSettings()))
-										}
-									},
+									Icon:    iui.ManageAccountsIcon,
+									Title:   locales.AccountSettings(),
+									OnClick: a.openAccountSettings,
 								},
 								{
 									Icon:    iui.InfoIcon,
@@ -578,7 +523,7 @@ func (a *App) accountHubPage(wide func() bool) {
 			return network.CurrentAccountBackgroundURL(a.server, me) != "" &&
 				c.Size().Get().Width < wideBreakpoint
 		}, func() {
-			canPop := func() bool { return len(a.routes.Get()) > 1 }
+			canPop := func() bool { return a.router.CanGoBack() }
 			navBtn := func(label string, icon iui.Icon, onClick func()) {
 				btn := ui.ButtonBase().Label(label).Tooltip(label).
 					TooltipPlacement(ui.Placement{Side: ui.SideBottom, Align: s.Center, Offset: 6}).
@@ -808,9 +753,7 @@ func (a *App) accountUnactivatedCard(c *ui.Context) {
 			s.Hover(s.Background(iui.PrimarySoft)),
 			cardMotion,
 		))
-		btn.OnClick(func() {
-			c.OpenURL("https://solian.app/accounts/me/activation")
-		})
+		btn.OnClick(a.openActivation)
 		btn.Children(func() {
 			ui.Text(locales.AccountActivationRequirements())
 		})

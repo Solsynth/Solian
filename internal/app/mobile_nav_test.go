@@ -39,7 +39,7 @@ func TestNarrowPostPushesDetailAndSwipeBackClosesIt(t *testing.T) {
 		t.Fatalf("click post: %v", err)
 	}
 	pumpUntil(t, tt, "detail route", func() bool {
-		return app.currentRoute().kind == routePostDetail && tt.HasText(locales.PostDetails())
+		return app.router.Path() == postPath("pa") && tt.HasText(locales.PostDetails())
 	})
 	if tt.HasText("Main navigation") {
 		t.Error("bottom navigation still shown on post detail")
@@ -52,12 +52,12 @@ func TestNarrowPostPushesDetailAndSwipeBackClosesIt(t *testing.T) {
 	// A left-edge swipe right drags the page and closes it.
 	tt.Touch(1, ui.TouchBegan, ui.Point{X: 5, Y: 300})
 	tt.Touch(1, ui.TouchMoved, ui.Point{X: 200, Y: 305})
-	if got := app.swipeBackX.Peek(); got < 150 {
-		t.Errorf("swipe offset after drag = %v, want ~195", got)
+	if !app.router.Transitioning() {
+		t.Error("swipe back did not preview the page going back")
 	}
 	settleMotion(tt)
 	tt.Touch(1, ui.TouchEnded, ui.Point{X: 200, Y: 305})
-	pumpUntil(t, tt, "back on explore", func() bool { return app.currentRoute().kind == routeExplore })
+	pumpUntil(t, tt, "back on explore", func() bool { return app.router.Path() == pathExplore })
 	settleMotion(tt)
 	if !tt.HasText("Main navigation") {
 		t.Error("bottom navigation missing after returning to explore")
@@ -72,17 +72,17 @@ func TestNarrowSwipeBackShortDragCancels(t *testing.T) {
 	if err := tt.Click("Post by iCat: Post title A"); err != nil {
 		t.Fatalf("click post: %v", err)
 	}
-	pumpUntil(t, tt, "detail route", func() bool { return app.currentRoute().kind == routePostDetail })
+	pumpUntil(t, tt, "detail route", func() bool { return app.router.Path() == postPath("pa") })
 	settleMotion(tt)
 	tt.Touch(1, ui.TouchBegan, ui.Point{X: 5, Y: 300})
 	tt.Touch(1, ui.TouchMoved, ui.Point{X: 60, Y: 300})
 	tt.Touch(1, ui.TouchEnded, ui.Point{X: 60, Y: 300})
 	settleMotion(tt)
-	if app.currentRoute().kind != routePostDetail {
-		t.Fatalf("short swipe closed the page: %v", app.currentRoute().kind)
+	if app.router.Path() != postPath("pa") {
+		t.Fatalf("short swipe closed the page: %s", app.router.Path())
 	}
-	if x := app.swipeBackX.Peek(); x != 0 {
-		t.Errorf("swipe offset after cancel = %v, want 0", x)
+	if app.router.Transitioning() {
+		t.Error("cancelled swipe left the router transitioning")
 	}
 }
 
@@ -104,7 +104,7 @@ func TestNarrowBottomNavFollowsTabRoutesAndDrawerMenu(t *testing.T) {
 		t.Fatalf("go realms: %v", err)
 	}
 	pumpUntil(t, tt, "realms page", func() bool {
-		return app.currentRoute().kind == routeRealms && tt.HasText(locales.CommunityRealms())
+		return app.router.Path() == pathRealms && tt.HasText(locales.CommunityRealms())
 	})
 	if tt.HasText("Main navigation") {
 		t.Error("bottom navigation shown on realms")
@@ -124,7 +124,7 @@ func TestNarrowBottomNavFollowsTabRoutesAndDrawerMenu(t *testing.T) {
 	if err := tt.Click(locales.NavAccount()); err != nil {
 		t.Fatalf("go account: %v", err)
 	}
-	pumpUntil(t, tt, "account hub", func() bool { return app.currentRoute().kind == routeAccountHub })
+	pumpUntil(t, tt, "account hub", func() bool { return app.router.Path() == pathAccountHub })
 	tt.Frame()
 	if !tt.HasText("Main navigation") {
 		t.Error("bottom navigation missing on the account tab")
@@ -136,7 +136,7 @@ func TestNarrowBottomNavFollowsTabRoutesAndDrawerMenu(t *testing.T) {
 	if err := tt.Click(locales.NavDashboard()); err != nil {
 		t.Fatalf("go dashboard: %v", err)
 	}
-	pumpUntil(t, tt, "dashboard", func() bool { return app.currentRoute().kind == routeDashboard })
+	pumpUntil(t, tt, "dashboard", func() bool { return app.router.Path() == pathDashboard })
 	tt.Frame()
 	if !tt.HasText("Main navigation") || !tt.HasText("Open navigation") {
 		t.Errorf("dashboard missing navigation: %q", tt.Texts())
@@ -221,7 +221,7 @@ func TestNarrowSafeAreaContentAndComposeRoute(t *testing.T) {
 	if err := tt.Click(locales.ComposeOptionPost()); err != nil {
 		t.Fatalf("choose post: %v", err)
 	}
-	pumpUntil(t, tt, "compose page", func() bool { return app.currentRoute().kind == routeComposePost })
+	pumpUntil(t, tt, "compose page", func() bool { return app.router.Path() == pathComposePost })
 	tt.Frame()
 	if !tt.HasText(locales.ComposeMomentTitle()) {
 		t.Errorf("compose page title missing: %q", tt.Texts())

@@ -89,6 +89,8 @@ func TestNavRailAccountAndChatBadges(t *testing.T) {
 	pumpUntil(t, tt2, "sign out button", func() bool {
 		return tt2.HasText(locales.SignOut())
 	})
+	tt2.Scroll(ui.Point{X: 640, Y: 450}, 0, 800)
+	tt2.Frame()
 	if err := tt2.Click(locales.SignOut()); err != nil {
 		t.Fatalf("click sign out: %v", err)
 	}

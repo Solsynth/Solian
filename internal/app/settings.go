@@ -1,23 +1,23 @@
 package app
 
 import (
-	"strings"
-
-	"solian/internal/network"
 	"solian/locales"
 
 	"src.solsynth.dev/islandui/iuf/blueprints/iui"
 	s "src.solsynth.dev/islandui/iuf/style"
 	"src.solsynth.dev/islandui/iuf/ui"
+	"src.solsynth.dev/islandui/iuf/ui/netimage"
 )
 
 const appVersion = "0.1.0"
 
-// settingsPage renders the Settings screen: appearance (light/dark), server
-// URL configuration, and quick navigation to other ported pages.
+// settingsPage renders the Settings screen: appearance (theme mode, accent
+// seed, window opacity, reduced motion), quick links, interface language,
+// server and connection controls, the default screen, and cache storage.
 func (a *App) settingsPage(wide func() bool) {
 	c := ui.Current()
 	serverDraft := ui.NewSignal(a.server)
+	clearOpen := ui.NewSignal(false)
 
 	page := ui.Column().Style(s.Of(
 		s.Width(s.Fill), s.Height(s.Fill), s.Background(iui.Base100),
@@ -34,67 +34,7 @@ func (a *App) settingsPage(wide func() bool) {
 			col.Children(func() {
 				sv := iui.ScrollView(iui.ScrollOptions{Extent: 24, Color: iui.Base100}, func() {
 					ui.Column().Style(s.Of(s.Width(s.Fill), s.Gap(16), s.Padding(4, 0, 32, 0))).Children(func() {
-						// Appearance section.
-						settingsSection(locales.SettingsAppearance(), func() {
-							ui.Row().Style(s.Of(
-								s.Direction(s.Horizontal), s.Width(s.Fill), s.Padding(14, 16),
-								s.Align(s.Center), s.Justify(s.SpaceBetween), s.Gap(12),
-							)).Children(func() {
-								ui.Column().Style(s.Of(s.Grow(1), s.MinWidth(0), s.Gap(3))).Children(func() {
-									ui.Text(locales.SettingsDarkMode()).Style(s.Of(
-										s.Font(iui.FontSans), s.FontSize(14.5), s.FontWeight(s.Semibold), s.TextColor(iui.BaseContent),
-									))
-									ui.Text(locales.SettingsThemeHint()).Style(s.Of(
-										s.Font(iui.FontSans), s.FontSize(12.5), s.TextColor(iui.Dim),
-									))
-								})
-								ui.Dynamic(func() {
-									if a.dark.Get() {
-										iui.PillButton(locales.SettingsLightMode(), iui.SunIcon, iui.ButtonOptions{
-											Size:    iui.SizeSmall,
-											OnClick: func() { a.dark.Set(false) },
-										})
-									} else {
-										iui.PillButton(locales.SettingsDarkMode(), iui.MoonIcon, iui.ButtonOptions{
-											Size:    iui.SizeSmall,
-											OnClick: func() { a.dark.Set(true) },
-										})
-									}
-								})
-							})
-						})
-
-						// Connection section.
-						settingsSection(locales.SettingsConnection(), func() {
-							ui.Column().Style(s.Of(s.Width(s.Fill), s.Padding(14, 16), s.Gap(10))).Children(func() {
-								iui.TextField(serverDraft, iui.FieldOptions{
-									Label:       locales.SettingsServer(),
-									Placeholder: network.DefaultServer,
-								})
-								ui.Row().Style(s.Of(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(8))).Children(func() {
-									iui.ButtonPrimary(locales.SettingsApply(), iui.ButtonOptions{
-										Size: iui.SizeSmall,
-										OnClick: func() {
-											next := strings.TrimRight(strings.TrimSpace(serverDraft.Peek()), "/")
-											if next == "" {
-												next = network.DefaultServer
-												serverDraft.Set(next)
-											}
-											a.setServer(next)
-											showSnackbar(c, locales.SettingsServerApplied(next))
-										},
-									})
-									iui.Button(locales.SettingsReset(), iui.ButtonOptions{
-										Size: iui.SizeSmall,
-										OnClick: func() {
-											serverDraft.Set(network.DefaultServer)
-											a.setServer(network.DefaultServer)
-											showSnackbar(c, locales.SettingsServerApplied(network.DefaultServer))
-										},
-									})
-								})
-							})
-						})
+						a.appearanceSettingsSection()
 
 						// Quick links.
 						settingsSection(locales.NavTools(), func() {
@@ -103,11 +43,37 @@ func (a *App) settingsPage(wide func() bool) {
 							settingsLinkRow(locales.CategoriesAndTags(), iui.CategoryIcon, a.openCategories)
 							settingsLinkRow(locales.AboutTitle(), iui.ExternalIcon, a.openAbout)
 						})
+
+						a.languageSettingsSection()
+						a.connectionSettingsSection(c, serverDraft)
+						a.generalSettingsSection()
+						a.chatSettingsSection()
+						a.notificationsSettingsSection()
+						a.storageSettingsSection(clearOpen)
+
+						ui.Text(locales.AboutVersion(appVersion)).Style(s.Of(
+							s.Width(s.Fill), s.Font(iui.FontSans), s.FontSize(12),
+							s.TextColor(iui.Faint), s.TextAlign(s.Center), s.Padding(0, 8),
+						))
 					})
 				})
 				sv.Style(s.Of(s.Grow(1), s.MinHeight(0)))
 			})
 		})
+	})
+
+	iui.ConfirmAction(clearOpen, iui.ConfirmOptions{
+		Title:       locales.SettingsClearCache(),
+		Body:        locales.SettingsClearCacheConfirm(),
+		Action:      locales.SettingsClearCache(),
+		Tone:        iui.ToneDanger,
+		CancelLabel: locales.Cancel(),
+		OnConfirm: func() {
+			clearOpen.Set(false)
+			netimage.Clear()
+			a.clearQueries()
+			showSnackbar(c, locales.SettingsCacheCleared())
+		},
 	})
 }
 
@@ -164,8 +130,17 @@ func settingsSection(title string, body func()) {
 }
 
 func settingsLinkRow(label string, icon iui.Icon, onClick func()) {
+	settingsLinkRowSub(label, "", icon, onClick)
+}
+
+// settingsLinkRowSub is a settingsLinkRow with an optional second line.
+func settingsLinkRowSub(label, subtitle string, icon iui.Icon, onClick func()) {
+	height := float32(48)
+	if subtitle != "" {
+		height = 60
+	}
 	btn := ui.ButtonBase().Label(label).Style(s.Of(
-		s.Direction(s.Horizontal), s.Width(s.Fill), s.Height(48), s.Padding(0, 16), s.Gap(12),
+		s.Direction(s.Horizontal), s.Width(s.Fill), s.Height(height), s.Padding(0, 16), s.Gap(12),
 		s.Align(s.Center), s.Background(s.Transparent),
 		s.Hover(s.Background(iui.CardBgHover)),
 		s.Pressed(s.Background(iui.PillBg)),
@@ -174,9 +149,16 @@ func settingsLinkRow(label string, icon iui.Icon, onClick func()) {
 	btn.OnClick(onClick)
 	btn.Children(func() {
 		icon.Element(18).Style(s.Of(s.Width(18), s.Height(18), s.TextColor(iui.Primary), s.NoShrink(true)))
-		ui.Text(label).Style(s.Of(
-			s.Font(iui.FontSans), s.FontSize(14), s.TextColor(iui.BaseContent), s.Grow(1),
-		))
+		ui.Column().Style(s.Of(s.Grow(1), s.MinWidth(0), s.Gap(2))).Children(func() {
+			ui.Text(label).Style(s.Of(
+				s.Font(iui.FontSans), s.FontSize(14), s.TextColor(iui.BaseContent),
+			))
+			if subtitle != "" {
+				ui.Text(subtitle).Style(s.Of(
+					s.Font(iui.FontSans), s.FontSize(12), s.TextColor(iui.Dim), s.SingleLine(true),
+				))
+			}
+		})
 		iui.ChevronRightIcon.Element(18).Style(s.Of(s.Width(18), s.Height(18), s.TextColor(iui.Faint), s.NoShrink(true)))
 	})
 }

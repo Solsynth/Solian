@@ -27,9 +27,11 @@ func main() {
 	assets.RegisterFonts()
 	client := network.NewClient(*server)
 	application := app.NewApp(client, client.Server)
+	application.EnablePreferencesPersistence(app.DefaultPreferencesPath())
 	application.EnableSessionPersistence(app.DefaultSessionPath())
 
 	iuf.App.WhenReady(func() {
+		application.ApplyLocale()
 		win := iuf.NewWindow(iuf.WindowOptions{
 			Title:           "Solar Network",
 			Width:           1510,
@@ -40,6 +42,7 @@ func main() {
 			TitleBarStyle:   iuf.TitleBarHiddenInset,
 			TitleBarHeight:  32,
 			BackgroundColor: "light-dark(#f6f2f6, #262528)",
+			Opacity:         application.WindowOpacity(),
 			Content:         ui.View(application.View),
 		})
 		application.SetWindow(win)

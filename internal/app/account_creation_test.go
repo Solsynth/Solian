@@ -189,10 +189,15 @@ func TestCreateAccountFlow(t *testing.T) {
 	})
 	tt.Advance(400 * time.Millisecond)
 
-	// Submit account creation -> Post-Create Confirmation Dialog.
-	if err := tt.Click(locales.CreateAccount()); err != nil {
-		t.Fatalf("submit create account: %v", err)
+	// Submit account creation -> Post-Create Confirmation Dialog. The page
+	// header shows the same words as the submit button, so pick the button
+	// by its role.
+	btn, ok := tt.AccessByRole(ui.RoleButton, locales.CreateAccount())
+	if !ok {
+		t.Fatalf("submit button missing; texts = %q", tt.Texts())
 	}
+	b := btn.Bounds
+	tt.ClickAt(ui.Point{X: float32(b.X + b.W/2), Y: float32(b.Y + b.H/2)})
 	pumpUntil(t, tt, "post create dialog", func() bool {
 		return tt.HasText(locales.PostCreateAccountTitle()) &&
 			tt.HasText(locales.PostCreateAccountNext1()) &&
