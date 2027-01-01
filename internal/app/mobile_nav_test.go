@@ -230,3 +230,39 @@ func TestNarrowSafeAreaContentAndComposeRoute(t *testing.T) {
 		t.Error("wide floating dock shown on narrow compose")
 	}
 }
+
+func TestNarrowDrawerAccountHeaderAndScrimDismiss(t *testing.T) {
+	src := narrowSource(2)
+	app, tt := newTestApp(src, 430, 780)
+	defer tt.Close()
+	pumpUntil(t, tt, "feed", func() bool { return tt.HasText("Post title A") })
+
+	// Signed-in identity appears in the drawer's 120 DIP account banner card.
+	app.session.me.Set(&network.CurrentAccount{ID: "u1", Name: "icat", Nick: "iCat"})
+	if err := tt.Click("Open navigation"); err != nil {
+		t.Fatalf("open drawer: %v", err)
+	}
+	settleMotion(tt)
+	if !tt.HasText("iCat") || !tt.HasText("@icat") {
+		t.Errorf("signed-in account header missing: %q", tt.Texts())
+	}
+
+	// Clicking the scrim outside the 304 DIP drawer dismisses it.
+	tt.ClickAt(ui.Point{X: 380, Y: 400})
+	settleMotion(tt)
+	if app.shell.menuOpen.Peek() {
+		t.Fatal("drawer stayed open after tapping scrim")
+	}
+
+	// Reopening and tapping the account banner navigates to Account Hub.
+	if err := tt.Click("Open navigation"); err != nil {
+		t.Fatalf("reopen drawer: %v", err)
+	}
+	settleMotion(tt)
+	if err := tt.Click("@icat"); err != nil {
+		t.Fatalf("tap drawer account banner: %v", err)
+	}
+	pumpUntil(t, tt, "account hub", func() bool {
+		return app.nav.router.Path() == pathAccountHub && !app.shell.menuOpen.Peek()
+	})
+}

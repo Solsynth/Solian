@@ -61,19 +61,21 @@ type ChatUnreadCountSource interface {
 // concern, so pages and views coordinate through a store instead of a single
 // shared grab bag.
 type App struct {
-	session   *sessionStore
-	prefs     *preferencesStore
-	shell     *shellStore
-	nav       *navStore
-	realtime  *realtimeStore
-	compose   *composeStore
-	reactions *reactionsStore
-	stickers  *stickerStore
-	tasks     *taskStore
-	uploads   *uploadManager
-	notices   *notificationOverlayStore
-	calls     *callManager
-	timeline  *timeline
+	session     *sessionStore
+	prefs       *preferencesStore
+	shell       *shellStore
+	nav         *navStore
+	realtime    *realtimeStore
+	compose     *composeStore
+	reactions   *reactionsStore
+	postActions *postActionStore
+	stickers    *stickerStore
+	tasks       *taskStore
+	uploads     *uploadManager
+	notices     *notificationOverlayStore
+	calls       *callManager
+	callJoin    *chatCallJoin
+	timeline    *timeline
 }
 
 // NewApp wires the app to its data source (the Solar Network client in main).
@@ -105,11 +107,13 @@ func NewApp(source Source, server string) *App {
 	a.realtime = newRealtimeStore(a)
 	a.compose = newComposeStore()
 	a.reactions = newReactionStore()
+	a.postActions = newPostActionStore()
 	a.stickers = newStickerStore()
 	a.tasks = newTaskStore()
 	a.uploads = newUploadManager(a)
 	a.notices = newNotificationOverlayStore()
 	a.calls = newCallManager(a)
+	a.callJoin = newChatCallJoin(a)
 	a.prefs.applier = func(tag string) {
 		if a.shell.win != nil {
 			iuf.App.SetLocale(tag)
@@ -399,6 +403,11 @@ func (a *App) View() {
 	}
 
 	wide := func() bool { return c.Size().Get().Width >= wideBreakpoint }
+	ui.Effect(func() {
+		if wide() && a.shell.menuOpen != nil && a.shell.menuOpen.Peek() {
+			a.shell.menuOpen.Set(false)
+		}
+	})
 	a.snackbar()
 	iui.Frame(iui.FrameOptions{
 		Title:   "Solar Network",
@@ -406,8 +415,10 @@ func (a *App) View() {
 		Rail:    a.rail,
 		Content: func() { a.page(wide) },
 	})
+	a.navigationDrawer()
 	a.lightboxView(c)
 	a.reactionDialogView()
+	a.postDeleteDialog()
 	a.stickerPackSheetView()
 	a.composeMenuView(c)
 	a.momentOverlay()
@@ -415,6 +426,7 @@ func (a *App) View() {
 	a.taskOverlay(c)
 	a.notificationsOverlay(c)
 	a.incomingCallInviteDialog()
+	a.chatCallJoinSheet()
 	a.taskSheetView()
 }
 
@@ -627,69 +639,158 @@ func (a *App) page(wide func() bool) {
 			})
 		})
 
-		// The narrow window's navigation drawer, opened by the header's
-		// hamburger.
-		ui.Show(func() bool { return a.shell.menuOpen.Get() && !wide() }, func() {
-			panel := ui.Box().Style(s.Of(
-				s.Position(s.Absolute), s.Left(12), s.Top(68), s.Width(220), s.ZIndex(60),
-				s.Radius(iui.RadiusCard), s.Background(iui.FrameBg), s.Padding(8),
-				s.Shadow(s.BoxShadow{Y: 16, Blur: 40, Spread: -12, Color: s.RGBA(0, 0, 0, 0.5)}),
-				appMotion,
-				s.Enter(s.Opacity(0), s.Y(-8), s.Scale(0.96), s.Origin(0, 0)),
-				s.Exit(s.Opacity(0), s.Y(-8), s.Scale(0.96), s.Origin(0, 0)),
-			))
-			panel.Children(func() {
-				head := ui.Row().Style(s.Of(
-					s.Direction(s.Horizontal), s.Width(s.Fill), s.Align(s.Center),
-					s.Gap(8), s.Padding(6, 8, 10, 8),
-				))
-				head.Children(func() {
-					iui.BrandLockup(iui.BrandLockupOptions{Name: "Solian", Tagline: "Solar Network", Icon: iui.SVGIcon(solianMark)})
-				})
-				ui.Column().Style(s.Of(s.Width(s.Fill), s.Gap(2))).Children(func() {
-					for _, item := range []struct {
-						key, label string
-						glyph      rune
-					}{
-						{"explore", locales.NavExplore(), icons.MaterialExplore},
-						{"search", locales.NavSearch(), icons.MaterialSearch},
-						{"realms", locales.TabRealms(), icons.MaterialGroup},
-						{"categories", locales.CategoriesAndTags(), icons.MaterialCategory},
-						{"creators", locales.CreatorHubTitle(), icons.MaterialBuild},
-						{"tools", locales.SettingsTitle(), icons.MaterialTune},
-					} {
-						it := item
-						active := a.navActive(it.key)
-						icon := iui.GlyphIcon(it.glyph)
-						if active {
-							icon = iui.FilledGlyphIcon(it.glyph)
-						}
-						row := ui.ButtonBase().Label(it.label).Style(s.Of(
-							s.Width(s.Fill), s.Height(40), s.Padding(0, 10), s.Gap(10),
-							s.Direction(s.Horizontal), s.Align(s.Center), s.Justify(s.Start),
-							s.Radius(iui.RadiusControl), s.Background(s.Transparent),
-							s.TextColor(iui.Dim), s.Font(iui.FontSans), s.FontSize(13),
-							s.Hover(s.Background(iui.PillBg), s.TextColor(iui.BaseContent)),
-							s.When(active, s.Background(iui.RailActiveBg), s.TextColor(iui.RailActiveInk)),
-							iui.ButtonMotion,
-						))
-						row.OnClick(func() {
-							a.onNav(iui.RailItem{Key: it.key, Label: it.label})
-						})
-						row.Children(func() {
-							icon.Element(18).Style(s.Of(s.Width(18), s.Height(18)))
-							ui.Text(it.label)
-						})
-					}
-				})
-			})
-		})
-
 		// Docked active-call bar while the call is minimized to another page.
 		a.chatCallDock(c, wide)
 
 		// App-wide floating WebSocket connection status indicator (matching Solian's AppScaffold).
 		a.realtime.statusPill(c)
+	})
+}
+
+// drawerItems returns all root destinations for the narrow navigation drawer,
+// matching Solian's NavigationDrawer destination order.
+func (a *App) drawerItems() []iui.RailItem {
+	chat := a.railItem("chat", locales.NavMessages(), icons.MaterialChat)
+	chat.Badge = a.realtime.chatUnread.Get()
+	return []iui.RailItem{
+		a.railItem("dashboard", locales.NavDashboard(), icons.MaterialGridView),
+		a.railItem("explore", locales.NavExplore(), icons.MaterialExplore),
+		a.railItem("search", locales.NavSearch(), icons.MaterialSearch),
+		chat,
+		a.railItem("realms", locales.TabRealms(), icons.MaterialGroup),
+		a.accountNavItem(a.navActive("account")),
+		a.railItem("wallet", locales.NavWallet(), icons.MaterialAccountBalanceWallet),
+		a.railItem("creators", locales.CreatorHubTitle(), icons.MaterialBuild),
+		a.railItem("tools", locales.SettingsTitle(), icons.MaterialTune),
+	}
+}
+
+// navigationDrawer mounts the Material 3 modal navigation drawer for narrow
+// windows, matching Solian's NavigationDrawer and account header card.
+func (a *App) navigationDrawer() {
+	if a.shell.menuOpen == nil {
+		return
+	}
+	iui.NavigationDrawer(a.shell.menuOpen, a.drawerItems, a.onNav, iui.DrawerOptions{
+		Label:  locales.NavMenu(),
+		Header: a.navigationDrawerHeader,
+	})
+}
+
+// navigationDrawerHeader renders Solian's 120 DIP account banner card at the
+// top of the navigation drawer: profile artwork (when available), dark
+// bottom-weighted gradient scrim, avatar or sign-in icon, name/handle, and a
+// trailing chevron that opens the Account tab.
+func (a *App) navigationDrawerHeader() {
+	ui.Dynamic(func() {
+		me := a.session.me.Get()
+		signedIn := strings.TrimSpace(a.session.token) != "" || me != nil
+		bgURL := ""
+		if me != nil {
+			bgURL = network.CurrentAccountBackgroundURL(a.session.server, me)
+		}
+
+		cardWrap := ui.Box().Style(s.Of(
+			s.Width(s.Fill), s.Padding(16, 16, 8, 16), s.NoShrink(true),
+		))
+		cardWrap.Children(func() {
+			card := ui.ButtonBase().Label(locales.NavAccount()).Style(s.Of(
+				s.Position(s.Relative), s.Width(s.Fill), s.Height(120),
+				s.Radius(16), s.Overflow(s.Clip), s.Background(iui.Base300),
+				s.Align(s.Stretch), s.Justify(s.End),
+				iui.CardMotion,
+			))
+			card.OnClick(func() {
+				a.onNav(iui.RailItem{Key: "account", Label: locales.NavAccount()})
+			})
+			card.Children(func() {
+				if bgURL != "" {
+					src := netimage.Load(bgURL, netimage.Options{MaxSide: 640})
+					ui.Box().Style(s.Of(
+						s.Position(s.Absolute), s.Top(0), s.Right(0), s.Bottom(0), s.Left(0),
+					)).PassThrough(true).Children(func() {
+						ui.Dynamic(func() {
+							if v := src.Get(); v != nil {
+								if bm, ok := v.(*ui.Bitmap); ok && bm != nil {
+									ui.Image(bm).Fit(ui.Cover).Style(s.Of(s.Width(s.Fill), s.Height(s.Fill)))
+								}
+							}
+						})
+					})
+				}
+
+				// Dark gradient scrim for legible white text over artwork or fallback surface.
+				ui.Box().Style(s.Of(
+					s.Position(s.Absolute), s.Top(0), s.Right(0), s.Bottom(0), s.Left(0),
+					ui.GradientFill(ui.LinearGradient{
+						Angle: 180,
+						From:  s.RGBA(0, 0, 0, 0.12),
+						To:    s.RGBA(0, 0, 0, 0.48),
+					}),
+				)).PassThrough(true)
+
+				// Foreground identity row pinned to the bottom of the 120 DIP banner.
+				ui.Row().Style(s.Of(
+					s.Direction(s.Horizontal), s.Width(s.Fill),
+					s.Padding(12), s.Align(s.End), s.Gap(10),
+				)).Children(func() {
+					if me != nil {
+						avatarURL := network.CurrentAccountPictureURL(a.session.server, me)
+						ui.Box().Style(s.Of(s.Width(36), s.Height(36), s.NoShrink(true))).Children(func() {
+							remoteAvatar(me.DisplayName(), avatarURL, iui.AvatarOptions{Size: iui.AvatarMd})
+						})
+					} else {
+						icon := iui.LoginIcon
+						if signedIn {
+							icon = iui.AccountCircleIcon
+						}
+						ui.Box().Style(s.Of(
+							s.Width(36), s.Height(36), s.Radius(18), s.NoShrink(true),
+							s.Background(iui.PrimaryContainer), s.TextColor(iui.PrimaryContainerContent),
+							s.Align(s.Center), s.Justify(s.Center),
+						)).Children(func() {
+							icon.Element(20).Style(s.TextColor(iui.PrimaryContainerContent))
+						})
+					}
+
+					ui.Column().Style(s.Of(s.Grow(1), s.MinWidth(0), s.Gap(2))).Children(func() {
+						if !signedIn {
+							ui.Text(locales.NotLoggedIn()).Style(s.Of(
+								s.Font(iui.FontSans), s.FontSize(14), s.FontWeight(s.Semibold),
+								s.TextColor(s.Hex("#ffffff")), s.SingleLine(true),
+							))
+							ui.Text(locales.TapToSignIn()).Style(s.Of(
+								s.Font(iui.FontSans), s.FontSize(12),
+								s.TextColor(s.RGBA(255, 255, 255, 0.72)), s.SingleLine(true),
+							))
+						} else {
+							title := locales.NavAccount()
+							handle := ""
+							if me != nil {
+								title = me.DisplayName()
+								if me.Name != "" {
+									handle = "@" + me.Name
+								}
+							}
+							ui.Text(title).Style(s.Of(
+								s.Font(iui.FontSans), s.FontSize(14), s.FontWeight(s.Semibold),
+								s.TextColor(s.Hex("#ffffff")), s.SingleLine(true),
+							))
+							if handle != "" {
+								ui.Text(handle).Style(s.Of(
+									s.Font(iui.FontSans), s.FontSize(12),
+									s.TextColor(s.RGBA(255, 255, 255, 0.72)), s.SingleLine(true),
+								))
+							}
+						}
+					})
+
+					iui.ChevronRightIcon.Element(20).Style(s.Of(
+						s.NoShrink(true), s.TextColor(s.Hex("#ffffff")),
+					))
+				})
+			})
+		})
 	})
 }
 

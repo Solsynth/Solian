@@ -14,6 +14,7 @@ import (
 
 	"solian/assets"
 	"solian/internal/network"
+	"solian/locales"
 
 	"src.solsynth.dev/islandui/iuf/ui"
 )
@@ -561,8 +562,12 @@ func TestExploreNarrowFrameUsesBottomNav(t *testing.T) {
 		t.Fatalf("open navigation: %v", err)
 	}
 	tt.Frame()
-	if !tt.HasText("Solian") {
-		t.Errorf("drawer did not open: %q", tt.Texts())
+	if !tt.Animating() {
+		t.Error("expected navigation drawer enter animation to be running")
+	}
+	tt.Advance(300 * time.Millisecond)
+	if !tt.HasText("Not logged in") || !tt.HasText("Tap to sign in") {
+		t.Errorf("drawer account header missing: %q", tt.Texts())
 	}
 	if err := tt.Click("Realms"); err != nil {
 		t.Fatalf("drawer realms: %v", err)
@@ -835,5 +840,38 @@ func TestDetailPaneAndSubpageAnimate(t *testing.T) {
 	}
 	if endClosed.X < before.X-1 {
 		t.Errorf("feed did not regain its full width: before x=%.1f, end x=%.1f", before.X, endClosed.X)
+	}
+}
+
+func TestTimelineOverflowOpensSheet(t *testing.T) {
+	src := &fakeSource{}
+	src.setList(func(q network.Query) (network.Page, error) {
+		return network.Page{Posts: []network.Post{makePost("p1", "First light", "Overflow body", time.Minute)}, Total: 1}, nil
+	})
+	app, tt := newTestApp(src, 1280, 820)
+	defer tt.Close()
+
+	pumpUntil(t, tt, "the feed", func() bool { return tt.HasText("Overflow body") })
+	if tt.HasText(locales.CategoriesAndTags()) {
+		t.Fatal("overflow sheet should start closed")
+	}
+	if err := tt.Click(locales.MoreOptions()); err != nil {
+		t.Fatalf("open overflow sheet: %v", err)
+	}
+	pumpUntil(t, tt, "overflow sheet", func() bool {
+		return tt.HasText(locales.CategoriesAndTags()) &&
+			tt.HasText(locales.RandomWalk()) &&
+			tt.HasText(locales.DraftBox()) &&
+			tt.HasText(locales.SettingsTitle())
+	})
+	if !tt.Animating() {
+		t.Error("overflow sheet should enter with motion")
+	}
+	if err := tt.Click(locales.CategoriesAndTags()); err != nil {
+		t.Fatalf("choose categories: %v", err)
+	}
+	pumpUntil(t, tt, "categories page", func() bool { return app.nav.router.Path() == pathCategories })
+	if tt.HasText(locales.RandomWalk()) {
+		t.Fatal("overflow sheet stayed open after choosing an action")
 	}
 }
