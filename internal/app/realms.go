@@ -238,7 +238,8 @@ func (a *App) realmCard(r network.Realm) {
 
 // realmDetailPage matches Solian's RealmDetailScreen: a 3:2 split layout on
 // wide screens (pinned + regular posts on the left; overview, boost status,
-// labels, and members on the right), and stacked on narrow screens.
+// realm chat rooms, labels, and members on the right), and stacked on narrow
+// screens.
 func (a *App) realmDetailPage(initial network.Realm, wide func() bool) {
 	c := ui.Current()
 	realmSig := ui.NewSignal(initial)
@@ -253,6 +254,8 @@ func (a *App) realmDetailPage(initial network.Realm, wide func() bool) {
 	ctx, cancel := context.WithCancel(context.Background())
 	ui.OnCleanup(cancel)
 
+	extras := newRealmDetailExtras(a, c, initial.Slug, realmSig, boostSig)
+
 	if rs, ok := a.source.(RealmSource); ok && initial.Slug != "" {
 		go func() {
 			if full, err := rs.GetRealm(ctx, initial.Slug); err == nil && full.Slug != "" {
@@ -261,11 +264,6 @@ func (a *App) realmDetailPage(initial network.Realm, wide func() bool) {
 		}()
 	}
 	if ds, ok := a.source.(RealmDetailSource); ok && initial.Slug != "" {
-		go func() {
-			if st, err := ds.GetRealmBoostStatus(ctx, initial.Slug); err == nil {
-				c.Post(func() { boostSig.Set(&st) })
-			}
-		}()
 		go func() {
 			if lbs, err := ds.ListRealmLabels(ctx, initial.Slug); err == nil {
 				c.Post(func() { labelsSig.Set(lbs) })
@@ -277,6 +275,8 @@ func (a *App) realmDetailPage(initial network.Realm, wide func() bool) {
 			}
 		}()
 	}
+	extras.startBoostStatus()
+	extras.startChatRooms()
 	pinnedTrue := true
 	go func() {
 		if page, err := a.source.ListPosts(ctx, network.Query{
@@ -310,6 +310,12 @@ func (a *App) realmDetailPage(initial network.Realm, wide func() bool) {
 	page.Children(func() {
 		link := network.RealmWebURL(initial)
 		a.subPageHeader(initial.DisplayName(), iui.UsersIcon, func() {
+			if extras.manageable() {
+				headerIcon(realmDetailText("actionOpenBoostLeaderboard"), iui.TrendingUpIcon, extras.openLeaderboard)
+			}
+			headerIcon(locales.RealmManage(), iui.EditIcon, func() {
+				a.openRealmManage(initial.Slug)
+			})
 			headerIcon(locales.CopyLink(), iui.CopyIcon, func() {
 				ui.Current().WriteClipboard(link)
 				showSnackbar(ui.Current(), locales.LinkCopied())
@@ -432,28 +438,14 @@ func (a *App) realmDetailPage(initial network.Realm, wide func() bool) {
 					})
 				})
 
-				// Boost status card (RealmBoostCard).
-				ui.Dynamic(func() {
-					st := boostSig.Get()
-					level := realmSig.Get().BoostLevel
-					if st != nil {
-						level = st.BoostLevel
-					}
-					if level <= 0 && st == nil {
-						return
-					}
-					ui.Column().Style(s.Of(
-						s.Width(s.Fill), s.Radius(iui.RadiusCard), s.Background(iui.CardBg),
-						s.Padding(14, 16), s.Gap(6),
-					)).Children(func() {
-						ui.Text(locales.RealmBoostTitle()).Style(s.Of(
-							s.Font(iui.FontSans), s.FontSize(14), s.FontWeight(s.Bold), s.TextColor(iui.BaseContent),
-						))
-						ui.Text(locales.RealmBoostLevel(level)).Style(s.Of(
-							s.Font(iui.FontSans), s.FontSize(13), s.FontWeight(s.Semibold), s.TextColor(iui.Primary),
-						))
-					})
-				})
+				// Boost status card (RealmBoostCard): tapping opens the boost
+				// sheet, with the tier progress and window from Solian.
+				extras.boostCard()
+
+				// Realm chat rooms card (Solian's realmChatRoomListWidget).
+				if extras.manageable() {
+					extras.chatRoomsCard()
+				}
 
 				// Realm labels card.
 				ui.Dynamic(func() {
@@ -539,4 +531,7 @@ func (a *App) realmDetailPage(initial network.Realm, wide func() bool) {
 			sv.Style(s.Of(s.Grow(1), s.MinHeight(0)))
 		})
 	})
+
+	extras.registerDialogs()
+	a.registerPayDialog(extras.pay)
 }

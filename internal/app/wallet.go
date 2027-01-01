@@ -34,6 +34,8 @@ func (a *App) walletPage(wide func() bool) {
 	selectedTab := ui.NewSignal("transactions")
 	currency := ui.NewSignal("points")
 	balanceVisible := ui.NewSignal(true)
+	extra, hasExtra := a.source.(WalletExtraSource)
+	we := newWalletExtra(a, c, extra, hasExtra, authed, selectedTab, currency)
 
 	page := ui.Column().Style(s.Of(
 		s.Width(s.Fill), s.Height(s.Fill), s.Background(iui.Base100),
@@ -135,15 +137,25 @@ func (a *App) walletPage(wide func() bool) {
 												s.Font(iui.FontSans), s.FontSize(34), s.FontWeight(s.Bold),
 												s.LetterSpacing(-0.6), s.TextColor(iui.BaseContent),
 											))
+											we.publicIDPill()
 										})
 									})
 
+									if hasExtra {
+										we.statsRow()
+										we.quickActions()
+									}
+
 									// Segmented tab bar using the new animated IUI widget.
-									iui.SegmentedTabs(selectedTab, []iui.Tab{
+									tabs := []iui.Tab{
 										{Key: "transactions", Label: locales.WalletTransactions()},
 										{Key: "funds", Label: locales.WalletFunds()},
 										{Key: "orders", Label: locales.WalletOrders()},
-									}, iui.TabBoxOptions{Label: locales.NavWallet()})
+									}
+									if hasExtra {
+										tabs = append(tabs, iui.Tab{Key: "invoices", Label: locales.WalletInvoices()})
+									}
+									iui.SegmentedTabs(selectedTab, tabs, iui.TabBoxOptions{Label: locales.NavWallet()})
 
 									// Active tab list.
 									ui.Dynamic(func() {
@@ -159,29 +171,7 @@ func (a *App) walletPage(wide func() bool) {
 											}
 											ui.Column().Style(s.Of(s.Width(s.Fill), s.Gap(8))).Children(func() {
 												for _, f := range list {
-													title := strings.TrimSpace(f.Message)
-													if title == "" {
-														title = f.ID
-													}
-													amount := fmt.Sprintf("%.2f %s", f.TotalAmount, strings.ToUpper(f.Currency))
-													if f.IsRaising {
-														goal := "∞"
-														if f.TargetAmount > 0 {
-															goal = fmt.Sprintf("%.2f", f.TargetAmount)
-														}
-														amount = fmt.Sprintf("%.2f / %s %s", f.RaisedAmount, goal, strings.ToUpper(f.Currency))
-													}
-													ui.Column().Style(s.Of(
-														s.Width(s.Fill), s.Padding(14, 16), s.Gap(4),
-														s.Radius(iui.RadiusCard), s.Background(iui.CardBg),
-													)).Children(func() {
-														ui.Text(title).Style(s.Of(
-															s.Font(iui.FontSans), s.FontSize(14.5), s.FontWeight(s.Semibold), s.TextColor(iui.BaseContent),
-														))
-														ui.Text(amount).Style(s.Of(
-															s.Font(iui.FontSans), s.FontSize(12.5), s.TextColor(iui.Dim),
-														))
-													})
+													we.fundCard(f)
 												}
 											})
 										case "orders":
@@ -199,11 +189,14 @@ func (a *App) walletPage(wide func() bool) {
 													if title == "" {
 														title = o.ID
 													}
-													ui.Row().Style(s.Of(
+													orderRow := ui.ButtonBase().Label(title).Style(s.Of(
 														s.Direction(s.Horizontal), s.Width(s.Fill), s.Padding(14, 16),
 														s.Align(s.Center), s.Justify(s.SpaceBetween), s.Gap(12),
 														s.Radius(iui.RadiusCard), s.Background(iui.CardBg),
-													)).Children(func() {
+														s.Hover(s.Background(iui.CardBgHover)), cardMotion,
+													))
+													orderRow.OnClick(func() { a.openOrderDetail(o.ID) })
+													orderRow.Children(func() {
 														ui.Column().Style(s.Of(s.Grow(1), s.MinWidth(0), s.Gap(2))).Children(func() {
 															ui.Text(title).Style(s.Of(
 																s.Font(iui.FontSans), s.FontSize(14.5), s.FontWeight(s.Semibold), s.TextColor(iui.BaseContent),
@@ -218,6 +211,8 @@ func (a *App) walletPage(wide func() bool) {
 													})
 												}
 											})
+										case "invoices":
+											we.invoicesTab()
 										default:
 											list := d.Txs
 											if len(list) == 0 {
@@ -271,6 +266,9 @@ func (a *App) walletPage(wide func() bool) {
 				sv.Style(s.Of(s.Grow(1), s.MinHeight(0)))
 			})
 		})
+		if hasExtra {
+			we.dialogs()
+		}
 	})
 }
 
