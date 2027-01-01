@@ -21242,22 +21242,6 @@ func (msgs Messages) ChatRoomDetails() string {
 	return Catalog.Format(msgs.locale, "chatRoomDetails", nil)
 }
 
-// ChatRoomDetailsHint says "Manage members and room settings"
-// in the language the app shows.
-//
-// Chat detail entry subtitle.
-func ChatRoomDetailsHint() string {
-	return Catalog.Say("chatRoomDetailsHint", nil)
-}
-
-// ChatRoomDetailsHint says "Manage members and room settings"
-// in the language of msgs.
-//
-// Chat detail entry subtitle.
-func (msgs Messages) ChatRoomDetailsHint() string {
-	return Catalog.Format(msgs.locale, "chatRoomDetailsHint", nil)
-}
-
 // ChatMembers says "Members"
 // in the language the app shows.
 //
@@ -42260,4 +42244,950 @@ func VideoPlaybackFailed() string {
 // in the language of msgs.
 func (msgs Messages) VideoPlaybackFailed() string {
 	return Catalog.Format(msgs.locale, "videoPlaybackFailed", nil)
+}
+
+// ChatOnlineUsers says "{names}, {count, plural, one {# user online} other {# users online}}"
+// in the language the app shows.
+//
+// Room header subtitle listing online member names followed by the total
+// online count.
+func ChatOnlineUsers(names string, count int) string {
+	return Catalog.Say("chatOnlineUsers", map[string]any{"names": names, "count": count})
+}
+
+// ChatOnlineUsers says "{names}, {count, plural, one {# user online} other {# users online}}"
+// in the language of msgs.
+//
+// Room header subtitle listing online member names followed by the total
+// online count.
+func (msgs Messages) ChatOnlineUsers(names string, count int) string {
+	return Catalog.Format(msgs.locale, "chatOnlineUsers", map[string]any{"names": names, "count": count})
+}
+
+// ActivityDetails says "Activity Details"
+// in the language the app shows.
+//
+// Solian i18n: activityDetails.
+func ActivityDetails() string {
+	return Catalog.Say("activityDetails", nil)
+}
+
+// ActivityDetails says "Activity Details"
+// in the language of msgs.
+//
+// Solian i18n: activityDetails.
+func (msgs Messages) ActivityDetails() string {
+	return Catalog.Format(msgs.locale, "activityDetails", nil)
+}
+
+// ActivityPresenceEmpty says "No recent activity"
+// in the language the app shows.
+//
+// Empty state for the activity presence widget.
+func ActivityPresenceEmpty() string {
+	return Catalog.Say("activityPresenceEmpty", nil)
+}
+
+// ActivityPresenceEmpty says "No recent activity"
+// in the language of msgs.
+//
+// Empty state for the activity presence widget.
+func (msgs Messages) ActivityPresenceEmpty() string {
+	return Catalog.Format(msgs.locale, "activityPresenceEmpty", nil)
+}
+
+// CheckInBackdateDraw says "Draw for this day"
+// in the language the app shows.
+//
+// Solian i18n: checkInBackdateDraw.
+func CheckInBackdateDraw() string {
+	return Catalog.Say("checkInBackdateDraw", nil)
+}
+
+// CheckInBackdateDraw says "Draw for this day"
+// in the language of msgs.
+//
+// Solian i18n: checkInBackdateDraw.
+func (msgs Messages) CheckInBackdateDraw() string {
+	return Catalog.Format(msgs.locale, "checkInBackdateDraw", nil)
+}
+
+// CheckInBackdateHint says "This day went by without a draw. Subscribers can make it up here."
+// in the language the app shows.
+//
+// Solian i18n: checkInBackdateHint.
+func CheckInBackdateHint() string {
+	return Catalog.Say("checkInBackdateHint", nil)
+}
+
+// CheckInBackdateHint says "This day went by without a draw. Subscribers can make it up here."
+// in the language of msgs.
+//
+// Solian i18n: checkInBackdateHint.
+func (msgs Messages) CheckInBackdateHint() string {
+	return Catalog.Format(msgs.locale, "checkInBackdateHint", nil)
+}
+
+// CheckInBackdateNote says "Four make-up draws a month. Make-up draws do not award points."
+// in the language the app shows.
+//
+// Solian i18n: checkInBackdateNote.
+func CheckInBackdateNote() string {
+	return Catalog.Say("checkInBackdateNote", nil)
+}
+
+// CheckInBackdateNote says "Four make-up draws a month. Make-up draws do not award points."
+// in the language of msgs.
+//
+// Solian i18n: checkInBackdateNote.
+func (msgs Messages) CheckInBackdateNote() string {
+	return Catalog.Format(msgs.locale, "checkInBackdateNote", nil)
+}
+
+// CheckInBackdateTitle says "Fill in this day"
+// in the language the app shows.
+//
+// Solian i18n: checkInBackdateTitle.
+func CheckInBackdateTitle() string {
+	return Catalog.Say("checkInBackdateTitle", nil)
+}
+
+// CheckInBackdateTitle says "Fill in this day"
+// in the language of msgs.
+//
+// Solian i18n: checkInBackdateTitle.
+func (msgs Messages) CheckInBackdateTitle() string {
+	return Catalog.Format(msgs.locale, "checkInBackdateTitle", nil)
+}
+
+// CheckInDrawToday says "Draw today's sign"
+// in the language the app shows.
+//
+// Solian i18n: checkInDrawToday.
+func CheckInDrawToday() string {
+	return Catalog.Say("checkInDrawToday", nil)
+}
+
+// CheckInDrawToday says "Draw today's sign"
+// in the language of msgs.
+//
+// Solian i18n: checkInDrawToday.
+func (msgs Messages) CheckInDrawToday() string {
+	return Catalog.Format(msgs.locale, "checkInDrawToday", nil)
+}
+
+// CheckInFortuneActions says "Today's Actions"
+// in the language the app shows.
+//
+// Solian i18n: checkInFortuneActions.
+func CheckInFortuneActions() string {
+	return Catalog.Say("checkInFortuneActions", nil)
+}
+
+// CheckInFortuneActions says "Today's Actions"
+// in the language of msgs.
+//
+// Solian i18n: checkInFortuneActions.
+func (msgs Messages) CheckInFortuneActions() string {
+	return Catalog.Format(msgs.locale, "checkInFortuneActions", nil)
+}
+
+// CheckInFortuneAvoidAction says "Avoid This"
+// in the language the app shows.
+//
+// Solian i18n: checkInFortuneAvoidAction.
+func CheckInFortuneAvoidAction() string {
+	return Catalog.Say("checkInFortuneAvoidAction", nil)
+}
+
+// CheckInFortuneAvoidAction says "Avoid This"
+// in the language of msgs.
+//
+// Solian i18n: checkInFortuneAvoidAction.
+func (msgs Messages) CheckInFortuneAvoidAction() string {
+	return Catalog.Format(msgs.locale, "checkInFortuneAvoidAction", nil)
+}
+
+// CheckInFortuneCareer says "Career"
+// in the language the app shows.
+//
+// Solian i18n: checkInFortuneCareer.
+func CheckInFortuneCareer() string {
+	return Catalog.Say("checkInFortuneCareer", nil)
+}
+
+// CheckInFortuneCareer says "Career"
+// in the language of msgs.
+//
+// Solian i18n: checkInFortuneCareer.
+func (msgs Messages) CheckInFortuneCareer() string {
+	return Catalog.Format(msgs.locale, "checkInFortuneCareer", nil)
+}
+
+// CheckInFortuneGuidance says "Today's Guidance"
+// in the language the app shows.
+//
+// Solian i18n: checkInFortuneGuidance.
+func CheckInFortuneGuidance() string {
+	return Catalog.Say("checkInFortuneGuidance", nil)
+}
+
+// CheckInFortuneGuidance says "Today's Guidance"
+// in the language of msgs.
+//
+// Solian i18n: checkInFortuneGuidance.
+func (msgs Messages) CheckInFortuneGuidance() string {
+	return Catalog.Format(msgs.locale, "checkInFortuneGuidance", nil)
+}
+
+// CheckInFortuneHealth says "Health"
+// in the language the app shows.
+//
+// Solian i18n: checkInFortuneHealth.
+func CheckInFortuneHealth() string {
+	return Catalog.Say("checkInFortuneHealth", nil)
+}
+
+// CheckInFortuneHealth says "Health"
+// in the language of msgs.
+//
+// Solian i18n: checkInFortuneHealth.
+func (msgs Messages) CheckInFortuneHealth() string {
+	return Catalog.Format(msgs.locale, "checkInFortuneHealth", nil)
+}
+
+// CheckInFortuneLostItem says "Lost Item"
+// in the language the app shows.
+//
+// Solian i18n: checkInFortuneLostItem.
+func CheckInFortuneLostItem() string {
+	return Catalog.Say("checkInFortuneLostItem", nil)
+}
+
+// CheckInFortuneLostItem says "Lost Item"
+// in the language of msgs.
+//
+// Solian i18n: checkInFortuneLostItem.
+func (msgs Messages) CheckInFortuneLostItem() string {
+	return Catalog.Format(msgs.locale, "checkInFortuneLostItem", nil)
+}
+
+// CheckInFortuneLove says "Love"
+// in the language the app shows.
+//
+// Solian i18n: checkInFortuneLove.
+func CheckInFortuneLove() string {
+	return Catalog.Say("checkInFortuneLove", nil)
+}
+
+// CheckInFortuneLove says "Love"
+// in the language of msgs.
+//
+// Solian i18n: checkInFortuneLove.
+func (msgs Messages) CheckInFortuneLove() string {
+	return Catalog.Format(msgs.locale, "checkInFortuneLove", nil)
+}
+
+// CheckInFortuneLuckyAction says "Do This"
+// in the language the app shows.
+//
+// Solian i18n: checkInFortuneLuckyAction.
+func CheckInFortuneLuckyAction() string {
+	return Catalog.Say("checkInFortuneLuckyAction", nil)
+}
+
+// CheckInFortuneLuckyAction says "Do This"
+// in the language of msgs.
+//
+// Solian i18n: checkInFortuneLuckyAction.
+func (msgs Messages) CheckInFortuneLuckyAction() string {
+	return Catalog.Format(msgs.locale, "checkInFortuneLuckyAction", nil)
+}
+
+// CheckInFortuneLuckyColor says "Lucky Color"
+// in the language the app shows.
+//
+// Solian i18n: checkInFortuneLuckyColor.
+func CheckInFortuneLuckyColor() string {
+	return Catalog.Say("checkInFortuneLuckyColor", nil)
+}
+
+// CheckInFortuneLuckyColor says "Lucky Color"
+// in the language of msgs.
+//
+// Solian i18n: checkInFortuneLuckyColor.
+func (msgs Messages) CheckInFortuneLuckyColor() string {
+	return Catalog.Format(msgs.locale, "checkInFortuneLuckyColor", nil)
+}
+
+// CheckInFortuneLuckyDirection says "Lucky Direction"
+// in the language the app shows.
+//
+// Solian i18n: checkInFortuneLuckyDirection.
+func CheckInFortuneLuckyDirection() string {
+	return Catalog.Say("checkInFortuneLuckyDirection", nil)
+}
+
+// CheckInFortuneLuckyDirection says "Lucky Direction"
+// in the language of msgs.
+//
+// Solian i18n: checkInFortuneLuckyDirection.
+func (msgs Messages) CheckInFortuneLuckyDirection() string {
+	return Catalog.Format(msgs.locale, "checkInFortuneLuckyDirection", nil)
+}
+
+// CheckInFortuneLuckyItem says "Lucky Item"
+// in the language the app shows.
+//
+// Solian i18n: checkInFortuneLuckyItem.
+func CheckInFortuneLuckyItem() string {
+	return Catalog.Say("checkInFortuneLuckyItem", nil)
+}
+
+// CheckInFortuneLuckyItem says "Lucky Item"
+// in the language of msgs.
+//
+// Solian i18n: checkInFortuneLuckyItem.
+func (msgs Messages) CheckInFortuneLuckyItem() string {
+	return Catalog.Format(msgs.locale, "checkInFortuneLuckyItem", nil)
+}
+
+// CheckInFortuneLuckyTime says "Lucky Time"
+// in the language the app shows.
+//
+// Solian i18n: checkInFortuneLuckyTime.
+func CheckInFortuneLuckyTime() string {
+	return Catalog.Say("checkInFortuneLuckyTime", nil)
+}
+
+// CheckInFortuneLuckyTime says "Lucky Time"
+// in the language of msgs.
+//
+// Solian i18n: checkInFortuneLuckyTime.
+func (msgs Messages) CheckInFortuneLuckyTime() string {
+	return Catalog.Format(msgs.locale, "checkInFortuneLuckyTime", nil)
+}
+
+// CheckInFortuneRitual says "Small Ritual"
+// in the language the app shows.
+//
+// Solian i18n: checkInFortuneRitual.
+func CheckInFortuneRitual() string {
+	return Catalog.Say("checkInFortuneRitual", nil)
+}
+
+// CheckInFortuneRitual says "Small Ritual"
+// in the language of msgs.
+//
+// Solian i18n: checkInFortuneRitual.
+func (msgs Messages) CheckInFortuneRitual() string {
+	return Catalog.Format(msgs.locale, "checkInFortuneRitual", nil)
+}
+
+// CheckInFortuneStudy says "Study"
+// in the language the app shows.
+//
+// Solian i18n: checkInFortuneStudy.
+func CheckInFortuneStudy() string {
+	return Catalog.Say("checkInFortuneStudy", nil)
+}
+
+// CheckInFortuneStudy says "Study"
+// in the language of msgs.
+//
+// Solian i18n: checkInFortuneStudy.
+func (msgs Messages) CheckInFortuneStudy() string {
+	return Catalog.Format(msgs.locale, "checkInFortuneStudy", nil)
+}
+
+// CheckInFortuneTips says "Tips"
+// in the language the app shows.
+//
+// Solian i18n: checkInFortuneTips.
+func CheckInFortuneTips() string {
+	return Catalog.Say("checkInFortuneTips", nil)
+}
+
+// CheckInFortuneTips says "Tips"
+// in the language of msgs.
+//
+// Solian i18n: checkInFortuneTips.
+func (msgs Messages) CheckInFortuneTips() string {
+	return Catalog.Format(msgs.locale, "checkInFortuneTips", nil)
+}
+
+// CheckInFortuneWish says "Wish"
+// in the language the app shows.
+//
+// Solian i18n: checkInFortuneWish.
+func CheckInFortuneWish() string {
+	return Catalog.Say("checkInFortuneWish", nil)
+}
+
+// CheckInFortuneWish says "Wish"
+// in the language of msgs.
+//
+// Solian i18n: checkInFortuneWish.
+func (msgs Messages) CheckInFortuneWish() string {
+	return Catalog.Format(msgs.locale, "checkInFortuneWish", nil)
+}
+
+// CheckInNonePast says "No check-in that day"
+// in the language the app shows.
+//
+// Solian i18n: checkInNonePast.
+func CheckInNonePast() string {
+	return Catalog.Say("checkInNonePast", nil)
+}
+
+// CheckInNonePast says "No check-in that day"
+// in the language of msgs.
+//
+// Solian i18n: checkInNonePast.
+func (msgs Messages) CheckInNonePast() string {
+	return Catalog.Format(msgs.locale, "checkInNonePast", nil)
+}
+
+// CheckInTemple says "Fortune Shrine"
+// in the language the app shows.
+//
+// Solian i18n: checkInTemple.
+func CheckInTemple() string {
+	return Catalog.Say("checkInTemple", nil)
+}
+
+// CheckInTemple says "Fortune Shrine"
+// in the language of msgs.
+//
+// Solian i18n: checkInTemple.
+func (msgs Messages) CheckInTemple() string {
+	return Catalog.Format(msgs.locale, "checkInTemple", nil)
+}
+
+// CheckInTempleHint says "Enter the shrine and let MiChan draw today's sign for you."
+// in the language the app shows.
+//
+// Solian i18n: checkInTempleHint.
+func CheckInTempleHint() string {
+	return Catalog.Say("checkInTempleHint", nil)
+}
+
+// CheckInTempleHint says "Enter the shrine and let MiChan draw today's sign for you."
+// in the language of msgs.
+//
+// Solian i18n: checkInTempleHint.
+func (msgs Messages) CheckInTempleHint() string {
+	return Catalog.Format(msgs.locale, "checkInTempleHint", nil)
+}
+
+// CheckInTempleLoading says "MiChan is reading the heavens"
+// in the language the app shows.
+//
+// Solian i18n: checkInTempleLoading.
+func CheckInTempleLoading() string {
+	return Catalog.Say("checkInTempleLoading", nil)
+}
+
+// CheckInTempleLoading says "MiChan is reading the heavens"
+// in the language of msgs.
+//
+// Solian i18n: checkInTempleLoading.
+func (msgs Messages) CheckInTempleLoading() string {
+	return Catalog.Format(msgs.locale, "checkInTempleLoading", nil)
+}
+
+// CheckInTempleLoadingHint says "The oracle slip is being written. This may take a moment."
+// in the language the app shows.
+//
+// Solian i18n: checkInTempleLoadingHint.
+func CheckInTempleLoadingHint() string {
+	return Catalog.Say("checkInTempleLoadingHint", nil)
+}
+
+// CheckInTempleLoadingHint says "The oracle slip is being written. This may take a moment."
+// in the language of msgs.
+//
+// Solian i18n: checkInTempleLoadingHint.
+func (msgs Messages) CheckInTempleLoadingHint() string {
+	return Catalog.Format(msgs.locale, "checkInTempleLoadingHint", nil)
+}
+
+// CheckInTempleTitle says "Today's Shrine"
+// in the language the app shows.
+//
+// Solian i18n: checkInTempleTitle.
+func CheckInTempleTitle() string {
+	return Catalog.Say("checkInTempleTitle", nil)
+}
+
+// CheckInTempleTitle says "Today's Shrine"
+// in the language of msgs.
+//
+// Solian i18n: checkInTempleTitle.
+func (msgs Messages) CheckInTempleTitle() string {
+	return Catalog.Format(msgs.locale, "checkInTempleTitle", nil)
+}
+
+// Custom says "Custom"
+// in the language the app shows.
+//
+// Solian i18n: custom.
+func Custom() string {
+	return Catalog.Say("custom", nil)
+}
+
+// Custom says "Custom"
+// in the language of msgs.
+//
+// Solian i18n: custom.
+func (msgs Messages) Custom() string {
+	return Catalog.Format(msgs.locale, "custom", nil)
+}
+
+// FortuneDetails says "Fortune Details"
+// in the language the app shows.
+//
+// Solian i18n: fortuneDetails.
+func FortuneDetails() string {
+	return Catalog.Say("fortuneDetails", nil)
+}
+
+// FortuneDetails says "Fortune Details"
+// in the language of msgs.
+//
+// Solian i18n: fortuneDetails.
+func (msgs Messages) FortuneDetails() string {
+	return Catalog.Format(msgs.locale, "fortuneDetails", nil)
+}
+
+// HoursAbbrev says "{hours}h"
+// in the language the app shows.
+//
+// Short duration label with an hours placeholder.
+func HoursAbbrev(hours string) string {
+	return Catalog.Say("hoursAbbrev", map[string]any{"hours": hours})
+}
+
+// HoursAbbrev says "{hours}h"
+// in the language of msgs.
+//
+// Short duration label with an hours placeholder.
+func (msgs Messages) HoursAbbrev(hours string) string {
+	return Catalog.Format(msgs.locale, "hoursAbbrev", map[string]any{"hours": hours})
+}
+
+// Idle says "Idle"
+// in the language the app shows.
+//
+// Solian i18n: idle.
+func Idle() string {
+	return Catalog.Say("idle", nil)
+}
+
+// Idle says "Idle"
+// in the language of msgs.
+//
+// Solian i18n: idle.
+func (msgs Messages) Idle() string {
+	return Catalog.Format(msgs.locale, "idle", nil)
+}
+
+// MinutesAbbrev says "{minutes}m"
+// in the language the app shows.
+//
+// Short duration label with a minutes placeholder.
+func MinutesAbbrev(minutes string) string {
+	return Catalog.Say("minutesAbbrev", map[string]any{"minutes": minutes})
+}
+
+// MinutesAbbrev says "{minutes}m"
+// in the language of msgs.
+//
+// Short duration label with a minutes placeholder.
+func (msgs Messages) MinutesAbbrev(minutes string) string {
+	return Catalog.Format(msgs.locale, "minutesAbbrev", map[string]any{"minutes": minutes})
+}
+
+// NoFortuneData says "No fortune data available for this month."
+// in the language the app shows.
+//
+// Empty state for the monthly fortune trend graph.
+func NoFortuneData() string {
+	return Catalog.Say("noFortuneData", nil)
+}
+
+// NoFortuneData says "No fortune data available for this month."
+// in the language of msgs.
+//
+// Empty state for the monthly fortune trend graph.
+func (msgs Messages) NoFortuneData() string {
+	return Catalog.Format(msgs.locale, "noFortuneData", nil)
+}
+
+// Offline says "Offline"
+// in the language the app shows.
+//
+// Solian i18n: offline.
+func Offline() string {
+	return Catalog.Say("offline", nil)
+}
+
+// Offline says "Offline"
+// in the language of msgs.
+//
+// Solian i18n: offline.
+func (msgs Messages) Offline() string {
+	return Catalog.Format(msgs.locale, "offline", nil)
+}
+
+// Online says "Online"
+// in the language the app shows.
+//
+// Solian i18n: online.
+func Online() string {
+	return Catalog.Say("online", nil)
+}
+
+// Online says "Online"
+// in the language of msgs.
+//
+// Solian i18n: online.
+func (msgs Messages) Online() string {
+	return Catalog.Format(msgs.locale, "online", nil)
+}
+
+// SharePostSlogan says "Explore more on the Solar Network"
+// in the language the app shows.
+//
+// Tagline on shared check-in result cards.
+func SharePostSlogan() string {
+	return Catalog.Say("sharePostSlogan", nil)
+}
+
+// SharePostSlogan says "Explore more on the Solar Network"
+// in the language of msgs.
+//
+// Tagline on shared check-in result cards.
+func (msgs Messages) SharePostSlogan() string {
+	return Catalog.Format(msgs.locale, "sharePostSlogan", nil)
+}
+
+// SomethingWentWrong says "Something went wrong"
+// in the language the app shows.
+//
+// Solian i18n: somethingWentWrong.
+func SomethingWentWrong() string {
+	return Catalog.Say("somethingWentWrong", nil)
+}
+
+// SomethingWentWrong says "Something went wrong"
+// in the language of msgs.
+//
+// Solian i18n: somethingWentWrong.
+func (msgs Messages) SomethingWentWrong() string {
+	return Catalog.Format(msgs.locale, "somethingWentWrong", nil)
+}
+
+// StatusAppearance says "Appearance"
+// in the language the app shows.
+//
+// Solian i18n: statusAppearance.
+func StatusAppearance() string {
+	return Catalog.Say("statusAppearance", nil)
+}
+
+// StatusAppearance says "Appearance"
+// in the language of msgs.
+//
+// Solian i18n: statusAppearance.
+func (msgs Messages) StatusAppearance() string {
+	return Catalog.Format(msgs.locale, "statusAppearance", nil)
+}
+
+// StatusAttitude says "Attitude"
+// in the language the app shows.
+//
+// Solian i18n: statusAttitude.
+func StatusAttitude() string {
+	return Catalog.Say("statusAttitude", nil)
+}
+
+// StatusAttitude says "Attitude"
+// in the language of msgs.
+//
+// Solian i18n: statusAttitude.
+func (msgs Messages) StatusAttitude() string {
+	return Catalog.Format(msgs.locale, "statusAttitude", nil)
+}
+
+// StatusBackground says "Background"
+// in the language the app shows.
+//
+// Solian i18n: statusBackground.
+func StatusBackground() string {
+	return Catalog.Say("statusBackground", nil)
+}
+
+// StatusBackground says "Background"
+// in the language of msgs.
+//
+// Solian i18n: statusBackground.
+func (msgs Messages) StatusBackground() string {
+	return Catalog.Format(msgs.locale, "statusBackground", nil)
+}
+
+// StatusBusyDescription says "Visible as busy to others."
+// in the language the app shows.
+//
+// Solian i18n: statusBusyDescription.
+func StatusBusyDescription() string {
+	return Catalog.Say("statusBusyDescription", nil)
+}
+
+// StatusBusyDescription says "Visible as busy to others."
+// in the language of msgs.
+//
+// Solian i18n: statusBusyDescription.
+func (msgs Messages) StatusBusyDescription() string {
+	return Catalog.Format(msgs.locale, "statusBusyDescription", nil)
+}
+
+// StatusClearTime says "Cleared At"
+// in the language the app shows.
+//
+// Solian i18n: statusClearTime.
+func StatusClearTime() string {
+	return Catalog.Say("statusClearTime", nil)
+}
+
+// StatusClearTime says "Cleared At"
+// in the language of msgs.
+//
+// Solian i18n: statusClearTime.
+func (msgs Messages) StatusClearTime() string {
+	return Catalog.Format(msgs.locale, "statusClearTime", nil)
+}
+
+// StatusDeleteHint says "Your status will be removed from your profile."
+// in the language the app shows.
+//
+// Solian i18n: statusDeleteHint.
+func StatusDeleteHint() string {
+	return Catalog.Say("statusDeleteHint", nil)
+}
+
+// StatusDeleteHint says "Your status will be removed from your profile."
+// in the language of msgs.
+//
+// Solian i18n: statusDeleteHint.
+func (msgs Messages) StatusDeleteHint() string {
+	return Catalog.Format(msgs.locale, "statusDeleteHint", nil)
+}
+
+// StatusFetching says "Fetching current status"
+// in the language the app shows.
+//
+// Solian i18n: statusFetching.
+func StatusFetching() string {
+	return Catalog.Say("statusFetching", nil)
+}
+
+// StatusFetching says "Fetching current status"
+// in the language of msgs.
+//
+// Solian i18n: statusFetching.
+func (msgs Messages) StatusFetching() string {
+	return Catalog.Format(msgs.locale, "statusFetching", nil)
+}
+
+// StatusIcon says "Icon"
+// in the language the app shows.
+//
+// Solian i18n: statusIcon.
+func StatusIcon() string {
+	return Catalog.Say("statusIcon", nil)
+}
+
+// StatusIcon says "Icon"
+// in the language of msgs.
+//
+// Solian i18n: statusIcon.
+func (msgs Messages) StatusIcon() string {
+	return Catalog.Format(msgs.locale, "statusIcon", nil)
+}
+
+// StatusInvisibleDescription says "Your will be showing as offline to others."
+// in the language the app shows.
+//
+// Solian i18n: statusInvisibleDescription.
+func StatusInvisibleDescription() string {
+	return Catalog.Say("statusInvisibleDescription", nil)
+}
+
+// StatusInvisibleDescription says "Your will be showing as offline to others."
+// in the language of msgs.
+//
+// Solian i18n: statusInvisibleDescription.
+func (msgs Messages) StatusInvisibleDescription() string {
+	return Catalog.Format(msgs.locale, "statusInvisibleDescription", nil)
+}
+
+// StatusLabel says "Status"
+// in the language the app shows.
+//
+// Solian i18n: statusLabel.
+func StatusLabel() string {
+	return Catalog.Say("statusLabel", nil)
+}
+
+// StatusLabel says "Status"
+// in the language of msgs.
+//
+// Solian i18n: statusLabel.
+func (msgs Messages) StatusLabel() string {
+	return Catalog.Format(msgs.locale, "statusLabel", nil)
+}
+
+// StatusNoAutoClear says "Do not auto clear"
+// in the language the app shows.
+//
+// Solian i18n: statusNoAutoClear.
+func StatusNoAutoClear() string {
+	return Catalog.Say("statusNoAutoClear", nil)
+}
+
+// StatusNoAutoClear says "Do not auto clear"
+// in the language of msgs.
+//
+// Solian i18n: statusNoAutoClear.
+func (msgs Messages) StatusNoAutoClear() string {
+	return Catalog.Format(msgs.locale, "statusNoAutoClear", nil)
+}
+
+// StatusNoCustom says "No custom status set"
+// in the language the app shows.
+//
+// Solian i18n: statusNoCustom.
+func StatusNoCustom() string {
+	return Catalog.Say("statusNoCustom", nil)
+}
+
+// StatusNoCustom says "No custom status set"
+// in the language of msgs.
+//
+// Solian i18n: statusNoCustom.
+func (msgs Messages) StatusNoCustom() string {
+	return Catalog.Format(msgs.locale, "statusNoCustom", nil)
+}
+
+// StatusNotDisturbDescription says "Push notification will be disabled."
+// in the language the app shows.
+//
+// Solian i18n: statusNotDisturbDescription.
+func StatusNotDisturbDescription() string {
+	return Catalog.Say("statusNotDisturbDescription", nil)
+}
+
+// StatusNotDisturbDescription says "Push notification will be disabled."
+// in the language of msgs.
+//
+// Solian i18n: statusNotDisturbDescription.
+func (msgs Messages) StatusNotDisturbDescription() string {
+	return Catalog.Format(msgs.locale, "statusNotDisturbDescription", nil)
+}
+
+// StatusSymbol says "Symbol"
+// in the language the app shows.
+//
+// Solian i18n: statusSymbol.
+func StatusSymbol() string {
+	return Catalog.Say("statusSymbol", nil)
+}
+
+// StatusSymbol says "Symbol"
+// in the language of msgs.
+//
+// Solian i18n: statusSymbol.
+func (msgs Messages) StatusSymbol() string {
+	return Catalog.Format(msgs.locale, "statusSymbol", nil)
+}
+
+// StatusTapToUpload says "Tap to upload"
+// in the language the app shows.
+//
+// Solian i18n: statusTapToUpload.
+func StatusTapToUpload() string {
+	return Catalog.Say("statusTapToUpload", nil)
+}
+
+// StatusTapToUpload says "Tap to upload"
+// in the language of msgs.
+//
+// Solian i18n: statusTapToUpload.
+func (msgs Messages) StatusTapToUpload() string {
+	return Catalog.Format(msgs.locale, "statusTapToUpload", nil)
+}
+
+// StatusUnavailable says "Status unavailable"
+// in the language the app shows.
+//
+// Solian i18n: statusUnavailable.
+func StatusUnavailable() string {
+	return Catalog.Say("statusUnavailable", nil)
+}
+
+// StatusUnavailable says "Status unavailable"
+// in the language of msgs.
+//
+// Solian i18n: statusUnavailable.
+func (msgs Messages) StatusUnavailable() string {
+	return Catalog.Format(msgs.locale, "statusUnavailable", nil)
+}
+
+// StatusUpdate says "Update Status"
+// in the language the app shows.
+//
+// Solian i18n: statusUpdate.
+func StatusUpdate() string {
+	return Catalog.Say("statusUpdate", nil)
+}
+
+// StatusUpdate says "Update Status"
+// in the language of msgs.
+//
+// Solian i18n: statusUpdate.
+func (msgs Messages) StatusUpdate() string {
+	return Catalog.Format(msgs.locale, "statusUpdate", nil)
+}
+
+// StatusVisibility says "Visibility"
+// in the language the app shows.
+//
+// Solian i18n: statusVisibility.
+func StatusVisibility() string {
+	return Catalog.Say("statusVisibility", nil)
+}
+
+// StatusVisibility says "Visibility"
+// in the language of msgs.
+//
+// Solian i18n: statusVisibility.
+func (msgs Messages) StatusVisibility() string {
+	return Catalog.Format(msgs.locale, "statusVisibility", nil)
+}
+
+// StatusVisibleDescription says "Visible to others with normal online presence."
+// in the language the app shows.
+//
+// Solian i18n: statusVisibleDescription.
+func StatusVisibleDescription() string {
+	return Catalog.Say("statusVisibleDescription", nil)
+}
+
+// StatusVisibleDescription says "Visible to others with normal online presence."
+// in the language of msgs.
+//
+// Solian i18n: statusVisibleDescription.
+func (msgs Messages) StatusVisibleDescription() string {
+	return Catalog.Format(msgs.locale, "statusVisibleDescription", nil)
 }
