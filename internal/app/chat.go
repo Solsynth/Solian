@@ -69,6 +69,9 @@ func (a *App) chatPage(wide func() bool) {
 		st.close()
 	})
 	st.start(wide())
+	if id := strings.TrimSpace(a.router.Query("room")); id != "" {
+		c.Post(func() { st.selectRoom(id) })
+	}
 	a.observeBottomNavScroll(st.listScroll)
 	ui.Watch(func() bool { return st.activeRoomID.Get() != "" }, func(open, _ bool) {
 		if a.chatRoomOpen != nil {
@@ -132,6 +135,8 @@ func (a *App) chatPage(wide func() bool) {
 		})
 
 	})
+	a.chatCreateMenuDialog(st, c)
+	a.chatDetailDialog(st)
 }
 
 type chatSidebarItemKind uint8
@@ -316,7 +321,7 @@ func (a *App) chatSidebar(st *chatStore) {
 		})
 
 		// Floating '+' FAB at bottom-right of the sidebar (Solian's ChatFabWidget).
-		fab := ui.ButtonBase().Label(locales.Refresh()).Tooltip(locales.Refresh()).Style(s.Of(
+		fab := ui.ButtonBase().Label(locales.CreateChatRoom()).Tooltip(locales.CreateChatRoom()).Style(s.Of(
 			s.Position(s.Absolute), s.Right(14),
 			s.Bottom(func() float32 {
 				if a.bottomNavClearance(c) > 0 && !a.bottomNavRetracted() {
@@ -879,6 +884,7 @@ func (a *App) chatRoomPane(st *chatStore, showBack bool) {
 
 			// 2. Floating full-width RoomAppBar pill at top (exact match of Solian).
 			a.chatRoomHeaderPill(st, *room, roomTitle, myID, showBack)
+			a.chatCallRoomBanner(room.ID)
 
 			// 3. Optional Room Details popover.
 			ui.Show(st.infoOpen.Get, func() {
@@ -1649,6 +1655,7 @@ func (a *App) chatActivityIndicator(st *chatStore, roomID string) {
 
 func (a *App) chatComposerPill(st *chatStore, roomID, roomTitle string) {
 	host := ui.Column().Style(s.Of(
+	host := ui.AnimatedView(ui.SmoothSpring(300 * time.Millisecond)).Style(s.Of(
 		s.Position(s.Absolute), s.Left(12), s.Right(12), s.Bottom(12), s.ZIndex(30),
 		s.Gap(4),
 	)).PassThrough(true)
@@ -1714,7 +1721,8 @@ func (a *App) chatComposerPill(st *chatStore, roomID, roomTitle string) {
 
 			// Single-row floating PillSurface composer: [+] [attach] [frameless input] [send icon].
 			ui.Row().Style(s.Of(
-				s.Direction(s.Horizontal), s.Width(s.Fill), s.Align(s.Center), s.Gap(4),
+				s.Direction(s.Horizontal), s.Width(s.Fill), s.Padding(6, 10), s.Gap(8),
+				s.Align(s.Center), s.Radius(iui.RadiusControl), s.Background(iui.CardBg),
 			)).Children(func() {
 				addBtn := ui.ButtonBase().Label(locales.MoreOptions()).Tooltip(locales.MoreOptions()).Style(s.Of(
 					s.Width(36), s.Height(36), s.Radius(iui.RadiusCapsule), s.NoShrink(true),
@@ -1722,8 +1730,9 @@ func (a *App) chatComposerPill(st *chatStore, roomID, roomTitle string) {
 					s.Background(s.Transparent), s.TextColor(iui.Dim),
 					s.Hover(s.Background(iui.PillBg), s.TextColor(iui.BaseContent)),
 				))
-				addBtn.OnClick(func() {
-					st.composerExpanded.Set(!st.composerExpanded.Peek())
+				closeBtn.OnClick(st.cancelComposerAction)
+				closeBtn.Children(func() {
+					iui.CloseIcon.Element(15).Style(s.Of(s.Width(15), s.Height(15)))
 				})
 				addBtn.Children(func() {
 					ui.Dynamic(func() {

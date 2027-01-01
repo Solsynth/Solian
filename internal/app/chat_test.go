@@ -321,6 +321,7 @@ func TestChatRichUIAndInteractions(t *testing.T) {
 	pumpUntil(t, tt, "composer drawer expanded", func() bool {
 		return tt.HasText("Quick") && tt.HasText("Emoji") && tt.HasText("Code")
 	})
+	settleMotion(tt)
 	if err := tt.Click(locales.MoreOptions()); err != nil {
 		t.Fatalf("collapse composer '+': %v", err)
 	}

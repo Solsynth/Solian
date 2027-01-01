@@ -784,7 +784,7 @@ func (st *chatStore) pruneExpiredActivities() {
 	for roomID, list := range curMap {
 		var kept []chatActivityStatus
 		for _, a := range list {
-			if now.Sub(a.timestamp) <= chatActivityTTL {
+			if now.Sub(a.timestamp) < chatActivityTTL {
 				kept = append(kept, a)
 			}
 		}
