@@ -3,6 +3,7 @@ package app
 import (
 	"bytes"
 	"context"
+	"errors"
 	"image"
 	"image/png"
 	"math/rand"
@@ -17,6 +18,7 @@ import (
 	"solian/locales"
 
 	"src.solsynth.dev/islandui/iuf"
+	"src.solsynth.dev/islandui/iuf/plugins/media"
 	"src.solsynth.dev/islandui/iuf/transfer"
 	"src.solsynth.dev/islandui/iuf/ui"
 )
@@ -644,4 +646,150 @@ func TestTaskSheetCountAndClearAll(t *testing.T) {
 	pumpUntil(t, tt, "tasks emptied", func() bool {
 		return len(app.tasks.list()) == 0 && tt.HasText(locales.TasksEmpty())
 	})
+}
+
+// TestUploadPreparesVideoAndAudioMedia proves the upload manager hands local
+// video and audio files to the media plugin before the request: a video's
+// metadata and JPEG thumbnail land on the FileUpload's client analysis and
+// derivatives, an audio file's parameters in its analysis, and a file the
+// plugin cannot probe still uploads.
+func TestUploadPreparesVideoAndAudioMedia(t *testing.T) {
+	cases := []struct {
+		name     string
+		mimeType string
+		result   *media.Result
+		err      error
+		wantOpts media.Options
+		check    func(t *testing.T, up network.FileUpload)
+	}{
+		{
+			name:     "video",
+			mimeType: "video/mp4",
+			result: &media.Result{
+				Info: media.Info{
+					Width: 1920, Height: 1080, Rotation: 270, HasVideo: true, HasAudio: true,
+					Duration: 5 * time.Second, SampleRate: 44100, Channels: 2,
+				},
+				Thumbnail: []byte("\xff\xd8thumb"),
+			},
+			wantOpts: media.Options{Thumbnail: true, MaxWidth: 320, Quality: 50},
+			check: func(t *testing.T, up network.FileUpload) {
+				if up.Analysis["width"] != 1920 || up.Analysis["height"] != 1080 {
+					t.Errorf("video analysis size = %v", up.Analysis)
+				}
+				if up.Analysis["duration_ms"] != int64(5000) || up.Analysis["rotation"] != 270 {
+					t.Errorf("video analysis timing = %v", up.Analysis)
+				}
+				// 1920x1080 turned a quarter is a 9:16 portrait clip.
+				if up.Analysis["aspect_ratio"] != "9:16" {
+					t.Errorf("video aspect_ratio = %v, want 9:16", up.Analysis["aspect_ratio"])
+				}
+				if string(up.Thumbnail) != "\xff\xd8thumb" || up.ThumbnailMime != "image/jpeg" {
+					t.Errorf("thumbnail = %q %q", up.Thumbnail, up.ThumbnailMime)
+				}
+			},
+		},
+		{
+			name:     "audio",
+			mimeType: "audio/mp4",
+			result: &media.Result{
+				Info: media.Info{
+					Duration: 500 * time.Millisecond, HasAudio: true, SampleRate: 44100, Channels: 1,
+				},
+			},
+			wantOpts: media.Options{Thumbnail: false, MaxWidth: 320, Quality: 50},
+			check: func(t *testing.T, up network.FileUpload) {
+				if up.Analysis["duration_ms"] != int64(500) || up.Analysis["sample_rate"] != 44100 || up.Analysis["channels"] != 1 {
+					t.Errorf("audio analysis = %v", up.Analysis)
+				}
+				if len(up.Thumbnail) != 0 {
+					t.Errorf("audio upload carried a %d-byte thumbnail", len(up.Thumbnail))
+				}
+			},
+		},
+		{
+			name:     "probe fails",
+			mimeType: "video/mp4",
+			err:      errors.New("no decoder"),
+			wantOpts: media.Options{Thumbnail: true, MaxWidth: 320, Quality: 50},
+			check: func(t *testing.T, up network.FileUpload) {
+				if len(up.Analysis) != 0 || len(up.Thumbnail) != 0 {
+					t.Errorf("failed probe left analysis=%v thumbnail=%d", up.Analysis, len(up.Thumbnail))
+				}
+			},
+		},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			src := &uploadStub{extendedSource: &extendedSource{fakeSource: &fakeSource{}}}
+			app, tt := newTestApp(src, 1280, 820)
+			defer tt.Close()
+			tt.Frame()
+			path := filepath.Join(t.TempDir(), "clip.bin")
+			if err := os.WriteFile(path, []byte("media-bytes"), 0o600); err != nil {
+				t.Fatal(err)
+			}
+			var gotPath string
+			var gotOpts media.Options
+			called := make(chan struct{})
+			app.uploads.probeMedia = func(ctx context.Context, p string, o media.Options) (*media.Result, error) {
+				gotPath, gotOpts = p, o
+				close(called)
+				return c.result, c.err
+			}
+			entry := app.uploads.start(app.realtime.ctx, "key-"+c.name, network.FileUpload{
+				Name: "clip.bin", MimeType: c.mimeType, Path: path, Usage: "post",
+			})
+			pumpUntil(t, tt, "upload done", func() bool {
+				select {
+				case <-entry.done:
+					return true
+				default:
+					return false
+				}
+			})
+			select {
+			case <-called:
+			default:
+				t.Fatal("media probe was not called")
+			}
+			if gotPath != path || gotOpts != c.wantOpts {
+				t.Errorf("probe args = %q %+v, want %q %+v", gotPath, gotOpts, path, c.wantOpts)
+			}
+			up, ok := src.lastUpload()
+			if !ok {
+				t.Fatal("upload did not reach the network source")
+			}
+			c.check(t, up)
+		})
+	}
+}
+
+// TestUploadSkipsProbeForInMemoryMedia proves a pasted payload without a
+// path is uploaded as-is: the plugin reads files, so there is nothing to
+// probe.
+func TestUploadSkipsProbeForInMemoryMedia(t *testing.T) {
+	src := &uploadStub{extendedSource: &extendedSource{fakeSource: &fakeSource{}}}
+	app, tt := newTestApp(src, 1280, 820)
+	defer tt.Close()
+	tt.Frame()
+	app.uploads.probeMedia = func(context.Context, string, media.Options) (*media.Result, error) {
+		t.Error("probe called for an in-memory payload")
+		return nil, nil
+	}
+	entry := app.uploads.start(app.realtime.ctx, "key-mem", network.FileUpload{
+		Name: "clip.mp4", MimeType: "video/mp4", Data: []byte("video"), Usage: "post",
+	})
+	pumpUntil(t, tt, "upload done", func() bool {
+		select {
+		case <-entry.done:
+			return true
+		default:
+			return false
+		}
+	})
+	up, ok := src.lastUpload()
+	if !ok || len(up.Analysis) != 0 || len(up.Thumbnail) != 0 {
+		t.Errorf("in-memory upload = %+v (present=%v)", up, ok)
+	}
 }

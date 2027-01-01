@@ -18,6 +18,7 @@ import (
 	"src.solsynth.dev/islandui/iuf"
 	"src.solsynth.dev/islandui/iuf/blueprints/iui"
 	"src.solsynth.dev/islandui/iuf/icons"
+	"src.solsynth.dev/islandui/iuf/plugins/media"
 	s "src.solsynth.dev/islandui/iuf/style"
 	"src.solsynth.dev/islandui/iuf/transfer"
 	"src.solsynth.dev/islandui/iuf/ui"
@@ -183,10 +184,13 @@ type uploadManager struct {
 	app     *App
 	mu      sync.Mutex
 	entries map[string]*uploadEntry
+	// probeMedia reads local video and audio metadata and thumbnails;
+	// plugins/media's ProbeFile unless a test replaces it.
+	probeMedia func(ctx context.Context, path string, o media.Options) (*media.Result, error)
 }
 
 func newUploadManager(a *App) *uploadManager {
-	return &uploadManager{app: a, entries: map[string]*uploadEntry{}}
+	return &uploadManager{app: a, entries: map[string]*uploadEntry{}, probeMedia: media.ProbeFile}
 }
 
 func (m *uploadManager) entryFor(key string) *uploadEntry {
@@ -196,6 +200,98 @@ func (m *uploadManager) entryFor(key string) *uploadEntry {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	return m.entries[key]
+}
+
+// prepareUploadMedia fills an upload's client_analysis and any client-made
+// derivatives from the local file, as Solian's client media preparation
+// does: pictures through analyzeMedia (dimensions, blurhash, compression
+// derivative), videos through the media plugin (dimensions, duration,
+// rotation, aspect ratio and a JPEG thumbnail) and audio through its
+// metadata. A file that cannot be probed keeps the server's own analysis.
+func (m *uploadManager) prepareUploadMedia(ctx context.Context, upload *network.FileUpload, apply func(network.UploadStatus)) {
+	if upload == nil {
+		return
+	}
+	mimeType := strings.ToLower(upload.MimeType)
+	switch {
+	case strings.HasPrefix(mimeType, "image/"):
+		apply(network.UploadStatus{Stage: network.StagePreparingMedia, FileSize: upload.Size()})
+		if analysis := analyzeMedia(upload.MimeType, upload.Path, upload.Data); analysis != nil {
+			upload.Analysis = analysis.analysisPayload()
+			upload.Compression = analysis.Compression
+			upload.CompressionMime = analysis.CompressionMime
+		}
+	case strings.HasPrefix(mimeType, "video/"), strings.HasPrefix(mimeType, "audio/"):
+		// The media plugin reads files by path; in-memory payloads keep
+		// the server's analysis, as Solian's uploader does.
+		if upload.Path == "" {
+			return
+		}
+		apply(network.UploadStatus{Stage: network.StagePreparingMedia, FileSize: upload.Size()})
+		probe := m.probeMedia
+		if probe == nil {
+			probe = media.ProbeFile
+		}
+		video := strings.HasPrefix(mimeType, "video/")
+		res, err := probe(ctx, upload.Path, media.Options{
+			Thumbnail: video,
+			MaxWidth:  media.DefaultMaxWidth,
+			Quality:   media.DefaultQuality,
+		})
+		if err != nil || res == nil {
+			return
+		}
+		if video && res.HasVideo {
+			upload.Analysis = videoAnalysisPayload(res.Info)
+			if len(res.Thumbnail) > 0 {
+				upload.Thumbnail = res.Thumbnail
+				upload.ThumbnailMime = "image/jpeg"
+			}
+			return
+		}
+		if res.HasAudio {
+			if payload := audioAnalysisPayload(res.Info); len(payload) > 0 {
+				upload.Analysis = payload
+			}
+		}
+	}
+}
+
+// videoAnalysisPayload is the client_analysis of a video upload, matching
+// Solian's probeLocalVideo: coded dimensions, duration, display rotation and
+// aspect ratio.
+func videoAnalysisPayload(info media.Info) map[string]any {
+	out := map[string]any{}
+	if info.Width > 0 {
+		out["width"] = info.Width
+	}
+	if info.Height > 0 {
+		out["height"] = info.Height
+	}
+	if info.Duration > 0 {
+		out["duration_ms"] = info.Duration.Milliseconds()
+	}
+	out["rotation"] = info.Rotation
+	if ratio := info.AspectRatio(); ratio != "" {
+		out["aspect_ratio"] = ratio
+	}
+	return out
+}
+
+// audioAnalysisPayload is the client_analysis of an audio upload, matching
+// Solian's probeLocalAudio.
+func audioAnalysisPayload(info media.Info) map[string]any {
+	out := map[string]any{}
+	if info.Duration > 0 {
+		out["duration_ms"] = info.Duration.Milliseconds()
+	}
+	if info.SampleRate > 0 {
+		out["sample_rate"] = info.SampleRate
+	}
+	if info.Channels > 0 {
+		out["channels"] = info.Channels
+	}
+	return out
 }
 
 // start returns the running upload for key, launching upload when none exists.
@@ -257,16 +353,9 @@ func (m *uploadManager) start(c *ui.Context, key string, upload network.FileUplo
 			err = errors.New("file uploads are not available")
 		} else {
 			// Client media analysis runs before the request so the prepare
-			// call carries client_analysis and the compression derivative.
-			if strings.HasPrefix(strings.ToLower(upload.MimeType), "image/") {
-				apply(network.UploadStatus{Stage: network.StagePreparingMedia, FileSize: upload.Size()})
-				media := analyzeMedia(upload.MimeType, upload.Path, upload.Data)
-				if media != nil {
-					upload.Analysis = media.analysisPayload()
-					upload.Compression = media.Compression
-					upload.CompressionMime = media.CompressionMime
-				}
-			}
+			// call carries client_analysis and the thumbnail or compression
+			// derivative.
+			m.prepareUploadMedia(ctx, &upload, apply)
 			file, err = source.UploadFile(ctx, upload, func(st network.UploadStatus) {
 				apply(st)
 			})
