@@ -276,6 +276,21 @@ func TestChatRichUIAndInteractions(t *testing.T) {
 			tt.HasText("Hey! How is SolianNext coming along?") &&
 			tt.HasText("See you in the release channel!")
 	})
+	// While the list syncs, the filter pill's outline laps as a spinner and
+	// dissolves again once the sync lands.
+	a.chatActive.syncing.Set(true)
+	tt.Frame()
+	if _, ok := tt.Find(locales.ChatSyncing()); !ok {
+		t.Fatal("syncing the chat list should show the header pill spinner")
+	}
+	if !tt.Animating() {
+		t.Fatal("the header pill spinner should animate in")
+	}
+	a.chatActive.syncing.Set(false)
+	settleMotion(tt)
+	if _, ok := tt.Find(locales.ChatSyncing()); ok {
+		t.Fatal("the header pill spinner should clear once syncing stops")
+	}
 
 	// Switch to Solar Dev room.
 	if err := tt.Click("Solar Dev"); err != nil {

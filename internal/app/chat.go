@@ -347,9 +347,12 @@ func (a *App) chatSidebarFloatingHeader(st *chatStore) {
 		s.Padding(12, 12, 4, 12),
 	)).PassThrough(true)
 	bar.Children(func() {
+		// Solian's PillSplitBar: the navigation circle sits at the leading
+		// edge, the filter capsule hugs it (4 DIP gap) and takes the room its
+		// content needs, and the trailing action is pinned to the far edge.
 		ui.Row().Style(s.Of(
 			s.Direction(s.Horizontal), s.Width(s.Fill), s.Height(s.Fill),
-			s.Align(s.Center), s.Justify(s.SpaceBetween), s.Gap(8),
+			s.Align(s.Center), s.Gap(4),
 		)).Children(func() {
 			// Narrow screens lead the list with the drawer toggle (or the
 			// back button when the chat page was pushed), as Solian's
@@ -395,13 +398,32 @@ func (a *App) chatSidebarFloatingHeader(st *chatStore) {
 				btn.Children(func() {
 					icon.Element(18).Style(s.Of(s.Width(18), s.Height(18), s.NoShrink(true), s.TextColor(iui.BaseContent)))
 					ui.Text(label)
+					// Syncing laps the capsule's own outline, as Solian's
+					// PillSurface loading ring does.
+					ui.Show(func() bool { return st.syncing.Get() || st.loadingRooms.Get() }, func() {
+						ring := iui.OutlineSpinner(iui.OutlineSpinnerOptions{
+							Label: locales.ChatSyncing(),
+						})
+						ring.Style(s.Of(
+							s.Position(s.Absolute), s.Left(0), s.Top(0), s.Right(0), s.Bottom(0),
+							s.ZIndex(1),
+							headerMotion,
+							s.Enter(s.Opacity(0)),
+							s.Exit(s.Opacity(0)),
+						))
+					})
 				})
 			})
+
+			// The flexible gap keeps the trailing action at the far edge
+			// while the filter capsule stays beside the navigation circle.
+			ui.Box().Style(s.Of(s.Grow(1)))
 
 			// Trailing Mark-all-read capsule appears only when unread > 0.
 			ui.Dynamic(func() {
 				if st.totalUnread() > 0 && st.rich != nil {
 					markBtn := ui.ButtonBase().Label(locales.ChatMarkAllRead()).Tooltip(locales.ChatMarkAllRead()).Style(s.Of(
+						s.MarginLeft(4),
 						s.Width(40), s.Height(40), s.NoShrink(true), s.Radius(iui.RadiusCapsule),
 						s.Align(s.Center), s.Justify(s.Center),
 						chatFloatSurface, s.TextColor(iui.BaseContent),
