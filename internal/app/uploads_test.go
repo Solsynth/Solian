@@ -203,6 +203,7 @@ func TestChatPasteImageSendsAttachment(t *testing.T) {
 	pumpUntil(t, tt, "pasted chat attachment", func() bool { return tt.HasText("image.png") })
 
 	tt.Type("look at this")
+	settleMotion(tt)
 	if err := tt.Click(locales.ChatSend()); err != nil {
 		t.Fatalf("send: %v", err)
 	}
@@ -238,6 +239,7 @@ func TestChatPasteImageSendsAttachment(t *testing.T) {
 		defer src.mu.Unlock()
 		return len(src.uploads) == 2
 	})
+	settleMotion(tt)
 	if err := tt.Click(locales.ChatSend()); err != nil {
 		t.Fatalf("send attachment-only: %v", err)
 	}
