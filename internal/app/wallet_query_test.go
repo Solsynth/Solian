@@ -80,7 +80,7 @@ func TestWalletQueryErrorBoundaryRetryAndCache(t *testing.T) {
 	app := NewApp(src, network.DefaultServer)
 	tt := ui.NewTesterWith(app.View, 1280, 800, ui.TesterOptions{Now: now})
 	defer tt.Close()
-	app.replaceRoute(route{kind: routeWallet})
+	app.replaceRoute(pathWallet)
 	pumpUntil(t, tt, "wallet error boundary", func() bool {
 		return tt.HasText("transactions unavailable") && tt.HasText(locales.Retry())
 	})
@@ -100,9 +100,9 @@ func TestWalletQueryErrorBoundaryRetryAndCache(t *testing.T) {
 
 	// Leaving and re-entering within the stale time serves the cache: no
 	// second wallet request and the balance is there on the first frame.
-	app.replaceRoute(route{kind: routeDashboard})
+	app.replaceRoute(pathDashboard)
 	tt.Frame()
-	app.replaceRoute(route{kind: routeWallet})
+	app.replaceRoute(pathWallet)
 	pumpUntil(t, tt, "wallet from cache", func() bool {
 		return tt.HasText("120.50 POINTS") && tt.HasText("Coffee reward")
 	})

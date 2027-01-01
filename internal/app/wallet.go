@@ -272,8 +272,24 @@ func (a *App) walletPage(wide func() bool) {
 	})
 }
 
-// transactionDetailPage renders Solian's TransactionDetailScreen.
-func (a *App) transactionDetailPage(tx network.Transaction, wide func() bool) {
+// transactionDetailPage renders Solian's TransactionDetailScreen. initial
+// carries the transaction the list opened; a page opened from a path alone
+// fetches it by id.
+func (a *App) transactionDetailPage(id string, initial network.Transaction, wide func() bool) {
+	c := ui.Current()
+	txSig := ui.NewSignalFunc(initial, nil)
+	ctx, cancel := context.WithCancel(context.Background())
+	ui.OnCleanup(cancel)
+	if id != "" {
+		if ws, ok := a.source.(WalletSource); ok {
+			go func() {
+				if tx, err := ws.GetTransaction(ctx, id); err == nil && tx.ID != "" {
+					c.Post(func() { txSig.Set(tx) })
+				}
+			}()
+		}
+	}
+
 	page := ui.Column().Style(s.Of(
 		s.Width(s.Fill), s.Height(s.Fill), s.Background(iui.Base100),
 	))
@@ -286,23 +302,26 @@ func (a *App) transactionDetailPage(tx network.Transaction, wide func() bool) {
 				s.Width(s.Fill), s.MaxWidth(640), s.Padding(12, 12, 32, 12), s.Gap(14),
 			))
 			col.Children(func() {
-				ui.Column().Style(s.Of(
-					s.Width(s.Fill), s.Padding(24), s.Gap(6), s.Align(s.Center),
-					s.Radius(iui.RadiusCard), s.Background(iui.CardBg),
-				)).Children(func() {
-					ui.Text(fmt.Sprintf("%.2f %s", tx.Amount, strings.ToUpper(tx.Currency))).Style(s.Of(
-						s.Font(iui.FontSans), s.FontSize(32), s.FontWeight(s.Bold), s.TextColor(iui.BaseContent),
-					))
-					if strings.TrimSpace(tx.Remarks) != "" {
-						ui.Text(tx.Remarks).Style(s.Of(
-							s.Font(iui.FontSans), s.FontSize(14), s.TextColor(iui.Dim),
+				ui.Dynamic(func() {
+					tx := txSig.Get()
+					ui.Column().Style(s.Of(
+						s.Width(s.Fill), s.Padding(24), s.Gap(6), s.Align(s.Center),
+						s.Radius(iui.RadiusCard), s.Background(iui.CardBg),
+					)).Children(func() {
+						ui.Text(fmt.Sprintf("%.2f %s", tx.Amount, strings.ToUpper(tx.Currency))).Style(s.Of(
+							s.Font(iui.FontSans), s.FontSize(32), s.FontWeight(s.Bold), s.TextColor(iui.BaseContent),
 						))
-					}
-				})
-				settingsSection(locales.TransactionDetails(), func() {
-					infoRow(locales.TransactionStatus(), transactionStatusLabel(tx.Status))
-					infoRow(locales.TransactionCurrency(), strings.ToUpper(tx.Currency))
-					infoRow(locales.TransactionId(), tx.ID)
+						if strings.TrimSpace(tx.Remarks) != "" {
+							ui.Text(tx.Remarks).Style(s.Of(
+								s.Font(iui.FontSans), s.FontSize(14), s.TextColor(iui.Dim),
+							))
+						}
+					})
+					settingsSection(locales.TransactionDetails(), func() {
+						infoRow(locales.TransactionStatus(), transactionStatusLabel(tx.Status))
+						infoRow(locales.TransactionCurrency(), strings.ToUpper(tx.Currency))
+						infoRow(locales.TransactionId(), tx.ID)
+					})
 				})
 			})
 		})
