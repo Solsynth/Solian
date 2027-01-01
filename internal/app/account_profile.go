@@ -1122,9 +1122,6 @@ func profileCardButton(label string, icon iui.Icon, kind profileCardButtonKind, 
 		style = s.Of(style, s.Grow(1), s.Basis(0), s.MinWidth(0))
 	}
 	btn := ui.ButtonBase().Label(label).Style(style)
-	if kind == profileButtonOutline {
-		btn.Style(s.Of(s.BorderWidth(1), s.BorderColor(iui.Line)))
-	}
 	if disabled {
 		btn.Disabled(true)
 	} else if onClick != nil {
@@ -1661,7 +1658,6 @@ func (st *accountProfileState) timelineStatusRow(now time.Time, locale string, g
 			ui.Box().Style(s.Of(
 				s.Position(s.Absolute), s.Right(-2), s.Bottom(-2),
 				s.Width(12), s.Height(12), s.Radius(6), s.Background(dotColor),
-				s.BorderWidth(2), s.BorderColor(iui.CardBg),
 			))
 		})
 		ui.Column().Style(s.Of(s.Grow(1), s.MinWidth(0), s.Gap(4))).Children(func() {

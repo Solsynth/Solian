@@ -307,17 +307,24 @@ func TestChatRichUIAndInteractions(t *testing.T) {
 	tt := ui.NewTesterWith(a.View, 1200, 800, ui.TesterOptions{Now: now, Dark: true})
 	defer tt.Close()
 
-	// Wait for rooms, DM title resolution ("Alice") and the custom group
-	// ("Pinned Work"). No room is selected on its own.
+	// Wait for rooms, DM title resolution ("Alice") and overview room list
+	// ("Solar Dev"). No room is selected on its own.
 	pumpUntil(t, tt, "chat rooms", func() bool {
 		return tt.HasText("Alice") &&
-			tt.HasText("Pinned Work") &&
 			tt.HasText("Solar Dev") &&
 			tt.HasText("See you in the release channel!")
 	})
 	if tt.HasText("Hey! How is SolianNext coming along?") {
 		t.Fatal("the chat page auto-selected a room")
 	}
+	// Realm and custom group icons live on the left rail with accessible labels.
+	if _, ok := tt.Find("Solar Network"); !ok {
+		t.Fatal("realm icon 'Solar Network' should appear on the workspace rail")
+	}
+	if _, ok := tt.Find("Pinned Work"); !ok {
+		t.Fatal("custom group folder 'Pinned Work' should appear on the workspace rail")
+	}
+
 	// While the list syncs, the filter pill's outline laps as a spinner and
 	// dissolves again once the sync lands.
 	a.shell.activeChat.syncing.Set(true)
@@ -337,35 +344,64 @@ func TestChatRichUIAndInteractions(t *testing.T) {
 		t.Fatalf("open Alice room: %v", err)
 	}
 	pumpUntil(t, tt, "DM messages", func() bool {
-		return tt.HasText("Hey! How is SolianNext coming along?")
+		return a.nav.router.Path() == chatRoomPath("r-dm") &&
+			tt.HasText("Hey! How is SolianNext coming along?")
 	})
 
-	// Switch to Solar Dev room.
+	// Switch to Solar Dev room (shell route updates in place).
 	if err := tt.Click("Solar Dev"); err != nil {
 		t.Fatalf("click Solar Dev: %v", err)
 	}
 	pumpUntil(t, tt, "Solar Dev messages", func() bool {
-		return tt.HasText("Chat port is ready for review.") && tt.HasText(locales.ChatOnlineCount(4))
+		return a.nav.router.Path() == chatRoomPath("r-dev") &&
+			tt.HasText("Chat port is ready for review.") &&
+			tt.HasText(locales.ChatOnlineCount(4))
 	})
 
-	// Collapsing a group animates its room list closed and back open.
-	if err := tt.Click("Pinned Work"); err != nil {
-		t.Fatalf("collapse group: %v", err)
+	// Selecting the Realm icon on the left rail animates the indicator/icon
+	// morph and scopes the channel list to that realm's Posts entry + rooms.
+	settleMotion(tt)
+	if err := tt.Click("Solar Network"); err != nil {
+		t.Fatalf("select Solar Network realm: %v", err)
 	}
 	if !tt.Animating() {
-		t.Fatal("collapsing a chat group should animate")
+		t.Fatal("switching workspace rail scope to a realm should animate")
 	}
-	pumpUntil(t, tt, "group collapsed", func() bool {
-		return !tt.HasText("Alice: Chat port is ready for review.")
+	pumpUntil(t, tt, "realm scoped list", func() bool {
+		return tt.HasText("Solar Network") &&
+			tt.HasText(locales.RealmPosts()) &&
+			tt.HasText("Solar Dev") &&
+			!tt.HasText("See you in the release channel!")
 	})
+	settleMotion(tt)
+
+	// Clicking the Realm's Posts entry opens /spaces/realms/solar inside the
+	// unified shell without unmounting the sidebar.
+	if err := tt.Click(locales.RealmPosts()); err != nil {
+		t.Fatalf("click Realm Posts entry: %v", err)
+	}
+	pumpUntil(t, tt, "realm posts route", func() bool {
+		return a.nav.router.Path() == realmPath("solar") && tt.HasText("Solar Dev")
+	})
+
+	// Selecting the custom group 2x2 folder tile animates and scopes to Pinned Work.
+	settleMotion(tt)
 	if err := tt.Click("Pinned Work"); err != nil {
-		t.Fatalf("expand group: %v", err)
+		t.Fatalf("select Pinned Work group: %v", err)
 	}
 	if !tt.Animating() {
-		t.Fatal("expanding a chat group should animate")
+		t.Fatal("switching workspace rail scope to a custom group should animate")
 	}
-	pumpUntil(t, tt, "group expanded", func() bool {
-		return tt.HasText("Alice: Chat port is ready for review.")
+	pumpUntil(t, tt, "group scoped list", func() bool {
+		return tt.HasText("Pinned Work") &&
+			tt.HasText("Solar Dev") &&
+			!tt.HasText("See you in the release channel!")
+	})
+
+	// Returning to the top DM & Overview icon brings back all messages and filters.
+	a.shell.activeChat.activeScope.Set("")
+	pumpUntil(t, tt, "overview scope restored", func() bool {
+		return tt.HasText("Alice") && tt.HasText("See you in the release channel!")
 	})
 
 	// Filter dropdown: open and select Direct only -> Solar Dev hides, Alice stays.
@@ -379,8 +415,17 @@ func TestChatRichUIAndInteractions(t *testing.T) {
 		t.Fatalf("select Direct filter: %v", err)
 	}
 	pumpUntil(t, tt, "filtered to Direct", func() bool {
-		return tt.HasText("Alice") && !tt.HasText("Pinned Work")
+		return tt.HasText("Alice") && !tt.HasText("Alice: Chat port is ready for review.")
 	})
+
+	// Re-open Alice's DM room so the composer is visible, then test the '+' drawer.
+	if err := tt.Click("Alice"); err != nil {
+		t.Fatalf("re-open Alice DM: %v", err)
+	}
+	pumpUntil(t, tt, "Alice DM reopened", func() bool {
+		return a.nav.router.Path() == chatRoomPath("r-dm") && tt.HasText("Hey! How is SolianNext coming along?")
+	})
+	settleMotion(tt)
 
 	// Clicking '+' expands the composer drawer inside the floating pill:
 	// Features / Attachments / Stickers tabs over a tile grid.
@@ -391,7 +436,11 @@ func TestChatRichUIAndInteractions(t *testing.T) {
 		return tt.HasText(locales.ChatComposerFeatures()) &&
 			tt.HasText(locales.ChatComposerAttachments()) &&
 			tt.HasText(locales.Stickers()) &&
-			tt.HasText(locales.ChatComposerCode())
+			tt.HasText(locales.EmbedSurvey()) &&
+			tt.HasText(locales.Fund()) &&
+			tt.HasText(locales.Location()) &&
+			tt.HasText(locales.CalendarEvent()) &&
+			tt.HasText(locales.PulsarWorkStatuses())
 	})
 	settleMotion(tt)
 	if err := tt.Click(locales.ChatComposerAttachments()); err != nil {
@@ -404,7 +453,7 @@ func TestChatRichUIAndInteractions(t *testing.T) {
 		t.Fatalf("collapse composer '+': %v", err)
 	}
 	pumpUntil(t, tt, "composer drawer collapsed", func() bool {
-		return !tt.HasText(locales.ChatComposerCode())
+		return !tt.HasText(locales.EmbedSurvey())
 	})
 }
 
@@ -582,7 +631,7 @@ func TestChatFabOpensCreateSheet(t *testing.T) {
 	}
 	pumpUntil(t, tt, "direct message picker closed", func() bool { return !tt.HasText(locales.SearchAccounts()) })
 
-	// Choosing Chat Groups opens the groups manager page.
+	// Choosing Chat Groups opens the groups manager page inside the chat shell.
 	if err := tt.Click(locales.CreateChatRoom()); err != nil {
 		t.Fatalf("reopen create sheet: %v", err)
 	}
@@ -591,4 +640,210 @@ func TestChatFabOpensCreateSheet(t *testing.T) {
 		t.Fatalf("choose chat groups: %v", err)
 	}
 	pumpUntil(t, tt, "chat groups page", func() bool { return a.nav.router.Path() == pathChatGroups })
+}
+
+func TestChatShellRouteAndNarrowNavigation(t *testing.T) {
+	now := time.Date(2026, 12, 31, 14, 20, 0, 0, time.UTC)
+
+	// 1. Wide desktop shell keeps the sidebar and chatStore mounted across
+	//    nested room and subpage navigations.
+	a := NewApp(sampleRichChatStub(), "https://api.solian.app")
+	a.session.token = "test-tok"
+	a.openChat()
+
+	tt := ui.NewTesterWith(a.View, 1200, 800, ui.TesterOptions{Now: now, Dark: true})
+	defer tt.Close()
+
+	pumpUntil(t, tt, "rooms loaded", func() bool { return tt.HasText("Alice") && a.shell.activeChat != nil })
+	initialStore := a.shell.activeChat
+
+	if err := tt.Click("Alice"); err != nil {
+		t.Fatalf("open Alice: %v", err)
+	}
+	pumpUntil(t, tt, "room route active", func() bool {
+		return a.nav.router.Path() == chatRoomPath("r-dm") && tt.HasText("Hey! How is SolianNext coming along?")
+	})
+	if a.shell.activeChat != initialStore {
+		t.Fatal("navigating to a room unmounted the chat shell store")
+	}
+
+	// Pushing /chat/groups keeps the sidebar mounted on wide windows.
+	a.openChatGroups()
+	pumpUntil(t, tt, "groups inside shell", func() bool {
+		return a.nav.router.Path() == pathChatGroups && tt.HasText("Alice")
+	})
+	if a.shell.activeChat != initialStore {
+		t.Fatal("navigating to /chat/groups unmounted the chat shell store")
+	}
+	if !a.navActive("chat") {
+		t.Fatal("nav rail should keep Messages active on nested /chat/... routes")
+	}
+
+	// Back returns to the room without remounting the shell.
+	a.popRoute()
+	pumpUntil(t, tt, "back to room", func() bool {
+		return a.nav.router.Path() == chatRoomPath("r-dm") && tt.HasText("Hey! How is SolianNext coming along?")
+	})
+	if a.shell.activeChat != initialStore {
+		t.Fatal("popping back to room remounted the chat shell store")
+	}
+
+	// 2. Narrow layout: /chat shows the sidebar; tapping a room pushes
+	//    /chat/rooms/{id} full-screen; Back returns to /chat.
+	narrowApp := NewApp(sampleRichChatStub(), "https://api.solian.app")
+	narrowApp.session.token = "test-tok"
+	narrowApp.replaceRoute(pathChat)
+
+	nt := ui.NewTesterWith(narrowApp.View, 390, 844, ui.TesterOptions{Now: now, Dark: true})
+	defer nt.Close()
+
+	pumpUntil(t, nt, "narrow chat list", func() bool { return nt.HasText("Alice") })
+	if err := nt.Click("Alice"); err != nil {
+		t.Fatalf("open Alice on narrow: %v", err)
+	}
+	pumpUntil(t, nt, "narrow room open", func() bool {
+		return narrowApp.nav.router.Path() == chatRoomPath("r-dm") &&
+			nt.HasText("Hey! How is SolianNext coming along?")
+	})
+	if err := nt.Click(locales.Back()); err != nil {
+		t.Fatalf("back from narrow room: %v", err)
+	}
+	pumpUntil(t, nt, "back to narrow list", func() bool {
+		return narrowApp.nav.router.Path() == pathChat && nt.HasText("See you in the release channel!")
+	})
+}
+
+func TestChatRouteAndRailHelpers(t *testing.T) {
+	cases := []struct {
+		loc  string
+		want string
+	}{
+		{"/spaces", ""},
+		{"/spaces?room=r-legacy", "r-legacy"},
+		{"/spaces/rooms/r-dm", "r-dm"},
+		{"/spaces/rooms/r-dm/pins", "r-dm"},
+		{"/spaces/rooms/r-dm/threads/m1", "r-dm"},
+		{"/spaces/rooms/new", ""},
+		{"/spaces/groups", ""},
+		{"/spaces/invites", ""},
+		{"/spaces/discover", ""},
+		{"/spaces/realms/solar", ""},
+		{"/chat", ""},
+		{"/chat?room=r-legacy", "r-legacy"},
+		{"/chat/rooms/r-dm", "r-dm"},
+	}
+	for _, tc := range cases {
+		if got := chatRouteRoomID(tc.loc); got != tc.want {
+			t.Errorf("chatRouteRoomID(%q) = %q, want %q", tc.loc, got, tc.want)
+		}
+	}
+	realmCases := []struct {
+		loc  string
+		want string
+	}{
+		{"/spaces/realms/solar", "solar"},
+		{"/spaces/realms/solar/manage", "solar"},
+		{"/realms/solar", "solar"},
+		{"/spaces/discover", ""},
+		{"/spaces/rooms/r-dm", ""},
+	}
+	for _, tc := range realmCases {
+		if got := chatRouteRealmSlug(tc.loc); got != tc.want {
+			t.Errorf("chatRouteRealmSlug(%q) = %q, want %q", tc.loc, got, tc.want)
+		}
+	}
+
+	// Unread dot (HasUnread) vs important badge (UnreadCount).
+	realmID := "realm-1"
+	rooms := []network.ChatRoom{
+		{ID: "r-muted", RealmID: &realmID, Realm: &network.Realm{ID: realmID, Name: "Solar"}},
+		{ID: "r-ping", RealmID: &realmID, Realm: &network.Realm{ID: realmID, Name: "Solar"}},
+		{ID: "r-dm", Type: network.ChatRoomTypeDirect},
+	}
+	sums := map[string]network.ChatSummary{
+		"r-muted": {HasUnread: true, UnreadCount: 0},
+		"r-ping":  {HasUnread: true, UnreadCount: 3},
+		"r-dm":    {HasUnread: false, UnreadCount: 0},
+	}
+	imp, dot := chatRoomUnreadInfo(rooms[0], sums)
+	if imp != 0 || !dot {
+		t.Fatalf("muted room unread = (%d, %v), want (0, true)", imp, dot)
+	}
+	realmImp, realmDot := chatRoomsUnreadStats(rooms[:2], sums)
+	if realmImp != 3 || !realmDot {
+		t.Fatalf("realm unread stats = (%d, %v), want (3, true)", realmImp, realmDot)
+	}
+
+	// A room belonging to both a realm and a custom group appears in both rail scopes.
+	groups := []network.ChatGroup{{ID: "g1", Name: "Ops", RoomIDs: []string{"r-ping"}}}
+	realms := chatRealmRailSections(rooms, sums)
+	if len(realms) != 1 || len(realms[0].rooms) != 2 {
+		t.Fatalf("chatRealmRailSections = %+v, want 1 realm with 2 rooms", realms)
+	}
+	cgroups := chatCustomGroupRailSections(rooms, groups, sums)
+	if len(cgroups) != 1 || len(cgroups[0].rooms) != 1 || cgroups[0].rooms[0].ID != "r-ping" {
+		t.Fatalf("chatCustomGroupRailSections = %+v, want 1 group with r-ping", cgroups)
+	}
+}
+
+func TestChatRoomInfoSidePanelTabsAndNarrowDrawer(t *testing.T) {
+	now := time.Date(2026, 12, 31, 14, 20, 0, 0, time.UTC)
+
+	// 1. Wide desktop: opens docked right sidebar with Overview + Members tabs.
+	a := NewApp(sampleRichChatStub(), "https://api.solian.app")
+	a.session.token = "test-tok"
+	a.replaceRoute(chatRoomPath("r-dev"))
+
+	tt := ui.NewTesterWith(a.View, 1280, 800, ui.TesterOptions{Now: now, Dark: true})
+	defer tt.Close()
+
+	pumpUntil(t, tt, "Solar Dev loaded", func() bool {
+		return tt.HasText("Chat port is ready for review.")
+	})
+	settleMotion(tt)
+
+	if err := tt.Click(locales.ChatRoomInfo()); err != nil {
+		t.Fatalf("open room info sidebar: %v", err)
+	}
+	if !tt.Animating() {
+		t.Fatal("opening docked room info sidebar should animate")
+	}
+	pumpUntil(t, tt, "overview tab visible", func() bool {
+		return tt.HasText(locales.ChatRoomDetails()) && tt.HasText(locales.ChatMembers())
+	})
+	settleMotion(tt)
+
+	// Switch to Members tab -> online accounts appear.
+	if err := tt.Click(locales.ChatMembers()); err != nil {
+		t.Fatalf("switch to Members tab: %v", err)
+	}
+	pumpUntil(t, tt, "members tab content", func() bool {
+		return tt.HasText("@alice")
+	})
+
+	// 2. Narrow mobile: opens as a modal right drawer dismissed by Escape.
+	narrowApp := NewApp(sampleRichChatStub(), "https://api.solian.app")
+	narrowApp.session.token = "test-tok"
+	narrowApp.replaceRoute(chatRoomPath("r-dev"))
+
+	nt := ui.NewTesterWith(narrowApp.View, 420, 844, ui.TesterOptions{Now: now, Dark: true})
+	defer nt.Close()
+
+	pumpUntil(t, nt, "narrow room loaded", func() bool {
+		return nt.HasText("Chat port is ready for review.")
+	})
+	settleMotion(nt)
+
+	if err := nt.Click(locales.ChatRoomInfo()); err != nil {
+		t.Fatalf("open narrow room info drawer: %v", err)
+	}
+	pumpUntil(t, nt, "narrow drawer open", func() bool {
+		return nt.HasText(locales.ChatRoomDetails())
+	})
+	settleMotion(nt)
+
+	nt.Key(0, ui.KeyEscape)
+	pumpUntil(t, nt, "narrow drawer dismissed", func() bool {
+		return !narrowApp.shell.activeChat.infoOpen.Peek()
+	})
 }

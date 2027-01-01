@@ -3,6 +3,7 @@ package app
 import (
 	"net/url"
 	"strings"
+	"time"
 
 	"solian/internal/network"
 	"solian/locales"
@@ -45,6 +46,66 @@ func uriHost(raw string) string {
 	return strings.TrimSpace(raw)
 }
 
+// blogWebView is one live blog web view with its loading state and estimated
+// progress. The progress ramps toward the end while the document loads and
+// jumps to 1 when the page finishes or fails, as Solian's loading overlay
+// tracks its InAppWebView.
+type blogWebView struct {
+	view     *iuf.WebView
+	loading  *ui.Signal[bool]
+	progress *ui.Animated
+}
+
+func (a *App) newBlogWebView(rawURL string) *blogWebView {
+	wv := a.newEmbeddedWebView(rawURL)
+	if wv == nil {
+		return nil
+	}
+	b := &blogWebView{
+		view:     wv,
+		loading:  ui.NewSignal(true),
+		progress: ui.NewAnimated(0, ui.Animation{Duration: 1600 * time.Millisecond, Ease: iui.EaseOut}),
+	}
+	b.progress.Set(0.9)
+	c := ui.Current()
+	closed := false
+	finish := func() {
+		if c != nil {
+			c.Post(func() {
+				if closed {
+					return
+				}
+				b.progress.Set(1)
+				b.loading.Set(false)
+			})
+		}
+	}
+	offFinish := wv.Page().OnDidFinishLoad(finish)
+	offFail := wv.Page().OnDidFailLoad(func(*iuf.LoadError) { finish() })
+	// Links that leave the blog open in the system browser, as Solian's
+	// shouldOverrideUrlLoading does.
+	offNav := wv.Page().OnWillNavigate(func(e *iuf.NavigateEvent) {
+		if e.URL == "" || e.URL == rawURL {
+			return
+		}
+		e.PreventDefault()
+		if u, err := url.Parse(e.URL); err == nil {
+			switch u.Scheme {
+			case "http", "https", "mailto":
+				_ = iuf.Shell.OpenExternal(e.URL)
+			}
+		}
+	})
+	ui.OnCleanup(func() {
+		closed = true
+		offNav()
+		offFinish()
+		offFail()
+		wv.Destroy()
+	})
+	return b
+}
+
 // blogPostWebView renders Solian's built-in WebView for blog posts (type == 2)
 // inside the post detail surface, with a toolbar (host, reload, open external)
 // and a graceful fallback when no native WebView host is available.
@@ -52,11 +113,14 @@ func (a *App) blogPostWebView(p network.Post, height float32) {
 	blogURL := p.BlogURL()
 	host := uriHost(blogURL)
 
-	var wv *iuf.WebView
+	var (
+		web *blogWebView
+		wv  *iuf.WebView
+	)
 	if blogURL != "" {
-		wv = a.newEmbeddedWebView(blogURL)
-		if wv != nil {
-			ui.OnCleanup(func() { wv.Destroy() })
+		web = a.newBlogWebView(blogURL)
+		if web != nil {
+			wv = web.view
 		}
 	}
 
@@ -121,9 +185,20 @@ func (a *App) blogPostWebView(p network.Post, height float32) {
 		}
 
 		if wv != nil {
-			ui.SurfaceView(wv).Style(s.Of(
-				s.Width(s.Fill), s.Height(height),
-			))
+			ui.Box().Style(s.Of(s.Width(s.Fill), s.Height(height))).Children(func() {
+				ui.SurfaceView(wv).Style(s.Of(s.Width(s.Fill), s.Height(s.Fill)))
+				if web != nil {
+					ui.Show(func() bool { return web.loading.Get() }, func() {
+						iui.WebViewLoadingOverlay(iui.WebViewLoadingOptions{
+							Icon:        iui.FilledGlyphIcon(icons.MaterialArticle),
+							Title:       host,
+							StatusLabel: locales.Loading(),
+							Progress:    web.progress.Get,
+							Label:       locales.Loading(),
+						})
+					})
+				}
+			})
 			return
 		}
 

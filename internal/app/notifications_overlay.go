@@ -438,7 +438,7 @@ func (a *App) heldNoticeBadge(count func() int) {
 	ui.Box().Style(s.Of(
 		s.Padding(4, 10), s.Radius(iui.RadiusCapsule),
 		s.Background(iui.Tint),
-		s.BorderWidth(1), s.BorderColor(iui.Line.Alpha(0.35)),
+
 		s.Shadow(s.BoxShadow{Y: 1, Blur: 3, Color: s.RGBA(0, 0, 0, 0.12)}),
 	)).Children(func() {
 		ui.Text(func() string { return "+" + strconv.Itoa(count()) }).Style(s.Of(

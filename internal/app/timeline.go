@@ -184,7 +184,7 @@ func (t *timeline) pageView(c *ui.Context) {
 		featured := t.featured.Get()
 		friends := t.friends.Get()
 		out := make([]feedRow, 0, len(events)+4)
-		// Clear the 64px header band plus the list's 12px gap (76px total).
+		// Clear the header band plus the list's 12px gap.
 		out = append(out, feedRow{key: "__top__", kind: feedSpacer, spacer: iui.HeaderHeight})
 		if len(friends) > 0 {
 			online := 0
@@ -440,7 +440,7 @@ func onlineTile(count int) {
 					s.Position(s.Absolute), s.Top(0), s.Right(0),
 					s.MinWidth(16), s.Height(16), s.Padding(0, 4), s.Radius(8),
 					s.Background(iui.Online), s.TextColor(s.Hex("#ffffff")),
-					s.BorderWidth(1.5), s.BorderColor(iui.CardBg),
+
 					s.Align(s.Center), s.Justify(s.Center),
 					s.Font(iui.FontSans), s.FontSize(9.5), s.FontWeight(s.Bold),
 				)).Label(locales.OnlineFriendsCount(count))
@@ -471,7 +471,6 @@ func (t *timeline) friendTile(f FriendEntry) {
 			dot := ui.Box().Style(s.Of(
 				s.Position(s.Absolute), s.Right(0), s.Bottom(0),
 				s.Width(15), s.Height(15), s.Radius(7.5),
-				s.BorderWidth(2), s.BorderColor(iui.Base100),
 			))
 			if f.Online {
 				dot.Style(s.Background(iui.Online))
@@ -493,7 +492,9 @@ func (t *timeline) friendTile(f FriendEntry) {
 // remoteAvatar shows the picture at url over the IslandUI initials avatar,
 // keeping the initials until the picture lands. The caller sizes the box.
 func remoteAvatar(name, url string, opts iui.AvatarOptions) ui.Element {
-	host := ui.Box().Style(s.Of(s.Width(s.Fill), s.Height(s.Fill)))
+	host := ui.Box().Style(s.Of(
+		s.Width(s.Fill), s.Height(s.Fill), s.Align(s.Center), s.Justify(s.Center),
+	))
 	if url == "" {
 		host.Children(func() { iui.UserAvatar(name, nil, opts) })
 		return host
@@ -524,115 +525,47 @@ var pillShadow = s.BoxShadow{
 	Color: s.LightDark(s.RGBA(20, 18, 28, 0.10), s.RGBA(0, 0, 0, 0.40)),
 }
 
-// header is the Explore page's floating header: plain controls at the top,
-// turning into dark pills once the feed scrolls under them.
+// header is the Explore page's floating split pill header: plain controls at
+// the top, turning into dark pills once the feed scrolls under them.
 func (t *timeline) header(wide func() bool) {
 	scrolled := func() bool { return t.scroll.Y() > 12 }
-	bar := ui.Box().Style(s.Of(
-		s.Position(s.Absolute), s.Top(0), s.Left(0), s.Right(0),
-		s.Height(iui.HeaderHeight), s.ZIndex(40),
-		s.Padding(12, 12, 4, 12),
-	)).PassThrough(true)
-	bar.Children(func() {
-		row := ui.Row().Style(s.Of(
-			s.Direction(s.Horizontal), s.Width(s.Fill), s.Height(s.Fill),
-			s.Align(s.Center), s.Justify(s.SpaceBetween), s.Gap(8),
-		))
-		row.Children(func() {
-			left := ui.Row().Style(s.Of(
-				s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(4), s.MinWidth(0),
-			))
-			left.Children(func() {
-				ui.Show(func() bool { return !wide() }, func() {
-					btn := ui.ButtonBase().Label(locales.OpenNavigation()).Tooltip(locales.OpenNavigation()).
-						TooltipPlacement(ui.Placement{Side: ui.SideBottom, Align: s.Center, Offset: 6}).
-						Style(s.Of(
-							s.Width(48), s.Height(48), s.NoShrink(true), s.Radius(24),
-							s.Align(s.Center), s.Justify(s.Center),
-							s.Background(s.Transparent), s.TextColor(iui.BaseContent),
-							s.Hover(s.Background(iui.PillBg)),
-							s.Pressed(s.Background(iui.Base300)),
-							s.When(scrolled, s.Background(iui.FrameBg), s.Shadow(pillShadow)),
-							headerMotion,
-							s.Enter(s.Opacity(0), s.Scale(0.9)),
-							s.Exit(s.Opacity(0), s.Scale(0.9)),
-						))
-					btn.OnClick(func() {
-						t.owner.shell.menuOpen.Set(!t.owner.shell.menuOpen.Peek())
-					})
-					btn.Children(func() {
-						iui.GlyphIcon(icons.MaterialMenu).Element(22).Style(s.Of(s.Width(22), s.Height(22), s.TextColor(iui.BaseContent)))
-					})
-				})
-
-				// The pill keeps its padding in the flat state too, so the flat
-				// and pill looks animate by color, radius and shadow alone and
-				// the title never jumps sideways.
-				title := ui.Row().Style(s.Of(
-					s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(8),
-					s.Height(48), s.Width(s.Fit), s.NoShrink(true),
-					s.PaddingX(16), s.Radius(iui.RadiusCapsule), s.Background(s.Transparent),
-					s.When(scrolled, s.Background(iui.FrameBg), s.Shadow(pillShadow)),
-					headerMotion,
-				))
-				title.Children(func() {
-					iui.GlyphIcon(icons.MaterialExplore).Element(20).Style(s.Of(s.Width(20), s.Height(20), s.NoShrink(true), s.TextColor(iui.BaseContent)))
-					ui.Text(locales.NavExplore()).Style(s.Of(
-						s.Font(iui.FontSans), s.FontSize(16), s.FontWeight(s.Semibold),
-						s.LineHeight(1.2), s.LetterSpacing(-0.1), s.TextColor(iui.BaseContent),
-						s.NoWrap(true),
-					))
-				})
+	iui.PillHeader(iui.PillHeaderOptions{
+		Title:    locales.NavExplore(),
+		Icon:     iui.GlyphIcon(icons.MaterialExplore),
+		Floating: true,
+		Surfaced: scrolled,
+		ShowLeading: func() bool {
+			return !wide()
+		},
+		Leading: func() {
+			iui.PillNavButton(locales.OpenNavigation(), iui.GlyphIcon(icons.MaterialMenu), func() {
+				t.owner.shell.menuOpen.Set(!t.owner.shell.menuOpen.Peek())
 			})
-
-			right := ui.Row().Style(s.Of(
-				s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(2),
-				s.Height(48), s.Radius(iui.RadiusCapsule), s.Background(s.Transparent),
-				s.Padding(0, 4),
-				s.When(scrolled, s.Background(iui.FrameBg), s.Shadow(pillShadow)),
-				headerMotion,
-			))
-			right.Children(func() {
-				more := headerIcon(locales.MoreOptions(), iui.GlyphIcon(icons.MaterialMoreVert), func() {
-					t.moreOpen.Set(!t.moreOpen.Peek())
-				})
-				iui.Sheet(more, t.moreOpen, []iui.SheetItem{
-					{Label: locales.CategoriesAndTags(), Icon: iui.GlyphIcon(icons.MaterialCategory), OnClick: func() { t.owner.openCategories() }},
-					{Label: locales.CommunityRealms(), Icon: iui.GlyphIcon(icons.MaterialGroup), OnClick: func() { t.owner.openRealms() }},
-					{Label: locales.RandomWalk(), Icon: iui.GlyphIcon(icons.MaterialShuffle), OnClick: func() { t.owner.openShuffle() }},
-					{Label: locales.BrowseFootprints(), Icon: iui.FilledGlyphIcon(icons.MaterialBookmark), OnClick: func() { t.owner.openBookmarks() }},
-					{Label: locales.DraftBox(), Icon: iui.GlyphIcon(icons.MaterialDescription), OnClick: func() { t.owner.openDrafts() }},
-					{Label: locales.SettingsTitle(), Icon: iui.GlyphIcon(icons.MaterialTune), OnClick: func() { t.owner.openSettings() }},
-				}, iui.SheetOptions{Label: locales.MoreOptions()})
-				headerIcon(locales.ExploreConfig(), iui.GlyphIcon(icons.MaterialSettings), func() {
-					t.configOpen.Set(true)
-				})
-				headerIcon(locales.Filter(), iui.GlyphIcon(icons.MaterialTune), func() {
-					t.owner.openCategories()
-				})
+		},
+		Trailing: func() {
+			more := headerIcon(locales.MoreOptions(), iui.GlyphIcon(icons.MaterialMoreVert), func() {
+				t.moreOpen.Set(!t.moreOpen.Peek())
 			})
-		})
+			iui.Sheet(more, t.moreOpen, []iui.SheetItem{
+				{Label: locales.CategoriesAndTags(), Icon: iui.GlyphIcon(icons.MaterialCategory), OnClick: func() { t.owner.openCategories() }},
+				{Label: locales.CommunityRealms(), Icon: iui.GlyphIcon(icons.MaterialGroup), OnClick: func() { t.owner.openRealms() }},
+				{Label: locales.RandomWalk(), Icon: iui.GlyphIcon(icons.MaterialShuffle), OnClick: func() { t.owner.openShuffle() }},
+				{Label: locales.BrowseFootprints(), Icon: iui.FilledGlyphIcon(icons.MaterialBookmark), OnClick: func() { t.owner.openBookmarks() }},
+				{Label: locales.DraftBox(), Icon: iui.GlyphIcon(icons.MaterialDescription), OnClick: func() { t.owner.openDrafts() }},
+				{Label: locales.SettingsTitle(), Icon: iui.GlyphIcon(icons.MaterialTune), OnClick: func() { t.owner.openSettings() }},
+			}, iui.SheetOptions{Label: locales.MoreOptions()})
+			headerIcon(locales.ExploreConfig(), iui.GlyphIcon(icons.MaterialSettings), func() {
+				t.configOpen.Set(true)
+			})
+			headerIcon(locales.Filter(), iui.GlyphIcon(icons.MaterialTune), func() {
+				t.owner.openCategories()
+			})
+		},
 	})
 }
 
 func headerIcon(label string, icon iui.Icon, onClick func()) ui.Element {
-	btn := ui.ButtonBase().Label(label).Tooltip(label).
-		TooltipPlacement(ui.Placement{Side: ui.SideBottom, Align: s.Center, Offset: 6}).
-		Style(s.Of(
-			s.Width(40), s.Height(40), s.NoShrink(true), s.Radius(20),
-			s.Align(s.Center), s.Justify(s.Center),
-			s.Background(s.Transparent), s.TextColor(iui.BaseContent),
-			s.Hover(s.Background(iui.PillBg)),
-			s.Pressed(s.Background(iui.Base300)),
-			headerMotion,
-		))
-	if onClick != nil {
-		btn.OnClick(onClick)
-	}
-	btn.Children(func() {
-		icon.Element(21).Style(s.Of(s.Width(21), s.Height(21), s.TextColor(iui.BaseContent)))
-	})
-	return btn
+	return iui.PillHeaderAction(label, icon, onClick)
 }
 
 // empty is the state when the timeline loaded and has no items: a refresh

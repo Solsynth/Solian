@@ -151,6 +151,7 @@ func TestChatRoomDetailSettingsInviteAndDelete(t *testing.T) {
 		t.Fatalf("open info popover: %v", err)
 	}
 	pumpUntil(t, tt, "info popover", func() bool { return tt.HasText(locales.ChatRoomDetails()) })
+	settleMotion(tt)
 	if err := tt.Click(locales.ChatRoomDetails()); err != nil {
 		t.Fatalf("open details: %v", err)
 	}

@@ -232,7 +232,6 @@ func (a *App) notificationPrefsDialog(ns *notificationPrefsState, c *ui.Context)
 					func() { a.setNotificationPreference(ns, c, ns.editTopic.Peek(), pv, false) },
 				)
 			}
-			ui.Box().Style(s.Of(s.Width(s.Fill), s.Height(1), s.Background(iui.LineSoft), s.MarginY(4)))
 			a.notificationOptionRow(iui.GlyphIcon(icons.MaterialRefresh), locales.NotificationResetToDefault(),
 				locales.NotificationResetHint(), iui.Dim, false,
 				func() { a.setNotificationPreference(ns, c, ns.editTopic.Peek(), 0, true) })

@@ -74,7 +74,7 @@ func (a *App) postCardWithBg(p network.Post, bg s.Color) {
 			a.postReactionList(p)
 		}
 		if p.RepliesCount > 0 {
-			a.postReplyPreviewFooter(p)
+			a.postRepliesPreview(p)
 		}
 	})
 }
@@ -174,14 +174,12 @@ func (a *App) postMenuItems(m *ui.Menu, p network.Post) {
 		m.Item(locales.Delete()).Danger().OnClick(func() { a.openDeletePost(p) })
 	}
 	if owned && (canEdit || canDelete) {
-		m.Separator()
 	}
 	m.Item(locales.Reply()).OnClick(func() { a.openReplyCompose(p) })
 	m.Item(locales.Forward()).OnClick(func() { a.openForwardCompose(p) })
 	if owned {
 		m.Item(locales.ChainPost()).OnClick(func() { a.openChainCompose(p) })
 	}
-	m.Separator()
 	m.Item(locales.Reactions()).OnClick(func() { a.openReactionDialog(p, "") })
 	if _, ok := a.session.source.(PostActionSource); ok {
 		bmLabel := locales.PostBookmark()
@@ -191,7 +189,6 @@ func (a *App) postMenuItems(m *ui.Menu, p network.Post) {
 		m.Item(bmLabel).OnClick(func() { a.toggleBookmark(p) })
 		m.Item(locales.PostBoost()).OnClick(func() { a.boostPost(p) })
 	}
-	m.Separator()
 	m.Item(locales.CopyLink()).OnClick(func() {
 		ui.Current().WriteClipboard(link)
 		showSnackbar(ui.Current(), locales.LinkCopied())
@@ -249,102 +246,6 @@ func (a *App) featuredPostCard(p network.Post) {
 				s.Font(iui.FontSans), s.FontSize(13), s.LineHeight(1.45),
 				s.TextColor(iui.Dim), s.MaxLines(4),
 			))
-		}
-	})
-}
-
-// postDetailCard renders the full post inside the Post Detail view or side
-// pane, including the built-in Blog WebView for type==2 posts, full reactions,
-// references, embeds, metadata, and engagement counts.
-func (a *App) postDetailCard(p network.Post, now time.Time, embedded bool) {
-	bg := iui.CardBg
-	if embedded {
-		bg = iui.Base100
-	}
-	card := ui.Column().BaseStyle(s.Of(
-		s.Width(s.Fill), s.Padding(16), s.Gap(10),
-		s.Radius(iui.RadiusCard), s.Background(bg),
-		s.Font(iui.FontSans), s.TextColor(iui.BaseContent),
-	)).Role(ui.RoleArticle).Label(locales.PostDetailBy(p.Publisher.DisplayName()))
-	card.ContextMenu(func(m *ui.Menu) { a.postMenuItems(m, p) })
-	card.Children(func() {
-		if p.RepliedPost != nil || p.RepliedGone {
-			a.referencedReplySection(p, now)
-		}
-		if p.ChainedPost != nil {
-			a.postChainedPrecedingRow(*p.ChainedPost, now)
-		}
-		if p.Sponsored {
-			a.sponsoredBadge()
-		}
-		if p.Type == 2 {
-			a.postHeader(p, now, true)
-			webHeight := float32(620)
-			if embedded {
-				webHeight = 460
-			}
-			a.blogPostWebView(p, webHeight)
-			if title := strings.TrimSpace(p.Title); title != "" {
-				ui.Text(title).Style(s.Of(
-					s.Font(iui.FontSans), s.FontSize(18), s.FontWeight(s.Bold),
-					s.LineHeight(1.35), s.LetterSpacing(-0.2), s.TextColor(iui.BaseContent),
-				))
-			}
-			if desc := strings.TrimSpace(p.Description); desc != "" {
-				ui.Text(desc).Style(s.Of(
-					s.Font(iui.FontSans), s.FontSize(14), s.LineHeight(1.45),
-					s.TextColor(iui.Dim),
-				))
-			}
-			if p.ForwardedPost != nil || p.ForwardedGone {
-				a.forwardedReferenceCard(p, now)
-			}
-			if p.EmbedView != nil {
-				a.postEmbedView(p.EmbedView)
-			}
-			a.postEmbeds(p)
-			a.postMeta(p, now, true)
-			a.postReactionList(p)
-		} else if len(p.ChainedPosts) > 0 {
-			a.postChainedHeadAndChildren(p, now, true)
-		} else {
-			a.postHeader(p, now, true)
-			if p.Type == 1 {
-				if thumb := p.Thumbnail(); thumb != nil && network.AttachmentURL(a.session.server, *thumb) != "" {
-					a.singleImage([]network.Attachment{*thumb})
-				}
-			}
-			a.postBody(p, now, true)
-			if p.ForwardedPost != nil || p.ForwardedGone {
-				a.forwardedReferenceCard(p, now)
-			}
-			if p.EmbedView != nil {
-				a.postEmbedView(p.EmbedView)
-			}
-			a.postEmbeds(p)
-			a.postMeta(p, now, true)
-			a.postReactionList(p)
-		}
-		a.postDetailActionRail(p)
-		if p.RepliesCount > 0 || p.BoostCount > 0 || p.Upvotes > 0 || p.ViewsTotal > 0 {
-			ui.Row().Style(s.Of(
-				s.Direction(s.Horizontal), s.Width(s.Fill), s.Align(s.Center),
-				s.Gap(16), s.PaddingTop(2),
-			)).Children(func() {
-				stat := func(icon iui.Icon, n int) {
-					if n <= 0 {
-						return
-					}
-					ui.Row().Style(s.Of(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(4))).Children(func() {
-						icon.Element(14).Style(s.Of(s.Width(14), s.Height(14), s.TextColor(iui.Faint)))
-						ui.Textf("%d", n).Style(s.Of(s.Font(iui.FontSans), s.FontSize(12.5), s.TextColor(iui.Faint)))
-					})
-				}
-				stat(iui.GlyphIcon(icons.MaterialChatBubble), p.RepliesCount)
-				stat(iui.GlyphIcon(icons.MaterialRepeat), p.BoostCount)
-				stat(iui.GlyphIcon(icons.MaterialArrowUpward), p.Upvotes)
-				stat(iui.GlyphIcon(icons.MaterialVisibility), p.ViewsTotal)
-			})
 		}
 	})
 }
@@ -853,7 +754,7 @@ func (a *App) forwardedReferenceCard(p network.Post, now time.Time) {
 	box := ui.Column().Style(s.Of(
 		s.Width(s.Fill), s.Padding(10, 12, 12, 12), s.Gap(6),
 		s.Radius(iui.RadiusCard), s.Background(iui.Base200),
-		s.BorderWidth(1), s.BorderColor(iui.LineSoft), s.Overflow(s.Clip),
+		s.Overflow(s.Clip),
 	))
 	box.Children(func() {
 		ui.Row().Style(s.Of(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(6))).Children(func() {
@@ -946,7 +847,7 @@ func (a *App) postChainedHeadAndChildren(p network.Post, now time.Time, isFullPo
 			a.postHeaderWithoutAvatar(p, now, isFullPost)
 			if isFullPost && p.Type == 1 {
 				if thumb := p.Thumbnail(); thumb != nil && network.AttachmentURL(a.session.server, *thumb) != "" {
-					a.singleImage([]network.Attachment{*thumb})
+					a.singleMedia([]network.Attachment{*thumb})
 				}
 			}
 			a.postBody(p, now, isFullPost)
@@ -1140,29 +1041,6 @@ func (a *App) postHeaderWithoutAvatar(p network.Post, now time.Time, isFullPost 
 	})
 }
 
-// postReplyPreviewFooter renders the compact reply bar at the bottom of a feed
-// post card when RepliesCount > 0 (matching Solian's PostReplyPreview).
-func (a *App) postReplyPreviewFooter(p network.Post) {
-	btn := ui.ButtonBase().Label(locales.Replies(p.RepliesCount)).Style(s.Of(
-		s.Direction(s.Horizontal), s.Width(s.Fill), s.Align(s.Center),
-		s.Justify(s.SpaceBetween), s.Padding(8, 12),
-		s.Radius(iui.RadiusControl), s.Background(iui.Base200.Alpha(0.7)),
-		s.BorderWidth(1), s.BorderColor(iui.LineSoft),
-		s.Hover(s.Background(iui.Base200)), cardMotion,
-	))
-	btn.OnClick(func() { a.openPost(p, false) })
-	btn.Children(func() {
-		ui.Row().Style(s.Of(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(6))).Children(func() {
-			iui.GlyphIcon(icons.MaterialChatBubble).Element(14).Style(s.Of(s.Width(14), s.Height(14), s.TextColor(iui.Dim)))
-			ui.Text(locales.Replies(p.RepliesCount)).Style(s.Of(
-				s.Font(iui.FontSans), s.FontSize(12.5), s.FontWeight(s.Semibold),
-				s.TextColor(iui.BaseContent),
-			))
-		})
-		iui.GlyphIcon(icons.MaterialChevronRight).Element(16).Style(s.Of(s.Width(16), s.Height(16), s.TextColor(iui.Faint)))
-	})
-}
-
 // avatar shows the publisher's picture over the IslandUI initials avatar.
 func (a *App) avatar(p *network.Publisher, size float32) {
 	name := p.DisplayName()
@@ -1176,129 +1054,95 @@ func (a *App) avatar(p *network.Publisher, size float32) {
 }
 
 func (a *App) postAttachments(p network.Post) {
-	c := ui.Current()
-	locale := c.Locale()
-	var images, files []network.Attachment
-	for _, att := range p.Attachments {
-		if att.IsImage() && network.AttachmentURL(a.session.server, att) != "" {
-			images = append(images, att)
-		} else if !att.IsImage() {
-			files = append(files, att)
-		}
-	}
-	switch len(images) {
+	g := a.splitAttachments(p.Attachments)
+	switch len(g.media) {
 	case 0:
 	case 1:
-		a.singleImage(images)
+		a.singleMedia(g.media)
 	default:
-		a.imageCarousel(images)
+		a.mediaCarousel(g.media)
 	}
-	if len(files) > 0 {
-		ui.Row().Style(s.Of(
-			s.Direction(s.Horizontal), s.Width(s.Fill), s.Wrap(true), s.GapX(6), s.GapY(6),
+	if len(g.audio) > 0 {
+		ui.Column().Style(s.Of(
+			s.Width(s.Fill), s.MaxWidth(420), s.Gap(8),
 		)).Children(func() {
-			for _, f := range files {
-				iui.Chip(attachmentLabel(locale, f))
+			for _, att := range g.audio {
+				a.audioAttachmentCard(att, false)
+			}
+		})
+	}
+	if len(g.docs) > 0 {
+		ui.Column().Style(s.Of(
+			s.Width(s.Fill), s.MaxWidth(attachmentDocMaxWidth), s.Gap(8),
+		)).Children(func() {
+			for _, att := range g.docs {
+				a.attachmentDocument(att, false)
 			}
 		})
 	}
 }
 
-// imageCardLabel names an image attachment's card for assistive technology.
-func imageCardLabel(locale string, att network.Attachment) string {
-	msgs := locales.In(locale)
-	name := strings.TrimSpace(att.Name)
-	if name == "" {
-		name = msgs.AttachmentFallbackName()
-	}
-	return msgs.ViewImage(name)
-}
-
-// imageLayers paints an image attachment's card: its BlurHash backdrop until
-// the picture comes, then the picture over it, fitted as fit says.
-func (a *App) imageLayers(att network.Attachment, fit ui.Fit, maxSide int) {
-	url := network.AttachmentURL(a.session.server, att)
-	bh := att.BlurHash()
-	if bh != "" {
-		ui.Box().Style(s.Of(
-			s.Position(s.Absolute), s.Left(0), s.Top(0), s.Right(0), s.Bottom(0),
-		)).Children(func() {
-			netimage.BlurhashImage(bh)
-		})
-	}
-	ui.Box().Style(s.Of(
-		s.Position(s.Absolute), s.Left(0), s.Top(0), s.Right(0), s.Bottom(0),
-	)).Children(func() {
-		pic := netimage.Image(url, netimage.Options{
-			Placeholder: iui.Base300,
-			Fit:         fit,
-			MaxSide:     maxSide,
-			Blurhash:    bh,
-		})
-		pic.Style(s.Of(s.Width(s.Fill), s.Height(s.Fill)))
-	})
-}
-
-// singleImage draws a lone picture as Solian does: fit to its aspect ratio
-// within 300 DIPs tall for landscape pictures and 380 for portrait ones,
-// contained in its box over the BlurHash backdrop so nothing is cropped, and
-// left-aligned so a vertical picture keeps its own narrower width.
-func (a *App) singleImage(images []network.Attachment) {
-	att := images[0]
+// singleMedia draws a lone picture or video as Solian does: fit to its
+// aspect ratio within 300 DIPs tall for landscape media and 380 for
+// portrait ones, left-aligned so a vertical picture keeps its own narrower
+// width.
+func (a *App) singleMedia(media []network.Attachment) {
+	att := media[0]
 	ratio := network.ImageRatio(att)
 	maxHeight := float32(380)
 	if ratio > 1 {
 		maxHeight = 300
 	}
 	locale := ui.Current().Locale()
-	btn := ui.ButtonBase().Label(imageCardLabel(locale, att)).Style(s.Of(
+	hero := new(mediaHeroTag)
+	a.attachmentMediaButton(att, hero, attachmentMediaLabel(locale, att), s.Of(
 		s.AspectRatio(ratio), s.MaxHeight(maxHeight),
 		s.Radius(iui.RadiusInput), s.Overflow(s.Clip), s.Background(iui.Base300),
 		s.Padding(0),
-	))
-	btn.OnClick(func() { a.openLightbox(images, 0) })
-	btn.Children(func() {
-		a.imageLayers(att, ui.Contain, 1400)
+	), ui.Contain, 1400, func() {
+		a.openLightbox(media, 0, hero)
 	})
 }
 
-// imageCarousel draws a post's pictures as Solian's contained carousel: a
-// snapping horizontal strip at the pictures' common aspect ratio, with each
-// card taking 75% of the width so the next peeks in from the right. Clicking
-// a card opens the lightbox on that picture.
-func (a *App) imageCarousel(images []network.Attachment) {
+// mediaCarousel draws a post's pictures and videos as Solian's contained
+// carousel: a snapping horizontal strip at the media's common aspect ratio,
+// with each card taking 75% of the width so the next peeks in from the
+// right. Clicking a card opens the lightbox on that item.
+func (a *App) mediaCarousel(media []network.Attachment) {
 	locale := ui.Current().Locale()
 	msgs := locales.In(locale)
+	heroes := make([]any, len(media))
+	for i := range media {
+		heroes[i] = new(mediaHeroTag)
+	}
 	iui.Carousel(iui.CarouselOptions{
 		Gap:          8,
 		Fraction:     0.75,
 		MaxItemWidth: 640,
-		AspectRatio:  carouselRatio(images),
+		AspectRatio:  carouselRatio(media),
 		MaxHeight:    560,
 		Radius:       iui.RadiusInput,
 		Background:   iui.Base300,
 		FadeColor:    iui.CardBg,
 		PrevLabel:    msgs.PreviousImage(),
 		NextLabel:    msgs.NextImage(),
-	}, len(images), func(i int) ui.Element {
-		att := images[i]
+	}, len(media), func(i int) ui.Element {
+		att := media[i]
 		idx := i
-		btn := ui.ButtonBase().Label(imageCardLabel(locale, att)).Style(s.Of(
-			s.Width(s.Fill), s.Height(s.Fill), s.Padding(0), s.Background(s.Transparent),
-		))
-		btn.OnClick(func() { a.openLightbox(images, idx) })
-		btn.Children(func() {
-			a.imageLayers(att, ui.Cover, 900)
+		return a.attachmentMediaButton(att, heroes[idx], attachmentMediaLabel(locale, att), s.Of(
+			s.Width(s.Fill), s.Height(s.Fill), s.Padding(0),
+			s.Radius(iui.RadiusInput), s.Overflow(s.Clip), s.Background(iui.Base300),
+		), ui.Cover, 900, func() {
+			a.openLightbox(media, idx, heroes...)
 		})
-		return btn
 	})
 }
 
 // carouselRatio picks the height the attachment carousel shares, as Solian's
-// CloudFileList: the most common of the pictures' aspect ratios, rounded to
-// the nearest standard ratio within 0.05 so mixed pictures settle on one
-// shape, with the median breaking a tie. Pictures without dimensions fall
-// back to 4:3.
+// CloudFileList: the most common of the media's aspect ratios, rounded to
+// the nearest standard ratio within 0.05 so mixed items settle on one
+// shape, with the median breaking a tie. Items without dimensions fall back
+// to 4:3.
 func carouselRatio(images []network.Attachment) float32 {
 	ratios := make([]float32, 0, len(images))
 	for _, att := range images {

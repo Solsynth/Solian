@@ -237,7 +237,6 @@ func (a *App) dashboardCustomizeModal(st *dashboardState) {
 				}
 
 				// Display settings.
-				ui.Box().Style(s.Of(s.Width(s.Fill), s.Height(1), s.Background(iui.LineSoft)))
 				ui.Column().Style(s.Of(s.Width(s.Fill), s.PaddingTop(4), s.Gap(8))).Children(func() {
 					ui.Text(locales.DashDisplaySettings()).Style(s.Of(
 						s.Font(iui.FontSans), s.FontSize(14), s.FontWeight(s.Bold), s.TextColor(iui.BaseContent),
@@ -442,7 +441,6 @@ func (a *App) dashboardFriendsModal(st *dashboardState) {
 									s.Position(s.Absolute), s.Right(0), s.Bottom(0),
 									s.Width(12), s.Height(12), s.Radius(6),
 									s.Background(iui.Online),
-									s.BorderWidth(2), s.BorderColor(iui.Base100),
 								))
 							}
 						})

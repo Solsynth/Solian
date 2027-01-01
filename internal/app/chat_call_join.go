@@ -99,7 +99,6 @@ func (p chatCallPreJoinView) toggles() ui.Element {
 			})
 		}
 		toggleRow(locales.KindVideo(), iui.GlyphIcon(icons.MaterialVideocam), iui.GlyphIcon(icons.MaterialVideocamOff), p.cam)
-		ui.Box().Style(s.Of(s.Width(s.Fill), s.Height(1), s.Background(iui.LineSoft)))
 		toggleRow(locales.KindAudio(), iui.GlyphIcon(icons.MaterialMic), iui.GlyphIcon(icons.MaterialMicOff), p.mic)
 	})
 	return card

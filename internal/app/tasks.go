@@ -796,7 +796,7 @@ func (a *App) taskTile(t appTask) {
 
 	tile := ui.Column().Style(s.Of(
 		s.Width(s.Fill), s.Radius(16), s.Background(iui.CardBg),
-		s.BorderWidth(1), s.BorderColor(iui.LineSoft.Alpha(0.45)),
+
 		s.Overflow(s.Clip),
 	)).Children(func() {
 		head := ui.ButtonBase().Label(task.Title).Style(s.Of(
@@ -907,7 +907,6 @@ func (a *App) taskDetails(task appTask) {
 		card := ui.Column().Style(s.Of(
 			s.Width(s.Fill), s.Padding(14), s.Gap(8),
 			s.Radius(12), s.Background(iui.Base300),
-			s.BorderWidth(1), s.BorderColor(iui.LineSoft.Alpha(0.35)),
 		))
 		card.Children(func() {
 			switch task.Type {
@@ -1033,7 +1032,6 @@ func (a *App) taskUploadDetails(task appTask) {
 		return stageProgress
 	}).Style(s.Of(s.Width(s.Fill), s.Height(6), s.TextColor(iui.Primary)))
 
-	ui.Box().Style(s.Of(s.Width(s.Fill), s.Height(1), s.Background(iui.LineSoft)))
 	taskDetailHeader(locales.TaskFileTransmission(), iui.Secondary)
 	sent := int64(transmission * fileSize)
 	taskProgressRow(

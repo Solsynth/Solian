@@ -11,10 +11,11 @@ import (
 )
 
 func TestClientCreatePostReplyForwardChainFields(t *testing.T) {
-	var body string
+	var body, query string
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		raw, _ := io.ReadAll(r.Body)
 		body = string(raw)
+		query = r.URL.RawQuery
 		w.Header().Set("Content-Type", "application/json")
 		w.Write([]byte(`{"id":"new","content":"hello"}`))
 	}))
@@ -30,13 +31,23 @@ func TestClientCreatePostReplyForwardChainFields(t *testing.T) {
 	if !strings.Contains(body, `"replied_post_id":"p-reply"`) || strings.Contains(body, "forwarded_post_id") || strings.Contains(body, "chained_post_id") {
 		t.Fatalf("reply body = %s", body)
 	}
+	if query != "" {
+		t.Fatalf("publisherless post query = %q", query)
+	}
 	if _, err := c.CreatePost(ctx, CreatePostRequest{
 		Content: "hello", ForwardedPostID: "p-forward", ChainedPostID: "p-chain",
+		Publisher: "team",
 	}); err != nil {
 		t.Fatalf("CreatePost forward/chain: %v", err)
 	}
 	if !strings.Contains(body, `"forwarded_post_id":"p-forward"`) || !strings.Contains(body, `"chained_post_id":"p-chain"`) {
 		t.Fatalf("forward/chain body = %s", body)
+	}
+	if strings.Contains(body, `"publisher"`) {
+		t.Fatalf("publisher leaked into JSON body: %s", body)
+	}
+	if query != "pub=team" {
+		t.Fatalf("publisher query = %q, want pub=team", query)
 	}
 }
 
@@ -76,8 +87,8 @@ func TestClientDraftsAndPostActions(t *testing.T) {
 	if !strings.Contains(queries[0], "include_scheduled=true") {
 		t.Fatalf("drafts query = %q", queries[0])
 	}
-	updated, err := c.UpdatePost(ctx, "d1", CreatePostRequest{Title: "Draft 2", Content: "Body 2", Type: 0})
-	if err != nil || updated.Title != "Draft 2" || methods[1] != http.MethodPatch || !strings.Contains(bodies[1], `"title":"Draft 2"`) {
+	updated, err := c.UpdatePost(ctx, "d1", CreatePostRequest{Title: "Draft 2", Content: "Body 2", Type: 0, Publisher: "team"})
+	if err != nil || updated.Title != "Draft 2" || methods[1] != http.MethodPatch || !strings.Contains(bodies[1], `"title":"Draft 2"`) || queries[1] != "pub=team" {
 		t.Fatalf("UpdatePost = %+v, %v, last %s %s body %q", updated, err, methods[1], paths[1], bodies[1])
 	}
 	if err := c.BatchDeletePosts(ctx, []string{"d1", "d2"}); err != nil || !strings.Contains(bodies[2], `"post_ids":["d1","d2"]`) {

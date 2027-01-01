@@ -831,7 +831,6 @@ func (a *App) storePage(wide func() bool) {
 					})
 				})
 				// Redeem section.
-				ui.Box().Style(s.Of(s.Width(s.Fill), s.Height(1), s.Background(iui.LineSoft), s.MarginY(2)))
 				ui.Text(locales.EnterGiftCodeToRedeem()).Style(s.Of(
 					s.Font(iui.FontSans), s.FontSize(12.5), s.FontWeight(s.Semibold), s.TextColor(iui.Dim),
 				))

@@ -94,15 +94,13 @@ func (a *App) callOverlayWindowContent(ow *overlayWindow) {
 			isHover := hovered.Get()
 
 			cardBg := s.Transparent
-			cardBorder := s.Transparent
 			if isHover {
 				cardBg = iui.FrameBg.Alpha(0.94)
-				cardBorder = iui.LineSoft
 			}
 
 			card := ui.Column().Style(s.Of(
 				s.Width(s.Fill), s.Radius(iui.RadiusCard), s.Padding(10), s.Gap(8),
-				s.Background(cardBg), s.BorderWidth(1), s.BorderColor(cardBorder),
+				s.Background(cardBg),
 				chatGroupMotion,
 			))
 			cardEl = card
@@ -147,14 +145,10 @@ func (a *App) callOverlayWindowContent(ow *overlayWindow) {
 						ui.Row().Style(s.Of(
 							s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(8),
 						)).Children(func() {
-							ringColor := s.Transparent
-							if p.Speaking {
-								ringColor = iui.Primary
-							}
 							ui.Box().Style(s.Of(
 								s.Width(36), s.Height(36), s.Radius(18), s.NoShrink(true),
 								s.Align(s.Center), s.Justify(s.Center),
-								s.BorderWidth(2), s.BorderColor(ringColor),
+
 								ui.Animate(&ui.Transition{
 									Animation: ui.Animation{Duration: 200 * time.Millisecond, Ease: iui.EaseOut},
 									Colors:    true,

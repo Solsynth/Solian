@@ -242,8 +242,7 @@ func (a *App) settingsSeedRow() {
 					btn := ui.ButtonBase().Label(choice.hex()).Tooltip(choice.hex()).Style(s.Of(
 						s.Width(30), s.Height(30), s.Radius(iui.RadiusCapsule),
 						s.Background(choice.Color), s.Align(s.Center), s.Justify(s.Center),
-						s.BorderWidth(2), s.BorderColor(s.Transparent),
-						s.When(selected, s.BorderColor(iui.BaseContent)),
+
 						s.Hover(s.Scale(1.08)),
 						settingsPoseMotion,
 					))

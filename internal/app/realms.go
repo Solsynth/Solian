@@ -170,7 +170,7 @@ func (a *App) realmListCard(r network.Realm) {
 	card := ui.ButtonBase().Label(name).Style(s.Of(
 		s.Direction(s.Vertical), s.Align(s.Stretch), s.Width(s.Fill),
 		s.Radius(iui.RadiusCard), s.Background(iui.CardBg),
-		s.BorderWidth(1), s.BorderColor(chatCanvasBorder),
+
 		s.Overflow(s.Clip),
 		s.Hover(s.Background(iui.CardBgHover)),
 		s.Pressed(s.Background(iui.PillBg)),
@@ -193,7 +193,7 @@ func (a *App) realmListCard(r network.Realm) {
 			avatar := ui.Box().Style(s.Of(
 				s.Position(s.Absolute), s.Left(18), s.Bottom(-26),
 				s.Width(54), s.Height(54), s.Radius(27),
-				s.BorderWidth(3), s.BorderColor(iui.CardBg),
+
 				s.Overflow(s.Clip), s.Background(iui.CardBg),
 			))
 			avatar.Children(func() {
@@ -237,7 +237,7 @@ func (a *App) realmTile(r network.Realm, bg s.Color) {
 	row := ui.ButtonBase().Label(name).Style(s.Of(
 		s.Direction(s.Horizontal), s.Width(s.Fill), s.Padding(12, 16), s.Gap(12),
 		s.Align(s.Center), s.Radius(iui.RadiusCard), s.Background(bg),
-		s.BorderWidth(1), s.BorderColor(chatCanvasBorder),
+
 		s.Hover(s.Background(iui.CardBgHover)),
 		s.Pressed(s.Background(iui.PillBg)),
 		cardMotion,

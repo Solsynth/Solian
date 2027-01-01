@@ -97,7 +97,7 @@ func (v *chatCallView) screenSharePickerDialog() {
 				ui.Row().Style(s.Of(
 					s.Direction(s.Horizontal), s.Width(s.Fill), s.Align(s.Center), s.Gap(10),
 					s.Padding(10, 12), s.Radius(iui.RadiusControl),
-					s.Background(iui.WarningTint), s.BorderWidth(1), s.BorderColor(iui.Warning.Alpha(0.45)),
+					s.Background(iui.WarningTint),
 				)).Children(func() {
 					iui.GlyphIcon(icons.MaterialWarning).Element(18).Style(s.Of(s.Width(18), s.Height(18), s.TextColor(iui.Warning), s.NoShrink(true)))
 					ui.Text("Screen recording permission is required to capture displays and windows.").Style(s.Of(

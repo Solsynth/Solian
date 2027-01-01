@@ -874,12 +874,14 @@ func (a *App) attachmentChip(sig *ui.Signal[[]*composerAttachment], att *compose
 	card := ui.ButtonBase().Label(att.Name).Style(s.Of(
 		s.Direction(s.Vertical), s.Width(width), s.Height(attachmentTileHeight), s.NoShrink(true),
 		s.Radius(iui.RadiusControl), s.Overflow(s.Clip),
-		s.Background(iui.CardBg), s.BorderWidth(1), s.BorderColor(iui.LineSoft),
+		s.Background(iui.CardBg),
 		s.Padding(0),
 	))
 
 	// Clicking an uploaded image opens the same lightbox posts use.
 	if att.kind() == "image" {
+		hero := composeHeroTag{att: att}
+		ui.Hero(hero, card, ui.HeroOptions{Animation: iui.HeroMotion, ScaleContent: true})
 		card.OnClick(func() {
 			if att.Entry == nil {
 				if strings.TrimSpace(att.ID) == "" {
@@ -893,7 +895,7 @@ func (a *App) attachmentChip(sig *ui.Signal[[]*composerAttachment], att *compose
 				if network.AttachmentURL(a.session.server, existing) == "" {
 					return
 				}
-				a.openLightbox([]network.Attachment{existing}, 0)
+				a.openLightbox([]network.Attachment{existing}, 0, hero)
 				return
 			}
 			file, ok := att.Entry.cloudFile()
@@ -904,7 +906,7 @@ func (a *App) attachmentChip(sig *ui.Signal[[]*composerAttachment], att *compose
 			if url == "" {
 				return
 			}
-			a.openLightbox([]network.Attachment{file.Attachment()}, 0)
+			a.openLightbox([]network.Attachment{file.Attachment()}, 0, hero)
 		})
 	}
 

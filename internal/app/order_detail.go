@@ -620,10 +620,7 @@ func (a *App) orderDetailBody(c *ui.Context, order network.OrderDetail, revealed
 			s.Background(iui.CardBg), s.Overflow(s.Clip),
 		))
 		items.Children(func() {
-			for i, item := range order.Items {
-				if i > 0 {
-					ui.Box().Style(s.Of(s.Width(s.Fill), s.Height(1), s.Background(iui.Base200)))
-				}
+			for _, item := range order.Items {
 				orderDetailItemRow(order, item)
 			}
 		})
@@ -694,10 +691,7 @@ func (a *App) orderDetailBody(c *ui.Context, order network.OrderDetail, revealed
 			s.Background(iui.CardBg), s.Overflow(s.Clip),
 		))
 		refCard.Children(func() {
-			for i, ref := range refs {
-				if i > 0 {
-					ui.Box().Style(s.Of(s.Width(s.Fill), s.Height(1), s.Background(iui.Base200)))
-				}
+			for _, ref := range refs {
 				orderDetailReferenceRow(c, ref[0], ref[1], locales.CopiedToClipboard())
 			}
 		})

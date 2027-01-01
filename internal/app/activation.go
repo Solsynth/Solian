@@ -96,11 +96,6 @@ func activationMessage(icon iui.Icon, text string) {
 	})
 }
 
-// activationSeparator draws the hairline between requirement rows.
-func activationSeparator() {
-	ui.Box().Style(s.Of(s.Width(s.Fill), s.Height(1), s.Background(iui.LineSoft)))
-}
-
 // activationRequirementRow renders one activation requirement row: a contact
 // check or an entry test with its status and optional take-test action.
 func activationRequirementRow(icon iui.Icon, title, detail string, complete bool, onTake func()) {
@@ -260,7 +255,6 @@ func activationContent(
 
 		for i := range p.Tests {
 			test := p.Tests[i]
-			activationSeparator()
 			title := strings.TrimSpace(test.Title)
 			if title == "" {
 				title = test.Key

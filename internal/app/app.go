@@ -20,6 +20,7 @@ import (
 	"src.solsynth.dev/islandui/iuf/ui/markdown"
 	"src.solsynth.dev/islandui/iuf/ui/markdown/parser"
 	"src.solsynth.dev/islandui/iuf/ui/netimage"
+	"src.solsynth.dev/islandui/iuf/ui/video"
 )
 
 // solianMark is Solian's cloud-and-sun mark, drawn in the BrandLockup's tint.
@@ -70,12 +71,15 @@ type App struct {
 	reactions   *reactionsStore
 	postActions *postActionStore
 	stickers    *stickerStore
+	embeds      *embedStore
 	tasks       *taskStore
 	uploads     *uploadManager
 	notices     *notificationOverlayStore
 	calls       *callManager
 	callJoin    *chatCallJoin
 	timeline    *timeline
+	audio       *audioStore
+	openVideo   func(url string) (*ui.VideoPlayer, error)
 }
 
 // NewApp wires the app to its data source (the Solar Network client in main).
@@ -109,6 +113,7 @@ func NewApp(source Source, server string) *App {
 	a.reactions = newReactionStore()
 	a.postActions = newPostActionStore()
 	a.stickers = newStickerStore()
+	a.embeds = newEmbedStore(a)
 	a.tasks = newTaskStore()
 	a.uploads = newUploadManager(a)
 	a.notices = newNotificationOverlayStore()
@@ -121,6 +126,8 @@ func NewApp(source Source, server string) *App {
 	}
 	a.session.queries = newAppQueries(a)
 	a.timeline = newTimeline(a)
+	a.audio = newAudioStore(a)
+	a.openVideo = video.OpenURL
 	// Every navigation through the router — the app's own, a link, a back
 	// key or a gesture — clears transient chrome the same way.
 	a.nav.router.BeforeNavigate = func(ui.NavigationEvent) bool {
@@ -167,7 +174,9 @@ func (a *App) resetExplore() {
 func (a *App) openPost(p network.Post, forceFullPage bool) {
 	c := ui.Current()
 	isWide := c != nil && c.Size().Get().Width >= wideBreakpoint
-	if isWide && a.nav.router.Path() == pathExplore && !forceFullPage {
+	// Articles and blogs keep their own full-page reading layouts; every
+	// other post reads in the wide Explore detail pane.
+	if isWide && a.nav.router.Path() == pathExplore && !forceFullPage && p.Type != 1 && p.Type != 2 {
 		cp := p
 		a.nav.panePost.Set(&cp)
 		return
@@ -250,6 +259,27 @@ func (a *App) openTransaction(tx network.Transaction) {
 
 func (a *App) openChat() {
 	a.pushRoute(pathChat)
+}
+
+func (a *App) openChatRoom(roomID string) {
+	roomID = strings.TrimSpace(roomID)
+	if roomID == "" {
+		a.replaceRoute(pathChat)
+		return
+	}
+	target := chatRoomPath(roomID)
+	cur := a.nav.router.Path()
+	if cur == target {
+		return
+	}
+	c := ui.Current()
+	isWide := c != nil && c.Size().Get().Width >= wideBreakpoint
+	if isWide && (strings.HasPrefix(cur, pathSpaces+"/rooms/") || strings.HasPrefix(cur, "/chat/rooms/")) &&
+		cur != pathSpaces+"/rooms/new" && cur != "/chat/rooms/new" {
+		a.nav.router.Replace(target)
+		return
+	}
+	a.pushRoute(target)
 }
 
 func (a *App) openStickerMarketplace() {
@@ -368,6 +398,7 @@ func (a *App) View() {
 	c := ui.Current()
 	a.shell.dark = ui.NewSignal(ui.Untrack(c.Theme).Dark)
 	a.tasks.attach(c)
+	a.audio.attach(c)
 	lastAppearance := ""
 	ui.Effect(func() {
 		p := a.prefs.Get()
@@ -394,6 +425,7 @@ func (a *App) View() {
 	a.realtime.ctx = c
 	a.calls.attach(c)
 	ui.OnCleanup(a.realtime.stop)
+	ui.OnCleanup(a.audio.close)
 	if strings.TrimSpace(a.session.token) != "" {
 		if a.session.me.Peek() == nil {
 			a.fetchCurrentAccount(c, true)
@@ -403,11 +435,6 @@ func (a *App) View() {
 	}
 
 	wide := func() bool { return c.Size().Get().Width >= wideBreakpoint }
-	ui.Effect(func() {
-		if wide() && a.shell.menuOpen != nil && a.shell.menuOpen.Peek() {
-			a.shell.menuOpen.Set(false)
-		}
-	})
 	a.snackbar()
 	iui.Frame(iui.FrameOptions{
 		Title:   "Solar Network",
@@ -420,6 +447,7 @@ func (a *App) View() {
 	a.reactionDialogView()
 	a.postDeleteDialog()
 	a.stickerPackSheetView()
+	a.embedModalsView()
 	a.composeMenuView(c)
 	a.momentOverlay()
 	a.linkComposeView()
@@ -442,7 +470,7 @@ func (a *App) navActive(key string) bool {
 	case "realms":
 		return cur == pathRealms || pathIsRealmDetail(cur)
 	case "chat":
-		return cur == pathChat
+		return pathInChatSection(cur)
 	case "account":
 		return pathInAccountSection(cur)
 	case "wallet":
@@ -475,7 +503,6 @@ func (a *App) rail() {
 			a.railItem("dashboard", locales.NavDashboard(), icons.MaterialGridView),
 			a.railItem("explore", locales.NavExplore(), icons.MaterialExplore),
 			a.railItem("search", locales.NavSearch(), icons.MaterialSearch),
-			a.railItem("realms", locales.TabRealms(), icons.MaterialGroup),
 			chat,
 			a.accountNavItem(a.navActive("account")),
 			a.railItem("wallet", locales.NavWallet(), icons.MaterialAccountBalanceWallet),
@@ -515,11 +542,7 @@ func (a *App) accountNavItem(active bool) iui.RailItem {
 		name := me.DisplayName()
 		avatarURL := network.CurrentAccountPictureURL(a.session.server, me)
 		item.Custom = func(bool) ui.Element {
-			wrap := ui.Box().Style(s.Of(s.Width(28), s.Height(28), s.NoShrink(true)))
-			wrap.Children(func() {
-				remoteAvatar(name, avatarURL, iui.AvatarOptions{Size: iui.AvatarSm})
-			})
-			return wrap
+			return remoteAvatar(name, avatarURL, iui.AvatarOptions{SizePx: 21})
 		}
 	}
 	return item
@@ -537,6 +560,10 @@ func (a *App) bottomItems() []iui.RailItem {
 }
 
 func (a *App) onNav(it iui.RailItem) {
+	if it.Key == "menu" {
+		a.toggleMenu()
+		return
+	}
 	if a.shell.menuOpen != nil {
 		a.shell.menuOpen.Set(false)
 	}
@@ -568,13 +595,6 @@ func (a *App) onNav(it iui.RailItem) {
 		a.replaceRoute(pathCategories)
 	case "tools":
 		a.replaceRoute(pathSettings)
-	case "menu":
-		c := ui.Current()
-		if c.Size().Get().Width >= wideBreakpoint {
-			a.openSettings()
-			return
-		}
-		a.shell.menuOpen.Set(!a.shell.menuOpen.Peek())
 	default:
 		if c := ui.Current(); c != nil {
 			showSnackbar(c, locales.ComingSoon(it.Label))

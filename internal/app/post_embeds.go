@@ -58,10 +58,18 @@ func extractStandalonePostLinks(content string) []string {
 // work_status, location, survey, fund, calendar_event, notable_day) plus
 // inline PostLinkEmbed cards for standalone solian.app/posts/<uuid> links.
 func (a *App) postEmbeds(p network.Post) {
-	links := p.VisibleLinkEmbeds()
-	rawEmbeds := p.RawEmbeds()
-	postLinks := extractStandalonePostLinks(p.Content)
+	a.embedList(p.VisibleLinkEmbeds(), p.RawEmbeds(), p.Content, p.ID)
+}
 
+// chatMessageEmbeds renders Solian's EmbedListWidget for a chat message's
+// meta["embeds"] (link cards, surveys, funds, locations, calendar events,
+// notable days, work statuses) plus standalone post link cards.
+func (a *App) chatMessageEmbeds(m network.ChatMessage) {
+	a.embedList(m.LinkEmbeds(), m.RawEmbeds(), m.Content, "")
+}
+
+func (a *App) embedList(links []network.PostLinkEmbed, rawEmbeds []map[string]any, content, selfPostID string) {
+	postLinks := extractStandalonePostLinks(content)
 	if len(links) == 0 && len(rawEmbeds) == 0 && len(postLinks) == 0 {
 		return
 	}
@@ -88,7 +96,7 @@ func (a *App) postEmbeds(p network.Post) {
 			}
 		}
 		for _, id := range postLinks {
-			if id == p.ID {
+			if selfPostID != "" && id == selfPostID {
 				continue
 			}
 			a.inlinePostLinkEmbedCard(id)
@@ -347,7 +355,8 @@ func pulsarDomainIcon(domain string) iui.Icon {
 }
 
 // workStatusEmbedCard renders Solian's _WorkStatusEmbedCard (Pulsar media
-// progress, rating, status badge, cover artwork, and note).
+// progress, rating, status badge, cover artwork, note preview, and click to
+// open the work detail page or full note sheet).
 func (a *App) workStatusEmbedCard(emb map[string]any) {
 	domain := embedString(emb, "domain")
 	title := embedString(emb, "title")
@@ -358,6 +367,7 @@ func (a *App) workStatusEmbedCard(emb map[string]any) {
 	collectionName := embedString(emb, "collection_name")
 	status := embedString(emb, "status")
 	note := embedString(emb, "note")
+	catalogID := embedString(emb, "catalog_id")
 	artwork := embedFirstArtwork(emb)
 	rating, hasRating := embedInt(emb, "rating")
 	progress, hasProgress := embedInt(emb, "progress")
@@ -371,17 +381,31 @@ func (a *App) workStatusEmbedCard(emb map[string]any) {
 	if subtitle != "" {
 		metaParts = append(metaParts, subtitle)
 	}
+	metaStr := strings.Join(metaParts, " · ")
 
 	coverH := float32(72)
 	if strings.EqualFold(domain, "music") {
 		coverH = 52
 	}
 
-	card := ui.Column().Style(s.Of(
+	openNote := func() {
+		if a.embeds != nil {
+			a.embeds.openWorkStatusNote(title, metaStr, domain, artwork, status, rating, hasRating, note)
+		}
+	}
+
+	card := ui.ButtonBase().Label(title).Style(s.Of(
+		s.Direction(s.Vertical), s.Align(s.Stretch),
 		s.Width(s.Fill), s.Padding(12, 14), s.Gap(8),
 		s.Radius(iui.RadiusCard), s.Background(iui.Base200),
-		s.BorderWidth(1), s.BorderColor(iui.LineSoft),
+
+		s.Hover(s.Background(iui.Base300)), cardMotion,
 	))
+	if catalogID != "" {
+		card.OnClick(func() { a.openPulsarWork(catalogID) })
+	} else if note != "" {
+		card.OnClick(openNote)
+	}
 	card.Children(func() {
 		ui.Row().Style(s.Of(s.Direction(s.Horizontal), s.Width(s.Fill), s.Align(s.Start), s.Gap(12))).Children(func() {
 			if artwork != "" {
@@ -404,15 +428,30 @@ func (a *App) workStatusEmbedCard(emb map[string]any) {
 				ui.Row().Style(s.Of(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(4))).Children(func() {
 					icon.Element(13).Style(s.Of(s.Width(13), s.Height(13), s.TextColor(iui.Primary)))
 					ui.Text(locales.EmbedWorkStatus()).Style(s.Of(
-						s.Font(iui.FontSans), s.FontSize(11), s.FontWeight(s.Semibold), s.TextColor(iui.Primary),
+						s.Grow(1), s.MinWidth(0), s.Font(iui.FontSans), s.FontSize(11),
+						s.FontWeight(s.Semibold), s.TextColor(iui.Primary), s.SingleLine(true),
 					))
+					if catalogID != "" && note != "" {
+						noteBtn := ui.ButtonBase().Label(locales.PulsarNote()).Tooltip(locales.PulsarNote()).Style(s.Of(
+							s.Width(22), s.Height(22), s.Radius(iui.RadiusMark),
+							s.Align(s.Center), s.Justify(s.Center), s.NoShrink(true),
+							s.Background(s.Transparent), s.Hover(s.Background(iui.PillBg)),
+						))
+						noteBtn.OnClick(openNote)
+						noteBtn.Children(func() {
+							iui.GlyphIcon(icons.MaterialStickyNote2).Element(14).Style(s.Of(s.Width(14), s.Height(14), s.TextColor(iui.Primary)))
+						})
+					}
+					if catalogID != "" || note != "" {
+						iui.GlyphIcon(icons.MaterialChevronRight).Element(16).Style(s.Of(s.Width(16), s.Height(16), s.TextColor(iui.Faint), s.NoShrink(true)))
+					}
 				})
 				ui.Text(title).Style(s.Of(
 					s.Font(iui.FontSans), s.FontSize(14), s.FontWeight(s.Semibold),
 					s.TextColor(iui.BaseContent), s.MaxLines(2),
 				))
-				if len(metaParts) > 0 {
-					ui.Text(strings.Join(metaParts, " · ")).Style(s.Of(
+				if metaStr != "" {
+					ui.Text(metaStr).Style(s.Of(
 						s.Font(iui.FontSans), s.FontSize(12), s.TextColor(iui.Dim), s.SingleLine(true),
 					))
 				}
@@ -485,7 +524,7 @@ func parseWKTPoint(wkt string) (lat, lon float64, ok bool) {
 }
 
 // locationEmbedCard renders Solian's _LocationEmbedCard with name, address,
-// parsed WKT coordinates, and tap-to-open in OpenStreetMap.
+// parsed WKT coordinates, and tap-to-open the Location Detail sheet.
 func (a *App) locationEmbedCard(emb map[string]any) {
 	name := embedString(emb, "name")
 	address := embedString(emb, "address")
@@ -503,16 +542,17 @@ func (a *App) locationEmbedCard(emb map[string]any) {
 		s.Radius(iui.RadiusCard), s.Background(iui.Base200),
 		s.Hover(s.Background(iui.Base300)), cardMotion,
 	))
-	if hasCoords {
-		mapURL := fmt.Sprintf("https://www.openstreetmap.org/?mlat=%.6f&mlon=%.6f#map=15/%.6f/%.6f", lat, lon, lat, lon)
-		card.OnClick(func() { ui.Current().OpenURL(mapURL) })
-	}
+	card.OnClick(func() {
+		if a.embeds != nil {
+			a.embeds.openLocationEmbed(name, address, wkt)
+		}
+	})
 	card.Children(func() {
 		ui.Box().Style(s.Of(
 			s.Width(38), s.Height(38), s.Radius(19), s.Background(iui.RailActiveBg),
 			s.Align(s.Center), s.Justify(s.Center), s.NoShrink(true),
 		)).Children(func() {
-			iui.GlyphIcon(icons.MaterialPublic).Element(20).Style(s.Of(s.Width(20), s.Height(20), s.TextColor(iui.RailActiveInk)))
+			iui.GlyphIcon(icons.MaterialLocationOn).Element(20).Style(s.Of(s.Width(20), s.Height(20), s.TextColor(iui.RailActiveInk)))
 		})
 		ui.Column().Style(s.Of(s.Grow(1), s.MinWidth(0), s.Gap(2))).Children(func() {
 			ui.Text(displayTitle).Style(s.Of(
@@ -530,14 +570,12 @@ func (a *App) locationEmbedCard(emb map[string]any) {
 				))
 			}
 		})
-		if hasCoords {
-			iui.GlyphIcon(icons.MaterialOpenInNew).Element(16).Style(s.Of(s.Width(16), s.Height(16), s.TextColor(iui.Faint), s.NoShrink(true)))
-		}
+		iui.GlyphIcon(icons.MaterialChevronRight).Element(18).Style(s.Of(s.Width(18), s.Height(18), s.TextColor(iui.Faint), s.NoShrink(true)))
 	})
 }
 
 // surveyEmbedCard renders Solian's _SurveyEmbedCard, fetching survey details
-// via EmbedSource when available.
+// and opening the interactive survey answer page on tap.
 func (a *App) surveyEmbedCard(emb map[string]any) {
 	c := ui.Current()
 	id := embedString(emb, "id")
@@ -546,12 +584,35 @@ func (a *App) surveyEmbedCard(emb map[string]any) {
 		return
 	}
 	surveySig := ui.NewSignalFunc[*network.SurveySummary](nil, nil)
-	if es, ok := a.session.source.(EmbedSource); ok {
+	if ss, ok := a.session.source.(SurveySource); ok {
 		ctx, cancel := context.WithCancel(context.Background())
 		ui.OnCleanup(cancel)
 		go func() {
-			if s, err := es.GetSurvey(ctx, id); err == nil && s.ID != "" && c != nil {
-				c.Post(func() { surveySig.Set(&s) })
+			if full, err := ss.GetSurveyDetail(ctx, id); err == nil && full.ID != "" && c != nil {
+				qs := make([]any, len(full.Questions))
+				for i, q := range full.Questions {
+					qs[i] = q
+				}
+				var ua any
+				if full.UserAnswer != nil {
+					ua = full.UserAnswer
+				}
+				sum := network.SurveySummary{
+					ID:          full.ID,
+					Title:       full.Title,
+					Description: full.Description,
+					Questions:   qs,
+					UserAnswer:  ua,
+				}
+				c.Post(func() { surveySig.Set(&sum) })
+			}
+		}()
+	} else if es, ok := a.session.source.(EmbedSource); ok {
+		ctx, cancel := context.WithCancel(context.Background())
+		ui.OnCleanup(cancel)
+		go func() {
+			if sv, err := es.GetSurvey(ctx, id); err == nil && sv.ID != "" && c != nil {
+				c.Post(func() { surveySig.Set(&sv) })
 			}
 		}()
 	}
@@ -570,16 +631,19 @@ func (a *App) surveyEmbedCard(emb map[string]any) {
 			qCount = len(sv.Questions)
 			answered = sv.UserAnswer != nil
 		}
-		ui.Row().Style(s.Of(
+		card := ui.ButtonBase().Label(title).Style(s.Of(
 			s.Direction(s.Horizontal), s.Width(s.Fill), s.Align(s.Center),
 			s.Padding(12, 14), s.Gap(12),
 			s.Radius(iui.RadiusCard), s.Background(iui.Base200),
-		)).Children(func() {
+			s.Hover(s.Background(iui.Base300)), cardMotion,
+		))
+		card.OnClick(func() { a.openSurveyDetail(id) })
+		card.Children(func() {
 			ui.Box().Style(s.Of(
 				s.Width(38), s.Height(38), s.Radius(19), s.Background(iui.RailActiveBg),
 				s.Align(s.Center), s.Justify(s.Center), s.NoShrink(true),
 			)).Children(func() {
-				iui.GlyphIcon(icons.MaterialChecklist).Element(20).Style(s.Of(s.Width(20), s.Height(20), s.TextColor(iui.RailActiveInk)))
+				iui.GlyphIcon(icons.MaterialHowToVote).Element(20).Style(s.Of(s.Width(20), s.Height(20), s.TextColor(iui.RailActiveInk)))
 			})
 			ui.Column().Style(s.Of(s.Grow(1), s.MinWidth(0), s.Gap(3))).Children(func() {
 				ui.Text(title).Style(s.Of(
@@ -600,11 +664,13 @@ func (a *App) surveyEmbedCard(emb map[string]any) {
 			if answered {
 				iui.FilledGlyphIcon(icons.MaterialCheckCircle).Element(18).Style(s.Of(s.Width(18), s.Height(18), s.TextColor(iui.Primary), s.NoShrink(true)))
 			}
+			iui.GlyphIcon(icons.MaterialChevronRight).Element(18).Style(s.Of(s.Width(18), s.Height(18), s.TextColor(iui.Faint), s.NoShrink(true)))
 		})
 	})
 }
 
-// fundEmbedCard renders Solian's FundEnvelopeWidget for fund embeds.
+// fundEmbedCard renders Solian's FundEnvelopeWidget for fund embeds and opens
+// the interactive Fund Envelope modal (claim / contribute) on tap.
 func (a *App) fundEmbedCard(emb map[string]any) {
 	c := ui.Current()
 	id := embedString(emb, "id")
@@ -613,7 +679,16 @@ func (a *App) fundEmbedCard(emb map[string]any) {
 		return
 	}
 	fundSig := ui.NewSignalFunc[*network.WalletFund](nil, nil)
-	if es, ok := a.session.source.(EmbedSource); ok {
+	if fs, ok := a.session.source.(FundActionSource); ok {
+		ctx, cancel := context.WithCancel(context.Background())
+		ui.OnCleanup(cancel)
+		go func() {
+			if f, err := fs.GetWalletFund(ctx, id); err == nil && f.ID != "" && c != nil {
+				wf := f.WalletFund
+				c.Post(func() { fundSig.Set(&wf) })
+			}
+		}()
+	} else if es, ok := a.session.source.(EmbedSource); ok {
 		ctx, cancel := context.WithCancel(context.Background())
 		ui.OnCleanup(cancel)
 		go func() {
@@ -628,10 +703,12 @@ func (a *App) fundEmbedCard(emb map[string]any) {
 		title := locales.EmbedFund()
 		progress := float32(0)
 		amountLine := ""
+		statusText := ""
 		if f != nil {
 			if msg := strings.TrimSpace(f.Message); msg != "" {
 				title = msg
 			}
+			statusText = walletFundStatusLabel(f.Status)
 			if f.IsRaising {
 				if f.TargetAmount > 0 {
 					progress = float32(f.RaisedAmount / f.TargetAmount)
@@ -644,33 +721,49 @@ func (a *App) fundEmbedCard(emb map[string]any) {
 				amountLine = fmt.Sprintf("%.2f %s", f.TotalAmount, strings.ToUpper(f.Currency))
 			}
 		}
-		ui.Column().Style(s.Of(
+		card := ui.ButtonBase().Label(title).Style(s.Of(
+			s.Direction(s.Vertical), s.Align(s.Stretch),
 			s.Width(s.Fill), s.Padding(12, 14), s.Gap(8),
 			s.Radius(iui.RadiusCard), s.Background(iui.Base200),
-		)).Children(func() {
+			s.Hover(s.Background(iui.Base300)), cardMotion,
+		))
+		card.OnClick(func() {
+			if a.embeds != nil {
+				a.embeds.openFundEmbed(c, id)
+			}
+		})
+		card.Children(func() {
 			ui.Row().Style(s.Of(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(10))).Children(func() {
 				ui.Box().Style(s.Of(
 					s.Width(36), s.Height(36), s.Radius(18), s.Background(iui.RailActiveBg),
 					s.Align(s.Center), s.Justify(s.Center), s.NoShrink(true),
 				)).Children(func() {
-					iui.GlyphIcon(icons.MaterialAccountBalanceWallet).Element(18).Style(s.Of(s.Width(18), s.Height(18), s.TextColor(iui.RailActiveInk)))
+					iui.GlyphIcon(icons.MaterialCurrencyExchange).Element(18).Style(s.Of(s.Width(18), s.Height(18), s.TextColor(iui.RailActiveInk)))
 				})
 				ui.Column().Style(s.Of(s.Grow(1), s.MinWidth(0), s.Gap(2))).Children(func() {
 					ui.Text(title).Style(s.Of(
 						s.Font(iui.FontSans), s.FontSize(14), s.FontWeight(s.Semibold),
 						s.TextColor(iui.BaseContent), s.SingleLine(true),
 					))
+					if statusText != "" {
+						ui.Text(statusText).Style(s.Of(
+							s.Font(iui.FontSans), s.FontSize(11.5), s.TextColor(iui.Dim),
+						))
+					}
 				})
+				iui.GlyphIcon(icons.MaterialChevronRight).Element(18).Style(s.Of(s.Width(18), s.Height(18), s.TextColor(iui.Faint), s.NoShrink(true)))
 			})
 			if amountLine != "" {
 				ui.Column().Style(s.Of(s.Width(s.Fill), s.Gap(4))).Children(func() {
-					ui.Box().Style(s.Of(
-						s.Width(s.Fill), s.Height(6), s.Radius(3), s.Background(iui.Base300), s.Overflow(s.Clip),
-					)).Children(func() {
+					if f != nil && f.IsRaising {
 						ui.Box().Style(s.Of(
-							s.Width(s.Percent(progress*100)), s.Height(s.Fill), s.Radius(3), s.Background(iui.Primary),
-						))
-					})
+							s.Width(s.Fill), s.Height(6), s.Radius(3), s.Background(iui.Base300), s.Overflow(s.Clip),
+						)).Children(func() {
+							ui.Box().Style(s.Of(
+								s.Width(s.Percent(progress*100)), s.Height(s.Fill), s.Radius(3), s.Background(iui.Primary),
+							))
+						})
+					}
 					ui.Text(amountLine).Style(s.Of(
 						s.Font(iui.FontSans), s.FontSize(11.5), s.FontWeight(s.Medium), s.TextColor(iui.Dim),
 					))
@@ -680,13 +773,18 @@ func (a *App) fundEmbedCard(emb map[string]any) {
 	})
 }
 
-// calendarEventEmbedCard renders Solian's _CalendarEventEmbedCard.
+// calendarEventEmbedCard renders Solian's _CalendarEventEmbedCard with cover,
+// icon, countdown badge, and tap-to-open the calendar event detail page.
 func (a *App) calendarEventEmbedCard(emb map[string]any) {
 	c := ui.Current()
 	id := embedString(emb, "id")
 	if id == "" {
 		a.unavailableEmbedCard(locales.EmbedCalendarEvent())
 		return
+	}
+	now := time.Now()
+	if c != nil && !c.Now().IsZero() {
+		now = c.Now()
 	}
 	evSig := ui.NewSignalFunc[*network.CalendarEventSummary](nil, nil)
 	if es, ok := a.session.source.(EmbedSource); ok {
@@ -704,6 +802,10 @@ func (a *App) calendarEventEmbedCard(emb map[string]any) {
 		title := locales.EmbedCalendarEvent()
 		desc := ""
 		dateStr := ""
+		countdownText := ""
+		isPast := false
+		username := "unknown"
+		var bgURL, iconURL string
 		if ev != nil {
 			if strings.TrimSpace(ev.Title) != "" {
 				title = strings.TrimSpace(ev.Title)
@@ -711,34 +813,100 @@ func (a *App) calendarEventEmbedCard(emb map[string]any) {
 			desc = strings.TrimSpace(ev.Description)
 			if !ev.StartTime.IsZero() {
 				dateStr = ev.StartTime.Format("2006/01/02")
+				daysDiff := int(ev.StartTime.Sub(now).Hours() / 24)
+				if ev.StartTime.Before(now) {
+					isPast = true
+					d := -daysDiff
+					if d == 0 {
+						countdownText = locales.CountdownNow()
+					} else {
+						countdownText = locales.CountdownDaysPast(strconv.Itoa(d))
+					}
+				} else {
+					if daysDiff == 0 {
+						countdownText = locales.CountdownNow()
+					} else {
+						countdownText = locales.CountdownDaysFuture(strconv.Itoa(daysDiff))
+					}
+				}
+			}
+			if ev.Account != nil && strings.TrimSpace(ev.Account.Name) != "" {
+				username = strings.TrimSpace(ev.Account.Name)
+			}
+			if ev.Background != nil {
+				bgURL = network.FileURL(a.session.server, ev.Background.ID, ev.Background.URL)
+			}
+			if ev.Icon != nil {
+				iconURL = network.FileURL(a.session.server, ev.Icon.ID, ev.Icon.URL)
 			}
 		}
-		ui.Row().Style(s.Of(
-			s.Direction(s.Horizontal), s.Width(s.Fill), s.Align(s.Center),
-			s.Padding(12, 14), s.Gap(12),
-			s.Radius(iui.RadiusCard), s.Background(iui.Base200),
-		)).Children(func() {
-			ui.Box().Style(s.Of(
-				s.Width(38), s.Height(38), s.Radius(19), s.Background(iui.RailActiveBg),
-				s.Align(s.Center), s.Justify(s.Center), s.NoShrink(true),
+
+		card := ui.ButtonBase().Label(title).Style(s.Of(
+			s.Direction(s.Vertical), s.Align(s.Stretch), s.Width(s.Fill),
+			s.Radius(iui.RadiusCard), s.Background(iui.Base200), s.Overflow(s.Clip),
+			s.Padding(0), s.Hover(s.Background(iui.Base300)), cardMotion,
+		))
+		card.OnClick(func() { a.openCalendarEvent(username, id) })
+		card.Children(func() {
+			if bgURL != "" {
+				bg := netimage.Image(bgURL, netimage.Options{
+					Placeholder: iui.Base300,
+					Fit:         ui.Cover,
+					MaxSide:     800,
+				})
+				bg.Style(s.Of(s.Width(s.Fill), s.Height(92)))
+			}
+			ui.Row().Style(s.Of(
+				s.Direction(s.Horizontal), s.Width(s.Fill), s.Align(s.Center),
+				s.Padding(12, 14), s.Gap(12),
 			)).Children(func() {
-				iui.GlyphIcon(icons.MaterialCalendarMonth).Element(20).Style(s.Of(s.Width(20), s.Height(20), s.TextColor(iui.RailActiveInk)))
-			})
-			ui.Column().Style(s.Of(s.Grow(1), s.MinWidth(0), s.Gap(2))).Children(func() {
-				ui.Text(title).Style(s.Of(
-					s.Font(iui.FontSans), s.FontSize(14), s.FontWeight(s.Semibold),
-					s.TextColor(iui.BaseContent), s.SingleLine(true),
-				))
-				if dateStr != "" {
-					ui.Text(dateStr).Style(s.Of(
-						s.Font(iui.FontSans), s.FontSize(12), s.TextColor(iui.Primary),
-					))
+				if iconURL != "" {
+					ic := netimage.Image(iconURL, netimage.Options{
+						Placeholder: iui.RailActiveBg,
+						Fit:         ui.Cover,
+						MaxSide:     96,
+					})
+					ic.Style(s.Of(s.Width(38), s.Height(38), s.Radius(19), s.NoShrink(true)))
+				} else {
+					ui.Box().Style(s.Of(
+						s.Width(38), s.Height(38), s.Radius(19), s.Background(iui.RailActiveBg),
+						s.Align(s.Center), s.Justify(s.Center), s.NoShrink(true),
+					)).Children(func() {
+						iui.GlyphIcon(icons.MaterialCalendarMonth).Element(20).Style(s.Of(s.Width(20), s.Height(20), s.TextColor(iui.RailActiveInk)))
+					})
 				}
-				if desc != "" {
-					ui.Text(desc).Style(s.Of(
-						s.Font(iui.FontSans), s.FontSize(12), s.TextColor(iui.Dim), s.MaxLines(2),
+				ui.Column().Style(s.Of(s.Grow(1), s.MinWidth(0), s.Gap(3))).Children(func() {
+					ui.Text(title).Style(s.Of(
+						s.Font(iui.FontSans), s.FontSize(14), s.FontWeight(s.Semibold),
+						s.TextColor(iui.BaseContent), s.SingleLine(true),
 					))
-				}
+					if dateStr != "" {
+						ui.Text(dateStr).Style(s.Of(
+							s.Font(iui.FontSans), s.FontSize(12), s.TextColor(iui.Primary),
+						))
+					}
+					if desc != "" {
+						ui.Text(desc).Style(s.Of(
+							s.Font(iui.FontSans), s.FontSize(12), s.TextColor(iui.Dim), s.MaxLines(2),
+						))
+					}
+					if countdownText != "" {
+						bg := iui.RailActiveBg
+						fg := iui.RailActiveInk
+						if isPast {
+							bg = iui.Base300
+							fg = iui.Dim
+						}
+						ui.Box().Style(s.Of(
+							s.Padding(2, 8), s.Radius(iui.RadiusCapsule), s.Background(bg),
+						)).Children(func() {
+							ui.Text(countdownText).Style(s.Of(
+								s.Font(iui.FontSans), s.FontSize(11), s.FontWeight(s.Semibold), s.TextColor(fg),
+							))
+						})
+					}
+				})
+				iui.GlyphIcon(icons.MaterialChevronRight).Element(18).Style(s.Of(s.Width(18), s.Height(18), s.TextColor(iui.Faint), s.NoShrink(true)))
 			})
 		})
 	})
@@ -822,7 +990,7 @@ func (a *App) inlinePostLinkEmbedCard(postID string) {
 			s.Direction(s.Vertical), s.Align(s.Stretch), s.Width(s.Fill),
 			s.Padding(12), s.Gap(6),
 			s.Radius(iui.RadiusCard), s.Background(iui.Base200),
-			s.BorderWidth(1), s.BorderColor(iui.LineSoft),
+
 			s.Hover(s.Background(iui.Base300)), cardMotion,
 		))
 		btn.OnClick(func() { a.openPost(lp, false) })

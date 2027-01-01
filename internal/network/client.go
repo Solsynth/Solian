@@ -699,8 +699,17 @@ func (c *Client) MarkNotificationRead(ctx context.Context, id string) error {
 // CreatePost publishes a new post to Solar Network.
 func (c *Client) CreatePost(ctx context.Context, req CreatePostRequest) (Post, error) {
 	var post Post
-	err := c.postJSON(ctx, "/sphere/posts", req, &post)
+	err := c.postJSON(ctx, postPublisherPath("/sphere/posts", req.Publisher), req, &post)
 	return post, err
+}
+
+// postPublisherPath appends the ?pub= publisher selector Solian's API takes
+// on post create and update when a publisher name is given.
+func postPublisherPath(path, publisher string) string {
+	if publisher = strings.TrimSpace(publisher); publisher == "" {
+		return path
+	}
+	return path + "?pub=" + url.QueryEscape(publisher)
 }
 
 // GetCurrentAccount fetches the signed-in user profile.

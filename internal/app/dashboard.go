@@ -623,7 +623,7 @@ func (a *App) dashCustomizeButton(st *dashboardState, floating bool) {
 	if floating {
 		base = s.Of(base, chatFloatSurface)
 	} else {
-		base = s.Of(base, s.Background(iui.RailActiveBg), s.BorderWidth(1), s.BorderColor(chatCanvasBorder))
+		base = s.Of(base, s.Background(iui.RailActiveBg))
 	}
 	btn := ui.ButtonBase().Label(locales.DashCustomize()).Style(base)
 	btn.OnClick(func() { st.customizeOpen.Set(true) })

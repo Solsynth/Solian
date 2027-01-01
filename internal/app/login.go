@@ -622,7 +622,7 @@ func authFormHeader(icon iui.Icon, title, subtitle string) {
 }
 
 // authAltMethodsRow matches Solian's AuthAltMethodsRow: left label (maxWidth
-// 120) + hairline divider + circular tonal method icon buttons.
+// 120) + circular tonal method icon buttons.
 func authAltMethodsRow(label string, buttons func()) {
 	ui.Row().Style(s.Of(
 		s.Direction(s.Horizontal), s.Width(s.Fill), s.Align(s.Center),
@@ -634,7 +634,6 @@ func authAltMethodsRow(label string, buttons func()) {
 			))
 		})
 		ui.Box().Style(s.Of(s.Width(12), s.NoShrink(true)))
-		ui.Box().Style(s.Of(s.Grow(1), s.Height(1), s.Background(iui.LineSoft)))
 		ui.Box().Style(s.Of(s.Width(12), s.NoShrink(true)))
 		ui.Row().Style(s.Of(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(authGapSm), s.NoShrink(true))).Children(buttons)
 	})
@@ -853,14 +852,13 @@ func authFactorRadioList(
 					}
 				})
 				// Trailing radio ring.
-				borderCol := iui.Line
+				ringBg := iui.Base300
 				if isSelected {
-					borderCol = iui.Primary
+					ringBg = iui.PrimarySoft
 				}
 				ui.Box().Style(s.Of(
 					s.Width(20), s.Height(20), s.Radius(10), s.NoShrink(true),
-					s.BorderWidth(2), s.BorderColor(borderCol),
-					s.Align(s.Center), s.Justify(s.Center),
+					s.Background(ringBg), s.Align(s.Center), s.Justify(s.Center),
 				)).Children(func() {
 					if isSelected {
 						ui.Box().Style(s.Of(

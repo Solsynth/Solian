@@ -133,15 +133,13 @@ func (a *App) notificationsPage(wide func() bool) {
 								item := n
 								unread := item.ViewedAt == nil
 								rowBg := iui.CardBg
-								rowBorder := chatCanvasBorder
 								if unread {
 									rowBg = iui.Tint
-									rowBorder = iui.Primary.Alpha(0.22)
 								}
 								ui.Row().Style(s.Of(
 									s.Direction(s.Horizontal), s.Width(s.Fill), s.Padding(12, 16), s.Gap(12),
 									s.Align(s.Center), s.Radius(iui.RadiusCard), s.Background(rowBg),
-									s.BorderWidth(1), s.BorderColor(rowBorder),
+
 									s.Hover(s.Background(iui.CardBgHover)), cardMotion,
 								)).Children(func() {
 									dotColor := s.Transparent

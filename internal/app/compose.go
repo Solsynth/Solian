@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"net/url"
+	"slices"
 	"strings"
 	"sync/atomic"
 
@@ -65,6 +66,13 @@ type composeStore struct {
 	linkOpen       *ui.Signal[bool]
 	linkState      *composeState
 	draftsDirty    *ui.Signal[int]
+
+	// Managed publishers and default publishing settings for the composer
+	// and quick-reply publisher switchers.
+	publishers        *ui.Signal[[]network.Publisher]
+	pubSettings       *ui.Signal[*network.PublishingSettings]
+	publishersLoading *ui.Signal[bool]
+	publishersFetched bool
 }
 
 func newComposeStore() *composeStore {
@@ -75,39 +83,52 @@ func newComposeStore() *composeStore {
 		momentExpanded: ui.NewSignal(false),
 		linkOpen:       ui.NewSignal(false),
 		draftsDirty:    ui.NewSignal(0),
+
+		publishers:        ui.NewSignalFunc[[]network.Publisher](nil, nil),
+		pubSettings:       ui.NewSignalFunc[*network.PublishingSettings](nil, nil),
+		publishersLoading: ui.NewSignal(false),
 	}
 }
 
 // composeState is the live draft of one composer surface. The rich text
 // document owns the body; the title, description and link are signals.
 type composeState struct {
-	mode         composeMode
-	title        *ui.Signal[string]
-	description  *ui.Signal[string]
-	linkURL      *ui.Signal[string]
-	doc          *richtext.Document
-	publishing   *ui.Signal[bool]
-	stickersOpen *ui.Signal[bool]
-	attachments  *ui.Signal[[]*composerAttachment]
-	editingID    string
-	target       *composeTarget
+	mode          composeMode
+	title         *ui.Signal[string]
+	description   *ui.Signal[string]
+	linkURL       *ui.Signal[string]
+	doc           *richtext.Document
+	publishing    *ui.Signal[bool]
+	stickersOpen  *ui.Signal[bool]
+	featuresOpen  *ui.Signal[bool]
+	attachments   *ui.Signal[[]*composerAttachment]
+	embeds        *ui.Signal[[]map[string]any]
+	editingID     string
+	target        *composeTarget
+	publisher     *ui.Signal[*network.Publisher]
+	publisherOpen *ui.Signal[bool]
 }
 
 func newComposeState(mode composeMode) *composeState {
 	return &composeState{
-		mode:         mode,
-		title:        ui.NewSignal(""),
-		description:  ui.NewSignal(""),
-		linkURL:      ui.NewSignal(""),
-		doc:          richtext.NewDocument(richtext.ParseMarkdown("")),
-		publishing:   ui.NewSignal(false),
-		stickersOpen: ui.NewSignal(false),
-		attachments:  ui.NewSignalFunc[[]*composerAttachment](nil, nil),
+		mode:          mode,
+		title:         ui.NewSignal(""),
+		description:   ui.NewSignal(""),
+		linkURL:       ui.NewSignal(""),
+		doc:           richtext.NewDocument(richtext.ParseMarkdown("")),
+		publishing:    ui.NewSignal(false),
+		stickersOpen:  ui.NewSignal(false),
+		featuresOpen:  ui.NewSignal(false),
+		attachments:   ui.NewSignalFunc[[]*composerAttachment](nil, nil),
+		embeds:        ui.NewSignalFunc[[]map[string]any](nil, nil),
+		publisher:     ui.NewSignalFunc[*network.Publisher](nil, nil),
+		publisherOpen: ui.NewSignal(false),
 	}
 }
 
 // composeToolbarActions are the composer's editor-toolbar actions: attach
-// files and toggle the sticker picker, beside the formatting tools.
+// files, toggle the shared Features/embed picker panel, and toggle the sticker
+// picker, beside the formatting tools.
 func composeToolbarActions(a *App, st *composeState) []iui.RichTextToolbarAction {
 	if st == nil {
 		return nil
@@ -121,14 +142,66 @@ func composeToolbarActions(a *App, st *composeState) []iui.RichTextToolbarAction
 			},
 		},
 		{
+			Label:  locales.ChatComposerFeatures(),
+			Icon:   iui.GlyphIcon(icons.MaterialAddCircle),
+			Active: func() bool { return st.featuresOpen.Get() },
+			OnClick: func() {
+				next := !st.featuresOpen.Peek()
+				st.featuresOpen.Set(next)
+				if next {
+					st.stickersOpen.Set(false)
+				}
+			},
+		},
+		{
 			Label:  locales.Stickers(),
 			Icon:   iui.GlyphIcon(icons.MaterialStickyNote2),
 			Active: func() bool { return st.stickersOpen.Get() },
 			OnClick: func() {
-				st.stickersOpen.Set(!st.stickersOpen.Peek())
+				next := !st.stickersOpen.Peek()
+				st.stickersOpen.Set(next)
+				if next {
+					st.featuresOpen.Set(false)
+				}
 			},
 		},
 	}
+}
+
+// composeEmbedPreviews renders the shared dismissible embed preview tiles
+// above the attachment strip (Survey, Fund, Location, Calendar Event, Work Status).
+func (a *App) composeEmbedPreviews(st *composeState) {
+	if st == nil || st.embeds == nil {
+		return
+	}
+	a.composerEmbedBanners(st.embeds)
+}
+
+// composeFeaturesPanel is the expandable Features panel under the editor,
+// sharing the exact same embed pickers as the chat composer's Features tab.
+func (a *App) composeFeaturesPanel(st *composeState) {
+	if st == nil || st.featuresOpen == nil {
+		return
+	}
+	ui.Show(st.featuresOpen.Get, func() {
+		panel := ui.Column().Style(s.Of(
+			s.Width(s.Fill), s.Padding(10),
+			s.Radius(iui.RadiusControl), s.Background(iui.Base200), s.Overflow(s.Clip),
+			composeSheetMotion,
+			s.Enter(s.Opacity(0), s.Y(-6)), s.Exit(s.Opacity(0), s.Y(-6)),
+		))
+		panel.Children(func() {
+			ui.Row().Style(s.Of(
+				s.Direction(s.Horizontal), s.Width(s.Fill), s.Wrap(true),
+				s.GapX(8), s.GapY(8),
+			)).Children(func() {
+				a.composerFeatureTiles(false, func(emb map[string]any) {
+					setEmbedInSignal(st.embeds, emb)
+					st.featuresOpen.Set(false)
+				})
+			})
+		})
+	})
 }
 
 // composeStickerPanel is the expandable sticker picker under the editor.
@@ -230,6 +303,10 @@ func seedComposeState(st *composeState, p network.Post) {
 		return
 	}
 	st.editingID = p.ID
+	if p.Publisher != nil {
+		pub := *p.Publisher
+		st.publisher.Set(&pub)
+	}
 	st.title.Set(strings.TrimSpace(p.Title))
 	st.description.Set(strings.TrimSpace(p.Description))
 	content := p.Content
@@ -249,6 +326,9 @@ func seedComposeState(st *composeState, p network.Post) {
 			})
 		}
 		st.attachments.Set(atts)
+	}
+	if rawEmbeds := p.RawEmbeds(); len(rawEmbeds) > 0 {
+		st.embeds.Set(slices.Clone(rawEmbeds))
 	}
 }
 
@@ -281,9 +361,11 @@ func (a *App) publishCompose(c *ui.Context, st *composeState, onDone func()) {
 		return
 	}
 	atts := st.attachments.Peek()
+	embeds := slices.Clone(st.embeds.Peek())
 	req := network.CreatePostRequest{
 		Title:       strings.TrimSpace(st.title.Peek()),
 		Description: strings.TrimSpace(st.description.Peek()),
+		Embeds:      embeds,
 	}
 	var published string
 	switch st.mode {
@@ -298,7 +380,7 @@ func (a *App) publishCompose(c *ui.Context, st *composeState, onDone func()) {
 		published = locales.ComposeLinkPublished()
 	case composeArticle:
 		body := strings.TrimSpace(st.doc.Text().Markdown())
-		if body == "" && req.Title == "" && len(atts) == 0 {
+		if body == "" && req.Title == "" && len(atts) == 0 && len(embeds) == 0 {
 			return
 		}
 		req.Type = 1
@@ -306,7 +388,7 @@ func (a *App) publishCompose(c *ui.Context, st *composeState, onDone func()) {
 		published = locales.ComposeArticlePublished()
 	default:
 		body := strings.TrimSpace(st.doc.Text().Markdown())
-		if body == "" && len(atts) == 0 {
+		if body == "" && len(atts) == 0 && len(embeds) == 0 {
 			return
 		}
 		req.Type = 0
@@ -322,6 +404,9 @@ func (a *App) publishCompose(c *ui.Context, st *composeState, onDone func()) {
 		case composeTargetChain:
 			req.ChainedPostID = st.target.post.ID
 		}
+	}
+	if pub := a.composePublishPublisher(st); pub != nil {
+		req.Publisher = strings.TrimSpace(pub.Name)
 	}
 	cs, ok := a.composeAuthed()
 	if !ok {
@@ -513,6 +598,7 @@ func (a *App) articleComposePage(wide func() bool) {
 				if _, ok := a.composeAuthed(); !ok {
 					a.composeSignInBanner()
 				}
+				a.composePublisherBar(st)
 				ui.Show(func() bool { return preview.Get() && !wide() }, func() {
 					a.articlePreviewPane(st, true)
 				})
@@ -548,7 +634,9 @@ func (a *App) articleComposePage(wide func() bool) {
 								},
 							})
 							ed.Style(s.Of(s.Grow(1), s.MinHeight(0)))
+							a.composeEmbedPreviews(st)
 							a.composeAttachmentStrip(st)
+							a.composeFeaturesPanel(st)
 							a.composeStickerPanel(st)
 						})
 						ui.Show(func() bool { return preview.Get() && wide() }, func() {
@@ -588,6 +676,7 @@ func (a *App) articleComposePage(wide func() bool) {
 				})
 			})
 		})
+		a.composePublisherDialog(st)
 	})
 }
 
@@ -730,6 +819,7 @@ func (a *App) composePostPage(wide func() bool) {
 			))
 			col.Children(func() {
 				composeTargetBanner(st)
+				a.composePublisherBar(st)
 				iui.TextField(st.title, iui.FieldOptions{
 					Label:       locales.ComposeTitleLabel(),
 					Placeholder: locales.ComposeTitlePlaceholder(),
@@ -747,10 +837,13 @@ func (a *App) composePostPage(wide func() bool) {
 					},
 				})
 				ed.Style(s.Of(s.Grow(1), s.MinHeight(0)))
+				a.composeEmbedPreviews(st)
 				a.composeAttachmentStrip(st)
+				a.composeFeaturesPanel(st)
 				a.composeStickerPanel(st)
 			})
 		})
+		a.composePublisherDialog(st)
 	})
 }
 
@@ -835,6 +928,7 @@ func (a *App) momentOverlay() {
 		if st == nil {
 			return
 		}
+		a.composePublisherDialog(st)
 		ui.Overlay(func() {
 			margin := func() float32 {
 				if c.Size().Get().Width >= wideBreakpoint {
@@ -928,6 +1022,7 @@ func (a *App) momentOverlay() {
 					))
 					body.Children(func() {
 						composeTargetBanner(st)
+						a.composePublisherBar(st)
 						iui.TextField(st.title, iui.FieldOptions{
 							Label:       locales.ComposeTitleLabel(),
 							Placeholder: locales.ComposeTitlePlaceholder(),
@@ -945,7 +1040,9 @@ func (a *App) momentOverlay() {
 							},
 						})
 						ed.Style(s.Of(s.Grow(1), s.MinHeight(0)))
+						a.composeEmbedPreviews(st)
 						a.composeAttachmentStrip(st)
+						a.composeFeaturesPanel(st)
 						a.composeStickerPanel(st)
 					})
 				})
@@ -998,6 +1095,7 @@ func (a *App) linkComposeView() {
 			))
 			body.Children(func() {
 				ui.Text(locales.ComposeLinkHint()).Style(iui.VoiceStyle, s.FontSize(12.5))
+				a.composePublisherBar(st)
 				linkField := iui.TextField(st.linkURL, iui.FieldOptions{
 					Label:       locales.ComposeLinkURL(),
 					Placeholder: "https://",
@@ -1031,4 +1129,7 @@ func (a *App) linkComposeView() {
 			})
 		})
 	})
+	if st := a.compose.linkState; st != nil {
+		a.composePublisherDialog(st)
+	}
 }

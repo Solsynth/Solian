@@ -321,20 +321,20 @@ func chatCallEmitVideo(room *livekit.FakeRoom, identity, sid string, source webr
 
 func TestChatCallsOpenRoutes(t *testing.T) {
 	app := NewApp(newChatCallsStub(), network.DefaultServer)
-	if got := chatCallPath(" r-dev "); got != "/chat/rooms/r-dev/call" {
+	if got := chatCallPath(" r-dev "); got != "/spaces/rooms/r-dev/call" {
 		t.Fatalf("chatCallPath = %q", got)
 	}
 	// Without an active call the entry opens the Join Call sheet over the
 	// current page instead of navigating to the dedicated call page.
 	app.openChatCall("r-dev")
-	if got := app.nav.router.Path(); got == "/chat/rooms/r-dev/call" {
+	if got := app.nav.router.Path(); got == "/spaces/rooms/r-dev/call" {
 		t.Fatalf("join navigated to the call page: %q", got)
 	}
 	if !app.callJoin.open.Peek() || app.callJoin.roomID.Peek() != "r-dev" {
 		t.Fatalf("join sheet = open %v room %q", app.callJoin.open.Peek(), app.callJoin.roomID.Peek())
 	}
 	app.openChatCallInvite("r-dev")
-	if got := app.nav.router.Path(); got != "/chat/rooms/r-dev/call" {
+	if got := app.nav.router.Path(); got != "/spaces/rooms/r-dev/call" {
 		t.Fatalf("call invite route = %q", got)
 	}
 	if got := app.nav.router.Query(chatCallInviteQueryKey); got != "1" {
@@ -932,7 +932,7 @@ func TestChatCallRoomBanner(t *testing.T) {
 			tt.HasText("Launch Room") &&
 			tt.HasText(locales.ChatCallJoin())
 	})
-	if got := app.nav.router.Path(); got == "/chat/rooms/r-dev/call" {
+	if got := app.nav.router.Path(); got == "/spaces/rooms/r-dev/call" {
 		t.Fatalf("banner join navigated to the call page: %q", got)
 	}
 

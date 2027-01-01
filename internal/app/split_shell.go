@@ -32,7 +32,6 @@ func (a *App) splitShell(wide func() bool, sidebar, content func()) {
 				s.Grow(3), s.MinWidth(0), s.Height(s.Fill),
 				s.Radius(iui.RadiusCard), s.Overflow(s.Clip),
 				s.Background(iui.ChatCanvasBg),
-				s.BorderWidth(1), s.BorderColor(chatCanvasBorder),
 			))
 			right.Children(content)
 		})

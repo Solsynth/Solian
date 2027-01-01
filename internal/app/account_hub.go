@@ -590,7 +590,7 @@ func unauthActionCard(icon iui.Icon, title, description string, onClick func()) 
 		s.Direction(s.Vertical), s.Width(s.Fill),
 		s.Padding(20, 18), s.Gap(8), s.Align(s.Center),
 		s.Radius(iui.RadiusCard), s.Background(iui.CardBg),
-		s.BorderWidth(1), s.BorderColor(chatCanvasBorder),
+
 		s.Hover(s.Background(iui.CardBgHover)),
 		s.Pressed(s.Background(iui.Base300)),
 		cardMotion,
@@ -743,7 +743,7 @@ func (a *App) accountUnactivatedCard(c *ui.Context) {
 		btn := ui.ButtonBase().Label(locales.AccountActivationRequirements()).Style(s.Of(
 			s.MarginTop(10), s.Width(s.Fill), s.MinHeight(40),
 			s.Align(s.Center), s.Justify(s.Center),
-			s.Radius(iui.RadiusCapsule), s.BorderWidth(1), s.BorderColor(iui.Line),
+			s.Radius(iui.RadiusCapsule),
 			s.Background(s.Transparent), s.TextColor(iui.Primary),
 			s.Font(iui.FontSans), s.FontSize(13.5), s.FontWeight(s.Semibold),
 			s.Hover(s.Background(iui.PrimarySoft)),

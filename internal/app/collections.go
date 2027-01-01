@@ -605,7 +605,6 @@ func (a *App) postCollectionsPage(publisher string, wide func() bool) {
 											moreBtn.Menu(func(m *ui.Menu) {
 												m.Item(locales.CollectionOpen()).OnClick(func() { openDetail(item) })
 												m.Item(locales.Edit()).OnClick(func() { openEditor(&item) })
-												m.Separator()
 												m.Item(locales.Delete()).Danger().OnClick(func() {
 													cp := item
 													deleteTarget.Set(&cp)

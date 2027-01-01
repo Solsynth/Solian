@@ -426,6 +426,48 @@
   "@resetView": {
     "description": "The accessible label of the lightbox's reset-view button."
   },
+  "viewVideo": "Play video {name}",
+  "@viewVideo": {
+    "description": "The accessible label of a video attachment's card.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "clip.mp4"
+      }
+    }
+  },
+  "audioPlay": "Play {name}",
+  "@audioPlay": {
+    "description": "The accessible label of an audio attachment's play button.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "song.mp3"
+      }
+    }
+  },
+  "audioPause": "Pause {name}",
+  "@audioPause": {
+    "description": "The accessible label of an audio attachment's pause button.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "song.mp3"
+      }
+    }
+  },
+  "audioReady": "Ready to play",
+  "@audioReady": {
+    "description": "An audio attachment's status before it plays."
+  },
+  "audioFailed": "Couldn't play this audio",
+  "@audioFailed": {
+    "description": "An audio attachment's status when it cannot be played."
+  },
+  "attachmentPreviewFailed": "Couldn't load preview",
+  "@attachmentPreviewFailed": {
+    "description": "The fallback when a document attachment preview cannot load."
+  },
   "searchPlaceholder": "Search posts or realms…",
   "@searchPlaceholder": {
     "description": "Placeholder text inside the universal search input."
@@ -2638,7 +2680,7 @@
   "@today": {
     "description": "Generic today action label."
   },
-  "loading": "Loading…",
+  "loading": "Loading...",
   "@loading": {
     "description": "Generic loading label."
   },
@@ -3366,7 +3408,7 @@
   "@chatComposerCode": {
     "description": "Chat composer formatting action: code block."
   },
-  "chatComposerFeatures": "Formatting",
+  "chatComposerFeatures": "Features",
   "@chatComposerFeatures": {
     "description": "Chat composer drawer tab: formatting actions."
   },
@@ -10050,5 +10092,27 @@
   "postDeleted": "Post deleted",
   "postQuickReply": "Quick reply",
   "postQuickReplyPlaceholder": "Write a reply…",
-  "send": "Send"
+  "send": "Send",
+  "embedLocationSearchHint": "Search places…",
+  "embedLocationNameHint": "Location name",
+  "embedLocationAddressHint": "Address (optional)",
+  "embedLocationLatitude": "Latitude",
+  "embedLocationLongitude": "Longitude",
+  "embedLocationCoordinates": "Coordinates",
+  "embedSurveysRecent": "Recent surveys",
+  "embedFundsRecent": "Recent funds",
+  "embedCalendarEventLinked": "Calendar event attached",
+  "embedFundClaim": "Claim",
+  "embedSearch": "Search",
+  "publisher": "Publisher",
+  "openBlog": "Open Blog",
+  "publishersEmpty": "No publishers yet",
+  "publishersEmptyDescription": "You need to create a publisher to start publishing your posts.",
+  "resizePanel": "Resize panel",
+  "play": "Play",
+  "pause": "Pause",
+  "mute": "Mute",
+  "unmute": "Unmute",
+  "seek": "Seek",
+  "videoPlaybackFailed": "Couldn't play this video"
 }

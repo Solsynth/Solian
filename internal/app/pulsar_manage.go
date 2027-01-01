@@ -624,7 +624,7 @@ func pulsarCheckRow(label, desc string, value *ui.Signal[bool]) ui.Element {
 					iui.GlyphIcon(icons.MaterialCheck).Element(15).Style(s.Of(s.Width(15), s.Height(15), s.TextColor(iui.PrimaryContent)))
 				})
 			} else {
-				box.Style(s.Of(s.Background(s.Transparent), s.BorderWidth(1.5), s.BorderColor(iui.Base300)))
+				box.Style(s.Of(s.Background(iui.Base300)))
 			}
 		})
 		ui.Column().Style(s.Of(s.Grow(1), s.MinWidth(0), s.Gap(2))).Children(func() {
@@ -689,7 +689,7 @@ func pulsarToggleRow(label, desc string, on func() bool, onClick func()) ui.Elem
 					iui.GlyphIcon(icons.MaterialCheck).Element(15).Style(s.Of(s.Width(15), s.Height(15), s.TextColor(iui.PrimaryContent)))
 				})
 			} else {
-				box.Style(s.Of(s.Background(s.Transparent), s.BorderWidth(1.5), s.BorderColor(iui.Base300)))
+				box.Style(s.Of(s.Background(iui.Base300)))
 			}
 		})
 		ui.Column().Style(s.Of(s.Grow(1), s.MinWidth(0), s.Gap(2))).Children(func() {
@@ -3358,7 +3358,6 @@ func (a *App) pulsarWorkTrackCard(st *pulsarWorkState, c *ui.Context, src Pulsar
 			pulsarErrorText(msg)
 		}
 
-		ui.Box().Style(s.Of(s.Width(s.Fill), s.Height(1), s.Background(iui.LineSoft), s.MarginY(4)))
 		pulsarSectionHeader(iui.GlyphIcon(icons.MaterialRateReview), locales.WorkDetailYourReview(), nil)
 		pulsarChipGroup(st.rating, pulsarRatingOptions())
 		bodyFe := iui.TextArea(st.body, iui.FieldOptions{

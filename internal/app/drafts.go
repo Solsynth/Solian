@@ -438,7 +438,6 @@ func (a *App) draftRow(c *ui.Context, now time.Time, p network.Post, act *draftR
 					m.Item(locales.PostPublishNow()).OnClick(act.onPublishNow)
 					m.Item(locales.DraftUnschedule()).OnClick(act.onUnschedule)
 				}
-				m.Separator()
 				m.Item(locales.DeleteDraft()).OnClick(act.onDelete)
 			})
 			more.Children(func() {

@@ -450,13 +450,7 @@ func (a *App) chatGroupsPage(wide func() bool) {
 									s.Width(34), s.Height(34), s.Radius(iui.RadiusCapsule),
 									s.Background(chatGroupColor(colorHex)),
 									s.Align(s.Center), s.Justify(s.Center),
-									s.BorderWidth(2),
 								))
-								if selected {
-									swatch.Style(s.Of(s.BorderColor(iui.BaseContent)))
-								} else {
-									swatch.Style(s.Of(s.BorderColor(s.Transparent)))
-								}
 								swatch.OnClick(func() { editorColor.Set(colorHex) })
 								swatch.Children(func() {
 									if selected {
@@ -484,7 +478,7 @@ func (a *App) chatGroupsPage(wide func() bool) {
 								iui.ButtonMotion,
 							))
 							if selected {
-								btn.Style(s.Of(s.Background(iui.Base300), s.BorderWidth(1.5), s.BorderColor(iui.Primary)))
+								btn.Style(s.Of(s.Background(iui.PrimarySoft)))
 							}
 							btn.OnClick(func() { editorIcon.Set(iconID) })
 							btn.Children(func() { chatGroupMark(editorColor.Peek(), iconID) })

@@ -105,6 +105,30 @@ func TestNavRailAccountAndChatBadges(t *testing.T) {
 	}
 }
 
+func TestRailAvatarCenteredInRail(t *testing.T) {
+	src := narrowSource(2)
+	app, tt := newTestApp(src, 1280, 900)
+	defer tt.Close()
+	app.session.me.Set(&network.CurrentAccount{ID: "u1", Name: "alice", Nick: "Alice"})
+	pumpUntil(t, tt, "account avatar in rail", func() bool {
+		_, ok := tt.Find("Alice")
+		return ok
+	})
+	avatar, _ := tt.Find("Alice")
+	item, ok := tt.Find(locales.NavAccount())
+	if !ok {
+		t.Fatalf("rail account item missing: %q", tt.Texts())
+	}
+	if d := avatar.Center().X - item.Center().X; d < -0.5 || d > 0.5 {
+		t.Fatalf("rail avatar center x = %.1f, rail item center x = %.1f (offset %.1f), want centered",
+			avatar.Center().X, item.Center().X, d)
+	}
+	if d := avatar.Center().Y - item.Center().Y; d < -0.5 || d > 0.5 {
+		t.Fatalf("rail avatar center y = %.1f, rail item center y = %.1f (offset %.1f), want centered",
+			avatar.Center().Y, item.Center().Y, d)
+	}
+}
+
 func TestChatUnreadRulesMatchSolian(t *testing.T) {
 	if chatAffectsUnreadState(network.ChatMessage{Type: "placeholder"}) {
 		t.Fatal("placeholder must not affect unread state")

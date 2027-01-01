@@ -95,7 +95,7 @@ func (a *App) aboutPage(wide func() bool) {
 			col.Children(func() {
 				ui.Column().Style(s.Of(
 					s.Width(s.Fill), s.Radius(iui.RadiusCard), s.Background(iui.CardBg),
-					s.BorderWidth(1), s.BorderColor(chatCanvasBorder),
+
 					s.Padding(24), s.Gap(12), s.Align(s.Center),
 				)).Children(func() {
 					iui.BrandLockup(iui.BrandLockupOptions{Name: "Solian", Tagline: "Solar Network", Icon: iui.SVGIcon(solianMark)})

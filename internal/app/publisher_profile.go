@@ -1121,7 +1121,6 @@ func (a *App) publisherProfileHeaderMenu(st *publisherProfileState) {
 	))
 	btn.Menu(func(m *ui.Menu) {
 		m.Item(locales.Refresh()).OnClick(st.act.loadProfile)
-		m.Separator()
 		m.Item(locales.CopyLink()).OnClick(st.act.copyLink)
 		m.Item(locales.OpenInBrowser()).OnClick(st.act.openInBrowser)
 		prof := st.profile.Peek()
@@ -1129,7 +1128,6 @@ func (a *App) publisherProfileHeaderMenu(st *publisherProfileState) {
 			return
 		}
 		rel := st.relationship.Peek()
-		m.Separator()
 		if rel != nil && rel.IsBlocking {
 			m.Item(locales.UnblockUser()).OnClick(st.act.toggleBlock)
 		} else {

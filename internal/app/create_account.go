@@ -610,15 +610,13 @@ func (a *App) createAccountPage(wide func() bool) {
 										))
 										row.OnClick(func() { termsAccepted.Set(!termsAccepted.Peek()) })
 										row.Children(func() {
-											boxBg := s.Transparent
-											boxBorder := iui.Dim
+											boxBg := iui.Base300
 											if checked {
 												boxBg = iui.Primary
-												boxBorder = iui.Primary
 											}
 											ui.Box().Style(s.Of(
 												s.Width(20), s.Height(20), s.Radius(4), s.NoShrink(true),
-												s.BorderWidth(2), s.BorderColor(boxBorder), s.Background(boxBg),
+												s.Background(boxBg),
 												s.Align(s.Center), s.Justify(s.Center),
 												cardMotion,
 											)).Children(func() {
@@ -730,7 +728,7 @@ func (a *App) createAccountPage(wide func() bool) {
 												s.Padding(8, 16), s.Gap(10),
 												s.Align(s.Center), s.Justify(s.Center),
 												s.Radius(iui.RadiusCapsule),
-												s.BorderWidth(1), s.BorderColor(iui.Line),
+
 												s.Background(s.Transparent), s.TextColor(iui.BaseContent),
 												s.Font(iui.FontSans), s.FontSize(13.5), s.FontWeight(s.Medium),
 												s.Hover(s.Background(iui.PillBg)),
@@ -747,14 +745,12 @@ func (a *App) createAccountPage(wide func() bool) {
 										}
 									})
 
-									// Divider: Or continue with email.
-									ui.Row().Style(s.Of(s.Direction(s.Horizontal), s.Width(s.Fill), s.Align(s.Center))).Children(func() {
-										ui.Box().Style(s.Of(s.Grow(1), s.Height(1), s.Background(iui.LineSoft)))
+									// Or continue with email.
+									ui.Row().Style(s.Of(s.Direction(s.Horizontal), s.Width(s.Fill), s.Align(s.Center), s.Justify(s.Center))).Children(func() {
 										ui.Text(locales.CreateAccountOrWithEmail()).Style(s.Of(
 											s.Padding(0, 12), s.Font(iui.FontSans), s.FontSize(12),
 											s.FontWeight(s.Medium), s.TextColor(iui.Dim), s.NoShrink(true),
 										))
-										ui.Box().Style(s.Of(s.Grow(1), s.Height(1), s.Background(iui.LineSoft)))
 									})
 
 									// Email field.

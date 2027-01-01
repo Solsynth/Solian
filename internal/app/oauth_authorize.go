@@ -244,7 +244,7 @@ func oauthAuthorizeUserCodeCard(c *ui.Context, userCode string) {
 	card := ui.ButtonBase().Label(userCode).Tooltip(locales.Copy()).Style(s.Of(
 		s.Direction(s.Vertical), s.Width(s.Fill), s.Align(s.Center), s.Gap(6),
 		s.Padding(14, 16), s.Radius(iui.RadiusControl),
-		s.Background(iui.Raised), s.BorderWidth(1), s.BorderColor(iui.Line),
+		s.Background(iui.Raised),
 		s.Hover(s.Background(iui.RaisedHover)), cardMotion,
 	))
 	card.OnClick(func() {
@@ -428,15 +428,14 @@ func (a *App) oauthAuthorizeRequestBody(
 				s.Font(iui.FontSans), s.FontSize(26), s.FontWeight(s.Semibold),
 				s.LetterSpacing(-0.5), s.LineHeight(1.2), s.TextColor(iui.BaseContent),
 			))
-			// The signature of the screen: your account and the requesting app,
-			// joined by a bare hairline, as Solian's _GrantHeader draws it.
+			// The signature of the screen: your account and the requesting app.
 			ui.Row().Style(s.Of(
 				s.Direction(s.Horizontal), s.Width(s.Fill), s.Height(52), s.Align(s.Center),
 			)).Children(func() {
 				ui.Box().Style(s.Of(s.Padding(0, 12, 0, 0), s.NoShrink(true))).Children(func() {
 					dashCircleAvatar(userName, userPicture, 44)
 				})
-				ui.Box().Style(s.Of(s.Grow(1), s.Height(1), s.Background(iui.Line)))
+				ui.Box().Style(s.Of(s.Grow(1)))
 				ui.Box().Style(s.Of(s.Padding(0, 0, 0, 12), s.NoShrink(true))).Children(func() {
 					dashCircleAvatar(clientName, clientPicture, 52)
 				})

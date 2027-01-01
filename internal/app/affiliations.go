@@ -414,7 +414,7 @@ func (a *App) affiliationsPage(wide func() bool) {
 											iui.GlyphIcon(icons.MaterialCheck).Element(15).Style(s.Of(s.Width(15), s.Height(15), s.TextColor(iui.PrimaryContent)))
 										})
 									} else {
-										box.Style(s.Of(s.Background(s.Transparent), s.BorderWidth(1.5), s.BorderColor(iui.Base300)))
+										box.Style(s.Of(s.Background(iui.Base300)))
 									}
 								})
 								ui.Column().Style(s.Of(s.Grow(1), s.MinWidth(0), s.Gap(2))).Children(func() {
@@ -902,7 +902,6 @@ func (a *App) affiliationDetailPage(id string, wide func() bool) {
 									notice := ui.Column().Style(s.Of(
 										s.Width(s.Fill), s.Gap(8), s.Padding(14, 16),
 										s.Radius(iui.RadiusCard), s.Background(iui.Error.Alpha(0.08)),
-										s.BorderWidth(1), s.BorderColor(iui.Error.Alpha(0.22)),
 									))
 									notice.Children(func() {
 										ui.Row().Style(s.Of(

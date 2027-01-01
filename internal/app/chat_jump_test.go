@@ -57,6 +57,7 @@ func TestChatQuoteClickScrollsToTargetMessage(t *testing.T) {
 		t.Fatalf("open Alice room: %v", err)
 	}
 	pumpUntil(t, tt, "latest reply loaded", func() bool { return tt.HasText("Latest reply") })
+	settleMotion(tt)
 	base.mu.Lock()
 	pageCallsBefore := base.messagePageCalls
 	base.mu.Unlock()
@@ -103,7 +104,7 @@ func TestChatComposerHeightTracksStatusAndActivityIsInsideCard(t *testing.T) {
 		if st == nil {
 			st = newChatStore(a, c, nil)
 		}
-		a.chatComposerPill(st, "r-dm", "Alice")
+		a.chatComposerPill(st, "r-dm", "Alice", false)
 	}
 	tt := ui.NewTesterWith(view, 800, 620, ui.TesterOptions{
 		Now:  time.Date(2026, 12, 31, 14, 20, 0, 0, time.UTC),
@@ -179,6 +180,7 @@ func TestChatHeaderPillControlSizes(t *testing.T) {
 		}
 		return false
 	})
+	settleMotion(tt)
 	for _, ai := range tt.AccessAll() {
 		if ai.Name == locales.ChatRoomInfo() && ai.Role == ui.RoleButton {
 			if abs32(ai.Bounds.W-34) > 0.5 || abs32(ai.Bounds.H-34) > 0.5 {

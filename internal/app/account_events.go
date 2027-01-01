@@ -245,7 +245,6 @@ func (a *App) checkInResultCard(c *ui.Context, res network.CheckInResult) {
 	ui.Column().Style(s.Of(
 		s.Width(s.Fill), s.Padding(20), s.Gap(14),
 		s.Radius(iui.RadiusCard), s.Background(iui.CardBg),
-		s.BorderWidth(1), s.BorderColor(ink.Alpha(0.26)),
 	)).Children(func() {
 		ui.Column().Style(s.Of(s.Width(s.Fill), s.Align(s.Center), s.Gap(8))).Children(func() {
 			if bm := assets.CheckInStamp(res.Level); bm != nil {

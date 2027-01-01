@@ -618,31 +618,28 @@ func (a *App) creatorSelectorPill(selected string, pub *network.Publisher, onCli
 			label = pub.DisplayName()
 		}
 	}
-	bar := ui.Box().Style(s.Of(
-		s.Width(s.Fill), s.Height(iui.HeaderHeight), s.NoShrink(true),
-		s.Padding(12, iui.PillSideGutter, 4, iui.PillSideGutter),
-	))
-	bar.Children(func() {
-		canPop := func() bool { return allowBack && a.nav.router.CanGoBack() }
-		iui.PillBar(iui.PillBarOptions{Height: iui.PillSplitSize}, func() {
-			ui.Show(canPop, func() {
-				headerIcon(locales.Back(), iui.GlyphIcon(icons.MaterialArrowBack), a.popRoute)
+	c := ui.Current()
+	canPop := func() bool { return allowBack && a.nav.router.CanGoBack() }
+	iui.PillHeader(iui.PillHeaderOptions{
+		Title: locales.CreatorHubTitle(),
+		ShowLeading: func() bool {
+			return canPop() || (c != nil && c.Size().Get().Width < wideBreakpoint)
+		},
+		Leading: func() {
+			ui.Dynamic(func() {
+				if canPop() {
+					iui.PillNavButton(locales.Back(), iui.GlyphIcon(icons.MaterialArrowBack), a.popRoute)
+					return
+				}
+				iui.PillNavButton(locales.OpenNavigation(), iui.GlyphIcon(icons.MaterialMenu), a.toggleMenu)
 			})
-			ui.Show(func() bool {
-				return !canPop() && ui.Current().Size().Get().Width < wideBreakpoint
-			}, func() {
-				headerIcon(locales.OpenNavigation(), iui.GlyphIcon(icons.MaterialMenu), a.toggleMenu)
-			})
-			ui.Text(locales.CreatorHubTitle()).Style(s.Of(
-				s.Grow(1), s.MinWidth(0),
-				s.Font(iui.FontSans), s.FontSize(16), s.FontWeight(s.Semibold),
-				s.TextColor(iui.BaseContent), s.SingleLine(true),
-			))
+		},
+		Trailing: func() {
 			btn := ui.ButtonBase().Label(label).Style(s.Of(
-				s.Direction(s.Horizontal), s.Height(34), s.NoShrink(true),
-				s.Padding(6, 10), s.Gap(6), s.Align(s.Center),
-				s.Radius(iui.RadiusCapsule), s.Background(iui.PillBg),
-				s.Hover(s.Background(iui.CardBgHover)), s.Pressed(s.Background(iui.Base300)),
+				s.Direction(s.Horizontal), s.Height(48), s.NoShrink(true),
+				s.Padding(0, 16), s.Gap(8), s.Align(s.Center),
+				s.Radius(iui.RadiusCapsule), s.Background(s.Transparent),
+				s.Hover(s.Background(iui.PillBg)), s.Pressed(s.Background(iui.Base300)),
 				cardMotion,
 			))
 			btn.OnClick(onClick)
@@ -650,15 +647,15 @@ func (a *App) creatorSelectorPill(selected string, pub *network.Publisher, onCli
 				if selected != "" && pub != nil {
 					a.avatar(pub, 24)
 				} else {
-					iui.GlyphIcon(icons.MaterialStorefront).Element(16).Style(s.Of(s.Width(16), s.Height(16), s.TextColor(iui.BaseContent)))
+					iui.GlyphIcon(icons.MaterialStorefront).Element(18).Style(s.Of(s.Width(18), s.Height(18), s.TextColor(iui.BaseContent)))
 				}
 				ui.Text(label).Style(s.Of(
-					s.Font(iui.FontSans), s.FontSize(13), s.FontWeight(s.Semibold),
+					s.Font(iui.FontSans), s.FontSize(14), s.FontWeight(s.Semibold),
 					s.TextColor(iui.BaseContent), s.SingleLine(true),
 				))
-				iui.GlyphIcon(icons.MaterialExpandMore).Element(16).Style(s.Of(s.Width(16), s.Height(16), s.TextColor(iui.BaseContent)))
+				iui.GlyphIcon(icons.MaterialExpandMore).Element(18).Style(s.Of(s.Width(18), s.Height(18), s.TextColor(iui.BaseContent)))
 			})
-		})
+		},
 	})
 }
 

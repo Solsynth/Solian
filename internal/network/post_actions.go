@@ -28,7 +28,8 @@ func (c *Client) ListDrafts(ctx context.Context, offset, take int) (Page, error)
 // UpdatePost edits an existing post (including a draft).
 func (c *Client) UpdatePost(ctx context.Context, id string, req CreatePostRequest) (Post, error) {
 	var post Post
-	if err := c.patchJSON(ctx, "/sphere/posts/"+url.PathEscape(id), req, &post); err != nil {
+	path := postPublisherPath("/sphere/posts/"+url.PathEscape(id), req.Publisher)
+	if err := c.patchJSON(ctx, path, req, &post); err != nil {
 		return Post{}, err
 	}
 	return post, nil

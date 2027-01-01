@@ -96,6 +96,7 @@ type chatEntry struct {
 	// localAttachments are the composer attachments of a message still
 	// uploading or failed to send, kept so a retry joins the same uploads.
 	localAttachments []*composerAttachment
+	localEmbeds      []map[string]any
 	uploading        bool
 	uploadProgress   float64
 }
@@ -177,9 +178,11 @@ type chatStore struct {
 	pinnedRoomIDs      *ui.Signal[map[string]bool]
 	collapsedGroups    *ui.Signal[map[string]bool]
 
+	activeScope      *ui.Signal[string]
 	filterTab        *ui.Signal[int]
 	filterMenuOpen   *ui.Signal[bool]
 	infoOpen         *ui.Signal[bool]
+	infoTab          *ui.Signal[string]
 	composerExpanded *ui.Signal[bool]
 
 	detailOpen          *ui.Signal[bool]
@@ -211,6 +214,7 @@ type chatStore struct {
 	composerTab    *ui.Signal[int]
 	draft          *ui.Signal[string]
 	attachments    *ui.Signal[[]*composerAttachment]
+	embeds         *ui.Signal[[]map[string]any]
 	replyingTo     *ui.Signal[*network.ChatMessage]
 	editingMsg     *ui.Signal[*network.ChatMessage]
 
@@ -232,6 +236,7 @@ type chatStore struct {
 	markingAllRead  *ui.Signal[bool]
 	errMsg          *ui.Signal[string]
 
+	railScroll *ui.ScrollState
 	listScroll *ui.ScrollState
 	msgScroll  *ui.ScrollState
 
@@ -367,9 +372,11 @@ func newChatStore(a *App, c *ui.Context, cs ChatSource) *chatStore {
 		readReceiptsByRoom:     ui.NewSignalFunc(map[string]map[string]time.Time{}, nil),
 		pinnedRoomIDs:          ui.NewSignalFunc(map[string]bool{}, nil),
 		collapsedGroups:        ui.NewSignalFunc(map[string]bool{}, nil),
+		activeScope:            ui.NewSignal(""),
 		filterTab:              ui.NewSignal(chatFilterAll),
 		filterMenuOpen:         ui.NewSignal(false),
 		infoOpen:               ui.NewSignal(false),
+		infoTab:                ui.NewSignal("overview"),
 		composerExpanded:       ui.NewSignal(false),
 		detailOpen:             ui.NewSignal(false),
 		detailRoom:             ui.NewSignalFunc[*network.ChatRoom](nil, nil),
@@ -399,6 +406,7 @@ func newChatStore(a *App, c *ui.Context, cs ChatSource) *chatStore {
 		composerTab:            ui.NewSignal(0),
 		draft:                  ui.NewSignal(""),
 		attachments:            ui.NewSignalFunc[[]*composerAttachment](nil, nil),
+		embeds:                 ui.NewSignalFunc[[]map[string]any](nil, nil),
 		replyingTo:             ui.NewSignalFunc[*network.ChatMessage](nil, nil),
 		editingMsg:             ui.NewSignalFunc[*network.ChatMessage](nil, nil),
 		reactionSheetOpen:      ui.NewSignal(false),
@@ -415,6 +423,7 @@ func newChatStore(a *App, c *ui.Context, cs ChatSource) *chatStore {
 		syncing:                ui.NewSignal(false),
 		markingAllRead:         ui.NewSignal(false),
 		errMsg:                 ui.NewSignal(""),
+		railScroll:             ui.NewScrollState(),
 		listScroll:             ui.NewScrollState(),
 		msgScroll:              ui.NewScrollState(),
 		roomLoaded:             map[string]bool{},
@@ -1126,6 +1135,19 @@ func (st *chatStore) mergeMessageUpdateLocal(roomID, targetID string, upd networ
 		if upd.Type != "messages.sync.links" && len(upd.Attachments) > 0 {
 			nextEntries[i].msg.Attachments = upd.Attachments
 		}
+		if len(upd.Meta) > 0 {
+			merged := map[string]any{}
+			for k, v := range nextEntries[i].msg.Meta {
+				merged[k] = v
+			}
+			for k, v := range upd.Meta {
+				if k == "message_id" {
+					continue
+				}
+				merged[k] = v
+			}
+			nextEntries[i].msg.Meta = merged
+		}
 		if upd.Type == "messages.update" {
 			now := upd.UpdatedAt
 			if now.IsZero() {
@@ -1577,6 +1599,14 @@ func (st *chatStore) startEdit(m network.ChatMessage) {
 	st.draft.Set(m.Content)
 }
 
+func (st *chatStore) setComposerEmbed(embed map[string]any) {
+	setEmbedInSignal(st.embeds, embed)
+}
+
+func (st *chatStore) removeComposerEmbed(typ string) {
+	removeEmbedInSignal(st.embeds, typ)
+}
+
 func (st *chatStore) cancelComposerAction() {
 	wasEditing := st.editingMsg.Peek() != nil
 	st.replyingTo.Set(nil)
@@ -1590,7 +1620,8 @@ func (st *chatStore) submitComposer() {
 	roomID := st.activeRoomID.Peek()
 	text := strings.TrimSpace(st.draft.Peek())
 	atts := st.attachments.Peek()
-	if roomID == "" || (text == "" && len(atts) == 0) || st.cs == nil {
+	embeds := slices.Clone(st.embeds.Peek())
+	if roomID == "" || (text == "" && len(atts) == 0 && len(embeds) == 0) || st.cs == nil {
 		return
 	}
 
@@ -1636,12 +1667,17 @@ func (st *chatStore) submitComposer() {
 	st.composerExpanded.Set(false)
 	st.draft.Set("")
 	st.attachments.Set(nil)
+	st.embeds.Set(nil)
 	st.lastTypingSentAt = time.Time{}
 
 	nonce := nextChatNonce()
 	now := st.c.Now()
 	if now.IsZero() {
 		now = time.Now()
+	}
+	var optMeta map[string]any
+	if len(embeds) > 0 {
+		optMeta = map[string]any{"embeds": embeds}
 	}
 	optimistic := network.ChatMessage{
 		ChatRoomID:       roomID,
@@ -1652,6 +1688,7 @@ func (st *chatStore) submitComposer() {
 		Nonce:            nonce,
 		RepliedMessageID: replyID,
 		RepliedMessage:   reply,
+		Meta:             optMeta,
 		CreatedAt:        now,
 	}
 	if mem, ok := st.myMemberByRoom.Peek()[roomID]; ok {
@@ -1674,6 +1711,7 @@ func (st *chatStore) submitComposer() {
 		msg:              optimistic,
 		state:            chatStateSending,
 		localAttachments: atts,
+		localEmbeds:      embeds,
 		uploading:        len(atts) > 0,
 	})
 	st.roomLoaded[roomID] = true
@@ -1681,7 +1719,7 @@ func (st *chatStore) submitComposer() {
 	st.messagesByRoom.Set(curMap)
 	st.scrollToBottom(true)
 
-	st.dispatchSend(roomID, nonce, text, replyID, atts)
+	st.dispatchSend(roomID, nonce, text, replyID, atts, embeds)
 }
 
 func (st *chatStore) retrySend(roomID, nonce string) {
@@ -1689,6 +1727,7 @@ func (st *chatStore) retrySend(roomID, nonce string) {
 	var text string
 	var replyID *string
 	var atts []*composerAttachment
+	var embeds []map[string]any
 	found := false
 	nextEntries := slices.Clone(entries)
 	for i := range nextEntries {
@@ -1700,6 +1739,7 @@ func (st *chatStore) retrySend(roomID, nonce string) {
 			text = nextEntries[i].msg.Content
 			replyID = nextEntries[i].msg.RepliedMessageID
 			atts = nextEntries[i].localAttachments
+			embeds = nextEntries[i].localEmbeds
 			found = true
 			break
 		}
@@ -1710,10 +1750,10 @@ func (st *chatStore) retrySend(roomID, nonce string) {
 	curMap := cloneMap(st.messagesByRoom.Peek())
 	curMap[roomID] = nextEntries
 	st.messagesByRoom.Set(curMap)
-	st.dispatchSend(roomID, nonce, text, replyID, atts)
+	st.dispatchSend(roomID, nonce, text, replyID, atts, embeds)
 }
 
-func (st *chatStore) dispatchSend(roomID, nonce, text string, replyID *string, atts []*composerAttachment) {
+func (st *chatStore) dispatchSend(roomID, nonce, text string, replyID *string, atts []*composerAttachment, embeds []map[string]any) {
 	go func() {
 		var (
 			sent network.ChatMessage
@@ -1739,9 +1779,10 @@ func (st *chatStore) dispatchSend(roomID, nonce, text string, replyID *string, a
 					Nonce:            nonce,
 					RepliedMessageID: replyID,
 					AttachmentsID:    ids,
+					Embeds:           embeds,
 				})
-			} else if len(ids) > 0 {
-				err = errors.New("this connection cannot attach files")
+			} else if len(ids) > 0 || len(embeds) > 0 {
+				err = errors.New("this connection cannot attach files or embeds")
 			} else {
 				sent, err = st.cs.SendChatMessage(st.ctx, roomID, text)
 			}
@@ -2342,6 +2383,107 @@ func buildGroupedChatSections(
 		realmGroups:    realms,
 		ungroupedRooms: ungrouped,
 	}
+}
+
+// chatRoomUnreadInfo returns a room's important unread count (notification-worthy
+// messages) and whether it has any unread activity at all (including muted or
+// mentions-only rooms that still show an unread dot).
+func chatRoomUnreadInfo(room network.ChatRoom, summaries map[string]network.ChatSummary) (int, bool) {
+	sm, ok := summaries[room.ID]
+	important := sm.UnreadCount
+	if !ok || (important == 0 && sm.LastMessage == nil) {
+		important = room.UnreadCount
+	}
+	return important, sm.HasUnread || important > 0
+}
+
+// chatRoomsUnreadStats aggregates important unread counts and unread-dot state
+// across a slice of rooms.
+func chatRoomsUnreadStats(rooms []network.ChatRoom, summaries map[string]network.ChatSummary) (important int, hasUnread bool) {
+	for _, r := range rooms {
+		n, u := chatRoomUnreadInfo(r, summaries)
+		important += n
+		if u {
+			hasUnread = true
+		}
+	}
+	return important, hasUnread
+}
+
+// chatRealmRailSections groups all realm-backed rooms by RealmID, ordered by
+// most recent activity across each realm's rooms.
+func chatRealmRailSections(rooms []network.ChatRoom, summaries map[string]network.ChatSummary) []realmChatSection {
+	sorted := sortChatRooms(rooms, summaries)
+	order := make([]string, 0)
+	byRealm := make(map[string][]network.ChatRoom)
+	lookup := make(map[string]*network.Realm)
+	for _, r := range sorted {
+		if r.RealmID == nil || *r.RealmID == "" {
+			continue
+		}
+		rid := *r.RealmID
+		if _, ok := byRealm[rid]; !ok {
+			order = append(order, rid)
+		}
+		byRealm[rid] = append(byRealm[rid], r)
+		if r.Realm != nil {
+			lookup[rid] = r.Realm
+		}
+	}
+	out := make([]realmChatSection, 0, len(order))
+	for _, rid := range order {
+		out = append(out, realmChatSection{
+			realmID: rid,
+			realm:   lookup[rid],
+			rooms:   byRealm[rid],
+		})
+	}
+	return out
+}
+
+// chatCustomGroupRailSections returns custom chat groups ordered by Order,
+// resolving their member rooms sorted by activity.
+func chatCustomGroupRailSections(rooms []network.ChatRoom, groups []network.ChatGroup, summaries map[string]network.ChatSummary) []customChatSection {
+	if len(groups) == 0 {
+		return nil
+	}
+	sortedGroups := slices.Clone(groups)
+	sort.SliceStable(sortedGroups, func(i, j int) bool {
+		if sortedGroups[i].Order != sortedGroups[j].Order {
+			return sortedGroups[i].Order < sortedGroups[j].Order
+		}
+		return sortedGroups[i].Name < sortedGroups[j].Name
+	})
+	roomByID := make(map[string]network.ChatRoom, len(rooms))
+	for _, r := range rooms {
+		roomByID[r.ID] = r
+	}
+	out := make([]customChatSection, 0, len(sortedGroups))
+	for _, g := range sortedGroups {
+		var groupRooms []network.ChatRoom
+		for _, rid := range g.RoomIDs {
+			if r, ok := roomByID[rid]; ok {
+				groupRooms = append(groupRooms, r)
+			}
+		}
+		out = append(out, customChatSection{
+			group: g,
+			rooms: sortChatRooms(groupRooms, summaries),
+		})
+	}
+	return out
+}
+
+// chatOverviewBadgeRooms returns the rooms whose unread state badges the top
+// DM & Overview rail icon (direct messages and standalone non-realm rooms).
+func chatOverviewBadgeRooms(rooms []network.ChatRoom) []network.ChatRoom {
+	out := make([]network.ChatRoom, 0, len(rooms))
+	for _, r := range rooms {
+		if r.IsDirect() || r.RealmID == nil || *r.RealmID == "" {
+			out = append(out, r)
+		}
+	}
+	return out
 }
 
 func cloneMap[K comparable, V any](src map[K]V) map[K]V {

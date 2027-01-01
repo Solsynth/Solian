@@ -265,7 +265,6 @@ func (a *App) publisherPostsPage(publisher string, wide func() bool) {
 													m.Item(locales.Edit()).OnClick(func() { openEditor(p) })
 												}
 												if hasDelete {
-													m.Separator()
 													m.Item(locales.Delete()).Danger().OnClick(func() {
 														cp := p
 														deleteTarget.Set(&cp)

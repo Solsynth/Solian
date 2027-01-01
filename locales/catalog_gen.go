@@ -1362,6 +1362,102 @@ func (msgs Messages) ResetView() string {
 	return Catalog.Format(msgs.locale, "resetView", nil)
 }
 
+// ViewVideo says "Play video {name}"
+// in the language the app shows.
+//
+// The accessible label of a video attachment's card.
+func ViewVideo(name string) string {
+	return Catalog.Say("viewVideo", map[string]any{"name": name})
+}
+
+// ViewVideo says "Play video {name}"
+// in the language of msgs.
+//
+// The accessible label of a video attachment's card.
+func (msgs Messages) ViewVideo(name string) string {
+	return Catalog.Format(msgs.locale, "viewVideo", map[string]any{"name": name})
+}
+
+// AudioPlay says "Play {name}"
+// in the language the app shows.
+//
+// The accessible label of an audio attachment's play button.
+func AudioPlay(name string) string {
+	return Catalog.Say("audioPlay", map[string]any{"name": name})
+}
+
+// AudioPlay says "Play {name}"
+// in the language of msgs.
+//
+// The accessible label of an audio attachment's play button.
+func (msgs Messages) AudioPlay(name string) string {
+	return Catalog.Format(msgs.locale, "audioPlay", map[string]any{"name": name})
+}
+
+// AudioPause says "Pause {name}"
+// in the language the app shows.
+//
+// The accessible label of an audio attachment's pause button.
+func AudioPause(name string) string {
+	return Catalog.Say("audioPause", map[string]any{"name": name})
+}
+
+// AudioPause says "Pause {name}"
+// in the language of msgs.
+//
+// The accessible label of an audio attachment's pause button.
+func (msgs Messages) AudioPause(name string) string {
+	return Catalog.Format(msgs.locale, "audioPause", map[string]any{"name": name})
+}
+
+// AudioReady says "Ready to play"
+// in the language the app shows.
+//
+// An audio attachment's status before it plays.
+func AudioReady() string {
+	return Catalog.Say("audioReady", nil)
+}
+
+// AudioReady says "Ready to play"
+// in the language of msgs.
+//
+// An audio attachment's status before it plays.
+func (msgs Messages) AudioReady() string {
+	return Catalog.Format(msgs.locale, "audioReady", nil)
+}
+
+// AudioFailed says "Couldn't play this audio"
+// in the language the app shows.
+//
+// An audio attachment's status when it cannot be played.
+func AudioFailed() string {
+	return Catalog.Say("audioFailed", nil)
+}
+
+// AudioFailed says "Couldn't play this audio"
+// in the language of msgs.
+//
+// An audio attachment's status when it cannot be played.
+func (msgs Messages) AudioFailed() string {
+	return Catalog.Format(msgs.locale, "audioFailed", nil)
+}
+
+// AttachmentPreviewFailed says "Couldn't load preview"
+// in the language the app shows.
+//
+// The fallback when a document attachment preview cannot load.
+func AttachmentPreviewFailed() string {
+	return Catalog.Say("attachmentPreviewFailed", nil)
+}
+
+// AttachmentPreviewFailed says "Couldn't load preview"
+// in the language of msgs.
+//
+// The fallback when a document attachment preview cannot load.
+func (msgs Messages) AttachmentPreviewFailed() string {
+	return Catalog.Format(msgs.locale, "attachmentPreviewFailed", nil)
+}
+
 // SearchPlaceholder says "Search posts or realms…"
 // in the language the app shows.
 //
@@ -9490,7 +9586,7 @@ func (msgs Messages) Today() string {
 	return Catalog.Format(msgs.locale, "today", nil)
 }
 
-// Loading says "Loading…"
+// Loading says "Loading..."
 // in the language the app shows.
 //
 // Generic loading label.
@@ -9498,7 +9594,7 @@ func Loading() string {
 	return Catalog.Say("loading", nil)
 }
 
-// Loading says "Loading…"
+// Loading says "Loading..."
 // in the language of msgs.
 //
 // Generic loading label.
@@ -12018,7 +12114,7 @@ func (msgs Messages) ChatComposerCode() string {
 	return Catalog.Format(msgs.locale, "chatComposerCode", nil)
 }
 
-// ChatComposerFeatures says "Formatting"
+// ChatComposerFeatures says "Features"
 // in the language the app shows.
 //
 // Chat composer drawer tab: formatting actions.
@@ -12026,7 +12122,7 @@ func ChatComposerFeatures() string {
 	return Catalog.Say("chatComposerFeatures", nil)
 }
 
-// ChatComposerFeatures says "Formatting"
+// ChatComposerFeatures says "Features"
 // in the language of msgs.
 //
 // Chat composer drawer tab: formatting actions.
@@ -41900,4 +41996,268 @@ func Send() string {
 // in the language of msgs.
 func (msgs Messages) Send() string {
 	return Catalog.Format(msgs.locale, "send", nil)
+}
+
+// EmbedLocationSearchHint says "Search places…"
+// in the language the app shows.
+func EmbedLocationSearchHint() string {
+	return Catalog.Say("embedLocationSearchHint", nil)
+}
+
+// EmbedLocationSearchHint says "Search places…"
+// in the language of msgs.
+func (msgs Messages) EmbedLocationSearchHint() string {
+	return Catalog.Format(msgs.locale, "embedLocationSearchHint", nil)
+}
+
+// EmbedLocationNameHint says "Location name"
+// in the language the app shows.
+func EmbedLocationNameHint() string {
+	return Catalog.Say("embedLocationNameHint", nil)
+}
+
+// EmbedLocationNameHint says "Location name"
+// in the language of msgs.
+func (msgs Messages) EmbedLocationNameHint() string {
+	return Catalog.Format(msgs.locale, "embedLocationNameHint", nil)
+}
+
+// EmbedLocationAddressHint says "Address (optional)"
+// in the language the app shows.
+func EmbedLocationAddressHint() string {
+	return Catalog.Say("embedLocationAddressHint", nil)
+}
+
+// EmbedLocationAddressHint says "Address (optional)"
+// in the language of msgs.
+func (msgs Messages) EmbedLocationAddressHint() string {
+	return Catalog.Format(msgs.locale, "embedLocationAddressHint", nil)
+}
+
+// EmbedLocationLatitude says "Latitude"
+// in the language the app shows.
+func EmbedLocationLatitude() string {
+	return Catalog.Say("embedLocationLatitude", nil)
+}
+
+// EmbedLocationLatitude says "Latitude"
+// in the language of msgs.
+func (msgs Messages) EmbedLocationLatitude() string {
+	return Catalog.Format(msgs.locale, "embedLocationLatitude", nil)
+}
+
+// EmbedLocationLongitude says "Longitude"
+// in the language the app shows.
+func EmbedLocationLongitude() string {
+	return Catalog.Say("embedLocationLongitude", nil)
+}
+
+// EmbedLocationLongitude says "Longitude"
+// in the language of msgs.
+func (msgs Messages) EmbedLocationLongitude() string {
+	return Catalog.Format(msgs.locale, "embedLocationLongitude", nil)
+}
+
+// EmbedLocationCoordinates says "Coordinates"
+// in the language the app shows.
+func EmbedLocationCoordinates() string {
+	return Catalog.Say("embedLocationCoordinates", nil)
+}
+
+// EmbedLocationCoordinates says "Coordinates"
+// in the language of msgs.
+func (msgs Messages) EmbedLocationCoordinates() string {
+	return Catalog.Format(msgs.locale, "embedLocationCoordinates", nil)
+}
+
+// EmbedSurveysRecent says "Recent surveys"
+// in the language the app shows.
+func EmbedSurveysRecent() string {
+	return Catalog.Say("embedSurveysRecent", nil)
+}
+
+// EmbedSurveysRecent says "Recent surveys"
+// in the language of msgs.
+func (msgs Messages) EmbedSurveysRecent() string {
+	return Catalog.Format(msgs.locale, "embedSurveysRecent", nil)
+}
+
+// EmbedFundsRecent says "Recent funds"
+// in the language the app shows.
+func EmbedFundsRecent() string {
+	return Catalog.Say("embedFundsRecent", nil)
+}
+
+// EmbedFundsRecent says "Recent funds"
+// in the language of msgs.
+func (msgs Messages) EmbedFundsRecent() string {
+	return Catalog.Format(msgs.locale, "embedFundsRecent", nil)
+}
+
+// EmbedCalendarEventLinked says "Calendar event attached"
+// in the language the app shows.
+func EmbedCalendarEventLinked() string {
+	return Catalog.Say("embedCalendarEventLinked", nil)
+}
+
+// EmbedCalendarEventLinked says "Calendar event attached"
+// in the language of msgs.
+func (msgs Messages) EmbedCalendarEventLinked() string {
+	return Catalog.Format(msgs.locale, "embedCalendarEventLinked", nil)
+}
+
+// EmbedFundClaim says "Claim"
+// in the language the app shows.
+func EmbedFundClaim() string {
+	return Catalog.Say("embedFundClaim", nil)
+}
+
+// EmbedFundClaim says "Claim"
+// in the language of msgs.
+func (msgs Messages) EmbedFundClaim() string {
+	return Catalog.Format(msgs.locale, "embedFundClaim", nil)
+}
+
+// EmbedSearch says "Search"
+// in the language the app shows.
+func EmbedSearch() string {
+	return Catalog.Say("embedSearch", nil)
+}
+
+// EmbedSearch says "Search"
+// in the language of msgs.
+func (msgs Messages) EmbedSearch() string {
+	return Catalog.Format(msgs.locale, "embedSearch", nil)
+}
+
+// Publisher says "Publisher"
+// in the language the app shows.
+func Publisher() string {
+	return Catalog.Say("publisher", nil)
+}
+
+// Publisher says "Publisher"
+// in the language of msgs.
+func (msgs Messages) Publisher() string {
+	return Catalog.Format(msgs.locale, "publisher", nil)
+}
+
+// OpenBlog says "Open Blog"
+// in the language the app shows.
+func OpenBlog() string {
+	return Catalog.Say("openBlog", nil)
+}
+
+// OpenBlog says "Open Blog"
+// in the language of msgs.
+func (msgs Messages) OpenBlog() string {
+	return Catalog.Format(msgs.locale, "openBlog", nil)
+}
+
+// PublishersEmpty says "No publishers yet"
+// in the language the app shows.
+func PublishersEmpty() string {
+	return Catalog.Say("publishersEmpty", nil)
+}
+
+// PublishersEmpty says "No publishers yet"
+// in the language of msgs.
+func (msgs Messages) PublishersEmpty() string {
+	return Catalog.Format(msgs.locale, "publishersEmpty", nil)
+}
+
+// PublishersEmptyDescription says "You need to create a publisher to start publishing your posts."
+// in the language the app shows.
+func PublishersEmptyDescription() string {
+	return Catalog.Say("publishersEmptyDescription", nil)
+}
+
+// PublishersEmptyDescription says "You need to create a publisher to start publishing your posts."
+// in the language of msgs.
+func (msgs Messages) PublishersEmptyDescription() string {
+	return Catalog.Format(msgs.locale, "publishersEmptyDescription", nil)
+}
+
+// ResizePanel says "Resize panel"
+// in the language the app shows.
+func ResizePanel() string {
+	return Catalog.Say("resizePanel", nil)
+}
+
+// ResizePanel says "Resize panel"
+// in the language of msgs.
+func (msgs Messages) ResizePanel() string {
+	return Catalog.Format(msgs.locale, "resizePanel", nil)
+}
+
+// Play says "Play"
+// in the language the app shows.
+func Play() string {
+	return Catalog.Say("play", nil)
+}
+
+// Play says "Play"
+// in the language of msgs.
+func (msgs Messages) Play() string {
+	return Catalog.Format(msgs.locale, "play", nil)
+}
+
+// Pause says "Pause"
+// in the language the app shows.
+func Pause() string {
+	return Catalog.Say("pause", nil)
+}
+
+// Pause says "Pause"
+// in the language of msgs.
+func (msgs Messages) Pause() string {
+	return Catalog.Format(msgs.locale, "pause", nil)
+}
+
+// Mute says "Mute"
+// in the language the app shows.
+func Mute() string {
+	return Catalog.Say("mute", nil)
+}
+
+// Mute says "Mute"
+// in the language of msgs.
+func (msgs Messages) Mute() string {
+	return Catalog.Format(msgs.locale, "mute", nil)
+}
+
+// Unmute says "Unmute"
+// in the language the app shows.
+func Unmute() string {
+	return Catalog.Say("unmute", nil)
+}
+
+// Unmute says "Unmute"
+// in the language of msgs.
+func (msgs Messages) Unmute() string {
+	return Catalog.Format(msgs.locale, "unmute", nil)
+}
+
+// Seek says "Seek"
+// in the language the app shows.
+func Seek() string {
+	return Catalog.Say("seek", nil)
+}
+
+// Seek says "Seek"
+// in the language of msgs.
+func (msgs Messages) Seek() string {
+	return Catalog.Format(msgs.locale, "seek", nil)
+}
+
+// VideoPlaybackFailed says "Couldn't play this video"
+// in the language the app shows.
+func VideoPlaybackFailed() string {
+	return Catalog.Say("videoPlaybackFailed", nil)
+}
+
+// VideoPlaybackFailed says "Couldn't play this video"
+// in the language of msgs.
+func (msgs Messages) VideoPlaybackFailed() string {
+	return Catalog.Format(msgs.locale, "videoPlaybackFailed", nil)
 }

@@ -266,3 +266,34 @@ func TestNarrowDrawerAccountHeaderAndScrimDismiss(t *testing.T) {
 		return app.nav.router.Path() == pathAccountHub && !app.shell.menuOpen.Peek()
 	})
 }
+
+func TestWideRailMenuOpensDrawer(t *testing.T) {
+	src := narrowSource(2)
+	app, tt := newTestApp(src, 1280, 900)
+	defer tt.Close()
+	pumpUntil(t, tt, "feed", func() bool { return tt.HasText("Post title A") })
+
+	// The rail's footer burger opens the navigation drawer, not Settings.
+	if err := tt.Click(locales.NavMenu()); err != nil {
+		t.Fatalf("click rail menu: %v", err)
+	}
+	pumpUntil(t, tt, "drawer open", func() bool { return app.shell.menuOpen.Peek() })
+	settleMotion(tt)
+	if app.nav.router.Path() == pathSettings {
+		t.Fatal("rail menu navigated to settings instead of opening the drawer")
+	}
+	if tt.Animating() {
+		t.Error("drawer transition still animating after settle")
+	}
+	if !tt.HasText(locales.NotLoggedIn()) {
+		t.Errorf("drawer header missing on wide window: %q", tt.Texts())
+	}
+
+	// Picking a destination in the drawer navigates and dismisses it.
+	if err := tt.Click(locales.NavWallet()); err != nil {
+		t.Fatalf("click drawer wallet: %v", err)
+	}
+	pumpUntil(t, tt, "wallet via drawer", func() bool {
+		return app.nav.router.Path() == pathWallet && !app.shell.menuOpen.Peek()
+	})
+}

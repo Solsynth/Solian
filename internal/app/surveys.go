@@ -433,7 +433,6 @@ func (a *App) surveysPage(publisher string, wide func() bool) {
 														return err
 													}, locales.SurveyClonedSnackbar())
 												})
-												m.Separator()
 												m.Item(locales.Delete()).Danger().OnClick(func() {
 													cp := item
 													deleteTarget.Set(&cp)
@@ -1719,8 +1718,8 @@ func (a *App) surveyEditorPage(id, publisher string, wide func() bool) {
 										}
 										ui.Field(locales.SurveyEndDate(), func() {
 											ui.Row().Style(s.Of(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(8))).Children(func() {
-												ui.DateInput(ended)
-												ui.TimeInput(ended).Label(locales.SurveyEndDate())
+												ui.DateInput(ended).Style(s.Of(s.BorderWidth(0)))
+												ui.TimeInput(ended).Label(locales.SurveyEndDate()).Style(s.Of(s.BorderWidth(0)))
 											})
 										})
 									})

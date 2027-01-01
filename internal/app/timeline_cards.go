@@ -156,7 +156,7 @@ func (t *timeline) avatarWithOverlay(a *network.Account, size float32, fallback 
 			dot := ui.Box().Style(s.Of(
 				s.Position(s.Absolute), s.Right(0), s.Bottom(0),
 				s.Width(18), s.Height(18), s.Radius(9),
-				s.Background(color), s.BorderWidth(2), s.BorderColor(iui.CardBg),
+				s.Background(color),
 				s.Align(s.Center), s.Justify(s.Center),
 			))
 			dot.Children(func() {
@@ -166,7 +166,7 @@ func (t *timeline) avatarWithOverlay(a *network.Account, size float32, fallback 
 			ui.Box().Style(s.Of(
 				s.Position(s.Absolute), s.Right(0), s.Bottom(0),
 				s.Width(14), s.Height(14), s.Radius(7),
-				s.Background(color), s.BorderWidth(2), s.BorderColor(iui.CardBg),
+				s.Background(color),
 			))
 		}
 	})

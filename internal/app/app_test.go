@@ -30,6 +30,7 @@ type fakeSource struct {
 	timeline     func(network.TimelineQuery) (network.TimelinePage, error)
 	featured     []network.Post
 	friends      []FriendEntry
+	fetch        func(url string) ([]byte, error)
 	replies      map[string][]network.Post
 	categories   []network.Category
 	tags         []network.Tag
@@ -42,6 +43,23 @@ func (f *fakeSource) ListFriends(ctx context.Context) ([]FriendEntry, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	return append([]FriendEntry(nil), f.friends...), nil
+}
+
+func (f *fakeSource) FetchFile(ctx context.Context, url string, limit int64) ([]byte, error) {
+	f.mu.Lock()
+	fn := f.fetch
+	f.mu.Unlock()
+	if fn == nil {
+		return nil, errors.New("no file fetch configured")
+	}
+	data, err := fn(url)
+	if err != nil {
+		return nil, err
+	}
+	if limit > 0 && int64(len(data)) > limit {
+		return nil, errors.New("file too large")
+	}
+	return data, nil
 }
 
 func (f *fakeSource) setList(fn func(network.Query) (network.Page, error)) {
@@ -207,9 +225,6 @@ func makePost(id, title, content string, age time.Duration) network.Post {
 		ReactionsCount: map[string]int{"party": 6},
 		Categories:     []network.Category{{Slug: "study", Name: "学习"}},
 		Tags:           []network.Tag{{Slug: "go", Name: "Go"}},
-		Attachments: []network.Attachment{
-			{ID: "att-" + id, Name: "demo.mp4", MimeType: "video/mp4", URL: "https://cdn.example/demo.mp4"},
-		},
 	}
 }
 
@@ -243,6 +258,9 @@ func settleMotion(tt *ui.Tester) {
 
 func TestExploreRendersSolianFrameAndCards(t *testing.T) {
 	first := makePost("p1", "First light", "Hello **Solian**", 5*time.Minute+10*time.Second)
+	first.Attachments = []network.Attachment{
+		{ID: "att-p1", Name: "demo.mp4", MimeType: "video/mp4", URL: "http://127.0.0.1:1/demo.mp4"},
+	}
 	edited := testNow.Add(-16*time.Minute - 10*time.Second)
 	first.EditedAt = &edited
 	second := makePost("p2", "", "A quiet second post", 3*time.Hour)
@@ -279,7 +297,7 @@ func TestExploreRendersSolianFrameAndCards(t *testing.T) {
 		"Featured posts", "Featured spotlight", "Post",
 		// Full post card.
 		"First light", "Hello Solian", "iCat", "@icat", "5 minutes ago",
-		"学习", "#Go", "Edited 16 minutes ago", "Video · demo.mp4", "React", "Party", "x6",
+		"学习", "#Go", "Edited 16 minutes ago", "Play video demo.mp4", "React", "Party", "x6",
 		"Post by iCat: First light",
 		// Compact status card.
 		"A quiet second post", "3 hours ago",

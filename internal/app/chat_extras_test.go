@@ -304,10 +304,10 @@ func TestChatExtrasOpenMethodsPushRoutes(t *testing.T) {
 			t.Fatalf("route[%d] = %q, want %q", i, got[i], want[i])
 		}
 	}
-	if got[1] != "/chat/rooms/r-1/edit" {
+	if got[1] != "/spaces/rooms/r-1/edit" {
 		t.Fatalf("form route = %q, want trimmed edit path", got[1])
 	}
-	if got[4] != "/chat/rooms/r-dev/search" {
+	if got[4] != "/spaces/rooms/r-dev/search" {
 		t.Fatalf("search route = %q, want r-dev search path", got[4])
 	}
 }

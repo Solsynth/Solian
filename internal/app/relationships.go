@@ -389,7 +389,6 @@ func (a *App) relationshipsPage(wide func() bool) {
 								requestsOpen.Set(true)
 							})
 						})
-						ui.Box().Style(s.Of(s.Width(s.Fill), s.Height(1), s.Background(iui.LineSoft), s.Margin(4, 0)))
 
 						ui.Dynamic(func() {
 							if loading.Get() {
@@ -849,7 +848,6 @@ func (a *App) relationshipRow(rel network.Relationship, myID string, act *relati
 							m.Item(locales.SetAlias()).OnClick(act.onAlias)
 						}
 						if act.onDelete != nil {
-							m.Separator()
 							m.Item(locales.ForgotRelationship()).OnClick(act.onDelete)
 						}
 					})

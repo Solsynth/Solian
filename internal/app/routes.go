@@ -20,14 +20,15 @@ const (
 	pathExplore             = "/explore"
 	pathDashboard           = "/dashboard"
 	pathSearch              = "/search"
-	pathRealms              = "/realms"
+	pathSpaces              = "/spaces"
+	pathRealms              = pathSpaces + "/discover"
 	pathCategories          = "/posts/categories"
 	pathShuffle             = "/posts/shuffle"
-	pathChat                = "/chat"
-	pathChatInvites         = "/chat/invites"
-	pathChatGroups          = "/chat/groups"
-	pathChatSearch          = "/chat/search"
-	pathChatPins            = "/chat/pins"
+	pathChat                = pathSpaces
+	pathChatInvites         = pathSpaces + "/invites"
+	pathChatGroups          = pathSpaces + "/groups"
+	pathChatSearch          = pathSpaces + "/search"
+	pathChatPins            = pathSpaces + "/pins"
 	pathChatStorage         = "/settings/chat-room-storage"
 	pathNotifications       = "/notifications"
 	pathComposePost         = "/compose"
@@ -78,7 +79,7 @@ func tagPath(slug string) string { return "/posts/tags/" + pathSegment(slug) }
 
 func publisherPath(name string) string { return "/publishers/" + pathSegment(name) }
 
-func realmPath(slug string) string { return pathRealms + "/" + pathSegment(slug) }
+func realmPath(slug string) string { return pathSpaces + "/realms/" + pathSegment(slug) }
 
 func realmManagePath(slug string) string { return realmPath(slug) + "/manage" }
 
@@ -106,6 +107,14 @@ func stickerPackPath(id string) string { return pathStickers + "/" + pathSegment
 func affiliationDetailPath(id string) string { return pathAffiliations + "/" + pathSegment(id) }
 
 func filePath(id string) string { return pathDrive + "/" + pathSegment(id) }
+
+func chatRoomPath(roomID string) string {
+	roomID = strings.TrimSpace(roomID)
+	if roomID == "" {
+		return pathChat
+	}
+	return pathChat + "/rooms/" + pathSegment(roomID)
+}
 
 func chatRoomFormPath(editID string) string {
 	editID = strings.TrimSpace(editID)
@@ -198,6 +207,14 @@ func surveyNewPath(publisher string) string {
 	return creatorHubPath(publisher) + "/surveys/new"
 }
 
+// pathInChatSection reports whether the page at path belongs to the unified
+// Spaces shell route (/spaces and legacy /chat or /realms aliases).
+func pathInChatSection(path string) bool {
+	return path == pathSpaces || strings.HasPrefix(path, pathSpaces+"/") ||
+		path == "/chat" || strings.HasPrefix(path, "/chat/") ||
+		path == "/realms" || strings.HasPrefix(path, "/realms/")
+}
+
 // pathInAccountSection reports whether the page at path belongs to the
 // Account tab: the account root and nested pages, account profiles and the
 // auth pages. The wallet is its own rail destination.
@@ -229,9 +246,12 @@ func pathIsCreatorSection(path string) bool {
 }
 
 // pathIsRealmDetail reports whether the page at path is a realm's detail
-// page (not the list or the manage page).
+// page (not the discover directory or the manage page).
 func pathIsRealmDetail(path string) bool {
-	return strings.HasPrefix(path, pathRealms+"/") && strings.Count(path, "/") == 2
+	if rest, ok := strings.CutPrefix(path, pathSpaces+"/realms/"); ok {
+		return rest != "" && !strings.Contains(rest, "/")
+	}
+	return strings.HasPrefix(path, "/realms/") && strings.Count(path, "/") == 2
 }
 
 // bottomNavRoute reports whether the page at path is one of the bottom
@@ -332,6 +352,12 @@ func (a *App) routePage(r *ui.Route, wide func() bool) {
 	case r.Match(pathSearch):
 		r.Title(locales.NavSearch())
 		a.searchPage(wide)
+	case r.Match(pathSpaces + "/{section...}"):
+		r.Title(locales.NavMessages())
+		a.chatShell(r, wide, a.chatSectionPage)
+	case r.Match("/chat/{section...}"):
+		r.Title(locales.NavMessages())
+		a.chatShell(r, wide, a.chatSectionPage)
 	case r.Match("/realms/{slug}/manage"):
 		r.Title(locales.RealmManage())
 		a.realmManagePage(r.Param("slug"), wide)
@@ -339,7 +365,7 @@ func (a *App) routePage(r *ui.Route, wide func() bool) {
 		realm := routeRealm(r)
 		r.Title(realm.DisplayName())
 		a.realmDetailPage(realm, wide)
-	case r.Match(pathRealms):
+	case r.Match("/realms"):
 		r.Title(locales.TabRealms())
 		a.realmsPage(wide)
 	case r.Match("/accounts/{name}"):
@@ -367,42 +393,6 @@ func (a *App) routePage(r *ui.Route, wide func() bool) {
 		r.Title(locales.TransactionDetails())
 		id, tx := routeTransaction(r)
 		a.transactionDetailPage(id, tx, wide)
-	case r.Match(pathChat):
-		r.Title(locales.NavMessages())
-		a.chatPage(wide)
-	case r.Match("/chat/rooms/new"):
-		r.Title(locales.CreateChatRoom())
-		a.chatRoomFormPage("", wide)
-	case r.Match("/chat/rooms/{id}/edit"):
-		r.Title(locales.EditChatRoom())
-		a.chatRoomFormPage(r.Param("id"), wide)
-	case r.Match("/chat/rooms/{id}/search"):
-		r.Title(locales.ChatSearchTitle())
-		a.chatSearchPage(r.Param("id"), wide)
-	case r.Match(pathChatSearch):
-		r.Title(locales.ChatSearchTitle())
-		a.chatSearchPage("", wide)
-	case r.Match("/chat/rooms/{id}/call"):
-		r.Title(locales.ChatCallTitle())
-		a.chatCallPage(r.Param("id"), wide)
-	case r.Match("/chat/rooms/{id}/pins"):
-		r.Title(locales.ChatPinnedMessages())
-		a.chatPinsPage(r.Param("id"), wide)
-	case r.Match(pathChatPins):
-		r.Title(locales.ChatPinnedMessages())
-		a.chatPinsPage("", wide)
-	case r.Match("/chat/rooms/{id}/threads/{message}"):
-		r.Title(locales.ChatThread())
-		a.chatThreadPage(r.Param("id"), r.Param("message"), wide)
-	case r.Match("/chat/threads/{message}"):
-		r.Title(locales.ChatThread())
-		a.chatThreadPage("", r.Param("message"), wide)
-	case r.Match(pathChatInvites):
-		r.Title(locales.Invites())
-		a.chatInvitesPage(wide)
-	case r.Match(pathChatGroups):
-		r.Title(locales.ChatGroups())
-		a.chatGroupsPage(wide)
 	case r.Match(pathChatStorage):
 		r.Title(locales.SettingsChatRoomStorage())
 		a.chatStoragePage(wide)

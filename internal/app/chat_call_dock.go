@@ -94,7 +94,7 @@ func (a *App) chatCallCompactDockBar(c *ui.Context, snap *callSnapshot) {
 	bar := ui.Row().Style(s.Of(
 		s.Direction(s.Horizontal), s.Width(s.Fill), s.Height(40), s.Align(s.Center), s.Gap(8),
 		s.Padding(0, 10), s.Radius(12),
-		s.Background(iui.FrameBg), s.BorderWidth(1), s.BorderColor(iui.LineSoft),
+		s.Background(iui.FrameBg),
 		s.Shadow(s.BoxShadow{Y: -4, Blur: 18, Spread: -6, Color: s.RGBA(0, 0, 0, 0.24)}),
 	))
 	bar.Children(func() {
@@ -107,16 +107,9 @@ func (a *App) chatCallCompactDockBar(c *ui.Context, snap *callSnapshot) {
 		open.Children(func() {
 			// Featured avatar (24px) with speaking ring, or primary call badge.
 			if featured != nil {
-				ringColor := iui.LineSoft
-				ringW := float32(1)
-				if featured.Speaking {
-					ringColor = iui.Primary
-					ringW = 2
-				}
 				ui.Box().Style(s.Of(
 					s.Width(26), s.Height(26), s.Radius(13), s.NoShrink(true),
 					s.Align(s.Center), s.Justify(s.Center),
-					s.BorderWidth(ringW), s.BorderColor(ringColor),
 				)).Children(func() {
 					dashCircleAvatar(featured.Name, featured.PictureURL, 22)
 				})
@@ -201,7 +194,7 @@ func (a *App) chatCallDockBar(c *ui.Context, snap *callSnapshot) {
 	pill := ui.Row().Style(s.Of(
 		s.Direction(s.Horizontal), s.Width(s.Fill), s.Height(64), s.Align(s.Center), s.Gap(8),
 		s.Padding(6, 12), s.Radius(18),
-		s.Background(iui.FrameBg), s.BorderWidth(1), s.BorderColor(iui.LineSoft),
+		s.Background(iui.FrameBg),
 		s.Shadow(s.BoxShadow{Y: 12, Blur: 32, Spread: -12, Color: s.RGBA(0, 0, 0, 0.42)}),
 	))
 	pill.Children(func() {

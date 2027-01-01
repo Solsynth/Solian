@@ -116,7 +116,6 @@ func (a *App) walletPage(wide func() bool) {
 										card := ui.Column().Style(s.Of(
 											s.Width(s.Fill), s.Padding(22, 24), s.Gap(14),
 											s.Radius(iui.RadiusCard), s.Background(iui.Tint),
-											s.BorderWidth(1), s.BorderColor(iui.Primary.Alpha(0.18)),
 										))
 										card.Children(func() {
 											ui.Row().Style(s.Of(
@@ -203,7 +202,7 @@ func (a *App) walletPage(wide func() bool) {
 														s.Direction(s.Horizontal), s.Width(s.Fill), s.Padding(14, 16),
 														s.Align(s.Center), s.Justify(s.SpaceBetween), s.Gap(12),
 														s.Radius(iui.RadiusCard), s.Background(iui.CardBg),
-														s.BorderWidth(1), s.BorderColor(chatCanvasBorder),
+
 														s.Hover(s.Background(iui.CardBgHover)), cardMotion,
 													))
 													orderRow.OnClick(func() { a.openOrderDetail(o.ID) })

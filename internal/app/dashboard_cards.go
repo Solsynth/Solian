@@ -679,7 +679,6 @@ func (a *App) dashFriendsCard(st *dashboardState) {
 										s.Position(s.Absolute), s.Right(0), s.Bottom(0),
 										s.Width(16), s.Height(16), s.Radius(8),
 										s.Background(iui.Online),
-										s.BorderWidth(2.5), s.BorderColor(iui.CardBg),
 									))
 								}
 							})

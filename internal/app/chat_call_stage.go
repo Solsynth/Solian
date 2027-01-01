@@ -48,7 +48,7 @@ func (v *chatCallView) callStage(snap *callSnapshot) {
 				ui.Row().Style(s.Of(
 					s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(8),
 					s.Padding(6, 14), s.Radius(iui.RadiusCapsule),
-					s.Background(iui.FrameBg), s.BorderWidth(1), s.BorderColor(iui.LineSoft),
+					s.Background(iui.FrameBg),
 					floatMotion,
 					s.Enter(s.Opacity(0), s.Y(-6)),
 					s.Exit(s.Opacity(0), s.Y(-6)),
@@ -291,7 +291,7 @@ func (v *chatCallView) audioParticipantTile(snap *callSnapshot, p callParticipan
 				ui.Box().Style(s.Of(
 					s.Position(s.Absolute), s.Right(4), s.Bottom(4),
 					s.Width(24), s.Height(24), s.Radius(12),
-					s.Background(iui.Error), s.BorderWidth(2), s.BorderColor(iui.Base100),
+					s.Background(iui.Error),
 					s.Align(s.Center), s.Justify(s.Center),
 				)).Children(func() {
 					iui.GlyphIcon(icons.MaterialMicOff).Element(14).Style(s.Of(s.Width(14), s.Height(14), s.TextColor(iui.ErrorContent)))
@@ -301,7 +301,7 @@ func (v *chatCallView) audioParticipantTile(snap *callSnapshot, p callParticipan
 				ui.Box().Style(s.Of(
 					s.Position(s.Absolute), s.Left(4), s.Bottom(4),
 					s.Width(24), s.Height(24), s.Radius(12),
-					s.Background(iui.Primary), s.BorderWidth(2), s.BorderColor(iui.Base100),
+					s.Background(iui.Primary),
 					s.Align(s.Center), s.Justify(s.Center),
 				)).Children(func() {
 					iui.GlyphIcon(icons.MaterialScreenShare).Element(13).Style(s.Of(s.Width(13), s.Height(13), s.TextColor(iui.PrimaryContent)))
@@ -310,7 +310,7 @@ func (v *chatCallView) audioParticipantTile(snap *callSnapshot, p callParticipan
 				ui.Box().Style(s.Of(
 					s.Position(s.Absolute), s.Left(4), s.Bottom(4),
 					s.Width(24), s.Height(24), s.Radius(12),
-					s.Background(iui.Primary), s.BorderWidth(2), s.BorderColor(iui.Base100),
+					s.Background(iui.Primary),
 					s.Align(s.Center), s.Justify(s.Center),
 				)).Children(func() {
 					iui.GlyphIcon(icons.MaterialVideocam).Element(13).Style(s.Of(s.Width(13), s.Height(13), s.TextColor(iui.PrimaryContent)))
@@ -460,19 +460,13 @@ func (v *chatCallView) videoTile(snap *callSnapshot, p callParticipantSnapshot, 
 
 func (v *chatCallView) videoTileWithClick(snap *callSnapshot, p callParticipantSnapshot, w, h float32, forceLarge bool, onClick func()) {
 	hasVideo := callParticipantHasVideo(snap, p)
-	borderColor := iui.LineSoft
-	borderW := float32(1)
-	if p.Speaking {
-		borderColor = iui.Primary
-		borderW = 2.4
-	}
 	radius := float32(14)
 	if forceLarge {
 		radius = 18
 	}
 	tile := ui.Box().Style(s.Of(
 		s.Width(w), s.Height(h), s.NoShrink(true), s.Radius(radius), s.Background(iui.CardBg),
-		s.Overflow(s.Clip), s.BorderWidth(borderW), s.BorderColor(borderColor),
+		s.Overflow(s.Clip),
 		chatGroupMotion,
 	)).OnClick(onClick)
 	tile.Children(func() {

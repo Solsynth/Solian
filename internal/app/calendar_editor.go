@@ -237,23 +237,23 @@ func (ed *calendarEditor) modal() {
 					))
 					ui.Field(locales.EventStartTime(), func() {
 						ui.Row().Style(s.Of(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(8))).Children(func() {
-							ui.DateInput(ed.start)
+							ui.DateInput(ed.start).Style(s.Of(s.BorderWidth(0)))
 							ui.Dynamic(func() {
 								if ed.allDay.Get() {
 									return
 								}
-								ui.TimeInput(ed.start).Label(locales.EventStartTime())
+								ui.TimeInput(ed.start).Label(locales.EventStartTime()).Style(s.Of(s.BorderWidth(0)))
 							})
 						})
 					})
 					ui.Field(locales.EventEndTime(), func() {
 						ui.Row().Style(s.Of(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(8))).Children(func() {
-							ui.DateInput(ed.end)
+							ui.DateInput(ed.end).Style(s.Of(s.BorderWidth(0)))
 							ui.Dynamic(func() {
 								if ed.allDay.Get() {
 									return
 								}
-								ui.TimeInput(ed.end).Label(locales.EventEndTime())
+								ui.TimeInput(ed.end).Label(locales.EventEndTime()).Style(s.Of(s.BorderWidth(0)))
 							})
 						})
 					})
@@ -402,7 +402,7 @@ func (ed *calendarEditor) modal() {
 							ui.Dynamic(func() {
 								switch ed.recEndMode.Get() {
 								case 1:
-									ui.DateInput(ed.recEndDate)
+									ui.DateInput(ed.recEndDate).Style(s.Of(s.BorderWidth(0)))
 								case 2:
 									ui.Row().Style(s.Of(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(8))).Children(func() {
 										ui.Box().Style(s.Of(s.Width(96))).Children(func() {

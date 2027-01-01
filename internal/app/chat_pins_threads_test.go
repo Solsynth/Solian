@@ -160,11 +160,11 @@ func pinsThreadsBob() *network.ChatMember {
 func TestChatPinsThreadsOpenRoutes(t *testing.T) {
 	app := NewApp(newChatPinsThreadsStub(), network.DefaultServer)
 	app.openChatPins(" r-dev ")
-	if got := app.nav.router.Path(); got != "/chat/rooms/r-dev/pins" {
+	if got := app.nav.router.Path(); got != "/spaces/rooms/r-dev/pins" {
 		t.Fatalf("pins route = %q", got)
 	}
 	app.openChatThread(" r-dev ", " m-root ")
-	if got := app.nav.router.Path(); got != "/chat/rooms/r-dev/threads/m-root" {
+	if got := app.nav.router.Path(); got != "/spaces/rooms/r-dev/threads/m-root" {
 		t.Fatalf("thread route = %q", got)
 	}
 }

@@ -126,7 +126,7 @@ func (a *App) startDirectChat(st *chatStore, c *ui.Context, acc network.Account)
 				rooms = append([]network.ChatRoom{room}, rooms...)
 			}
 			st.rooms.Set(rooms)
-			st.selectRoom(room.ID)
+			a.openChatRoom(room.ID)
 		})
 	}()
 }

@@ -133,6 +133,48 @@ func TestSingleVerticalImageFitsContentLeftAligned(t *testing.T) {
 	}
 }
 
+// TestLightboxFliesFromThumbnail proves opening the lightbox shares the
+// picture's element with its post preview: the picture flies from the
+// thumbnail's box to its fitted place on the stage.
+func TestLightboxFliesFromThumbnail(t *testing.T) {
+	src := &fakeSource{}
+	banner := makePost("p4", "Banner post", "Banner body", 8*time.Minute)
+	banner.Attachments = []network.Attachment{
+		{ID: "b", Name: "banner.jpg", MimeType: "image/jpeg", URL: "http://127.0.0.1:1/banner.jpg", Width: 1600, Height: 900, Size: 512000},
+	}
+	src.setList(func(q network.Query) (network.Page, error) {
+		return network.Page{Posts: []network.Post{banner}, Total: 1}, nil
+	})
+	_, tt := newTestApp(src, 1510, 900)
+	defer tt.Close()
+
+	var thumb ui.Rect
+	pumpUntil(t, tt, "the banner preview", func() bool {
+		var ok bool
+		thumb, ok = tt.Find("View image banner.jpg")
+		return ok && thumb.W > 0
+	})
+	if err := tt.Click("View image banner.jpg"); err != nil {
+		t.Fatalf("open the lightbox: %v", err)
+	}
+	tt.Advance(50 * time.Millisecond)
+	mid, ok := tt.Find("banner.jpg")
+	if !ok {
+		t.Fatal("lightbox picture missing mid-flight")
+	}
+	if !(mid.W > thumb.W+10 && mid.W < 1400) || !(mid.X < thumb.X-1 && mid.X > 1) {
+		t.Errorf("picture did not fly from the thumbnail: thumb=%+v mid=%+v", thumb, mid)
+	}
+	tt.Advance(500 * time.Millisecond)
+	end, ok := tt.Find("banner.jpg")
+	if !ok {
+		t.Fatal("lightbox picture missing after the flight")
+	}
+	if end.W < 1499 || end.H < 849-2 || end.H > 849+2 {
+		t.Errorf("picture settled at %+v, want 1500x849 centered on the 1510-wide stage", end)
+	}
+}
+
 func TestCarouselRatio(t *testing.T) {
 	att := func(w, h float64) network.Attachment {
 		return network.Attachment{Width: w, Height: h}

@@ -14,55 +14,37 @@ import (
 	"src.solsynth.dev/islandui/iuf/ui"
 )
 
-// chatCanvasBorder is the subtle 1px hairline border shared by recessed split
-// panes and IslandUI surface cards in both light and dark modes.
-var chatCanvasBorder = s.LightDark(s.RGBA(31, 31, 34, 0.07), s.RGBA(255, 255, 255, 0.06))
-
-// subPageHeader draws the shared IslandUI pill header with a back button
-// when the router can go back, the drawer's hamburger on narrow screens
-// otherwise, the page icon and title, and optional trailing actions.
+// subPageHeader draws the shared IslandUI split pill header with a leading
+// circle (a back button when the router can go back, the drawer's hamburger
+// on narrow screens otherwise), the page title capsule, and optional
+// trailing actions in a capsule of their own.
 func (a *App) subPageHeader(title string, icon iui.Icon, trailing func()) {
 	a.subPageHeaderMode(title, icon, trailing, true)
 }
 
-// subPageHeaderMode draws the IslandUI pill header with an optional back
-// button; the back button is suppressed when the page is embedded as a
-// sidebar. The capsule stays in the flow with fixed geometry, matching
-// Solian's PillAppBar with no scroll fade.
+// subPageHeaderMode draws the IslandUI split pill header with an optional
+// back button; the back button is suppressed when the page is embedded as a
+// sidebar. The header stays in the flow with fixed geometry, always
+// surfaced, with no scroll fade.
 func (a *App) subPageHeaderMode(title string, icon iui.Icon, trailing func(), allowBack bool) {
 	c := ui.Current()
 	canPop := func() bool { return allowBack && a.nav.router.CanGoBack() }
-	bar := ui.Box().Style(s.Of(
-		s.Width(s.Fill), s.Height(iui.HeaderHeight), s.NoShrink(true),
-		s.Padding(12, iui.PillSideGutter, 4, iui.PillSideGutter),
-	))
-	bar.Children(func() {
-		iui.PillBar(iui.PillBarOptions{Height: iui.PillSplitSize}, func() {
-			ui.Show(canPop, func() {
-				headerIcon(locales.Back(), iui.GlyphIcon(icons.MaterialArrowBack), a.popRoute)
+	iui.PillHeader(iui.PillHeaderOptions{
+		Title: title,
+		Icon:  icon,
+		ShowLeading: func() bool {
+			return canPop() || (c != nil && c.Size().Get().Width < wideBreakpoint)
+		},
+		Leading: func() {
+			ui.Dynamic(func() {
+				if canPop() {
+					iui.PillNavButton(locales.Back(), iui.GlyphIcon(icons.MaterialArrowBack), a.popRoute)
+					return
+				}
+				iui.PillNavButton(locales.OpenNavigation(), iui.GlyphIcon(icons.MaterialMenu), a.toggleMenu)
 			})
-			ui.Show(func() bool {
-				return !canPop() && c != nil && c.Size().Get().Width < wideBreakpoint
-			}, func() {
-				headerIcon(locales.OpenNavigation(), iui.GlyphIcon(icons.MaterialMenu), a.toggleMenu)
-			})
-			if icon != (iui.Icon{}) {
-				icon.Element(20).Style(s.Of(
-					s.Width(20), s.Height(20), s.NoShrink(true), s.TextColor(iui.BaseContent),
-				))
-			}
-			ui.Text(title).Style(s.Of(
-				s.Grow(1), s.MinWidth(0),
-				s.Font(iui.FontSans), s.FontSize(16), s.FontWeight(s.Semibold),
-				s.LetterSpacing(-0.1), s.LineHeight(1.2),
-				s.TextColor(iui.BaseContent), s.SingleLine(true),
-			))
-			if trailing != nil {
-				ui.Row().Style(s.Of(
-					s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(4), s.NoShrink(true),
-				)).Children(trailing)
-			}
-		})
+		},
+		Trailing: trailing,
 	})
 }
 
@@ -78,7 +60,7 @@ func (a *App) detailPaneView(p network.Post) {
 		card := ui.Column().Style(s.Of(
 			s.Width(s.Fill), s.Height(s.Fill), s.MinHeight(0),
 			s.Radius(iui.RadiusCard), s.Background(iui.CardBg),
-			s.BorderWidth(1), s.BorderColor(chatCanvasBorder),
+
 			s.Overflow(s.Clip),
 		))
 		card.Children(func() {
@@ -86,7 +68,6 @@ func (a *App) detailPaneView(p network.Post) {
 			head := ui.Row().Style(s.Of(
 				s.Direction(s.Horizontal), s.Width(s.Fill), s.Height(52), s.NoShrink(true),
 				s.Padding(0, 12, 0, 16), s.Align(s.Center), s.Justify(s.SpaceBetween), s.Gap(8),
-				s.BorderWidth(0, 0, 1, 0), s.BorderColor(iui.LineSoft),
 			))
 			head.Children(func() {
 				ui.Text(locales.PostDetails()).Style(s.Of(
@@ -108,8 +89,13 @@ func (a *App) detailPaneView(p network.Post) {
 	})
 }
 
-// postDetailPage renders the full-page Post Detail screen.
+// postDetailPage renders the full-page Post Detail screen. Blog posts use
+// their full-page web view plus draggable sheet layout, as in Solian.
 func (a *App) postDetailPage(p network.Post, wide func() bool) {
+	if p.Type == 2 {
+		a.blogPostDetailPage(p, wide)
+		return
+	}
 	page := ui.Column().Style(s.Of(
 		s.Width(s.Fill), s.Height(s.Fill), s.Background(iui.Base100),
 	))
@@ -128,191 +114,6 @@ func (a *App) postDetailPage(p network.Post, wide func() bool) {
 		host.Children(func() {
 			feedColumn(func() {
 				a.postDetailBody(p, false)
-			})
-		})
-	})
-}
-
-// postDetailBody renders the post content and its replies list, shared by both
-// the wide side pane and the full-page Post Detail screen.
-func (a *App) postDetailBody(initial network.Post, embedded bool) {
-	c := ui.Current()
-	postSig := ui.NewSignalFunc(initial, nil)
-	replies := ui.NewSignalFunc[[]network.Post](nil, nil)
-	ds, hasDetailSource := a.session.source.(PostDetailSource)
-	loadingReplies := ui.NewSignal(hasDetailSource)
-	repliesErr := ui.NewSignal("")
-	replyText := ui.NewSignal("")
-	replySending := ui.NewSignal(false)
-
-	ctx, cancel := context.WithCancel(context.Background())
-	ui.OnCleanup(cancel)
-
-	if hasDetailSource {
-		go func() {
-			if full, err := ds.GetPost(ctx, initial.ID); err == nil && full.ID != "" {
-				c.Post(func() { postSig.Set(full) })
-			}
-		}()
-		go func() {
-			page, err := ds.ListPostReplies(ctx, initial.ID, 0, pageSize)
-			c.Post(func() {
-				loadingReplies.Set(false)
-				if err != nil {
-					repliesErr.Set(err.Error())
-					return
-				}
-				replies.Set(page.Posts)
-			})
-		}()
-	}
-
-	sendReply := func() {
-		if replySending.Peek() {
-			return
-		}
-		content := strings.TrimSpace(replyText.Peek())
-		target := postSig.Peek()
-		if content == "" || target.ID == "" {
-			return
-		}
-		cs, ok := a.composeAuthed()
-		if !ok {
-			showSnackbar(c, locales.ComposeSignInRequired())
-			return
-		}
-		replySending.Set(true)
-		go func() {
-			post, err := cs.CreatePost(context.Background(), network.CreatePostRequest{
-				Content:       content,
-				Type:          0,
-				RepliedPostID: target.ID,
-			})
-			c.Post(func() {
-				replySending.Set(false)
-				if err != nil {
-					showSnackbar(c, err.Error())
-					return
-				}
-				replyText.Set("")
-				replies.Set(append([]network.Post{post}, replies.Peek()...))
-				updated := postSig.Peek()
-				updated.RepliesCount++
-				postSig.Set(updated)
-			})
-		}()
-	}
-
-	sv := iui.ScrollView(iui.ScrollOptions{
-		Extent: 24,
-		Color: func() s.Color {
-			if embedded {
-				return iui.CardBg
-			}
-			return iui.Base100
-		}(),
-	}, func() {
-		col := ui.Column().Style(s.Of(
-			s.Width(s.Fill), s.Gap(12),
-			s.Padding(4, func() float32 {
-				if embedded {
-					return 14
-				}
-				return 0
-			}(), 32, func() float32 {
-				if embedded {
-					return 14
-				}
-				return 0
-			}()),
-		))
-		col.Children(func() {
-			ui.Dynamic(func() {
-				p := postSig.Get()
-				a.postDetailCard(p, c.Now(), embedded)
-			})
-
-			// Replies section header.
-			ui.Row().Style(s.Of(
-				s.Direction(s.Horizontal), s.Width(s.Fill), s.Align(s.Center),
-				s.Gap(6), s.Padding(6, 4, 2, 4),
-			)).Children(func() {
-				iui.GlyphIcon(icons.MaterialChatBubble).Element(16).Style(s.Of(s.Width(16), s.Height(16), s.TextColor(iui.Dim)))
-				ui.Dynamic(func() {
-					n := postSig.Get().RepliesCount
-					if r := replies.Get(); len(r) > n {
-						n = len(r)
-					}
-					ui.Text(locales.Replies(n)).Style(s.Of(
-						s.Font(iui.FontSans), s.FontSize(14), s.FontWeight(s.Semibold),
-						s.TextColor(iui.BaseContent),
-					))
-				})
-			})
-
-			ui.Dynamic(func() {
-				if loadingReplies.Get() {
-					ui.Text(locales.LoadingReplies()).Style(s.Of(
-						s.Font(iui.FontSans), s.FontSize(13), s.TextColor(iui.Faint), s.Padding(8, 4),
-					))
-					return
-				}
-				if msg := repliesErr.Get(); msg != "" {
-					ui.Text(locales.FailedReplies(msg)).Style(s.Of(
-						s.Font(iui.FontSans), s.FontSize(13), s.TextColor(iui.Error), s.Padding(8, 4),
-					))
-					return
-				}
-				list := replies.Get()
-				if len(list) == 0 {
-					ui.Text(locales.NoReplies()).Style(s.Of(
-						s.Font(iui.FontSans), s.FontSize(13), s.TextColor(iui.Faint), s.Padding(8, 4),
-					))
-					return
-				}
-				ui.Column().Style(s.Of(s.Width(s.Fill), s.Gap(10))).Children(func() {
-					for _, rep := range list {
-						a.postCardWithBg(rep, func() s.Color {
-							if embedded {
-								return iui.Base100
-							}
-							return iui.CardBg
-						}())
-					}
-				})
-			})
-		})
-	})
-
-	outer := ui.Column().Style(s.Of(s.Width(s.Fill), s.Grow(1), s.MinHeight(0)))
-	outer.Children(func() {
-		sv.Style(s.Of(s.Grow(1), s.MinHeight(0)))
-		ui.Box().Style(s.Of(
-			s.Width(s.Fill), s.NoShrink(true), s.Padding(8, 12, 12, 12),
-			s.Background(func() s.Color {
-				if embedded {
-					return iui.CardBg
-				}
-				return iui.Base100
-			}()),
-		)).Children(func() {
-			ui.Row().Style(s.Of(
-				s.Direction(s.Horizontal), s.Width(s.Fill), s.Align(s.Center), s.Gap(8),
-			)).Children(func() {
-				field := iui.TextField(replyText, iui.FieldOptions{
-					Label:       locales.PostQuickReply(),
-					Placeholder: locales.PostQuickReplyPlaceholder(),
-					Size:        iui.FieldSmall,
-				})
-				field.Input.OnSubmit(sendReply)
-				field.Style(s.Of(s.Grow(1), s.MinWidth(0)))
-				ui.Dynamic(func() {
-					btn := iui.IconButton(locales.Send(), iui.GlyphIcon(icons.MaterialSend), iui.ButtonOptions{
-						Disabled: replySending.Get() || strings.TrimSpace(replyText.Get()) == "",
-						OnClick:  sendReply,
-					})
-					btn.Style(s.Of(s.NoShrink(true)))
-				})
 			})
 		})
 	})

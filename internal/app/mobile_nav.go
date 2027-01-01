@@ -163,7 +163,7 @@ func (a *App) stopSwipeDrag() {
 	}
 }
 
-// toggleMenu opens or closes the narrow frame's navigation drawer.
+// toggleMenu opens or closes the navigation drawer.
 func (a *App) toggleMenu() {
 	if a.shell.menuOpen != nil {
 		a.shell.menuOpen.Set(!a.shell.menuOpen.Peek())

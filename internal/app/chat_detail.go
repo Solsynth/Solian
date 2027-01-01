@@ -709,7 +709,7 @@ func (a *App) chatDetailCheckbox(on bool) {
 			iui.GlyphIcon(icons.MaterialCheck).Element(15).Style(s.Of(s.Width(15), s.Height(15), s.TextColor(iui.PrimaryContent)))
 		})
 	} else {
-		box.Style(s.Of(s.Background(s.Transparent), s.BorderWidth(1.5), s.BorderColor(iui.Base300)))
+		box.Style(s.Of(s.Background(iui.Base300)))
 	}
 }
 

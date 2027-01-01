@@ -836,7 +836,6 @@ func (a *App) stickerPicker(opts stickerPickerOptions) ui.Element {
 						}
 					},
 				})
-				ui.Box().Style(s.Of(s.Width(s.Fill), s.Height(1), s.Background(iui.LineSoft)))
 				pack := packs[idx]
 				stickers := sortedStickers(pack.Stickers)
 				if len(stickers) == 0 {

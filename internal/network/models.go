@@ -159,21 +159,26 @@ func (p Post) Thumbnail() *Attachment {
 	return nil
 }
 
-// LinkEmbeds extracts all link-type embeds from meta["embeds"].
-func (p Post) LinkEmbeds() []PostLinkEmbed {
-	if p.Meta == nil {
+func extractLinkEmbeds(meta map[string]any) []PostLinkEmbed {
+	if meta == nil {
 		return nil
 	}
-	rawList, ok := p.Meta["embeds"].([]any)
-	if !ok || len(rawList) == 0 {
-		return nil
-	}
-	out := make([]PostLinkEmbed, 0, len(rawList))
-	for _, item := range rawList {
-		m, ok := item.(map[string]any)
-		if !ok {
-			continue
+	var items []map[string]any
+	switch raw := meta["embeds"].(type) {
+	case []any:
+		for _, item := range raw {
+			if m, ok := item.(map[string]any); ok {
+				items = append(items, m)
+			}
 		}
+	case []map[string]any:
+		items = raw
+	}
+	if len(items) == 0 {
+		return nil
+	}
+	out := make([]PostLinkEmbed, 0, len(items))
+	for _, m := range items {
 		if typ, _ := m["type"].(string); typ != "link" {
 			continue
 		}
@@ -187,6 +192,39 @@ func (p Post) LinkEmbeds() []PostLinkEmbed {
 		}
 	}
 	return out
+}
+
+func extractRawEmbeds(meta map[string]any) []map[string]any {
+	if meta == nil {
+		return nil
+	}
+	var items []map[string]any
+	switch raw := meta["embeds"].(type) {
+	case []any:
+		for _, item := range raw {
+			if m, ok := item.(map[string]any); ok {
+				items = append(items, m)
+			}
+		}
+	case []map[string]any:
+		items = raw
+	}
+	if len(items) == 0 {
+		return nil
+	}
+	out := make([]map[string]any, 0, len(items))
+	for _, m := range items {
+		if typ, _ := m["type"].(string); typ == "" || typ == "link" {
+			continue
+		}
+		out = append(out, m)
+	}
+	return out
+}
+
+// LinkEmbeds extracts all link-type embeds from meta["embeds"].
+func (p Post) LinkEmbeds() []PostLinkEmbed {
+	return extractLinkEmbeds(p.Meta)
 }
 
 // BlogLinkPreview returns the scraped link embed matching a blog post's URL.
@@ -225,25 +263,7 @@ func (p Post) VisibleLinkEmbeds() []PostLinkEmbed {
 // RawEmbeds returns all non-link embed maps from post.Meta["embeds"]
 // (survey, fund, location, calendar_event, notable_day, work_status, etc.).
 func (p Post) RawEmbeds() []map[string]any {
-	if p.Meta == nil {
-		return nil
-	}
-	rawList, ok := p.Meta["embeds"].([]any)
-	if !ok || len(rawList) == 0 {
-		return nil
-	}
-	out := make([]map[string]any, 0, len(rawList))
-	for _, item := range rawList {
-		m, ok := item.(map[string]any)
-		if !ok {
-			continue
-		}
-		if typ, _ := m["type"].(string); typ == "" || typ == "link" {
-			continue
-		}
-		out = append(out, m)
-	}
-	return out
+	return extractRawEmbeds(p.Meta)
 }
 
 // HasAnyEmbeds reports whether the post carries any link or structured embeds.
@@ -260,12 +280,17 @@ type SurveySummary struct {
 	UserAnswer  any    `json:"user_answer"`
 }
 
-// CalendarEventSummary is the subset of a calendar event shown on a post embed.
+// CalendarEventSummary is the subset of a calendar event shown on an embed.
 type CalendarEventSummary struct {
-	ID          string    `json:"id"`
-	Title       string    `json:"title"`
-	Description string    `json:"description"`
-	StartTime   time.Time `json:"start_time"`
+	ID          string     `json:"id"`
+	Title       string     `json:"title"`
+	Description string     `json:"description"`
+	StartTime   time.Time  `json:"start_time"`
+	EndTime     *time.Time `json:"end_time"`
+	Icon        *File      `json:"icon"`
+	Background  *File      `json:"background"`
+	AccountID   string     `json:"account_id"`
+	Account     *Account   `json:"account"`
 }
 
 // When is the time the post was published, falling back to creation time.
@@ -486,6 +511,20 @@ func (a Attachment) BlurHash() string {
 func (a Attachment) IsImage() bool {
 	return strings.HasPrefix(strings.ToLower(a.MimeType), "image/")
 }
+
+// IsVideo reports whether the attachment is a video the feed can preview.
+func (a Attachment) IsVideo() bool {
+	return strings.HasPrefix(strings.ToLower(strings.TrimSpace(a.MimeType)), "video/")
+}
+
+// IsAudio reports whether the attachment is an audio file the feed plays.
+func (a Attachment) IsAudio() bool {
+	return strings.HasPrefix(strings.ToLower(strings.TrimSpace(a.MimeType)), "audio/")
+}
+
+// IsLightboxMedia reports whether the attachment opens in the media viewer:
+// pictures and videos.
+func (a Attachment) IsLightboxMedia() bool { return a.IsImage() || a.IsVideo() }
 
 // Tag is a post tag.
 type Tag struct {
@@ -1091,14 +1130,30 @@ type ChatOnlineStatus struct {
 	DirectMessageStatus *AccountStatus `json:"direct_message_status"`
 }
 
+// LinkEmbeds extracts all link-type embeds from meta["embeds"].
+func (m ChatMessage) LinkEmbeds() []PostLinkEmbed {
+	return extractLinkEmbeds(m.Meta)
+}
+
+// RawEmbeds returns all non-link embed maps from meta["embeds"].
+func (m ChatMessage) RawEmbeds() []map[string]any {
+	return extractRawEmbeds(m.Meta)
+}
+
+// HasAnyEmbeds reports whether the message carries any link or structured embeds.
+func (m ChatMessage) HasAnyEmbeds() bool {
+	return len(m.LinkEmbeds()) > 0 || len(m.RawEmbeds()) > 0
+}
+
 // SendChatMessageRequest is the JSON payload for POST /messager/chat/{roomID}/messages.
 type SendChatMessageRequest struct {
-	Content            string   `json:"content,omitempty"`
-	ClientMessageID    string   `json:"client_message_id,omitempty"`
-	Nonce              string   `json:"nonce,omitempty"`
-	RepliedMessageID   *string  `json:"replied_message_id,omitempty"`
-	ForwardedMessageID *string  `json:"forwarded_message_id,omitempty"`
-	AttachmentsID      []string `json:"attachments_id,omitempty"`
+	Content            string           `json:"content,omitempty"`
+	ClientMessageID    string           `json:"client_message_id,omitempty"`
+	Nonce              string           `json:"nonce,omitempty"`
+	RepliedMessageID   *string          `json:"replied_message_id,omitempty"`
+	ForwardedMessageID *string          `json:"forwarded_message_id,omitempty"`
+	AttachmentsID      []string         `json:"attachments_id,omitempty"`
+	Embeds             []map[string]any `json:"embeds,omitempty"`
 }
 
 // Notification is a user notification.
@@ -1113,19 +1168,23 @@ type Notification struct {
 
 // CreatePostRequest is the JSON payload for creating a new post.
 type CreatePostRequest struct {
-	Title           string     `json:"title,omitempty"`
-	Description     string     `json:"description,omitempty"`
-	Content         string     `json:"content"`
-	Type            int        `json:"type"`
-	Attachments     []string   `json:"attachments,omitempty"`
-	Tags            []string   `json:"tags,omitempty"`
-	Categories      []string   `json:"categories,omitempty"`
-	Realm           string     `json:"realm,omitempty"`
-	DraftedAt       *time.Time `json:"drafted_at,omitempty"`
-	PublishedAt     *time.Time `json:"published_at,omitempty"`
-	RepliedPostID   string     `json:"replied_post_id,omitempty"`
-	ForwardedPostID string     `json:"forwarded_post_id,omitempty"`
-	ChainedPostID   string     `json:"chained_post_id,omitempty"`
+	Title           string           `json:"title,omitempty"`
+	Description     string           `json:"description,omitempty"`
+	Content         string           `json:"content"`
+	Type            int              `json:"type"`
+	Attachments     []string         `json:"attachments,omitempty"`
+	Embeds          []map[string]any `json:"embeds,omitempty"`
+	Tags            []string         `json:"tags,omitempty"`
+	Categories      []string         `json:"categories,omitempty"`
+	Realm           string           `json:"realm,omitempty"`
+	DraftedAt       *time.Time       `json:"drafted_at,omitempty"`
+	PublishedAt     *time.Time       `json:"published_at,omitempty"`
+	RepliedPostID   string           `json:"replied_post_id,omitempty"`
+	ForwardedPostID string           `json:"forwarded_post_id,omitempty"`
+	ChainedPostID   string           `json:"chained_post_id,omitempty"`
+	// Publisher is the publisher name to act as, sent as ?pub= on create and
+	// update rather than in the JSON body.
+	Publisher string `json:"-"`
 }
 
 // CurrentAccountProfile is the profile block nested inside CurrentAccount.

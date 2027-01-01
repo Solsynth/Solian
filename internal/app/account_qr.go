@@ -292,13 +292,39 @@ func accountQRStep(index int, text string) ui.Element {
 func accountQRToggleRow(title, subtitle string, on *ui.Signal[bool]) ui.Element {
 	row := ui.Column().Style(s.Of(s.Width(s.Fill), s.Padding(6, 10), s.Gap(2)))
 	row.Children(func() {
-		ui.Checkbox(on, title).Style(s.Of(
-			s.Font(iui.FontSans), s.FontSize(13.5), s.TextColor(iui.BaseContent),
+		head := ui.ButtonBase().Label(title).Role(ui.RoleCheckBox).Checked(on).Style(s.Of(
+			s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(8),
+			s.Background(s.Transparent), s.Padding(0, 0),
 		))
+		head.OnClick(func() { on.Set(!on.Peek()) })
+		head.Children(func() {
+			ui.Dynamic(func() {
+				checked := on.Get()
+				boxBg := iui.Base300
+				if checked {
+					boxBg = iui.Primary
+				}
+				box := ui.Box().Style(s.Of(
+					s.Width(16), s.Height(16), s.Radius(4), s.NoShrink(true),
+					s.Background(boxBg), s.Align(s.Center), s.Justify(s.Center),
+					cardMotion,
+				))
+				if checked {
+					box.Children(func() {
+						iui.GlyphIcon(icons.MaterialCheck).Element(12).Style(s.Of(
+							s.Width(12), s.Height(12), s.TextColor(iui.PrimaryContent),
+						))
+					})
+				}
+			})
+			ui.Text(title).Style(s.Of(
+				s.Font(iui.FontSans), s.FontSize(13.5), s.TextColor(iui.BaseContent),
+			))
+		})
 		if subtitle != "" {
 			ui.Text(subtitle).Style(s.Of(
 				s.Font(iui.FontSans), s.FontSize(12), s.TextColor(iui.Dim),
-				s.Padding(0, 26, 0, 0),
+				s.Padding(0, 24, 0, 0),
 			))
 		}
 	})

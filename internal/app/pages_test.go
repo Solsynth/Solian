@@ -287,10 +287,8 @@ func TestSearchRealmsSettingsAboutAndAccountPages(t *testing.T) {
 		t.Error("expected timeline post underneath Search overlay to be unclickable")
 	}
 
-	// Realms browse -> Realm detail (push inside section, then rail replaces).
-	if err := tt.Click(locales.TabRealms()); err != nil {
-		t.Fatalf("open realms: %v", err)
-	}
+	// Realms browse -> Realm detail (inside the unified /spaces shell).
+	app.replaceRoute(pathRealms)
 	pumpUntil(t, tt, "realms list", func() bool { return tt.HasText("Solar Hub") })
 	if app.nav.router.CanGoBack() {
 		t.Fatal("rail realms left history behind, want a fresh root")

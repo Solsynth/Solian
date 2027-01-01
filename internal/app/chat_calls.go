@@ -325,7 +325,7 @@ func (a *App) chatCallRoomBanner(roomID string) {
 			pill := ui.Row().Style(s.Of(
 				s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(10),
 				s.Padding(6, 8, 6, 12), s.Radius(iui.RadiusCapsule),
-				s.Background(iui.FrameBg), s.BorderWidth(1), s.BorderColor(iui.LineSoft),
+				s.Background(iui.FrameBg),
 				s.Shadow(s.BoxShadow{Y: 12, Blur: 32, Spread: -12, Color: s.RGBA(0, 0, 0, 0.42)}),
 				floatMotion, s.Enter(s.Opacity(0), s.Y(-6)), s.Exit(s.Opacity(0), s.Y(-6)),
 			))
