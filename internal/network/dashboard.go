@@ -21,8 +21,11 @@ type CheckInResult struct {
 	Tips          []FortuneTip          `json:"tips"`
 	FortuneReport *CheckInFortuneReport `json:"fortune_report"`
 	AccountID     string                `json:"account_id"`
+	Account       *Account              `json:"account"`
 	CreatedAt     time.Time             `json:"created_at"`
 	UpdatedAt     time.Time             `json:"updated_at"`
+	DeletedAt     *time.Time            `json:"deleted_at"`
+	BackdatedFrom *time.Time            `json:"backdated_from"`
 }
 
 // CheckInFortuneReport is the structured omikuji report attached to a draw.

@@ -451,9 +451,6 @@ func (p *Publisher) Handle() string {
 	if p == nil {
 		return ""
 	}
-	if p.Account != nil && strings.TrimSpace(p.Account.Name) != "" {
-		return "@" + strings.TrimSpace(p.Account.Name)
-	}
 	if p.ActivityPub != nil {
 		if h := strings.TrimSpace(p.ActivityPub.FullHandle); h != "" {
 			if at := strings.IndexByte(h, '@'); at > 0 {
@@ -571,31 +568,75 @@ type RealmPage struct {
 	Total  int
 }
 
+// Account status types, matching SnAccountStatusType on the server.
+const (
+	StatusTypeDefault      = 0
+	StatusTypeBusy         = 1
+	StatusTypeDoNotDisturb = 2
+	StatusTypeInvisible    = 3
+)
+
+// Account status attitudes, matching SnStatusAttitude.
+const (
+	StatusAttitudePositive = 0
+	StatusAttitudeNeutral  = 1
+	StatusAttitudeNegative = 2
+)
+
+// OnlineDevice is one device the account is currently connected from, as
+// the status carries while the account is online and the viewer may see it.
+type OnlineDevice struct {
+	ID            string     `json:"id"`
+	DeviceID      string     `json:"device_id"`
+	DeviceName    string     `json:"device_name"`
+	DeviceLabel   *string    `json:"device_label"`
+	Platform      int        `json:"platform"`
+	LastGrantedAt *time.Time `json:"last_granted_at"`
+}
+
+// DisplayName is the device's human-readable name: its label when set, else
+// its name.
+func (d OnlineDevice) DisplayName() string {
+	if d.DeviceLabel != nil {
+		if label := strings.TrimSpace(*d.DeviceLabel); label != "" {
+			return label
+		}
+	}
+	return strings.TrimSpace(d.DeviceName)
+}
+
 // AccountStatus is an account's public presence and custom status. Type is
 // StatusType (0 default, 1 busy, 2 do not disturb, 3 invisible); the older
 // wire shapes may spell it out as a string, which UnmarshalJSON accepts.
 type AccountStatus struct {
-	ID            string     `json:"id"`
-	Attitude      int        `json:"attitude"`
-	IsOnline      bool       `json:"is_online"`
-	IsIdle        bool       `json:"is_idle"`
-	IdleSince     *time.Time `json:"idle_since"`
-	IsCustomized  bool       `json:"is_customized"`
-	Type          int        `json:"type"`
-	IsInvisible   bool       `json:"is_invisible"`
-	IsNotDisturb  bool       `json:"is_not_disturb"`
-	Label         string     `json:"label"`
-	Symbol        string     `json:"symbol"`
-	Icon          *File      `json:"icon"`
-	Background    *File      `json:"background"`
-	AppIdentifier string     `json:"app_identifier"`
-	IsAutomated   bool       `json:"is_automated"`
-	AccountID     string     `json:"account_id"`
-	Account       *Account   `json:"account"`
-	ClearedAt     *time.Time `json:"cleared_at"`
-	CreatedAt     time.Time  `json:"created_at"`
-	UpdatedAt     time.Time  `json:"updated_at"`
+	ID            string         `json:"id"`
+	Attitude      int            `json:"attitude"`
+	IsOnline      bool           `json:"is_online"`
+	IsIdle        bool           `json:"is_idle"`
+	IdleSince     *time.Time     `json:"idle_since"`
+	IsCustomized  bool           `json:"is_customized"`
+	Type          int            `json:"type"`
+	IsInvisible   bool           `json:"is_invisible"`
+	IsNotDisturb  bool           `json:"is_not_disturb"`
+	Label         string         `json:"label"`
+	Symbol        string         `json:"symbol"`
+	Icon          *File          `json:"icon"`
+	Background    *File          `json:"background"`
+	Meta          map[string]any `json:"meta"`
+	ClearedAt     *time.Time     `json:"cleared_at"`
+	AppIdentifier string         `json:"app_identifier"`
+	IsAutomated   bool           `json:"is_automated"`
+	AccountID     string         `json:"account_id"`
+	Account       *Account       `json:"account"`
+	OnlineDevices []OnlineDevice `json:"online_devices"`
+	CreatedAt     time.Time      `json:"created_at"`
+	UpdatedAt     time.Time      `json:"updated_at"`
+	DeletedAt     *time.Time     `json:"deleted_at"`
 }
+
+// IsIdleOrOnline mirrors Solian's isIdleOrOnline: the account is away while
+// still connected.
+func (s AccountStatus) IsIdleOrOnline() bool { return s.IsOnline && s.IsIdle }
 
 // UnmarshalJSON accepts the numeric and string spellings of the status enums
 // the fleet emits across its services.
@@ -614,13 +655,16 @@ func (s *AccountStatus) UnmarshalJSON(data []byte) error {
 		Symbol        string          `json:"symbol"`
 		Icon          *File           `json:"icon"`
 		Background    *File           `json:"background"`
+		Meta          map[string]any  `json:"meta"`
 		AppIdentifier string          `json:"app_identifier"`
 		IsAutomated   bool            `json:"is_automated"`
 		AccountID     string          `json:"account_id"`
 		Account       *Account        `json:"account"`
+		OnlineDevices []OnlineDevice  `json:"online_devices"`
 		ClearedAt     *time.Time      `json:"cleared_at"`
 		CreatedAt     time.Time       `json:"created_at"`
 		UpdatedAt     time.Time       `json:"updated_at"`
+		DeletedAt     *time.Time      `json:"deleted_at"`
 	}
 	if err := json.Unmarshal(data, &raw); err != nil {
 		return err
@@ -638,13 +682,16 @@ func (s *AccountStatus) UnmarshalJSON(data []byte) error {
 		Symbol:        raw.Symbol,
 		Icon:          raw.Icon,
 		Background:    raw.Background,
+		Meta:          raw.Meta,
 		AppIdentifier: raw.AppIdentifier,
 		IsAutomated:   raw.IsAutomated,
 		AccountID:     raw.AccountID,
 		Account:       raw.Account,
+		OnlineDevices: raw.OnlineDevices,
 		ClearedAt:     raw.ClearedAt,
 		CreatedAt:     raw.CreatedAt,
 		UpdatedAt:     raw.UpdatedAt,
+		DeletedAt:     raw.DeletedAt,
 	}
 	typeName := strings.ToLower(strings.TrimSpace(stringValue(raw.Type)))
 	if typeName == "" {
@@ -1268,11 +1315,13 @@ type CreateAccountRequest struct {
 
 // SetAccountStatusRequest is the payload for POST/PATCH /stargate/accounts/me/statuses.
 type SetAccountStatusRequest struct {
-	Attitude  int        `json:"attitude"`
-	Type      int        `json:"type"`
-	Label     string     `json:"label"`
-	Symbol    string     `json:"symbol,omitempty"`
-	ClearedAt *time.Time `json:"cleared_at,omitempty"`
+	Attitude     int        `json:"attitude"`
+	Type         int        `json:"type"`
+	Label        string     `json:"label"`
+	Symbol       string     `json:"symbol,omitempty"`
+	IconID       *string    `json:"icon_id,omitempty"`
+	BackgroundID *string    `json:"background_id,omitempty"`
+	ClearedAt    *time.Time `json:"cleared_at,omitempty"`
 }
 
 // StickerSize is a sticker's rendering size hint (SnSticker.Size).

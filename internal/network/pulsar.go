@@ -296,6 +296,7 @@ type PulsarActiveSession struct {
 	AccountID       string             `json:"account_id"`
 	CatalogID       string             `json:"catalog_id,omitempty"`
 	Domain          string             `json:"domain"`
+	Provider        string             `json:"provider,omitempty"`
 	ManualID        string             `json:"manual_id"`
 	Title           string             `json:"title"`
 	Subtitle        string             `json:"subtitle,omitempty"`
@@ -303,6 +304,8 @@ type PulsarActiveSession struct {
 	ArtworkURL      string             `json:"artwork_url,omitempty"`
 	LargeImage      string             `json:"large_image,omitempty"`
 	SmallImage      string             `json:"small_image,omitempty"`
+	TitleURL        string             `json:"title_url,omitempty"`
+	SubtitleURL     string             `json:"subtitle_url,omitempty"`
 	ProgressSeconds int                `json:"progress_seconds"`
 	DurationSeconds int                `json:"duration_seconds"`
 	IsPaused        bool               `json:"is_paused"`

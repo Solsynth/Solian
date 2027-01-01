@@ -109,8 +109,8 @@ func TestAccountProfileTimelineAndPresenceActivities(t *testing.T) {
 				{"id":"t2","created_at":"2026-12-31T09:00:00Z","event_type":1,"activity":{"id":"a1","type":1,"manual_id":"steam","title":"Portal 2","large_image":"sha256:abc","meta":{"game_id":620}}},
 				{"id":"t3","created_at":"2026-12-31T08:00:00Z","event_type":2,"event":{"id":"e1","created_at":"2026-12-31T08:00:00Z","event_type":"work.status_updated","source":"pulsar","payload":{"status":"watching"}}}
 			]`))
-		case "/stargate/activities/icat":
-			w.Write([]byte(`[{"id":"a1","type":"Music","manual_id":"spotify","title":"Song","subtitle":"Artist","created_at":"2026-12-31T09:00:00Z"}]`))
+		case "/pulsar/users/icat/now-playing":
+			w.Write([]byte(`[{"id":"a1","account_id":"acc-1","domain":"music","manual_id":"spotify","title":"Song","subtitle":"Artist","artwork_url":"sha256:art","progress_seconds":60,"duration_seconds":180,"created_at":"2026-12-31T09:00:00Z"}]`))
 		default:
 			t.Errorf("unexpected path %q", r.URL.Path)
 			w.WriteHeader(http.StatusNotFound)
@@ -151,7 +151,11 @@ func TestAccountProfileTimelineAndPresenceActivities(t *testing.T) {
 	if err != nil || len(activities) != 1 {
 		t.Fatalf("ListAccountPresenceActivities: %+v, err=%v", activities, err)
 	}
-	if activities[0].Kind() != "music" || activities[0].Title != "Song" {
+	if activities[0].Kind() != "music" || activities[0].Title != "Song" ||
+		activities[0].LargeImage != "sha256:art" || activities[0].AccountID != "acc-1" {
 		t.Errorf("presence activity not normalised: %+v", activities[0])
+	}
+	if activities[0].Meta["progress_ms"] != float64(60000) || activities[0].Meta["track_duration_ms"] != float64(180000) {
+		t.Errorf("presence activity progress meta: %+v", activities[0].Meta)
 	}
 }

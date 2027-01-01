@@ -275,14 +275,111 @@ func (c *Client) ListAccountProfileTimeline(ctx context.Context, name string, of
 	return AccountProfileTimelinePage{Items: items, Total: total}, nil
 }
 
-// ListAccountPresenceActivities fetches an account's active presence
-// activities (GET /stargate/activities/{identifier}). The identifier may be
-// an account ID or username.
+// pulsarDomainToPresenceType maps Pulsar media domains onto the presence
+// activity taxonomy Solian's UI renders, as pulsarDomainToType does.
+func pulsarDomainToPresenceType(domain string) string {
+	switch strings.ToLower(strings.TrimSpace(domain)) {
+	case "", "custom":
+		return "other"
+	case "video", "anime":
+		return "entertainment"
+	case "book", "literature":
+		return "reading"
+	default:
+		return strings.ToLower(strings.TrimSpace(domain))
+	}
+}
+
+// pulsarSessionPresenceActivity bridges a Pulsar live session to the SnPresenceActivity
+// shape the presence UI renders, matching pulsarActivityFromJson in Solian.
+func pulsarSessionPresenceActivity(session PulsarActiveSession) AccountPresenceActivity {
+	meta := map[string]any{}
+	for k, v := range session.Meta {
+		meta[k] = v
+	}
+	if session.ProgressSeconds > 0 {
+		if _, ok := meta["progress_ms"]; !ok {
+			meta["progress_ms"] = float64(session.ProgressSeconds * 1000)
+		}
+	}
+	if session.DurationSeconds > 0 {
+		if _, ok := meta["track_duration_ms"]; !ok {
+			meta["track_duration_ms"] = float64(session.DurationSeconds * 1000)
+		}
+	}
+	if len(meta) == 0 {
+		meta = nil
+	}
+	titleURL := strings.TrimSpace(session.TitleURL)
+	if titleURL == "" {
+		titleURL = activityMetaString(meta, "title_url")
+	}
+	subtitleURL := strings.TrimSpace(session.SubtitleURL)
+	if subtitleURL == "" {
+		subtitleURL = activityMetaString(meta, "subtitle_url")
+	}
+	largeImage := strings.TrimSpace(session.LargeImage)
+	if largeImage == "" {
+		largeImage = strings.TrimSpace(session.ArtworkURL)
+	}
+	created := time.Time{}
+	if session.CreatedAt != nil {
+		created = *session.CreatedAt
+	} else if session.StartedAt != nil {
+		created = *session.StartedAt
+	} else {
+		created = time.Now().UTC()
+	}
+	updated := created
+	if session.UpdatedAt != nil {
+		updated = *session.UpdatedAt
+	}
+	return AccountPresenceActivity{
+		ID:             session.ID,
+		Type:           pulsarDomainToPresenceType(session.Domain),
+		Provider:       session.Provider,
+		ManualID:       session.ManualID,
+		Title:          session.Title,
+		Subtitle:       session.Subtitle,
+		Caption:        session.Caption,
+		TitleURL:       titleURL,
+		SubtitleURL:    subtitleURL,
+		SmallImage:     session.SmallImage,
+		LargeImage:     largeImage,
+		Meta:           meta,
+		LeaseMinutes:   session.LeaseMinutes,
+		LeaseExpiresAt: session.LeaseExpiresAt,
+		StartedAt:      session.StartedAt,
+		EndedAt:        session.EndedAt,
+		AccountID:      session.AccountID,
+		CreatedAt:      created,
+		UpdatedAt:      updated,
+	}
+}
+
+func activityMetaString(meta map[string]any, key string) string {
+	if meta == nil {
+		return ""
+	}
+	if v, ok := meta[key].(string); ok {
+		return strings.TrimSpace(v)
+	}
+	return ""
+}
+
+// ListAccountPresenceActivities fetches an account's current presence
+// activities from Pulsar's now-playing endpoint
+// (GET /pulsar/users/{identifier}/now-playing), bridging each live session
+// into the presence activity shape, as Solian's presenceActivitiesProvider
+// does. The identifier may be an account ID or username.
 func (c *Client) ListAccountPresenceActivities(ctx context.Context, identifier string) ([]AccountPresenceActivity, error) {
-	var list []AccountPresenceActivity
-	path := "/stargate/activities/" + url.PathEscape(strings.TrimSpace(identifier))
-	if _, err := c.getJSON(ctx, path, nil, &list); err != nil {
+	sessions, err := c.ListPulsarUserNowPlaying(ctx, identifier)
+	if err != nil {
 		return nil, err
+	}
+	list := make([]AccountPresenceActivity, 0, len(sessions))
+	for _, session := range sessions {
+		list = append(list, pulsarSessionPresenceActivity(session))
 	}
 	return list, nil
 }
