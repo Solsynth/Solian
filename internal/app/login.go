@@ -283,7 +283,7 @@ func (a *App) loginContent(ctx context.Context) {
 				resetLogin()
 				a.fetchCurrentAccount(c, false)
 				a.refreshUnreadCounts(c)
-				a.replaceRoute(route{kind: routeAccountHub})
+				a.replaceRoute(pathAccountHub)
 			})
 		}()
 	}

@@ -58,7 +58,7 @@ func TestPostImagesCarouselAndLightbox(t *testing.T) {
 	}
 	tt.Key(0, ui.KeyEscape)
 	pumpUntil(t, tt, "the lightbox to close", func() bool { return !tt.HasText("2 / 3 · Image · 2.2 MB") })
-	if app.currentRoute().kind != routeExplore || app.panePost.Peek() != nil {
+	if app.router.Path() != pathExplore || app.panePost.Peek() != nil {
 		t.Error("Escape closed the Explore page instead of only the lightbox")
 	}
 

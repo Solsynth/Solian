@@ -85,7 +85,7 @@ func (a *App) postCardWithBg(p network.Post, bg s.Color) {
 
 func (a *App) postBookmarked(p network.Post) bool {
 	if a.bookmarkOverrides != nil {
-		if ov, ok := a.bookmarkOverrides.Peek()[p.ID]; ok {
+		if ov, ok := a.bookmarkOverrides.Get()[p.ID]; ok {
 			return ov
 		}
 	}
@@ -573,7 +573,7 @@ func (a *App) postBody(p network.Post, now time.Time, isFullPost bool) {
 		if !isFullPost && p.Type == 0 {
 			content, truncated = truncatePostPreview(raw, p.IsTruncated)
 		}
-		iui.MarkdownContent(content, a.md)
+		a.markdownContent(content)
 		if truncated {
 			a.postTruncateHint()
 		}
@@ -889,7 +889,7 @@ func (a *App) forwardedReferenceCard(p network.Post, now time.Time) {
 				}
 				if content := strings.TrimSpace(refPost.Content); content != "" {
 					preview, truncated := truncatePostPreview(content, refPost.IsTruncated)
-					iui.MarkdownContent(preview, a.md)
+					a.markdownContent(preview)
 					if truncated {
 						a.postTruncateHint()
 					}

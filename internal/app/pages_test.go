@@ -276,8 +276,8 @@ func TestSearchRealmsSettingsAboutAndAccountPages(t *testing.T) {
 		t.Fatalf("open search: %v", err)
 	}
 	pumpUntil(t, tt, "search empty state", func() bool { return tt.HasText(locales.SearchEmptyTitle()) })
-	if got := len(app.routes.Peek()); got != 1 {
-		t.Fatalf("rail search stack len = %d, want 1", got)
+	if app.router.CanGoBack() {
+		t.Fatal("rail search left history behind, want a fresh root")
 	}
 	if tt.HasText(locales.Back()) {
 		t.Error("expected Back button to be hidden on non-popable top-level Search page")
@@ -292,8 +292,8 @@ func TestSearchRealmsSettingsAboutAndAccountPages(t *testing.T) {
 		t.Fatalf("open realms: %v", err)
 	}
 	pumpUntil(t, tt, "realms list", func() bool { return tt.HasText("Solar Hub") })
-	if got := len(app.routes.Peek()); got != 1 {
-		t.Fatalf("rail realms stack len = %d, want 1", got)
+	if app.router.CanGoBack() {
+		t.Fatal("rail realms left history behind, want a fresh root")
 	}
 	if err := tt.Click("Solar Hub"); err != nil {
 		t.Fatalf("open realm detail: %v", err)
@@ -343,17 +343,19 @@ func TestSearchRealmsSettingsAboutAndAccountPages(t *testing.T) {
 	pumpUntil(t, tt, "dashboard unauthorized card", func() bool {
 		return tt.HasText(locales.WelcomeToSolarNetwork()) && tt.HasText(locales.SignIn())
 	})
-	if got := len(app.routes.Peek()); got != 1 {
-		t.Fatalf("rail dashboard stack len = %d, want 1", got)
+	if app.router.CanGoBack() {
+		t.Fatal("rail dashboard left history behind, want a fresh root")
 	}
 
 	// Dashboard signed in renders floating ClockCard and overview cards.
 	app.me.Set(&network.CurrentAccount{ID: "u1", Name: "icat", Nick: "iCat"})
-	app.replaceRoute(route{kind: routeDashboard})
+	app.replaceRoute(pathExplore)
+	app.replaceRoute(pathDashboard)
 	pumpUntil(t, tt, "dashboard signed-in cards", func() bool {
 		return tt.HasText("New reply") && tt.HasText("General Chat")
 	})
 	app.me.Set(nil)
+	tt.Frame()
 
 	// Wallet renders hero balance, SegmentedTabs, and Transaction Detail.
 	if err := tt.Click(locales.NavWallet()); err != nil {
@@ -362,6 +364,7 @@ func TestSearchRealmsSettingsAboutAndAccountPages(t *testing.T) {
 	pumpUntil(t, tt, "wallet page", func() bool {
 		return tt.HasText("120.50 POINTS") && tt.HasText("Coffee reward")
 	})
+	settleMotion(tt)
 	if err := tt.Click(locales.WalletHideBalance()); err != nil {
 		t.Fatalf("hide balance: %v", err)
 	}
@@ -372,9 +375,11 @@ func TestSearchRealmsSettingsAboutAndAccountPages(t *testing.T) {
 	pumpUntil(t, tt, "transaction detail", func() bool {
 		return tt.HasText(locales.TransactionDetails()) && tt.HasText("tx-1")
 	})
+	settleMotion(tt)
 	if err := tt.Click(locales.Back()); err != nil {
 		t.Fatalf("back from transaction: %v", err)
 	}
+	settleMotion(tt)
 	if err := tt.Click(locales.WalletFunds()); err != nil {
 		t.Fatalf("open funds tab: %v", err)
 	}
@@ -384,12 +389,19 @@ func TestSearchRealmsSettingsAboutAndAccountPages(t *testing.T) {
 	}
 	pumpUntil(t, tt, "orders tab", func() bool { return tt.HasText("Stickers pack") })
 
-	// Chat renders rooms and active thread messages.
+	// Chat renders rooms; selecting one opens its thread messages.
 	if err := tt.Click(locales.NavMessages()); err != nil {
 		t.Fatalf("open chat: %v", err)
 	}
+	pumpUntil(t, tt, "chat room list", func() bool {
+		return tt.HasText("General Chat") && tt.HasText(locales.ChatSelectRoom())
+	})
+	settleMotion(tt)
+	if err := tt.Click("General Chat"); err != nil {
+		t.Fatalf("open chat room: %v", err)
+	}
 	pumpUntil(t, tt, "chat room and message", func() bool {
-		return tt.HasText("General Chat") && tt.HasText("Welcome to chat!")
+		return tt.HasText("Welcome to chat!")
 	})
 	if err := tt.Click(locales.NavExplore()); err != nil {
 		t.Fatalf("return to explore: %v", err)
@@ -424,13 +436,14 @@ func TestSearchRealmsSettingsAboutAndAccountPages(t *testing.T) {
 	// Account hub loads profile when signed in and returns to the unauthorized
 	// Account screen on sign out.
 	app.me.Set(&network.CurrentAccount{ID: "u1", Name: "icat", Nick: "iCat"})
+	tt.Frame()
 	if err := tt.Click(locales.NavAccount()); err != nil {
 		t.Fatalf("open account hub: %v", err)
 	}
 	pumpUntil(t, tt, "account hub signed in", func() bool {
 		return tt.HasText("@icat") && tt.HasText(locales.LevelingProgressLevel(5))
 	})
-	tt.Scroll(ui.Point{X: 640, Y: 400}, 0, 1200)
+	tt.Scroll(ui.Point{X: 300, Y: 400}, 0, 1200)
 	tt.Advance(200 * time.Millisecond)
 	if err := tt.Click(locales.SignOut()); err != nil {
 		t.Fatalf("sign out: %v", err)
@@ -632,7 +645,7 @@ func TestSessionPersistence(t *testing.T) {
 	})
 
 	// Signing out clears the persisted session so the next launch is signed out.
-	tt.Scroll(ui.Point{X: 640, Y: 400}, 0, 1200)
+	tt.Scroll(ui.Point{X: 300, Y: 400}, 0, 1200)
 	tt.Advance(200 * time.Millisecond)
 	if err := tt.Click(locales.SignOut()); err != nil {
 		t.Fatalf("sign out: %v", err)

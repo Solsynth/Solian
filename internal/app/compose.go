@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"errors"
 	"net/url"
 	"strings"
 	"sync/atomic"
@@ -20,6 +21,11 @@ type ComposeSource interface {
 	CreatePost(ctx context.Context, req network.CreatePostRequest) (network.Post, error)
 }
 
+// EditPostSource optionally updates an existing post or draft.
+type EditPostSource interface {
+	UpdatePost(ctx context.Context, id string, req network.CreatePostRequest) (network.Post, error)
+}
+
 type composeMode uint8
 
 const (
@@ -31,25 +37,86 @@ const (
 // composeState is the live draft of one composer surface. The rich text
 // document owns the body; the title, description and link are signals.
 type composeState struct {
-	mode        composeMode
-	title       *ui.Signal[string]
-	description *ui.Signal[string]
-	linkURL     *ui.Signal[string]
-	doc         *richtext.Document
-	publishing  *ui.Signal[bool]
+	mode         composeMode
+	title        *ui.Signal[string]
+	description  *ui.Signal[string]
+	linkURL      *ui.Signal[string]
+	doc          *richtext.Document
+	publishing   *ui.Signal[bool]
+	stickersOpen *ui.Signal[bool]
 	attachments  *ui.Signal[[]*composerAttachment]
+	editingID    string
 }
 
 func newComposeState(mode composeMode) *composeState {
 	return &composeState{
-		mode:        mode,
-		title:       ui.NewSignal(""),
-		description: ui.NewSignal(""),
-		linkURL:     ui.NewSignal(""),
-		doc:         richtext.NewDocument(richtext.ParseMarkdown("")),
-		publishing:  ui.NewSignal(false),
+		mode:         mode,
+		title:        ui.NewSignal(""),
+		description:  ui.NewSignal(""),
+		linkURL:      ui.NewSignal(""),
+		doc:          richtext.NewDocument(richtext.ParseMarkdown("")),
+		publishing:   ui.NewSignal(false),
+		stickersOpen: ui.NewSignal(false),
 		attachments:  ui.NewSignalFunc[[]*composerAttachment](nil, nil),
 	}
+}
+
+// composeToolbarActions are the composer's editor-toolbar actions: attach
+// files and toggle the sticker picker, beside the formatting tools.
+func composeToolbarActions(a *App, st *composeState) []iui.RichTextToolbarAction {
+	if st == nil {
+		return nil
+	}
+	return []iui.RichTextToolbarAction{
+		{
+			Label: locales.AttachFiles(),
+			Icon:  iui.AttachFileIcon,
+			OnClick: func() {
+				a.pickAndAttach(ui.Current(), st.attachments, "post", nil)
+			},
+		},
+		{
+			Label:  locales.Stickers(),
+			Icon:   iui.StickerIcon,
+			Active: func() bool { return st.stickersOpen.Get() },
+			OnClick: func() {
+				st.stickersOpen.Set(!st.stickersOpen.Peek())
+			},
+		},
+	}
+}
+
+// composeStickerPanel is the expandable sticker picker under the editor.
+// Picking a sticker inserts its :prefix+slug: placeholder at the caret.
+func (a *App) composeStickerPanel(st *composeState) {
+	if st == nil || st.stickersOpen == nil {
+		return
+	}
+	ui.Show(st.stickersOpen.Get, func() {
+		panel := ui.Column().Style(s.Of(
+			s.Width(s.Fill), s.Height(260), s.Padding(6),
+			s.Radius(iui.RadiusControl), s.Background(iui.Base200), s.Overflow(s.Clip),
+			composeSheetMotion,
+			s.Enter(s.Opacity(0), s.Y(-6)), s.Exit(s.Opacity(0), s.Y(-6)),
+		))
+		panel.Children(func() {
+			a.stickerPicker(stickerPickerOptions{
+				Height: 248,
+				OnPick: func(pack network.StickerPack, sticker network.Sticker) {
+					st.doc.InsertText(":" + pack.Prefix + "+" + sticker.Slug + ":")
+				},
+			})
+		})
+	})
+}
+
+// composeAttachmentStrip lists the composer's picked or pasted attachments
+// under the editor, each showing its upload progress.
+func (a *App) composeAttachmentStrip(st *composeState) {
+	if st == nil || st.attachments == nil {
+		return
+	}
+	a.attachmentStrip(st.attachments, "post", false)
 }
 
 // composeDockMotion animates the floating Moments composer as it opens,
@@ -118,6 +185,59 @@ func validLinkURL(raw string) bool {
 	return strings.TrimSpace(u.Host) != ""
 }
 
+// seedComposeState fills a compose state from an existing post, for editing
+// a draft from the draft box.
+func seedComposeState(st *composeState, p network.Post) {
+	if st == nil {
+		return
+	}
+	st.editingID = p.ID
+	st.title.Set(strings.TrimSpace(p.Title))
+	st.description.Set(strings.TrimSpace(p.Description))
+	content := p.Content
+	if p.Type == 2 {
+		if link := p.BlogURL(); link != "" {
+			content = link
+		}
+	}
+	st.linkURL.Set(content)
+	st.doc = richtext.NewDocument(richtext.ParseMarkdown(content))
+	if len(p.Attachments) > 0 {
+		atts := make([]*composerAttachment, 0, len(p.Attachments))
+		for _, att := range p.Attachments {
+			atts = append(atts, &composerAttachment{
+				ID: att.ID, Name: att.Name, MimeType: att.MimeType, Size: att.Size,
+				Width: int(att.Width), Height: int(att.Height), URL: att.URL,
+			})
+		}
+		st.attachments.Set(atts)
+	}
+}
+
+// openDraftEditor opens the matching composer seeded with a draft or
+// scheduled post.
+func (a *App) openDraftEditor(p network.Post) {
+	switch p.Type {
+	case 1:
+		st := newComposeState(composeArticle)
+		seedComposeState(st, p)
+		a.articleSeed = st
+		a.pushRoute(pathComposeArticle)
+	case 2:
+		st := newComposeState(composeLink)
+		seedComposeState(st, p)
+		a.linkState = st
+		if a.linkOpen != nil {
+			a.linkOpen.Set(true)
+		}
+	default:
+		st := newComposeState(composeMoment)
+		seedComposeState(st, p)
+		a.momentState = st
+		a.pushRoute(pathComposePost)
+	}
+}
+
 // publishCompose validates and sends the draft, toasting the result and
 // calling onDone once the server accepted it.
 func (a *App) publishCompose(c *ui.Context, st *composeState, onDone func()) {
@@ -181,8 +301,33 @@ func (a *App) publishCompose(c *ui.Context, st *composeState, onDone func()) {
 			}
 		}
 	})
+	editingID := st.editingID
 	go func() {
-		_, err := cs.CreatePost(context.Background(), req)
+		ids, err := a.uploadedAttachmentIDs(atts, func(i, total int, fraction float64) {
+			c.Post(func() {
+				a.tasks.setProgress(taskID, 0.1+((float64(i)+fraction)/float64(total))*0.5, "")
+			})
+		})
+		if err == nil {
+			req.Attachments = ids
+			if editingID != "" {
+				es, ok := a.source.(EditPostSource)
+				if !ok {
+					err = errors.New("editing posts is unavailable")
+				} else {
+					c.Post(func() {
+						a.tasks.setProgress(taskID, 0.6, locales.TaskPublishingPost())
+					})
+					_, err = es.UpdatePost(jobCtx, editingID, req)
+				}
+			} else {
+				c.Post(func() {
+					a.tasks.setProgress(taskID, 0.6, locales.TaskPublishingPost())
+				})
+				_, err = cs.CreatePost(jobCtx, req)
+			}
+		}
+		cancelled := userCancelled.Load()
 		c.Post(func() {
 			defer cancelJob()
 			st.publishing.Set(false)
@@ -194,6 +339,24 @@ func (a *App) publishCompose(c *ui.Context, st *composeState, onDone func()) {
 				}
 				a.tasks.finishTask(taskID, taskFailed, locales.TaskPublishFailed(), err.Error(), nil)
 				showSnackbar(c, err.Error())
+				return
+			}
+			a.tasks.finishTask(taskID, taskCompleted, locales.TaskPublishedPost(), "", nil)
+			for _, att := range atts {
+				if att.Entry != nil {
+					a.uploads.forget(att.ID)
+				}
+			}
+			st.attachments.Set(nil)
+			if editingID != "" {
+				st.editingID = ""
+				showSnackbar(c, locales.DraftSaved())
+				if a.draftsDirty != nil {
+					a.draftsDirty.Update(func(n int) int { return n + 1 })
+				}
+				if onDone != nil {
+					onDone()
+				}
 				return
 			}
 			showSnackbar(c, published)
@@ -228,6 +391,8 @@ func (a *App) composePublishButton(st *composeState, label string, size iui.Butt
 		text := label
 		if busy {
 			text = locales.ComposePublishing()
+		} else if st.editingID != "" {
+			text = locales.Save()
 		}
 		iui.ButtonPrimary(text, iui.ButtonOptions{
 			Size:     size,
@@ -261,13 +426,17 @@ func composeCompactIcon(label string, icon iui.Icon, onClick func()) ui.Element 
 
 // openArticleCompose pushes the full-screen article composer.
 func (a *App) openArticleCompose() {
-	a.pushRoute(route{kind: routeComposeArticle})
+	a.pushRoute(pathComposeArticle)
 }
 
 // articleComposePage renders the full-screen article editor with zen mode and
 // a live Markdown preview.
 func (a *App) articleComposePage(wide func() bool) {
-	st := newComposeState(composeArticle)
+	st := a.articleSeed
+	a.articleSeed = nil
+	if st == nil {
+		st = newComposeState(composeArticle)
+	}
 	ui.OnCleanup(func() { a.clearAttachments(st.attachments) })
 	zen := ui.NewSignal(false)
 	preview := ui.NewSignal(false)
@@ -332,6 +501,8 @@ func (a *App) articleComposePage(wide func() bool) {
 								},
 							})
 							ed.Style(s.Of(s.Grow(1), s.MinHeight(0)))
+							a.composeAttachmentStrip(st)
+							a.composeStickerPanel(st)
 						})
 						ui.Show(func() bool { return preview.Get() && wide() }, func() {
 							previewPane := ui.Column().Style(s.Of(
@@ -410,7 +581,7 @@ func (a *App) articlePreviewPane(st *composeState, card bool) {
 						})
 						return
 					}
-					iui.MarkdownContent(md, a.md)
+					a.markdownContent(md)
 				})
 			})
 		})
@@ -528,6 +699,8 @@ func (a *App) composePostPage(wide func() bool) {
 					},
 				})
 				ed.Style(s.Of(s.Grow(1), s.MinHeight(0)))
+				a.composeAttachmentStrip(st)
+				a.composeStickerPanel(st)
 			})
 		})
 	})
@@ -544,7 +717,7 @@ func (a *App) openMomentCompose() {
 	a.momentMin.Set(false)
 	a.momentExpanded.Set(false)
 	if c := ui.Current(); c != nil && c.Size().Get().Width < wideBreakpoint {
-		a.pushRoute(route{kind: routeComposePost})
+		a.pushRoute(pathComposePost)
 		return
 	}
 	a.momentOpen.Set(true)
@@ -668,6 +841,8 @@ func (a *App) momentOverlay() {
 							},
 						})
 						ed.Style(s.Of(s.Grow(1), s.MinHeight(0)))
+						a.composeAttachmentStrip(st)
+						a.composeStickerPanel(st)
 					})
 				})
 			})

@@ -210,8 +210,15 @@ func (a *App) loginPage(wide func() bool) {
 
 // accountHubPage renders Solian's AccountScreen 1:1
 // (lib/accounts/account_screen.dart): _UnauthorizedAccountScreen when signed
-// out, and AccountFeatureWidget when signed in.
+// out, and AccountFeatureWidget when signed in. On wide windows the hub keeps
+// the nested-route split shell even when no nested route is open: Solian's
+// AccountScreen always shows the hub sidebar beside its AutoRouter, whose
+// empty child is an empty card. Narrow windows render the hub full-pane.
 func (a *App) accountHubPage(wide func() bool) {
+	if wide() {
+		a.nestedAccountPage(wide, nil)
+		return
+	}
 	a.accountHubPageMode(wide, false)
 }
 

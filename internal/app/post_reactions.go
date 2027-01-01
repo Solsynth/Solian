@@ -369,6 +369,8 @@ func (a *App) reactionDialogView() {
 	whoList := ui.NewSignalFunc[[]network.PostReaction](nil, nil)
 	whoLoading := ui.NewSignal(false)
 	whoErr := ui.NewSignal("")
+	customSymbol := ui.NewSignal("")
+	customAttitude := ui.NewSignal(1)
 
 	var cancel context.CancelFunc
 	loadGen := 0
@@ -445,14 +447,120 @@ func (a *App) reactionDialogView() {
 				iui.SegmentedTabs(a.reactionDialogTab, []iui.Tab{
 					{Key: "overview", Label: locales.ReactionOverview()},
 					{Key: "who", Label: locales.ReactionWhoReacted()},
+					{Key: "custom", Label: locales.CustomReaction()},
 				}, iui.TabBoxOptions{Label: locales.Reactions()})
 
-				if activeTab == "overview" {
+				switch activeTab {
+				case "overview":
 					a.reactionOverviewContent(*p, counts, made)
-				} else {
+				case "custom":
+					a.reactionCustomForm(customSymbol, customAttitude, func(sym string, att int) {
+						if p == nil {
+							return
+						}
+						a.toggleReaction(*p, sym, att)
+						a.reactionDialogOpen.Set(false)
+					})
+				default:
 					a.reactionWhoContent(*p, counts, whoList, whoLoading, whoErr)
 				}
 			})
+		})
+	})
+}
+
+// reactionCustomForm lets the user pick a sticker from their packs and an
+// attitude to add as a custom sticker reaction, as Solian's
+// CustomReactionForm does.
+func (a *App) reactionCustomForm(symbol *ui.Signal[string], attitude *ui.Signal[int], onAdd func(symbol string, attitude int)) {
+	ui.Column().Style(s.Of(s.Width(s.Fill), s.Gap(14))).Children(func() {
+		info := ui.Column().Style(s.Of(
+			s.Width(s.Fill), s.Padding(12), s.Gap(6),
+			s.Radius(iui.RadiusControl), s.Background(iui.PrimarySoft),
+		))
+		info.Children(func() {
+			ui.Row().Style(s.Of(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(6))).Children(func() {
+				iui.InfoIcon.Element(16).Style(s.Of(s.Width(16), s.Height(16), s.TextColor(iui.Primary)))
+				ui.Text(locales.CustomReaction()).Style(s.Of(
+					s.Font(iui.FontSans), s.FontSize(13.5), s.FontWeight(s.Semibold), s.TextColor(iui.Primary),
+				))
+			})
+			ui.Text(locales.CustomReactionHint()).Style(s.Of(
+				s.Font(iui.FontSans), s.FontSize(12), s.LineHeight(1.4), s.TextColor(iui.Dim),
+			))
+		})
+		iui.TextField(symbol, iui.FieldOptions{
+			Label:       locales.StickerPlaceholder(),
+			Placeholder: "prefix+slug",
+			Size:        iui.FieldSmall,
+		})
+		panel := ui.Column().Style(s.Of(
+			s.Width(s.Fill), s.Height(260), s.Padding(6),
+			s.Radius(iui.RadiusControl), s.Background(iui.Base200), s.Overflow(s.Clip),
+		))
+		panel.Children(func() {
+			a.stickerPicker(stickerPickerOptions{
+				Height: 248,
+				OnPick: func(pack network.StickerPack, sticker network.Sticker) {
+					symbol.Set(pack.Prefix + "+" + sticker.Slug)
+				},
+			})
+		})
+		ui.Text(locales.ReactionAttitude()).Style(s.Of(
+			s.Font(iui.FontSans), s.FontSize(14), s.FontWeight(s.Semibold), s.TextColor(iui.BaseContent),
+		))
+		ui.Row().Style(s.Of(s.Direction(s.Horizontal), s.Width(s.Fill), s.Gap(8))).Children(func() {
+			options := []struct {
+				value int
+				label string
+				icon  iui.Icon
+			}{
+				{0, locales.AttitudePositive(), iui.MoodIcon},
+				{1, locales.AttitudeNeutral(), iui.SmilePlusIcon},
+				{2, locales.AttitudeNegative(), iui.HeartBrokenIcon},
+			}
+			ui.Dynamic(func() {
+				cur := attitude.Get()
+				for _, opt := range options {
+					o := opt
+					active := cur == o.value
+					bg := iui.PillBg.Alpha(0.75)
+					fg := iui.Dim
+					if active {
+						bg = iui.RailActiveBg
+						fg = iui.RailActiveInk
+					}
+					btn := ui.ButtonBase().Label(o.label).Style(s.Of(
+						s.Direction(s.Horizontal), s.Grow(1), s.Basis(0), s.Height(36),
+						s.Align(s.Center), s.Justify(s.Center), s.Gap(5),
+						s.Radius(iui.RadiusCapsule), s.Background(bg), s.TextColor(fg),
+						s.Hover(s.Background(iui.Base300)),
+						cardMotion,
+					))
+					btn.OnClick(func() { attitude.Set(o.value) })
+					btn.Children(func() {
+						o.icon.Element(15).Style(s.Of(s.Width(15), s.Height(15)))
+						ui.Text(o.label).Style(s.Of(
+							s.Font(iui.FontSans), s.FontSize(12), s.FontWeight(s.Semibold), s.NoWrap(true),
+						))
+					})
+				}
+			})
+		})
+		ui.Dynamic(func() {
+			empty := strings.TrimSpace(symbol.Get()) == ""
+			btn := iui.ButtonPrimary(locales.AddReaction(), iui.ButtonOptions{
+				Size:     iui.SizeMedium,
+				Disabled: empty,
+				OnClick: func() {
+					val := strings.Trim(strings.TrimSpace(symbol.Peek()), ":")
+					if val == "" || onAdd == nil {
+						return
+					}
+					onAdd(val, attitude.Peek())
+				},
+			})
+			btn.Style(s.Of(s.Width(s.Fill)))
 		})
 	})
 }
@@ -467,13 +575,21 @@ func (a *App) reactionOverviewContent(p network.Post, counts map[string]int, mad
 	}
 	slices.Sort(customSyms)
 
+	onPick := func(symbol string, attitude int) {
+		a.toggleReaction(p, symbol, attitude)
+		a.reactionDialogOpen.Set(false)
+	}
+	onWho := func(symbol string) {
+		a.reactionDialogFilter.Set(symbol)
+		a.reactionDialogTab.Set("who")
+	}
 	ui.Column().Style(s.Of(s.Width(s.Fill), s.Gap(16))).Children(func() {
 		if len(customSyms) > 0 {
-			a.reactionSection(p, iui.StarIcon, locales.CustomReactions(), customSyms, 1, counts, made)
+			a.reactionSection(iui.StarIcon, locales.CustomReactions(), customSyms, 1, counts, made, reactionLabel, onPick, onWho)
 		}
-		a.reactionSection(p, iui.MoodIcon, locales.ReactionPositive(), templatesByAttitude(0), 0, counts, made)
-		a.reactionSection(p, iui.SmilePlusIcon, locales.ReactionNeutral(), templatesByAttitude(1), 1, counts, made)
-		a.reactionSection(p, iui.HeartBrokenIcon, locales.ReactionNegative(), templatesByAttitude(2), 2, counts, made)
+		a.reactionSection(iui.MoodIcon, locales.ReactionPositive(), templatesByAttitude(0), 0, counts, made, reactionLabel, onPick, onWho)
+		a.reactionSection(iui.SmilePlusIcon, locales.ReactionNeutral(), templatesByAttitude(1), 1, counts, made, reactionLabel, onPick, onWho)
+		a.reactionSection(iui.HeartBrokenIcon, locales.ReactionNegative(), templatesByAttitude(2), 2, counts, made, reactionLabel, onPick, onWho)
 	})
 }
 
@@ -487,7 +603,7 @@ func templatesByAttitude(attitude int) []string {
 	return out
 }
 
-func (a *App) reactionSection(p network.Post, icon iui.Icon, title string, symbols []string, attitude int, counts map[string]int, made map[string]bool) {
+func (a *App) reactionSection(icon iui.Icon, title string, symbols []string, attitude int, counts map[string]int, made map[string]bool, labelFor func(string) string, onPick func(symbol string, attitude int), onWho func(symbol string)) {
 	ui.Column().Style(s.Of(s.Width(s.Fill), s.Gap(8))).Children(func() {
 		ui.Row().Style(s.Of(
 			s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(6),
@@ -507,7 +623,10 @@ func (a *App) reactionSection(p network.Post, icon iui.Icon, title string, symbo
 				symbol := sym
 				cnt := counts[symbol]
 				isMine := made[symbol]
-				lbl := reactionLabel(symbol)
+				lbl := labelFor(symbol)
+				if lbl == "" {
+					lbl = reactionLabel(symbol)
+				}
 
 				bg := iui.CardBg
 				if isMine {
@@ -522,15 +641,13 @@ func (a *App) reactionSection(p network.Post, icon iui.Icon, title string, symbo
 					cardMotion,
 				))
 				card.OnClick(func() {
-					a.toggleReaction(p, symbol, attitude)
-					a.reactionDialogOpen.Set(false)
+					if onPick != nil {
+						onPick(symbol, attitude)
+					}
 				})
 				card.ContextMenu(func(m *ui.Menu) {
-					if cnt > 0 {
-						m.Item(locales.ViewWhoReacted()).OnClick(func() {
-							a.reactionDialogFilter.Set(symbol)
-							a.reactionDialogTab.Set("who")
-						})
+					if cnt > 0 && onWho != nil {
+						m.Item(locales.ViewWhoReacted()).OnClick(func() { onWho(symbol) })
 					}
 				})
 				card.Children(func() {

@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -192,6 +193,7 @@ func TestCalendarRendersMonthAgendaAndDetail(t *testing.T) {
 	pumpUntil(t, tt, "calendar entries", func() bool {
 		return tt.HasText("Team lunch") && tt.HasText("New Year's Eve") && tt.HasText("Coding")
 	})
+	settleMotion(tt)
 	src.mu.Lock()
 	calls := append([]calendarCall(nil), src.calendarCalls...)
 	src.mu.Unlock()
@@ -229,6 +231,7 @@ func TestCalendarCreatesEvent(t *testing.T) {
 	app.applyToken("tok", "", false)
 	app.openCalendar("me")
 	pumpUntil(t, tt, "calendar loaded", func() bool { return tt.HasText("Team lunch") })
+	settleMotion(tt)
 
 	if err := tt.Click(locales.CalendarEventAdd()); err != nil {
 		t.Fatalf("open editor: %v", err)
@@ -303,6 +306,7 @@ func TestCalendarEditsAndDeletesFromDetail(t *testing.T) {
 	pumpUntil(t, tt, "event detail", func() bool {
 		return tt.HasText("Team lunch") && tt.HasText("Year end lunch")
 	})
+	settleMotion(tt)
 
 	if err := tt.Click(locales.Edit()); err != nil {
 		t.Fatalf("open edit: %v", err)
@@ -352,13 +356,13 @@ func TestCalendarEntryFromDashboardCountdownPill(t *testing.T) {
 	app, tt := newTestApp(src, 1280, 900)
 	defer tt.Close()
 	app.applyToken("tok", "", false)
-	app.replaceRoute(route{kind: routeDashboard})
+	app.replaceRoute(pathDashboard)
 	pumpUntil(t, tt, "dashboard countdown pill", func() bool { return tt.HasText(locales.EventCalendar()) })
 	if err := tt.Click(locales.EventCalendar()); err != nil {
 		t.Fatalf("open calendar from dashboard: %v", err)
 	}
 	pumpUntil(t, tt, "calendar page", func() bool {
-		return app.currentRoute().kind == routeCalendar && tt.HasText(locales.EventHubFilters())
+		return strings.HasPrefix(app.router.Path(), "/calendar/") && tt.HasText(locales.EventHubFilters())
 	})
 }
 
@@ -369,6 +373,7 @@ func TestCalendarIncludeNotableToggleRefetches(t *testing.T) {
 	app.applyToken("tok", "", false)
 	app.openCalendar("me")
 	pumpUntil(t, tt, "calendar loaded", func() bool { return tt.HasText("Team lunch") })
+	settleMotion(tt)
 
 	if err := tt.Click(locales.EventHubFilters()); err != nil {
 		t.Fatalf("open filters: %v", err)

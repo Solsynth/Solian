@@ -19,6 +19,7 @@ import (
 	s "src.solsynth.dev/islandui/iuf/style"
 	"src.solsynth.dev/islandui/iuf/ui"
 	"src.solsynth.dev/islandui/iuf/ui/markdown"
+	"src.solsynth.dev/islandui/iuf/ui/markdown/parser"
 	"src.solsynth.dev/islandui/iuf/ui/netimage"
 )
 
@@ -53,17 +54,6 @@ var paneCardMotion = ui.Animate(&ui.Transition{
 	Opacity:   true,
 })
 
-// pageMotionTransition swaps a subpage over Explore: it slides in from the
-// right and fades; on narrow screens it leaves back to the right, and on wide
-// screens to the left, as Solian's desktop page route does.
-var pageMotionTransition = &ui.Transition{
-	Animation:    ui.Animation{Duration: iui.DurationBase, Ease: ui.EaseOutCubic},
-	Opacity:      true,
-	Pose:         true,
-	ExitDuration: iui.DurationFast,
-	ExitEase:     ui.EaseIn,
-}
-
 // NotificationUnreadCountSource optionally supplies the unread notification count.
 type NotificationUnreadCountSource interface {
 	GetNotificationUnreadCount(ctx context.Context) (int, error)
@@ -78,49 +68,54 @@ type ChatUnreadCountSource interface {
 // App is the window's model: the shell state, navigation stack, and the
 // Explore timeline. It is shared by the frame, the navigation and the pages.
 type App struct {
-	win          *iuf.Window
-	server       string
-	token        string
-	refreshToken string
-	sessionPath  string
-	me           *ui.Signal[*network.CurrentAccount]
-	notifUnread  *ui.Signal[int]
-	chatUnread   *ui.Signal[int]
-	sourceMu     sync.RWMutex
-	source       Source
-	queries      *appQueries
+	win           *iuf.Window
+	server        string
+	token         string
+	refreshToken  string
+	sessionPath   string
+	prefs         *ui.Signal[Preferences]
+	prefsPath     string
+	localeApplier func(string)
+	me            *ui.Signal[*network.CurrentAccount]
+	notifUnread   *ui.Signal[int]
+	chatUnread    *ui.Signal[int]
+	sourceMu      sync.RWMutex
+	source        Source
+	queries       *appQueries
 
-	ws              *network.WSClient
-	wsEnabled       *ui.Signal[bool]
-	wsState         *ui.Signal[network.WSState]
-	wsCtx           *ui.Context
-	wsGen           uint64
-	wsNextID        uint64
-	wsListeners     map[uint64]func(network.WSPacket)
-	wsStateSubs     map[uint64]func(network.WSState, bool)
-	notifSeenIDs    *boundedIDSet
-	chatSeenIDs     *boundedIDSet
-	dark            *ui.Signal[bool]
-	menuOpen        *ui.Signal[bool]
-	routes          *ui.Signal[[]route]
-	panePost        *ui.Signal[*network.Post]
-	bottomNavHidden *ui.Signal[bool]
-	chatRoomOpen    *ui.Signal[bool]
-	swipeBackX      *ui.Signal[float32]
-	swipeBackDrag   *ui.Signal[bool]
-	swipeBackActive bool
-	swipeBackID     uint64
-	lightbox        *ui.Signal[*iui.LightboxState]
-	md              *markdown.Options
-	timeline        *timeline
+	ws               *network.WSClient
+	wsEnabled        *ui.Signal[bool]
+	wsState          *ui.Signal[network.WSState]
+	wsCtx            *ui.Context
+	wsGen            uint64
+	wsNextID         uint64
+	wsListeners      map[uint64]func(network.WSPacket)
+	wsStateSubs      map[uint64]func(network.WSState, bool)
+	notifSeenIDs     *boundedIDSet
+	chatSeenIDs      *boundedIDSet
+	dark             *ui.Signal[bool]
+	menuOpen         *ui.Signal[bool]
+	router           *ui.Router
+	panePost         *ui.Signal[*network.Post]
+	bottomNavHidden  *ui.Signal[bool]
+	chatRoomOpen     *ui.Signal[bool]
+	swipeBackActive  bool
+	swipeBackID      uint64
+	swipeBackWidth   float32
+	swipeBackGesture *ui.BackGesture
+	lightbox         *ui.Signal[*iui.LightboxState]
+	md               *markdown.Options
+	timeline         *timeline
 
 	composeMenu    *ui.Signal[bool]
 	momentOpen     *ui.Signal[bool]
 	momentMin      *ui.Signal[bool]
 	momentExpanded *ui.Signal[bool]
 	momentState    *composeState
+	articleSeed    *composeState
 	linkOpen       *ui.Signal[bool]
 	linkState      *composeState
+	draftsDirty    *ui.Signal[int]
 
 	reactionOverrides    *ui.Signal[map[string]reactionSnapshot]
 	bookmarkOverrides    *ui.Signal[map[string]bool]
@@ -129,7 +124,31 @@ type App struct {
 	reactionDialogTab    *ui.Signal[string]
 	reactionDialogFilter *ui.Signal[string]
 
+	// Stickers: lookup cache for Markdown placeholders, the owned-pack store
+	// shared by pickers, and the pack sheet dialog.
+	stickerMu           sync.Mutex
+	stickerCache        map[string]network.Sticker
+	stickerTried        map[string]bool
+	stickerInflight     map[string]bool
+	stickerVersion      *ui.Signal[int]
+	ownedStickers       *ui.Signal[[]network.StickerOwnership]
+	ownedStickersLoad   *ui.Signal[bool]
+	ownedStickersLoaded *ui.Signal[bool]
+	ownedStickersErr    *ui.Signal[string]
+	ownedStickersGen    int
+	stickerSheetOpen    *ui.Signal[bool]
+	stickerSheetPack    *ui.Signal[*network.StickerPack]
+	stickerSheetList    *ui.Signal[[]network.Sticker]
+	stickerSheetOwned   *ui.Signal[bool]
+	stickerSheetErr     *ui.Signal[string]
+	stickerSheetLoad    *ui.Signal[bool]
+	stickerSheetGen     int
+
 	// Background tasks (file uploads, post publishing) and their sheet.
+	tasks        *taskStore
+	taskSheet    *ui.Signal[bool]
+	taskExpanded *ui.Signal[map[string]bool]
+	uploads      *uploadManager
 
 	// System overlay windows (desktop) and the top notification lane.
 	taskWin             *overlayWindow
@@ -141,6 +160,8 @@ type App struct {
 	noticeWinShown      *ui.Signal[bool]
 	noticeWinWant       bool
 	noticeWinSyncPosted bool
+	chatActive          *chatStore
+	pickFiles           func(multiple bool, filters []iuf.FileFilter) ([]string, error)
 }
 
 // NewApp wires the app to its data source (the Solar Network client in main).
@@ -157,12 +178,21 @@ func NewApp(source Source, server string) *App {
 	mdTheme.LineHeight = 1.45
 	mdTheme.CodeLineHeight = 1.45
 	mdTheme.BlockSpacing = 0.6
+	router := ui.NewRouter(pathExplore)
+	// Subpages slide a short way in from the right as they fade, as Solian's
+	// route pages do. The app's own touch gesture takes the page back through
+	// BackGesture, so the router's built-in edge swipe stays off to keep one
+	// gesture in charge.
+	router.Transition = ui.PageSlideFade
+	router.DisableEdgeSwipe = true
 	a := &App{
 		server:          server,
 		source:          source,
+		router:          router,
 		me:              ui.NewSignalFunc[*network.CurrentAccount](nil, nil),
 		notifUnread:     ui.NewSignal(0),
 		chatUnread:      ui.NewSignal(0),
+		draftsDirty:     ui.NewSignal(0),
 		taskWinShown:    ui.NewSignal(false),
 		noticeWinShown:  ui.NewSignal(false),
 		notices:         newNotificationOverlayStore(),
@@ -172,50 +202,73 @@ func NewApp(source Source, server string) *App {
 		wsStateSubs:     map[uint64]func(network.WSState, bool){},
 		notifSeenIDs:    newBoundedIDSet(512),
 		chatSeenIDs:     newBoundedIDSet(512),
-		routes:          ui.NewSignalFunc([]route{{kind: routeExplore}}, nil),
 		panePost:        ui.NewSignalFunc[*network.Post](nil, nil),
 		bottomNavHidden: ui.NewSignal(false),
 		chatRoomOpen:    ui.NewSignal(false),
-		swipeBackX:      ui.NewSignal[float32](0),
-		swipeBackDrag:   ui.NewSignal(false),
 		md: &markdown.Options{
 			Theme:              &mdTheme,
 			PreserveLineBreaks: true,
 			LoadImage:          netimage.Resolver(1600),
+			Extensions:         parser.Default | parser.ExtEmotes,
 		},
+		stickerCache:        map[string]network.Sticker{},
+		stickerTried:        map[string]bool{},
+		stickerInflight:     map[string]bool{},
+		stickerVersion:      ui.NewSignal(0),
+		ownedStickers:       ui.NewSignalFunc[[]network.StickerOwnership](nil, nil),
+		ownedStickersLoad:   ui.NewSignal(false),
+		ownedStickersLoaded: ui.NewSignal(false),
+		ownedStickersErr:    ui.NewSignal(""),
+		stickerSheetOpen:    ui.NewSignal(false),
+		stickerSheetPack:    ui.NewSignalFunc[*network.StickerPack](nil, nil),
+		stickerSheetList:    ui.NewSignalFunc[[]network.Sticker](nil, nil),
+		stickerSheetOwned:   ui.NewSignal(false),
+		stickerSheetErr:     ui.NewSignal(""),
+		stickerSheetLoad:    ui.NewSignal(false),
 	}
+	a.prefs = ui.NewSignal(defaultPreferences(a.server))
+	a.localeApplier = func(tag string) {
+		if a.win != nil {
+			iuf.App.SetLocale(tag)
+		}
+	}
+	a.md.InlineEmote = a.inlineEmote
 	a.queries = newAppQueries(a)
 	a.timeline = newTimeline(a)
 	a.tasks = newTaskStore()
 	a.uploads = newUploadManager(a)
+	// Every navigation through the router — the app's own, a link, a back
+	// key or a gesture — clears transient chrome the same way.
+	a.router.BeforeNavigate = func(ui.NavigationEvent) bool {
+		a.resetNavChrome()
+		a.stopSwipeDrag()
+		return true
+	}
 	return a
 }
 
-func (a *App) currentRoute() route {
-	stack := a.routes.Get()
-	if len(stack) == 0 {
-		return route{kind: routeExplore}
-	}
-	return stack[len(stack)-1]
+// pushRoute goes to path after the page shown, carrying an optional value
+// the router keeps with the entry of the history.
+func (a *App) pushRoute(path string, value ...any) {
+	a.resetNavChrome()
+	a.stopSwipeDrag()
+	a.panePost.Set(nil)
+	a.router.Push(path, value...)
 }
 
-func (a *App) pushRoute(r route) {
+// replaceRoute shows path as a tab root, forgetting the pages before it, as
+// the rail destinations and dashboard shortcuts do.
+func (a *App) replaceRoute(path string, value ...any) {
 	a.resetNavChrome()
-	a.resetSwipeBack()
+	a.stopSwipeDrag()
 	a.panePost.Set(nil)
-	stack := a.routes.Peek()
-	next := make([]route, len(stack)+1)
-	copy(next, stack)
-	next[len(stack)] = r
-	a.routes.Set(next)
+	a.router.Reset(path, value...)
 }
 
 func (a *App) popRoute() {
 	a.stopSwipeDrag()
-	stack := a.routes.Peek()
-	if len(stack) > 1 {
-		a.resetNavChrome()
-		a.routes.Set(append([]route(nil), stack[:len(stack)-1]...))
+	if a.router.CanGoBack() {
+		a.router.Back()
 		return
 	}
 	if a.panePost.Peek() != nil {
@@ -223,32 +276,23 @@ func (a *App) popRoute() {
 	}
 }
 
-func (a *App) replaceRoute(r route) {
-	a.resetNavChrome()
-	a.resetSwipeBack()
-	a.panePost.Set(nil)
-	a.routes.Set([]route{r})
-}
-
 func (a *App) resetExplore() {
-	a.replaceRoute(route{kind: routeExplore})
+	a.replaceRoute(pathExplore)
 }
 
 func (a *App) openPost(p network.Post, forceFullPage bool) {
 	c := ui.Current()
 	isWide := c != nil && c.Size().Get().Width >= wideBreakpoint
-	stack := a.routes.Peek()
-	onExplore := len(stack) <= 1 && (len(stack) == 0 || stack[0].kind == routeExplore)
-	if isWide && onExplore && !forceFullPage {
+	if isWide && a.router.Path() == pathExplore && !forceFullPage {
 		cp := p
 		a.panePost.Set(&cp)
 		return
 	}
-	a.pushRoute(route{kind: routePostDetail, post: p})
+	a.pushRoute(postPath(p.ID), p)
 }
 
 func (a *App) openCategories() {
-	a.pushRoute(route{kind: routeCategories})
+	a.pushRoute(pathCategories)
 }
 
 func (a *App) openCategory(cat network.Category) {
@@ -256,7 +300,7 @@ func (a *App) openCategory(cat network.Category) {
 	if title == "" {
 		title = cat.Slug
 	}
-	a.pushRoute(route{kind: routeTaxonomyDetail, slug: cat.Slug, title: title, isCategory: true})
+	a.pushRoute(categoryPath(cat.Slug), title)
 }
 
 func (a *App) openTag(tag network.Tag) {
@@ -266,30 +310,30 @@ func (a *App) openTag(tag network.Tag) {
 	} else if !strings.HasPrefix(title, "#") {
 		title = "#" + title
 	}
-	a.pushRoute(route{kind: routeTaxonomyDetail, slug: tag.Slug, title: title, isCategory: false})
+	a.pushRoute(tagPath(tag.Slug), title)
 }
 
 func (a *App) openShuffle() {
-	a.pushRoute(route{kind: routeShuffle})
+	a.pushRoute(pathShuffle)
 }
 
 func (a *App) openPublisher(pub *network.Publisher) {
 	if pub == nil {
 		return
 	}
-	a.pushRoute(route{kind: routePublisher, publisher: pub, slug: pub.Name})
+	a.pushRoute(publisherPath(pub.Name), pub)
 }
 
 func (a *App) openSearch() {
-	a.pushRoute(route{kind: routeSearch})
+	a.pushRoute(pathSearch)
 }
 
 func (a *App) openRealms() {
-	a.pushRoute(route{kind: routeRealms})
+	a.pushRoute(pathRealms)
 }
 
 func (a *App) openRealm(r network.Realm) {
-	a.pushRoute(route{kind: routeRealmDetail, realm: r, slug: r.Slug})
+	a.pushRoute(realmPath(r.Slug), r)
 }
 
 func (a *App) openAccount(name string) {
@@ -297,54 +341,106 @@ func (a *App) openAccount(name string) {
 	if name == "" {
 		return
 	}
-	a.pushRoute(route{kind: routeAccount, slug: name})
+	a.pushRoute(accountPath(name))
 }
 
 func (a *App) openSettings() {
-	a.pushRoute(route{kind: routeSettings})
+	a.pushRoute(pathSettings)
 }
 
 func (a *App) openAbout() {
-	a.pushRoute(route{kind: routeAbout})
+	a.pushRoute(pathAbout)
 }
 
 func (a *App) openDashboard() {
-	a.pushRoute(route{kind: routeDashboard})
+	a.pushRoute(pathDashboard)
 }
 
 func (a *App) openWallet() {
-	a.pushRoute(route{kind: routeWallet})
+	a.pushRoute(pathWallet)
 }
 
 func (a *App) openTransaction(tx network.Transaction) {
-	a.pushRoute(route{kind: routeTransactionDetail, tx: tx})
+	a.pushRoute(transactionPath(tx.ID), tx)
 }
 
 func (a *App) openChat() {
-	a.pushRoute(route{kind: routeChat})
+	a.pushRoute(pathChat)
+}
+
+func (a *App) openStickerMarketplace() {
+	a.pushRoute(pathStickers)
+}
+
+func (a *App) openProgress() {
+	a.pushRoute(pathProgress)
+}
+
+func (a *App) openLeveling() {
+	a.pushRoute(pathLeveling)
+}
+
+func (a *App) openRelationships() {
+	a.pushRoute(pathRelationships)
+}
+
+func (a *App) openBookmarks() {
+	a.pushRoute(pathBookmarks)
+}
+
+func (a *App) openDrafts() {
+	a.pushRoute(pathDrafts)
+}
+
+func (a *App) openAccountSettings() {
+	a.pushRoute(pathAccountSettings)
+}
+
+func (a *App) openActionLogs() {
+	a.pushRoute(pathActionLogs)
+}
+
+func (a *App) openPunishments() {
+	a.pushRoute(pathPunishments)
+}
+
+func (a *App) openAffiliations() {
+	a.pushRoute(pathAffiliations)
+}
+
+func (a *App) openAccountUpdateProfile() {
+	a.pushRoute(pathAccountUpdate)
+}
+
+func (a *App) openAccountBoardEdit() {
+	a.pushRoute(pathAccountBoard)
+}
+
+func (a *App) openStore() {
+	a.pushRoute(pathStore)
 }
 
 func (a *App) openNotifications() {
-	a.pushRoute(route{kind: routeNotifications})
+	a.pushRoute(pathNotifications)
 }
 
 func (a *App) openLogin() {
-	a.pushRoute(route{kind: routeLogin})
+	a.pushRoute(pathLogin)
 }
 
 func (a *App) openCreateAccount() {
-	a.pushRoute(route{kind: routeCreateAccount})
+	a.pushRoute(pathCreateAccount)
 }
 
 func (a *App) openCalendar(name string) {
-	a.pushRoute(route{kind: routeCalendar, slug: routeCalendarName(name)})
+	a.pushRoute(calendarPath(name))
 }
 
 func (a *App) openCalendarEvent(username, eventID string) {
 	if strings.TrimSpace(eventID) == "" {
 		return
 	}
-	a.pushRoute(route{kind: routeCalendarEvent, slug: routeCalendarName(username), eventID: eventID})
+	a.pushRoute(calendarEventPath(username, eventID))
 }
 
 func (a *App) openCompose() {
@@ -391,6 +487,7 @@ func (a *App) clearQueries() {
 	if a.queries != nil {
 		a.queries.cache.Clear()
 	}
+	a.clearStickerState()
 }
 
 func (a *App) setToken(token string) {
@@ -469,15 +566,29 @@ func (a *App) View() {
 	a.reactionDialogPost = ui.NewSignalFunc[*network.Post](nil, nil)
 	a.reactionDialogTab = ui.NewSignal("overview")
 	a.reactionDialogFilter = ui.NewSignal("")
+	lastAppearance := ""
 	ui.Effect(func() {
-		if a.dark.Get() {
-			c.SetTheme(iui.DarkTheme())
-		} else {
-			c.SetTheme(iui.LightTheme())
+		p := a.prefs.Get()
+		key := p.ThemeMode + "\x00" + p.Accent
+		if key != lastAppearance {
+			lastAppearance = key
+			a.applyTheme(c, p)
+		}
+		c.SetMotion(motionSetting(p.DisableAnimation))
+	})
+	ui.Effect(func() {
+		if a.dark != nil {
+			a.dark.Set(c.Theme().Dark)
 		}
 	})
 	ui.Shortcut(ui.Cmd, ui.KeyR, a.timeline.refresh)
-	ui.Shortcut(ui.Cmd|ui.Shift, ui.KeyD, func() { a.dark.Set(!a.dark.Peek()) })
+	ui.Shortcut(ui.Cmd|ui.Shift, ui.KeyD, func() {
+		if a.dark != nil && a.dark.Peek() {
+			a.setThemeMode(ThemeModeLight)
+		} else {
+			a.setThemeMode(ThemeModeDark)
+		}
+	})
 	ui.Shortcut(0, ui.KeyEscape, a.popRoute)
 
 	a.wsCtx = c
@@ -500,6 +611,7 @@ func (a *App) View() {
 	})
 	a.lightboxView(c)
 	a.reactionDialogView()
+	a.stickerPackSheetView()
 	a.composeMenuView(c)
 	a.momentOverlay()
 	a.linkComposeView()
@@ -510,16 +622,16 @@ func (a *App) View() {
 
 func (a *App) rail() {
 	ui.Dynamic(func() {
-		cur := a.currentRoute().kind
+		cur := a.router.Path()
 		items := []iui.RailItem{
-			{Key: "dashboard", Label: locales.NavDashboard(), Icon: iui.GridIcon, Active: cur == routeDashboard},
-			{Key: "explore", Label: locales.NavExplore(), Icon: iui.CompassIcon, Active: cur == routeExplore},
-			{Key: "search", Label: locales.NavSearch(), Icon: iui.SearchIcon, Active: cur == routeSearch},
-			{Key: "realms", Label: locales.TabRealms(), Icon: iui.UsersIcon, Active: cur == routeRealms || cur == routeRealmDetail},
-			{Key: "chat", Label: locales.NavMessages(), Icon: iui.ChatListIcon, Badge: a.chatUnread.Get(), Active: cur == routeChat},
-			a.accountNavItem(cur == routeAccount || cur == routeAccountHub || cur == routeLogin || cur == routeCreateAccount),
-			{Key: "wallet", Label: locales.NavWallet(), Icon: iui.WalletIcon, Active: cur == routeWallet || cur == routeTransactionDetail},
-			{Key: "tools", Label: locales.SettingsTitle(), Icon: iui.SlidersIcon, Active: cur == routeSettings || cur == routeAbout},
+			{Key: "dashboard", Label: locales.NavDashboard(), Icon: iui.GridIcon, Active: cur == pathDashboard},
+			{Key: "explore", Label: locales.NavExplore(), Icon: iui.CompassIcon, Active: cur == pathExplore},
+			{Key: "search", Label: locales.NavSearch(), Icon: iui.SearchIcon, Active: cur == pathSearch},
+			{Key: "realms", Label: locales.TabRealms(), Icon: iui.UsersIcon, Active: cur == pathRealms || pathIsRealmDetail(cur)},
+			{Key: "chat", Label: locales.NavMessages(), Icon: iui.ChatListIcon, Badge: a.chatUnread.Get(), Active: cur == pathChat},
+			a.accountNavItem(pathInAccountSection(cur)),
+			{Key: "wallet", Label: locales.NavWallet(), Icon: iui.WalletIcon, Active: pathIsWallet(cur)},
+			{Key: "tools", Label: locales.SettingsTitle(), Icon: iui.SlidersIcon, Active: cur == pathSettings || cur == pathAbout},
 		}
 		iui.NavRail(items, a.onNav, iui.NavRailOptions{Footer: func() {
 			btn := ui.ButtonBase().Label(locales.NavMenu()).Tooltip(locales.NavMenu()).
@@ -564,12 +676,12 @@ func (a *App) accountNavItem(active bool) iui.RailItem {
 }
 
 func (a *App) bottomItems() []iui.RailItem {
-	cur := a.currentRoute().kind
+	cur := a.router.Path()
 	return []iui.RailItem{
-		{Key: "dashboard", Label: locales.NavDashboard(), Icon: iui.GridIcon, Active: cur == routeDashboard},
-		{Key: "explore", Label: locales.NavExplore(), Icon: iui.CompassIcon, Active: cur == routeExplore},
-		{Key: "chat", Label: locales.NavMessages(), Icon: iui.ChatListIcon, Badge: a.chatUnread.Get(), Active: cur == routeChat},
-		a.accountNavItem(cur == routeAccount || cur == routeAccountHub || cur == routeLogin || cur == routeCreateAccount),
+		{Key: "dashboard", Label: locales.NavDashboard(), Icon: iui.GridIcon, Active: cur == pathDashboard},
+		{Key: "explore", Label: locales.NavExplore(), Icon: iui.CompassIcon, Active: cur == pathExplore},
+		{Key: "chat", Label: locales.NavMessages(), Icon: iui.ChatListIcon, Badge: a.chatUnread.Get(), Active: cur == pathChat},
+		a.accountNavItem(pathInAccountSection(cur)),
 	}
 }
 
@@ -586,23 +698,23 @@ func (a *App) onNav(it iui.RailItem) {
 			a.timeline.scrollTop()
 		}
 	case "dashboard":
-		a.replaceRoute(route{kind: routeDashboard})
+		a.replaceRoute(pathDashboard)
 	case "search":
-		a.replaceRoute(route{kind: routeSearch})
+		a.replaceRoute(pathSearch)
 	case "realms":
-		a.replaceRoute(route{kind: routeRealms})
+		a.replaceRoute(pathRealms)
 	case "wallet":
-		a.replaceRoute(route{kind: routeWallet})
+		a.replaceRoute(pathWallet)
 	case "chat":
-		a.replaceRoute(route{kind: routeChat})
+		a.replaceRoute(pathChat)
 	case "account":
-		a.replaceRoute(route{kind: routeAccountHub})
+		a.replaceRoute(pathAccountHub)
 	case "notifications":
-		a.replaceRoute(route{kind: routeNotifications})
+		a.replaceRoute(pathNotifications)
 	case "categories":
-		a.replaceRoute(route{kind: routeCategories})
+		a.replaceRoute(pathCategories)
 	case "tools":
-		a.replaceRoute(route{kind: routeSettings})
+		a.replaceRoute(pathSettings)
 	case "menu":
 		c := ui.Current()
 		if c.Size().Get().Width >= wideBreakpoint {
@@ -621,131 +733,11 @@ func (a *App) page(wide func() bool) {
 	c := ui.Current()
 	page := ui.Box().Style(s.Of(s.Width(s.Fill), s.Height(s.Fill)))
 	page.Children(func() {
-		onExplore := func() bool { return a.currentRoute().kind == routeExplore }
-		exploreInStack := func() bool {
-			stack := a.routes.Get()
-			return len(stack) > 0 && stack[0].kind == routeExplore
-		}
-
-		// Keep the Explore timeline mounted only while it is at the base of the
-		// current stack (so pushing a post/category/publisher preserves scroll
-		// position). Rail replaceRoute unmounts it completely.
-		ui.Show(exploreInStack, func() {
-			exploreHost := ui.Row().Style(s.Of(
-				s.Direction(s.Horizontal), s.Width(s.Fill), s.Height(s.Fill), s.Align(s.Stretch),
-			)).IgnoreInput(func() bool { return !onExplore() })
-			exploreHost.Children(func() {
-				ui.Box().Style(s.Of(s.Grow(1), s.MinWidth(0), s.Height(s.Fill))).Children(func() {
-					a.timeline.view()
-				})
-				// The detail pane stays mounted and animates its width from zero,
-				// so opening and closing slides the feed's room instead of
-				// snapping the window in two.
-				pane := ui.Box().Style(s.Of(
-					s.Width(func() float32 {
-						if wide() && onExplore() && a.panePost.Get() != nil {
-							return c.Size().Get().Width / 2
-						}
-						return 0
-					}),
-					s.NoShrink(true), s.Height(s.Fill), s.Overflow(s.Clip), paneMotion,
-				))
-				pane.Children(func() {
-					ui.Dynamic(func() {
-						if p := a.panePost.Get(); p != nil && wide() && onExplore() {
-							a.detailPaneView(*p)
-						}
-					})
-				})
-			})
-		})
-
-		// Subpages overlay the Explore timeline while active.
-		subStage := ui.Box().Style(s.Of(
-			s.Position(s.Absolute), s.Top(0), s.Left(0), s.Right(0), s.Bottom(0),
-			s.ZIndex(48),
-		)).PassThrough(true).ChildExit(s.Dynamic(func() s.Attr {
-			w := c.Size().Get().Width
-			if w < wideBreakpoint {
-				return s.Of(s.Opacity(0), s.X(w))
-			}
-			return s.Of(s.Opacity(0), s.X(-8))
-		}))
-		subStage.Children(func() {
-			ui.Show(func() bool { return !onExplore() }, func() {
-				sub := ui.Box().Style(s.Of(
-					s.Position(s.Absolute), s.Top(0), s.Left(0), s.Right(0), s.Bottom(0),
-					s.Background(iui.Base100),
-					s.Enter(s.Opacity(0), s.X(16)),
-					s.Dynamic(func() s.Attr {
-						if a.swipeBackDrag.Get() {
-							return s.Of(s.X(a.swipeBackX.Get()), ui.Animate(nil))
-						}
-						return s.Of(s.X(a.swipeBackX.Get()), ui.Animate(pageMotionTransition))
-					}),
-				)).PassThrough(false).OnTouch(a.swipeBackTouch)
-				sub.Children(func() {
-					ui.Dynamic(func() {
-						r := a.currentRoute()
-						switch r.kind {
-						case routePostDetail:
-							a.postDetailPage(r.post, wide)
-						case routeCategories:
-							a.categoriesPage(wide)
-						case routeTaxonomyDetail:
-							q := network.Query{Order: network.OrderLatest}
-							icon := iui.TagIcon
-							if r.isCategory {
-								q.Category = r.slug
-								icon = iui.CategoryIcon
-							} else {
-								q.Tag = r.slug
-							}
-							a.filteredFeedPage(r.title, icon, q, wide)
-						case routeShuffle:
-							a.filteredFeedPage(locales.RandomWalk(), iui.ShuffleIcon, network.Query{Shuffle: true}, wide)
-						case routePublisher:
-							a.publisherPage(r.publisher, wide)
-						case routeSearch:
-							a.searchPage(wide)
-						case routeRealms:
-							a.realmsPage(wide)
-						case routeRealmDetail:
-							a.realmDetailPage(r.realm, wide)
-						case routeAccount:
-							a.accountPage(r.slug, wide)
-						case routeAccountHub:
-							a.accountHubPage(wide)
-						case routeLogin:
-							a.loginPage(wide)
-						case routeCreateAccount:
-							a.createAccountPage(wide)
-						case routeSettings:
-							a.settingsPage(wide)
-						case routeAbout:
-							a.aboutPage(wide)
-						case routeDashboard:
-							a.dashboardPage(wide)
-						case routeWallet:
-							a.walletPage(wide)
-						case routeTransactionDetail:
-							a.transactionDetailPage(r.tx, wide)
-						case routeChat:
-							a.chatPage(wide)
-						case routeNotifications:
-							a.notificationsPage(wide)
-						case routeComposeArticle:
-							a.articleComposePage(wide)
-						case routeComposePost:
-							a.composePostPage(wide)
-						case routeCalendar:
-							a.calendarPage(r.slug, wide)
-						case routeCalendarEvent:
-							a.calendarEventDetailPage(r.slug, r.eventID, wide)
-						}
-					})
-				})
-			})
+		stage := ui.Box().Style(s.Of(
+			s.Grow(1), s.Width(s.Fill), s.MinHeight(0),
+		)).OnTouch(a.swipeBackTouch)
+		stage.Children(func() {
+			a.router.View(func(r *ui.Route) { a.routePage(r, wide) })
 		})
 
 		// Narrow windows swap the rail for a floating bottom navigation bar.
@@ -777,7 +769,7 @@ func (a *App) page(wide func() bool) {
 
 		// The floating compose button, above the bottom bar on narrow windows;
 		// it steps aside while the Moments overlay is open.
-		ui.Show(func() bool { return onExplore() && !a.momentOpen.Get() }, func() {
+		ui.Show(func() bool { return a.router.Path() == pathExplore && !a.momentOpen.Get() }, func() {
 			fabHost := ui.Box().Style(s.Of(
 				s.Position(s.Absolute), s.Right(16),
 				s.Bottom(func() float32 {
@@ -846,5 +838,38 @@ func (a *App) page(wide func() bool) {
 
 		// App-wide floating WebSocket connection status indicator (matching Solian's AppScaffold).
 		a.wsStatusPill(c)
+	})
+}
+
+// explorePage renders the Explore tab: the timeline beside its detail pane,
+// which keeps its place while the router keeps this page in the history.
+func (a *App) explorePage(wide func() bool) {
+	c := ui.Current()
+	exploreHost := ui.Row().Style(s.Of(
+		s.Direction(s.Horizontal), s.Width(s.Fill), s.Height(s.Fill), s.Align(s.Stretch),
+	))
+	exploreHost.Children(func() {
+		ui.Box().Style(s.Of(s.Grow(1), s.MinWidth(0), s.Height(s.Fill))).Children(func() {
+			a.timeline.view()
+		})
+		// The detail pane stays mounted and animates its width from zero,
+		// so opening and closing slides the feed's room instead of
+		// snapping the window in two.
+		pane := ui.Box().Style(s.Of(
+			s.Width(func() float32 {
+				if wide() && a.panePost.Get() != nil {
+					return c.Size().Get().Width / 2
+				}
+				return 0
+			}),
+			s.NoShrink(true), s.Height(s.Fill), s.Overflow(s.Clip), paneMotion,
+		))
+		pane.Children(func() {
+			ui.Dynamic(func() {
+				if p := a.panePost.Get(); p != nil && wide() {
+					a.detailPaneView(*p)
+				}
+			})
+		})
 	})
 }

@@ -767,7 +767,7 @@ func (a *App) dashboardUnauthorizedCard(wide func() bool) {
 			s.Hover(s.Background(iui.Primary.Alpha(0.9))),
 			cardMotion,
 		))
-		btn.OnClick(func() { a.replaceRoute(route{kind: routeAccountHub}) })
+		btn.OnClick(func() { a.replaceRoute(pathAccountHub) })
 		btn.Children(func() {
 			iui.LoginIcon.Element(20).Style(s.Of(s.Width(20), s.Height(20), s.TextColor(iui.PrimaryContent)))
 			ui.Text(locales.SignIn()).Style(s.Of(

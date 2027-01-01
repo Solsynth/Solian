@@ -1,0 +1,575 @@
+package app
+
+import (
+	"net/url"
+	"strings"
+
+	"solian/internal/network"
+	"solian/locales"
+
+	"src.solsynth.dev/islandui/iuf/blueprints/iui"
+	"src.solsynth.dev/islandui/iuf/ui"
+)
+
+// Route paths. Standalone and tab pages follow Solian's web paths
+// (Solian/lib/route.dart) where SolianNext has the same page, so a link to
+// Solian can name the page it shows.
+const (
+	pathExplore             = "/explore"
+	pathDashboard           = "/dashboard"
+	pathSearch              = "/search"
+	pathRealms              = "/realms"
+	pathCategories          = "/posts/categories"
+	pathShuffle             = "/posts/shuffle"
+	pathChat                = "/chat"
+	pathChatInvites         = "/chat/invites"
+	pathChatGroups          = "/chat/groups"
+	pathChatSearch          = "/chat/search"
+	pathChatPins            = "/chat/pins"
+	pathChatStorage         = "/settings/chat-room-storage"
+	pathNotifications       = "/notifications"
+	pathComposePost         = "/compose"
+	pathComposeArticle      = "/articles/compose"
+	pathAccountHub          = "/account"
+	pathAccountSettings     = "/account/me/settings"
+	pathAccountUpdate       = "/account/me/update"
+	pathAccountBoard        = "/account/me/board"
+	pathStore               = "/account/me/store"
+	pathProgress            = "/account/me/progress"
+	pathLeveling            = "/account/me/leveling"
+	pathActionLogs          = "/account/me/action-logs"
+	pathPunishments         = "/account/me/punishments"
+	pathAffiliations        = "/account/me/affiliations"
+	pathRelationships       = "/account/relationships"
+	pathStickers            = "/account/stickers"
+	pathWallet              = "/account/wallet"
+	pathAuthFactors         = "/account/me/security/factors"
+	pathAuthDevices         = "/account/me/security/devices"
+	pathAuthSessions        = "/account/me/security/sessions"
+	pathContacts            = "/account/me/security/contacts"
+	pathConnections         = "/account/me/security/connections"
+	pathSecurityPreferences = "/account/me/security/preferences"
+	pathAuthorizedApps      = "/account/me/security/apps"
+	pathAPIKeys             = "/account/me/security/api-keys"
+	pathLogin               = "/auth/login"
+	pathCreateAccount       = "/auth/create-account"
+	pathSettings            = "/settings"
+	pathConnectivity        = "/cf-ip-speed-test"
+	pathAbout               = "/about"
+	pathBookmarks           = "/bookmarks"
+	pathDrafts              = "/drafts"
+	pathDrive               = "/files"
+	pathCreators            = "/creators"
+	pathPublisherForm       = "/publisher-form"
+	pathSurveys             = "/surveys"
+	pathSurveyNew           = "/surveys/new"
+)
+
+// pathSegment escapes one part of a path, as the router's locations keep it.
+func pathSegment(s string) string { return url.PathEscape(s) }
+
+func postPath(id string) string { return "/posts/" + pathSegment(id) }
+
+func categoryPath(slug string) string { return pathCategories + "/" + pathSegment(slug) }
+
+func tagPath(slug string) string { return "/posts/tags/" + pathSegment(slug) }
+
+func publisherPath(name string) string { return "/publishers/" + pathSegment(name) }
+
+func realmPath(slug string) string { return pathRealms + "/" + pathSegment(slug) }
+
+func realmManagePath(slug string) string { return realmPath(slug) + "/manage" }
+
+func accountPath(name string) string { return "/accounts/" + pathSegment(name) }
+
+func transactionPath(id string) string { return "/wallet/transactions/" + pathSegment(id) }
+
+func calendarPath(name string) string { return "/calendar/" + pathSegment(routeCalendarName(name)) }
+
+func calendarEventPath(name, eventID string) string {
+	return calendarPath(name) + "/events/" + pathSegment(eventID)
+}
+
+// routeCalendarName normalizes the calendar owner in a calendar path.
+func routeCalendarName(name string) string {
+	name = strings.TrimPrefix(strings.TrimSpace(name), "@")
+	if name == "" {
+		return "me"
+	}
+	return name
+}
+
+func stickerPackPath(id string) string { return pathStickers + "/" + pathSegment(id) }
+
+func affiliationDetailPath(id string) string { return pathAffiliations + "/" + pathSegment(id) }
+
+func filePath(id string) string { return pathDrive + "/" + pathSegment(id) }
+
+func chatRoomFormPath(editID string) string {
+	editID = strings.TrimSpace(editID)
+	if editID == "" {
+		return pathChat + "/rooms/new"
+	}
+	return pathChat + "/rooms/" + pathSegment(editID) + "/edit"
+}
+
+func chatSearchPath(roomID string) string {
+	roomID = strings.TrimSpace(roomID)
+	if roomID == "" {
+		return pathChatSearch
+	}
+	return pathChat + "/rooms/" + pathSegment(roomID) + "/search"
+}
+
+func chatPinsPath(roomID string) string {
+	roomID = strings.TrimSpace(roomID)
+	if roomID == "" {
+		return pathChatPins
+	}
+	return pathChat + "/rooms/" + pathSegment(roomID) + "/pins"
+}
+
+func chatThreadPath(roomID, messageID string) string {
+	roomID = strings.TrimSpace(roomID)
+	if roomID == "" {
+		return pathChat + "/threads/" + pathSegment(strings.TrimSpace(messageID))
+	}
+	return pathChat + "/rooms/" + pathSegment(roomID) + "/threads/" + pathSegment(strings.TrimSpace(messageID))
+}
+
+// creatorName normalizes a publisher name for a nested creator path.
+func creatorName(name string) string {
+	return strings.TrimPrefix(strings.TrimSpace(name), "@")
+}
+
+func creatorHubPath(name string) string {
+	name = creatorName(name)
+	if name == "" {
+		return pathCreators
+	}
+	return pathCreators + "/" + pathSegment(name)
+}
+
+func publisherFormPath(name string) string {
+	name = creatorName(name)
+	if name == "" {
+		return pathPublisherForm
+	}
+	return pathPublisherForm + "/" + pathSegment(name)
+}
+
+func publisherDomainsPath(name string) string {
+	return creatorHubPath(name) + "/domains"
+}
+
+func publisherTagsPath(name string) string { return creatorHubPath(name) + "/tags" }
+
+func publisherPostsPath(name string) string { return creatorHubPath(name) + "/posts" }
+
+func postCollectionsPath(name string) string { return creatorHubPath(name) + "/collections" }
+
+// creatorStickersPath is a publisher's sticker pack management page.
+func creatorStickersPath(name string) string { return creatorHubPath(name) + "/stickers" }
+
+// creatorStickerPackPath is one publisher sticker pack's detail page.
+func creatorStickerPackPath(name, packID string) string {
+	return creatorStickersPath(name) + "/" + pathSegment(strings.TrimSpace(packID))
+}
+
+func surveysPath(publisher string) string {
+	publisher = creatorName(publisher)
+	if publisher == "" {
+		return pathSurveys
+	}
+	return creatorHubPath(publisher) + "/surveys"
+}
+
+func surveyDetailPath(id string) string { return pathSurveys + "/" + pathSegment(id) }
+
+func surveyEditorPath(id string) string { return surveyDetailPath(id) + "/edit" }
+
+func surveyNewPath(publisher string) string {
+	publisher = creatorName(publisher)
+	if publisher == "" {
+		return pathSurveyNew
+	}
+	return creatorHubPath(publisher) + "/surveys/new"
+}
+
+// pathInAccountSection reports whether the page at path belongs to the
+// Account tab: the account root and nested pages, account profiles and the
+// auth pages. The wallet is its own rail destination.
+func pathInAccountSection(path string) bool {
+	switch path {
+	case pathAccountHub, pathLogin, pathCreateAccount:
+		return true
+	case pathWallet:
+		return false
+	}
+	if strings.HasPrefix(path, "/wallet/") {
+		return false
+	}
+	return strings.HasPrefix(path, "/account/") || strings.HasPrefix(path, "/accounts/")
+}
+
+// pathIsWallet reports whether the page at path is the wallet or a
+// transaction detail page.
+func pathIsWallet(path string) bool {
+	return path == pathWallet || strings.HasPrefix(path, "/wallet/transactions/") || strings.HasPrefix(path, "/orders/")
+}
+
+// pathIsRealmDetail reports whether the page at path is a realm's detail
+// page (not the list or the manage page).
+func pathIsRealmDetail(path string) bool {
+	return strings.HasPrefix(path, pathRealms+"/") && strings.Count(path, "/") == 2
+}
+
+// bottomNavRoute reports whether the page at path is one of the bottom
+// navigation's destinations.
+func bottomNavRoute(path string) bool {
+	switch path {
+	case pathDashboard, pathExplore, pathChat, pathAccountHub:
+		return true
+	}
+	return false
+}
+
+// routePost returns the post carried by a post page's navigation, or the
+// one named by its path when it was opened without one (a link or a
+// restored history), which the page then fetches.
+func routePost(r *ui.Route) network.Post {
+	if p, ok := r.Value().(network.Post); ok && p.ID != "" {
+		return p
+	}
+	return network.Post{ID: r.Param("id")}
+}
+
+// routePublisher returns the publisher carried by a publisher page's
+// navigation, or the one named by its path.
+func routePublisherAt(r *ui.Route) *network.Publisher {
+	if p, ok := r.Value().(*network.Publisher); ok && p != nil && strings.TrimSpace(p.Name) != "" {
+		return p
+	}
+	return &network.Publisher{Name: r.Param("name")}
+}
+
+// routeRealm returns the realm carried by a realm page's navigation, or
+// the one named by its path.
+func routeRealm(r *ui.Route) network.Realm {
+	if realm, ok := r.Value().(network.Realm); ok && realm.Slug != "" {
+		return realm
+	}
+	return network.Realm{Slug: r.Param("slug")}
+}
+
+// routeTransaction returns the transaction ID of a transaction page and the
+// transaction its navigation carried, if any.
+func routeTransaction(r *ui.Route) (string, network.Transaction) {
+	id := r.Param("id")
+	if tx, ok := r.Value().(network.Transaction); ok && tx.ID != "" {
+		return id, tx
+	}
+	return id, network.Transaction{ID: id}
+}
+
+// routeTitle returns the string carried by a navigation (a category or tag
+// name), or fallback when it carried none.
+func routeTitle(r *ui.Route, fallback string) string {
+	if s, ok := r.Value().(string); ok && strings.TrimSpace(s) != "" {
+		return s
+	}
+	return fallback
+}
+
+// routePage renders the page at r, once when its entry first shows. Only
+// Explore keeps its state while a subpage shows, as the timeline did before
+// the router: subpages start fresh when returned to, so lists refetch and
+// forms save cleanly.
+func (a *App) routePage(r *ui.Route, wide func() bool) {
+	if r.Path() != pathExplore {
+		r.KeepAlive(false)
+	}
+	switch {
+	case r.Match(pathExplore):
+		r.Title(locales.NavExplore())
+		a.explorePage(wide)
+	case r.Match("/posts/categories/{slug}"):
+		slug := r.Param("slug")
+		title := routeTitle(r, slug)
+		r.Title(title)
+		a.filteredFeedPage(title, iui.CategoryIcon, network.Query{Order: network.OrderLatest, Category: slug}, wide)
+	case r.Match("/posts/tags/{slug}"):
+		slug := r.Param("slug")
+		title := routeTitle(r, "#"+slug)
+		r.Title(title)
+		a.filteredFeedPage(title, iui.TagIcon, network.Query{Order: network.OrderLatest, Tag: slug}, wide)
+	case r.Match(pathCategories):
+		r.Title(locales.CategoriesAndTags())
+		a.categoriesPage(wide)
+	case r.Match(pathShuffle):
+		r.Title(locales.RandomWalk())
+		a.filteredFeedPage(locales.RandomWalk(), iui.ShuffleIcon, network.Query{Shuffle: true}, wide)
+	case r.Match("/posts/{id}"):
+		r.Title(locales.PostDetails())
+		a.postDetailPage(routePost(r), wide)
+	case r.Match("/publishers/{name}"):
+		pub := routePublisherAt(r)
+		r.Title(pub.DisplayName())
+		a.publisherProfilePage(pub, wide)
+	case r.Match("/fediverse/actors/{id}"):
+		r.Title("@" + r.Param("id"))
+		a.publisherProfilePageByName(r.Param("id"), wide)
+	case r.Match(pathSearch):
+		r.Title(locales.NavSearch())
+		a.searchPage(wide)
+	case r.Match("/realms/{slug}/manage"):
+		r.Title(locales.RealmManage())
+		a.realmManagePage(r.Param("slug"), wide)
+	case r.Match("/realms/{slug}"):
+		realm := routeRealm(r)
+		r.Title(realm.DisplayName())
+		a.realmDetailPage(realm, wide)
+	case r.Match(pathRealms):
+		r.Title(locales.TabRealms())
+		a.realmsPage(wide)
+	case r.Match("/accounts/{name}"):
+		r.Title("@" + r.Param("name"))
+		a.accountPage(r.Param("name"), wide)
+	case r.Match(pathSettings):
+		r.Title(locales.SettingsTitle())
+		a.settingsPage(wide)
+	case r.Match(pathConnectivity):
+		r.Title(locales.ConnectivitySelfCheck())
+		a.connectivityPage(wide)
+	case r.Match(pathAbout):
+		r.Title(locales.AboutTitle())
+		a.aboutPage(wide)
+	case r.Match(pathDashboard):
+		r.Title(locales.NavDashboard())
+		a.dashboardPage(wide)
+	case r.Match(pathWallet):
+		r.Title(locales.NavWallet())
+		a.walletPage(wide)
+	case r.Match("/orders/{id}"):
+		r.Title(locales.WalletOrder())
+		a.orderDetailPage(r.Param("id"), wide)
+	case r.Match("/wallet/transactions/{id}"):
+		r.Title(locales.TransactionDetails())
+		id, tx := routeTransaction(r)
+		a.transactionDetailPage(id, tx, wide)
+	case r.Match(pathChat):
+		r.Title(locales.NavMessages())
+		a.chatPage(wide)
+	case r.Match("/chat/rooms/new"):
+		r.Title(locales.CreateChatRoom())
+		a.chatRoomFormPage("", wide)
+	case r.Match("/chat/rooms/{id}/edit"):
+		r.Title(locales.EditChatRoom())
+		a.chatRoomFormPage(r.Param("id"), wide)
+	case r.Match("/chat/rooms/{id}/search"):
+		r.Title(locales.ChatSearchTitle())
+		a.chatSearchPage(r.Param("id"), wide)
+	case r.Match(pathChatSearch):
+		r.Title(locales.ChatSearchTitle())
+		a.chatSearchPage("", wide)
+	case r.Match("/chat/rooms/{id}/call"):
+		r.Title(locales.ChatCallTitle())
+		a.chatCallPage(r.Param("id"), wide)
+	case r.Match("/chat/rooms/{id}/pins"):
+		r.Title(locales.ChatPinnedMessages())
+		a.chatPinsPage(r.Param("id"), wide)
+	case r.Match(pathChatPins):
+		r.Title(locales.ChatPinnedMessages())
+		a.chatPinsPage("", wide)
+	case r.Match("/chat/rooms/{id}/threads/{message}"):
+		r.Title(locales.ChatThread())
+		a.chatThreadPage(r.Param("id"), r.Param("message"), wide)
+	case r.Match("/chat/threads/{message}"):
+		r.Title(locales.ChatThread())
+		a.chatThreadPage("", r.Param("message"), wide)
+	case r.Match(pathChatInvites):
+		r.Title(locales.Invites())
+		a.chatInvitesPage(wide)
+	case r.Match(pathChatGroups):
+		r.Title(locales.ChatGroups())
+		a.chatGroupsPage(wide)
+	case r.Match(pathChatStorage):
+		r.Title(locales.SettingsChatRoomStorage())
+		a.chatStoragePage(wide)
+	case r.Match(pathNotifications):
+		r.Title(locales.NotificationsTitle())
+		a.notificationsPage(wide)
+	case r.Match(pathComposeArticle):
+		a.articleComposePage(wide)
+	case r.Match(pathComposePost):
+		r.Title(locales.ComposeMomentTitle())
+		a.composePostPage(wide)
+	case r.Match(pathAccountHub):
+		r.Title(locales.NavAccount())
+		a.accountHubPage(wide)
+	case r.Match(pathLogin):
+		r.Title(locales.LoginTitle())
+		a.loginPage(wide)
+	case r.Match(pathCreateAccount):
+		a.createAccountPage(wide)
+	case r.Match(oauthAuthorizePath()):
+		r.Title(locales.AuthorizeAppTitle())
+		a.oauthAuthorizePage(wide)
+	case r.Match("/calendar/{name}/events/{id}"):
+		r.Title(locales.CalendarEvent())
+		a.calendarEventDetailPage(r.Param("name"), r.Param("id"), wide)
+	case r.Match("/calendar/{name}"):
+		r.Title(locales.EventCalendar())
+		a.calendarPage(r.Param("name"), wide)
+	case r.Match(pathBookmarks):
+		r.Title(locales.BrowseFootprints())
+		a.bookmarksPage(wide)
+	case r.Match(pathDrafts):
+		r.Title(locales.DraftBox())
+		a.draftsPage(wide)
+	case r.Match("/files/{id}"):
+		r.Title(driveText("filePreviewDetailsTitle"))
+		a.driveFileDetailPage(r.Param("id"), wide)
+	case r.Match(pathDrive):
+		r.Title(driveText("drive"))
+		a.driveBrowserPage(wide)
+	case r.Match("/creators/{name}/surveys/new"):
+		r.Title(locales.SurveyCreate())
+		a.surveyEditorPage("", r.Param("name"), wide)
+	case r.Match("/creators/{name}/surveys"):
+		r.Title(locales.Surveys())
+		a.surveysPage(r.Param("name"), wide)
+	case r.Match("/creators/{name}/collections"):
+		r.Title(locales.Collections())
+		a.postCollectionsPage(r.Param("name"), wide)
+	case r.Match("/creators/{name}/posts/{post}"):
+		r.Title(locales.PostDetails())
+		a.publisherPostDetailPage(r.Param("name"), r.Param("post"), wide)
+	case r.Match("/creators/{name}/posts"):
+		r.Title(locales.PublisherPosts())
+		a.publisherPostsPage(r.Param("name"), wide)
+	case r.Match("/creators/{name}/domains"):
+		r.Title(locales.VerifiedDomains())
+		a.publisherDomainsPage(r.Param("name"), wide)
+	case r.Match("/creators/{name}/tags"):
+		r.Title(locales.PublisherTags())
+		a.publisherTagsPage(r.Param("name"), wide)
+	case r.Match("/creators/{name}/stickers/{pack}"):
+		r.Title(locales.StickerPackTitle())
+		a.creatorStickerPackPage(r.Param("name"), r.Param("pack"), wide)
+	case r.Match("/creators/{name}/stickers"):
+		r.Title(locales.CreatorStickers())
+		a.creatorStickersPage(r.Param("name"), wide)
+	case r.Match(pathPulsarManage + "/works/{id}"):
+		r.Title(locales.AccountPulsar())
+		a.nestedAccountPage(wide, func() { a.pulsarWorkDetailPage(r.Param("id"), wide) })
+	case r.Match(pathPulsarManage):
+		r.Title(locales.AccountPulsar())
+		a.nestedAccountPage(wide, func() { a.pulsarManagePage(wide) })
+	case r.Match(pathPublisherForm):
+		r.Title(locales.CreatePublisherTitle())
+		a.publisherFormPage("", wide)
+	case r.Match("/publisher-form/{name}"):
+		r.Title(locales.EditPublisher())
+		a.publisherFormPage(r.Param("name"), wide)
+	case r.Match("/creators/{name}"):
+		r.Title(locales.CreatorHubTitle())
+		a.creatorHubPage(r.Param("name"), wide)
+	case r.Match(pathCreators):
+		r.Title(locales.CreatorHubTitle())
+		a.creatorHubPage("", wide)
+	case r.Match(pathSurveyNew):
+		r.Title(locales.SurveyCreate())
+		a.surveyEditorPage("", "", wide)
+	case r.Match("/surveys/{id}/edit"):
+		r.Title(locales.SurveyEdit())
+		a.surveyEditorPage(r.Param("id"), "", wide)
+	case r.Match("/surveys/{id}"):
+		r.Title(locales.SurveyView())
+		a.surveyDetailPage(r.Param("id"), wide)
+	case r.Match(pathSurveys):
+		r.Title(locales.Surveys())
+		a.surveysPage("", wide)
+	case r.Match(pathStickers):
+		r.Title(locales.Stickers())
+		a.nestedAccountPage(wide, func() { a.stickersPage(wide) })
+	case r.Match("/account/stickers/{id}"):
+		r.Title(locales.StickerPackTitle())
+		a.nestedAccountPage(wide, func() { a.stickerPackDetailPage(r.Param("id"), wide) })
+	case r.Match(pathAccountQR):
+		r.Title(locales.AccountQrCodeTitle())
+		a.nestedAccountPage(wide, func() { a.accountQRPage(wide) })
+	case r.Match(pathAccountSettings):
+		r.Title(locales.AccountSettings())
+		a.nestedAccountPage(wide, func() { a.accountSettingsPage(wide) })
+	case r.Match(pathActionLogs):
+		r.Title(locales.ActionLogs())
+		a.nestedAccountPage(wide, func() { a.actionLogsPage(wide) })
+	case r.Match(pathPunishments):
+		r.Title(locales.Punishments())
+		a.nestedAccountPage(wide, func() { a.punishmentsPage(wide) })
+	case r.Match("/account/me/affiliations/{id}"):
+		r.Title(locales.AffiliationDetail())
+		a.nestedAccountPage(wide, func() { a.affiliationDetailPage(r.Param("id"), wide) })
+	case r.Match(pathAffiliations):
+		r.Title(locales.Affiliations())
+		a.nestedAccountPage(wide, func() { a.affiliationsPage(wide) })
+	case r.Match(pathProgress):
+		r.Title(locales.ProgressTitle())
+		a.nestedAccountPage(wide, func() { a.progressPage(wide) })
+	case r.Match(pathLeveling):
+		r.Title(locales.LevelingTitle())
+		a.nestedAccountPage(wide, func() { a.levelingPage(wide) })
+	case r.Match(pathRelationships):
+		r.Title(locales.RelationshipsTitle())
+		a.nestedAccountPage(wide, func() { a.relationshipsPage(wide) })
+	case r.Match(pathAccountUpdate):
+		r.Title(locales.UpdateYourProfile())
+		a.nestedAccountPage(wide, func() { a.accountProfileEditorPage(wide) })
+	case r.Match(pathAccountBoard):
+		r.Title(locales.EditBoard())
+		a.nestedAccountPage(wide, func() { a.accountBoardEditorPage(wide) })
+	case r.Match(pathStore):
+		r.Title(locales.StoreTitle())
+		a.nestedAccountPage(wide, func() { a.storePage(wide) })
+	case r.Match(pathCheckIn):
+		r.Title(locales.CheckIn())
+		a.nestedAccountPage(wide, func() { a.checkInPage(wide) })
+	case r.Match(pathCredits):
+		r.Title(locales.SocialCreditsTitle())
+		a.nestedAccountPage(wide, func() { a.creditsPage(wide) })
+	case r.Match(pathActivation):
+		r.Title(locales.ActivationTitle())
+		a.nestedAccountPage(wide, func() { a.activationPage(wide) })
+	case r.Match(pathAuthFactors):
+		r.Title(locales.AccountAuthFactor())
+		a.nestedAccountPage(wide, func() { a.authFactorsPage(wide) })
+	case r.Match(pathAuthDevices):
+		r.Title(locales.AuthDevicesTab())
+		a.nestedAccountPage(wide, func() { a.authDevicesPage(wide) })
+	case r.Match(pathAuthSessions):
+		r.Title(locales.AuthSessions())
+		a.nestedAccountPage(wide, func() { a.authSessionsPage(wide) })
+	case r.Match(pathContacts):
+		r.Title(locales.AccountContactMethod())
+		a.nestedAccountPage(wide, func() { a.contactsPage(wide) })
+	case r.Match(pathConnections):
+		r.Title(locales.AccountConnections())
+		a.nestedAccountPage(wide, func() { a.connectionsPage(wide) })
+	case r.Match(pathSecurityPreferences):
+		r.Title(locales.SecurityMode())
+		a.nestedAccountPage(wide, func() { a.securityPreferencesPage(wide) })
+	case r.Match(pathAuthorizedApps):
+		r.Title(locales.AuthorizedApps())
+		a.nestedAccountPage(wide, func() { a.authorizedAppsPage(wide) })
+	case r.Match(pathAPIKeys):
+		r.Title(locales.ApiKeys())
+		a.nestedAccountPage(wide, func() { a.apiKeysPage(wide) })
+	case r.Match(pathWebDAV):
+		r.Title(locales.StorageSettings())
+		a.nestedAccountPage(wide, func() { a.webdavPage(wide) })
+	default:
+		r.Title(locales.PageNotFound())
+		a.notFoundPage(wide)
+	}
+}

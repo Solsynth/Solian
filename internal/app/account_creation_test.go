@@ -288,7 +288,7 @@ func TestAccountHubSignedInSolianSections(t *testing.T) {
 
 	// Let the status-saved snackbar dismiss, scroll to bottom, and sign out.
 	tt.Advance(5 * time.Second)
-	tt.Scroll(ui.Point{X: 640, Y: 400}, 0, 1400)
+	tt.Scroll(ui.Point{X: 300, Y: 400}, 0, 1400)
 	tt.Advance(200 * time.Millisecond)
 	if err := tt.Click(locales.SignOut()); err != nil {
 		t.Fatalf("click sign out: %v", err)

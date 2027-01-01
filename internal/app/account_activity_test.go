@@ -122,7 +122,7 @@ func TestAccountSettingsOpensActivityPages(t *testing.T) {
 	pumpUntil(t, tt, "account settings", func() bool {
 		return tt.HasText(locales.AccountSettings()) && tt.HasText(locales.ActionLogs()) && tt.HasText(locales.Punishments())
 	})
-	tt.Scroll(ui.Point{X: 900, Y: 500}, 0, 1100)
+	tt.Scroll(ui.Point{X: 300, Y: 500}, 0, 1100)
 	tt.Frame()
 	if err := tt.Click(locales.ActionLogs()); err != nil {
 		t.Fatalf("open action logs: %v", err)
@@ -143,6 +143,59 @@ func TestAccountSettingsOpensActivityPages(t *testing.T) {
 		return app.router.Path() == pathAccountSettings &&
 			tt.HasText(locales.AccountActivityTitle())
 	})
+}
+
+func TestAccountWideRootKeepsNestedSplitShell(t *testing.T) {
+	app, tt := newTestApp(&activityStubSource{fakeSource: &fakeSource{}}, 1280, 900)
+	tt.Frame()
+	app.me.Set(&network.CurrentAccount{ID: "u1", Name: "me", Nick: "Me"})
+	tt.Frame()
+	app.replaceRoute(pathAccountHub)
+	pumpUntil(t, tt, "account hub split", func() bool {
+		return app.router.Path() == pathAccountHub && tt.HasText(locales.NotificationsTitle())
+	})
+	settleMotion(tt)
+	rootRow, ok := tt.Find(locales.NotificationsTitle())
+	if !ok {
+		t.Fatalf("hub row missing on wide root; texts=%q", tt.Texts())
+	}
+	// Solian's AccountScreen keeps the hub in the left sidebar even when no
+	// nested route is open, leaving the nested AutoRouter's card empty: the
+	// hub row sits left of the window midpoint instead of in a centered
+	// full-width column.
+	if rootRow.X+rootRow.W > 640 {
+		t.Fatalf("wide account root spans the window: hub row %+v", rootRow)
+	}
+
+	// Opening a nested route keeps the hub at the same rail position.
+	app.openAccountSettings()
+	pumpUntil(t, tt, "account settings nested", func() bool {
+		return app.router.Path() == pathAccountSettings && tt.HasText(locales.AccountActivityTitle())
+	})
+	settleMotion(tt)
+	nestedRow, ok := tt.Find(locales.NotificationsTitle())
+	if !ok {
+		t.Fatalf("hub row missing beside nested page; texts=%q", tt.Texts())
+	}
+	if nestedRow != rootRow {
+		t.Fatalf("hub moved between root and nested: root=%+v nested=%+v", rootRow, nestedRow)
+	}
+
+	// Back to the root keeps the split shell.
+	if err := tt.Click(locales.Back()); err != nil {
+		t.Fatalf("back to hub: %v", err)
+	}
+	pumpUntil(t, tt, "back to hub root", func() bool {
+		return app.router.Path() == pathAccountHub && !tt.HasText(locales.AccountActivityTitle())
+	})
+	settleMotion(tt)
+	backRow, ok := tt.Find(locales.NotificationsTitle())
+	if !ok {
+		t.Fatalf("hub row missing after back; texts=%q", tt.Texts())
+	}
+	if backRow != rootRow {
+		t.Fatalf("hub moved after back: root=%+v back=%+v", rootRow, backRow)
+	}
 }
 
 func TestAccountNestedPageNarrowHidesSidebarAndPopsToHub(t *testing.T) {

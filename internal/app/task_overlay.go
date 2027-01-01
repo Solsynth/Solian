@@ -95,14 +95,14 @@ func (a *App) taskOverlay(c *ui.Context) {
 	// `retained` snapshot).
 	snap := ui.NewSignal[*taskOverlaySnapshot](nil)
 	active := ui.NewSignal(false)
-	ui.Effect(func() {
-		cur := buildTaskOverlaySnapshot(a.tasks.tasks.Get(), c.Now())
+	ui.WatchFunc(func() []appTask { return a.tasks.tasks.Get() }, func(tasks, _ []appTask) {
+		cur := buildTaskOverlaySnapshot(tasks, c.Now())
 		if cur.primary != nil {
 			snap.Set(&cur)
 		}
 		active.Set(cur.primary != nil)
 		a.postTaskOverlaySync(c, cur.primary != nil)
-	})
+	}, nil)
 	shown := func() taskOverlaySnapshot {
 		if cur := snap.Get(); cur != nil {
 			return *cur
@@ -160,7 +160,7 @@ func (a *App) taskPillLane(c *ui.Context, visible func() bool, snap func() taskO
 // chat composer so the pill never covers them on the canvas.
 func (a *App) taskOverlayClearance(c *ui.Context) float32 {
 	clear := a.bottomNavClearance(c)
-	if a.currentRoute().kind == routeChat && a.chatRoomOpen != nil && a.chatRoomOpen.Get() {
+	if a.router.Path() == pathChat && a.chatRoomOpen != nil && a.chatRoomOpen.Get() {
 		clear += 96
 		if a.chatActive != nil && a.chatActive.attachments != nil && len(a.chatActive.attachments.Get()) > 0 {
 			clear += 128
@@ -430,13 +430,13 @@ func (a *App) taskOverlayWindowView(ow *overlayWindow) {
 	}
 	snap := ui.NewSignal[*taskOverlaySnapshot](nil)
 	active := ui.NewSignal(false)
-	ui.Effect(func() {
-		cur := buildTaskOverlaySnapshot(a.tasks.tasks.Get(), c.Now())
+	ui.WatchFunc(func() []appTask { return a.tasks.tasks.Get() }, func(tasks, _ []appTask) {
+		cur := buildTaskOverlaySnapshot(tasks, c.Now())
 		if cur.primary != nil {
 			snap.Set(&cur)
 		}
 		active.Set(cur.primary != nil)
-	})
+	}, nil)
 	visible := func() bool { return active.Get() }
 	shown := func() taskOverlaySnapshot {
 		if cur := snap.Get(); cur != nil {

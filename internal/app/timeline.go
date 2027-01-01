@@ -83,6 +83,7 @@ const (
 type timeline struct {
 	owner *App
 
+	mode  string
 	pages *ui.Async[ui.InfinitePages[string, network.TimelinePage]]
 
 	featured     *ui.Signal[[]network.Post]
@@ -99,8 +100,15 @@ type timeline struct {
 	auxStarted bool
 }
 
-// timelineMode is the timeline query's argument: the personal timeline.
-const timelineMode = string(network.TimelinePersonalized)
+// timelineModeFor maps the saved Explore mode to a timeline query key.
+func timelineModeFor(mode string) string {
+	switch network.TimelineMode(mode) {
+	case network.TimelineTop, network.TimelineLatest:
+		return mode
+	default:
+		return string(network.TimelinePersonalized)
+	}
+}
 
 func newTimeline(owner *App) *timeline {
 	return &timeline{
@@ -150,7 +158,8 @@ type feedRow struct {
 func (t *timeline) view() {
 	c := ui.Current()
 	t.c = c
-	t.pages = t.owner.queries.timeline.Watch(timelineMode)
+	t.mode = timelineModeFor(t.owner.Preferences().ExploreMode)
+	t.pages = t.owner.queries.timeline.Watch(t.mode)
 	t.startAuxFetch()
 	t.owner.observeBottomNavScroll(t.scroll)
 
@@ -266,6 +275,8 @@ func (t *timeline) entrancesMenu() {
 			menuRow(locales.CategoriesAndTags(), iui.CategoryIcon, func() { t.owner.openCategories() })
 			menuRow(locales.CommunityRealms(), iui.UsersIcon, func() { t.owner.openRealms() })
 			menuRow(locales.RandomWalk(), iui.ShuffleIcon, func() { t.owner.openShuffle() })
+			menuRow(locales.BrowseFootprints(), iui.BookmarkIcon, func() { t.owner.openBookmarks() })
+			menuRow(locales.DraftBox(), iui.DescriptionIcon, func() { t.owner.openDrafts() })
 			menuRow(locales.SettingsTitle(), iui.SlidersIcon, func() { t.owner.openSettings() })
 		})
 	})
@@ -720,21 +731,27 @@ func (t *timeline) errorState(err error, reset func()) {
 // RefreshableView and PullToRefresh read, so the spinner stays up until the
 // refetch lands (or fails to).
 func (t *timeline) syncRefreshing() {
-	ui.Effect(func() {
+	type refreshState struct{ refreshing, hasItems bool }
+	ui.Watch(func() refreshState {
 		pages := t.pages.Get()
-		t.refreshing.Set(ui.IsPending(func() { t.pages.Get() }))
-		t.hasItems.Set(len(timelineFeedEvents(pages)) > 0)
+		return refreshState{
+			refreshing: ui.IsPending(func() { t.pages.Get() }),
+			hasItems:   len(timelineFeedEvents(pages)) > 0,
+		}
+	}, func(st, _ refreshState) {
+		t.refreshing.Set(st.refreshing)
+		t.hasItems.Set(st.hasItems)
 	})
 }
 
 // refresh revalidates the timeline in place: the feed keeps its rows and the
 // refreshing signal stays up until the first page lands or fails.
 func (t *timeline) refresh() {
-	t.owner.queries.timeline.Invalidate(timelineMode)
+	t.owner.queries.timeline.Invalidate(t.mode)
 }
 
 func (t *timeline) loadMore() {
-	t.owner.queries.timeline.LoadMore(timelineMode)
+	t.owner.queries.timeline.LoadMore(t.mode)
 }
 
 // startAuxFetch loads the friends strip and featured carousel once. They are

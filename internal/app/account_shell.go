@@ -6,13 +6,16 @@ import (
 	"src.solsynth.dev/islandui/iuf/ui"
 )
 
-// nestedAccountPage renders one nested account page. On wide windows the
-// account hub stays as the left navigation sidebar and the nested page fills
-// the right pane, matching Solian's AccountScreen AutoRouter split. On narrow
-// windows the nested page fills the pane.
+// nestedAccountPage renders one nested account page, or the empty right pane
+// when content is nil. On wide windows the account hub stays as the left
+// navigation sidebar and the nested page fills the right pane, matching
+// Solian's AccountScreen AutoRouter split. On narrow windows the nested page
+// fills the pane.
 func (a *App) nestedAccountPage(wide func() bool, content func()) {
 	if !wide() {
-		content()
+		if content != nil {
+			content()
+		}
 		return
 	}
 	shell := ui.Row().Style(s.Of(
@@ -29,6 +32,10 @@ func (a *App) nestedAccountPage(wide func() bool, content func()) {
 			s.Grow(3), s.MinWidth(0), s.Height(s.Fill), s.Radius(iui.RadiusCard),
 			s.Overflow(s.Clip), s.Background(iui.Base100),
 		))
-		right.Children(content)
+		right.Children(func() {
+			if content != nil {
+				content()
+			}
+		})
 	})
 }

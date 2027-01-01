@@ -749,7 +749,7 @@ func (a *App) dashNotificationsCard(st *dashboardState) {
 	errMsg := st.notifsErr.Get()
 	unread := st.notifUnread.Get()
 
-	dashCard(func() { a.replaceRoute(route{kind: routeNotifications}) }, func() {
+	dashCard(func() { a.replaceRoute(pathNotifications) }, func() {
 		dashCardHeader(iui.NotificationsIcon, locales.NotificationsTitle(), func() {
 			dashUnreadBadge(unread)
 		})
@@ -911,7 +911,7 @@ func (a *App) dashChatCard(st *dashboardState) {
 						s.Hover(s.Background(iui.CardBgHover)),
 						cardMotion,
 					))
-					rowBtn.OnClick(func() { a.replaceRoute(route{kind: routeChat}) })
+					rowBtn.OnClick(func() { a.replaceRoute(pathChat) })
 					rowBtn.Children(func() {
 						ui.Box().Style(s.Of(s.Width(44), s.Height(44), s.NoShrink(true))).Children(func() {
 							dashCircleAvatar(name, picURL, 44)

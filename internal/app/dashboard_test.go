@@ -181,7 +181,7 @@ func TestDashboardFullCardsAndInteractions(t *testing.T) {
 	app := NewApp(src, "https://api.solian.app")
 	app.EnableSessionPersistence(filepath.Join(t.TempDir(), "session.json"))
 	app.me.Set(&network.CurrentAccount{ID: "u1", Name: "icat", Nick: "iCat"})
-	app.replaceRoute(route{kind: routeDashboard})
+	app.replaceRoute(pathDashboard)
 
 	tt := ui.NewTesterWith(app.View, 1510, 949, ui.TesterOptions{
 		Now:  now,
@@ -262,7 +262,7 @@ func TestDashboardCheckInFlow(t *testing.T) {
 
 	app := NewApp(src, "https://api.solian.app")
 	app.me.Set(&network.CurrentAccount{ID: "u1", Name: "icat", Nick: "iCat"})
-	app.replaceRoute(route{kind: routeDashboard})
+	app.replaceRoute(pathDashboard)
 
 	tt := ui.NewTesterWith(app.View, 1280, 800, ui.TesterOptions{
 		Now:  now,

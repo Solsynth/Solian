@@ -25,8 +25,14 @@ func (a *App) startWebSocket(c *ui.Context) {
 	a.wsCtx = c
 	a.wsGen++
 	gen := a.wsGen
-	if a.wsEnabled != nil {
-		a.wsEnabled.Set(true)
+	if enabled := a.wsEnabled; enabled != nil {
+		// Posted: the app view starts the socket while it is made, where
+		// signals may only be read.
+		c.Post(func() {
+			if a.wsGen == gen {
+				enabled.Set(true)
+			}
+		})
 	}
 	var sawConnected atomic.Bool
 

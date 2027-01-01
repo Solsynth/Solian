@@ -423,7 +423,15 @@ func TestPostEmbedsAndChainedCollapse(t *testing.T) {
 		t.Error("4th chained post should be collapsed initially")
 	}
 
-	// Expanding the 2 links section reveals the second link.
+	// The default expand mode shows both links; the header collapses and
+	// expands the section.
+	if !tt.HasText("Second Link") {
+		t.Fatalf("expanded link preview should show the second link")
+	}
+	if err := tt.Click("2 links"); err != nil {
+		t.Fatalf("collapse links: %v", err)
+	}
+	pumpUntil(t, tt, "collapsed second link", func() bool { return !tt.HasText("Second Link") })
 	if err := tt.Click("2 links"); err != nil {
 		t.Fatalf("expand links: %v", err)
 	}

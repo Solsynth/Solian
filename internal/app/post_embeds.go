@@ -99,7 +99,7 @@ func (a *App) postEmbeds(p network.Post) {
 // block (header with count + Expand/Collapse toggle, compact card when
 // collapsed, full card(s) when expanded).
 func (a *App) postLinkEmbedsSection(links []network.PostLinkEmbed) {
-	expanded := ui.NewSignal(len(links) == 1)
+	expanded := ui.NewSignal(len(links) == 1 || a.LinkCollapseMode() != "collapse")
 
 	ui.Column().Style(s.Of(s.Width(s.Fill), s.Gap(6))).Children(func() {
 		header := ui.ButtonBase().Label(locales.EmbedLinks(len(links))).Style(s.Of(

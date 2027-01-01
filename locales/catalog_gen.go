@@ -11793,3 +11793,28811 @@ func NextMonth() string {
 func (msgs Messages) NextMonth() string {
 	return Catalog.Format(msgs.locale, "nextMonth", nil)
 }
+
+// AddReaction says "Add Reaction"
+// in the language the app shows.
+//
+// Button that opens the custom reaction picker.
+func AddReaction() string {
+	return Catalog.Say("addReaction", nil)
+}
+
+// AddReaction says "Add Reaction"
+// in the language of msgs.
+//
+// Button that opens the custom reaction picker.
+func (msgs Messages) AddReaction() string {
+	return Catalog.Format(msgs.locale, "addReaction", nil)
+}
+
+// AttachFiles says "Attach files"
+// in the language the app shows.
+//
+// Button label for picking files to attach.
+func AttachFiles() string {
+	return Catalog.Say("attachFiles", nil)
+}
+
+// AttachFiles says "Attach files"
+// in the language of msgs.
+//
+// Button label for picking files to attach.
+func (msgs Messages) AttachFiles() string {
+	return Catalog.Format(msgs.locale, "attachFiles", nil)
+}
+
+// AttachmentOnCloud says "On-cloud"
+// in the language the app shows.
+//
+// Label for an attachment stored in the cloud.
+func AttachmentOnCloud() string {
+	return Catalog.Say("attachmentOnCloud", nil)
+}
+
+// AttachmentOnCloud says "On-cloud"
+// in the language of msgs.
+//
+// Label for an attachment stored in the cloud.
+func (msgs Messages) AttachmentOnCloud() string {
+	return Catalog.Format(msgs.locale, "attachmentOnCloud", nil)
+}
+
+// AttitudeNegative says "Negative"
+// in the language the app shows.
+//
+// Reaction attitude option: negative.
+func AttitudeNegative() string {
+	return Catalog.Say("attitudeNegative", nil)
+}
+
+// AttitudeNegative says "Negative"
+// in the language of msgs.
+//
+// Reaction attitude option: negative.
+func (msgs Messages) AttitudeNegative() string {
+	return Catalog.Format(msgs.locale, "attitudeNegative", nil)
+}
+
+// AttitudeNeutral says "Neutral"
+// in the language the app shows.
+//
+// Reaction attitude option: neutral.
+func AttitudeNeutral() string {
+	return Catalog.Say("attitudeNeutral", nil)
+}
+
+// AttitudeNeutral says "Neutral"
+// in the language of msgs.
+//
+// Reaction attitude option: neutral.
+func (msgs Messages) AttitudeNeutral() string {
+	return Catalog.Format(msgs.locale, "attitudeNeutral", nil)
+}
+
+// AttitudePositive says "Positive"
+// in the language the app shows.
+//
+// Reaction attitude option: positive.
+func AttitudePositive() string {
+	return Catalog.Say("attitudePositive", nil)
+}
+
+// AttitudePositive says "Positive"
+// in the language of msgs.
+//
+// Reaction attitude option: positive.
+func (msgs Messages) AttitudePositive() string {
+	return Catalog.Format(msgs.locale, "attitudePositive", nil)
+}
+
+// CancelUpload says "Cancel upload"
+// in the language the app shows.
+//
+// Button that cancels an upload.
+func CancelUpload() string {
+	return Catalog.Say("cancelUpload", nil)
+}
+
+// CancelUpload says "Cancel upload"
+// in the language of msgs.
+//
+// Button that cancels an upload.
+func (msgs Messages) CancelUpload() string {
+	return Catalog.Format(msgs.locale, "cancelUpload", nil)
+}
+
+// ChatAttachAudio says "Audio"
+// in the language the app shows.
+//
+// Composer attachment option: audio files.
+func ChatAttachAudio() string {
+	return Catalog.Say("chatAttachAudio", nil)
+}
+
+// ChatAttachAudio says "Audio"
+// in the language of msgs.
+//
+// Composer attachment option: audio files.
+func (msgs Messages) ChatAttachAudio() string {
+	return Catalog.Format(msgs.locale, "chatAttachAudio", nil)
+}
+
+// ChatAttachFile says "File"
+// in the language the app shows.
+//
+// Composer attachment option: any file.
+func ChatAttachFile() string {
+	return Catalog.Say("chatAttachFile", nil)
+}
+
+// ChatAttachFile says "File"
+// in the language of msgs.
+//
+// Composer attachment option: any file.
+func (msgs Messages) ChatAttachFile() string {
+	return Catalog.Format(msgs.locale, "chatAttachFile", nil)
+}
+
+// ChatAttachImage says "Image"
+// in the language the app shows.
+//
+// Composer attachment option: image files.
+func ChatAttachImage() string {
+	return Catalog.Say("chatAttachImage", nil)
+}
+
+// ChatAttachImage says "Image"
+// in the language of msgs.
+//
+// Composer attachment option: image files.
+func (msgs Messages) ChatAttachImage() string {
+	return Catalog.Format(msgs.locale, "chatAttachImage", nil)
+}
+
+// ChatAttachVideo says "Video"
+// in the language the app shows.
+//
+// Composer attachment option: video files.
+func ChatAttachVideo() string {
+	return Catalog.Say("chatAttachVideo", nil)
+}
+
+// ChatAttachVideo says "Video"
+// in the language of msgs.
+//
+// Composer attachment option: video files.
+func (msgs Messages) ChatAttachVideo() string {
+	return Catalog.Format(msgs.locale, "chatAttachVideo", nil)
+}
+
+// ChatComposerAttachments says "Attachments"
+// in the language the app shows.
+//
+// Chat composer drawer tab: attachments.
+func ChatComposerAttachments() string {
+	return Catalog.Say("chatComposerAttachments", nil)
+}
+
+// ChatComposerAttachments says "Attachments"
+// in the language of msgs.
+//
+// Chat composer drawer tab: attachments.
+func (msgs Messages) ChatComposerAttachments() string {
+	return Catalog.Format(msgs.locale, "chatComposerAttachments", nil)
+}
+
+// ChatComposerBold says "Bold"
+// in the language the app shows.
+//
+// Chat composer formatting action: bold.
+func ChatComposerBold() string {
+	return Catalog.Say("chatComposerBold", nil)
+}
+
+// ChatComposerBold says "Bold"
+// in the language of msgs.
+//
+// Chat composer formatting action: bold.
+func (msgs Messages) ChatComposerBold() string {
+	return Catalog.Format(msgs.locale, "chatComposerBold", nil)
+}
+
+// ChatComposerCode says "Code"
+// in the language the app shows.
+//
+// Chat composer formatting action: code block.
+func ChatComposerCode() string {
+	return Catalog.Say("chatComposerCode", nil)
+}
+
+// ChatComposerCode says "Code"
+// in the language of msgs.
+//
+// Chat composer formatting action: code block.
+func (msgs Messages) ChatComposerCode() string {
+	return Catalog.Format(msgs.locale, "chatComposerCode", nil)
+}
+
+// ChatComposerFeatures says "Formatting"
+// in the language the app shows.
+//
+// Chat composer drawer tab: formatting actions.
+func ChatComposerFeatures() string {
+	return Catalog.Say("chatComposerFeatures", nil)
+}
+
+// ChatComposerFeatures says "Formatting"
+// in the language of msgs.
+//
+// Chat composer drawer tab: formatting actions.
+func (msgs Messages) ChatComposerFeatures() string {
+	return Catalog.Format(msgs.locale, "chatComposerFeatures", nil)
+}
+
+// ChatComposerLink says "Link"
+// in the language the app shows.
+//
+// Chat composer formatting action: link.
+func ChatComposerLink() string {
+	return Catalog.Say("chatComposerLink", nil)
+}
+
+// ChatComposerLink says "Link"
+// in the language of msgs.
+//
+// Chat composer formatting action: link.
+func (msgs Messages) ChatComposerLink() string {
+	return Catalog.Format(msgs.locale, "chatComposerLink", nil)
+}
+
+// ChatComposerQuote says "Quote"
+// in the language the app shows.
+//
+// Chat composer formatting action: block quote.
+func ChatComposerQuote() string {
+	return Catalog.Say("chatComposerQuote", nil)
+}
+
+// ChatComposerQuote says "Quote"
+// in the language of msgs.
+//
+// Chat composer formatting action: block quote.
+func (msgs Messages) ChatComposerQuote() string {
+	return Catalog.Format(msgs.locale, "chatComposerQuote", nil)
+}
+
+// ChatMessageNotFound says "Message not found"
+// in the language the app shows.
+//
+// Toast when a jump target message is missing.
+func ChatMessageNotFound() string {
+	return Catalog.Say("chatMessageNotFound", nil)
+}
+
+// ChatMessageNotFound says "Message not found"
+// in the language of msgs.
+//
+// Toast when a jump target message is missing.
+func (msgs Messages) ChatMessageNotFound() string {
+	return Catalog.Format(msgs.locale, "chatMessageNotFound", nil)
+}
+
+// CopyStickerCode says "Copy code"
+// in the language the app shows.
+//
+// Context menu action copying a sticker placeholder.
+func CopyStickerCode() string {
+	return Catalog.Say("copyStickerCode", nil)
+}
+
+// CopyStickerCode says "Copy code"
+// in the language of msgs.
+//
+// Context menu action copying a sticker placeholder.
+func (msgs Messages) CopyStickerCode() string {
+	return Catalog.Format(msgs.locale, "copyStickerCode", nil)
+}
+
+// CustomReaction says "Custom Reaction"
+// in the language the app shows.
+//
+// Reaction picker tab for sticker reactions.
+func CustomReaction() string {
+	return Catalog.Say("customReaction", nil)
+}
+
+// CustomReaction says "Custom Reaction"
+// in the language of msgs.
+//
+// Reaction picker tab for sticker reactions.
+func (msgs Messages) CustomReaction() string {
+	return Catalog.Format(msgs.locale, "customReaction", nil)
+}
+
+// CustomReactionHint says "Custom Reaction allow you to use user uploaded stickers as the symbol of the reaction for the post. Exclusive for Ste…"
+// in the language the app shows.
+//
+// Explanation under the custom reaction picker.
+func CustomReactionHint() string {
+	return Catalog.Say("customReactionHint", nil)
+}
+
+// CustomReactionHint says "Custom Reaction allow you to use user uploaded stickers as the symbol of the reaction for the post. Exclusive for Ste…"
+// in the language of msgs.
+//
+// Explanation under the custom reaction picker.
+func (msgs Messages) CustomReactionHint() string {
+	return Catalog.Format(msgs.locale, "customReactionHint", nil)
+}
+
+// LoadMore says "Load more"
+// in the language the app shows.
+//
+// Button that loads the next page.
+func LoadMore() string {
+	return Catalog.Say("loadMore", nil)
+}
+
+// LoadMore says "Load more"
+// in the language of msgs.
+//
+// Button that loads the next page.
+func (msgs Messages) LoadMore() string {
+	return Catalog.Format(msgs.locale, "loadMore", nil)
+}
+
+// Marketplace says "Marketplace"
+// in the language the app shows.
+//
+// Sticker page tab: the public marketplace.
+func Marketplace() string {
+	return Catalog.Say("marketplace", nil)
+}
+
+// Marketplace says "Marketplace"
+// in the language of msgs.
+//
+// Sticker page tab: the public marketplace.
+func (msgs Messages) Marketplace() string {
+	return Catalog.Format(msgs.locale, "marketplace", nil)
+}
+
+// MoveDown says "Move down"
+// in the language the app shows.
+//
+// Reorder action moving an item down.
+func MoveDown() string {
+	return Catalog.Say("moveDown", nil)
+}
+
+// MoveDown says "Move down"
+// in the language of msgs.
+//
+// Reorder action moving an item down.
+func (msgs Messages) MoveDown() string {
+	return Catalog.Format(msgs.locale, "moveDown", nil)
+}
+
+// MoveUp says "Move up"
+// in the language the app shows.
+//
+// Reorder action moving an item up.
+func MoveUp() string {
+	return Catalog.Say("moveUp", nil)
+}
+
+// MoveUp says "Move up"
+// in the language of msgs.
+//
+// Reorder action moving an item up.
+func (msgs Messages) MoveUp() string {
+	return Catalog.Format(msgs.locale, "moveUp", nil)
+}
+
+// MyStickers says "My Stickers"
+// in the language the app shows.
+//
+// Sticker page tab: owned sticker packs.
+func MyStickers() string {
+	return Catalog.Say("myStickers", nil)
+}
+
+// MyStickers says "My Stickers"
+// in the language of msgs.
+//
+// Sticker page tab: owned sticker packs.
+func (msgs Messages) MyStickers() string {
+	return Catalog.Format(msgs.locale, "myStickers", nil)
+}
+
+// NoStickerPacks says "No Sticker Packs"
+// in the language the app shows.
+//
+// Empty state when no sticker packs exist.
+func NoStickerPacks() string {
+	return Catalog.Say("noStickerPacks", nil)
+}
+
+// NoStickerPacks says "No Sticker Packs"
+// in the language of msgs.
+//
+// Empty state when no sticker packs exist.
+func (msgs Messages) NoStickerPacks() string {
+	return Catalog.Format(msgs.locale, "noStickerPacks", nil)
+}
+
+// NoStickersInPack says "This pack does not contains stickers"
+// in the language the app shows.
+//
+// Empty state inside a sticker pack.
+func NoStickersInPack() string {
+	return Catalog.Say("noStickersInPack", nil)
+}
+
+// NoStickersInPack says "This pack does not contains stickers"
+// in the language of msgs.
+//
+// Empty state inside a sticker pack.
+func (msgs Messages) NoStickersInPack() string {
+	return Catalog.Format(msgs.locale, "noStickersInPack", nil)
+}
+
+// OrderByPopularity says "Sort by popularity"
+// in the language the app shows.
+//
+// Sticker pack sort option.
+func OrderByPopularity() string {
+	return Catalog.Say("orderByPopularity", nil)
+}
+
+// OrderByPopularity says "Sort by popularity"
+// in the language of msgs.
+//
+// Sticker pack sort option.
+func (msgs Messages) OrderByPopularity() string {
+	return Catalog.Format(msgs.locale, "orderByPopularity", nil)
+}
+
+// OrderByReleaseDate says "Sort by release date"
+// in the language the app shows.
+//
+// Sticker pack sort option.
+func OrderByReleaseDate() string {
+	return Catalog.Say("orderByReleaseDate", nil)
+}
+
+// OrderByReleaseDate says "Sort by release date"
+// in the language of msgs.
+//
+// Sticker pack sort option.
+func (msgs Messages) OrderByReleaseDate() string {
+	return Catalog.Format(msgs.locale, "orderByReleaseDate", nil)
+}
+
+// ReactionAttitude says "Reaction Attitude"
+// in the language the app shows.
+//
+// Heading above the reaction attitude choices.
+func ReactionAttitude() string {
+	return Catalog.Say("reactionAttitude", nil)
+}
+
+// ReactionAttitude says "Reaction Attitude"
+// in the language of msgs.
+//
+// Heading above the reaction attitude choices.
+func (msgs Messages) ReactionAttitude() string {
+	return Catalog.Format(msgs.locale, "reactionAttitude", nil)
+}
+
+// ReactionHistory says "Reaction History"
+// in the language the app shows.
+//
+// Reaction picker tab listing recent reactions.
+func ReactionHistory() string {
+	return Catalog.Say("reactionHistory", nil)
+}
+
+// ReactionHistory says "Reaction History"
+// in the language of msgs.
+//
+// Reaction picker tab listing recent reactions.
+func (msgs Messages) ReactionHistory() string {
+	return Catalog.Format(msgs.locale, "reactionHistory", nil)
+}
+
+// RemoveAttachment says "Remove {name}"
+// in the language the app shows.
+//
+// Button removing one attachment.
+func RemoveAttachment(name string) string {
+	return Catalog.Say("removeAttachment", map[string]any{"name": name})
+}
+
+// RemoveAttachment says "Remove {name}"
+// in the language of msgs.
+//
+// Button removing one attachment.
+func (msgs Messages) RemoveAttachment(name string) string {
+	return Catalog.Format(msgs.locale, "removeAttachment", map[string]any{"name": name})
+}
+
+// RetryUpload says "Retry upload"
+// in the language the app shows.
+//
+// Button retrying a failed upload.
+func RetryUpload() string {
+	return Catalog.Say("retryUpload", nil)
+}
+
+// RetryUpload says "Retry upload"
+// in the language of msgs.
+//
+// Button retrying a failed upload.
+func (msgs Messages) RetryUpload() string {
+	return Catalog.Format(msgs.locale, "retryUpload", nil)
+}
+
+// StickerCodeCopied says "Sticker code copied"
+// in the language the app shows.
+//
+// Toast after copying a sticker placeholder.
+func StickerCodeCopied() string {
+	return Catalog.Say("stickerCodeCopied", nil)
+}
+
+// StickerCodeCopied says "Sticker code copied"
+// in the language of msgs.
+//
+// Toast after copying a sticker placeholder.
+func (msgs Messages) StickerCodeCopied() string {
+	return Catalog.Format(msgs.locale, "stickerCodeCopied", nil)
+}
+
+// StickerPackAdd says "Add pack"
+// in the language the app shows.
+//
+// Button adding a sticker pack to the collection.
+func StickerPackAdd() string {
+	return Catalog.Say("stickerPackAdd", nil)
+}
+
+// StickerPackAdd says "Add pack"
+// in the language of msgs.
+//
+// Button adding a sticker pack to the collection.
+func (msgs Messages) StickerPackAdd() string {
+	return Catalog.Format(msgs.locale, "stickerPackAdd", nil)
+}
+
+// StickerPackAdded says "Sticker pack added to your collection"
+// in the language the app shows.
+//
+// Toast after adding a sticker pack.
+func StickerPackAdded() string {
+	return Catalog.Say("stickerPackAdded", nil)
+}
+
+// StickerPackAdded says "Sticker pack added to your collection"
+// in the language of msgs.
+//
+// Toast after adding a sticker pack.
+func (msgs Messages) StickerPackAdded() string {
+	return Catalog.Format(msgs.locale, "stickerPackAdded", nil)
+}
+
+// StickerPackCount says "{count} stickers"
+// in the language the app shows.
+//
+// How many stickers a pack holds.
+func StickerPackCount(count int) string {
+	return Catalog.Say("stickerPackCount", map[string]any{"count": count})
+}
+
+// StickerPackCount says "{count} stickers"
+// in the language of msgs.
+//
+// How many stickers a pack holds.
+func (msgs Messages) StickerPackCount(count int) string {
+	return Catalog.Format(msgs.locale, "stickerPackCount", map[string]any{"count": count})
+}
+
+// StickerPackNotFound says "Sticker pack not found"
+// in the language the app shows.
+//
+// Empty state for a missing sticker pack.
+func StickerPackNotFound() string {
+	return Catalog.Say("stickerPackNotFound", nil)
+}
+
+// StickerPackNotFound says "Sticker pack not found"
+// in the language of msgs.
+//
+// Empty state for a missing sticker pack.
+func (msgs Messages) StickerPackNotFound() string {
+	return Catalog.Format(msgs.locale, "stickerPackNotFound", nil)
+}
+
+// StickerPackRemove says "Remove pack"
+// in the language the app shows.
+//
+// Button removing a sticker pack from the collection.
+func StickerPackRemove() string {
+	return Catalog.Say("stickerPackRemove", nil)
+}
+
+// StickerPackRemove says "Remove pack"
+// in the language of msgs.
+//
+// Button removing a sticker pack from the collection.
+func (msgs Messages) StickerPackRemove() string {
+	return Catalog.Format(msgs.locale, "stickerPackRemove", nil)
+}
+
+// StickerPackRemoveConfirm says "Are you sure you want to remove this pack from your collection?"
+// in the language the app shows.
+//
+// Confirmation body before removing a sticker pack.
+func StickerPackRemoveConfirm() string {
+	return Catalog.Say("stickerPackRemoveConfirm", nil)
+}
+
+// StickerPackRemoveConfirm says "Are you sure you want to remove this pack from your collection?"
+// in the language of msgs.
+//
+// Confirmation body before removing a sticker pack.
+func (msgs Messages) StickerPackRemoveConfirm() string {
+	return Catalog.Format(msgs.locale, "stickerPackRemoveConfirm", nil)
+}
+
+// StickerPackRemoved says "Sticker pack removed from your collection"
+// in the language the app shows.
+//
+// Toast after removing a sticker pack.
+func StickerPackRemoved() string {
+	return Catalog.Say("stickerPackRemoved", nil)
+}
+
+// StickerPackRemoved says "Sticker pack removed from your collection"
+// in the language of msgs.
+//
+// Toast after removing a sticker pack.
+func (msgs Messages) StickerPackRemoved() string {
+	return Catalog.Format(msgs.locale, "stickerPackRemoved", nil)
+}
+
+// StickerPackTitle says "Sticker pack"
+// in the language the app shows.
+//
+// Title of the sticker pack sheet.
+func StickerPackTitle() string {
+	return Catalog.Say("stickerPackTitle", nil)
+}
+
+// StickerPackTitle says "Sticker pack"
+// in the language of msgs.
+//
+// Title of the sticker pack sheet.
+func (msgs Messages) StickerPackTitle() string {
+	return Catalog.Format(msgs.locale, "stickerPackTitle", nil)
+}
+
+// StickerPackUnavailable says "Sticker pack is unavailable"
+// in the language the app shows.
+//
+// Error shown when a sticker pack cannot load.
+func StickerPackUnavailable() string {
+	return Catalog.Say("stickerPackUnavailable", nil)
+}
+
+// StickerPackUnavailable says "Sticker pack is unavailable"
+// in the language of msgs.
+//
+// Error shown when a sticker pack cannot load.
+func (msgs Messages) StickerPackUnavailable() string {
+	return Catalog.Format(msgs.locale, "stickerPackUnavailable", nil)
+}
+
+// StickerPlaceholder says "Sticker Placeholder"
+// in the language the app shows.
+//
+// Label for the custom sticker reaction input.
+func StickerPlaceholder() string {
+	return Catalog.Say("stickerPlaceholder", nil)
+}
+
+// StickerPlaceholder says "Sticker Placeholder"
+// in the language of msgs.
+//
+// Label for the custom sticker reaction input.
+func (msgs Messages) StickerPlaceholder() string {
+	return Catalog.Format(msgs.locale, "stickerPlaceholder", nil)
+}
+
+// StickerSearch says "Search stickers"
+// in the language the app shows.
+//
+// Sticker search field placeholder.
+func StickerSearch() string {
+	return Catalog.Say("stickerSearch", nil)
+}
+
+// StickerSearch says "Search stickers"
+// in the language of msgs.
+//
+// Sticker search field placeholder.
+func (msgs Messages) StickerSearch() string {
+	return Catalog.Format(msgs.locale, "stickerSearch", nil)
+}
+
+// StickerSignInBody says "Sign in to browse the marketplace and manage your sticker packs."
+// in the language the app shows.
+//
+// Sticker page sign-in prompt body.
+func StickerSignInBody() string {
+	return Catalog.Say("stickerSignInBody", nil)
+}
+
+// StickerSignInBody says "Sign in to browse the marketplace and manage your sticker packs."
+// in the language of msgs.
+//
+// Sticker page sign-in prompt body.
+func (msgs Messages) StickerSignInBody() string {
+	return Catalog.Format(msgs.locale, "stickerSignInBody", nil)
+}
+
+// StickerSignInTitle says "Sign in to use stickers"
+// in the language the app shows.
+//
+// Sticker page sign-in prompt title.
+func StickerSignInTitle() string {
+	return Catalog.Say("stickerSignInTitle", nil)
+}
+
+// StickerSignInTitle says "Sign in to use stickers"
+// in the language of msgs.
+//
+// Sticker page sign-in prompt title.
+func (msgs Messages) StickerSignInTitle() string {
+	return Catalog.Format(msgs.locale, "stickerSignInTitle", nil)
+}
+
+// Stickers says "Stickers"
+// in the language the app shows.
+//
+// Composer action opening the sticker picker.
+func Stickers() string {
+	return Catalog.Say("stickers", nil)
+}
+
+// Stickers says "Stickers"
+// in the language of msgs.
+//
+// Composer action opening the sticker picker.
+func (msgs Messages) Stickers() string {
+	return Catalog.Format(msgs.locale, "stickers", nil)
+}
+
+// TaskChunksCount says "{current}/{total} chunks"
+// in the language the app shows.
+//
+// Upload rate line: chunks uploaded.
+func TaskChunksCount(current string, total string) string {
+	return Catalog.Say("taskChunksCount", map[string]any{"current": current, "total": total})
+}
+
+// TaskChunksCount says "{current}/{total} chunks"
+// in the language of msgs.
+//
+// Upload rate line: chunks uploaded.
+func (msgs Messages) TaskChunksCount(current string, total string) string {
+	return Catalog.Format(msgs.locale, "taskChunksCount", map[string]any{"current": current, "total": total})
+}
+
+// TaskCompletedJustNow says "Completed just now"
+// in the language the app shows.
+//
+// Task pill subtitle after a single task completes.
+func TaskCompletedJustNow() string {
+	return Catalog.Say("taskCompletedJustNow", nil)
+}
+
+// TaskCompletedJustNow says "Completed just now"
+// in the language of msgs.
+//
+// Task pill subtitle after a single task completes.
+func (msgs Messages) TaskCompletedJustNow() string {
+	return Catalog.Format(msgs.locale, "taskCompletedJustNow", nil)
+}
+
+// TaskDownloading says "Downloading"
+// in the language the app shows.
+//
+// Task status line while downloading.
+func TaskDownloading() string {
+	return Catalog.Say("taskDownloading", nil)
+}
+
+// TaskDownloading says "Downloading"
+// in the language of msgs.
+//
+// Task status line while downloading.
+func (msgs Messages) TaskDownloading() string {
+	return Catalog.Format(msgs.locale, "taskDownloading", nil)
+}
+
+// TaskFileTransmission says "File Transmission"
+// in the language the app shows.
+//
+// Task details heading for uploads and downloads.
+func TaskFileTransmission() string {
+	return Catalog.Say("taskFileTransmission", nil)
+}
+
+// TaskFileTransmission says "File Transmission"
+// in the language of msgs.
+//
+// Task details heading for uploads and downloads.
+func (msgs Messages) TaskFileTransmission() string {
+	return Catalog.Format(msgs.locale, "taskFileTransmission", nil)
+}
+
+// TaskMoreCount says "+{count} more"
+// in the language the app shows.
+//
+// Task pill subtitle suffix for other visible tasks.
+func TaskMoreCount(count string) string {
+	return Catalog.Say("taskMoreCount", map[string]any{"count": count})
+}
+
+// TaskMoreCount says "+{count} more"
+// in the language of msgs.
+//
+// Task pill subtitle suffix for other visible tasks.
+func (msgs Messages) TaskMoreCount(count string) string {
+	return Catalog.Format(msgs.locale, "taskMoreCount", map[string]any{"count": count})
+}
+
+// TaskOverlay says "Task Overlay"
+// in the language the app shows.
+//
+// Window title of the floating task overlay.
+func TaskOverlay() string {
+	return Catalog.Say("taskOverlay", nil)
+}
+
+// TaskOverlay says "Task Overlay"
+// in the language of msgs.
+//
+// Window title of the floating task overlay.
+func (msgs Messages) TaskOverlay() string {
+	return Catalog.Format(msgs.locale, "taskOverlay", nil)
+}
+
+// TaskPostPublishPublishing says "Publishing..."
+// in the language the app shows.
+//
+// Task stage while a post is publishing.
+func TaskPostPublishPublishing() string {
+	return Catalog.Say("taskPostPublishPublishing", nil)
+}
+
+// TaskPostPublishPublishing says "Publishing..."
+// in the language of msgs.
+//
+// Task stage while a post is publishing.
+func (msgs Messages) TaskPostPublishPublishing() string {
+	return Catalog.Format(msgs.locale, "taskPostPublishPublishing", nil)
+}
+
+// TaskProcessing says "Processing"
+// in the language the app shows.
+//
+// Task status line while processing.
+func TaskProcessing() string {
+	return Catalog.Say("taskProcessing", nil)
+}
+
+// TaskProcessing says "Processing"
+// in the language of msgs.
+//
+// Task status line while processing.
+func (msgs Messages) TaskProcessing() string {
+	return Catalog.Format(msgs.locale, "taskProcessing", nil)
+}
+
+// TaskProgress says "Progress"
+// in the language the app shows.
+//
+// Accessible suffix after a task percentage.
+func TaskProgress() string {
+	return Catalog.Say("taskProgress", nil)
+}
+
+// TaskProgress says "Progress"
+// in the language of msgs.
+//
+// Accessible suffix after a task percentage.
+func (msgs Messages) TaskProgress() string {
+	return Catalog.Format(msgs.locale, "taskProgress", nil)
+}
+
+// TaskPublishFailed says "Publish failed"
+// in the language the app shows.
+//
+// Task title when publishing a post failed.
+func TaskPublishFailed() string {
+	return Catalog.Say("taskPublishFailed", nil)
+}
+
+// TaskPublishFailed says "Publish failed"
+// in the language of msgs.
+//
+// Task title when publishing a post failed.
+func (msgs Messages) TaskPublishFailed() string {
+	return Catalog.Format(msgs.locale, "taskPublishFailed", nil)
+}
+
+// TaskPublishedPost says "Post published"
+// in the language the app shows.
+//
+// Task title when a post published.
+func TaskPublishedPost() string {
+	return Catalog.Say("taskPublishedPost", nil)
+}
+
+// TaskPublishedPost says "Post published"
+// in the language of msgs.
+//
+// Task title when a post published.
+func (msgs Messages) TaskPublishedPost() string {
+	return Catalog.Format(msgs.locale, "taskPublishedPost", nil)
+}
+
+// TaskPublishingPost says "Publishing post"
+// in the language the app shows.
+//
+// Task title while a post is publishing.
+func TaskPublishingPost() string {
+	return Catalog.Say("taskPublishingPost", nil)
+}
+
+// TaskPublishingPost says "Publishing post"
+// in the language of msgs.
+//
+// Task title while a post is publishing.
+func (msgs Messages) TaskPublishingPost() string {
+	return Catalog.Format(msgs.locale, "taskPublishingPost", nil)
+}
+
+// TaskStageCompleted says "Completed"
+// in the language the app shows.
+//
+// Upload stage label: completed.
+func TaskStageCompleted() string {
+	return Catalog.Say("taskStageCompleted", nil)
+}
+
+// TaskStageCompleted says "Completed"
+// in the language of msgs.
+//
+// Upload stage label: completed.
+func (msgs Messages) TaskStageCompleted() string {
+	return Catalog.Format(msgs.locale, "taskStageCompleted", nil)
+}
+
+// TaskStageCreatingUpload says "Creating upload"
+// in the language the app shows.
+//
+// Upload stage label: creating upload.
+func TaskStageCreatingUpload() string {
+	return Catalog.Say("taskStageCreatingUpload", nil)
+}
+
+// TaskStageCreatingUpload says "Creating upload"
+// in the language of msgs.
+//
+// Upload stage label: creating upload.
+func (msgs Messages) TaskStageCreatingUpload() string {
+	return Catalog.Format(msgs.locale, "taskStageCreatingUpload", nil)
+}
+
+// TaskStageFallingBack says "Falling back to direct upload"
+// in the language the app shows.
+//
+// Upload stage label: falling back to direct upload.
+func TaskStageFallingBack() string {
+	return Catalog.Say("taskStageFallingBack", nil)
+}
+
+// TaskStageFallingBack says "Falling back to direct upload"
+// in the language of msgs.
+//
+// Upload stage label: falling back to direct upload.
+func (msgs Messages) TaskStageFallingBack() string {
+	return Catalog.Format(msgs.locale, "taskStageFallingBack", nil)
+}
+
+// TaskStageFinalizing says "Finalizing"
+// in the language the app shows.
+//
+// Upload stage label: finalizing.
+func TaskStageFinalizing() string {
+	return Catalog.Say("taskStageFinalizing", nil)
+}
+
+// TaskStageFinalizing says "Finalizing"
+// in the language of msgs.
+//
+// Upload stage label: finalizing.
+func (msgs Messages) TaskStageFinalizing() string {
+	return Catalog.Format(msgs.locale, "taskStageFinalizing", nil)
+}
+
+// TaskStageHashing says "Hashing file"
+// in the language the app shows.
+//
+// Upload stage label: hashing the file.
+func TaskStageHashing() string {
+	return Catalog.Say("taskStageHashing", nil)
+}
+
+// TaskStageHashing says "Hashing file"
+// in the language of msgs.
+//
+// Upload stage label: hashing the file.
+func (msgs Messages) TaskStageHashing() string {
+	return Catalog.Format(msgs.locale, "taskStageHashing", nil)
+}
+
+// TaskStagePreparing says "Preparing"
+// in the language the app shows.
+//
+// Upload stage label: preparing.
+func TaskStagePreparing() string {
+	return Catalog.Say("taskStagePreparing", nil)
+}
+
+// TaskStagePreparing says "Preparing"
+// in the language of msgs.
+//
+// Upload stage label: preparing.
+func (msgs Messages) TaskStagePreparing() string {
+	return Catalog.Format(msgs.locale, "taskStagePreparing", nil)
+}
+
+// TaskStagePreparingMedia says "Preparing media"
+// in the language the app shows.
+//
+// Upload stage label: preparing media.
+func TaskStagePreparingMedia() string {
+	return Catalog.Say("taskStagePreparingMedia", nil)
+}
+
+// TaskStagePreparingMedia says "Preparing media"
+// in the language of msgs.
+//
+// Upload stage label: preparing media.
+func (msgs Messages) TaskStagePreparingMedia() string {
+	return Catalog.Format(msgs.locale, "taskStagePreparingMedia", nil)
+}
+
+// TaskStageUploadingCompression says "Uploading compression"
+// in the language the app shows.
+//
+// Upload stage label: uploading the compressed copy.
+func TaskStageUploadingCompression() string {
+	return Catalog.Say("taskStageUploadingCompression", nil)
+}
+
+// TaskStageUploadingCompression says "Uploading compression"
+// in the language of msgs.
+//
+// Upload stage label: uploading the compressed copy.
+func (msgs Messages) TaskStageUploadingCompression() string {
+	return Catalog.Format(msgs.locale, "taskStageUploadingCompression", nil)
+}
+
+// TaskStageUploadingSource says "Uploading source"
+// in the language the app shows.
+//
+// Upload stage label: uploading the source file.
+func TaskStageUploadingSource() string {
+	return Catalog.Say("taskStageUploadingSource", nil)
+}
+
+// TaskStageUploadingSource says "Uploading source"
+// in the language of msgs.
+//
+// Upload stage label: uploading the source file.
+func (msgs Messages) TaskStageUploadingSource() string {
+	return Catalog.Format(msgs.locale, "taskStageUploadingSource", nil)
+}
+
+// TaskStageUploadingThumbnail says "Uploading thumbnail"
+// in the language the app shows.
+//
+// Upload stage label: uploading the thumbnail.
+func TaskStageUploadingThumbnail() string {
+	return Catalog.Say("taskStageUploadingThumbnail", nil)
+}
+
+// TaskStageUploadingThumbnail says "Uploading thumbnail"
+// in the language of msgs.
+//
+// Upload stage label: uploading the thumbnail.
+func (msgs Messages) TaskStageUploadingThumbnail() string {
+	return Catalog.Format(msgs.locale, "taskStageUploadingThumbnail", nil)
+}
+
+// TaskStatusCancelled says "Cancelled"
+// in the language the app shows.
+//
+// Task status label: cancelled.
+func TaskStatusCancelled() string {
+	return Catalog.Say("taskStatusCancelled", nil)
+}
+
+// TaskStatusCancelled says "Cancelled"
+// in the language of msgs.
+//
+// Task status label: cancelled.
+func (msgs Messages) TaskStatusCancelled() string {
+	return Catalog.Format(msgs.locale, "taskStatusCancelled", nil)
+}
+
+// TaskStatusCompleted says "Completed"
+// in the language the app shows.
+//
+// Task status label: completed.
+func TaskStatusCompleted() string {
+	return Catalog.Say("taskStatusCompleted", nil)
+}
+
+// TaskStatusCompleted says "Completed"
+// in the language of msgs.
+//
+// Task status label: completed.
+func (msgs Messages) TaskStatusCompleted() string {
+	return Catalog.Format(msgs.locale, "taskStatusCompleted", nil)
+}
+
+// TaskStatusExpired says "Expired"
+// in the language the app shows.
+//
+// Task status label: expired.
+func TaskStatusExpired() string {
+	return Catalog.Say("taskStatusExpired", nil)
+}
+
+// TaskStatusExpired says "Expired"
+// in the language of msgs.
+//
+// Task status label: expired.
+func (msgs Messages) TaskStatusExpired() string {
+	return Catalog.Format(msgs.locale, "taskStatusExpired", nil)
+}
+
+// TaskStatusFailed says "Failed"
+// in the language the app shows.
+//
+// Task status label: failed.
+func TaskStatusFailed() string {
+	return Catalog.Say("taskStatusFailed", nil)
+}
+
+// TaskStatusFailed says "Failed"
+// in the language of msgs.
+//
+// Task status label: failed.
+func (msgs Messages) TaskStatusFailed() string {
+	return Catalog.Format(msgs.locale, "taskStatusFailed", nil)
+}
+
+// TaskStatusInProgress says "In Progress"
+// in the language the app shows.
+//
+// Task status label: in progress.
+func TaskStatusInProgress() string {
+	return Catalog.Say("taskStatusInProgress", nil)
+}
+
+// TaskStatusInProgress says "In Progress"
+// in the language of msgs.
+//
+// Task status label: in progress.
+func (msgs Messages) TaskStatusInProgress() string {
+	return Catalog.Format(msgs.locale, "taskStatusInProgress", nil)
+}
+
+// TaskStatusPaused says "Paused"
+// in the language the app shows.
+//
+// Task status label: paused.
+func TaskStatusPaused() string {
+	return Catalog.Say("taskStatusPaused", nil)
+}
+
+// TaskStatusPaused says "Paused"
+// in the language of msgs.
+//
+// Task status label: paused.
+func (msgs Messages) TaskStatusPaused() string {
+	return Catalog.Format(msgs.locale, "taskStatusPaused", nil)
+}
+
+// TaskStatusPending says "Pending"
+// in the language the app shows.
+//
+// Task status label: pending.
+func TaskStatusPending() string {
+	return Catalog.Say("taskStatusPending", nil)
+}
+
+// TaskStatusPending says "Pending"
+// in the language of msgs.
+//
+// Task status label: pending.
+func (msgs Messages) TaskStatusPending() string {
+	return Catalog.Format(msgs.locale, "taskStatusPending", nil)
+}
+
+// TaskTypeAccountCheckIn says "Check-in"
+// in the language the app shows.
+//
+// Task type label: daily check-in.
+func TaskTypeAccountCheckIn() string {
+	return Catalog.Say("taskTypeAccountCheckIn", nil)
+}
+
+// TaskTypeAccountCheckIn says "Check-in"
+// in the language of msgs.
+//
+// Task type label: daily check-in.
+func (msgs Messages) TaskTypeAccountCheckIn() string {
+	return Catalog.Format(msgs.locale, "taskTypeAccountCheckIn", nil)
+}
+
+// TaskTypeDriveDownload says "File Download"
+// in the language the app shows.
+//
+// Task type label: drive download.
+func TaskTypeDriveDownload() string {
+	return Catalog.Say("taskTypeDriveDownload", nil)
+}
+
+// TaskTypeDriveDownload says "File Download"
+// in the language of msgs.
+//
+// Task type label: drive download.
+func (msgs Messages) TaskTypeDriveDownload() string {
+	return Catalog.Format(msgs.locale, "taskTypeDriveDownload", nil)
+}
+
+// TaskTypeDriveUpload says "File Upload"
+// in the language the app shows.
+//
+// Task type label: drive upload.
+func TaskTypeDriveUpload() string {
+	return Catalog.Say("taskTypeDriveUpload", nil)
+}
+
+// TaskTypeDriveUpload says "File Upload"
+// in the language of msgs.
+//
+// Task type label: drive upload.
+func (msgs Messages) TaskTypeDriveUpload() string {
+	return Catalog.Format(msgs.locale, "taskTypeDriveUpload", nil)
+}
+
+// TaskTypePostPublish says "Post Publishing"
+// in the language the app shows.
+//
+// Task type label: post publishing.
+func TaskTypePostPublish() string {
+	return Catalog.Say("taskTypePostPublish", nil)
+}
+
+// TaskTypePostPublish says "Post Publishing"
+// in the language of msgs.
+//
+// Task type label: post publishing.
+func (msgs Messages) TaskTypePostPublish() string {
+	return Catalog.Format(msgs.locale, "taskTypePostPublish", nil)
+}
+
+// TaskUploadCanceled says "Upload canceled: {name}"
+// in the language the app shows.
+//
+// Task title when an upload was canceled.
+func TaskUploadCanceled(name string) string {
+	return Catalog.Say("taskUploadCanceled", map[string]any{"name": name})
+}
+
+// TaskUploadCanceled says "Upload canceled: {name}"
+// in the language of msgs.
+//
+// Task title when an upload was canceled.
+func (msgs Messages) TaskUploadCanceled(name string) string {
+	return Catalog.Format(msgs.locale, "taskUploadCanceled", map[string]any{"name": name})
+}
+
+// TaskUploadFailed says "Upload failed: {name}"
+// in the language the app shows.
+//
+// Task title when an upload failed.
+func TaskUploadFailed(name string) string {
+	return Catalog.Say("taskUploadFailed", map[string]any{"name": name})
+}
+
+// TaskUploadFailed says "Upload failed: {name}"
+// in the language of msgs.
+//
+// Task title when an upload failed.
+func (msgs Messages) TaskUploadFailed(name string) string {
+	return Catalog.Format(msgs.locale, "taskUploadFailed", map[string]any{"name": name})
+}
+
+// TaskUploadedFile says "Uploaded {name}"
+// in the language the app shows.
+//
+// Task title when a file finished uploading.
+func TaskUploadedFile(name string) string {
+	return Catalog.Say("taskUploadedFile", map[string]any{"name": name})
+}
+
+// TaskUploadedFile says "Uploaded {name}"
+// in the language of msgs.
+//
+// Task title when a file finished uploading.
+func (msgs Messages) TaskUploadedFile(name string) string {
+	return Catalog.Format(msgs.locale, "taskUploadedFile", map[string]any{"name": name})
+}
+
+// TaskUploadingFile says "Uploading {name}"
+// in the language the app shows.
+//
+// Task title while a file is uploading.
+func TaskUploadingFile(name string) string {
+	return Catalog.Say("taskUploadingFile", map[string]any{"name": name})
+}
+
+// TaskUploadingFile says "Uploading {name}"
+// in the language of msgs.
+//
+// Task title while a file is uploading.
+func (msgs Messages) TaskUploadingFile(name string) string {
+	return Catalog.Format(msgs.locale, "taskUploadingFile", map[string]any{"name": name})
+}
+
+// TaskWorking says "Working"
+// in the language the app shows.
+//
+// Task pill subtitle while a task is active.
+func TaskWorking() string {
+	return Catalog.Say("taskWorking", nil)
+}
+
+// TaskWorking says "Working"
+// in the language of msgs.
+//
+// Task pill subtitle while a task is active.
+func (msgs Messages) TaskWorking() string {
+	return Catalog.Format(msgs.locale, "taskWorking", nil)
+}
+
+// Tasks says "Tasks"
+// in the language the app shows.
+//
+// Accessible label of the task overlay.
+func Tasks() string {
+	return Catalog.Say("tasks", nil)
+}
+
+// Tasks says "Tasks"
+// in the language of msgs.
+//
+// Accessible label of the task overlay.
+func (msgs Messages) Tasks() string {
+	return Catalog.Format(msgs.locale, "tasks", nil)
+}
+
+// TasksCancel says "Cancel"
+// in the language the app shows.
+//
+// Button that cancels a task.
+func TasksCancel() string {
+	return Catalog.Say("tasksCancel", nil)
+}
+
+// TasksCancel says "Cancel"
+// in the language of msgs.
+//
+// Button that cancels a task.
+func (msgs Messages) TasksCancel() string {
+	return Catalog.Format(msgs.locale, "tasksCancel", nil)
+}
+
+// TasksClearAll says "Clear all"
+// in the language the app shows.
+//
+// Button clearing every task.
+func TasksClearAll() string {
+	return Catalog.Say("tasksClearAll", nil)
+}
+
+// TasksClearAll says "Clear all"
+// in the language of msgs.
+//
+// Button clearing every task.
+func (msgs Messages) TasksClearAll() string {
+	return Catalog.Format(msgs.locale, "tasksClearAll", nil)
+}
+
+// TasksClearFinished says "Clear finished"
+// in the language the app shows.
+//
+// Button clearing finished tasks.
+func TasksClearFinished() string {
+	return Catalog.Say("tasksClearFinished", nil)
+}
+
+// TasksClearFinished says "Clear finished"
+// in the language of msgs.
+//
+// Button clearing finished tasks.
+func (msgs Messages) TasksClearFinished() string {
+	return Catalog.Format(msgs.locale, "tasksClearFinished", nil)
+}
+
+// TasksEmpty says "No tasks right now"
+// in the language the app shows.
+//
+// Empty state of the tasks sheet.
+func TasksEmpty() string {
+	return Catalog.Say("tasksEmpty", nil)
+}
+
+// TasksEmpty says "No tasks right now"
+// in the language of msgs.
+//
+// Empty state of the tasks sheet.
+func (msgs Messages) TasksEmpty() string {
+	return Catalog.Format(msgs.locale, "tasksEmpty", nil)
+}
+
+// TasksTitle says "Tasks"
+// in the language the app shows.
+//
+// Title of the tasks sheet.
+func TasksTitle() string {
+	return Catalog.Say("tasksTitle", nil)
+}
+
+// TasksTitle says "Tasks"
+// in the language of msgs.
+//
+// Title of the tasks sheet.
+func (msgs Messages) TasksTitle() string {
+	return Catalog.Format(msgs.locale, "tasksTitle", nil)
+}
+
+// TasksTotalCount says "{count} tasks"
+// in the language the app shows.
+//
+// Header count of the tasks sheet.
+func TasksTotalCount(count string) string {
+	return Catalog.Say("tasksTotalCount", map[string]any{"count": count})
+}
+
+// TasksTotalCount says "{count} tasks"
+// in the language of msgs.
+//
+// Header count of the tasks sheet.
+func (msgs Messages) TasksTotalCount(count string) string {
+	return Catalog.Format(msgs.locale, "tasksTotalCount", map[string]any{"count": count})
+}
+
+// Untitled says "Untitled"
+// in the language the app shows.
+//
+// Fallback title for an untitled item.
+func Untitled() string {
+	return Catalog.Say("untitled", nil)
+}
+
+// Untitled says "Untitled"
+// in the language of msgs.
+//
+// Fallback title for an untitled item.
+func (msgs Messages) Untitled() string {
+	return Catalog.Format(msgs.locale, "untitled", nil)
+}
+
+// UploadingPercent says "Uploading {percent}%"
+// in the language the app shows.
+//
+// Upload progress label.
+func UploadingPercent(percent string) string {
+	return Catalog.Say("uploadingPercent", map[string]any{"percent": percent})
+}
+
+// UploadingPercent says "Uploading {percent}%"
+// in the language of msgs.
+//
+// Upload progress label.
+func (msgs Messages) UploadingPercent(percent string) string {
+	return Catalog.Format(msgs.locale, "uploadingPercent", map[string]any{"percent": percent})
+}
+
+// ProgressTitle says "Progress"
+// in the language the app shows.
+//
+// Progress page title and hub row.
+func ProgressTitle() string {
+	return Catalog.Say("progressTitle", nil)
+}
+
+// ProgressTitle says "Progress"
+// in the language of msgs.
+//
+// Progress page title and hub row.
+func (msgs Messages) ProgressTitle() string {
+	return Catalog.Format(msgs.locale, "progressTitle", nil)
+}
+
+// ProgressSignInBody says "Sign in to view your achievements, quests and rewards."
+// in the language the app shows.
+//
+// Progress page sign-in prompt body.
+func ProgressSignInBody() string {
+	return Catalog.Say("progressSignInBody", nil)
+}
+
+// ProgressSignInBody says "Sign in to view your achievements, quests and rewards."
+// in the language of msgs.
+//
+// Progress page sign-in prompt body.
+func (msgs Messages) ProgressSignInBody() string {
+	return Catalog.Format(msgs.locale, "progressSignInBody", nil)
+}
+
+// TabAchievements says "Achievements"
+// in the language the app shows.
+//
+// Progress page: achievements tab.
+func TabAchievements() string {
+	return Catalog.Say("tabAchievements", nil)
+}
+
+// TabAchievements says "Achievements"
+// in the language of msgs.
+//
+// Progress page: achievements tab.
+func (msgs Messages) TabAchievements() string {
+	return Catalog.Format(msgs.locale, "tabAchievements", nil)
+}
+
+// TabQuests says "Quests"
+// in the language the app shows.
+//
+// Progress page: quests tab.
+func TabQuests() string {
+	return Catalog.Say("tabQuests", nil)
+}
+
+// TabQuests says "Quests"
+// in the language of msgs.
+//
+// Progress page: quests tab.
+func (msgs Messages) TabQuests() string {
+	return Catalog.Format(msgs.locale, "tabQuests", nil)
+}
+
+// TabRewards says "Rewards"
+// in the language the app shows.
+//
+// Progress page: rewards tab.
+func TabRewards() string {
+	return Catalog.Say("tabRewards", nil)
+}
+
+// TabRewards says "Rewards"
+// in the language of msgs.
+//
+// Progress page: rewards tab.
+func (msgs Messages) TabRewards() string {
+	return Catalog.Format(msgs.locale, "tabRewards", nil)
+}
+
+// SearchAchievements says "Search achievements"
+// in the language the app shows.
+//
+// Achievements search field placeholder.
+func SearchAchievements() string {
+	return Catalog.Say("searchAchievements", nil)
+}
+
+// SearchAchievements says "Search achievements"
+// in the language of msgs.
+//
+// Achievements search field placeholder.
+func (msgs Messages) SearchAchievements() string {
+	return Catalog.Format(msgs.locale, "searchAchievements", nil)
+}
+
+// NoAchievements says "No achievements yet"
+// in the language the app shows.
+//
+// Achievements tab empty state.
+func NoAchievements() string {
+	return Catalog.Say("noAchievements", nil)
+}
+
+// NoAchievements says "No achievements yet"
+// in the language of msgs.
+//
+// Achievements tab empty state.
+func (msgs Messages) NoAchievements() string {
+	return Catalog.Format(msgs.locale, "noAchievements", nil)
+}
+
+// NoQuests says "No quests yet"
+// in the language the app shows.
+//
+// Quests tab empty state.
+func NoQuests() string {
+	return Catalog.Say("noQuests", nil)
+}
+
+// NoQuests says "No quests yet"
+// in the language of msgs.
+//
+// Quests tab empty state.
+func (msgs Messages) NoQuests() string {
+	return Catalog.Format(msgs.locale, "noQuests", nil)
+}
+
+// NoSearchResults says "No results"
+// in the language the app shows.
+//
+// Empty search results title.
+func NoSearchResults() string {
+	return Catalog.Say("noSearchResults", nil)
+}
+
+// NoSearchResults says "No results"
+// in the language of msgs.
+//
+// Empty search results title.
+func (msgs Messages) NoSearchResults() string {
+	return Catalog.Format(msgs.locale, "noSearchResults", nil)
+}
+
+// OverallProgress says "Overall progress"
+// in the language the app shows.
+//
+// Achievement stats card heading.
+func OverallProgress() string {
+	return Catalog.Say("overallProgress", nil)
+}
+
+// OverallProgress says "Overall progress"
+// in the language of msgs.
+//
+// Achievement stats card heading.
+func (msgs Messages) OverallProgress() string {
+	return Catalog.Format(msgs.locale, "overallProgress", nil)
+}
+
+// CompletedCount says "Completed"
+// in the language the app shows.
+//
+// Stat item label for completed count.
+func CompletedCount() string {
+	return Catalog.Say("completedCount", nil)
+}
+
+// CompletedCount says "Completed"
+// in the language of msgs.
+//
+// Stat item label for completed count.
+func (msgs Messages) CompletedCount() string {
+	return Catalog.Format(msgs.locale, "completedCount", nil)
+}
+
+// HiddenCount says "Hidden"
+// in the language the app shows.
+//
+// Stat item label for hidden achievements count.
+func HiddenCount() string {
+	return Catalog.Say("hiddenCount", nil)
+}
+
+// HiddenCount says "Hidden"
+// in the language of msgs.
+//
+// Stat item label for hidden achievements count.
+func (msgs Messages) HiddenCount() string {
+	return Catalog.Format(msgs.locale, "hiddenCount", nil)
+}
+
+// CompletedAtTime says "Completed {time}"
+// in the language the app shows.
+//
+// Achievement detail: completion time.
+func CompletedAtTime(time_ string) string {
+	return Catalog.Say("completedAtTime", map[string]any{"time": time_})
+}
+
+// CompletedAtTime says "Completed {time}"
+// in the language of msgs.
+//
+// Achievement detail: completion time.
+func (msgs Messages) CompletedAtTime(time_ string) string {
+	return Catalog.Format(msgs.locale, "completedAtTime", map[string]any{"time": time_})
+}
+
+// StagesTitle says "Stages"
+// in the language the app shows.
+//
+// Achievement detail: series stages heading.
+func StagesTitle() string {
+	return Catalog.Say("stagesTitle", nil)
+}
+
+// StagesTitle says "Stages"
+// in the language of msgs.
+//
+// Achievement detail: series stages heading.
+func (msgs Messages) StagesTitle() string {
+	return Catalog.Format(msgs.locale, "stagesTitle", nil)
+}
+
+// RewardsTitle says "Rewards"
+// in the language the app shows.
+//
+// Achievement detail: rewards heading.
+func RewardsTitle() string {
+	return Catalog.Say("rewardsTitle", nil)
+}
+
+// RewardsTitle says "Rewards"
+// in the language of msgs.
+//
+// Achievement detail: rewards heading.
+func (msgs Messages) RewardsTitle() string {
+	return Catalog.Format(msgs.locale, "rewardsTitle", nil)
+}
+
+// RewardExperience says "+{count} EXP"
+// in the language the app shows.
+//
+// Reward row: experience points.
+func RewardExperience(count string) string {
+	return Catalog.Say("rewardExperience", map[string]any{"count": count})
+}
+
+// RewardExperience says "+{count} EXP"
+// in the language of msgs.
+//
+// Reward row: experience points.
+func (msgs Messages) RewardExperience(count string) string {
+	return Catalog.Format(msgs.locale, "rewardExperience", map[string]any{"count": count})
+}
+
+// NextReset says "Next reset: {time}"
+// in the language the app shows.
+//
+// Quest card: next reset time.
+func NextReset(time_ string) string {
+	return Catalog.Say("nextReset", map[string]any{"time": time_})
+}
+
+// NextReset says "Next reset: {time}"
+// in the language of msgs.
+//
+// Quest card: next reset time.
+func (msgs Messages) NextReset(time_ string) string {
+	return Catalog.Format(msgs.locale, "nextReset", map[string]any{"time": time_})
+}
+
+// QuestDaily says "Daily"
+// in the language the app shows.
+//
+// Quest schedule badge: daily.
+func QuestDaily() string {
+	return Catalog.Say("questDaily", nil)
+}
+
+// QuestDaily says "Daily"
+// in the language of msgs.
+//
+// Quest schedule badge: daily.
+func (msgs Messages) QuestDaily() string {
+	return Catalog.Format(msgs.locale, "questDaily", nil)
+}
+
+// QuestWeekly says "Weekly"
+// in the language the app shows.
+//
+// Quest schedule badge: weekly.
+func QuestWeekly() string {
+	return Catalog.Say("questWeekly", nil)
+}
+
+// QuestWeekly says "Weekly"
+// in the language of msgs.
+//
+// Quest schedule badge: weekly.
+func (msgs Messages) QuestWeekly() string {
+	return Catalog.Format(msgs.locale, "questWeekly", nil)
+}
+
+// QuestMonthly says "Monthly"
+// in the language the app shows.
+//
+// Quest schedule badge: monthly.
+func QuestMonthly() string {
+	return Catalog.Say("questMonthly", nil)
+}
+
+// QuestMonthly says "Monthly"
+// in the language of msgs.
+//
+// Quest schedule badge: monthly.
+func (msgs Messages) QuestMonthly() string {
+	return Catalog.Format(msgs.locale, "questMonthly", nil)
+}
+
+// NoRewardsYet says "No rewards yet"
+// in the language the app shows.
+//
+// Rewards tab empty state.
+func NoRewardsYet() string {
+	return Catalog.Say("noRewardsYet", nil)
+}
+
+// NoRewardsYet says "No rewards yet"
+// in the language of msgs.
+//
+// Rewards tab empty state.
+func (msgs Messages) NoRewardsYet() string {
+	return Catalog.Format(msgs.locale, "noRewardsYet", nil)
+}
+
+// BadgeInfoDescription says "Badges can be obtained by completing achievements, supporting Solar Network, or taking part in special events. The ac…"
+// in the language the app shows.
+//
+// Badges tab intro card body.
+func BadgeInfoDescription() string {
+	return Catalog.Say("badgeInfoDescription", nil)
+}
+
+// BadgeInfoDescription says "Badges can be obtained by completing achievements, supporting Solar Network, or taking part in special events. The ac…"
+// in the language of msgs.
+//
+// Badges tab intro card body.
+func (msgs Messages) BadgeInfoDescription() string {
+	return Catalog.Format(msgs.locale, "badgeInfoDescription", nil)
+}
+
+// Activate says "Activate"
+// in the language the app shows.
+//
+// Button that activates a badge.
+func Activate() string {
+	return Catalog.Say("activate", nil)
+}
+
+// Activate says "Activate"
+// in the language of msgs.
+//
+// Button that activates a badge.
+func (msgs Messages) Activate() string {
+	return Catalog.Format(msgs.locale, "activate", nil)
+}
+
+// FailedLoad says "Couldn't load this"
+// in the language the app shows.
+//
+// Generic failed-to-load heading.
+func FailedLoad() string {
+	return Catalog.Say("failedLoad", nil)
+}
+
+// FailedLoad says "Couldn't load this"
+// in the language of msgs.
+//
+// Generic failed-to-load heading.
+func (msgs Messages) FailedLoad() string {
+	return Catalog.Format(msgs.locale, "failedLoad", nil)
+}
+
+// LevelingTitle says "Leveling"
+// in the language the app shows.
+//
+// Leveling page title and hub row.
+func LevelingTitle() string {
+	return Catalog.Say("levelingTitle", nil)
+}
+
+// LevelingTitle says "Leveling"
+// in the language of msgs.
+//
+// Leveling page title and hub row.
+func (msgs Messages) LevelingTitle() string {
+	return Catalog.Format(msgs.locale, "levelingTitle", nil)
+}
+
+// LevelingSignInBody says "Sign in to view your level and credit history."
+// in the language the app shows.
+//
+// Leveling page sign-in prompt body.
+func LevelingSignInBody() string {
+	return Catalog.Say("levelingSignInBody", nil)
+}
+
+// LevelingSignInBody says "Sign in to view your level and credit history."
+// in the language of msgs.
+//
+// Leveling page sign-in prompt body.
+func (msgs Messages) LevelingSignInBody() string {
+	return Catalog.Format(msgs.locale, "levelingSignInBody", nil)
+}
+
+// LevelingExperience says "{exp} EXP"
+// in the language the app shows.
+//
+// Level progress line: experience total.
+func LevelingExperience(exp string) string {
+	return Catalog.Say("levelingExperience", map[string]any{"exp": exp})
+}
+
+// LevelingExperience says "{exp} EXP"
+// in the language of msgs.
+//
+// Level progress line: experience total.
+func (msgs Messages) LevelingExperience(exp string) string {
+	return Catalog.Format(msgs.locale, "levelingExperience", map[string]any{"exp": exp})
+}
+
+// LevelingHistoryTitle says "Experience history"
+// in the language the app shows.
+//
+// Leveling history list heading.
+func LevelingHistoryTitle() string {
+	return Catalog.Say("levelingHistoryTitle", nil)
+}
+
+// LevelingHistoryTitle says "Experience history"
+// in the language of msgs.
+//
+// Leveling history list heading.
+func (msgs Messages) LevelingHistoryTitle() string {
+	return Catalog.Format(msgs.locale, "levelingHistoryTitle", nil)
+}
+
+// SocialCreditsTitle says "Social credits"
+// in the language the app shows.
+//
+// Social credits tab title.
+func SocialCreditsTitle() string {
+	return Catalog.Say("socialCreditsTitle", nil)
+}
+
+// SocialCreditsTitle says "Social credits"
+// in the language of msgs.
+//
+// Social credits tab title.
+func (msgs Messages) SocialCreditsTitle() string {
+	return Catalog.Format(msgs.locale, "socialCreditsTitle", nil)
+}
+
+// SocialCreditsPoor says "Poor"
+// in the language the app shows.
+//
+// Social credit tier under 100.
+func SocialCreditsPoor() string {
+	return Catalog.Say("socialCreditsPoor", nil)
+}
+
+// SocialCreditsPoor says "Poor"
+// in the language of msgs.
+//
+// Social credit tier under 100.
+func (msgs Messages) SocialCreditsPoor() string {
+	return Catalog.Format(msgs.locale, "socialCreditsPoor", nil)
+}
+
+// SocialCreditsNormal says "Normal"
+// in the language the app shows.
+//
+// Social credit tier 100-150.
+func SocialCreditsNormal() string {
+	return Catalog.Say("socialCreditsNormal", nil)
+}
+
+// SocialCreditsNormal says "Normal"
+// in the language of msgs.
+//
+// Social credit tier 100-150.
+func (msgs Messages) SocialCreditsNormal() string {
+	return Catalog.Format(msgs.locale, "socialCreditsNormal", nil)
+}
+
+// SocialCreditsGood says "Good"
+// in the language the app shows.
+//
+// Social credit tier 150-200.
+func SocialCreditsGood() string {
+	return Catalog.Say("socialCreditsGood", nil)
+}
+
+// SocialCreditsGood says "Good"
+// in the language of msgs.
+//
+// Social credit tier 150-200.
+func (msgs Messages) SocialCreditsGood() string {
+	return Catalog.Format(msgs.locale, "socialCreditsGood", nil)
+}
+
+// SocialCreditsExcellent says "Excellent"
+// in the language the app shows.
+//
+// Social credit tier 200+.
+func SocialCreditsExcellent() string {
+	return Catalog.Say("socialCreditsExcellent", nil)
+}
+
+// SocialCreditsExcellent says "Excellent"
+// in the language of msgs.
+//
+// Social credit tier 200+.
+func (msgs Messages) SocialCreditsExcellent() string {
+	return Catalog.Format(msgs.locale, "socialCreditsExcellent", nil)
+}
+
+// SocialCreditsDescription says "Social Credit is a way for Solar Network to evaluate users based on their behavior and interactions. With a base scor…"
+// in the language the app shows.
+//
+// Social credits explanation dialog body.
+func SocialCreditsDescription() string {
+	return Catalog.Say("socialCreditsDescription", nil)
+}
+
+// SocialCreditsDescription says "Social Credit is a way for Solar Network to evaluate users based on their behavior and interactions. With a base scor…"
+// in the language of msgs.
+//
+// Social credits explanation dialog body.
+func (msgs Messages) SocialCreditsDescription() string {
+	return Catalog.Format(msgs.locale, "socialCreditsDescription", nil)
+}
+
+// NoHistoryYet says "No history yet"
+// in the language the app shows.
+//
+// Empty history list state.
+func NoHistoryYet() string {
+	return Catalog.Say("noHistoryYet", nil)
+}
+
+// NoHistoryYet says "No history yet"
+// in the language of msgs.
+//
+// Empty history list state.
+func (msgs Messages) NoHistoryYet() string {
+	return Catalog.Format(msgs.locale, "noHistoryYet", nil)
+}
+
+// RelationshipsTitle says "Relationships"
+// in the language the app shows.
+//
+// Relationships page title and hub row.
+func RelationshipsTitle() string {
+	return Catalog.Say("relationshipsTitle", nil)
+}
+
+// RelationshipsTitle says "Relationships"
+// in the language of msgs.
+//
+// Relationships page title and hub row.
+func (msgs Messages) RelationshipsTitle() string {
+	return Catalog.Format(msgs.locale, "relationshipsTitle", nil)
+}
+
+// RelationshipsSignInBody says "Sign in to manage your friends and friend requests."
+// in the language the app shows.
+//
+// Relationships page sign-in prompt body.
+func RelationshipsSignInBody() string {
+	return Catalog.Say("relationshipsSignInBody", nil)
+}
+
+// RelationshipsSignInBody says "Sign in to manage your friends and friend requests."
+// in the language of msgs.
+//
+// Relationships page sign-in prompt body.
+func (msgs Messages) RelationshipsSignInBody() string {
+	return Catalog.Format(msgs.locale, "relationshipsSignInBody", nil)
+}
+
+// AddFriend says "Add friend"
+// in the language the app shows.
+//
+// Relationships page: add friend action.
+func AddFriend() string {
+	return Catalog.Say("addFriend", nil)
+}
+
+// AddFriend says "Add friend"
+// in the language of msgs.
+//
+// Relationships page: add friend action.
+func (msgs Messages) AddFriend() string {
+	return Catalog.Format(msgs.locale, "addFriend", nil)
+}
+
+// AddFriendHint says "Send a friend request to an account."
+// in the language the app shows.
+//
+// Relationships page: add friend row subtitle.
+func AddFriendHint() string {
+	return Catalog.Say("addFriendHint", nil)
+}
+
+// AddFriendHint says "Send a friend request to an account."
+// in the language of msgs.
+//
+// Relationships page: add friend row subtitle.
+func (msgs Messages) AddFriendHint() string {
+	return Catalog.Format(msgs.locale, "addFriendHint", nil)
+}
+
+// FriendRequests says "Friend requests"
+// in the language the app shows.
+//
+// Relationships page: friend requests row and sheet title.
+func FriendRequests() string {
+	return Catalog.Say("friendRequests", nil)
+}
+
+// FriendRequests says "Friend requests"
+// in the language of msgs.
+//
+// Relationships page: friend requests row and sheet title.
+func (msgs Messages) FriendRequests() string {
+	return Catalog.Format(msgs.locale, "friendRequests", nil)
+}
+
+// FriendRequestsHint says "{count, plural, one {# pending friend request} other {# pending friend requests}}"
+// in the language the app shows.
+//
+// Relationships page: friend requests row subtitle.
+func FriendRequestsHint(count int) string {
+	return Catalog.Say("friendRequestsHint", map[string]any{"count": count})
+}
+
+// FriendRequestsHint says "{count, plural, one {# pending friend request} other {# pending friend requests}}"
+// in the language of msgs.
+//
+// Relationships page: friend requests row subtitle.
+func (msgs Messages) FriendRequestsHint(count int) string {
+	return Catalog.Format(msgs.locale, "friendRequestsHint", map[string]any{"count": count})
+}
+
+// FriendRequestsEmpty says "No friend requests"
+// in the language the app shows.
+//
+// Empty state of the friend requests sheet.
+func FriendRequestsEmpty() string {
+	return Catalog.Say("friendRequestsEmpty", nil)
+}
+
+// FriendRequestsEmpty says "No friend requests"
+// in the language of msgs.
+//
+// Empty state of the friend requests sheet.
+func (msgs Messages) FriendRequestsEmpty() string {
+	return Catalog.Format(msgs.locale, "friendRequestsEmpty", nil)
+}
+
+// NoRelationships says "No relationships yet"
+// in the language the app shows.
+//
+// Empty state of the relationships list.
+func NoRelationships() string {
+	return Catalog.Say("noRelationships", nil)
+}
+
+// NoRelationships says "No relationships yet"
+// in the language of msgs.
+//
+// Empty state of the relationships list.
+func (msgs Messages) NoRelationships() string {
+	return Catalog.Format(msgs.locale, "noRelationships", nil)
+}
+
+// Relationships says "Relationships"
+// in the language the app shows.
+//
+// Relationships destination label.
+func Relationships() string {
+	return Catalog.Say("relationships", nil)
+}
+
+// Relationships says "Relationships"
+// in the language of msgs.
+//
+// Relationships destination label.
+func (msgs Messages) Relationships() string {
+	return Catalog.Format(msgs.locale, "relationships", nil)
+}
+
+// RelationshipStatusCloseFriend says "Close friend"
+// in the language the app shows.
+//
+// Relationship status badge: close friend.
+func RelationshipStatusCloseFriend() string {
+	return Catalog.Say("relationshipStatusCloseFriend", nil)
+}
+
+// RelationshipStatusCloseFriend says "Close friend"
+// in the language of msgs.
+//
+// Relationship status badge: close friend.
+func (msgs Messages) RelationshipStatusCloseFriend() string {
+	return Catalog.Format(msgs.locale, "relationshipStatusCloseFriend", nil)
+}
+
+// RelationshipStatusFriend says "Friend"
+// in the language the app shows.
+//
+// Relationship status badge: friend.
+func RelationshipStatusFriend() string {
+	return Catalog.Say("relationshipStatusFriend", nil)
+}
+
+// RelationshipStatusFriend says "Friend"
+// in the language of msgs.
+//
+// Relationship status badge: friend.
+func (msgs Messages) RelationshipStatusFriend() string {
+	return Catalog.Format(msgs.locale, "relationshipStatusFriend", nil)
+}
+
+// RelationshipStatusMuted says "Muted"
+// in the language the app shows.
+//
+// Relationship status badge: muted.
+func RelationshipStatusMuted() string {
+	return Catalog.Say("relationshipStatusMuted", nil)
+}
+
+// RelationshipStatusMuted says "Muted"
+// in the language of msgs.
+//
+// Relationship status badge: muted.
+func (msgs Messages) RelationshipStatusMuted() string {
+	return Catalog.Format(msgs.locale, "relationshipStatusMuted", nil)
+}
+
+// RelationshipStatusBlocked says "Blocked"
+// in the language the app shows.
+//
+// Relationship status badge: blocked.
+func RelationshipStatusBlocked() string {
+	return Catalog.Say("relationshipStatusBlocked", nil)
+}
+
+// RelationshipStatusBlocked says "Blocked"
+// in the language of msgs.
+//
+// Relationship status badge: blocked.
+func (msgs Messages) RelationshipStatusBlocked() string {
+	return Catalog.Format(msgs.locale, "relationshipStatusBlocked", nil)
+}
+
+// PendingRequest says "Pending"
+// in the language the app shows.
+//
+// Relationship status badge: incoming friend request.
+func PendingRequest() string {
+	return Catalog.Say("pendingRequest", nil)
+}
+
+// PendingRequest says "Pending"
+// in the language of msgs.
+//
+// Relationship status badge: incoming friend request.
+func (msgs Messages) PendingRequest() string {
+	return Catalog.Format(msgs.locale, "pendingRequest", nil)
+}
+
+// WaitingRequest says "Waiting"
+// in the language the app shows.
+//
+// Relationship status badge: outgoing friend request.
+func WaitingRequest() string {
+	return Catalog.Say("waitingRequest", nil)
+}
+
+// WaitingRequest says "Waiting"
+// in the language of msgs.
+//
+// Relationship status badge: outgoing friend request.
+func (msgs Messages) WaitingRequest() string {
+	return Catalog.Format(msgs.locale, "waitingRequest", nil)
+}
+
+// RequestExpiredIn says "Expires in {time}"
+// in the language the app shows.
+//
+// Relationship status badge: request expiry.
+func RequestExpiredIn(time_ string) string {
+	return Catalog.Say("requestExpiredIn", map[string]any{"time": time_})
+}
+
+// RequestExpiredIn says "Expires in {time}"
+// in the language of msgs.
+//
+// Relationship status badge: request expiry.
+func (msgs Messages) RequestExpiredIn(time_ string) string {
+	return Catalog.Format(msgs.locale, "requestExpiredIn", map[string]any{"time": time_})
+}
+
+// AcceptRequest says "Accept"
+// in the language the app shows.
+//
+// Button accepting a friend request.
+func AcceptRequest() string {
+	return Catalog.Say("acceptRequest", nil)
+}
+
+// AcceptRequest says "Accept"
+// in the language of msgs.
+//
+// Button accepting a friend request.
+func (msgs Messages) AcceptRequest() string {
+	return Catalog.Format(msgs.locale, "acceptRequest", nil)
+}
+
+// DeclineRequest says "Decline"
+// in the language the app shows.
+//
+// Button declining a friend request.
+func DeclineRequest() string {
+	return Catalog.Say("declineRequest", nil)
+}
+
+// DeclineRequest says "Decline"
+// in the language of msgs.
+//
+// Button declining a friend request.
+func (msgs Messages) DeclineRequest() string {
+	return Catalog.Format(msgs.locale, "declineRequest", nil)
+}
+
+// CancelRequest says "Cancel request"
+// in the language the app shows.
+//
+// Button withdrawing an outgoing friend request.
+func CancelRequest() string {
+	return Catalog.Say("cancelRequest", nil)
+}
+
+// CancelRequest says "Cancel request"
+// in the language of msgs.
+//
+// Button withdrawing an outgoing friend request.
+func (msgs Messages) CancelRequest() string {
+	return Catalog.Format(msgs.locale, "cancelRequest", nil)
+}
+
+// SearchAccounts says "Search accounts"
+// in the language the app shows.
+//
+// Add friend dialog: search field label.
+func SearchAccounts() string {
+	return Catalog.Say("searchAccounts", nil)
+}
+
+// SearchAccounts says "Search accounts"
+// in the language of msgs.
+//
+// Add friend dialog: search field label.
+func (msgs Messages) SearchAccounts() string {
+	return Catalog.Format(msgs.locale, "searchAccounts", nil)
+}
+
+// SearchAccountsPlaceholder says "Search by name or nick"
+// in the language the app shows.
+//
+// Add friend dialog: search field placeholder.
+func SearchAccountsPlaceholder() string {
+	return Catalog.Say("searchAccountsPlaceholder", nil)
+}
+
+// SearchAccountsPlaceholder says "Search by name or nick"
+// in the language of msgs.
+//
+// Add friend dialog: search field placeholder.
+func (msgs Messages) SearchAccountsPlaceholder() string {
+	return Catalog.Format(msgs.locale, "searchAccountsPlaceholder", nil)
+}
+
+// NoAccountsFound says "No accounts found"
+// in the language the app shows.
+//
+// Add friend dialog: empty search result.
+func NoAccountsFound() string {
+	return Catalog.Say("noAccountsFound", nil)
+}
+
+// NoAccountsFound says "No accounts found"
+// in the language of msgs.
+//
+// Add friend dialog: empty search result.
+func (msgs Messages) NoAccountsFound() string {
+	return Catalog.Format(msgs.locale, "noAccountsFound", nil)
+}
+
+// FriendRequestsHintShort says "{name} sent you a friend request"
+// in the language the app shows.
+//
+// Friend requests row helper.
+func FriendRequestsHintShort(name string) string {
+	return Catalog.Say("friendRequestsHintShort", map[string]any{"name": name})
+}
+
+// FriendRequestsHintShort says "{name} sent you a friend request"
+// in the language of msgs.
+//
+// Friend requests row helper.
+func (msgs Messages) FriendRequestsHintShort(name string) string {
+	return Catalog.Format(msgs.locale, "friendRequestsHintShort", map[string]any{"name": name})
+}
+
+// RelationshipFriend says "Friend"
+// in the language the app shows.
+//
+// Relationship badge friend.
+func RelationshipFriend() string {
+	return Catalog.Say("relationshipFriend", nil)
+}
+
+// RelationshipFriend says "Friend"
+// in the language of msgs.
+//
+// Relationship badge friend.
+func (msgs Messages) RelationshipFriend() string {
+	return Catalog.Format(msgs.locale, "relationshipFriend", nil)
+}
+
+// UserBlocked says "User blocked"
+// in the language the app shows.
+//
+// Toast after blocking a user.
+func UserBlocked() string {
+	return Catalog.Say("userBlocked", nil)
+}
+
+// UserBlocked says "User blocked"
+// in the language of msgs.
+//
+// Toast after blocking a user.
+func (msgs Messages) UserBlocked() string {
+	return Catalog.Format(msgs.locale, "userBlocked", nil)
+}
+
+// UserMuted says "User muted"
+// in the language the app shows.
+//
+// Toast after muting a user.
+func UserMuted() string {
+	return Catalog.Say("userMuted", nil)
+}
+
+// UserMuted says "User muted"
+// in the language of msgs.
+//
+// Toast after muting a user.
+func (msgs Messages) UserMuted() string {
+	return Catalog.Format(msgs.locale, "userMuted", nil)
+}
+
+// UserUnmuted says "User unmuted"
+// in the language the app shows.
+//
+// Toast after unmuting a user.
+func UserUnmuted() string {
+	return Catalog.Say("userUnmuted", nil)
+}
+
+// UserUnmuted says "User unmuted"
+// in the language of msgs.
+//
+// Toast after unmuting a user.
+func (msgs Messages) UserUnmuted() string {
+	return Catalog.Format(msgs.locale, "userUnmuted", nil)
+}
+
+// CloseFriendAdded says "Close friend added"
+// in the language the app shows.
+//
+// Toast after adding a close friend.
+func CloseFriendAdded() string {
+	return Catalog.Say("closeFriendAdded", nil)
+}
+
+// CloseFriendAdded says "Close friend added"
+// in the language of msgs.
+//
+// Toast after adding a close friend.
+func (msgs Messages) CloseFriendAdded() string {
+	return Catalog.Format(msgs.locale, "closeFriendAdded", nil)
+}
+
+// CloseFriendRemoved says "Close friend removed"
+// in the language the app shows.
+//
+// Toast after removing a close friend.
+func CloseFriendRemoved() string {
+	return Catalog.Say("closeFriendRemoved", nil)
+}
+
+// CloseFriendRemoved says "Close friend removed"
+// in the language of msgs.
+//
+// Toast after removing a close friend.
+func (msgs Messages) CloseFriendRemoved() string {
+	return Catalog.Format(msgs.locale, "closeFriendRemoved", nil)
+}
+
+// RelationshipDeleted says "Relationship deleted"
+// in the language the app shows.
+//
+// Toast after deleting a relationship.
+func RelationshipDeleted() string {
+	return Catalog.Say("relationshipDeleted", nil)
+}
+
+// RelationshipDeleted says "Relationship deleted"
+// in the language of msgs.
+//
+// Toast after deleting a relationship.
+func (msgs Messages) RelationshipDeleted() string {
+	return Catalog.Format(msgs.locale, "relationshipDeleted", nil)
+}
+
+// AliasUpdated says "Alias updated"
+// in the language the app shows.
+//
+// Toast after updating an alias.
+func AliasUpdated() string {
+	return Catalog.Say("aliasUpdated", nil)
+}
+
+// AliasUpdated says "Alias updated"
+// in the language of msgs.
+//
+// Toast after updating an alias.
+func (msgs Messages) AliasUpdated() string {
+	return Catalog.Format(msgs.locale, "aliasUpdated", nil)
+}
+
+// AliasCleared says "Alias cleared"
+// in the language the app shows.
+//
+// Toast after clearing an alias.
+func AliasCleared() string {
+	return Catalog.Say("aliasCleared", nil)
+}
+
+// AliasCleared says "Alias cleared"
+// in the language of msgs.
+//
+// Toast after clearing an alias.
+func (msgs Messages) AliasCleared() string {
+	return Catalog.Format(msgs.locale, "aliasCleared", nil)
+}
+
+// FriendRequestAccepted says "Accepted friend request from {name}"
+// in the language the app shows.
+//
+// Toast after accepting a friend request.
+func FriendRequestAccepted(name string) string {
+	return Catalog.Say("friendRequestAccepted", map[string]any{"name": name})
+}
+
+// FriendRequestAccepted says "Accepted friend request from {name}"
+// in the language of msgs.
+//
+// Toast after accepting a friend request.
+func (msgs Messages) FriendRequestAccepted(name string) string {
+	return Catalog.Format(msgs.locale, "friendRequestAccepted", map[string]any{"name": name})
+}
+
+// FriendRequestDeclined says "Declined friend request from {name}"
+// in the language the app shows.
+//
+// Toast after declining a friend request.
+func FriendRequestDeclined(name string) string {
+	return Catalog.Say("friendRequestDeclined", map[string]any{"name": name})
+}
+
+// FriendRequestDeclined says "Declined friend request from {name}"
+// in the language of msgs.
+//
+// Toast after declining a friend request.
+func (msgs Messages) FriendRequestDeclined(name string) string {
+	return Catalog.Format(msgs.locale, "friendRequestDeclined", map[string]any{"name": name})
+}
+
+// FriendRequestSent says "Friend request sent to {name}"
+// in the language the app shows.
+//
+// Toast after sending a friend request.
+func FriendRequestSent(name string) string {
+	return Catalog.Say("friendRequestSent", map[string]any{"name": name})
+}
+
+// FriendRequestSent says "Friend request sent to {name}"
+// in the language of msgs.
+//
+// Toast after sending a friend request.
+func (msgs Messages) FriendRequestSent(name string) string {
+	return Catalog.Format(msgs.locale, "friendRequestSent", map[string]any{"name": name})
+}
+
+// AddCloseFriend says "Add close friend"
+// in the language the app shows.
+//
+// Relationship menu: add close friend.
+func AddCloseFriend() string {
+	return Catalog.Say("addCloseFriend", nil)
+}
+
+// AddCloseFriend says "Add close friend"
+// in the language of msgs.
+//
+// Relationship menu: add close friend.
+func (msgs Messages) AddCloseFriend() string {
+	return Catalog.Format(msgs.locale, "addCloseFriend", nil)
+}
+
+// RemoveCloseFriend says "Remove close friend"
+// in the language the app shows.
+//
+// Relationship menu: remove close friend.
+func RemoveCloseFriend() string {
+	return Catalog.Say("removeCloseFriend", nil)
+}
+
+// RemoveCloseFriend says "Remove close friend"
+// in the language of msgs.
+//
+// Relationship menu: remove close friend.
+func (msgs Messages) RemoveCloseFriend() string {
+	return Catalog.Format(msgs.locale, "removeCloseFriend", nil)
+}
+
+// BlockUser says "Block user"
+// in the language the app shows.
+//
+// Relationship menu: block user and duration dialog title.
+func BlockUser() string {
+	return Catalog.Say("blockUser", nil)
+}
+
+// BlockUser says "Block user"
+// in the language of msgs.
+//
+// Relationship menu: block user and duration dialog title.
+func (msgs Messages) BlockUser() string {
+	return Catalog.Format(msgs.locale, "blockUser", nil)
+}
+
+// UnblockUser says "Unblock user"
+// in the language the app shows.
+//
+// Relationship menu: unblock user.
+func UnblockUser() string {
+	return Catalog.Say("unblockUser", nil)
+}
+
+// UnblockUser says "Unblock user"
+// in the language of msgs.
+//
+// Relationship menu: unblock user.
+func (msgs Messages) UnblockUser() string {
+	return Catalog.Format(msgs.locale, "unblockUser", nil)
+}
+
+// MuteUser says "Mute user"
+// in the language the app shows.
+//
+// Relationship menu: mute user.
+func MuteUser() string {
+	return Catalog.Say("muteUser", nil)
+}
+
+// MuteUser says "Mute user"
+// in the language of msgs.
+//
+// Relationship menu: mute user.
+func (msgs Messages) MuteUser() string {
+	return Catalog.Format(msgs.locale, "muteUser", nil)
+}
+
+// UnmuteUser says "Unmute user"
+// in the language the app shows.
+//
+// Relationship menu and duration dialog: unmute user.
+func UnmuteUser() string {
+	return Catalog.Say("unmuteUser", nil)
+}
+
+// UnmuteUser says "Unmute user"
+// in the language of msgs.
+//
+// Relationship menu and duration dialog: unmute user.
+func (msgs Messages) UnmuteUser() string {
+	return Catalog.Format(msgs.locale, "unmuteUser", nil)
+}
+
+// UpdateMuteDuration says "Update mute duration"
+// in the language the app shows.
+//
+// Relationship menu: change mute duration.
+func UpdateMuteDuration() string {
+	return Catalog.Say("updateMuteDuration", nil)
+}
+
+// UpdateMuteDuration says "Update mute duration"
+// in the language of msgs.
+//
+// Relationship menu: change mute duration.
+func (msgs Messages) UpdateMuteDuration() string {
+	return Catalog.Format(msgs.locale, "updateMuteDuration", nil)
+}
+
+// SetAlias says "Set alias"
+// in the language the app shows.
+//
+// Relationship menu: set alias dialog title.
+func SetAlias() string {
+	return Catalog.Say("setAlias", nil)
+}
+
+// SetAlias says "Set alias"
+// in the language of msgs.
+//
+// Relationship menu: set alias dialog title.
+func (msgs Messages) SetAlias() string {
+	return Catalog.Format(msgs.locale, "setAlias", nil)
+}
+
+// Alias says "Alias"
+// in the language the app shows.
+//
+// Alias input field label.
+func Alias() string {
+	return Catalog.Say("alias", nil)
+}
+
+// Alias says "Alias"
+// in the language of msgs.
+//
+// Alias input field label.
+func (msgs Messages) Alias() string {
+	return Catalog.Format(msgs.locale, "alias", nil)
+}
+
+// AliasHint says "Enter a nickname for this user"
+// in the language the app shows.
+//
+// Alias input field placeholder.
+func AliasHint() string {
+	return Catalog.Say("aliasHint", nil)
+}
+
+// AliasHint says "Enter a nickname for this user"
+// in the language of msgs.
+//
+// Alias input field placeholder.
+func (msgs Messages) AliasHint() string {
+	return Catalog.Format(msgs.locale, "aliasHint", nil)
+}
+
+// ClearAlias says "Clear alias"
+// in the language the app shows.
+//
+// Button clearing a relationship alias.
+func ClearAlias() string {
+	return Catalog.Say("clearAlias", nil)
+}
+
+// ClearAlias says "Clear alias"
+// in the language of msgs.
+//
+// Button clearing a relationship alias.
+func (msgs Messages) ClearAlias() string {
+	return Catalog.Format(msgs.locale, "clearAlias", nil)
+}
+
+// ForgotRelationship says "Forget relationship"
+// in the language the app shows.
+//
+// Relationship menu: forget relationship and confirm title.
+func ForgotRelationship() string {
+	return Catalog.Say("forgotRelationship", nil)
+}
+
+// ForgotRelationship says "Forget relationship"
+// in the language of msgs.
+//
+// Relationship menu: forget relationship and confirm title.
+func (msgs Messages) ForgotRelationship() string {
+	return Catalog.Format(msgs.locale, "forgotRelationship", nil)
+}
+
+// ForgotRelationshipConfirm says "Forget your relationship with {name}? They can send a friend request again later."
+// in the language the app shows.
+//
+// Confirmation body before deleting a relationship.
+func ForgotRelationshipConfirm(name string) string {
+	return Catalog.Say("forgotRelationshipConfirm", map[string]any{"name": name})
+}
+
+// ForgotRelationshipConfirm says "Forget your relationship with {name}? They can send a friend request again later."
+// in the language of msgs.
+//
+// Confirmation body before deleting a relationship.
+func (msgs Messages) ForgotRelationshipConfirm(name string) string {
+	return Catalog.Format(msgs.locale, "forgotRelationshipConfirm", map[string]any{"name": name})
+}
+
+// Duration30Minutes says "30 minutes"
+// in the language the app shows.
+//
+// Expiry option: 30 minutes.
+func Duration30Minutes() string {
+	return Catalog.Say("duration30Minutes", nil)
+}
+
+// Duration30Minutes says "30 minutes"
+// in the language of msgs.
+//
+// Expiry option: 30 minutes.
+func (msgs Messages) Duration30Minutes() string {
+	return Catalog.Format(msgs.locale, "duration30Minutes", nil)
+}
+
+// Duration1Hour says "1 hour"
+// in the language the app shows.
+//
+// Expiry option: 1 hour.
+func Duration1Hour() string {
+	return Catalog.Say("duration1Hour", nil)
+}
+
+// Duration1Hour says "1 hour"
+// in the language of msgs.
+//
+// Expiry option: 1 hour.
+func (msgs Messages) Duration1Hour() string {
+	return Catalog.Format(msgs.locale, "duration1Hour", nil)
+}
+
+// Duration24Hours says "24 hours"
+// in the language the app shows.
+//
+// Expiry option: 24 hours.
+func Duration24Hours() string {
+	return Catalog.Say("duration24Hours", nil)
+}
+
+// Duration24Hours says "24 hours"
+// in the language of msgs.
+//
+// Expiry option: 24 hours.
+func (msgs Messages) Duration24Hours() string {
+	return Catalog.Format(msgs.locale, "duration24Hours", nil)
+}
+
+// Duration7Days says "7 days"
+// in the language the app shows.
+//
+// Expiry option: 7 days.
+func Duration7Days() string {
+	return Catalog.Say("duration7Days", nil)
+}
+
+// Duration7Days says "7 days"
+// in the language of msgs.
+//
+// Expiry option: 7 days.
+func (msgs Messages) Duration7Days() string {
+	return Catalog.Format(msgs.locale, "duration7Days", nil)
+}
+
+// Duration30Days says "30 days"
+// in the language the app shows.
+//
+// Expiry option: 30 days.
+func Duration30Days() string {
+	return Catalog.Say("duration30Days", nil)
+}
+
+// Duration30Days says "30 days"
+// in the language of msgs.
+//
+// Expiry option: 30 days.
+func (msgs Messages) Duration30Days() string {
+	return Catalog.Format(msgs.locale, "duration30Days", nil)
+}
+
+// Permanent says "Permanent"
+// in the language the app shows.
+//
+// Expiry option: permanent.
+func Permanent() string {
+	return Catalog.Say("permanent", nil)
+}
+
+// Permanent says "Permanent"
+// in the language of msgs.
+//
+// Expiry option: permanent.
+func (msgs Messages) Permanent() string {
+	return Catalog.Format(msgs.locale, "permanent", nil)
+}
+
+// MoreActions says "More"
+// in the language the app shows.
+//
+// Accessible label of a more actions button.
+func MoreActions() string {
+	return Catalog.Say("moreActions", nil)
+}
+
+// MoreActions says "More"
+// in the language of msgs.
+//
+// Accessible label of a more actions button.
+func (msgs Messages) MoreActions() string {
+	return Catalog.Format(msgs.locale, "moreActions", nil)
+}
+
+// SocialCreditsInfo says "About social credits"
+// in the language the app shows.
+//
+// Accessible label of the social credits info button.
+func SocialCreditsInfo() string {
+	return Catalog.Say("socialCreditsInfo", nil)
+}
+
+// SocialCreditsInfo says "About social credits"
+// in the language of msgs.
+//
+// Accessible label of the social credits info button.
+func (msgs Messages) SocialCreditsInfo() string {
+	return Catalog.Format(msgs.locale, "socialCreditsInfo", nil)
+}
+
+// TasksCount says "{count} tasks"
+// in the language the app shows.
+func TasksCount(count string) string {
+	return Catalog.Say("tasksCount", map[string]any{"count": count})
+}
+
+// TasksCount says "{count} tasks"
+// in the language of msgs.
+func (msgs Messages) TasksCount(count string) string {
+	return Catalog.Format(msgs.locale, "tasksCount", map[string]any{"count": count})
+}
+
+// TaskFinishedJustNow says "{count} tasks finished just now"
+// in the language the app shows.
+func TaskFinishedJustNow(count string) string {
+	return Catalog.Say("taskFinishedJustNow", map[string]any{"count": count})
+}
+
+// TaskFinishedJustNow says "{count} tasks finished just now"
+// in the language of msgs.
+func (msgs Messages) TaskFinishedJustNow(count string) string {
+	return Catalog.Format(msgs.locale, "taskFinishedJustNow", map[string]any{"count": count})
+}
+
+// BrowseFootprints says "Browse Footprints"
+// in the language the app shows.
+//
+// Title of the bookmarks page and the Explore menu entry.
+func BrowseFootprints() string {
+	return Catalog.Say("browseFootprints", nil)
+}
+
+// BrowseFootprints says "Browse Footprints"
+// in the language of msgs.
+//
+// Title of the bookmarks page and the Explore menu entry.
+func (msgs Messages) BrowseFootprints() string {
+	return Catalog.Format(msgs.locale, "browseFootprints", nil)
+}
+
+// BookmarksSignInBody says "Sign in to see the posts you bookmarked and reacted to."
+// in the language the app shows.
+//
+// Bookmarks page sign-in prompt body.
+func BookmarksSignInBody() string {
+	return Catalog.Say("bookmarksSignInBody", nil)
+}
+
+// BookmarksSignInBody says "Sign in to see the posts you bookmarked and reacted to."
+// in the language of msgs.
+//
+// Bookmarks page sign-in prompt body.
+func (msgs Messages) BookmarksSignInBody() string {
+	return Catalog.Format(msgs.locale, "bookmarksSignInBody", nil)
+}
+
+// TabBookmarks says "Bookmarks"
+// in the language the app shows.
+//
+// Bookmarks page: bookmarked posts tab.
+func TabBookmarks() string {
+	return Catalog.Say("tabBookmarks", nil)
+}
+
+// TabBookmarks says "Bookmarks"
+// in the language of msgs.
+//
+// Bookmarks page: bookmarked posts tab.
+func (msgs Messages) TabBookmarks() string {
+	return Catalog.Format(msgs.locale, "tabBookmarks", nil)
+}
+
+// TabReactedPosts says "Reacted posts"
+// in the language the app shows.
+//
+// Bookmarks page: reacted posts tab.
+func TabReactedPosts() string {
+	return Catalog.Say("tabReactedPosts", nil)
+}
+
+// TabReactedPosts says "Reacted posts"
+// in the language of msgs.
+//
+// Bookmarks page: reacted posts tab.
+func (msgs Messages) TabReactedPosts() string {
+	return Catalog.Format(msgs.locale, "tabReactedPosts", nil)
+}
+
+// NoBookmarks says "No bookmarks yet"
+// in the language the app shows.
+//
+// Bookmarks tab empty state.
+func NoBookmarks() string {
+	return Catalog.Say("noBookmarks", nil)
+}
+
+// NoBookmarks says "No bookmarks yet"
+// in the language of msgs.
+//
+// Bookmarks tab empty state.
+func (msgs Messages) NoBookmarks() string {
+	return Catalog.Format(msgs.locale, "noBookmarks", nil)
+}
+
+// NoReactedPosts says "No reacted posts yet"
+// in the language the app shows.
+//
+// Reacted posts tab empty state.
+func NoReactedPosts() string {
+	return Catalog.Say("noReactedPosts", nil)
+}
+
+// NoReactedPosts says "No reacted posts yet"
+// in the language of msgs.
+//
+// Reacted posts tab empty state.
+func (msgs Messages) NoReactedPosts() string {
+	return Catalog.Format(msgs.locale, "noReactedPosts", nil)
+}
+
+// All says "All"
+// in the language the app shows.
+//
+// Filter chip: all items.
+func All() string {
+	return Catalog.Say("all", nil)
+}
+
+// All says "All"
+// in the language of msgs.
+//
+// Filter chip: all items.
+func (msgs Messages) All() string {
+	return Catalog.Format(msgs.locale, "all", nil)
+}
+
+// Draft says "Draft"
+// in the language the app shows.
+//
+// Filter chip and chip: drafts.
+func Draft() string {
+	return Catalog.Say("draft", nil)
+}
+
+// Draft says "Draft"
+// in the language of msgs.
+//
+// Filter chip and chip: drafts.
+func (msgs Messages) Draft() string {
+	return Catalog.Format(msgs.locale, "draft", nil)
+}
+
+// Scheduled says "Scheduled"
+// in the language the app shows.
+//
+// Filter chip: scheduled posts.
+func Scheduled() string {
+	return Catalog.Say("scheduled", nil)
+}
+
+// Scheduled says "Scheduled"
+// in the language of msgs.
+//
+// Filter chip: scheduled posts.
+func (msgs Messages) Scheduled() string {
+	return Catalog.Format(msgs.locale, "scheduled", nil)
+}
+
+// DraftBox says "Drafts & Scheduled"
+// in the language the app shows.
+//
+// Title of the drafts page and Explore menu entry.
+func DraftBox() string {
+	return Catalog.Say("draftBox", nil)
+}
+
+// DraftBox says "Drafts & Scheduled"
+// in the language of msgs.
+//
+// Title of the drafts page and Explore menu entry.
+func (msgs Messages) DraftBox() string {
+	return Catalog.Format(msgs.locale, "draftBox", nil)
+}
+
+// DraftBoxEmpty says "No drafts or scheduled posts"
+// in the language the app shows.
+//
+// Drafts page empty state.
+func DraftBoxEmpty() string {
+	return Catalog.Say("draftBoxEmpty", nil)
+}
+
+// DraftBoxEmpty says "No drafts or scheduled posts"
+// in the language of msgs.
+//
+// Drafts page empty state.
+func (msgs Messages) DraftBoxEmpty() string {
+	return Catalog.Format(msgs.locale, "draftBoxEmpty", nil)
+}
+
+// DraftsSignInBody says "Sign in to see your drafts and scheduled posts."
+// in the language the app shows.
+//
+// Drafts page sign-in prompt body.
+func DraftsSignInBody() string {
+	return Catalog.Say("draftsSignInBody", nil)
+}
+
+// DraftsSignInBody says "Sign in to see your drafts and scheduled posts."
+// in the language of msgs.
+//
+// Drafts page sign-in prompt body.
+func (msgs Messages) DraftsSignInBody() string {
+	return Catalog.Format(msgs.locale, "draftsSignInBody", nil)
+}
+
+// DraftPublishNowDone says "Post published"
+// in the language the app shows.
+//
+// Toast after publishing a scheduled post now.
+func DraftPublishNowDone() string {
+	return Catalog.Say("draftPublishNowDone", nil)
+}
+
+// DraftPublishNowDone says "Post published"
+// in the language of msgs.
+//
+// Toast after publishing a scheduled post now.
+func (msgs Messages) DraftPublishNowDone() string {
+	return Catalog.Format(msgs.locale, "draftPublishNowDone", nil)
+}
+
+// DraftUnscheduleDone says "Moved back to draft"
+// in the language the app shows.
+//
+// Toast after moving a scheduled post back to drafts.
+func DraftUnscheduleDone() string {
+	return Catalog.Say("draftUnscheduleDone", nil)
+}
+
+// DraftUnscheduleDone says "Moved back to draft"
+// in the language of msgs.
+//
+// Toast after moving a scheduled post back to drafts.
+func (msgs Messages) DraftUnscheduleDone() string {
+	return Catalog.Format(msgs.locale, "draftUnscheduleDone", nil)
+}
+
+// DraftSaved says "Draft saved"
+// in the language the app shows.
+//
+// Toast after saving an edited draft.
+func DraftSaved() string {
+	return Catalog.Say("draftSaved", nil)
+}
+
+// DraftSaved says "Draft saved"
+// in the language of msgs.
+//
+// Toast after saving an edited draft.
+func (msgs Messages) DraftSaved() string {
+	return Catalog.Format(msgs.locale, "draftSaved", nil)
+}
+
+// DeleteDraft says "Delete draft"
+// in the language the app shows.
+//
+// Menu item and confirm title for deleting a draft.
+func DeleteDraft() string {
+	return Catalog.Say("deleteDraft", nil)
+}
+
+// DeleteDraft says "Delete draft"
+// in the language of msgs.
+//
+// Menu item and confirm title for deleting a draft.
+func (msgs Messages) DeleteDraft() string {
+	return Catalog.Format(msgs.locale, "deleteDraft", nil)
+}
+
+// DeleteDraftConfirmHint says "This draft will be deleted permanently."
+// in the language the app shows.
+//
+// Confirmation body before deleting a draft.
+func DeleteDraftConfirmHint() string {
+	return Catalog.Say("deleteDraftConfirmHint", nil)
+}
+
+// DeleteDraftConfirmHint says "This draft will be deleted permanently."
+// in the language of msgs.
+//
+// Confirmation body before deleting a draft.
+func (msgs Messages) DeleteDraftConfirmHint() string {
+	return Catalog.Format(msgs.locale, "deleteDraftConfirmHint", nil)
+}
+
+// PostPublishNow says "Publish now"
+// in the language the app shows.
+//
+// Draft row menu: publish a scheduled post now.
+func PostPublishNow() string {
+	return Catalog.Say("postPublishNow", nil)
+}
+
+// PostPublishNow says "Publish now"
+// in the language of msgs.
+//
+// Draft row menu: publish a scheduled post now.
+func (msgs Messages) PostPublishNow() string {
+	return Catalog.Format(msgs.locale, "postPublishNow", nil)
+}
+
+// DraftUnschedule says "Move back to draft"
+// in the language the app shows.
+//
+// Draft row menu: unschedule a scheduled post.
+func DraftUnschedule() string {
+	return Catalog.Say("draftUnschedule", nil)
+}
+
+// DraftUnschedule says "Move back to draft"
+// in the language of msgs.
+//
+// Draft row menu: unschedule a scheduled post.
+func (msgs Messages) DraftUnschedule() string {
+	return Catalog.Format(msgs.locale, "draftUnschedule", nil)
+}
+
+// PostScheduledFor says "Scheduled for {time}"
+// in the language the app shows.
+//
+// Draft chip: scheduled publish time.
+func PostScheduledFor(time_ string) string {
+	return Catalog.Say("postScheduledFor", map[string]any{"time": time_})
+}
+
+// PostScheduledFor says "Scheduled for {time}"
+// in the language of msgs.
+//
+// Draft chip: scheduled publish time.
+func (msgs Messages) PostScheduledFor(time_ string) string {
+	return Catalog.Format(msgs.locale, "postScheduledFor", map[string]any{"time": time_})
+}
+
+// PostPlaceholder says "What's on your mind?"
+// in the language the app shows.
+//
+// Draft row placeholder when the draft has no content.
+func PostPlaceholder() string {
+	return Catalog.Say("postPlaceholder", nil)
+}
+
+// PostPlaceholder says "What's on your mind?"
+// in the language of msgs.
+//
+// Draft row placeholder when the draft has no content.
+func (msgs Messages) PostPlaceholder() string {
+	return Catalog.Format(msgs.locale, "postPlaceholder", nil)
+}
+
+// AccountSettingsDescription says "Manage your preferences on the Solar Network."
+// in the language the app shows.
+//
+// Account settings subtitle.
+func AccountSettingsDescription() string {
+	return Catalog.Say("accountSettingsDescription", nil)
+}
+
+// AccountSettingsDescription says "Manage your preferences on the Solar Network."
+// in the language of msgs.
+//
+// Account settings subtitle.
+func (msgs Messages) AccountSettingsDescription() string {
+	return Catalog.Format(msgs.locale, "accountSettingsDescription", nil)
+}
+
+// AccountProfileTitle says "Profile"
+// in the language the app shows.
+//
+// Account settings section: profile.
+func AccountProfileTitle() string {
+	return Catalog.Say("accountProfileTitle", nil)
+}
+
+// AccountProfileTitle says "Profile"
+// in the language of msgs.
+//
+// Account settings section: profile.
+func (msgs Messages) AccountProfileTitle() string {
+	return Catalog.Format(msgs.locale, "accountProfileTitle", nil)
+}
+
+// AccountActivityTitle says "Activity"
+// in the language the app shows.
+//
+// Account settings section: activity.
+func AccountActivityTitle() string {
+	return Catalog.Say("accountActivityTitle", nil)
+}
+
+// AccountActivityTitle says "Activity"
+// in the language of msgs.
+//
+// Account settings section: activity.
+func (msgs Messages) AccountActivityTitle() string {
+	return Catalog.Format(msgs.locale, "accountActivityTitle", nil)
+}
+
+// AccountSettingsProfileHint says "View and edit your profile"
+// in the language the app shows.
+//
+// Account settings row hint.
+func AccountSettingsProfileHint() string {
+	return Catalog.Say("accountSettingsProfileHint", nil)
+}
+
+// AccountSettingsProfileHint says "View and edit your profile"
+// in the language of msgs.
+//
+// Account settings row hint.
+func (msgs Messages) AccountSettingsProfileHint() string {
+	return Catalog.Format(msgs.locale, "accountSettingsProfileHint", nil)
+}
+
+// ActionLogs says "Action Logs"
+// in the language the app shows.
+//
+// Account activity page title and settings row.
+func ActionLogs() string {
+	return Catalog.Say("actionLogs", nil)
+}
+
+// ActionLogs says "Action Logs"
+// in the language of msgs.
+//
+// Account activity page title and settings row.
+func (msgs Messages) ActionLogs() string {
+	return Catalog.Format(msgs.locale, "actionLogs", nil)
+}
+
+// ActionLogsDescription says "View your account activity history"
+// in the language the app shows.
+//
+// Account settings row subtitle.
+func ActionLogsDescription() string {
+	return Catalog.Say("actionLogsDescription", nil)
+}
+
+// ActionLogsDescription says "View your account activity history"
+// in the language of msgs.
+//
+// Account settings row subtitle.
+func (msgs Messages) ActionLogsDescription() string {
+	return Catalog.Format(msgs.locale, "actionLogsDescription", nil)
+}
+
+// ActionLogsSignInBody says "Sign in to view your account activity history."
+// in the language the app shows.
+//
+// Action logs sign-in prompt.
+func ActionLogsSignInBody() string {
+	return Catalog.Say("actionLogsSignInBody", nil)
+}
+
+// ActionLogsSignInBody says "Sign in to view your account activity history."
+// in the language of msgs.
+//
+// Action logs sign-in prompt.
+func (msgs Messages) ActionLogsSignInBody() string {
+	return Catalog.Format(msgs.locale, "actionLogsSignInBody", nil)
+}
+
+// SearchByAction says "Search by action"
+// in the language the app shows.
+//
+// Action logs search field placeholder.
+func SearchByAction() string {
+	return Catalog.Say("searchByAction", nil)
+}
+
+// SearchByAction says "Search by action"
+// in the language of msgs.
+//
+// Action logs search field placeholder.
+func (msgs Messages) SearchByAction() string {
+	return Catalog.Format(msgs.locale, "searchByAction", nil)
+}
+
+// NoActionLogs says "No activity yet"
+// in the language the app shows.
+//
+// Action logs empty state.
+func NoActionLogs() string {
+	return Catalog.Say("noActionLogs", nil)
+}
+
+// NoActionLogs says "No activity yet"
+// in the language of msgs.
+//
+// Action logs empty state.
+func (msgs Messages) NoActionLogs() string {
+	return Catalog.Format(msgs.locale, "noActionLogs", nil)
+}
+
+// UnknownAction says "Unknown action"
+// in the language the app shows.
+//
+// Fallback label for an empty action name.
+func UnknownAction() string {
+	return Catalog.Say("unknownAction", nil)
+}
+
+// UnknownAction says "Unknown action"
+// in the language of msgs.
+//
+// Fallback label for an empty action name.
+func (msgs Messages) UnknownAction() string {
+	return Catalog.Format(msgs.locale, "unknownAction", nil)
+}
+
+// Punishments says "Punishments"
+// in the language the app shows.
+//
+// Punishments page title and settings row.
+func Punishments() string {
+	return Catalog.Say("punishments", nil)
+}
+
+// Punishments says "Punishments"
+// in the language of msgs.
+//
+// Punishments page title and settings row.
+func (msgs Messages) Punishments() string {
+	return Catalog.Format(msgs.locale, "punishments", nil)
+}
+
+// PunishmentsDescription says "View punishments and penalties"
+// in the language the app shows.
+//
+// Account settings row subtitle.
+func PunishmentsDescription() string {
+	return Catalog.Say("punishmentsDescription", nil)
+}
+
+// PunishmentsDescription says "View punishments and penalties"
+// in the language of msgs.
+//
+// Account settings row subtitle.
+func (msgs Messages) PunishmentsDescription() string {
+	return Catalog.Format(msgs.locale, "punishmentsDescription", nil)
+}
+
+// PunishmentsSignInBody says "Sign in to see your punishments."
+// in the language the app shows.
+//
+// Punishments sign-in prompt.
+func PunishmentsSignInBody() string {
+	return Catalog.Say("punishmentsSignInBody", nil)
+}
+
+// PunishmentsSignInBody says "Sign in to see your punishments."
+// in the language of msgs.
+//
+// Punishments sign-in prompt.
+func (msgs Messages) PunishmentsSignInBody() string {
+	return Catalog.Format(msgs.locale, "punishmentsSignInBody", nil)
+}
+
+// NoPunishmentsFound says "No punishments found"
+// in the language the app shows.
+//
+// Punishments empty state.
+func NoPunishmentsFound() string {
+	return Catalog.Say("noPunishmentsFound", nil)
+}
+
+// NoPunishmentsFound says "No punishments found"
+// in the language of msgs.
+//
+// Punishments empty state.
+func (msgs Messages) NoPunishmentsFound() string {
+	return Catalog.Format(msgs.locale, "noPunishmentsFound", nil)
+}
+
+// Punishment says "Punishment"
+// in the language the app shows.
+//
+// Generic punishment label.
+func Punishment() string {
+	return Catalog.Say("punishment", nil)
+}
+
+// Punishment says "Punishment"
+// in the language of msgs.
+//
+// Generic punishment label.
+func (msgs Messages) Punishment() string {
+	return Catalog.Format(msgs.locale, "punishment", nil)
+}
+
+// PunishmentTypePermissionModification says "Permission Modification"
+// in the language the app shows.
+//
+// Punishment type.
+func PunishmentTypePermissionModification() string {
+	return Catalog.Say("punishmentTypePermissionModification", nil)
+}
+
+// PunishmentTypePermissionModification says "Permission Modification"
+// in the language of msgs.
+//
+// Punishment type.
+func (msgs Messages) PunishmentTypePermissionModification() string {
+	return Catalog.Format(msgs.locale, "punishmentTypePermissionModification", nil)
+}
+
+// PunishmentTypeBlockLogin says "Block Login"
+// in the language the app shows.
+//
+// Punishment type.
+func PunishmentTypeBlockLogin() string {
+	return Catalog.Say("punishmentTypeBlockLogin", nil)
+}
+
+// PunishmentTypeBlockLogin says "Block Login"
+// in the language of msgs.
+//
+// Punishment type.
+func (msgs Messages) PunishmentTypeBlockLogin() string {
+	return Catalog.Format(msgs.locale, "punishmentTypeBlockLogin", nil)
+}
+
+// PunishmentTypeDisableAccount says "Disable Account"
+// in the language the app shows.
+//
+// Punishment type.
+func PunishmentTypeDisableAccount() string {
+	return Catalog.Say("punishmentTypeDisableAccount", nil)
+}
+
+// PunishmentTypeDisableAccount says "Disable Account"
+// in the language of msgs.
+//
+// Punishment type.
+func (msgs Messages) PunishmentTypeDisableAccount() string {
+	return Catalog.Format(msgs.locale, "punishmentTypeDisableAccount", nil)
+}
+
+// PunishmentTypeStrike says "Strike"
+// in the language the app shows.
+//
+// Punishment type.
+func PunishmentTypeStrike() string {
+	return Catalog.Say("punishmentTypeStrike", nil)
+}
+
+// PunishmentTypeStrike says "Strike"
+// in the language of msgs.
+//
+// Punishment type.
+func (msgs Messages) PunishmentTypeStrike() string {
+	return Catalog.Format(msgs.locale, "punishmentTypeStrike", nil)
+}
+
+// PunishmentBlockedPermissions says "Blocked Permissions"
+// in the language the app shows.
+//
+// Punishment card section heading.
+func PunishmentBlockedPermissions() string {
+	return Catalog.Say("punishmentBlockedPermissions", nil)
+}
+
+// PunishmentBlockedPermissions says "Blocked Permissions"
+// in the language of msgs.
+//
+// Punishment card section heading.
+func (msgs Messages) PunishmentBlockedPermissions() string {
+	return Catalog.Format(msgs.locale, "punishmentBlockedPermissions", nil)
+}
+
+// PunishmentExpired says "Expired"
+// in the language the app shows.
+//
+// Punishment expiry label.
+func PunishmentExpired() string {
+	return Catalog.Say("punishmentExpired", nil)
+}
+
+// PunishmentExpired says "Expired"
+// in the language of msgs.
+//
+// Punishment expiry label.
+func (msgs Messages) PunishmentExpired() string {
+	return Catalog.Format(msgs.locale, "punishmentExpired", nil)
+}
+
+// PunishmentExpiresAtTime says "on {time}"
+// in the language the app shows.
+//
+// Punishment expiration timestamp.
+func PunishmentExpiresAtTime(time_ string) string {
+	return Catalog.Say("punishmentExpiresAtTime", map[string]any{"time": time_})
+}
+
+// PunishmentExpiresAtTime says "on {time}"
+// in the language of msgs.
+//
+// Punishment expiration timestamp.
+func (msgs Messages) PunishmentExpiresAtTime(time_ string) string {
+	return Catalog.Format(msgs.locale, "punishmentExpiresAtTime", map[string]any{"time": time_})
+}
+
+// PunishmentFrom says "From {name}"
+// in the language the app shows.
+//
+// Punishment creator line.
+func PunishmentFrom(name string) string {
+	return Catalog.Say("punishmentFrom", map[string]any{"name": name})
+}
+
+// PunishmentFrom says "From {name}"
+// in the language of msgs.
+//
+// Punishment creator line.
+func (msgs Messages) PunishmentFrom(name string) string {
+	return Catalog.Format(msgs.locale, "punishmentFrom", map[string]any{"name": name})
+}
+
+// DaysRemaining says "{days} days remaining"
+// in the language the app shows.
+//
+// Punishment expiration countdown.
+func DaysRemaining(days int) string {
+	return Catalog.Say("daysRemaining", map[string]any{"days": days})
+}
+
+// DaysRemaining says "{days} days remaining"
+// in the language of msgs.
+//
+// Punishment expiration countdown.
+func (msgs Messages) DaysRemaining(days int) string {
+	return Catalog.Format(msgs.locale, "daysRemaining", map[string]any{"days": days})
+}
+
+// HoursRemaining says "{hours} hours remaining"
+// in the language the app shows.
+//
+// Punishment expiration countdown.
+func HoursRemaining(hours int) string {
+	return Catalog.Say("hoursRemaining", map[string]any{"hours": hours})
+}
+
+// HoursRemaining says "{hours} hours remaining"
+// in the language of msgs.
+//
+// Punishment expiration countdown.
+func (msgs Messages) HoursRemaining(hours int) string {
+	return Catalog.Format(msgs.locale, "hoursRemaining", map[string]any{"hours": hours})
+}
+
+// LessThanHourRemaining says "Less than an hour remaining"
+// in the language the app shows.
+//
+// Punishment expiration countdown.
+func LessThanHourRemaining() string {
+	return Catalog.Say("lessThanHourRemaining", nil)
+}
+
+// LessThanHourRemaining says "Less than an hour remaining"
+// in the language of msgs.
+//
+// Punishment expiration countdown.
+func (msgs Messages) LessThanHourRemaining() string {
+	return Catalog.Format(msgs.locale, "lessThanHourRemaining", nil)
+}
+
+// CopiedToClipboard says "Copied to clipboard"
+// in the language the app shows.
+//
+// Toast after copying a value.
+func CopiedToClipboard() string {
+	return Catalog.Say("copiedToClipboard", nil)
+}
+
+// CopiedToClipboard says "Copied to clipboard"
+// in the language of msgs.
+//
+// Toast after copying a value.
+func (msgs Messages) CopiedToClipboard() string {
+	return Catalog.Format(msgs.locale, "copiedToClipboard", nil)
+}
+
+// PaymentTitle says "Payment"
+// in the language the app shows.
+//
+// Payment dialog title.
+func PaymentTitle() string {
+	return Catalog.Say("paymentTitle", nil)
+}
+
+// PaymentTitle says "Payment"
+// in the language of msgs.
+//
+// Payment dialog title.
+func (msgs Messages) PaymentTitle() string {
+	return Catalog.Format(msgs.locale, "paymentTitle", nil)
+}
+
+// PaymentPayNow says "Pay now"
+// in the language the app shows.
+//
+// Payment dialog confirm button.
+func PaymentPayNow() string {
+	return Catalog.Say("paymentPayNow", nil)
+}
+
+// PaymentPayNow says "Pay now"
+// in the language of msgs.
+//
+// Payment dialog confirm button.
+func (msgs Messages) PaymentPayNow() string {
+	return Catalog.Format(msgs.locale, "paymentPayNow", nil)
+}
+
+// PaymentProcessing says "Processing payment…"
+// in the language the app shows.
+//
+// Payment dialog busy button label.
+func PaymentProcessing() string {
+	return Catalog.Say("paymentProcessing", nil)
+}
+
+// PaymentProcessing says "Processing payment…"
+// in the language of msgs.
+//
+// Payment dialog busy button label.
+func (msgs Messages) PaymentProcessing() string {
+	return Catalog.Format(msgs.locale, "paymentProcessing", nil)
+}
+
+// PaymentPinRequired says "Enter your 6-digit payment PIN to confirm payment."
+// in the language the app shows.
+//
+// Payment dialog PIN prompt.
+func PaymentPinRequired() string {
+	return Catalog.Say("paymentPinRequired", nil)
+}
+
+// PaymentPinRequired says "Enter your 6-digit payment PIN to confirm payment."
+// in the language of msgs.
+//
+// Payment dialog PIN prompt.
+func (msgs Messages) PaymentPinRequired() string {
+	return Catalog.Format(msgs.locale, "paymentPinRequired", nil)
+}
+
+// PaymentNoPinHint says "No PIN verification is required for this payment."
+// in the language the app shows.
+//
+// Payment dialog without PIN.
+func PaymentNoPinHint() string {
+	return Catalog.Say("paymentNoPinHint", nil)
+}
+
+// PaymentNoPinHint says "No PIN verification is required for this payment."
+// in the language of msgs.
+//
+// Payment dialog without PIN.
+func (msgs Messages) PaymentNoPinHint() string {
+	return Catalog.Format(msgs.locale, "paymentNoPinHint", nil)
+}
+
+// PaymentPin says "Payment PIN"
+// in the language the app shows.
+//
+// Payment PIN field label.
+func PaymentPin() string {
+	return Catalog.Say("paymentPin", nil)
+}
+
+// PaymentPin says "Payment PIN"
+// in the language of msgs.
+//
+// Payment PIN field label.
+func (msgs Messages) PaymentPin() string {
+	return Catalog.Format(msgs.locale, "paymentPin", nil)
+}
+
+// PaymentSuccess says "Payment complete"
+// in the language the app shows.
+//
+// Toast after paying an order.
+func PaymentSuccess() string {
+	return Catalog.Say("paymentSuccess", nil)
+}
+
+// PaymentSuccess says "Payment complete"
+// in the language of msgs.
+//
+// Toast after paying an order.
+func (msgs Messages) PaymentSuccess() string {
+	return Catalog.Format(msgs.locale, "paymentSuccess", nil)
+}
+
+// PaymentFailed says "Payment failed. Please try again."
+// in the language the app shows.
+//
+// Toast/error when an order payment fails.
+func PaymentFailed() string {
+	return Catalog.Say("paymentFailed", nil)
+}
+
+// PaymentFailed says "Payment failed. Please try again."
+// in the language of msgs.
+//
+// Toast/error when an order payment fails.
+func (msgs Messages) PaymentFailed() string {
+	return Catalog.Format(msgs.locale, "paymentFailed", nil)
+}
+
+// InvalidPin says "Invalid PIN. Please try again."
+// in the language the app shows.
+//
+// Payment error for a rejected PIN.
+func InvalidPin() string {
+	return Catalog.Say("invalidPin", nil)
+}
+
+// InvalidPin says "Invalid PIN. Please try again."
+// in the language of msgs.
+//
+// Payment error for a rejected PIN.
+func (msgs Messages) InvalidPin() string {
+	return Catalog.Format(msgs.locale, "invalidPin", nil)
+}
+
+// EnterPinToConfirm says "Enter your PIN code to confirm payment"
+// in the language the app shows.
+//
+// Payment error when the PIN is missing or malformed.
+func EnterPinToConfirm() string {
+	return Catalog.Say("enterPinToConfirm", nil)
+}
+
+// EnterPinToConfirm says "Enter your PIN code to confirm payment"
+// in the language of msgs.
+//
+// Payment error when the PIN is missing or malformed.
+func (msgs Messages) EnterPinToConfirm() string {
+	return Catalog.Format(msgs.locale, "enterPinToConfirm", nil)
+}
+
+// AffiliationCopied says "Spell copied to clipboard"
+// in the language the app shows.
+//
+// Solian i18n: affiliationCopied
+func AffiliationCopied() string {
+	return Catalog.Say("affiliationCopied", nil)
+}
+
+// AffiliationCopied says "Spell copied to clipboard"
+// in the language of msgs.
+//
+// Solian i18n: affiliationCopied
+func (msgs Messages) AffiliationCopied() string {
+	return Catalog.Format(msgs.locale, "affiliationCopied", nil)
+}
+
+// AffiliationCopy says "Copy Spell"
+// in the language the app shows.
+//
+// Solian i18n: affiliationCopy
+func AffiliationCopy() string {
+	return Catalog.Say("affiliationCopy", nil)
+}
+
+// AffiliationCopy says "Copy Spell"
+// in the language of msgs.
+//
+// Solian i18n: affiliationCopy
+func (msgs Messages) AffiliationCopy() string {
+	return Catalog.Format(msgs.locale, "affiliationCopy", nil)
+}
+
+// AffiliationCopyWord says "Copy Spell Word"
+// in the language the app shows.
+//
+// Solian i18n: affiliationCopyWord
+func AffiliationCopyWord() string {
+	return Catalog.Say("affiliationCopyWord", nil)
+}
+
+// AffiliationCopyWord says "Copy Spell Word"
+// in the language of msgs.
+//
+// Solian i18n: affiliationCopyWord
+func (msgs Messages) AffiliationCopyWord() string {
+	return Catalog.Format(msgs.locale, "affiliationCopyWord", nil)
+}
+
+// AffiliationCreate says "Create Spell"
+// in the language the app shows.
+//
+// Solian i18n: affiliationCreate
+func AffiliationCreate() string {
+	return Catalog.Say("affiliationCreate", nil)
+}
+
+// AffiliationCreate says "Create Spell"
+// in the language of msgs.
+//
+// Solian i18n: affiliationCreate
+func (msgs Messages) AffiliationCreate() string {
+	return Catalog.Format(msgs.locale, "affiliationCreate", nil)
+}
+
+// AffiliationCreatedBy says "Created on {date}"
+// in the language the app shows.
+//
+// Solian i18n: affiliationCreatedBy
+func AffiliationCreatedBy(date string) string {
+	return Catalog.Say("affiliationCreatedBy", map[string]any{"date": date})
+}
+
+// AffiliationCreatedBy says "Created on {date}"
+// in the language of msgs.
+//
+// Solian i18n: affiliationCreatedBy
+func (msgs Messages) AffiliationCreatedBy(date string) string {
+	return Catalog.Format(msgs.locale, "affiliationCreatedBy", map[string]any{"date": date})
+}
+
+// AffiliationCustomWord says "Custom Word"
+// in the language the app shows.
+//
+// Solian i18n: affiliationCustomWord
+func AffiliationCustomWord() string {
+	return Catalog.Say("affiliationCustomWord", nil)
+}
+
+// AffiliationCustomWord says "Custom Word"
+// in the language of msgs.
+//
+// Solian i18n: affiliationCustomWord
+func (msgs Messages) AffiliationCustomWord() string {
+	return Catalog.Format(msgs.locale, "affiliationCustomWord", nil)
+}
+
+// AffiliationCustomWordDescription says "Choose a unique word for your spell, or leave empty to generate a random one."
+// in the language the app shows.
+//
+// Solian i18n: affiliationCustomWordDescription
+func AffiliationCustomWordDescription() string {
+	return Catalog.Say("affiliationCustomWordDescription", nil)
+}
+
+// AffiliationCustomWordDescription says "Choose a unique word for your spell, or leave empty to generate a random one."
+// in the language of msgs.
+//
+// Solian i18n: affiliationCustomWordDescription
+func (msgs Messages) AffiliationCustomWordDescription() string {
+	return Catalog.Format(msgs.locale, "affiliationCustomWordDescription", nil)
+}
+
+// AffiliationCustomWordHint says "Leave empty for auto-generated"
+// in the language the app shows.
+//
+// Solian i18n: affiliationCustomWordHint
+func AffiliationCustomWordHint() string {
+	return Catalog.Say("affiliationCustomWordHint", nil)
+}
+
+// AffiliationCustomWordHint says "Leave empty for auto-generated"
+// in the language of msgs.
+//
+// Solian i18n: affiliationCustomWordHint
+func (msgs Messages) AffiliationCustomWordHint() string {
+	return Catalog.Format(msgs.locale, "affiliationCustomWordHint", nil)
+}
+
+// AffiliationDelete says "Delete Spell"
+// in the language the app shows.
+//
+// Solian i18n: affiliationDelete
+func AffiliationDelete() string {
+	return Catalog.Say("affiliationDelete", nil)
+}
+
+// AffiliationDelete says "Delete Spell"
+// in the language of msgs.
+//
+// Solian i18n: affiliationDelete
+func (msgs Messages) AffiliationDelete() string {
+	return Catalog.Format(msgs.locale, "affiliationDelete", nil)
+}
+
+// AffiliationDeleteConfirm says "Are you sure you want to delete this spell? This action cannot be undone."
+// in the language the app shows.
+//
+// Solian i18n: affiliationDeleteConfirm
+func AffiliationDeleteConfirm() string {
+	return Catalog.Say("affiliationDeleteConfirm", nil)
+}
+
+// AffiliationDeleteConfirm says "Are you sure you want to delete this spell? This action cannot be undone."
+// in the language of msgs.
+//
+// Solian i18n: affiliationDeleteConfirm
+func (msgs Messages) AffiliationDeleteConfirm() string {
+	return Catalog.Format(msgs.locale, "affiliationDeleteConfirm", nil)
+}
+
+// AffiliationDetail says "Spell Detail"
+// in the language the app shows.
+//
+// Solian i18n: affiliationDetail
+func AffiliationDetail() string {
+	return Catalog.Say("affiliationDetail", nil)
+}
+
+// AffiliationDetail says "Spell Detail"
+// in the language of msgs.
+//
+// Solian i18n: affiliationDetail
+func (msgs Messages) AffiliationDetail() string {
+	return Catalog.Format(msgs.locale, "affiliationDetail", nil)
+}
+
+// AffiliationEmpty says "No affiliation spells yet"
+// in the language the app shows.
+//
+// Solian i18n: affiliationEmpty
+func AffiliationEmpty() string {
+	return Catalog.Say("affiliationEmpty", nil)
+}
+
+// AffiliationEmpty says "No affiliation spells yet"
+// in the language of msgs.
+//
+// Solian i18n: affiliationEmpty
+func (msgs Messages) AffiliationEmpty() string {
+	return Catalog.Format(msgs.locale, "affiliationEmpty", nil)
+}
+
+// AffiliationResults says "Results"
+// in the language the app shows.
+//
+// Solian i18n: affiliationResults
+func AffiliationResults() string {
+	return Catalog.Say("affiliationResults", nil)
+}
+
+// AffiliationResults says "Results"
+// in the language of msgs.
+//
+// Solian i18n: affiliationResults
+func (msgs Messages) AffiliationResults() string {
+	return Catalog.Format(msgs.locale, "affiliationResults", nil)
+}
+
+// AffiliationSortByDate says "Sort by Date"
+// in the language the app shows.
+//
+// Solian i18n: affiliationSortByDate
+func AffiliationSortByDate() string {
+	return Catalog.Say("affiliationSortByDate", nil)
+}
+
+// AffiliationSortByDate says "Sort by Date"
+// in the language of msgs.
+//
+// Solian i18n: affiliationSortByDate
+func (msgs Messages) AffiliationSortByDate() string {
+	return Catalog.Format(msgs.locale, "affiliationSortByDate", nil)
+}
+
+// AffiliationSortByUsage says "Sort by Usage"
+// in the language the app shows.
+//
+// Solian i18n: affiliationSortByUsage
+func AffiliationSortByUsage() string {
+	return Catalog.Say("affiliationSortByUsage", nil)
+}
+
+// AffiliationSortByUsage says "Sort by Usage"
+// in the language of msgs.
+//
+// Solian i18n: affiliationSortByUsage
+func (msgs Messages) AffiliationSortByUsage() string {
+	return Catalog.Format(msgs.locale, "affiliationSortByUsage", nil)
+}
+
+// AffiliationSpell says "Affiliation Spell"
+// in the language the app shows.
+//
+// Solian i18n: affiliationSpell
+func AffiliationSpell() string {
+	return Catalog.Say("affiliationSpell", nil)
+}
+
+// AffiliationSpell says "Affiliation Spell"
+// in the language of msgs.
+//
+// Solian i18n: affiliationSpell
+func (msgs Messages) AffiliationSpell() string {
+	return Catalog.Format(msgs.locale, "affiliationSpell", nil)
+}
+
+// AffiliationSpellHint says "With an affiliation spell, linking an email is optional."
+// in the language the app shows.
+//
+// Solian i18n: affiliationSpellHint
+func AffiliationSpellHint() string {
+	return Catalog.Say("affiliationSpellHint", nil)
+}
+
+// AffiliationSpellHint says "With an affiliation spell, linking an email is optional."
+// in the language of msgs.
+//
+// Solian i18n: affiliationSpellHint
+func (msgs Messages) AffiliationSpellHint() string {
+	return Catalog.Format(msgs.locale, "affiliationSpellHint", nil)
+}
+
+// AffiliationWord says "Spell Word"
+// in the language the app shows.
+//
+// Solian i18n: affiliationWord
+func AffiliationWord() string {
+	return Catalog.Say("affiliationWord", nil)
+}
+
+// AffiliationWord says "Spell Word"
+// in the language of msgs.
+//
+// Solian i18n: affiliationWord
+func (msgs Messages) AffiliationWord() string {
+	return Catalog.Format(msgs.locale, "affiliationWord", nil)
+}
+
+// Affiliations says "Affiliations"
+// in the language the app shows.
+//
+// Solian i18n: affiliations
+func Affiliations() string {
+	return Catalog.Say("affiliations", nil)
+}
+
+// Affiliations says "Affiliations"
+// in the language of msgs.
+//
+// Solian i18n: affiliations
+func (msgs Messages) Affiliations() string {
+	return Catalog.Format(msgs.locale, "affiliations", nil)
+}
+
+// AffiliationsDescription says "Help advertise the Solar Network, and earn points!"
+// in the language the app shows.
+//
+// Solian i18n: affiliationsDescription
+func AffiliationsDescription() string {
+	return Catalog.Say("affiliationsDescription", nil)
+}
+
+// AffiliationsDescription says "Help advertise the Solar Network, and earn points!"
+// in the language of msgs.
+//
+// Solian i18n: affiliationsDescription
+func (msgs Messages) AffiliationsDescription() string {
+	return Catalog.Format(msgs.locale, "affiliationsDescription", nil)
+}
+
+// AffiliationFeatureUnavailable says "Affiliations are not available on this server."
+// in the language the app shows.
+//
+// Solian i18n: affiliationFeatureUnavailable
+func AffiliationFeatureUnavailable() string {
+	return Catalog.Say("affiliationFeatureUnavailable", nil)
+}
+
+// AffiliationFeatureUnavailable says "Affiliations are not available on this server."
+// in the language of msgs.
+//
+// Solian i18n: affiliationFeatureUnavailable
+func (msgs Messages) AffiliationFeatureUnavailable() string {
+	return Catalog.Format(msgs.locale, "affiliationFeatureUnavailable", nil)
+}
+
+// AffiliationInviteDescription says "Invite codes are purchased and consumed during signup. They are not tracked as conversion results."
+// in the language the app shows.
+//
+// Solian i18n: affiliationInviteDescription
+func AffiliationInviteDescription() string {
+	return Catalog.Say("affiliationInviteDescription", nil)
+}
+
+// AffiliationInviteDescription says "Invite codes are purchased and consumed during signup. They are not tracked as conversion results."
+// in the language of msgs.
+//
+// Solian i18n: affiliationInviteDescription
+func (msgs Messages) AffiliationInviteDescription() string {
+	return Catalog.Format(msgs.locale, "affiliationInviteDescription", nil)
+}
+
+// AffiliationKindTracking says "Tracking spell"
+// in the language the app shows.
+//
+// Solian i18n: affiliationKindTracking
+func AffiliationKindTracking() string {
+	return Catalog.Say("affiliationKindTracking", nil)
+}
+
+// AffiliationKindTracking says "Tracking spell"
+// in the language of msgs.
+//
+// Solian i18n: affiliationKindTracking
+func (msgs Messages) AffiliationKindTracking() string {
+	return Catalog.Format(msgs.locale, "affiliationKindTracking", nil)
+}
+
+// AffiliationMaxUsages says "Max usages"
+// in the language the app shows.
+//
+// Solian i18n: affiliationMaxUsages
+func AffiliationMaxUsages() string {
+	return Catalog.Say("affiliationMaxUsages", nil)
+}
+
+// AffiliationMaxUsages says "Max usages"
+// in the language of msgs.
+//
+// Solian i18n: affiliationMaxUsages
+func (msgs Messages) AffiliationMaxUsages() string {
+	return Catalog.Format(msgs.locale, "affiliationMaxUsages", nil)
+}
+
+// AffiliationMaxUsagesHint says "Leave empty for unlimited"
+// in the language the app shows.
+//
+// Solian i18n: affiliationMaxUsagesHint
+func AffiliationMaxUsagesHint() string {
+	return Catalog.Say("affiliationMaxUsagesHint", nil)
+}
+
+// AffiliationMaxUsagesHint says "Leave empty for unlimited"
+// in the language of msgs.
+//
+// Solian i18n: affiliationMaxUsagesHint
+func (msgs Messages) AffiliationMaxUsagesHint() string {
+	return Catalog.Format(msgs.locale, "affiliationMaxUsagesHint", nil)
+}
+
+// AffiliationPurchase says "Purchase invite"
+// in the language the app shows.
+//
+// Solian i18n: affiliationPurchase
+func AffiliationPurchase() string {
+	return Catalog.Say("affiliationPurchase", nil)
+}
+
+// AffiliationPurchase says "Purchase invite"
+// in the language of msgs.
+//
+// Solian i18n: affiliationPurchase
+func (msgs Messages) AffiliationPurchase() string {
+	return Catalog.Format(msgs.locale, "affiliationPurchase", nil)
+}
+
+// AffiliationPurchaseConfirm says "Purchase a registration invitation? An order will be created against your points balance."
+// in the language the app shows.
+//
+// Solian i18n: affiliationPurchaseConfirm
+func AffiliationPurchaseConfirm() string {
+	return Catalog.Say("affiliationPurchaseConfirm", nil)
+}
+
+// AffiliationPurchaseConfirm says "Purchase a registration invitation? An order will be created against your points balance."
+// in the language of msgs.
+//
+// Solian i18n: affiliationPurchaseConfirm
+func (msgs Messages) AffiliationPurchaseConfirm() string {
+	return Catalog.Format(msgs.locale, "affiliationPurchaseConfirm", nil)
+}
+
+// AffiliationPurchaseSuccess says "Registration invite purchased for {amount} points."
+// in the language the app shows.
+//
+// Solian i18n: affiliationPurchaseSuccess
+func AffiliationPurchaseSuccess(amount string) string {
+	return Catalog.Say("affiliationPurchaseSuccess", map[string]any{"amount": amount})
+}
+
+// AffiliationPurchaseSuccess says "Registration invite purchased for {amount} points."
+// in the language of msgs.
+//
+// Solian i18n: affiliationPurchaseSuccess
+func (msgs Messages) AffiliationPurchaseSuccess(amount string) string {
+	return Catalog.Format(msgs.locale, "affiliationPurchaseSuccess", map[string]any{"amount": amount})
+}
+
+// AffiliationSkipTests says "Skip onboarding tests"
+// in the language the app shows.
+//
+// Solian i18n: affiliationSkipTests
+func AffiliationSkipTests() string {
+	return Catalog.Say("affiliationSkipTests", nil)
+}
+
+// AffiliationSkipTests says "Skip onboarding tests"
+// in the language of msgs.
+//
+// Solian i18n: affiliationSkipTests
+func (msgs Messages) AffiliationSkipTests() string {
+	return Catalog.Format(msgs.locale, "affiliationSkipTests", nil)
+}
+
+// AffiliationSkipTestsDescription says "When enabled, activating with this code bypasses the onboarding test requirement."
+// in the language the app shows.
+//
+// Solian i18n: affiliationSkipTestsDescription
+func AffiliationSkipTestsDescription() string {
+	return Catalog.Say("affiliationSkipTestsDescription", nil)
+}
+
+// AffiliationSkipTestsDescription says "When enabled, activating with this code bypasses the onboarding test requirement."
+// in the language of msgs.
+//
+// Solian i18n: affiliationSkipTestsDescription
+func (msgs Messages) AffiliationSkipTestsDescription() string {
+	return Catalog.Format(msgs.locale, "affiliationSkipTestsDescription", nil)
+}
+
+// AffiliationTypeInvite says "Registration invite"
+// in the language the app shows.
+//
+// Solian i18n: affiliationTypeInvite
+func AffiliationTypeInvite() string {
+	return Catalog.Say("affiliationTypeInvite", nil)
+}
+
+// AffiliationTypeInvite says "Registration invite"
+// in the language of msgs.
+//
+// Solian i18n: affiliationTypeInvite
+func (msgs Messages) AffiliationTypeInvite() string {
+	return Catalog.Format(msgs.locale, "affiliationTypeInvite", nil)
+}
+
+// AffiliationStatusActive says "Available"
+// in the language the app shows.
+//
+// Solian i18n: affiliationStatusActive
+func AffiliationStatusActive() string {
+	return Catalog.Say("affiliationStatusActive", nil)
+}
+
+// AffiliationStatusActive says "Available"
+// in the language of msgs.
+//
+// Solian i18n: affiliationStatusActive
+func (msgs Messages) AffiliationStatusActive() string {
+	return Catalog.Format(msgs.locale, "affiliationStatusActive", nil)
+}
+
+// AffiliationStatusUsed says "Used"
+// in the language the app shows.
+//
+// Solian i18n: affiliationStatusUsed
+func AffiliationStatusUsed() string {
+	return Catalog.Say("affiliationStatusUsed", nil)
+}
+
+// AffiliationStatusUsed says "Used"
+// in the language of msgs.
+//
+// Solian i18n: affiliationStatusUsed
+func (msgs Messages) AffiliationStatusUsed() string {
+	return Catalog.Format(msgs.locale, "affiliationStatusUsed", nil)
+}
+
+// AffiliationStatusExpired says "Expired"
+// in the language the app shows.
+//
+// Solian i18n: affiliationStatusExpired
+func AffiliationStatusExpired() string {
+	return Catalog.Say("affiliationStatusExpired", nil)
+}
+
+// AffiliationStatusExpired says "Expired"
+// in the language of msgs.
+//
+// Solian i18n: affiliationStatusExpired
+func (msgs Messages) AffiliationStatusExpired() string {
+	return Catalog.Format(msgs.locale, "affiliationStatusExpired", nil)
+}
+
+// AffiliationUsageSingle says "Single use"
+// in the language the app shows.
+//
+// Solian i18n: affiliationUsageSingle
+func AffiliationUsageSingle() string {
+	return Catalog.Say("affiliationUsageSingle", nil)
+}
+
+// AffiliationUsageSingle says "Single use"
+// in the language of msgs.
+//
+// Solian i18n: affiliationUsageSingle
+func (msgs Messages) AffiliationUsageSingle() string {
+	return Catalog.Format(msgs.locale, "affiliationUsageSingle", nil)
+}
+
+// AffiliationUsageUnlimited says "Unlimited"
+// in the language the app shows.
+//
+// Solian i18n: affiliationUsageUnlimited
+func AffiliationUsageUnlimited() string {
+	return Catalog.Say("affiliationUsageUnlimited", nil)
+}
+
+// AffiliationUsageUnlimited says "Unlimited"
+// in the language of msgs.
+//
+// Solian i18n: affiliationUsageUnlimited
+func (msgs Messages) AffiliationUsageUnlimited() string {
+	return Catalog.Format(msgs.locale, "affiliationUsageUnlimited", nil)
+}
+
+// AffiliationUsageLimit says "{count} uses"
+// in the language the app shows.
+//
+// Solian i18n: affiliationUsageLimit
+func AffiliationUsageLimit(count string) string {
+	return Catalog.Say("affiliationUsageLimit", map[string]any{"count": count})
+}
+
+// AffiliationUsageLimit says "{count} uses"
+// in the language of msgs.
+//
+// Solian i18n: affiliationUsageLimit
+func (msgs Messages) AffiliationUsageLimit(count string) string {
+	return Catalog.Format(msgs.locale, "affiliationUsageLimit", map[string]any{"count": count})
+}
+
+// AffiliationTapToCopy says "Tap to copy spell code"
+// in the language the app shows.
+//
+// Solian i18n: affiliationTapToCopy
+func AffiliationTapToCopy() string {
+	return Catalog.Say("affiliationTapToCopy", nil)
+}
+
+// AffiliationTapToCopy says "Tap to copy spell code"
+// in the language of msgs.
+//
+// Solian i18n: affiliationTapToCopy
+func (msgs Messages) AffiliationTapToCopy() string {
+	return Catalog.Format(msgs.locale, "affiliationTapToCopy", nil)
+}
+
+// AffiliationCreatedAt says "Created"
+// in the language the app shows.
+//
+// Solian i18n: affiliationCreatedAt
+func AffiliationCreatedAt() string {
+	return Catalog.Say("affiliationCreatedAt", nil)
+}
+
+// AffiliationCreatedAt says "Created"
+// in the language of msgs.
+//
+// Solian i18n: affiliationCreatedAt
+func (msgs Messages) AffiliationCreatedAt() string {
+	return Catalog.Format(msgs.locale, "affiliationCreatedAt", nil)
+}
+
+// AffiliationUsedAt says "Redeemed"
+// in the language the app shows.
+//
+// Solian i18n: affiliationUsedAt
+func AffiliationUsedAt() string {
+	return Catalog.Say("affiliationUsedAt", nil)
+}
+
+// AffiliationUsedAt says "Redeemed"
+// in the language of msgs.
+//
+// Solian i18n: affiliationUsedAt
+func (msgs Messages) AffiliationUsedAt() string {
+	return Catalog.Format(msgs.locale, "affiliationUsedAt", nil)
+}
+
+// AffiliationExpiresAt says "Expires"
+// in the language the app shows.
+//
+// Solian i18n: affiliationExpiresAt
+func AffiliationExpiresAt() string {
+	return Catalog.Say("affiliationExpiresAt", nil)
+}
+
+// AffiliationExpiresAt says "Expires"
+// in the language of msgs.
+//
+// Solian i18n: affiliationExpiresAt
+func (msgs Messages) AffiliationExpiresAt() string {
+	return Catalog.Format(msgs.locale, "affiliationExpiresAt", nil)
+}
+
+// AffiliationOnboardingTests says "Onboarding tests"
+// in the language the app shows.
+//
+// Solian i18n: affiliationOnboardingTests
+func AffiliationOnboardingTests() string {
+	return Catalog.Say("affiliationOnboardingTests", nil)
+}
+
+// AffiliationOnboardingTests says "Onboarding tests"
+// in the language of msgs.
+//
+// Solian i18n: affiliationOnboardingTests
+func (msgs Messages) AffiliationOnboardingTests() string {
+	return Catalog.Format(msgs.locale, "affiliationOnboardingTests", nil)
+}
+
+// AffiliationOnboardingTestsSkipped says "Skipped"
+// in the language the app shows.
+//
+// Solian i18n: affiliationOnboardingTestsSkipped
+func AffiliationOnboardingTestsSkipped() string {
+	return Catalog.Say("affiliationOnboardingTestsSkipped", nil)
+}
+
+// AffiliationOnboardingTestsSkipped says "Skipped"
+// in the language of msgs.
+//
+// Solian i18n: affiliationOnboardingTestsSkipped
+func (msgs Messages) AffiliationOnboardingTestsSkipped() string {
+	return Catalog.Format(msgs.locale, "affiliationOnboardingTestsSkipped", nil)
+}
+
+// AffiliationOnboardingTestsRequired says "Required"
+// in the language the app shows.
+//
+// Solian i18n: affiliationOnboardingTestsRequired
+func AffiliationOnboardingTestsRequired() string {
+	return Catalog.Say("affiliationOnboardingTestsRequired", nil)
+}
+
+// AffiliationOnboardingTestsRequired says "Required"
+// in the language of msgs.
+//
+// Solian i18n: affiliationOnboardingTestsRequired
+func (msgs Messages) AffiliationOnboardingTestsRequired() string {
+	return Catalog.Format(msgs.locale, "affiliationOnboardingTestsRequired", nil)
+}
+
+// AffiliationDetails says "Details"
+// in the language the app shows.
+//
+// Solian i18n: affiliationDetails
+func AffiliationDetails() string {
+	return Catalog.Say("affiliationDetails", nil)
+}
+
+// AffiliationDetails says "Details"
+// in the language of msgs.
+//
+// Solian i18n: affiliationDetails
+func (msgs Messages) AffiliationDetails() string {
+	return Catalog.Format(msgs.locale, "affiliationDetails", nil)
+}
+
+// AffiliationPurchasePrice says "100 points"
+// in the language the app shows.
+//
+// Solian i18n: affiliationPurchasePrice
+func AffiliationPurchasePrice() string {
+	return Catalog.Say("affiliationPurchasePrice", nil)
+}
+
+// AffiliationPurchasePrice says "100 points"
+// in the language of msgs.
+//
+// Solian i18n: affiliationPurchasePrice
+func (msgs Messages) AffiliationPurchasePrice() string {
+	return Catalog.Format(msgs.locale, "affiliationPurchasePrice", nil)
+}
+
+// AffiliationPurchaseRequirementsTitle says "Purchase details"
+// in the language the app shows.
+//
+// Solian i18n: affiliationPurchaseRequirementsTitle
+func AffiliationPurchaseRequirementsTitle() string {
+	return Catalog.Say("affiliationPurchaseRequirementsTitle", nil)
+}
+
+// AffiliationPurchaseRequirementsTitle says "Purchase details"
+// in the language of msgs.
+//
+// Solian i18n: affiliationPurchaseRequirementsTitle
+func (msgs Messages) AffiliationPurchaseRequirementsTitle() string {
+	return Catalog.Format(msgs.locale, "affiliationPurchaseRequirementsTitle", nil)
+}
+
+// AffiliationPurchaseCost says "Cost"
+// in the language the app shows.
+//
+// Solian i18n: affiliationPurchaseCost
+func AffiliationPurchaseCost() string {
+	return Catalog.Say("affiliationPurchaseCost", nil)
+}
+
+// AffiliationPurchaseCost says "Cost"
+// in the language of msgs.
+//
+// Solian i18n: affiliationPurchaseCost
+func (msgs Messages) AffiliationPurchaseCost() string {
+	return Catalog.Format(msgs.locale, "affiliationPurchaseCost", nil)
+}
+
+// AffiliationPurchaseCostValue says "100 points (wallet balance)"
+// in the language the app shows.
+//
+// Solian i18n: affiliationPurchaseCostValue
+func AffiliationPurchaseCostValue() string {
+	return Catalog.Say("affiliationPurchaseCostValue", nil)
+}
+
+// AffiliationPurchaseCostValue says "100 points (wallet balance)"
+// in the language of msgs.
+//
+// Solian i18n: affiliationPurchaseCostValue
+func (msgs Messages) AffiliationPurchaseCostValue() string {
+	return Catalog.Format(msgs.locale, "affiliationPurchaseCostValue", nil)
+}
+
+// AffiliationPurchaseLimit says "Purchase limit"
+// in the language the app shows.
+//
+// Solian i18n: affiliationPurchaseLimit
+func AffiliationPurchaseLimit() string {
+	return Catalog.Say("affiliationPurchaseLimit", nil)
+}
+
+// AffiliationPurchaseLimit says "Purchase limit"
+// in the language of msgs.
+//
+// Solian i18n: affiliationPurchaseLimit
+func (msgs Messages) AffiliationPurchaseLimit() string {
+	return Catalog.Format(msgs.locale, "affiliationPurchaseLimit", nil)
+}
+
+// AffiliationPurchaseLimitValue says "Max 1 purchase per 30 days"
+// in the language the app shows.
+//
+// Solian i18n: affiliationPurchaseLimitValue
+func AffiliationPurchaseLimitValue() string {
+	return Catalog.Say("affiliationPurchaseLimitValue", nil)
+}
+
+// AffiliationPurchaseLimitValue says "Max 1 purchase per 30 days"
+// in the language of msgs.
+//
+// Solian i18n: affiliationPurchaseLimitValue
+func (msgs Messages) AffiliationPurchaseLimitValue() string {
+	return Catalog.Format(msgs.locale, "affiliationPurchaseLimitValue", nil)
+}
+
+// AffiliationPurchaseUsage says "Usage"
+// in the language the app shows.
+//
+// Solian i18n: affiliationPurchaseUsage
+func AffiliationPurchaseUsage() string {
+	return Catalog.Say("affiliationPurchaseUsage", nil)
+}
+
+// AffiliationPurchaseUsage says "Usage"
+// in the language of msgs.
+//
+// Solian i18n: affiliationPurchaseUsage
+func (msgs Messages) AffiliationPurchaseUsage() string {
+	return Catalog.Format(msgs.locale, "affiliationPurchaseUsage", nil)
+}
+
+// AffiliationPurchaseUsageValue says "Single-use, skips onboarding tests, for signup without email"
+// in the language the app shows.
+//
+// Solian i18n: affiliationPurchaseUsageValue
+func AffiliationPurchaseUsageValue() string {
+	return Catalog.Say("affiliationPurchaseUsageValue", nil)
+}
+
+// AffiliationPurchaseUsageValue says "Single-use, skips onboarding tests, for signup without email"
+// in the language of msgs.
+//
+// Solian i18n: affiliationPurchaseUsageValue
+func (msgs Messages) AffiliationPurchaseUsageValue() string {
+	return Catalog.Format(msgs.locale, "affiliationPurchaseUsageValue", nil)
+}
+
+// AffiliationInviteNoticeTitle says "Terms & Responsibility"
+// in the language the app shows.
+//
+// Solian i18n: affiliationInviteNoticeTitle
+func AffiliationInviteNoticeTitle() string {
+	return Catalog.Say("affiliationInviteNoticeTitle", nil)
+}
+
+// AffiliationInviteNoticeTitle says "Terms & Responsibility"
+// in the language of msgs.
+//
+// Solian i18n: affiliationInviteNoticeTitle
+func (msgs Messages) AffiliationInviteNoticeTitle() string {
+	return Catalog.Format(msgs.locale, "affiliationInviteNoticeTitle", nil)
+}
+
+// AffiliationInviteNoticeBody says "A registration invite spell allows the recipient to create a Solar Network account without linking an email address. …"
+// in the language the app shows.
+//
+// Solian i18n: affiliationInviteNoticeBody
+func AffiliationInviteNoticeBody() string {
+	return Catalog.Say("affiliationInviteNoticeBody", nil)
+}
+
+// AffiliationInviteNoticeBody says "A registration invite spell allows the recipient to create a Solar Network account without linking an email address. …"
+// in the language of msgs.
+//
+// Solian i18n: affiliationInviteNoticeBody
+func (msgs Messages) AffiliationInviteNoticeBody() string {
+	return Catalog.Format(msgs.locale, "affiliationInviteNoticeBody", nil)
+}
+
+// AffiliationsSignInBody says "Sign in to manage your affiliation spells."
+// in the language the app shows.
+//
+// Affiliations sign-in prompt.
+func AffiliationsSignInBody() string {
+	return Catalog.Say("affiliationsSignInBody", nil)
+}
+
+// AffiliationsSignInBody says "Sign in to manage your affiliation spells."
+// in the language of msgs.
+//
+// Affiliations sign-in prompt.
+func (msgs Messages) AffiliationsSignInBody() string {
+	return Catalog.Format(msgs.locale, "affiliationsSignInBody", nil)
+}
+
+// AffiliationNoResults says "No results yet"
+// in the language the app shows.
+//
+// Affiliation detail empty results.
+func AffiliationNoResults() string {
+	return Catalog.Say("affiliationNoResults", nil)
+}
+
+// AffiliationNoResults says "No results yet"
+// in the language of msgs.
+//
+// Affiliation detail empty results.
+func (msgs Messages) AffiliationNoResults() string {
+	return Catalog.Format(msgs.locale, "affiliationNoResults", nil)
+}
+
+// AffiliationConfirmPurchase says "Confirm purchase"
+// in the language the app shows.
+//
+// Purchase invite confirmation button.
+func AffiliationConfirmPurchase() string {
+	return Catalog.Say("affiliationConfirmPurchase", nil)
+}
+
+// AffiliationConfirmPurchase says "Confirm purchase"
+// in the language of msgs.
+//
+// Purchase invite confirmation button.
+func (msgs Messages) AffiliationConfirmPurchase() string {
+	return Catalog.Format(msgs.locale, "affiliationConfirmPurchase", nil)
+}
+
+// AffiliationPurchaseFailed says "Purchase failed"
+// in the language the app shows.
+//
+// Toast when purchasing an invite fails.
+func AffiliationPurchaseFailed() string {
+	return Catalog.Say("affiliationPurchaseFailed", nil)
+}
+
+// AffiliationPurchaseFailed says "Purchase failed"
+// in the language of msgs.
+//
+// Toast when purchasing an invite fails.
+func (msgs Messages) AffiliationPurchaseFailed() string {
+	return Catalog.Format(msgs.locale, "affiliationPurchaseFailed", nil)
+}
+
+// Processing says "Processing…"
+// in the language the app shows.
+//
+// Generic busy label.
+func Processing() string {
+	return Catalog.Say("processing", nil)
+}
+
+// Processing says "Processing…"
+// in the language of msgs.
+//
+// Generic busy label.
+func (msgs Messages) Processing() string {
+	return Catalog.Format(msgs.locale, "processing", nil)
+}
+
+// AccountLanguageHint says "This language will be used for email and push notifications."
+// in the language the app shows.
+//
+// Solian i18n: accountLanguageHint
+func AccountLanguageHint() string {
+	return Catalog.Say("accountLanguageHint", nil)
+}
+
+// AccountLanguageHint says "This language will be used for email and push notifications."
+// in the language of msgs.
+//
+// Solian i18n: accountLanguageHint
+func (msgs Messages) AccountLanguageHint() string {
+	return Catalog.Format(msgs.locale, "accountLanguageHint", nil)
+}
+
+// AccountRegionHint says "This region will be used for content delivery and localization."
+// in the language the app shows.
+//
+// Solian i18n: accountRegionHint
+func AccountRegionHint() string {
+	return Catalog.Say("accountRegionHint", nil)
+}
+
+// AccountRegionHint says "This region will be used for content delivery and localization."
+// in the language of msgs.
+//
+// Solian i18n: accountRegionHint
+func (msgs Messages) AccountRegionHint() string {
+	return Catalog.Format(msgs.locale, "accountRegionHint", nil)
+}
+
+// AvailableWithYourPlan says "Available with your plan"
+// in the language the app shows.
+//
+// Solian i18n: availableWithYourPlan
+func AvailableWithYourPlan() string {
+	return Catalog.Say("availableWithYourPlan", nil)
+}
+
+// AvailableWithYourPlan says "Available with your plan"
+// in the language of msgs.
+//
+// Solian i18n: availableWithYourPlan
+func (msgs Messages) AvailableWithYourPlan() string {
+	return Catalog.Format(msgs.locale, "availableWithYourPlan", nil)
+}
+
+// Bio says "Bio"
+// in the language the app shows.
+//
+// Solian i18n: bio
+func Bio() string {
+	return Catalog.Say("bio", nil)
+}
+
+// Bio says "Bio"
+// in the language of msgs.
+//
+// Solian i18n: bio
+func (msgs Messages) Bio() string {
+	return Catalog.Format(msgs.locale, "bio", nil)
+}
+
+// Birthday says "Birthday"
+// in the language the app shows.
+//
+// Solian i18n: birthday
+func Birthday() string {
+	return Catalog.Say("birthday", nil)
+}
+
+// Birthday says "Birthday"
+// in the language of msgs.
+//
+// Solian i18n: birthday
+func (msgs Messages) Birthday() string {
+	return Catalog.Format(msgs.locale, "birthday", nil)
+}
+
+// Color says "Color"
+// in the language the app shows.
+//
+// Solian i18n: color
+func Color() string {
+	return Catalog.Say("color", nil)
+}
+
+// Color says "Color"
+// in the language of msgs.
+//
+// Solian i18n: color
+func (msgs Messages) Color() string {
+	return Catalog.Format(msgs.locale, "color", nil)
+}
+
+// ColorType says "Color Type"
+// in the language the app shows.
+//
+// Solian i18n: colorType
+func ColorType() string {
+	return Catalog.Say("colorType", nil)
+}
+
+// ColorType says "Color Type"
+// in the language of msgs.
+//
+// Solian i18n: colorType
+func (msgs Messages) ColorType() string {
+	return Catalog.Format(msgs.locale, "colorType", nil)
+}
+
+// ColorValue says "Color Value"
+// in the language the app shows.
+//
+// Solian i18n: colorValue
+func ColorValue() string {
+	return Catalog.Say("colorValue", nil)
+}
+
+// ColorValue says "Color Value"
+// in the language of msgs.
+//
+// Solian i18n: colorValue
+func (msgs Messages) ColorValue() string {
+	return Catalog.Format(msgs.locale, "colorValue", nil)
+}
+
+// FirstName says "First Name"
+// in the language the app shows.
+//
+// Solian i18n: firstName
+func FirstName() string {
+	return Catalog.Say("firstName", nil)
+}
+
+// FirstName says "First Name"
+// in the language of msgs.
+//
+// Solian i18n: firstName
+func (msgs Messages) FirstName() string {
+	return Catalog.Format(msgs.locale, "firstName", nil)
+}
+
+// Gender says "Gender"
+// in the language the app shows.
+//
+// Solian i18n: gender
+func Gender() string {
+	return Catalog.Say("gender", nil)
+}
+
+// Gender says "Gender"
+// in the language of msgs.
+//
+// Solian i18n: gender
+func (msgs Messages) Gender() string {
+	return Catalog.Format(msgs.locale, "gender", nil)
+}
+
+// Gradient says "Gradient"
+// in the language the app shows.
+//
+// Solian i18n: gradient
+func Gradient() string {
+	return Catalog.Say("gradient", nil)
+}
+
+// Gradient says "Gradient"
+// in the language of msgs.
+//
+// Solian i18n: gradient
+func (msgs Messages) Gradient() string {
+	return Catalog.Format(msgs.locale, "gradient", nil)
+}
+
+// GradientDirection says "Gradient Direction"
+// in the language the app shows.
+//
+// Solian i18n: gradientDirection
+func GradientDirection() string {
+	return Catalog.Say("gradientDirection", nil)
+}
+
+// GradientDirection says "Gradient Direction"
+// in the language of msgs.
+//
+// Solian i18n: gradientDirection
+func (msgs Messages) GradientDirection() string {
+	return Catalog.Format(msgs.locale, "gradientDirection", nil)
+}
+
+// GradientDirectionToBottom says "To Bottom"
+// in the language the app shows.
+//
+// Solian i18n: gradientDirectionToBottom
+func GradientDirectionToBottom() string {
+	return Catalog.Say("gradientDirectionToBottom", nil)
+}
+
+// GradientDirectionToBottom says "To Bottom"
+// in the language of msgs.
+//
+// Solian i18n: gradientDirectionToBottom
+func (msgs Messages) GradientDirectionToBottom() string {
+	return Catalog.Format(msgs.locale, "gradientDirectionToBottom", nil)
+}
+
+// GradientDirectionToBottomLeft says "To Bottom Left"
+// in the language the app shows.
+//
+// Solian i18n: gradientDirectionToBottomLeft
+func GradientDirectionToBottomLeft() string {
+	return Catalog.Say("gradientDirectionToBottomLeft", nil)
+}
+
+// GradientDirectionToBottomLeft says "To Bottom Left"
+// in the language of msgs.
+//
+// Solian i18n: gradientDirectionToBottomLeft
+func (msgs Messages) GradientDirectionToBottomLeft() string {
+	return Catalog.Format(msgs.locale, "gradientDirectionToBottomLeft", nil)
+}
+
+// GradientDirectionToBottomRight says "To Bottom Right"
+// in the language the app shows.
+//
+// Solian i18n: gradientDirectionToBottomRight
+func GradientDirectionToBottomRight() string {
+	return Catalog.Say("gradientDirectionToBottomRight", nil)
+}
+
+// GradientDirectionToBottomRight says "To Bottom Right"
+// in the language of msgs.
+//
+// Solian i18n: gradientDirectionToBottomRight
+func (msgs Messages) GradientDirectionToBottomRight() string {
+	return Catalog.Format(msgs.locale, "gradientDirectionToBottomRight", nil)
+}
+
+// GradientDirectionToLeft says "To Left"
+// in the language the app shows.
+//
+// Solian i18n: gradientDirectionToLeft
+func GradientDirectionToLeft() string {
+	return Catalog.Say("gradientDirectionToLeft", nil)
+}
+
+// GradientDirectionToLeft says "To Left"
+// in the language of msgs.
+//
+// Solian i18n: gradientDirectionToLeft
+func (msgs Messages) GradientDirectionToLeft() string {
+	return Catalog.Format(msgs.locale, "gradientDirectionToLeft", nil)
+}
+
+// GradientDirectionToRight says "To Right"
+// in the language the app shows.
+//
+// Solian i18n: gradientDirectionToRight
+func GradientDirectionToRight() string {
+	return Catalog.Say("gradientDirectionToRight", nil)
+}
+
+// GradientDirectionToRight says "To Right"
+// in the language of msgs.
+//
+// Solian i18n: gradientDirectionToRight
+func (msgs Messages) GradientDirectionToRight() string {
+	return Catalog.Format(msgs.locale, "gradientDirectionToRight", nil)
+}
+
+// GradientDirectionToTop says "To Top"
+// in the language the app shows.
+//
+// Solian i18n: gradientDirectionToTop
+func GradientDirectionToTop() string {
+	return Catalog.Say("gradientDirectionToTop", nil)
+}
+
+// GradientDirectionToTop says "To Top"
+// in the language of msgs.
+//
+// Solian i18n: gradientDirectionToTop
+func (msgs Messages) GradientDirectionToTop() string {
+	return Catalog.Format(msgs.locale, "gradientDirectionToTop", nil)
+}
+
+// GradientDirectionToTopLeft says "To Top Left"
+// in the language the app shows.
+//
+// Solian i18n: gradientDirectionToTopLeft
+func GradientDirectionToTopLeft() string {
+	return Catalog.Say("gradientDirectionToTopLeft", nil)
+}
+
+// GradientDirectionToTopLeft says "To Top Left"
+// in the language of msgs.
+//
+// Solian i18n: gradientDirectionToTopLeft
+func (msgs Messages) GradientDirectionToTopLeft() string {
+	return Catalog.Format(msgs.locale, "gradientDirectionToTopLeft", nil)
+}
+
+// GradientDirectionToTopRight says "To Top Right"
+// in the language the app shows.
+//
+// Solian i18n: gradientDirectionToTopRight
+func GradientDirectionToTopRight() string {
+	return Catalog.Say("gradientDirectionToTopRight", nil)
+}
+
+// GradientDirectionToTopRight says "To Top Right"
+// in the language of msgs.
+//
+// Solian i18n: gradientDirectionToTopRight
+func (msgs Messages) GradientDirectionToTopRight() string {
+	return Catalog.Format(msgs.locale, "gradientDirectionToTopRight", nil)
+}
+
+// Language says "Language"
+// in the language the app shows.
+//
+// Solian i18n: language
+func Language() string {
+	return Catalog.Say("language", nil)
+}
+
+// Language says "Language"
+// in the language of msgs.
+//
+// Solian i18n: language
+func (msgs Messages) Language() string {
+	return Catalog.Format(msgs.locale, "language", nil)
+}
+
+// LastName says "Last Name"
+// in the language the app shows.
+//
+// Solian i18n: lastName
+func LastName() string {
+	return Catalog.Say("lastName", nil)
+}
+
+// LastName says "Last Name"
+// in the language of msgs.
+//
+// Solian i18n: lastName
+func (msgs Messages) LastName() string {
+	return Catalog.Format(msgs.locale, "lastName", nil)
+}
+
+// LinkKey says "Link Name"
+// in the language the app shows.
+//
+// Solian i18n: linkKey
+func LinkKey() string {
+	return Catalog.Say("linkKey", nil)
+}
+
+// LinkKey says "Link Name"
+// in the language of msgs.
+//
+// Solian i18n: linkKey
+func (msgs Messages) LinkKey() string {
+	return Catalog.Format(msgs.locale, "linkKey", nil)
+}
+
+// LinkValue says "URL"
+// in the language the app shows.
+//
+// Solian i18n: linkValue
+func LinkValue() string {
+	return Catalog.Say("linkValue", nil)
+}
+
+// LinkValue says "URL"
+// in the language of msgs.
+//
+// Solian i18n: linkValue
+func (msgs Messages) LinkValue() string {
+	return Catalog.Format(msgs.locale, "linkValue", nil)
+}
+
+// Location says "Location"
+// in the language the app shows.
+//
+// Solian i18n: location
+func Location() string {
+	return Catalog.Say("location", nil)
+}
+
+// Location says "Location"
+// in the language of msgs.
+//
+// Solian i18n: location
+func (msgs Messages) Location() string {
+	return Catalog.Format(msgs.locale, "location", nil)
+}
+
+// MiddleName says "Middle Name"
+// in the language the app shows.
+//
+// Solian i18n: middleName
+func MiddleName() string {
+	return Catalog.Say("middleName", nil)
+}
+
+// MiddleName says "Middle Name"
+// in the language of msgs.
+//
+// Solian i18n: middleName
+func (msgs Messages) MiddleName() string {
+	return Catalog.Format(msgs.locale, "middleName", nil)
+}
+
+// Nickname says "Nickname"
+// in the language the app shows.
+//
+// Solian i18n: nickname
+func Nickname() string {
+	return Catalog.Say("nickname", nil)
+}
+
+// Nickname says "Nickname"
+// in the language of msgs.
+//
+// Solian i18n: nickname
+func (msgs Messages) Nickname() string {
+	return Catalog.Format(msgs.locale, "nickname", nil)
+}
+
+// Plain says "Plain"
+// in the language the app shows.
+//
+// Solian i18n: plain
+func Plain() string {
+	return Catalog.Say("plain", nil)
+}
+
+// Plain says "Plain"
+// in the language of msgs.
+//
+// Solian i18n: plain
+func (msgs Messages) Plain() string {
+	return Catalog.Format(msgs.locale, "plain", nil)
+}
+
+// Pronouns says "Pronouns"
+// in the language the app shows.
+//
+// Solian i18n: pronouns
+func Pronouns() string {
+	return Catalog.Say("pronouns", nil)
+}
+
+// Pronouns says "Pronouns"
+// in the language of msgs.
+//
+// Solian i18n: pronouns
+func (msgs Messages) Pronouns() string {
+	return Catalog.Format(msgs.locale, "pronouns", nil)
+}
+
+// Region says "Region"
+// in the language the app shows.
+//
+// Solian i18n: region
+func Region() string {
+	return Catalog.Say("region", nil)
+}
+
+// Region says "Region"
+// in the language of msgs.
+//
+// Solian i18n: region
+func (msgs Messages) Region() string {
+	return Catalog.Format(msgs.locale, "region", nil)
+}
+
+// SettingsBackgroundImage says "Background Image"
+// in the language the app shows.
+//
+// Solian i18n: settingsBackgroundImage
+func SettingsBackgroundImage() string {
+	return Catalog.Say("settingsBackgroundImage", nil)
+}
+
+// SettingsBackgroundImage says "Background Image"
+// in the language of msgs.
+//
+// Solian i18n: settingsBackgroundImage
+func (msgs Messages) SettingsBackgroundImage() string {
+	return Catalog.Format(msgs.locale, "settingsBackgroundImage", nil)
+}
+
+// TimeZone says "Time Zone"
+// in the language the app shows.
+//
+// Solian i18n: timeZone
+func TimeZone() string {
+	return Catalog.Say("timeZone", nil)
+}
+
+// TimeZone says "Time Zone"
+// in the language of msgs.
+//
+// Solian i18n: timeZone
+func (msgs Messages) TimeZone() string {
+	return Catalog.Format(msgs.locale, "timeZone", nil)
+}
+
+// UpgradeRequired says "Upgrade required"
+// in the language the app shows.
+//
+// Solian i18n: upgradeRequired
+func UpgradeRequired() string {
+	return Catalog.Say("upgradeRequired", nil)
+}
+
+// UpgradeRequired says "Upgrade required"
+// in the language of msgs.
+//
+// Solian i18n: upgradeRequired
+func (msgs Messages) UpgradeRequired() string {
+	return Catalog.Format(msgs.locale, "upgradeRequired", nil)
+}
+
+// Username says "Username"
+// in the language the app shows.
+//
+// Solian i18n: username
+func Username() string {
+	return Catalog.Say("username", nil)
+}
+
+// Username says "Username"
+// in the language of msgs.
+//
+// Solian i18n: username
+func (msgs Messages) Username() string {
+	return Catalog.Format(msgs.locale, "username", nil)
+}
+
+// UsernameCannotChangeHint says "Username cannot be updated after created."
+// in the language the app shows.
+//
+// Solian i18n: usernameCannotChangeHint
+func UsernameCannotChangeHint() string {
+	return Catalog.Say("usernameCannotChangeHint", nil)
+}
+
+// UsernameCannotChangeHint says "Username cannot be updated after created."
+// in the language of msgs.
+//
+// Solian i18n: usernameCannotChangeHint
+func (msgs Messages) UsernameCannotChangeHint() string {
+	return Catalog.Format(msgs.locale, "usernameCannotChangeHint", nil)
+}
+
+// AccountProfileImages says "Profile images"
+// in the language the app shows.
+//
+// Profile editor image section.
+func AccountProfileImages() string {
+	return Catalog.Say("accountProfileImages", nil)
+}
+
+// AccountProfileImages says "Profile images"
+// in the language of msgs.
+//
+// Profile editor image section.
+func (msgs Messages) AccountProfileImages() string {
+	return Catalog.Format(msgs.locale, "accountProfileImages", nil)
+}
+
+// ChangeProfilePicture says "Change profile picture"
+// in the language the app shows.
+//
+// Profile editor button.
+func ChangeProfilePicture() string {
+	return Catalog.Say("changeProfilePicture", nil)
+}
+
+// ChangeProfilePicture says "Change profile picture"
+// in the language of msgs.
+//
+// Profile editor button.
+func (msgs Messages) ChangeProfilePicture() string {
+	return Catalog.Format(msgs.locale, "changeProfilePicture", nil)
+}
+
+// ChangeBackgroundImage says "Change background image"
+// in the language the app shows.
+//
+// Profile editor button.
+func ChangeBackgroundImage() string {
+	return Catalog.Say("changeBackgroundImage", nil)
+}
+
+// ChangeBackgroundImage says "Change background image"
+// in the language of msgs.
+//
+// Profile editor button.
+func (msgs Messages) ChangeBackgroundImage() string {
+	return Catalog.Format(msgs.locale, "changeBackgroundImage", nil)
+}
+
+// AccountBasicInfo says "Basic info"
+// in the language the app shows.
+//
+// Profile editor basic info heading.
+func AccountBasicInfo() string {
+	return Catalog.Say("accountBasicInfo", nil)
+}
+
+// AccountBasicInfo says "Basic info"
+// in the language of msgs.
+//
+// Profile editor basic info heading.
+func (msgs Messages) AccountBasicInfo() string {
+	return Catalog.Format(msgs.locale, "accountBasicInfo", nil)
+}
+
+// SaveChanges says "Save changes"
+// in the language the app shows.
+//
+// Profile editor save button.
+func SaveChanges() string {
+	return Catalog.Say("saveChanges", nil)
+}
+
+// SaveChanges says "Save changes"
+// in the language of msgs.
+//
+// Profile editor save button.
+func (msgs Messages) SaveChanges() string {
+	return Catalog.Format(msgs.locale, "saveChanges", nil)
+}
+
+// Saved says "Saved"
+// in the language the app shows.
+//
+// Generic saved toast.
+func Saved() string {
+	return Catalog.Say("saved", nil)
+}
+
+// Saved says "Saved"
+// in the language of msgs.
+//
+// Generic saved toast.
+func (msgs Messages) Saved() string {
+	return Catalog.Format(msgs.locale, "saved", nil)
+}
+
+// InvalidDateFormat says "Enter a valid date (YYYY-MM-DD)."
+// in the language the app shows.
+//
+// Profile editor birthday validation error.
+func InvalidDateFormat() string {
+	return Catalog.Say("invalidDateFormat", nil)
+}
+
+// InvalidDateFormat says "Enter a valid date (YYYY-MM-DD)."
+// in the language of msgs.
+//
+// Profile editor birthday validation error.
+func (msgs Messages) InvalidDateFormat() string {
+	return Catalog.Format(msgs.locale, "invalidDateFormat", nil)
+}
+
+// ProfileLinksMustBeHTTP says "Profile links must be absolute http(s) URLs."
+// in the language the app shows.
+//
+// Profile editor link validation error.
+func ProfileLinksMustBeHTTP() string {
+	return Catalog.Say("profileLinksMustBeHTTP", nil)
+}
+
+// ProfileLinksMustBeHTTP says "Profile links must be absolute http(s) URLs."
+// in the language of msgs.
+//
+// Profile editor link validation error.
+func (msgs Messages) ProfileLinksMustBeHTTP() string {
+	return Catalog.Format(msgs.locale, "profileLinksMustBeHTTP", nil)
+}
+
+// Image says "Image"
+// in the language the app shows.
+//
+// Image file filter label.
+func Image() string {
+	return Catalog.Say("image", nil)
+}
+
+// Image says "Image"
+// in the language of msgs.
+//
+// Image file filter label.
+func (msgs Messages) Image() string {
+	return Catalog.Format(msgs.locale, "image", nil)
+}
+
+// UpdateYourProfile says "Update your profile"
+// in the language the app shows.
+//
+// Profile editor title and settings row.
+func UpdateYourProfile() string {
+	return Catalog.Say("updateYourProfile", nil)
+}
+
+// UpdateYourProfile says "Update your profile"
+// in the language of msgs.
+//
+// Profile editor title and settings row.
+func (msgs Messages) UpdateYourProfile() string {
+	return Catalog.Format(msgs.locale, "updateYourProfile", nil)
+}
+
+// UploadingFile says "Uploading {name}…"
+// in the language the app shows.
+//
+// Upload progress line.
+func UploadingFile(name string) string {
+	return Catalog.Say("uploadingFile", map[string]any{"name": name})
+}
+
+// UploadingFile says "Uploading {name}…"
+// in the language of msgs.
+//
+// Upload progress line.
+func (msgs Messages) UploadingFile(name string) string {
+	return Catalog.Format(msgs.locale, "uploadingFile", map[string]any{"name": name})
+}
+
+// BioPlaceholder says "Tell people about yourself"
+// in the language the app shows.
+//
+// Bio field placeholder.
+func BioPlaceholder() string {
+	return Catalog.Say("bioPlaceholder", nil)
+}
+
+// BioPlaceholder says "Tell people about yourself"
+// in the language of msgs.
+//
+// Bio field placeholder.
+func (msgs Messages) BioPlaceholder() string {
+	return Catalog.Format(msgs.locale, "bioPlaceholder", nil)
+}
+
+// ColorTypePlain says "Plain"
+// in the language the app shows.
+//
+// Username color type: plain.
+func ColorTypePlain() string {
+	return Catalog.Say("colorTypePlain", nil)
+}
+
+// ColorTypePlain says "Plain"
+// in the language of msgs.
+//
+// Username color type: plain.
+func (msgs Messages) ColorTypePlain() string {
+	return Catalog.Format(msgs.locale, "colorTypePlain", nil)
+}
+
+// ColorTypeGradient says "Gradient"
+// in the language the app shows.
+//
+// Username color type: gradient.
+func ColorTypeGradient() string {
+	return Catalog.Say("colorTypeGradient", nil)
+}
+
+// ColorTypeGradient says "Gradient"
+// in the language of msgs.
+//
+// Username color type: gradient.
+func (msgs Messages) ColorTypeGradient() string {
+	return Catalog.Format(msgs.locale, "colorTypeGradient", nil)
+}
+
+// Links says "Links"
+// in the language the app shows.
+//
+// Profile links editor heading.
+func Links() string {
+	return Catalog.Say("links", nil)
+}
+
+// Links says "Links"
+// in the language of msgs.
+//
+// Profile links editor heading.
+func (msgs Messages) Links() string {
+	return Catalog.Format(msgs.locale, "links", nil)
+}
+
+// AddLink says "Add link"
+// in the language the app shows.
+//
+// Add profile link button.
+func AddLink() string {
+	return Catalog.Say("addLink", nil)
+}
+
+// AddLink says "Add link"
+// in the language of msgs.
+//
+// Add profile link button.
+func (msgs Messages) AddLink() string {
+	return Catalog.Format(msgs.locale, "addLink", nil)
+}
+
+// EditLink says "Edit link"
+// in the language the app shows.
+//
+// Edit profile link dialog title.
+func EditLink() string {
+	return Catalog.Say("editLink", nil)
+}
+
+// EditLink says "Edit link"
+// in the language of msgs.
+//
+// Edit profile link dialog title.
+func (msgs Messages) EditLink() string {
+	return Catalog.Format(msgs.locale, "editLink", nil)
+}
+
+// LinkKeyRequired says "Enter a label for the link."
+// in the language the app shows.
+//
+// Profile link validation error.
+func LinkKeyRequired() string {
+	return Catalog.Say("linkKeyRequired", nil)
+}
+
+// LinkKeyRequired says "Enter a label for the link."
+// in the language of msgs.
+//
+// Profile link validation error.
+func (msgs Messages) LinkKeyRequired() string {
+	return Catalog.Format(msgs.locale, "linkKeyRequired", nil)
+}
+
+// UpdateYourProfileDescription says "Adjust how you looks on the Solar Network."
+// in the language the app shows.
+//
+// Account settings row subtitle.
+func UpdateYourProfileDescription() string {
+	return Catalog.Say("updateYourProfileDescription", nil)
+}
+
+// UpdateYourProfileDescription says "Adjust how you looks on the Solar Network."
+// in the language of msgs.
+//
+// Account settings row subtitle.
+func (msgs Messages) UpdateYourProfileDescription() string {
+	return Catalog.Format(msgs.locale, "updateYourProfileDescription", nil)
+}
+
+// AccountConnections says "Account Connections"
+// in the language the app shows.
+//
+// Solian i18n: accountConnections
+func AccountConnections() string {
+	return Catalog.Say("accountConnections", nil)
+}
+
+// AccountConnections says "Account Connections"
+// in the language of msgs.
+//
+// Solian i18n: accountConnections
+func (msgs Messages) AccountConnections() string {
+	return Catalog.Format(msgs.locale, "accountConnections", nil)
+}
+
+// AccountConnectionsDescription says "Manage your external account connections"
+// in the language the app shows.
+//
+// Solian i18n: accountConnectionsDescription
+func AccountConnectionsDescription() string {
+	return Catalog.Say("accountConnectionsDescription", nil)
+}
+
+// AccountConnectionsDescription says "Manage your external account connections"
+// in the language of msgs.
+//
+// Solian i18n: accountConnectionsDescription
+func (msgs Messages) AccountConnectionsDescription() string {
+	return Catalog.Format(msgs.locale, "accountConnectionsDescription", nil)
+}
+
+// ActivityPresence says "Activity"
+// in the language the app shows.
+//
+// Solian i18n: activityPresence
+func ActivityPresence() string {
+	return Catalog.Say("activityPresence", nil)
+}
+
+// ActivityPresence says "Activity"
+// in the language of msgs.
+//
+// Solian i18n: activityPresence
+func (msgs Messages) ActivityPresence() string {
+	return Catalog.Format(msgs.locale, "activityPresence", nil)
+}
+
+// Badges says "Badges"
+// in the language the app shows.
+//
+// Solian i18n: badges
+func Badges() string {
+	return Catalog.Say("badges", nil)
+}
+
+// Badges says "Badges"
+// in the language of msgs.
+//
+// Solian i18n: badges
+func (msgs Messages) Badges() string {
+	return Catalog.Format(msgs.locale, "badges", nil)
+}
+
+// BadgesBoardDescription says "Display your earned badges."
+// in the language the app shows.
+//
+// Solian i18n: badgesBoardDescription
+func BadgesBoardDescription() string {
+	return Catalog.Say("badgesBoardDescription", nil)
+}
+
+// BadgesBoardDescription says "Display your earned badges."
+// in the language of msgs.
+//
+// Solian i18n: badgesBoardDescription
+func (msgs Messages) BadgesBoardDescription() string {
+	return Catalog.Format(msgs.locale, "badgesBoardDescription", nil)
+}
+
+// Board says "Board"
+// in the language the app shows.
+//
+// Solian i18n: board
+func Board() string {
+	return Catalog.Say("board", nil)
+}
+
+// Board says "Board"
+// in the language of msgs.
+//
+// Solian i18n: board
+func (msgs Messages) Board() string {
+	return Catalog.Format(msgs.locale, "board", nil)
+}
+
+// BoardAddCustomWidget says "Add Custom Widget"
+// in the language the app shows.
+//
+// Solian i18n: boardAddCustomWidget
+func BoardAddCustomWidget() string {
+	return Catalog.Say("boardAddCustomWidget", nil)
+}
+
+// BoardAddCustomWidget says "Add Custom Widget"
+// in the language of msgs.
+//
+// Solian i18n: boardAddCustomWidget
+func (msgs Messages) BoardAddCustomWidget() string {
+	return Catalog.Format(msgs.locale, "boardAddCustomWidget", nil)
+}
+
+// BoardAddWidget says "Add Widget"
+// in the language the app shows.
+//
+// Solian i18n: boardAddWidget
+func BoardAddWidget() string {
+	return Catalog.Say("boardAddWidget", nil)
+}
+
+// BoardAddWidget says "Add Widget"
+// in the language of msgs.
+//
+// Solian i18n: boardAddWidget
+func (msgs Messages) BoardAddWidget() string {
+	return Catalog.Format(msgs.locale, "boardAddWidget", nil)
+}
+
+// BoardAppNoWidgets says "This app has no widgets"
+// in the language the app shows.
+//
+// Solian i18n: boardAppNoWidgets
+func BoardAppNoWidgets() string {
+	return Catalog.Say("boardAppNoWidgets", nil)
+}
+
+// BoardAppNoWidgets says "This app has no widgets"
+// in the language of msgs.
+//
+// Solian i18n: boardAppNoWidgets
+func (msgs Messages) BoardAppNoWidgets() string {
+	return Catalog.Format(msgs.locale, "boardAppNoWidgets", nil)
+}
+
+// BoardCustomAppWidget says "Custom App Widget"
+// in the language the app shows.
+//
+// Solian i18n: boardCustomAppWidget
+func BoardCustomAppWidget() string {
+	return Catalog.Say("boardCustomAppWidget", nil)
+}
+
+// BoardCustomAppWidget says "Custom App Widget"
+// in the language of msgs.
+//
+// Solian i18n: boardCustomAppWidget
+func (msgs Messages) BoardCustomAppWidget() string {
+	return Catalog.Format(msgs.locale, "boardCustomAppWidget", nil)
+}
+
+// BoardCustomAppWidgetDescription says "This widget is provided by a custom app. Configure it in the app settings."
+// in the language the app shows.
+//
+// Solian i18n: boardCustomAppWidgetDescription
+func BoardCustomAppWidgetDescription() string {
+	return Catalog.Say("boardCustomAppWidgetDescription", nil)
+}
+
+// BoardCustomAppWidgetDescription says "This widget is provided by a custom app. Configure it in the app settings."
+// in the language of msgs.
+//
+// Solian i18n: boardCustomAppWidgetDescription
+func (msgs Messages) BoardCustomAppWidgetDescription() string {
+	return Catalog.Format(msgs.locale, "boardCustomAppWidgetDescription", nil)
+}
+
+// BoardCustomAppWidgetFooterProvided says "A custom widget provided by the custom app."
+// in the language the app shows.
+//
+// Solian i18n: boardCustomAppWidgetFooterProvided
+func BoardCustomAppWidgetFooterProvided() string {
+	return Catalog.Say("boardCustomAppWidgetFooterProvided", nil)
+}
+
+// BoardCustomAppWidgetFooterProvided says "A custom widget provided by the custom app."
+// in the language of msgs.
+//
+// Solian i18n: boardCustomAppWidgetFooterProvided
+func (msgs Messages) BoardCustomAppWidgetFooterProvided() string {
+	return Catalog.Format(msgs.locale, "boardCustomAppWidgetFooterProvided", nil)
+}
+
+// BoardCustomWidgets says "Custom Widgets"
+// in the language the app shows.
+//
+// Solian i18n: boardCustomWidgets
+func BoardCustomWidgets() string {
+	return Catalog.Say("boardCustomWidgets", nil)
+}
+
+// BoardCustomWidgets says "Custom Widgets"
+// in the language of msgs.
+//
+// Solian i18n: boardCustomWidgets
+func (msgs Messages) BoardCustomWidgets() string {
+	return Catalog.Format(msgs.locale, "boardCustomWidgets", nil)
+}
+
+// BoardEditTitle says "Drag to reorder widgets. Toggle to show or hide."
+// in the language the app shows.
+//
+// Solian i18n: boardEditTitle
+func BoardEditTitle() string {
+	return Catalog.Say("boardEditTitle", nil)
+}
+
+// BoardEditTitle says "Drag to reorder widgets. Toggle to show or hide."
+// in the language of msgs.
+//
+// Solian i18n: boardEditTitle
+func (msgs Messages) BoardEditTitle() string {
+	return Catalog.Format(msgs.locale, "boardEditTitle", nil)
+}
+
+// BoardFields says "fields"
+// in the language the app shows.
+//
+// Solian i18n: boardFields
+func BoardFields() string {
+	return Catalog.Say("boardFields", nil)
+}
+
+// BoardFields says "fields"
+// in the language of msgs.
+//
+// Solian i18n: boardFields
+func (msgs Messages) BoardFields() string {
+	return Catalog.Format(msgs.locale, "boardFields", nil)
+}
+
+// BoardNoCustomWidgetApps says "No apps with board widgets available"
+// in the language the app shows.
+//
+// Solian i18n: boardNoCustomWidgetApps
+func BoardNoCustomWidgetApps() string {
+	return Catalog.Say("boardNoCustomWidgetApps", nil)
+}
+
+// BoardNoCustomWidgetApps says "No apps with board widgets available"
+// in the language of msgs.
+//
+// Solian i18n: boardNoCustomWidgetApps
+func (msgs Messages) BoardNoCustomWidgetApps() string {
+	return Catalog.Format(msgs.locale, "boardNoCustomWidgetApps", nil)
+}
+
+// BoardNoFields says "This widget has no configurable fields"
+// in the language the app shows.
+//
+// Solian i18n: boardNoFields
+func BoardNoFields() string {
+	return Catalog.Say("boardNoFields", nil)
+}
+
+// BoardNoFields says "This widget has no configurable fields"
+// in the language of msgs.
+//
+// Solian i18n: boardNoFields
+func (msgs Messages) BoardNoFields() string {
+	return Catalog.Format(msgs.locale, "boardNoFields", nil)
+}
+
+// BoardPayloadFields says "Widget Configuration"
+// in the language the app shows.
+//
+// Solian i18n: boardPayloadFields
+func BoardPayloadFields() string {
+	return Catalog.Say("boardPayloadFields", nil)
+}
+
+// BoardPayloadFields says "Widget Configuration"
+// in the language of msgs.
+//
+// Solian i18n: boardPayloadFields
+func (msgs Messages) BoardPayloadFields() string {
+	return Catalog.Format(msgs.locale, "boardPayloadFields", nil)
+}
+
+// BoardSelectApp says "Select App"
+// in the language the app shows.
+//
+// Solian i18n: boardSelectApp
+func BoardSelectApp() string {
+	return Catalog.Say("boardSelectApp", nil)
+}
+
+// BoardSelectApp says "Select App"
+// in the language of msgs.
+//
+// Solian i18n: boardSelectApp
+func (msgs Messages) BoardSelectApp() string {
+	return Catalog.Format(msgs.locale, "boardSelectApp", nil)
+}
+
+// BoardWidgetNotConfigured says "Not configured by the app developer"
+// in the language the app shows.
+//
+// Solian i18n: boardWidgetNotConfigured
+func BoardWidgetNotConfigured() string {
+	return Catalog.Say("boardWidgetNotConfigured", nil)
+}
+
+// BoardWidgetNotConfigured says "Not configured by the app developer"
+// in the language of msgs.
+//
+// Solian i18n: boardWidgetNotConfigured
+func (msgs Messages) BoardWidgetNotConfigured() string {
+	return Catalog.Format(msgs.locale, "boardWidgetNotConfigured", nil)
+}
+
+// BoardWidgetSingleton says "Only one instance allowed"
+// in the language the app shows.
+//
+// Solian i18n: boardWidgetSingleton
+func BoardWidgetSingleton() string {
+	return Catalog.Say("boardWidgetSingleton", nil)
+}
+
+// BoardWidgetSingleton says "Only one instance allowed"
+// in the language of msgs.
+//
+// Solian i18n: boardWidgetSingleton
+func (msgs Messages) BoardWidgetSingleton() string {
+	return Catalog.Format(msgs.locale, "boardWidgetSingleton", nil)
+}
+
+// ContactMethod says "Contact Method"
+// in the language the app shows.
+//
+// Solian i18n: contactMethod
+func ContactMethod() string {
+	return Catalog.Say("contactMethod", nil)
+}
+
+// ContactMethod says "Contact Method"
+// in the language of msgs.
+//
+// Solian i18n: contactMethod
+func (msgs Messages) ContactMethod() string {
+	return Catalog.Format(msgs.locale, "contactMethod", nil)
+}
+
+// EditBoard says "Edit Board"
+// in the language the app shows.
+//
+// Solian i18n: editBoard
+func EditBoard() string {
+	return Catalog.Say("editBoard", nil)
+}
+
+// EditBoard says "Edit Board"
+// in the language of msgs.
+//
+// Solian i18n: editBoard
+func (msgs Messages) EditBoard() string {
+	return Catalog.Format(msgs.locale, "editBoard", nil)
+}
+
+// EditBoardDescription says "Customize which widgets appear on your profile and their order"
+// in the language the app shows.
+//
+// Solian i18n: editBoardDescription
+func EditBoardDescription() string {
+	return Catalog.Say("editBoardDescription", nil)
+}
+
+// EditBoardDescription says "Customize which widgets appear on your profile and their order"
+// in the language of msgs.
+//
+// Solian i18n: editBoardDescription
+func (msgs Messages) EditBoardDescription() string {
+	return Catalog.Format(msgs.locale, "editBoardDescription", nil)
+}
+
+// FortuneGraph says "Fortune Trend"
+// in the language the app shows.
+//
+// Solian i18n: fortuneGraph
+func FortuneGraph() string {
+	return Catalog.Say("fortuneGraph", nil)
+}
+
+// FortuneGraph says "Fortune Trend"
+// in the language of msgs.
+//
+// Solian i18n: fortuneGraph
+func (msgs Messages) FortuneGraph() string {
+	return Catalog.Format(msgs.locale, "fortuneGraph", nil)
+}
+
+// Leveling says "Leveling"
+// in the language the app shows.
+//
+// Solian i18n: leveling
+func Leveling() string {
+	return Catalog.Say("leveling", nil)
+}
+
+// Leveling says "Leveling"
+// in the language of msgs.
+//
+// Solian i18n: leveling
+func (msgs Messages) Leveling() string {
+	return Catalog.Format(msgs.locale, "leveling", nil)
+}
+
+// NotableDay says "Notable Day"
+// in the language the app shows.
+//
+// Solian i18n: notableDay
+func NotableDay() string {
+	return Catalog.Say("notableDay", nil)
+}
+
+// NotableDay says "Notable Day"
+// in the language of msgs.
+//
+// Solian i18n: notableDay
+func (msgs Messages) NotableDay() string {
+	return Catalog.Format(msgs.locale, "notableDay", nil)
+}
+
+// Publishers says "Publishers"
+// in the language the app shows.
+//
+// Solian i18n: publishers
+func Publishers() string {
+	return Catalog.Say("publishers", nil)
+}
+
+// Publishers says "Publishers"
+// in the language of msgs.
+//
+// Solian i18n: publishers
+func (msgs Messages) Publishers() string {
+	return Catalog.Format(msgs.locale, "publishers", nil)
+}
+
+// SettingsSaved says "Settings saved"
+// in the language the app shows.
+//
+// Solian i18n: settingsSaved
+func SettingsSaved() string {
+	return Catalog.Say("settingsSaved", nil)
+}
+
+// SettingsSaved says "Settings saved"
+// in the language of msgs.
+//
+// Solian i18n: settingsSaved
+func (msgs Messages) SettingsSaved() string {
+	return Catalog.Format(msgs.locale, "settingsSaved", nil)
+}
+
+// Verification says "Verification"
+// in the language the app shows.
+//
+// Solian i18n: verification
+func Verification() string {
+	return Catalog.Say("verification", nil)
+}
+
+// Verification says "Verification"
+// in the language of msgs.
+//
+// Solian i18n: verification
+func (msgs Messages) Verification() string {
+	return Catalog.Format(msgs.locale, "verification", nil)
+}
+
+// BoardTextWidgetTitle says "Text widget"
+// in the language the app shows.
+//
+// Board widget: text title.
+func BoardTextWidgetTitle() string {
+	return Catalog.Say("boardTextWidgetTitle", nil)
+}
+
+// BoardTextWidgetTitle says "Text widget"
+// in the language of msgs.
+//
+// Board widget: text title.
+func (msgs Messages) BoardTextWidgetTitle() string {
+	return Catalog.Format(msgs.locale, "boardTextWidgetTitle", nil)
+}
+
+// BoardTextWidgetDescription says "Markdown text"
+// in the language the app shows.
+//
+// Board widget: text description.
+func BoardTextWidgetDescription() string {
+	return Catalog.Say("boardTextWidgetDescription", nil)
+}
+
+// BoardTextWidgetDescription says "Markdown text"
+// in the language of msgs.
+//
+// Board widget: text description.
+func (msgs Messages) BoardTextWidgetDescription() string {
+	return Catalog.Format(msgs.locale, "boardTextWidgetDescription", nil)
+}
+
+// BoardImageWidgetTitle says "Image widget"
+// in the language the app shows.
+//
+// Board widget: image title.
+func BoardImageWidgetTitle() string {
+	return Catalog.Say("boardImageWidgetTitle", nil)
+}
+
+// BoardImageWidgetTitle says "Image widget"
+// in the language of msgs.
+//
+// Board widget: image title.
+func (msgs Messages) BoardImageWidgetTitle() string {
+	return Catalog.Format(msgs.locale, "boardImageWidgetTitle", nil)
+}
+
+// BoardImageWidgetDescription says "Cloud file attachment"
+// in the language the app shows.
+//
+// Board widget: image description.
+func BoardImageWidgetDescription() string {
+	return Catalog.Say("boardImageWidgetDescription", nil)
+}
+
+// BoardImageWidgetDescription says "Cloud file attachment"
+// in the language of msgs.
+//
+// Board widget: image description.
+func (msgs Messages) BoardImageWidgetDescription() string {
+	return Catalog.Format(msgs.locale, "boardImageWidgetDescription", nil)
+}
+
+// BoardTextContent says "Text content"
+// in the language the app shows.
+//
+// Text widget editor field.
+func BoardTextContent() string {
+	return Catalog.Say("boardTextContent", nil)
+}
+
+// BoardTextContent says "Text content"
+// in the language of msgs.
+//
+// Text widget editor field.
+func (msgs Messages) BoardTextContent() string {
+	return Catalog.Format(msgs.locale, "boardTextContent", nil)
+}
+
+// BoardImageFile says "Choose image"
+// in the language the app shows.
+//
+// Image widget editor button.
+func BoardImageFile() string {
+	return Catalog.Say("boardImageFile", nil)
+}
+
+// BoardImageFile says "Choose image"
+// in the language of msgs.
+//
+// Image widget editor button.
+func (msgs Messages) BoardImageFile() string {
+	return Catalog.Format(msgs.locale, "boardImageFile", nil)
+}
+
+// BoardUp says "Move up"
+// in the language the app shows.
+//
+// Board widget reorder button.
+func BoardUp() string {
+	return Catalog.Say("boardUp", nil)
+}
+
+// BoardUp says "Move up"
+// in the language of msgs.
+//
+// Board widget reorder button.
+func (msgs Messages) BoardUp() string {
+	return Catalog.Format(msgs.locale, "boardUp", nil)
+}
+
+// BoardDown says "Move down"
+// in the language the app shows.
+//
+// Board widget reorder button.
+func BoardDown() string {
+	return Catalog.Say("boardDown", nil)
+}
+
+// BoardDown says "Move down"
+// in the language of msgs.
+//
+// Board widget reorder button.
+func (msgs Messages) BoardDown() string {
+	return Catalog.Format(msgs.locale, "boardDown", nil)
+}
+
+// ActivityBoardDescription says "Current activity and presence status."
+// in the language the app shows.
+//
+// Board editor text.
+func ActivityBoardDescription() string {
+	return Catalog.Say("activityBoardDescription", nil)
+}
+
+// ActivityBoardDescription says "Current activity and presence status."
+// in the language of msgs.
+//
+// Board editor text.
+func (msgs Messages) ActivityBoardDescription() string {
+	return Catalog.Format(msgs.locale, "activityBoardDescription", nil)
+}
+
+// LevelingBoardDescription says "Level, experience, and progress bar."
+// in the language the app shows.
+//
+// Board editor text.
+func LevelingBoardDescription() string {
+	return Catalog.Say("levelingBoardDescription", nil)
+}
+
+// LevelingBoardDescription says "Level, experience, and progress bar."
+// in the language of msgs.
+//
+// Board editor text.
+func (msgs Messages) LevelingBoardDescription() string {
+	return Catalog.Format(msgs.locale, "levelingBoardDescription", nil)
+}
+
+// SocialCreditsBoardDescription says "Social credits score and level."
+// in the language the app shows.
+//
+// Board editor text.
+func SocialCreditsBoardDescription() string {
+	return Catalog.Say("socialCreditsBoardDescription", nil)
+}
+
+// SocialCreditsBoardDescription says "Social credits score and level."
+// in the language of msgs.
+//
+// Board editor text.
+func (msgs Messages) SocialCreditsBoardDescription() string {
+	return Catalog.Format(msgs.locale, "socialCreditsBoardDescription", nil)
+}
+
+// ContactsBoardDescription says "Public contact methods (email, phone, address)."
+// in the language the app shows.
+//
+// Board editor text.
+func ContactsBoardDescription() string {
+	return Catalog.Say("contactsBoardDescription", nil)
+}
+
+// ContactsBoardDescription says "Public contact methods (email, phone, address)."
+// in the language of msgs.
+//
+// Board editor text.
+func (msgs Messages) ContactsBoardDescription() string {
+	return Catalog.Format(msgs.locale, "contactsBoardDescription", nil)
+}
+
+// PublishersBoardDescription says "Publishers / bots associated with your account."
+// in the language the app shows.
+//
+// Board editor text.
+func PublishersBoardDescription() string {
+	return Catalog.Say("publishersBoardDescription", nil)
+}
+
+// PublishersBoardDescription says "Publishers / bots associated with your account."
+// in the language of msgs.
+//
+// Board editor text.
+func (msgs Messages) PublishersBoardDescription() string {
+	return Catalog.Format(msgs.locale, "publishersBoardDescription", nil)
+}
+
+// NotableDaysBoardDescription says "Join date, birthday, and timezone."
+// in the language the app shows.
+//
+// Board editor text.
+func NotableDaysBoardDescription() string {
+	return Catalog.Say("notableDaysBoardDescription", nil)
+}
+
+// NotableDaysBoardDescription says "Join date, birthday, and timezone."
+// in the language of msgs.
+//
+// Board editor text.
+func (msgs Messages) NotableDaysBoardDescription() string {
+	return Catalog.Format(msgs.locale, "notableDaysBoardDescription", nil)
+}
+
+// VerificationBoardDescription says "Verification mark status."
+// in the language the app shows.
+//
+// Board editor text.
+func VerificationBoardDescription() string {
+	return Catalog.Say("verificationBoardDescription", nil)
+}
+
+// VerificationBoardDescription says "Verification mark status."
+// in the language of msgs.
+//
+// Board editor text.
+func (msgs Messages) VerificationBoardDescription() string {
+	return Catalog.Format(msgs.locale, "verificationBoardDescription", nil)
+}
+
+// FortuneBoardDescription says "Fortune trend graph."
+// in the language the app shows.
+//
+// Board editor text.
+func FortuneBoardDescription() string {
+	return Catalog.Say("fortuneBoardDescription", nil)
+}
+
+// FortuneBoardDescription says "Fortune trend graph."
+// in the language of msgs.
+//
+// Board editor text.
+func (msgs Messages) FortuneBoardDescription() string {
+	return Catalog.Format(msgs.locale, "fortuneBoardDescription", nil)
+}
+
+// BoardSocialCredits says "Social Credits"
+// in the language the app shows.
+//
+// Board editor text.
+func BoardSocialCredits() string {
+	return Catalog.Say("boardSocialCredits", nil)
+}
+
+// BoardSocialCredits says "Social Credits"
+// in the language of msgs.
+//
+// Board editor text.
+func (msgs Messages) BoardSocialCredits() string {
+	return Catalog.Format(msgs.locale, "boardSocialCredits", nil)
+}
+
+// BoardDescription says "Widgets shown on your profile board"
+// in the language the app shows.
+//
+// Board editor text.
+func BoardDescription() string {
+	return Catalog.Say("boardDescription", nil)
+}
+
+// BoardDescription says "Widgets shown on your profile board"
+// in the language of msgs.
+//
+// Board editor text.
+func (msgs Messages) BoardDescription() string {
+	return Catalog.Format(msgs.locale, "boardDescription", nil)
+}
+
+// Active says "Active"
+// in the language the app shows.
+//
+// Solian i18n: active
+func Active() string {
+	return Catalog.Say("active", nil)
+}
+
+// Active says "Active"
+// in the language of msgs.
+//
+// Solian i18n: active
+func (msgs Messages) Active() string {
+	return Catalog.Format(msgs.locale, "active", nil)
+}
+
+// AddMessage says "Add Message"
+// in the language the app shows.
+//
+// Solian i18n: addMessage
+func AddMessage() string {
+	return Catalog.Say("addMessage", nil)
+}
+
+// AddMessage says "Add Message"
+// in the language of msgs.
+//
+// Solian i18n: addMessage
+func (msgs Messages) AddMessage() string {
+	return Catalog.Format(msgs.locale, "addMessage", nil)
+}
+
+// AddPersonalMessageForRecipient says "Add a personal message for the recipient"
+// in the language the app shows.
+//
+// Solian i18n: addPersonalMessageForRecipient
+func AddPersonalMessageForRecipient() string {
+	return Catalog.Say("addPersonalMessageForRecipient", nil)
+}
+
+// AddPersonalMessageForRecipient says "Add a personal message for the recipient"
+// in the language of msgs.
+//
+// Solian i18n: addPersonalMessageForRecipient
+func (msgs Messages) AddPersonalMessageForRecipient() string {
+	return Catalog.Format(msgs.locale, "addPersonalMessageForRecipient", nil)
+}
+
+// Afdian says "Afdian"
+// in the language the app shows.
+//
+// Solian i18n: afdian
+func Afdian() string {
+	return Catalog.Say("afdian", nil)
+}
+
+// Afdian says "Afdian"
+// in the language of msgs.
+//
+// Solian i18n: afdian
+func (msgs Messages) Afdian() string {
+	return Catalog.Format(msgs.locale, "afdian", nil)
+}
+
+// AppleIap says "App Store"
+// in the language the app shows.
+//
+// Solian i18n: appleIap
+func AppleIap() string {
+	return Catalog.Say("appleIap", nil)
+}
+
+// AppleIap says "App Store"
+// in the language of msgs.
+//
+// Solian i18n: appleIap
+func (msgs Messages) AppleIap() string {
+	return Catalog.Format(msgs.locale, "appleIap", nil)
+}
+
+// BillingCopyDate says "Purchase date"
+// in the language the app shows.
+//
+// Solian i18n: billingCopyDate
+func BillingCopyDate() string {
+	return Catalog.Say("billingCopyDate", nil)
+}
+
+// BillingCopyDate says "Purchase date"
+// in the language of msgs.
+//
+// Solian i18n: billingCopyDate
+func (msgs Messages) BillingCopyDate() string {
+	return Catalog.Format(msgs.locale, "billingCopyDate", nil)
+}
+
+// BillingCopyInternalOrderId says "Internal order ID"
+// in the language the app shows.
+//
+// Solian i18n: billingCopyInternalOrderId
+func BillingCopyInternalOrderId() string {
+	return Catalog.Say("billingCopyInternalOrderId", nil)
+}
+
+// BillingCopyInternalOrderId says "Internal order ID"
+// in the language of msgs.
+//
+// Solian i18n: billingCopyInternalOrderId
+func (msgs Messages) BillingCopyInternalOrderId() string {
+	return Catalog.Format(msgs.locale, "billingCopyInternalOrderId", nil)
+}
+
+// BillingCopyProviderOrderId says "Provider order ID"
+// in the language the app shows.
+//
+// Solian i18n: billingCopyProviderOrderId
+func BillingCopyProviderOrderId() string {
+	return Catalog.Say("billingCopyProviderOrderId", nil)
+}
+
+// BillingCopyProviderOrderId says "Provider order ID"
+// in the language of msgs.
+//
+// Solian i18n: billingCopyProviderOrderId
+func (msgs Messages) BillingCopyProviderOrderId() string {
+	return Catalog.Format(msgs.locale, "billingCopyProviderOrderId", nil)
+}
+
+// BillingCopyTitle says "Copy purchase detail"
+// in the language the app shows.
+//
+// Solian i18n: billingCopyTitle
+func BillingCopyTitle() string {
+	return Catalog.Say("billingCopyTitle", nil)
+}
+
+// BillingCopyTitle says "Copy purchase detail"
+// in the language of msgs.
+//
+// Solian i18n: billingCopyTitle
+func (msgs Messages) BillingCopyTitle() string {
+	return Catalog.Format(msgs.locale, "billingCopyTitle", nil)
+}
+
+// CancelGift says "Cancel Gift"
+// in the language the app shows.
+//
+// Solian i18n: cancelGift
+func CancelGift() string {
+	return Catalog.Say("cancelGift", nil)
+}
+
+// CancelGift says "Cancel Gift"
+// in the language of msgs.
+//
+// Solian i18n: cancelGift
+func (msgs Messages) CancelGift() string {
+	return Catalog.Format(msgs.locale, "cancelGift", nil)
+}
+
+// CancelGiftConfirm says "Are you sure you want to cancel this gift? This action cannot be undone."
+// in the language the app shows.
+//
+// Solian i18n: cancelGiftConfirm
+func CancelGiftConfirm() string {
+	return Catalog.Say("cancelGiftConfirm", nil)
+}
+
+// CancelGiftConfirm says "Are you sure you want to cancel this gift? This action cannot be undone."
+// in the language of msgs.
+//
+// Solian i18n: cancelGiftConfirm
+func (msgs Messages) CancelGiftConfirm() string {
+	return Catalog.Format(msgs.locale, "cancelGiftConfirm", nil)
+}
+
+// ChooseYourPlan says "Choose Your Plan"
+// in the language the app shows.
+//
+// Solian i18n: chooseYourPlan
+func ChooseYourPlan() string {
+	return Catalog.Say("chooseYourPlan", nil)
+}
+
+// ChooseYourPlan says "Choose Your Plan"
+// in the language of msgs.
+//
+// Solian i18n: chooseYourPlan
+func (msgs Messages) ChooseYourPlan() string {
+	return Catalog.Format(msgs.locale, "chooseYourPlan", nil)
+}
+
+// CodeLabel says "Code: "
+// in the language the app shows.
+//
+// Solian i18n: codeLabel
+func CodeLabel() string {
+	return Catalog.Say("codeLabel", nil)
+}
+
+// CodeLabel says "Code: "
+// in the language of msgs.
+//
+// Solian i18n: codeLabel
+func (msgs Messages) CodeLabel() string {
+	return Catalog.Format(msgs.locale, "codeLabel", nil)
+}
+
+// Confirm says "Confirm"
+// in the language the app shows.
+//
+// Solian i18n: confirm
+func Confirm() string {
+	return Catalog.Say("confirm", nil)
+}
+
+// Confirm says "Confirm"
+// in the language of msgs.
+//
+// Solian i18n: confirm
+func (msgs Messages) Confirm() string {
+	return Catalog.Format(msgs.locale, "confirm", nil)
+}
+
+// Copy says "Copy"
+// in the language the app shows.
+//
+// Solian i18n: copy
+func Copy() string {
+	return Catalog.Say("copy", nil)
+}
+
+// Copy says "Copy"
+// in the language of msgs.
+//
+// Solian i18n: copy
+func (msgs Messages) Copy() string {
+	return Catalog.Format(msgs.locale, "copy", nil)
+}
+
+// CopyToClipboardTooltip says "Copy to clipboard"
+// in the language the app shows.
+//
+// Solian i18n: copyToClipboardTooltip
+func CopyToClipboardTooltip() string {
+	return Catalog.Say("copyToClipboardTooltip", nil)
+}
+
+// CopyToClipboardTooltip says "Copy to clipboard"
+// in the language of msgs.
+//
+// Solian i18n: copyToClipboardTooltip
+func (msgs Messages) CopyToClipboardTooltip() string {
+	return Catalog.Format(msgs.locale, "copyToClipboardTooltip", nil)
+}
+
+// Done says "Done"
+// in the language the app shows.
+//
+// Solian i18n: done
+func Done() string {
+	return Catalog.Say("done", nil)
+}
+
+// Done says "Done"
+// in the language of msgs.
+//
+// Solian i18n: done
+func (msgs Messages) Done() string {
+	return Catalog.Format(msgs.locale, "done", nil)
+}
+
+// EnterGiftCode says "Enter gift code"
+// in the language the app shows.
+//
+// Solian i18n: enterGiftCode
+func EnterGiftCode() string {
+	return Catalog.Say("enterGiftCode", nil)
+}
+
+// EnterGiftCode says "Enter gift code"
+// in the language of msgs.
+//
+// Solian i18n: enterGiftCode
+func (msgs Messages) EnterGiftCode() string {
+	return Catalog.Format(msgs.locale, "enterGiftCode", nil)
+}
+
+// EnterGiftCodeToRedeem says "Enter gift code to redeem"
+// in the language the app shows.
+//
+// Solian i18n: enterGiftCodeToRedeem
+func EnterGiftCodeToRedeem() string {
+	return Catalog.Say("enterGiftCodeToRedeem", nil)
+}
+
+// EnterGiftCodeToRedeem says "Enter gift code to redeem"
+// in the language of msgs.
+//
+// Solian i18n: enterGiftCodeToRedeem
+func (msgs Messages) EnterGiftCodeToRedeem() string {
+	return Catalog.Format(msgs.locale, "enterGiftCodeToRedeem", nil)
+}
+
+// Expired says "Expired"
+// in the language the app shows.
+//
+// Solian i18n: expired
+func Expired() string {
+	return Catalog.Say("expired", nil)
+}
+
+// Expired says "Expired"
+// in the language of msgs.
+//
+// Solian i18n: expired
+func (msgs Messages) Expired() string {
+	return Catalog.Format(msgs.locale, "expired", nil)
+}
+
+// GiftCancelledSuccessfully says "Gift cancelled successfully"
+// in the language the app shows.
+//
+// Solian i18n: giftCancelledSuccessfully
+func GiftCancelledSuccessfully() string {
+	return Catalog.Say("giftCancelledSuccessfully", nil)
+}
+
+// GiftCancelledSuccessfully says "Gift cancelled successfully"
+// in the language of msgs.
+//
+// Solian i18n: giftCancelledSuccessfully
+func (msgs Messages) GiftCancelledSuccessfully() string {
+	return Catalog.Format(msgs.locale, "giftCancelledSuccessfully", nil)
+}
+
+// GiftCodeCopiedToClipboard says "Gift code copied to clipboard"
+// in the language the app shows.
+//
+// Solian i18n: giftCodeCopiedToClipboard
+func GiftCodeCopiedToClipboard() string {
+	return Catalog.Say("giftCodeCopiedToClipboard", nil)
+}
+
+// GiftCodeCopiedToClipboard says "Gift code copied to clipboard"
+// in the language of msgs.
+//
+// Solian i18n: giftCodeCopiedToClipboard
+func (msgs Messages) GiftCodeCopiedToClipboard() string {
+	return Catalog.Format(msgs.locale, "giftCodeCopiedToClipboard", nil)
+}
+
+// GiftHistory says "Gift History"
+// in the language the app shows.
+//
+// Solian i18n: giftHistory
+func GiftHistory() string {
+	return Catalog.Say("giftHistory", nil)
+}
+
+// GiftHistory says "Gift History"
+// in the language of msgs.
+//
+// Solian i18n: giftHistory
+func (msgs Messages) GiftHistory() string {
+	return Catalog.Format(msgs.locale, "giftHistory", nil)
+}
+
+// GiftPurchased says "Gift Purchased!"
+// in the language the app shows.
+//
+// Solian i18n: giftPurchased
+func GiftPurchased() string {
+	return Catalog.Say("giftPurchased", nil)
+}
+
+// GiftPurchased says "Gift Purchased!"
+// in the language of msgs.
+//
+// Solian i18n: giftPurchased
+func (msgs Messages) GiftPurchased() string {
+	return Catalog.Format(msgs.locale, "giftPurchased", nil)
+}
+
+// GiftRedeemed says "Gift Redeemed!"
+// in the language the app shows.
+//
+// Solian i18n: giftRedeemed
+func GiftRedeemed() string {
+	return Catalog.Say("giftRedeemed", nil)
+}
+
+// GiftRedeemed says "Gift Redeemed!"
+// in the language of msgs.
+//
+// Solian i18n: giftRedeemed
+func (msgs Messages) GiftRedeemed() string {
+	return Catalog.Format(msgs.locale, "giftRedeemed", nil)
+}
+
+// GiftRedeemedSuccessfully says "You have successfully redeemed the gift. Your new subscription is now active."
+// in the language the app shows.
+//
+// Solian i18n: giftRedeemedSuccessfully
+func GiftRedeemedSuccessfully() string {
+	return Catalog.Say("giftRedeemedSuccessfully", nil)
+}
+
+// GiftRedeemedSuccessfully says "You have successfully redeemed the gift. Your new subscription is now active."
+// in the language of msgs.
+//
+// Solian i18n: giftRedeemedSuccessfully
+func (msgs Messages) GiftRedeemedSuccessfully() string {
+	return Catalog.Format(msgs.locale, "giftRedeemedSuccessfully", nil)
+}
+
+// GiftStatusCancelled says "Cancelled"
+// in the language the app shows.
+//
+// Solian i18n: giftStatusCancelled
+func GiftStatusCancelled() string {
+	return Catalog.Say("giftStatusCancelled", nil)
+}
+
+// GiftStatusCancelled says "Cancelled"
+// in the language of msgs.
+//
+// Solian i18n: giftStatusCancelled
+func (msgs Messages) GiftStatusCancelled() string {
+	return Catalog.Format(msgs.locale, "giftStatusCancelled", nil)
+}
+
+// GiftStatusCreated says "Created"
+// in the language the app shows.
+//
+// Solian i18n: giftStatusCreated
+func GiftStatusCreated() string {
+	return Catalog.Say("giftStatusCreated", nil)
+}
+
+// GiftStatusCreated says "Created"
+// in the language of msgs.
+//
+// Solian i18n: giftStatusCreated
+func (msgs Messages) GiftStatusCreated() string {
+	return Catalog.Format(msgs.locale, "giftStatusCreated", nil)
+}
+
+// GiftStatusExpired says "Expired"
+// in the language the app shows.
+//
+// Solian i18n: giftStatusExpired
+func GiftStatusExpired() string {
+	return Catalog.Say("giftStatusExpired", nil)
+}
+
+// GiftStatusExpired says "Expired"
+// in the language of msgs.
+//
+// Solian i18n: giftStatusExpired
+func (msgs Messages) GiftStatusExpired() string {
+	return Catalog.Format(msgs.locale, "giftStatusExpired", nil)
+}
+
+// GiftStatusRedeemed says "Redeemed"
+// in the language the app shows.
+//
+// Solian i18n: giftStatusRedeemed
+func GiftStatusRedeemed() string {
+	return Catalog.Say("giftStatusRedeemed", nil)
+}
+
+// GiftStatusRedeemed says "Redeemed"
+// in the language of msgs.
+//
+// Solian i18n: giftStatusRedeemed
+func (msgs Messages) GiftStatusRedeemed() string {
+	return Catalog.Format(msgs.locale, "giftStatusRedeemed", nil)
+}
+
+// GiftStatusSent says "Sent"
+// in the language the app shows.
+//
+// Solian i18n: giftStatusSent
+func GiftStatusSent() string {
+	return Catalog.Say("giftStatusSent", nil)
+}
+
+// GiftStatusSent says "Sent"
+// in the language of msgs.
+//
+// Solian i18n: giftStatusSent
+func (msgs Messages) GiftStatusSent() string {
+	return Catalog.Format(msgs.locale, "giftStatusSent", nil)
+}
+
+// GiftStatusUnknown says "Unknown"
+// in the language the app shows.
+//
+// Solian i18n: giftStatusUnknown
+func GiftStatusUnknown() string {
+	return Catalog.Say("giftStatusUnknown", nil)
+}
+
+// GiftStatusUnknown says "Unknown"
+// in the language of msgs.
+//
+// Solian i18n: giftStatusUnknown
+func (msgs Messages) GiftStatusUnknown() string {
+	return Catalog.Format(msgs.locale, "giftStatusUnknown", nil)
+}
+
+// GiftSubscriptions says "Gift Subscriptions"
+// in the language the app shows.
+//
+// Solian i18n: giftSubscriptions
+func GiftSubscriptions() string {
+	return Catalog.Say("giftSubscriptions", nil)
+}
+
+// GiftSubscriptions says "Gift Subscriptions"
+// in the language of msgs.
+//
+// Solian i18n: giftSubscriptions
+func (msgs Messages) GiftSubscriptions() string {
+	return Catalog.Format(msgs.locale, "giftSubscriptions", nil)
+}
+
+// MembershipCancel says "Cancel Membership"
+// in the language the app shows.
+//
+// Solian i18n: membershipCancel
+func MembershipCancel() string {
+	return Catalog.Say("membershipCancel", nil)
+}
+
+// MembershipCancel says "Cancel Membership"
+// in the language of msgs.
+//
+// Solian i18n: membershipCancel
+func (msgs Messages) MembershipCancel() string {
+	return Catalog.Format(msgs.locale, "membershipCancel", nil)
+}
+
+// MembershipCancelConfirm says "Are you sure to cancel your membership?"
+// in the language the app shows.
+//
+// Solian i18n: membershipCancelConfirm
+func MembershipCancelConfirm() string {
+	return Catalog.Say("membershipCancelConfirm", nil)
+}
+
+// MembershipCancelConfirm says "Are you sure to cancel your membership?"
+// in the language of msgs.
+//
+// Solian i18n: membershipCancelConfirm
+func (msgs Messages) MembershipCancelConfirm() string {
+	return Catalog.Format(msgs.locale, "membershipCancelConfirm", nil)
+}
+
+// MembershipCancelHint says "Are you sure to cancel your membership? You will not be charged again. Your membership will remain active until the e…"
+// in the language the app shows.
+//
+// Solian i18n: membershipCancelHint
+func MembershipCancelHint() string {
+	return Catalog.Say("membershipCancelHint", nil)
+}
+
+// MembershipCancelHint says "Are you sure to cancel your membership? You will not be charged again. Your membership will remain active until the e…"
+// in the language of msgs.
+//
+// Solian i18n: membershipCancelHint
+func (msgs Messages) MembershipCancelHint() string {
+	return Catalog.Format(msgs.locale, "membershipCancelHint", nil)
+}
+
+// MembershipCancelSuccess says "Your membership has been successfully canceled."
+// in the language the app shows.
+//
+// Solian i18n: membershipCancelSuccess
+func MembershipCancelSuccess() string {
+	return Catalog.Say("membershipCancelSuccess", nil)
+}
+
+// MembershipCancelSuccess says "Your membership has been successfully canceled."
+// in the language of msgs.
+//
+// Solian i18n: membershipCancelSuccess
+func (msgs Messages) MembershipCancelSuccess() string {
+	return Catalog.Format(msgs.locale, "membershipCancelSuccess", nil)
+}
+
+// MembershipCurrentBadge says "Current"
+// in the language the app shows.
+//
+// Solian i18n: membershipCurrentBadge
+func MembershipCurrentBadge() string {
+	return Catalog.Say("membershipCurrentBadge", nil)
+}
+
+// MembershipCurrentBadge says "Current"
+// in the language of msgs.
+//
+// Solian i18n: membershipCurrentBadge
+func (msgs Messages) MembershipCurrentBadge() string {
+	return Catalog.Format(msgs.locale, "membershipCurrentBadge", nil)
+}
+
+// MembershipFeatureAllNova says "All Nova features"
+// in the language the app shows.
+//
+// Solian i18n: membershipFeatureAllNova
+func MembershipFeatureAllNova() string {
+	return Catalog.Say("membershipFeatureAllNova", nil)
+}
+
+// MembershipFeatureAllNova says "All Nova features"
+// in the language of msgs.
+//
+// Solian i18n: membershipFeatureAllNova
+func (msgs Messages) MembershipFeatureAllNova() string {
+	return Catalog.Format(msgs.locale, "membershipFeatureAllNova", nil)
+}
+
+// MembershipFeaturePrioritySupport says "Priority support"
+// in the language the app shows.
+//
+// Solian i18n: membershipFeaturePrioritySupport
+func MembershipFeaturePrioritySupport() string {
+	return Catalog.Say("membershipFeaturePrioritySupport", nil)
+}
+
+// MembershipFeaturePrioritySupport says "Priority support"
+// in the language of msgs.
+//
+// Solian i18n: membershipFeaturePrioritySupport
+func (msgs Messages) MembershipFeaturePrioritySupport() string {
+	return Catalog.Format(msgs.locale, "membershipFeaturePrioritySupport", nil)
+}
+
+// MembershipPurchaseSuccess says "Membership purchased successfully!"
+// in the language the app shows.
+//
+// Solian i18n: membershipPurchaseSuccess
+func MembershipPurchaseSuccess() string {
+	return Catalog.Say("membershipPurchaseSuccess", nil)
+}
+
+// MembershipPurchaseSuccess says "Membership purchased successfully!"
+// in the language of msgs.
+//
+// Solian i18n: membershipPurchaseSuccess
+func (msgs Messages) MembershipPurchaseSuccess() string {
+	return Catalog.Format(msgs.locale, "membershipPurchaseSuccess", nil)
+}
+
+// MembershipRestoreSuccess says "Membership restored successfully!"
+// in the language the app shows.
+//
+// Solian i18n: membershipRestoreSuccess
+func MembershipRestoreSuccess() string {
+	return Catalog.Say("membershipRestoreSuccess", nil)
+}
+
+// MembershipRestoreSuccess says "Membership restored successfully!"
+// in the language of msgs.
+//
+// Solian i18n: membershipRestoreSuccess
+func (msgs Messages) MembershipRestoreSuccess() string {
+	return Catalog.Format(msgs.locale, "membershipRestoreSuccess", nil)
+}
+
+// MembershipTierNova says "Nova"
+// in the language the app shows.
+//
+// Solian i18n: membershipTierNova
+func MembershipTierNova() string {
+	return Catalog.Say("membershipTierNova", nil)
+}
+
+// MembershipTierNova says "Nova"
+// in the language of msgs.
+//
+// Solian i18n: membershipTierNova
+func (msgs Messages) MembershipTierNova() string {
+	return Catalog.Format(msgs.locale, "membershipTierNova", nil)
+}
+
+// MembershipTierStellar says "Stellar"
+// in the language the app shows.
+//
+// Solian i18n: membershipTierStellar
+func MembershipTierStellar() string {
+	return Catalog.Say("membershipTierStellar", nil)
+}
+
+// MembershipTierStellar says "Stellar"
+// in the language of msgs.
+//
+// Solian i18n: membershipTierStellar
+func (msgs Messages) MembershipTierStellar() string {
+	return Catalog.Format(msgs.locale, "membershipTierStellar", nil)
+}
+
+// MembershipTierSupernova says "Supernova"
+// in the language the app shows.
+//
+// Solian i18n: membershipTierSupernova
+func MembershipTierSupernova() string {
+	return Catalog.Say("membershipTierSupernova", nil)
+}
+
+// MembershipTierSupernova says "Supernova"
+// in the language of msgs.
+//
+// Solian i18n: membershipTierSupernova
+func (msgs Messages) MembershipTierSupernova() string {
+	return Catalog.Format(msgs.locale, "membershipTierSupernova", nil)
+}
+
+// MembershipTierUnknown says "Unknown"
+// in the language the app shows.
+//
+// Solian i18n: membershipTierUnknown
+func MembershipTierUnknown() string {
+	return Catalog.Say("membershipTierUnknown", nil)
+}
+
+// MembershipTierUnknown says "Unknown"
+// in the language of msgs.
+//
+// Solian i18n: membershipTierUnknown
+func (msgs Messages) MembershipTierUnknown() string {
+	return Catalog.Format(msgs.locale, "membershipTierUnknown", nil)
+}
+
+// NameChangeCardPurchase says "Purchase"
+// in the language the app shows.
+//
+// Solian i18n: nameChangeCardPurchase
+func NameChangeCardPurchase() string {
+	return Catalog.Say("nameChangeCardPurchase", nil)
+}
+
+// NameChangeCardPurchase says "Purchase"
+// in the language of msgs.
+//
+// Solian i18n: nameChangeCardPurchase
+func (msgs Messages) NameChangeCardPurchase() string {
+	return Catalog.Format(msgs.locale, "nameChangeCardPurchase", nil)
+}
+
+// NoPurchasesToRestore says "No purchase to restore"
+// in the language the app shows.
+//
+// Solian i18n: noPurchasesToRestore
+func NoPurchasesToRestore() string {
+	return Catalog.Say("noPurchasesToRestore", nil)
+}
+
+// NoPurchasesToRestore says "No purchase to restore"
+// in the language of msgs.
+//
+// Solian i18n: noPurchasesToRestore
+func (msgs Messages) NoPurchasesToRestore() string {
+	return Catalog.Format(msgs.locale, "noPurchasesToRestore", nil)
+}
+
+// NoReceivedGifts says "No received gifts"
+// in the language the app shows.
+//
+// Solian i18n: noReceivedGifts
+func NoReceivedGifts() string {
+	return Catalog.Say("noReceivedGifts", nil)
+}
+
+// NoReceivedGifts says "No received gifts"
+// in the language of msgs.
+//
+// Solian i18n: noReceivedGifts
+func (msgs Messages) NoReceivedGifts() string {
+	return Catalog.Format(msgs.locale, "noReceivedGifts", nil)
+}
+
+// NoRecipientSelected says "No recipient selected"
+// in the language the app shows.
+//
+// Solian i18n: noRecipientSelected
+func NoRecipientSelected() string {
+	return Catalog.Say("noRecipientSelected", nil)
+}
+
+// NoRecipientSelected says "No recipient selected"
+// in the language of msgs.
+//
+// Solian i18n: noRecipientSelected
+func (msgs Messages) NoRecipientSelected() string {
+	return Catalog.Format(msgs.locale, "noRecipientSelected", nil)
+}
+
+// NoSentGifts says "No sent gifts"
+// in the language the app shows.
+//
+// Solian i18n: noSentGifts
+func NoSentGifts() string {
+	return Catalog.Say("noSentGifts", nil)
+}
+
+// NoSentGifts says "No sent gifts"
+// in the language of msgs.
+//
+// Solian i18n: noSentGifts
+func (msgs Messages) NoSentGifts() string {
+	return Catalog.Format(msgs.locale, "noSentGifts", nil)
+}
+
+// Ok says "OK"
+// in the language the app shows.
+//
+// Solian i18n: ok
+func Ok() string {
+	return Catalog.Say("ok", nil)
+}
+
+// Ok says "OK"
+// in the language of msgs.
+//
+// Solian i18n: ok
+func (msgs Messages) Ok() string {
+	return Catalog.Format(msgs.locale, "ok", nil)
+}
+
+// OpenGiftAnyoneCanRedeem says "This is an open gift that anyone can redeem."
+// in the language the app shows.
+//
+// Solian i18n: openGiftAnyoneCanRedeem
+func OpenGiftAnyoneCanRedeem() string {
+	return Catalog.Say("openGiftAnyoneCanRedeem", nil)
+}
+
+// OpenGiftAnyoneCanRedeem says "This is an open gift that anyone can redeem."
+// in the language of msgs.
+//
+// Solian i18n: openGiftAnyoneCanRedeem
+func (msgs Messages) OpenGiftAnyoneCanRedeem() string {
+	return Catalog.Format(msgs.locale, "openGiftAnyoneCanRedeem", nil)
+}
+
+// PaymentVerification says "Payment Verification"
+// in the language the app shows.
+//
+// Solian i18n: paymentVerification
+func PaymentVerification() string {
+	return Catalog.Say("paymentVerification", nil)
+}
+
+// PaymentVerification says "Payment Verification"
+// in the language of msgs.
+//
+// Solian i18n: paymentVerification
+func (msgs Messages) PaymentVerification() string {
+	return Catalog.Format(msgs.locale, "paymentVerification", nil)
+}
+
+// Pending says "Pending"
+// in the language the app shows.
+//
+// Solian i18n: pending
+func Pending() string {
+	return Catalog.Say("pending", nil)
+}
+
+// Pending says "Pending"
+// in the language of msgs.
+//
+// Solian i18n: pending
+func (msgs Messages) Pending() string {
+	return Catalog.Format(msgs.locale, "pending", nil)
+}
+
+// PersonalMessage says "Personal Message"
+// in the language the app shows.
+//
+// Solian i18n: personalMessage
+func PersonalMessage() string {
+	return Catalog.Say("personalMessage", nil)
+}
+
+// PersonalMessage says "Personal Message"
+// in the language of msgs.
+//
+// Solian i18n: personalMessage
+func (msgs Messages) PersonalMessage() string {
+	return Catalog.Format(msgs.locale, "personalMessage", nil)
+}
+
+// PricingAtCheckout says "Pricing at checkout"
+// in the language the app shows.
+//
+// Solian i18n: pricingAtCheckout
+func PricingAtCheckout() string {
+	return Catalog.Say("pricingAtCheckout", nil)
+}
+
+// PricingAtCheckout says "Pricing at checkout"
+// in the language of msgs.
+//
+// Solian i18n: pricingAtCheckout
+func (msgs Messages) PricingAtCheckout() string {
+	return Catalog.Format(msgs.locale, "pricingAtCheckout", nil)
+}
+
+// Purchase says "Purchase"
+// in the language the app shows.
+//
+// Solian i18n: purchase
+func Purchase() string {
+	return Catalog.Say("purchase", nil)
+}
+
+// Purchase says "Purchase"
+// in the language of msgs.
+//
+// Solian i18n: purchase
+func (msgs Messages) Purchase() string {
+	return Catalog.Format(msgs.locale, "purchase", nil)
+}
+
+// PurchaseAGift says "Purchase a Gift"
+// in the language the app shows.
+//
+// Solian i18n: purchaseAGift
+func PurchaseAGift() string {
+	return Catalog.Say("purchaseAGift", nil)
+}
+
+// PurchaseAGift says "Purchase a Gift"
+// in the language of msgs.
+//
+// Solian i18n: purchaseAGift
+func (msgs Messages) PurchaseAGift() string {
+	return Catalog.Format(msgs.locale, "purchaseAGift", nil)
+}
+
+// PurchaseGift says "Purchase Gift"
+// in the language the app shows.
+//
+// Solian i18n: purchaseGift
+func PurchaseGift() string {
+	return Catalog.Say("purchaseGift", nil)
+}
+
+// PurchaseGift says "Purchase Gift"
+// in the language of msgs.
+//
+// Solian i18n: purchaseGift
+func (msgs Messages) PurchaseGift() string {
+	return Catalog.Format(msgs.locale, "purchaseGift", nil)
+}
+
+// Quantity says "Quantity"
+// in the language the app shows.
+//
+// Solian i18n: quantity
+func Quantity() string {
+	return Catalog.Say("quantity", nil)
+}
+
+// Quantity says "Quantity"
+// in the language of msgs.
+//
+// Solian i18n: quantity
+func (msgs Messages) Quantity() string {
+	return Catalog.Format(msgs.locale, "quantity", nil)
+}
+
+// QuotaPurchase says "Buy Extra Quota"
+// in the language the app shows.
+//
+// Solian i18n: quotaPurchase
+func QuotaPurchase() string {
+	return Catalog.Say("quotaPurchase", nil)
+}
+
+// QuotaPurchase says "Buy Extra Quota"
+// in the language of msgs.
+//
+// Solian i18n: quotaPurchase
+func (msgs Messages) QuotaPurchase() string {
+	return Catalog.Format(msgs.locale, "quotaPurchase", nil)
+}
+
+// QuotaPurchaseDescription says "Buy extra storage quota valid for 30 days with Golden Points"
+// in the language the app shows.
+//
+// Solian i18n: quotaPurchaseDescription
+func QuotaPurchaseDescription() string {
+	return Catalog.Say("quotaPurchaseDescription", nil)
+}
+
+// QuotaPurchaseDescription says "Buy extra storage quota valid for 30 days with Golden Points"
+// in the language of msgs.
+//
+// Solian i18n: quotaPurchaseDescription
+func (msgs Messages) QuotaPurchaseDescription() string {
+	return Catalog.Format(msgs.locale, "quotaPurchaseDescription", nil)
+}
+
+// ReceivedGifts says "Received Gifts"
+// in the language the app shows.
+//
+// Solian i18n: receivedGifts
+func ReceivedGifts() string {
+	return Catalog.Say("receivedGifts", nil)
+}
+
+// ReceivedGifts says "Received Gifts"
+// in the language of msgs.
+//
+// Solian i18n: receivedGifts
+func (msgs Messages) ReceivedGifts() string {
+	return Catalog.Format(msgs.locale, "receivedGifts", nil)
+}
+
+// RedeemAGift says "Redeem a Gift"
+// in the language the app shows.
+//
+// Solian i18n: redeemAGift
+func RedeemAGift() string {
+	return Catalog.Say("redeemAGift", nil)
+}
+
+// RedeemAGift says "Redeem a Gift"
+// in the language of msgs.
+//
+// Solian i18n: redeemAGift
+func (msgs Messages) RedeemAGift() string {
+	return Catalog.Format(msgs.locale, "redeemAGift", nil)
+}
+
+// RestorePurchase says "Restore Purchase"
+// in the language the app shows.
+//
+// Solian i18n: restorePurchase
+func RestorePurchase() string {
+	return Catalog.Say("restorePurchase", nil)
+}
+
+// RestorePurchase says "Restore Purchase"
+// in the language of msgs.
+//
+// Solian i18n: restorePurchase
+func (msgs Messages) RestorePurchase() string {
+	return Catalog.Format(msgs.locale, "restorePurchase", nil)
+}
+
+// SelectRecipient says "Select Recipient"
+// in the language the app shows.
+//
+// Solian i18n: selectRecipient
+func SelectRecipient() string {
+	return Catalog.Say("selectRecipient", nil)
+}
+
+// SelectRecipient says "Select Recipient"
+// in the language of msgs.
+//
+// Solian i18n: selectRecipient
+func (msgs Messages) SelectRecipient() string {
+	return Catalog.Format(msgs.locale, "selectRecipient", nil)
+}
+
+// SelectedRecipient says "Selected recipient"
+// in the language the app shows.
+//
+// Solian i18n: selectedRecipient
+func SelectedRecipient() string {
+	return Catalog.Say("selectedRecipient", nil)
+}
+
+// SelectedRecipient says "Selected recipient"
+// in the language of msgs.
+//
+// Solian i18n: selectedRecipient
+func (msgs Messages) SelectedRecipient() string {
+	return Catalog.Format(msgs.locale, "selectedRecipient", nil)
+}
+
+// SentGifts says "Sent Gifts"
+// in the language the app shows.
+//
+// Solian i18n: sentGifts
+func SentGifts() string {
+	return Catalog.Say("sentGifts", nil)
+}
+
+// SentGifts says "Sent Gifts"
+// in the language of msgs.
+//
+// Solian i18n: sentGifts
+func (msgs Messages) SentGifts() string {
+	return Catalog.Format(msgs.locale, "sentGifts", nil)
+}
+
+// ShareCodeWithRecipient says "Share this code with the recipient to redeem the gift."
+// in the language the app shows.
+//
+// Solian i18n: shareCodeWithRecipient
+func ShareCodeWithRecipient() string {
+	return Catalog.Say("shareCodeWithRecipient", nil)
+}
+
+// ShareCodeWithRecipient says "Share this code with the recipient to redeem the gift."
+// in the language of msgs.
+//
+// Solian i18n: shareCodeWithRecipient
+func (msgs Messages) ShareCodeWithRecipient() string {
+	return Catalog.Format(msgs.locale, "shareCodeWithRecipient", nil)
+}
+
+// SkipRecipient says "Skip Recipient"
+// in the language the app shows.
+//
+// Solian i18n: skipRecipient
+func SkipRecipient() string {
+	return Catalog.Say("skipRecipient", nil)
+}
+
+// SkipRecipient says "Skip Recipient"
+// in the language of msgs.
+//
+// Solian i18n: skipRecipient
+func (msgs Messages) SkipRecipient() string {
+	return Catalog.Format(msgs.locale, "skipRecipient", nil)
+}
+
+// SourcePoints says "Source Points"
+// in the language the app shows.
+//
+// Solian i18n: sourcePoints
+func SourcePoints() string {
+	return Catalog.Say("sourcePoints", nil)
+}
+
+// SourcePoints says "Source Points"
+// in the language of msgs.
+//
+// Solian i18n: sourcePoints
+func (msgs Messages) SourcePoints() string {
+	return Catalog.Format(msgs.locale, "sourcePoints", nil)
+}
+
+// StellarBenefitCustomLabels says "Custom Labels"
+// in the language the app shows.
+//
+// Solian i18n: stellarBenefitCustomLabels
+func StellarBenefitCustomLabels() string {
+	return Catalog.Say("stellarBenefitCustomLabels", nil)
+}
+
+// StellarBenefitCustomLabels says "Custom Labels"
+// in the language of msgs.
+//
+// Solian i18n: stellarBenefitCustomLabels
+func (msgs Messages) StellarBenefitCustomLabels() string {
+	return Catalog.Format(msgs.locale, "stellarBenefitCustomLabels", nil)
+}
+
+// StellarBenefitExclusiveBadges says "Exclusive Badges"
+// in the language the app shows.
+//
+// Solian i18n: stellarBenefitExclusiveBadges
+func StellarBenefitExclusiveBadges() string {
+	return Catalog.Say("stellarBenefitExclusiveBadges", nil)
+}
+
+// StellarBenefitExclusiveBadges says "Exclusive Badges"
+// in the language of msgs.
+//
+// Solian i18n: stellarBenefitExclusiveBadges
+func (msgs Messages) StellarBenefitExclusiveBadges() string {
+	return Catalog.Format(msgs.locale, "stellarBenefitExclusiveBadges", nil)
+}
+
+// StellarBenefitGradientUsernameColors says "Gradient Username Colors"
+// in the language the app shows.
+//
+// Solian i18n: stellarBenefitGradientUsernameColors
+func StellarBenefitGradientUsernameColors() string {
+	return Catalog.Say("stellarBenefitGradientUsernameColors", nil)
+}
+
+// StellarBenefitGradientUsernameColors says "Gradient Username Colors"
+// in the language of msgs.
+//
+// Solian i18n: stellarBenefitGradientUsernameColors
+func (msgs Messages) StellarBenefitGradientUsernameColors() string {
+	return Catalog.Format(msgs.locale, "stellarBenefitGradientUsernameColors", nil)
+}
+
+// StellarBenefitLevelingBoost15 says "1.5x Leveling Boost"
+// in the language the app shows.
+//
+// Solian i18n: stellarBenefitLevelingBoost15
+func StellarBenefitLevelingBoost15() string {
+	return Catalog.Say("stellarBenefitLevelingBoost15", nil)
+}
+
+// StellarBenefitLevelingBoost15 says "1.5x Leveling Boost"
+// in the language of msgs.
+//
+// Solian i18n: stellarBenefitLevelingBoost15
+func (msgs Messages) StellarBenefitLevelingBoost15() string {
+	return Catalog.Format(msgs.locale, "stellarBenefitLevelingBoost15", nil)
+}
+
+// StellarBenefitLevelingBoost2 says "2x Leveling Boost"
+// in the language the app shows.
+//
+// Solian i18n: stellarBenefitLevelingBoost2
+func StellarBenefitLevelingBoost2() string {
+	return Catalog.Say("stellarBenefitLevelingBoost2", nil)
+}
+
+// StellarBenefitLevelingBoost2 says "2x Leveling Boost"
+// in the language of msgs.
+//
+// Solian i18n: stellarBenefitLevelingBoost2
+func (msgs Messages) StellarBenefitLevelingBoost2() string {
+	return Catalog.Format(msgs.locale, "stellarBenefitLevelingBoost2", nil)
+}
+
+// StellarBenefitLevelingBoost25 says "2.5x Leveling Boost"
+// in the language the app shows.
+//
+// Solian i18n: stellarBenefitLevelingBoost25
+func StellarBenefitLevelingBoost25() string {
+	return Catalog.Say("stellarBenefitLevelingBoost25", nil)
+}
+
+// StellarBenefitLevelingBoost25 says "2.5x Leveling Boost"
+// in the language of msgs.
+//
+// Solian i18n: stellarBenefitLevelingBoost25
+func (msgs Messages) StellarBenefitLevelingBoost25() string {
+	return Catalog.Format(msgs.locale, "stellarBenefitLevelingBoost25", nil)
+}
+
+// StellarBenefitLimitedUsernameColors says "Limited Username Colors"
+// in the language the app shows.
+//
+// Solian i18n: stellarBenefitLimitedUsernameColors
+func StellarBenefitLimitedUsernameColors() string {
+	return Catalog.Say("stellarBenefitLimitedUsernameColors", nil)
+}
+
+// StellarBenefitLimitedUsernameColors says "Limited Username Colors"
+// in the language of msgs.
+//
+// Solian i18n: stellarBenefitLimitedUsernameColors
+func (msgs Messages) StellarBenefitLimitedUsernameColors() string {
+	return Catalog.Format(msgs.locale, "stellarBenefitLimitedUsernameColors", nil)
+}
+
+// StellarBenefitRealmBotQuota says "Realm & Bot Quota (0-3)"
+// in the language the app shows.
+//
+// Solian i18n: stellarBenefitRealmBotQuota
+func StellarBenefitRealmBotQuota() string {
+	return Catalog.Say("stellarBenefitRealmBotQuota", nil)
+}
+
+// StellarBenefitRealmBotQuota says "Realm & Bot Quota (0-3)"
+// in the language of msgs.
+//
+// Solian i18n: stellarBenefitRealmBotQuota
+func (msgs Messages) StellarBenefitRealmBotQuota() string {
+	return Catalog.Format(msgs.locale, "stellarBenefitRealmBotQuota", nil)
+}
+
+// StellarBenefitSpecialPrivilege says "Special Privilege"
+// in the language the app shows.
+//
+// Solian i18n: stellarBenefitSpecialPrivilege
+func StellarBenefitSpecialPrivilege() string {
+	return Catalog.Say("stellarBenefitSpecialPrivilege", nil)
+}
+
+// StellarBenefitSpecialPrivilege says "Special Privilege"
+// in the language of msgs.
+//
+// Solian i18n: stellarBenefitSpecialPrivilege
+func (msgs Messages) StellarBenefitSpecialPrivilege() string {
+	return Catalog.Format(msgs.locale, "stellarBenefitSpecialPrivilege", nil)
+}
+
+// StellarBenefitTranslationService says "Translation Service"
+// in the language the app shows.
+//
+// Solian i18n: stellarBenefitTranslationService
+func StellarBenefitTranslationService() string {
+	return Catalog.Say("stellarBenefitTranslationService", nil)
+}
+
+// StellarBenefitTranslationService says "Translation Service"
+// in the language of msgs.
+//
+// Solian i18n: stellarBenefitTranslationService
+func (msgs Messages) StellarBenefitTranslationService() string {
+	return Catalog.Format(msgs.locale, "stellarBenefitTranslationService", nil)
+}
+
+// StellarBenefitUnlimitedUsernameColors says "Unlimited Username Colors"
+// in the language the app shows.
+//
+// Solian i18n: stellarBenefitUnlimitedUsernameColors
+func StellarBenefitUnlimitedUsernameColors() string {
+	return Catalog.Say("stellarBenefitUnlimitedUsernameColors", nil)
+}
+
+// StellarBenefitUnlimitedUsernameColors says "Unlimited Username Colors"
+// in the language of msgs.
+//
+// Solian i18n: stellarBenefitUnlimitedUsernameColors
+func (msgs Messages) StellarBenefitUnlimitedUsernameColors() string {
+	return Catalog.Format(msgs.locale, "stellarBenefitUnlimitedUsernameColors", nil)
+}
+
+// StellarBenefitVerificationEligible says "Verification Eligible"
+// in the language the app shows.
+//
+// Solian i18n: stellarBenefitVerificationEligible
+func StellarBenefitVerificationEligible() string {
+	return Catalog.Say("stellarBenefitVerificationEligible", nil)
+}
+
+// StellarBenefitVerificationEligible says "Verification Eligible"
+// in the language of msgs.
+//
+// Solian i18n: stellarBenefitVerificationEligible
+func (msgs Messages) StellarBenefitVerificationEligible() string {
+	return Catalog.Format(msgs.locale, "stellarBenefitVerificationEligible", nil)
+}
+
+// StellarBenefitsTitle says "Benefits"
+// in the language the app shows.
+//
+// Solian i18n: stellarBenefitsTitle
+func StellarBenefitsTitle() string {
+	return Catalog.Say("stellarBenefitsTitle", nil)
+}
+
+// StellarBenefitsTitle says "Benefits"
+// in the language of msgs.
+//
+// Solian i18n: stellarBenefitsTitle
+func (msgs Messages) StellarBenefitsTitle() string {
+	return Catalog.Format(msgs.locale, "stellarBenefitsTitle", nil)
+}
+
+// StellarDurationNote says "Each subscription lasts 30 days"
+// in the language the app shows.
+//
+// Solian i18n: stellarDurationNote
+func StellarDurationNote() string {
+	return Catalog.Say("stellarDurationNote", nil)
+}
+
+// StellarDurationNote says "Each subscription lasts 30 days"
+// in the language of msgs.
+//
+// Solian i18n: stellarDurationNote
+func (msgs Messages) StellarDurationNote() string {
+	return Catalog.Format(msgs.locale, "stellarDurationNote", nil)
+}
+
+// StellarFullBenefitsHint says "See the full benefits list on solian.app/pricing."
+// in the language the app shows.
+//
+// Solian i18n: stellarFullBenefitsHint
+func StellarFullBenefitsHint() string {
+	return Catalog.Say("stellarFullBenefitsHint", nil)
+}
+
+// StellarFullBenefitsHint says "See the full benefits list on solian.app/pricing."
+// in the language of msgs.
+//
+// Solian i18n: stellarFullBenefitsHint
+func (msgs Messages) StellarFullBenefitsHint() string {
+	return Catalog.Format(msgs.locale, "stellarFullBenefitsHint", nil)
+}
+
+// StellarMembership says "Stellar Membership"
+// in the language the app shows.
+//
+// Solian i18n: stellarMembership
+func StellarMembership() string {
+	return Catalog.Say("stellarMembership", nil)
+}
+
+// StellarMembership says "Stellar Membership"
+// in the language of msgs.
+//
+// Solian i18n: stellarMembership
+func (msgs Messages) StellarMembership() string {
+	return Catalog.Format(msgs.locale, "stellarMembership", nil)
+}
+
+// StellarPricingDescription says "See the full list of membership privileges on solian.app/pricing."
+// in the language the app shows.
+//
+// Solian i18n: stellarPricingDescription
+func StellarPricingDescription() string {
+	return Catalog.Say("stellarPricingDescription", nil)
+}
+
+// StellarPricingDescription says "See the full list of membership privileges on solian.app/pricing."
+// in the language of msgs.
+//
+// Solian i18n: stellarPricingDescription
+func (msgs Messages) StellarPricingDescription() string {
+	return Catalog.Format(msgs.locale, "stellarPricingDescription", nil)
+}
+
+// StellarPricingTitle says "Membership Benefits"
+// in the language the app shows.
+//
+// Solian i18n: stellarPricingTitle
+func StellarPricingTitle() string {
+	return Catalog.Say("stellarPricingTitle", nil)
+}
+
+// StellarPricingTitle says "Membership Benefits"
+// in the language of msgs.
+//
+// Solian i18n: stellarPricingTitle
+func (msgs Messages) StellarPricingTitle() string {
+	return Catalog.Format(msgs.locale, "stellarPricingTitle", nil)
+}
+
+// StellarProgramAbout says "Stellar Program unlocks more personalization settings on the Solar Network. And most importantly, it helps support th…"
+// in the language the app shows.
+//
+// Solian i18n: stellarProgramAbout
+func StellarProgramAbout() string {
+	return Catalog.Say("stellarProgramAbout", nil)
+}
+
+// StellarProgramAbout says "Stellar Program unlocks more personalization settings on the Solar Network. And most importantly, it helps support th…"
+// in the language of msgs.
+//
+// Solian i18n: stellarProgramAbout
+func (msgs Messages) StellarProgramAbout() string {
+	return Catalog.Format(msgs.locale, "stellarProgramAbout", nil)
+}
+
+// Store says "Store"
+// in the language the app shows.
+//
+// Solian i18n: store
+func Store() string {
+	return Catalog.Say("store", nil)
+}
+
+// Store says "Store"
+// in the language of msgs.
+//
+// Solian i18n: store
+func (msgs Messages) Store() string {
+	return Catalog.Format(msgs.locale, "store", nil)
+}
+
+// StoreBillingDescription says "Review purchase records"
+// in the language the app shows.
+//
+// Solian i18n: storeBillingDescription
+func StoreBillingDescription() string {
+	return Catalog.Say("storeBillingDescription", nil)
+}
+
+// StoreBillingDescription says "Review purchase records"
+// in the language of msgs.
+//
+// Solian i18n: storeBillingDescription
+func (msgs Messages) StoreBillingDescription() string {
+	return Catalog.Format(msgs.locale, "storeBillingDescription", nil)
+}
+
+// StoreBillingTitle says "Billing"
+// in the language the app shows.
+//
+// Solian i18n: storeBillingTitle
+func StoreBillingTitle() string {
+	return Catalog.Say("storeBillingTitle", nil)
+}
+
+// StoreBillingTitle says "Billing"
+// in the language of msgs.
+//
+// Solian i18n: storeBillingTitle
+func (msgs Messages) StoreBillingTitle() string {
+	return Catalog.Format(msgs.locale, "storeBillingTitle", nil)
+}
+
+// StoreGoldPurchaseExternalHint says "Complete the purchase in your browser. Golden Solar Points will appear after payment is confirmed."
+// in the language the app shows.
+//
+// Solian i18n: storeGoldPurchaseExternalHint
+func StoreGoldPurchaseExternalHint() string {
+	return Catalog.Say("storeGoldPurchaseExternalHint", nil)
+}
+
+// StoreGoldPurchaseExternalHint says "Complete the purchase in your browser. Golden Solar Points will appear after payment is confirmed."
+// in the language of msgs.
+//
+// Solian i18n: storeGoldPurchaseExternalHint
+func (msgs Messages) StoreGoldPurchaseExternalHint() string {
+	return Catalog.Format(msgs.locale, "storeGoldPurchaseExternalHint", nil)
+}
+
+// StoreGoldQuantityDescription says "Choose how many Golden Solar Point packs to purchase."
+// in the language the app shows.
+//
+// Solian i18n: storeGoldQuantityDescription
+func StoreGoldQuantityDescription() string {
+	return Catalog.Say("storeGoldQuantityDescription", nil)
+}
+
+// StoreGoldQuantityDescription says "Choose how many Golden Solar Point packs to purchase."
+// in the language of msgs.
+//
+// Solian i18n: storeGoldQuantityDescription
+func (msgs Messages) StoreGoldQuantityDescription() string {
+	return Catalog.Format(msgs.locale, "storeGoldQuantityDescription", nil)
+}
+
+// StoreGoldQuantityLimit says "Choose between 1 and 99 packs."
+// in the language the app shows.
+//
+// Solian i18n: storeGoldQuantityLimit
+func StoreGoldQuantityLimit() string {
+	return Catalog.Say("storeGoldQuantityLimit", nil)
+}
+
+// StoreGoldQuantityLimit says "Choose between 1 and 99 packs."
+// in the language of msgs.
+//
+// Solian i18n: storeGoldQuantityLimit
+func (msgs Messages) StoreGoldQuantityLimit() string {
+	return Catalog.Format(msgs.locale, "storeGoldQuantityLimit", nil)
+}
+
+// StoreGoldenPointsDescription says "Golden Solar Points are a separate currency used to purchase other Solar Network resources."
+// in the language the app shows.
+//
+// Solian i18n: storeGoldenPointsDescription
+func StoreGoldenPointsDescription() string {
+	return Catalog.Say("storeGoldenPointsDescription", nil)
+}
+
+// StoreGoldenPointsDescription says "Golden Solar Points are a separate currency used to purchase other Solar Network resources."
+// in the language of msgs.
+//
+// Solian i18n: storeGoldenPointsDescription
+func (msgs Messages) StoreGoldenPointsDescription() string {
+	return Catalog.Format(msgs.locale, "storeGoldenPointsDescription", nil)
+}
+
+// StoreGoldenPointsTitle says "Golden Solar Points"
+// in the language the app shows.
+//
+// Solian i18n: storeGoldenPointsTitle
+func StoreGoldenPointsTitle() string {
+	return Catalog.Say("storeGoldenPointsTitle", nil)
+}
+
+// StoreGoldenPointsTitle says "Golden Solar Points"
+// in the language of msgs.
+//
+// Solian i18n: storeGoldenPointsTitle
+func (msgs Messages) StoreGoldenPointsTitle() string {
+	return Catalog.Format(msgs.locale, "storeGoldenPointsTitle", nil)
+}
+
+// StoreNameChangeCardDescription says "Rename your account, realm, or publisher for 100 points."
+// in the language the app shows.
+//
+// Solian i18n: storeNameChangeCardDescription
+func StoreNameChangeCardDescription() string {
+	return Catalog.Say("storeNameChangeCardDescription", nil)
+}
+
+// StoreNameChangeCardDescription says "Rename your account, realm, or publisher for 100 points."
+// in the language of msgs.
+//
+// Solian i18n: storeNameChangeCardDescription
+func (msgs Messages) StoreNameChangeCardDescription() string {
+	return Catalog.Format(msgs.locale, "storeNameChangeCardDescription", nil)
+}
+
+// StoreNameChangeCardTitle says "Name Change Card"
+// in the language the app shows.
+//
+// Solian i18n: storeNameChangeCardTitle
+func StoreNameChangeCardTitle() string {
+	return Catalog.Say("storeNameChangeCardTitle", nil)
+}
+
+// StoreNameChangeCardTitle says "Name Change Card"
+// in the language of msgs.
+//
+// Solian i18n: storeNameChangeCardTitle
+func (msgs Messages) StoreNameChangeCardTitle() string {
+	return Catalog.Format(msgs.locale, "storeNameChangeCardTitle", nil)
+}
+
+// StoreQuantityTitle says "Choose quantity"
+// in the language the app shows.
+//
+// Solian i18n: storeQuantityTitle
+func StoreQuantityTitle() string {
+	return Catalog.Say("storeQuantityTitle", nil)
+}
+
+// StoreQuantityTitle says "Choose quantity"
+// in the language of msgs.
+//
+// Solian i18n: storeQuantityTitle
+func (msgs Messages) StoreQuantityTitle() string {
+	return Catalog.Format(msgs.locale, "storeQuantityTitle", nil)
+}
+
+// StoreSandboxWarning says "Sandbox/TestFlight purchases won't affect your production account. Download Solian from the App Store and make in-app…"
+// in the language the app shows.
+//
+// Solian i18n: storeSandboxWarning
+func StoreSandboxWarning() string {
+	return Catalog.Say("storeSandboxWarning", nil)
+}
+
+// StoreSandboxWarning says "Sandbox/TestFlight purchases won't affect your production account. Download Solian from the App Store and make in-app…"
+// in the language of msgs.
+//
+// Solian i18n: storeSandboxWarning
+func (msgs Messages) StoreSandboxWarning() string {
+	return Catalog.Format(msgs.locale, "storeSandboxWarning", nil)
+}
+
+// StoreSandboxWarningTitle says "App Store Sandbox Detected"
+// in the language the app shows.
+//
+// Solian i18n: storeSandboxWarningTitle
+func StoreSandboxWarningTitle() string {
+	return Catalog.Say("storeSandboxWarningTitle", nil)
+}
+
+// StoreSandboxWarningTitle says "App Store Sandbox Detected"
+// in the language of msgs.
+//
+// Solian i18n: storeSandboxWarningTitle
+func (msgs Messages) StoreSandboxWarningTitle() string {
+	return Catalog.Format(msgs.locale, "storeSandboxWarningTitle", nil)
+}
+
+// StoreTestingPurchase says "Testing"
+// in the language the app shows.
+//
+// Solian i18n: storeTestingPurchase
+func StoreTestingPurchase() string {
+	return Catalog.Say("storeTestingPurchase", nil)
+}
+
+// StoreTestingPurchase says "Testing"
+// in the language of msgs.
+//
+// Solian i18n: storeTestingPurchase
+func (msgs Messages) StoreTestingPurchase() string {
+	return Catalog.Format(msgs.locale, "storeTestingPurchase", nil)
+}
+
+// StoreTestingPurchaseDescription says "This purchase was made in a testing environment and has no real effect."
+// in the language the app shows.
+//
+// Solian i18n: storeTestingPurchaseDescription
+func StoreTestingPurchaseDescription() string {
+	return Catalog.Say("storeTestingPurchaseDescription", nil)
+}
+
+// StoreTestingPurchaseDescription says "This purchase was made in a testing environment and has no real effect."
+// in the language of msgs.
+//
+// Solian i18n: storeTestingPurchaseDescription
+func (msgs Messages) StoreTestingPurchaseDescription() string {
+	return Catalog.Format(msgs.locale, "storeTestingPurchaseDescription", nil)
+}
+
+// SubscribeNow says "Subscribe Now"
+// in the language the app shows.
+//
+// Solian i18n: subscribeNow
+func SubscribeNow() string {
+	return Catalog.Say("subscribeNow", nil)
+}
+
+// SubscribeNow says "Subscribe Now"
+// in the language of msgs.
+//
+// Solian i18n: subscribeNow
+func (msgs Messages) SubscribeNow() string {
+	return Catalog.Format(msgs.locale, "subscribeNow", nil)
+}
+
+// SubscriptionAutoRenewDisclaimer says "Auto-renewable subscription. Cancel anytime in App Store."
+// in the language the app shows.
+//
+// Solian i18n: subscriptionAutoRenewDisclaimer
+func SubscriptionAutoRenewDisclaimer() string {
+	return Catalog.Say("subscriptionAutoRenewDisclaimer", nil)
+}
+
+// SubscriptionAutoRenewDisclaimer says "Auto-renewable subscription. Cancel anytime in App Store."
+// in the language of msgs.
+//
+// Solian i18n: subscriptionAutoRenewDisclaimer
+func (msgs Messages) SubscriptionAutoRenewDisclaimer() string {
+	return Catalog.Format(msgs.locale, "subscriptionAutoRenewDisclaimer", nil)
+}
+
+// SubscriptionRecordPendingActivation says "Queued"
+// in the language the app shows.
+//
+// Solian i18n: subscriptionRecordPendingActivation
+func SubscriptionRecordPendingActivation() string {
+	return Catalog.Say("subscriptionRecordPendingActivation", nil)
+}
+
+// SubscriptionRecordPendingActivation says "Queued"
+// in the language of msgs.
+//
+// Solian i18n: subscriptionRecordPendingActivation
+func (msgs Messages) SubscriptionRecordPendingActivation() string {
+	return Catalog.Format(msgs.locale, "subscriptionRecordPendingActivation", nil)
+}
+
+// SubscriptionRecordsSheetTitle says "Subscription records"
+// in the language the app shows.
+//
+// Solian i18n: subscriptionRecordsSheetTitle
+func SubscriptionRecordsSheetTitle() string {
+	return Catalog.Say("subscriptionRecordsSheetTitle", nil)
+}
+
+// SubscriptionRecordsSheetTitle says "Subscription records"
+// in the language of msgs.
+//
+// Solian i18n: subscriptionRecordsSheetTitle
+func (msgs Messages) SubscriptionRecordsSheetTitle() string {
+	return Catalog.Format(msgs.locale, "subscriptionRecordsSheetTitle", nil)
+}
+
+// SubscriptionRecordsTitle says "Subscription records"
+// in the language the app shows.
+//
+// Solian i18n: subscriptionRecordsTitle
+func SubscriptionRecordsTitle() string {
+	return Catalog.Say("subscriptionRecordsTitle", nil)
+}
+
+// SubscriptionRecordsTitle says "Subscription records"
+// in the language of msgs.
+//
+// Solian i18n: subscriptionRecordsTitle
+func (msgs Messages) SubscriptionRecordsTitle() string {
+	return Catalog.Format(msgs.locale, "subscriptionRecordsTitle", nil)
+}
+
+// SwitchNow says "Switch now"
+// in the language the app shows.
+//
+// Solian i18n: switchNow
+func SwitchNow() string {
+	return Catalog.Say("switchNow", nil)
+}
+
+// SwitchNow says "Switch now"
+// in the language of msgs.
+//
+// Solian i18n: switchNow
+func (msgs Messages) SwitchNow() string {
+	return Catalog.Format(msgs.locale, "switchNow", nil)
+}
+
+// TermsLink says "Terms of Service"
+// in the language the app shows.
+//
+// Solian i18n: termsLink
+func TermsLink() string {
+	return Catalog.Say("termsLink", nil)
+}
+
+// TermsLink says "Terms of Service"
+// in the language of msgs.
+//
+// Solian i18n: termsLink
+func (msgs Messages) TermsLink() string {
+	return Catalog.Format(msgs.locale, "termsLink", nil)
+}
+
+// ThisWillBeAnOpenGift says "This will be an open gift"
+// in the language the app shows.
+//
+// Solian i18n: thisWillBeAnOpenGift
+func ThisWillBeAnOpenGift() string {
+	return Catalog.Say("thisWillBeAnOpenGift", nil)
+}
+
+// ThisWillBeAnOpenGift says "This will be an open gift"
+// in the language of msgs.
+//
+// Solian i18n: thisWillBeAnOpenGift
+func (msgs Messages) ThisWillBeAnOpenGift() string {
+	return Catalog.Format(msgs.locale, "thisWillBeAnOpenGift", nil)
+}
+
+// WalletBillingProviderAppleStore says "Apple Store"
+// in the language the app shows.
+//
+// Solian i18n: walletBillingProviderAppleStore
+func WalletBillingProviderAppleStore() string {
+	return Catalog.Say("walletBillingProviderAppleStore", nil)
+}
+
+// WalletBillingProviderAppleStore says "Apple Store"
+// in the language of msgs.
+//
+// Solian i18n: walletBillingProviderAppleStore
+func (msgs Messages) WalletBillingProviderAppleStore() string {
+	return Catalog.Format(msgs.locale, "walletBillingProviderAppleStore", nil)
+}
+
+// WalletBillingProviderGdp says "Golden Solar Points"
+// in the language the app shows.
+//
+// Solian i18n: walletBillingProviderGdp
+func WalletBillingProviderGdp() string {
+	return Catalog.Say("walletBillingProviderGdp", nil)
+}
+
+// WalletBillingProviderGdp says "Golden Solar Points"
+// in the language of msgs.
+//
+// Solian i18n: walletBillingProviderGdp
+func (msgs Messages) WalletBillingProviderGdp() string {
+	return Catalog.Format(msgs.locale, "walletBillingProviderGdp", nil)
+}
+
+// WalletBillingProviderOrder says "Order"
+// in the language the app shows.
+//
+// Solian i18n: walletBillingProviderOrder
+func WalletBillingProviderOrder() string {
+	return Catalog.Say("walletBillingProviderOrder", nil)
+}
+
+// WalletBillingProviderOrder says "Order"
+// in the language of msgs.
+//
+// Solian i18n: walletBillingProviderOrder
+func (msgs Messages) WalletBillingProviderOrder() string {
+	return Catalog.Format(msgs.locale, "walletBillingProviderOrder", nil)
+}
+
+// StoreTitle says "Store"
+// in the language the app shows.
+//
+// Store page title.
+func StoreTitle() string {
+	return Catalog.Say("storeTitle", nil)
+}
+
+// StoreTitle says "Store"
+// in the language of msgs.
+//
+// Store page title.
+func (msgs Messages) StoreTitle() string {
+	return Catalog.Format(msgs.locale, "storeTitle", nil)
+}
+
+// StoreTiersTitle says "Membership plans"
+// in the language the app shows.
+//
+// Store tiers heading.
+func StoreTiersTitle() string {
+	return Catalog.Say("storeTiersTitle", nil)
+}
+
+// StoreTiersTitle says "Membership plans"
+// in the language of msgs.
+//
+// Store tiers heading.
+func (msgs Messages) StoreTiersTitle() string {
+	return Catalog.Format(msgs.locale, "storeTiersTitle", nil)
+}
+
+// StoreCurrentPlan says "Current plan"
+// in the language the app shows.
+//
+// Store current subscription heading.
+func StoreCurrentPlan() string {
+	return Catalog.Say("storeCurrentPlan", nil)
+}
+
+// StoreCurrentPlan says "Current plan"
+// in the language of msgs.
+//
+// Store current subscription heading.
+func (msgs Messages) StoreCurrentPlan() string {
+	return Catalog.Format(msgs.locale, "storeCurrentPlan", nil)
+}
+
+// StoreRenewsAt says "Renews {time}"
+// in the language the app shows.
+//
+// Current subscription renewal.
+func StoreRenewsAt(time_ string) string {
+	return Catalog.Say("storeRenewsAt", map[string]any{"time": time_})
+}
+
+// StoreRenewsAt says "Renews {time}"
+// in the language of msgs.
+//
+// Current subscription renewal.
+func (msgs Messages) StoreRenewsAt(time_ string) string {
+	return Catalog.Format(msgs.locale, "storeRenewsAt", map[string]any{"time": time_})
+}
+
+// StoreExpiresAt says "Expires {time}"
+// in the language the app shows.
+//
+// Current subscription end.
+func StoreExpiresAt(time_ string) string {
+	return Catalog.Say("storeExpiresAt", map[string]any{"time": time_})
+}
+
+// StoreExpiresAt says "Expires {time}"
+// in the language of msgs.
+//
+// Current subscription end.
+func (msgs Messages) StoreExpiresAt(time_ string) string {
+	return Catalog.Format(msgs.locale, "storeExpiresAt", map[string]any{"time": time_})
+}
+
+// StoreCancelConfirm says "Cancel this membership? It stays active until the end of the current period."
+// in the language the app shows.
+//
+// Cancel subscription confirmation body.
+func StoreCancelConfirm() string {
+	return Catalog.Say("storeCancelConfirm", nil)
+}
+
+// StoreCancelConfirm says "Cancel this membership? It stays active until the end of the current period."
+// in the language of msgs.
+//
+// Cancel subscription confirmation body.
+func (msgs Messages) StoreCancelConfirm() string {
+	return Catalog.Format(msgs.locale, "storeCancelConfirm", nil)
+}
+
+// StoreGiftCodeCopied says "Gift code copied"
+// in the language the app shows.
+//
+// Toast after copying a gift code.
+func StoreGiftCodeCopied() string {
+	return Catalog.Say("storeGiftCodeCopied", nil)
+}
+
+// StoreGiftCodeCopied says "Gift code copied"
+// in the language of msgs.
+//
+// Toast after copying a gift code.
+func (msgs Messages) StoreGiftCodeCopied() string {
+	return Catalog.Format(msgs.locale, "storeGiftCodeCopied", nil)
+}
+
+// StoreGiftCode says "Gift code"
+// in the language the app shows.
+//
+// Gift code field label.
+func StoreGiftCode() string {
+	return Catalog.Say("storeGiftCode", nil)
+}
+
+// StoreGiftCode says "Gift code"
+// in the language of msgs.
+//
+// Gift code field label.
+func (msgs Messages) StoreGiftCode() string {
+	return Catalog.Format(msgs.locale, "storeGiftCode", nil)
+}
+
+// StoreGiftPlan says "Gift plan"
+// in the language the app shows.
+//
+// Gift purchase plan label.
+func StoreGiftPlan() string {
+	return Catalog.Say("storeGiftPlan", nil)
+}
+
+// StoreGiftPlan says "Gift plan"
+// in the language of msgs.
+//
+// Gift purchase plan label.
+func (msgs Messages) StoreGiftPlan() string {
+	return Catalog.Format(msgs.locale, "storeGiftPlan", nil)
+}
+
+// StoreGiftRecipientSearch says "Recipient (optional)"
+// in the language the app shows.
+//
+// Gift recipient search placeholder.
+func StoreGiftRecipientSearch() string {
+	return Catalog.Say("storeGiftRecipientSearch", nil)
+}
+
+// StoreGiftRecipientSearch says "Recipient (optional)"
+// in the language of msgs.
+//
+// Gift recipient search placeholder.
+func (msgs Messages) StoreGiftRecipientSearch() string {
+	return Catalog.Format(msgs.locale, "storeGiftRecipientSearch", nil)
+}
+
+// StoreGiftMessage says "Message (optional)"
+// in the language the app shows.
+//
+// Gift message field.
+func StoreGiftMessage() string {
+	return Catalog.Say("storeGiftMessage", nil)
+}
+
+// StoreGiftMessage says "Message (optional)"
+// in the language of msgs.
+//
+// Gift message field.
+func (msgs Messages) StoreGiftMessage() string {
+	return Catalog.Format(msgs.locale, "storeGiftMessage", nil)
+}
+
+// StoreBillingEmpty says "No billing records yet"
+// in the language the app shows.
+//
+// Billing dialog empty.
+func StoreBillingEmpty() string {
+	return Catalog.Say("storeBillingEmpty", nil)
+}
+
+// StoreBillingEmpty says "No billing records yet"
+// in the language of msgs.
+//
+// Billing dialog empty.
+func (msgs Messages) StoreBillingEmpty() string {
+	return Catalog.Format(msgs.locale, "storeBillingEmpty", nil)
+}
+
+// StoreRedeem says "Redeem"
+// in the language the app shows.
+//
+// Redeem gift button.
+func StoreRedeem() string {
+	return Catalog.Say("storeRedeem", nil)
+}
+
+// StoreRedeem says "Redeem"
+// in the language of msgs.
+//
+// Redeem gift button.
+func (msgs Messages) StoreRedeem() string {
+	return Catalog.Format(msgs.locale, "storeRedeem", nil)
+}
+
+// StoreGiftCodeRequired says "Enter a gift code."
+// in the language the app shows.
+//
+// Gift redeem validation.
+func StoreGiftCodeRequired() string {
+	return Catalog.Say("storeGiftCodeRequired", nil)
+}
+
+// StoreGiftCodeRequired says "Enter a gift code."
+// in the language of msgs.
+//
+// Gift redeem validation.
+func (msgs Messages) StoreGiftCodeRequired() string {
+	return Catalog.Format(msgs.locale, "storeGiftCodeRequired", nil)
+}
+
+// StoreBuyGift says "Buy gift"
+// in the language the app shows.
+//
+// Gift purchase submit button.
+func StoreBuyGift() string {
+	return Catalog.Say("storeBuyGift", nil)
+}
+
+// StoreBuyGift says "Buy gift"
+// in the language of msgs.
+//
+// Gift purchase submit button.
+func (msgs Messages) StoreBuyGift() string {
+	return Catalog.Format(msgs.locale, "storeBuyGift", nil)
+}
+
+// StorePlanMonths says "{months} months"
+// in the language the app shows.
+//
+// Subscription quantity choice.
+func StorePlanMonths(months int) string {
+	return Catalog.Say("storePlanMonths", map[string]any{"months": months})
+}
+
+// StorePlanMonths says "{months} months"
+// in the language of msgs.
+//
+// Subscription quantity choice.
+func (msgs Messages) StorePlanMonths(months int) string {
+	return Catalog.Format(msgs.locale, "storePlanMonths", map[string]any{"months": months})
+}
+
+// StoreSwitchPlan says "Switch to this plan"
+// in the language the app shows.
+//
+// Activate queued subscription button.
+func StoreSwitchPlan() string {
+	return Catalog.Say("storeSwitchPlan", nil)
+}
+
+// StoreSwitchPlan says "Switch to this plan"
+// in the language of msgs.
+//
+// Activate queued subscription button.
+func (msgs Messages) StoreSwitchPlan() string {
+	return Catalog.Format(msgs.locale, "storeSwitchPlan", nil)
+}
+
+// StoreNextPlan says "Queued plan"
+// in the language the app shows.
+//
+// Next subscription heading.
+func StoreNextPlan() string {
+	return Catalog.Say("storeNextPlan", nil)
+}
+
+// StoreNextPlan says "Queued plan"
+// in the language of msgs.
+//
+// Next subscription heading.
+func (msgs Messages) StoreNextPlan() string {
+	return Catalog.Format(msgs.locale, "storeNextPlan", nil)
+}
+
+// StorePurchaseSuccess says "Membership updated"
+// in the language the app shows.
+//
+// Store purchase success.
+func StorePurchaseSuccess() string {
+	return Catalog.Say("storePurchaseSuccess", nil)
+}
+
+// StorePurchaseSuccess says "Membership updated"
+// in the language of msgs.
+//
+// Store purchase success.
+func (msgs Messages) StorePurchaseSuccess() string {
+	return Catalog.Format(msgs.locale, "storePurchaseSuccess", nil)
+}
+
+// StoreGiftPurchaseSuccess says "Gift purchased"
+// in the language the app shows.
+//
+// Store gift purchase success.
+func StoreGiftPurchaseSuccess() string {
+	return Catalog.Say("storeGiftPurchaseSuccess", nil)
+}
+
+// StoreGiftPurchaseSuccess says "Gift purchased"
+// in the language of msgs.
+//
+// Store gift purchase success.
+func (msgs Messages) StoreGiftPurchaseSuccess() string {
+	return Catalog.Format(msgs.locale, "storeGiftPurchaseSuccess", nil)
+}
+
+// StoreGiftHistory says "Gift history"
+// in the language the app shows.
+//
+// Store gift history button.
+func StoreGiftHistory() string {
+	return Catalog.Say("storeGiftHistory", nil)
+}
+
+// StoreGiftHistory says "Gift history"
+// in the language of msgs.
+//
+// Store gift history button.
+func (msgs Messages) StoreGiftHistory() string {
+	return Catalog.Format(msgs.locale, "storeGiftHistory", nil)
+}
+
+// StoreBilling says "Billing"
+// in the language the app shows.
+//
+// Store billing button.
+func StoreBilling() string {
+	return Catalog.Say("storeBilling", nil)
+}
+
+// StoreBilling says "Billing"
+// in the language of msgs.
+//
+// Store billing button.
+func (msgs Messages) StoreBilling() string {
+	return Catalog.Format(msgs.locale, "storeBilling", nil)
+}
+
+// NoTiersAvailable says "No tiers available"
+// in the language the app shows.
+//
+// Store: no subscription tiers.
+func NoTiersAvailable() string {
+	return Catalog.Say("noTiersAvailable", nil)
+}
+
+// NoTiersAvailable says "No tiers available"
+// in the language of msgs.
+//
+// Store: no subscription tiers.
+func (msgs Messages) NoTiersAvailable() string {
+	return Catalog.Format(msgs.locale, "noTiersAvailable", nil)
+}
+
+// StellarProgram says "Stellar Program"
+// in the language the app shows.
+//
+// Stellar Program card title.
+func StellarProgram() string {
+	return Catalog.Say("stellarProgram", nil)
+}
+
+// StellarProgram says "Stellar Program"
+// in the language of msgs.
+//
+// Stellar Program card title.
+func (msgs Messages) StellarProgram() string {
+	return Catalog.Format(msgs.locale, "stellarProgram", nil)
+}
+
+// Inactive says "Inactive"
+// in the language the app shows.
+//
+// Generic inactive label.
+func Inactive() string {
+	return Catalog.Say("inactive", nil)
+}
+
+// Inactive says "Inactive"
+// in the language of msgs.
+//
+// Generic inactive label.
+func (msgs Messages) Inactive() string {
+	return Catalog.Format(msgs.locale, "inactive", nil)
+}
+
+// ChatBreak says "Take a Break"
+// in the language the app shows.
+//
+// Solian i18n: chatBreak
+func ChatBreak() string {
+	return Catalog.Say("chatBreak", nil)
+}
+
+// ChatBreak says "Take a Break"
+// in the language of msgs.
+//
+// Solian i18n: chatBreak
+func (msgs Messages) ChatBreak() string {
+	return Catalog.Format(msgs.locale, "chatBreak", nil)
+}
+
+// ChatBreakActive says "Break Active"
+// in the language the app shows.
+//
+// Solian i18n: chatBreakActive
+func ChatBreakActive() string {
+	return Catalog.Say("chatBreakActive", nil)
+}
+
+// ChatBreakActive says "Break Active"
+// in the language of msgs.
+//
+// Solian i18n: chatBreakActive
+func (msgs Messages) ChatBreakActive() string {
+	return Catalog.Format(msgs.locale, "chatBreakActive", nil)
+}
+
+// ChatBreakCleared says "Chat break has been cleared."
+// in the language the app shows.
+//
+// Solian i18n: chatBreakCleared
+func ChatBreakCleared() string {
+	return Catalog.Say("chatBreakCleared", nil)
+}
+
+// ChatBreakCleared says "Chat break has been cleared."
+// in the language of msgs.
+//
+// Solian i18n: chatBreakCleared
+func (msgs Messages) ChatBreakCleared() string {
+	return Catalog.Format(msgs.locale, "chatBreakCleared", nil)
+}
+
+// ChatBreakCustom says "Custom duration"
+// in the language the app shows.
+//
+// Solian i18n: chatBreakCustom
+func ChatBreakCustom() string {
+	return Catalog.Say("chatBreakCustom", nil)
+}
+
+// ChatBreakCustom says "Custom duration"
+// in the language of msgs.
+//
+// Solian i18n: chatBreakCustom
+func (msgs Messages) ChatBreakCustom() string {
+	return Catalog.Format(msgs.locale, "chatBreakCustom", nil)
+}
+
+// ChatBreakCustomMinutes says "Custom (minutes)"
+// in the language the app shows.
+//
+// Solian i18n: chatBreakCustomMinutes
+func ChatBreakCustomMinutes() string {
+	return Catalog.Say("chatBreakCustomMinutes", nil)
+}
+
+// ChatBreakCustomMinutes says "Custom (minutes)"
+// in the language of msgs.
+//
+// Solian i18n: chatBreakCustomMinutes
+func (msgs Messages) ChatBreakCustomMinutes() string {
+	return Catalog.Format(msgs.locale, "chatBreakCustomMinutes", nil)
+}
+
+// ChatBreakDescription says "Set a time, before that time, your notification level will be metions only, to take a break of the current topic they…"
+// in the language the app shows.
+//
+// Solian i18n: chatBreakDescription
+func ChatBreakDescription() string {
+	return Catalog.Say("chatBreakDescription", nil)
+}
+
+// ChatBreakDescription says "Set a time, before that time, your notification level will be metions only, to take a break of the current topic they…"
+// in the language of msgs.
+//
+// Solian i18n: chatBreakDescription
+func (msgs Messages) ChatBreakDescription() string {
+	return Catalog.Format(msgs.locale, "chatBreakDescription", nil)
+}
+
+// ChatBreakEnterMinutes says "Enter minutes"
+// in the language the app shows.
+//
+// Solian i18n: chatBreakEnterMinutes
+func ChatBreakEnterMinutes() string {
+	return Catalog.Say("chatBreakEnterMinutes", nil)
+}
+
+// ChatBreakEnterMinutes says "Enter minutes"
+// in the language of msgs.
+//
+// Solian i18n: chatBreakEnterMinutes
+func (msgs Messages) ChatBreakEnterMinutes() string {
+	return Catalog.Format(msgs.locale, "chatBreakEnterMinutes", nil)
+}
+
+// ChatBreakQuickOptions says "Quick Options"
+// in the language the app shows.
+//
+// Solian i18n: chatBreakQuickOptions
+func ChatBreakQuickOptions() string {
+	return Catalog.Say("chatBreakQuickOptions", nil)
+}
+
+// ChatBreakQuickOptions says "Quick Options"
+// in the language of msgs.
+//
+// Solian i18n: chatBreakQuickOptions
+func (msgs Messages) ChatBreakQuickOptions() string {
+	return Catalog.Format(msgs.locale, "chatBreakQuickOptions", nil)
+}
+
+// ChatNotifyLevel says "Notify Level"
+// in the language the app shows.
+//
+// Solian i18n: chatNotifyLevel
+func ChatNotifyLevel() string {
+	return Catalog.Say("chatNotifyLevel", nil)
+}
+
+// ChatNotifyLevel says "Notify Level"
+// in the language of msgs.
+//
+// Solian i18n: chatNotifyLevel
+func (msgs Messages) ChatNotifyLevel() string {
+	return Catalog.Format(msgs.locale, "chatNotifyLevel", nil)
+}
+
+// ChatRoomPinned says "Chat room pinned successfully."
+// in the language the app shows.
+//
+// Solian i18n: chatRoomPinned
+func ChatRoomPinned() string {
+	return Catalog.Say("chatRoomPinned", nil)
+}
+
+// ChatRoomPinned says "Chat room pinned successfully."
+// in the language of msgs.
+//
+// Solian i18n: chatRoomPinned
+func (msgs Messages) ChatRoomPinned() string {
+	return Catalog.Format(msgs.locale, "chatRoomPinned", nil)
+}
+
+// ChatRoomShareHint says "Anyone can preview and join this room with the link or QR code."
+// in the language the app shows.
+//
+// Solian i18n: chatRoomShareHint
+func ChatRoomShareHint() string {
+	return Catalog.Say("chatRoomShareHint", nil)
+}
+
+// ChatRoomShareHint says "Anyone can preview and join this room with the link or QR code."
+// in the language of msgs.
+//
+// Solian i18n: chatRoomShareHint
+func (msgs Messages) ChatRoomShareHint() string {
+	return Catalog.Format(msgs.locale, "chatRoomShareHint", nil)
+}
+
+// ChatRoomUnpinned says "Chat room unpinned successfully."
+// in the language the app shows.
+//
+// Solian i18n: chatRoomUnpinned
+func ChatRoomUnpinned() string {
+	return Catalog.Say("chatRoomUnpinned", nil)
+}
+
+// ChatRoomUnpinned says "Chat room unpinned successfully."
+// in the language of msgs.
+//
+// Solian i18n: chatRoomUnpinned
+func (msgs Messages) ChatRoomUnpinned() string {
+	return Catalog.Format(msgs.locale, "chatRoomUnpinned", nil)
+}
+
+// ClearChatIdentity says "Clear Chat Identity"
+// in the language the app shows.
+//
+// Solian i18n: clearChatIdentity
+func ClearChatIdentity() string {
+	return Catalog.Say("clearChatIdentity", nil)
+}
+
+// ClearChatIdentity says "Clear Chat Identity"
+// in the language of msgs.
+//
+// Solian i18n: clearChatIdentity
+func (msgs Messages) ClearChatIdentity() string {
+	return Catalog.Format(msgs.locale, "clearChatIdentity", nil)
+}
+
+// ClearChatIdentityHint says "Are you sure you want to clear your chat identity? This will remove your custom nickname for this chat. This action c…"
+// in the language the app shows.
+//
+// Solian i18n: clearChatIdentityHint
+func ClearChatIdentityHint() string {
+	return Catalog.Say("clearChatIdentityHint", nil)
+}
+
+// ClearChatIdentityHint says "Are you sure you want to clear your chat identity? This will remove your custom nickname for this chat. This action c…"
+// in the language of msgs.
+//
+// Solian i18n: clearChatIdentityHint
+func (msgs Messages) ClearChatIdentityHint() string {
+	return Catalog.Format(msgs.locale, "clearChatIdentityHint", nil)
+}
+
+// Collapse says "Collapse"
+// in the language the app shows.
+//
+// Solian i18n: collapse
+func Collapse() string {
+	return Catalog.Say("collapse", nil)
+}
+
+// Collapse says "Collapse"
+// in the language of msgs.
+//
+// Solian i18n: collapse
+func (msgs Messages) Collapse() string {
+	return Catalog.Format(msgs.locale, "collapse", nil)
+}
+
+// Copied says "Copied"
+// in the language the app shows.
+//
+// Solian i18n: copied
+func Copied() string {
+	return Catalog.Say("copied", nil)
+}
+
+// Copied says "Copied"
+// in the language of msgs.
+//
+// Solian i18n: copied
+func (msgs Messages) Copied() string {
+	return Catalog.Format(msgs.locale, "copied", nil)
+}
+
+// DeleteChatRoom says "Delete Room"
+// in the language the app shows.
+//
+// Solian i18n: deleteChatRoom
+func DeleteChatRoom() string {
+	return Catalog.Say("deleteChatRoom", nil)
+}
+
+// DeleteChatRoom says "Delete Room"
+// in the language of msgs.
+//
+// Solian i18n: deleteChatRoom
+func (msgs Messages) DeleteChatRoom() string {
+	return Catalog.Format(msgs.locale, "deleteChatRoom", nil)
+}
+
+// DeleteChatRoomHint says "Are you sure to delete this room? This action cannot be undone."
+// in the language the app shows.
+//
+// Solian i18n: deleteChatRoomHint
+func DeleteChatRoomHint() string {
+	return Catalog.Say("deleteChatRoomHint", nil)
+}
+
+// DeleteChatRoomHint says "Are you sure to delete this room? This action cannot be undone."
+// in the language of msgs.
+//
+// Solian i18n: deleteChatRoomHint
+func (msgs Messages) DeleteChatRoomHint() string {
+	return Catalog.Format(msgs.locale, "deleteChatRoomHint", nil)
+}
+
+// DescriptionNone says "No description yet."
+// in the language the app shows.
+//
+// Solian i18n: descriptionNone
+func DescriptionNone() string {
+	return Catalog.Say("descriptionNone", nil)
+}
+
+// DescriptionNone says "No description yet."
+// in the language of msgs.
+//
+// Solian i18n: descriptionNone
+func (msgs Messages) DescriptionNone() string {
+	return Catalog.Format(msgs.locale, "descriptionNone", nil)
+}
+
+// DownloadBatchSizeHint says "Downloading more messages will take longer but allows searching through more history."
+// in the language the app shows.
+//
+// Solian i18n: downloadBatchSizeHint
+func DownloadBatchSizeHint() string {
+	return Catalog.Say("downloadBatchSizeHint", nil)
+}
+
+// DownloadBatchSizeHint says "Downloading more messages will take longer but allows searching through more history."
+// in the language of msgs.
+//
+// Solian i18n: downloadBatchSizeHint
+func (msgs Messages) DownloadBatchSizeHint() string {
+	return Catalog.Format(msgs.locale, "downloadBatchSizeHint", nil)
+}
+
+// DownloadMoreMessages says "Download More Messages"
+// in the language the app shows.
+//
+// Solian i18n: downloadMoreMessages
+func DownloadMoreMessages() string {
+	return Catalog.Say("downloadMoreMessages", nil)
+}
+
+// DownloadMoreMessages says "Download More Messages"
+// in the language of msgs.
+//
+// Solian i18n: downloadMoreMessages
+func (msgs Messages) DownloadMoreMessages() string {
+	return Catalog.Format(msgs.locale, "downloadMoreMessages", nil)
+}
+
+// DownloadMoreMessagesDescription says "Download additional messages from the server to search through older conversations."
+// in the language the app shows.
+//
+// Solian i18n: downloadMoreMessagesDescription
+func DownloadMoreMessagesDescription() string {
+	return Catalog.Say("downloadMoreMessagesDescription", nil)
+}
+
+// DownloadMoreMessagesDescription says "Download additional messages from the server to search through older conversations."
+// in the language of msgs.
+//
+// Solian i18n: downloadMoreMessagesDescription
+func (msgs Messages) DownloadMoreMessagesDescription() string {
+	return Catalog.Format(msgs.locale, "downloadMoreMessagesDescription", nil)
+}
+
+// Downloading says "Downloading messages..."
+// in the language the app shows.
+//
+// Solian i18n: downloading
+func Downloading() string {
+	return Catalog.Say("downloading", nil)
+}
+
+// Downloading says "Downloading messages..."
+// in the language of msgs.
+//
+// Solian i18n: downloading
+func (msgs Messages) Downloading() string {
+	return Catalog.Format(msgs.locale, "downloading", nil)
+}
+
+// Expand says "Expand"
+// in the language the app shows.
+//
+// Solian i18n: expand
+func Expand() string {
+	return Catalog.Say("expand", nil)
+}
+
+// Expand says "Expand"
+// in the language of msgs.
+//
+// Solian i18n: expand
+func (msgs Messages) Expand() string {
+	return Catalog.Format(msgs.locale, "expand", nil)
+}
+
+// LeaveChatRoom says "Leave Chat Room"
+// in the language the app shows.
+//
+// Solian i18n: leaveChatRoom
+func LeaveChatRoom() string {
+	return Catalog.Say("leaveChatRoom", nil)
+}
+
+// LeaveChatRoom says "Leave Chat Room"
+// in the language of msgs.
+//
+// Solian i18n: leaveChatRoom
+func (msgs Messages) LeaveChatRoom() string {
+	return Catalog.Format(msgs.locale, "leaveChatRoom", nil)
+}
+
+// LeaveChatRoomHint says "Are you sure to leave this chat room?"
+// in the language the app shows.
+//
+// Solian i18n: leaveChatRoomHint
+func LeaveChatRoomHint() string {
+	return Catalog.Say("leaveChatRoomHint", nil)
+}
+
+// LeaveChatRoomHint says "Are you sure to leave this chat room?"
+// in the language of msgs.
+//
+// Solian i18n: leaveChatRoomHint
+func (msgs Messages) LeaveChatRoomHint() string {
+	return Catalog.Format(msgs.locale, "leaveChatRoomHint", nil)
+}
+
+// Minutes says "minutes"
+// in the language the app shows.
+//
+// Solian i18n: minutes
+func Minutes() string {
+	return Catalog.Say("minutes", nil)
+}
+
+// Minutes says "minutes"
+// in the language of msgs.
+//
+// Solian i18n: minutes
+func (msgs Messages) Minutes() string {
+	return Catalog.Format(msgs.locale, "minutes", nil)
+}
+
+// NoNewMessages says "No new messages to download."
+// in the language the app shows.
+//
+// Solian i18n: noNewMessages
+func NoNewMessages() string {
+	return Catalog.Say("noNewMessages", nil)
+}
+
+// NoNewMessages says "No new messages to download."
+// in the language of msgs.
+//
+// Solian i18n: noNewMessages
+func (msgs Messages) NoNewMessages() string {
+	return Catalog.Format(msgs.locale, "noNewMessages", nil)
+}
+
+// ReadReceiptsPublicDisabled says "Read receipts disabled"
+// in the language the app shows.
+//
+// Solian i18n: readReceiptsPublicDisabled
+func ReadReceiptsPublicDisabled() string {
+	return Catalog.Say("readReceiptsPublicDisabled", nil)
+}
+
+// ReadReceiptsPublicDisabled says "Read receipts disabled"
+// in the language of msgs.
+//
+// Solian i18n: readReceiptsPublicDisabled
+func (msgs Messages) ReadReceiptsPublicDisabled() string {
+	return Catalog.Format(msgs.locale, "readReceiptsPublicDisabled", nil)
+}
+
+// ReadReceiptsPublicEnabled says "Read receipts enabled"
+// in the language the app shows.
+//
+// Solian i18n: readReceiptsPublicEnabled
+func ReadReceiptsPublicEnabled() string {
+	return Catalog.Say("readReceiptsPublicEnabled", nil)
+}
+
+// ReadReceiptsPublicEnabled says "Read receipts enabled"
+// in the language of msgs.
+//
+// Solian i18n: readReceiptsPublicEnabled
+func (msgs Messages) ReadReceiptsPublicEnabled() string {
+	return Catalog.Format(msgs.locale, "readReceiptsPublicEnabled", nil)
+}
+
+// SelectBatchSize says "Select how many messages to download:"
+// in the language the app shows.
+//
+// Solian i18n: selectBatchSize
+func SelectBatchSize() string {
+	return Catalog.Say("selectBatchSize", nil)
+}
+
+// SelectBatchSize says "Select how many messages to download:"
+// in the language of msgs.
+//
+// Solian i18n: selectBatchSize
+func (msgs Messages) SelectBatchSize() string {
+	return Catalog.Format(msgs.locale, "selectBatchSize", nil)
+}
+
+// SetBreak says "Set Break"
+// in the language the app shows.
+//
+// Solian i18n: setBreak
+func SetBreak() string {
+	return Catalog.Say("setBreak", nil)
+}
+
+// SetBreak says "Set Break"
+// in the language of msgs.
+//
+// Solian i18n: setBreak
+func (msgs Messages) SetBreak() string {
+	return Catalog.Format(msgs.locale, "setBreak", nil)
+}
+
+// ShareChatRoom says "Share Chat Room"
+// in the language the app shows.
+//
+// Solian i18n: shareChatRoom
+func ShareChatRoom() string {
+	return Catalog.Say("shareChatRoom", nil)
+}
+
+// ShareChatRoom says "Share Chat Room"
+// in the language of msgs.
+//
+// Solian i18n: shareChatRoom
+func (msgs Messages) ShareChatRoom() string {
+	return Catalog.Format(msgs.locale, "shareChatRoom", nil)
+}
+
+// ChatRoomDetails says "Chat room details"
+// in the language the app shows.
+//
+// Chat room detail dialog title.
+func ChatRoomDetails() string {
+	return Catalog.Say("chatRoomDetails", nil)
+}
+
+// ChatRoomDetails says "Chat room details"
+// in the language of msgs.
+//
+// Chat room detail dialog title.
+func (msgs Messages) ChatRoomDetails() string {
+	return Catalog.Format(msgs.locale, "chatRoomDetails", nil)
+}
+
+// ChatRoomDetailsHint says "Manage members and room settings"
+// in the language the app shows.
+//
+// Chat detail entry subtitle.
+func ChatRoomDetailsHint() string {
+	return Catalog.Say("chatRoomDetailsHint", nil)
+}
+
+// ChatRoomDetailsHint says "Manage members and room settings"
+// in the language of msgs.
+//
+// Chat detail entry subtitle.
+func (msgs Messages) ChatRoomDetailsHint() string {
+	return Catalog.Format(msgs.locale, "chatRoomDetailsHint", nil)
+}
+
+// ChatMembers says "Members"
+// in the language the app shows.
+//
+// Chat detail members section.
+func ChatMembers() string {
+	return Catalog.Say("chatMembers", nil)
+}
+
+// ChatMembers says "Members"
+// in the language of msgs.
+//
+// Chat detail members section.
+func (msgs Messages) ChatMembers() string {
+	return Catalog.Format(msgs.locale, "chatMembers", nil)
+}
+
+// ChatInviteMember says "Invite member"
+// in the language the app shows.
+//
+// Chat detail invite button.
+func ChatInviteMember() string {
+	return Catalog.Say("chatInviteMember", nil)
+}
+
+// ChatInviteMember says "Invite member"
+// in the language of msgs.
+//
+// Chat detail invite button.
+func (msgs Messages) ChatInviteMember() string {
+	return Catalog.Format(msgs.locale, "chatInviteMember", nil)
+}
+
+// ChatInviteMemberPlaceholder says "Search accounts to invite"
+// in the language the app shows.
+//
+// Chat invite search placeholder.
+func ChatInviteMemberPlaceholder() string {
+	return Catalog.Say("chatInviteMemberPlaceholder", nil)
+}
+
+// ChatInviteMemberPlaceholder says "Search accounts to invite"
+// in the language of msgs.
+//
+// Chat invite search placeholder.
+func (msgs Messages) ChatInviteMemberPlaceholder() string {
+	return Catalog.Format(msgs.locale, "chatInviteMemberPlaceholder", nil)
+}
+
+// ChatMemberRemoved says "Member removed"
+// in the language the app shows.
+//
+// Toast after removing a member.
+func ChatMemberRemoved() string {
+	return Catalog.Say("chatMemberRemoved", nil)
+}
+
+// ChatMemberRemoved says "Member removed"
+// in the language of msgs.
+//
+// Toast after removing a member.
+func (msgs Messages) ChatMemberRemoved() string {
+	return Catalog.Format(msgs.locale, "chatMemberRemoved", nil)
+}
+
+// ChatRoomUpdated says "Room updated"
+// in the language the app shows.
+//
+// Toast after updating a room.
+func ChatRoomUpdated() string {
+	return Catalog.Say("chatRoomUpdated", nil)
+}
+
+// ChatRoomUpdated says "Room updated"
+// in the language of msgs.
+//
+// Toast after updating a room.
+func (msgs Messages) ChatRoomUpdated() string {
+	return Catalog.Format(msgs.locale, "chatRoomUpdated", nil)
+}
+
+// ChatNicknameSaved says "Chat nickname saved"
+// in the language the app shows.
+//
+// Toast after saving a chat nickname.
+func ChatNicknameSaved() string {
+	return Catalog.Say("chatNicknameSaved", nil)
+}
+
+// ChatNicknameSaved says "Chat nickname saved"
+// in the language of msgs.
+//
+// Toast after saving a chat nickname.
+func (msgs Messages) ChatNicknameSaved() string {
+	return Catalog.Format(msgs.locale, "chatNicknameSaved", nil)
+}
+
+// ChatRoomDeleted says "Room deleted"
+// in the language the app shows.
+//
+// Toast after deleting a room.
+func ChatRoomDeleted() string {
+	return Catalog.Say("chatRoomDeleted", nil)
+}
+
+// ChatRoomDeleted says "Room deleted"
+// in the language of msgs.
+//
+// Toast after deleting a room.
+func (msgs Messages) ChatRoomDeleted() string {
+	return Catalog.Format(msgs.locale, "chatRoomDeleted", nil)
+}
+
+// ChatRoomLeft says "You left the room"
+// in the language the app shows.
+//
+// Toast after leaving a room.
+func ChatRoomLeft() string {
+	return Catalog.Say("chatRoomLeft", nil)
+}
+
+// ChatRoomLeft says "You left the room"
+// in the language of msgs.
+//
+// Toast after leaving a room.
+func (msgs Messages) ChatRoomLeft() string {
+	return Catalog.Format(msgs.locale, "chatRoomLeft", nil)
+}
+
+// ChatRoomName says "Room name"
+// in the language the app shows.
+//
+// Room edit field.
+func ChatRoomName() string {
+	return Catalog.Say("chatRoomName", nil)
+}
+
+// ChatRoomName says "Room name"
+// in the language of msgs.
+//
+// Room edit field.
+func (msgs Messages) ChatRoomName() string {
+	return Catalog.Format(msgs.locale, "chatRoomName", nil)
+}
+
+// ChatRoomDescription says "Description"
+// in the language the app shows.
+//
+// Room edit field.
+func ChatRoomDescription() string {
+	return Catalog.Say("chatRoomDescription", nil)
+}
+
+// ChatRoomDescription says "Description"
+// in the language of msgs.
+//
+// Room edit field.
+func (msgs Messages) ChatRoomDescription() string {
+	return Catalog.Format(msgs.locale, "chatRoomDescription", nil)
+}
+
+// ChatRoomSlug says "Slug"
+// in the language the app shows.
+//
+// Room edit field.
+func ChatRoomSlug() string {
+	return Catalog.Say("chatRoomSlug", nil)
+}
+
+// ChatRoomSlug says "Slug"
+// in the language of msgs.
+//
+// Room edit field.
+func (msgs Messages) ChatRoomSlug() string {
+	return Catalog.Format(msgs.locale, "chatRoomSlug", nil)
+}
+
+// ChatRoomIsPublic says "Public room"
+// in the language the app shows.
+//
+// Room edit toggle.
+func ChatRoomIsPublic() string {
+	return Catalog.Say("chatRoomIsPublic", nil)
+}
+
+// ChatRoomIsPublic says "Public room"
+// in the language of msgs.
+//
+// Room edit toggle.
+func (msgs Messages) ChatRoomIsPublic() string {
+	return Catalog.Format(msgs.locale, "chatRoomIsPublic", nil)
+}
+
+// ChatRoomIsCommunity says "Community"
+// in the language the app shows.
+//
+// Room edit toggle.
+func ChatRoomIsCommunity() string {
+	return Catalog.Say("chatRoomIsCommunity", nil)
+}
+
+// ChatRoomIsCommunity says "Community"
+// in the language of msgs.
+//
+// Room edit toggle.
+func (msgs Messages) ChatRoomIsCommunity() string {
+	return Catalog.Format(msgs.locale, "chatRoomIsCommunity", nil)
+}
+
+// ChatInviteSent says "Invitation sent"
+// in the language the app shows.
+//
+// Toast after inviting a member.
+func ChatInviteSent() string {
+	return Catalog.Say("chatInviteSent", nil)
+}
+
+// ChatInviteSent says "Invitation sent"
+// in the language of msgs.
+//
+// Toast after inviting a member.
+func (msgs Messages) ChatInviteSent() string {
+	return Catalog.Format(msgs.locale, "chatInviteSent", nil)
+}
+
+// ChatRemoveMember says "Remove member"
+// in the language the app shows.
+//
+// Member menu action.
+func ChatRemoveMember() string {
+	return Catalog.Say("chatRemoveMember", nil)
+}
+
+// ChatRemoveMember says "Remove member"
+// in the language of msgs.
+//
+// Member menu action.
+func (msgs Messages) ChatRemoveMember() string {
+	return Catalog.Format(msgs.locale, "chatRemoveMember", nil)
+}
+
+// ChatNotifyLevelSaved says "Notification settings updated"
+// in the language the app shows.
+//
+// Chat detail toast.
+func ChatNotifyLevelSaved() string {
+	return Catalog.Say("chatNotifyLevelSaved", nil)
+}
+
+// ChatNotifyLevelSaved says "Notification settings updated"
+// in the language of msgs.
+//
+// Chat detail toast.
+func (msgs Messages) ChatNotifyLevelSaved() string {
+	return Catalog.Format(msgs.locale, "chatNotifyLevelSaved", nil)
+}
+
+// ChatTimeout says "Timed out"
+// in the language the app shows.
+//
+// Chat member timeout badge.
+func ChatTimeout() string {
+	return Catalog.Say("chatTimeout", nil)
+}
+
+// ChatTimeout says "Timed out"
+// in the language of msgs.
+//
+// Chat member timeout badge.
+func (msgs Messages) ChatTimeout() string {
+	return Catalog.Format(msgs.locale, "chatTimeout", nil)
+}
+
+// You says "You"
+// in the language the app shows.
+//
+// Chat member badge for the signed-in account.
+func You() string {
+	return Catalog.Say("you", nil)
+}
+
+// You says "You"
+// in the language of msgs.
+//
+// Chat member badge for the signed-in account.
+func (msgs Messages) You() string {
+	return Catalog.Format(msgs.locale, "you", nil)
+}
+
+// Owner says "Owner"
+// in the language the app shows.
+//
+// Chat room owner badge.
+func Owner() string {
+	return Catalog.Say("owner", nil)
+}
+
+// Owner says "Owner"
+// in the language of msgs.
+//
+// Chat room owner badge.
+func (msgs Messages) Owner() string {
+	return Catalog.Format(msgs.locale, "owner", nil)
+}
+
+// ChatNotifyLevelAll says "All"
+// in the language the app shows.
+//
+// Solian i18n: chatNotifyLevelAll
+func ChatNotifyLevelAll() string {
+	return Catalog.Say("chatNotifyLevelAll", nil)
+}
+
+// ChatNotifyLevelAll says "All"
+// in the language of msgs.
+//
+// Solian i18n: chatNotifyLevelAll
+func (msgs Messages) ChatNotifyLevelAll() string {
+	return Catalog.Format(msgs.locale, "chatNotifyLevelAll", nil)
+}
+
+// ChatNotifyLevelMention says "Mentions"
+// in the language the app shows.
+//
+// Solian i18n: chatNotifyLevelMention
+func ChatNotifyLevelMention() string {
+	return Catalog.Say("chatNotifyLevelMention", nil)
+}
+
+// ChatNotifyLevelMention says "Mentions"
+// in the language of msgs.
+//
+// Solian i18n: chatNotifyLevelMention
+func (msgs Messages) ChatNotifyLevelMention() string {
+	return Catalog.Format(msgs.locale, "chatNotifyLevelMention", nil)
+}
+
+// ChatNotifyLevelNone says "None"
+// in the language the app shows.
+//
+// Solian i18n: chatNotifyLevelNone
+func ChatNotifyLevelNone() string {
+	return Catalog.Say("chatNotifyLevelNone", nil)
+}
+
+// ChatNotifyLevelNone says "None"
+// in the language of msgs.
+//
+// Solian i18n: chatNotifyLevelNone
+func (msgs Messages) ChatNotifyLevelNone() string {
+	return Catalog.Format(msgs.locale, "chatNotifyLevelNone", nil)
+}
+
+// ReadReceiptsPublic says "Read receipts"
+// in the language the app shows.
+//
+// Solian i18n: readReceiptsPublic
+func ReadReceiptsPublic() string {
+	return Catalog.Say("readReceiptsPublic", nil)
+}
+
+// ReadReceiptsPublic says "Read receipts"
+// in the language of msgs.
+//
+// Solian i18n: readReceiptsPublic
+func (msgs Messages) ReadReceiptsPublic() string {
+	return Catalog.Format(msgs.locale, "readReceiptsPublic", nil)
+}
+
+// ReadReceiptsPublicDescription says "Let members see when others read messages in this room."
+// in the language the app shows.
+//
+// Solian i18n: readReceiptsPublicDescription
+func ReadReceiptsPublicDescription() string {
+	return Catalog.Say("readReceiptsPublicDescription", nil)
+}
+
+// ReadReceiptsPublicDescription says "Let members see when others read messages in this room."
+// in the language of msgs.
+//
+// Solian i18n: readReceiptsPublicDescription
+func (msgs Messages) ReadReceiptsPublicDescription() string {
+	return Catalog.Format(msgs.locale, "readReceiptsPublicDescription", nil)
+}
+
+// EditChatRoom says "Edit Room"
+// in the language the app shows.
+//
+// Solian i18n: editChatRoom
+func EditChatRoom() string {
+	return Catalog.Say("editChatRoom", nil)
+}
+
+// EditChatRoom says "Edit Room"
+// in the language of msgs.
+//
+// Solian i18n: editChatRoom
+func (msgs Messages) EditChatRoom() string {
+	return Catalog.Format(msgs.locale, "editChatRoom", nil)
+}
+
+// NameChangeCardConsumed says "Used"
+// in the language the app shows.
+//
+// Solian i18n: nameChangeCardConsumed
+func NameChangeCardConsumed() string {
+	return Catalog.Say("nameChangeCardConsumed", nil)
+}
+
+// NameChangeCardConsumed says "Used"
+// in the language of msgs.
+//
+// Solian i18n: nameChangeCardConsumed
+func (msgs Messages) NameChangeCardConsumed() string {
+	return Catalog.Format(msgs.locale, "nameChangeCardConsumed", nil)
+}
+
+// NameChangeCardCooldownHint says "Max 1 purchase per 30 days"
+// in the language the app shows.
+//
+// Solian i18n: nameChangeCardCooldownHint
+func NameChangeCardCooldownHint() string {
+	return Catalog.Say("nameChangeCardCooldownHint", nil)
+}
+
+// NameChangeCardCooldownHint says "Max 1 purchase per 30 days"
+// in the language of msgs.
+//
+// Solian i18n: nameChangeCardCooldownHint
+func (msgs Messages) NameChangeCardCooldownHint() string {
+	return Catalog.Format(msgs.locale, "nameChangeCardCooldownHint", nil)
+}
+
+// NameChangeCardCurrentName says "Current: @{name}"
+// in the language the app shows.
+//
+// Solian i18n: nameChangeCardCurrentName
+func NameChangeCardCurrentName(name string) string {
+	return Catalog.Say("nameChangeCardCurrentName", map[string]any{"name": name})
+}
+
+// NameChangeCardCurrentName says "Current: @{name}"
+// in the language of msgs.
+//
+// Solian i18n: nameChangeCardCurrentName
+func (msgs Messages) NameChangeCardCurrentName(name string) string {
+	return Catalog.Format(msgs.locale, "nameChangeCardCurrentName", map[string]any{"name": name})
+}
+
+// NameChangeCardHistory says "Cards"
+// in the language the app shows.
+//
+// Solian i18n: nameChangeCardHistory
+func NameChangeCardHistory() string {
+	return Catalog.Say("nameChangeCardHistory", nil)
+}
+
+// NameChangeCardHistory says "Cards"
+// in the language of msgs.
+//
+// Solian i18n: nameChangeCardHistory
+func (msgs Messages) NameChangeCardHistory() string {
+	return Catalog.Format(msgs.locale, "nameChangeCardHistory", nil)
+}
+
+// NameChangeCardInvalidName says "That name is not allowed."
+// in the language the app shows.
+//
+// Solian i18n: nameChangeCardInvalidName
+func NameChangeCardInvalidName() string {
+	return Catalog.Say("nameChangeCardInvalidName", nil)
+}
+
+// NameChangeCardInvalidName says "That name is not allowed."
+// in the language of msgs.
+//
+// Solian i18n: nameChangeCardInvalidName
+func (msgs Messages) NameChangeCardInvalidName() string {
+	return Catalog.Format(msgs.locale, "nameChangeCardInvalidName", nil)
+}
+
+// NameChangeCardNameHintAccount says "Letters, digits, _ and -, 2-256 characters."
+// in the language the app shows.
+//
+// Solian i18n: nameChangeCardNameHintAccount
+func NameChangeCardNameHintAccount() string {
+	return Catalog.Say("nameChangeCardNameHintAccount", nil)
+}
+
+// NameChangeCardNameHintAccount says "Letters, digits, _ and -, 2-256 characters."
+// in the language of msgs.
+//
+// Solian i18n: nameChangeCardNameHintAccount
+func (msgs Messages) NameChangeCardNameHintAccount() string {
+	return Catalog.Format(msgs.locale, "nameChangeCardNameHintAccount", nil)
+}
+
+// NameChangeCardNameHintPublisher says "Up to 256 characters."
+// in the language the app shows.
+//
+// Solian i18n: nameChangeCardNameHintPublisher
+func NameChangeCardNameHintPublisher() string {
+	return Catalog.Say("nameChangeCardNameHintPublisher", nil)
+}
+
+// NameChangeCardNameHintPublisher says "Up to 256 characters."
+// in the language of msgs.
+//
+// Solian i18n: nameChangeCardNameHintPublisher
+func (msgs Messages) NameChangeCardNameHintPublisher() string {
+	return Catalog.Format(msgs.locale, "nameChangeCardNameHintPublisher", nil)
+}
+
+// NameChangeCardNameHintRealm says "The slug must not be empty."
+// in the language the app shows.
+//
+// Solian i18n: nameChangeCardNameHintRealm
+func NameChangeCardNameHintRealm() string {
+	return Catalog.Say("nameChangeCardNameHintRealm", nil)
+}
+
+// NameChangeCardNameHintRealm says "The slug must not be empty."
+// in the language of msgs.
+//
+// Solian i18n: nameChangeCardNameHintRealm
+func (msgs Messages) NameChangeCardNameHintRealm() string {
+	return Catalog.Format(msgs.locale, "nameChangeCardNameHintRealm", nil)
+}
+
+// NameChangeCardNewName says "New name"
+// in the language the app shows.
+//
+// Solian i18n: nameChangeCardNewName
+func NameChangeCardNewName() string {
+	return Catalog.Say("nameChangeCardNewName", nil)
+}
+
+// NameChangeCardNewName says "New name"
+// in the language of msgs.
+//
+// Solian i18n: nameChangeCardNewName
+func (msgs Messages) NameChangeCardNewName() string {
+	return Catalog.Format(msgs.locale, "nameChangeCardNewName", nil)
+}
+
+// NameChangeCardNoCards says "No name change cards yet."
+// in the language the app shows.
+//
+// Solian i18n: nameChangeCardNoCards
+func NameChangeCardNoCards() string {
+	return Catalog.Say("nameChangeCardNoCards", nil)
+}
+
+// NameChangeCardNoCards says "No name change cards yet."
+// in the language of msgs.
+//
+// Solian i18n: nameChangeCardNoCards
+func (msgs Messages) NameChangeCardNoCards() string {
+	return Catalog.Format(msgs.locale, "nameChangeCardNoCards", nil)
+}
+
+// NameChangeCardPendingPayment says "Awaiting payment"
+// in the language the app shows.
+//
+// Solian i18n: nameChangeCardPendingPayment
+func NameChangeCardPendingPayment() string {
+	return Catalog.Say("nameChangeCardPendingPayment", nil)
+}
+
+// NameChangeCardPendingPayment says "Awaiting payment"
+// in the language of msgs.
+//
+// Solian i18n: nameChangeCardPendingPayment
+func (msgs Messages) NameChangeCardPendingPayment() string {
+	return Catalog.Format(msgs.locale, "nameChangeCardPendingPayment", nil)
+}
+
+// NameChangeCardPrice says "100 points"
+// in the language the app shows.
+//
+// Solian i18n: nameChangeCardPrice
+func NameChangeCardPrice() string {
+	return Catalog.Say("nameChangeCardPrice", nil)
+}
+
+// NameChangeCardPrice says "100 points"
+// in the language of msgs.
+//
+// Solian i18n: nameChangeCardPrice
+func (msgs Messages) NameChangeCardPrice() string {
+	return Catalog.Format(msgs.locale, "nameChangeCardPrice", nil)
+}
+
+// NameChangeCardPurchaseConfirmMessage says "This costs {price} points. The card becomes usable after payment."
+// in the language the app shows.
+//
+// Solian i18n: nameChangeCardPurchaseConfirmMessage
+func NameChangeCardPurchaseConfirmMessage(price string) string {
+	return Catalog.Say("nameChangeCardPurchaseConfirmMessage", map[string]any{"price": price})
+}
+
+// NameChangeCardPurchaseConfirmMessage says "This costs {price} points. The card becomes usable after payment."
+// in the language of msgs.
+//
+// Solian i18n: nameChangeCardPurchaseConfirmMessage
+func (msgs Messages) NameChangeCardPurchaseConfirmMessage(price string) string {
+	return Catalog.Format(msgs.locale, "nameChangeCardPurchaseConfirmMessage", map[string]any{"price": price})
+}
+
+// NameChangeCardPurchaseConfirmTitle says "Buy a name change card?"
+// in the language the app shows.
+//
+// Solian i18n: nameChangeCardPurchaseConfirmTitle
+func NameChangeCardPurchaseConfirmTitle() string {
+	return Catalog.Say("nameChangeCardPurchaseConfirmTitle", nil)
+}
+
+// NameChangeCardPurchaseConfirmTitle says "Buy a name change card?"
+// in the language of msgs.
+//
+// Solian i18n: nameChangeCardPurchaseConfirmTitle
+func (msgs Messages) NameChangeCardPurchaseConfirmTitle() string {
+	return Catalog.Format(msgs.locale, "nameChangeCardPurchaseConfirmTitle", nil)
+}
+
+// NameChangeCardPurchaseSuccess says "Payment received. Your card is ready to use."
+// in the language the app shows.
+//
+// Solian i18n: nameChangeCardPurchaseSuccess
+func NameChangeCardPurchaseSuccess() string {
+	return Catalog.Say("nameChangeCardPurchaseSuccess", nil)
+}
+
+// NameChangeCardPurchaseSuccess says "Payment received. Your card is ready to use."
+// in the language of msgs.
+//
+// Solian i18n: nameChangeCardPurchaseSuccess
+func (msgs Messages) NameChangeCardPurchaseSuccess() string {
+	return Catalog.Format(msgs.locale, "nameChangeCardPurchaseSuccess", nil)
+}
+
+// NameChangeCardReady says "Ready to use"
+// in the language the app shows.
+//
+// Solian i18n: nameChangeCardReady
+func NameChangeCardReady() string {
+	return Catalog.Say("nameChangeCardReady", nil)
+}
+
+// NameChangeCardReady says "Ready to use"
+// in the language of msgs.
+//
+// Solian i18n: nameChangeCardReady
+func (msgs Messages) NameChangeCardReady() string {
+	return Catalog.Format(msgs.locale, "nameChangeCardReady", nil)
+}
+
+// NameChangeCardRename says "Rename"
+// in the language the app shows.
+//
+// Solian i18n: nameChangeCardRename
+func NameChangeCardRename() string {
+	return Catalog.Say("nameChangeCardRename", nil)
+}
+
+// NameChangeCardRename says "Rename"
+// in the language of msgs.
+//
+// Solian i18n: nameChangeCardRename
+func (msgs Messages) NameChangeCardRename() string {
+	return Catalog.Format(msgs.locale, "nameChangeCardRename", nil)
+}
+
+// NameChangeCardSelectPublisher says "Publisher"
+// in the language the app shows.
+//
+// Solian i18n: nameChangeCardSelectPublisher
+func NameChangeCardSelectPublisher() string {
+	return Catalog.Say("nameChangeCardSelectPublisher", nil)
+}
+
+// NameChangeCardSelectPublisher says "Publisher"
+// in the language of msgs.
+//
+// Solian i18n: nameChangeCardSelectPublisher
+func (msgs Messages) NameChangeCardSelectPublisher() string {
+	return Catalog.Format(msgs.locale, "nameChangeCardSelectPublisher", nil)
+}
+
+// NameChangeCardSelectRealm says "Realm"
+// in the language the app shows.
+//
+// Solian i18n: nameChangeCardSelectRealm
+func NameChangeCardSelectRealm() string {
+	return Catalog.Say("nameChangeCardSelectRealm", nil)
+}
+
+// NameChangeCardSelectRealm says "Realm"
+// in the language of msgs.
+//
+// Solian i18n: nameChangeCardSelectRealm
+func (msgs Messages) NameChangeCardSelectRealm() string {
+	return Catalog.Format(msgs.locale, "nameChangeCardSelectRealm", nil)
+}
+
+// NameChangeCardSelectTarget says "Choose a target."
+// in the language the app shows.
+//
+// Solian i18n: nameChangeCardSelectTarget
+func NameChangeCardSelectTarget() string {
+	return Catalog.Say("nameChangeCardSelectTarget", nil)
+}
+
+// NameChangeCardSelectTarget says "Choose a target."
+// in the language of msgs.
+//
+// Solian i18n: nameChangeCardSelectTarget
+func (msgs Messages) NameChangeCardSelectTarget() string {
+	return Catalog.Format(msgs.locale, "nameChangeCardSelectTarget", nil)
+}
+
+// NameChangeCardSheetTitle says "Name Change Card"
+// in the language the app shows.
+//
+// Solian i18n: nameChangeCardSheetTitle
+func NameChangeCardSheetTitle() string {
+	return Catalog.Say("nameChangeCardSheetTitle", nil)
+}
+
+// NameChangeCardSheetTitle says "Name Change Card"
+// in the language of msgs.
+//
+// Solian i18n: nameChangeCardSheetTitle
+func (msgs Messages) NameChangeCardSheetTitle() string {
+	return Catalog.Format(msgs.locale, "nameChangeCardSheetTitle", nil)
+}
+
+// NameChangeCardTarget says "Target"
+// in the language the app shows.
+//
+// Solian i18n: nameChangeCardTarget
+func NameChangeCardTarget() string {
+	return Catalog.Say("nameChangeCardTarget", nil)
+}
+
+// NameChangeCardTarget says "Target"
+// in the language of msgs.
+//
+// Solian i18n: nameChangeCardTarget
+func (msgs Messages) NameChangeCardTarget() string {
+	return Catalog.Format(msgs.locale, "nameChangeCardTarget", nil)
+}
+
+// NameChangeCardTargetAccount says "Account"
+// in the language the app shows.
+//
+// Solian i18n: nameChangeCardTargetAccount
+func NameChangeCardTargetAccount() string {
+	return Catalog.Say("nameChangeCardTargetAccount", nil)
+}
+
+// NameChangeCardTargetAccount says "Account"
+// in the language of msgs.
+//
+// Solian i18n: nameChangeCardTargetAccount
+func (msgs Messages) NameChangeCardTargetAccount() string {
+	return Catalog.Format(msgs.locale, "nameChangeCardTargetAccount", nil)
+}
+
+// NameChangeCardTargetPublisher says "Publisher"
+// in the language the app shows.
+//
+// Solian i18n: nameChangeCardTargetPublisher
+func NameChangeCardTargetPublisher() string {
+	return Catalog.Say("nameChangeCardTargetPublisher", nil)
+}
+
+// NameChangeCardTargetPublisher says "Publisher"
+// in the language of msgs.
+//
+// Solian i18n: nameChangeCardTargetPublisher
+func (msgs Messages) NameChangeCardTargetPublisher() string {
+	return Catalog.Format(msgs.locale, "nameChangeCardTargetPublisher", nil)
+}
+
+// NameChangeCardTargetRealm says "Realm"
+// in the language the app shows.
+//
+// Solian i18n: nameChangeCardTargetRealm
+func NameChangeCardTargetRealm() string {
+	return Catalog.Say("nameChangeCardTargetRealm", nil)
+}
+
+// NameChangeCardTargetRealm says "Realm"
+// in the language of msgs.
+//
+// Solian i18n: nameChangeCardTargetRealm
+func (msgs Messages) NameChangeCardTargetRealm() string {
+	return Catalog.Format(msgs.locale, "nameChangeCardTargetRealm", nil)
+}
+
+// NameChangeCardUse says "Use card"
+// in the language the app shows.
+//
+// Solian i18n: nameChangeCardUse
+func NameChangeCardUse() string {
+	return Catalog.Say("nameChangeCardUse", nil)
+}
+
+// NameChangeCardUse says "Use card"
+// in the language of msgs.
+//
+// Solian i18n: nameChangeCardUse
+func (msgs Messages) NameChangeCardUse() string {
+	return Catalog.Format(msgs.locale, "nameChangeCardUse", nil)
+}
+
+// NameChangeCardUseFailed says "Could not use the card. It was not consumed — try a different name."
+// in the language the app shows.
+//
+// Solian i18n: nameChangeCardUseFailed
+func NameChangeCardUseFailed() string {
+	return Catalog.Say("nameChangeCardUseFailed", nil)
+}
+
+// NameChangeCardUseFailed says "Could not use the card. It was not consumed — try a different name."
+// in the language of msgs.
+//
+// Solian i18n: nameChangeCardUseFailed
+func (msgs Messages) NameChangeCardUseFailed() string {
+	return Catalog.Format(msgs.locale, "nameChangeCardUseFailed", nil)
+}
+
+// NameChangeCardUseSuccess says "Name changed."
+// in the language the app shows.
+//
+// Solian i18n: nameChangeCardUseSuccess
+func NameChangeCardUseSuccess() string {
+	return Catalog.Say("nameChangeCardUseSuccess", nil)
+}
+
+// NameChangeCardUseSuccess says "Name changed."
+// in the language of msgs.
+//
+// Solian i18n: nameChangeCardUseSuccess
+func (msgs Messages) NameChangeCardUseSuccess() string {
+	return Catalog.Format(msgs.locale, "nameChangeCardUseSuccess", nil)
+}
+
+// ChangeName says "Change name"
+// in the language the app shows.
+//
+// Account settings row.
+func ChangeName() string {
+	return Catalog.Say("changeName", nil)
+}
+
+// ChangeName says "Change name"
+// in the language of msgs.
+//
+// Account settings row.
+func (msgs Messages) ChangeName() string {
+	return Catalog.Format(msgs.locale, "changeName", nil)
+}
+
+// ChangeNameDescription says "Rename your account, realm, or publisher"
+// in the language the app shows.
+//
+// Account settings row subtitle.
+func ChangeNameDescription() string {
+	return Catalog.Say("changeNameDescription", nil)
+}
+
+// ChangeNameDescription says "Rename your account, realm, or publisher"
+// in the language of msgs.
+//
+// Account settings row subtitle.
+func (msgs Messages) ChangeNameDescription() string {
+	return Catalog.Format(msgs.locale, "changeNameDescription", nil)
+}
+
+// CreateChatRoom says "Create a Room"
+// in the language the app shows.
+//
+// Chat form title.
+func CreateChatRoom() string {
+	return Catalog.Say("createChatRoom", nil)
+}
+
+// CreateChatRoom says "Create a Room"
+// in the language of msgs.
+//
+// Chat form title.
+func (msgs Messages) CreateChatRoom() string {
+	return Catalog.Format(msgs.locale, "createChatRoom", nil)
+}
+
+// ChatRoomSlugHint says "URL-safe identifier for sharing (lowercase letters, numbers, hyphens, underscores, or periods). Leave empty to disable."
+// in the language the app shows.
+//
+// Chat form slug hint.
+func ChatRoomSlugHint() string {
+	return Catalog.Say("chatRoomSlugHint", nil)
+}
+
+// ChatRoomSlugHint says "URL-safe identifier for sharing (lowercase letters, numbers, hyphens, underscores, or periods). Leave empty to disable."
+// in the language of msgs.
+//
+// Chat form slug hint.
+func (msgs Messages) ChatRoomSlugHint() string {
+	return Catalog.Format(msgs.locale, "chatRoomSlugHint", nil)
+}
+
+// ChatRoomSlugInvalid says "Slug must be lowercase letters, numbers, hyphens, underscores, or periods, and cannot start or end with a special cha…"
+// in the language the app shows.
+//
+// Chat form slug validation.
+func ChatRoomSlugInvalid() string {
+	return Catalog.Say("chatRoomSlugInvalid", nil)
+}
+
+// ChatRoomSlugInvalid says "Slug must be lowercase letters, numbers, hyphens, underscores, or periods, and cannot start or end with a special cha…"
+// in the language of msgs.
+//
+// Chat form slug validation.
+func (msgs Messages) ChatRoomSlugInvalid() string {
+	return Catalog.Format(msgs.locale, "chatRoomSlugInvalid", nil)
+}
+
+// PublicChat says "Public Chat"
+// in the language the app shows.
+//
+// Chat form public toggle.
+func PublicChat() string {
+	return Catalog.Say("publicChat", nil)
+}
+
+// PublicChat says "Public Chat"
+// in the language of msgs.
+//
+// Chat form public toggle.
+func (msgs Messages) PublicChat() string {
+	return Catalog.Format(msgs.locale, "publicChat", nil)
+}
+
+// PublicChatDescription says "Anyone can preview the content of this chat. Including unjoined bots."
+// in the language the app shows.
+//
+// Chat form public hint.
+func PublicChatDescription() string {
+	return Catalog.Say("publicChatDescription", nil)
+}
+
+// PublicChatDescription says "Anyone can preview the content of this chat. Including unjoined bots."
+// in the language of msgs.
+//
+// Chat form public hint.
+func (msgs Messages) PublicChatDescription() string {
+	return Catalog.Format(msgs.locale, "publicChatDescription", nil)
+}
+
+// CommunityChat says "Community Chat"
+// in the language the app shows.
+//
+// Chat form community toggle.
+func CommunityChat() string {
+	return Catalog.Say("communityChat", nil)
+}
+
+// CommunityChat says "Community Chat"
+// in the language of msgs.
+//
+// Chat form community toggle.
+func (msgs Messages) CommunityChat() string {
+	return Catalog.Format(msgs.locale, "communityChat", nil)
+}
+
+// CommunityChatDescription says "Anyone can join this chat and participate in discussions."
+// in the language the app shows.
+//
+// Chat form community hint.
+func CommunityChatDescription() string {
+	return Catalog.Say("communityChatDescription", nil)
+}
+
+// CommunityChatDescription says "Anyone can join this chat and participate in discussions."
+// in the language of msgs.
+//
+// Chat form community hint.
+func (msgs Messages) CommunityChatDescription() string {
+	return Catalog.Format(msgs.locale, "communityChatDescription", nil)
+}
+
+// ChatRoomNameRequired says "Room name is required."
+// in the language the app shows.
+//
+// Chat form validation.
+func ChatRoomNameRequired() string {
+	return Catalog.Say("chatRoomNameRequired", nil)
+}
+
+// ChatRoomNameRequired says "Room name is required."
+// in the language of msgs.
+//
+// Chat form validation.
+func (msgs Messages) ChatRoomNameRequired() string {
+	return Catalog.Format(msgs.locale, "chatRoomNameRequired", nil)
+}
+
+// ChatRoomPicture says "Room picture"
+// in the language the app shows.
+//
+// Chat form picture label.
+func ChatRoomPicture() string {
+	return Catalog.Say("chatRoomPicture", nil)
+}
+
+// ChatRoomPicture says "Room picture"
+// in the language of msgs.
+//
+// Chat form picture label.
+func (msgs Messages) ChatRoomPicture() string {
+	return Catalog.Format(msgs.locale, "chatRoomPicture", nil)
+}
+
+// Invites says "Invites"
+// in the language the app shows.
+//
+// Chat invites title.
+func Invites() string {
+	return Catalog.Say("invites", nil)
+}
+
+// Invites says "Invites"
+// in the language of msgs.
+//
+// Chat invites title.
+func (msgs Messages) Invites() string {
+	return Catalog.Format(msgs.locale, "invites", nil)
+}
+
+// InvitesEmpty says "No invites yet, such a lonely person..."
+// in the language the app shows.
+//
+// Chat invites empty state.
+func InvitesEmpty() string {
+	return Catalog.Say("invitesEmpty", nil)
+}
+
+// InvitesEmpty says "No invites yet, such a lonely person..."
+// in the language of msgs.
+//
+// Chat invites empty state.
+func (msgs Messages) InvitesEmpty() string {
+	return Catalog.Format(msgs.locale, "invitesEmpty", nil)
+}
+
+// ChatInviteAccepted says "Invitation accepted"
+// in the language the app shows.
+//
+// Chat invite toast.
+func ChatInviteAccepted() string {
+	return Catalog.Say("chatInviteAccepted", nil)
+}
+
+// ChatInviteAccepted says "Invitation accepted"
+// in the language of msgs.
+//
+// Chat invite toast.
+func (msgs Messages) ChatInviteAccepted() string {
+	return Catalog.Format(msgs.locale, "chatInviteAccepted", nil)
+}
+
+// ChatInviteDeclined says "Invitation declined"
+// in the language the app shows.
+//
+// Chat invite toast.
+func ChatInviteDeclined() string {
+	return Catalog.Say("chatInviteDeclined", nil)
+}
+
+// ChatInviteDeclined says "Invitation declined"
+// in the language of msgs.
+//
+// Chat invite toast.
+func (msgs Messages) ChatInviteDeclined() string {
+	return Catalog.Format(msgs.locale, "chatInviteDeclined", nil)
+}
+
+// ChatGroups says "Chat Groups"
+// in the language the app shows.
+//
+// Chat groups title.
+func ChatGroups() string {
+	return Catalog.Say("chatGroups", nil)
+}
+
+// ChatGroups says "Chat Groups"
+// in the language of msgs.
+//
+// Chat groups title.
+func (msgs Messages) ChatGroups() string {
+	return Catalog.Format(msgs.locale, "chatGroups", nil)
+}
+
+// ChatGroupsEmpty says "No chat groups yet"
+// in the language the app shows.
+//
+// Chat groups empty state.
+func ChatGroupsEmpty() string {
+	return Catalog.Say("chatGroupsEmpty", nil)
+}
+
+// ChatGroupsEmpty says "No chat groups yet"
+// in the language of msgs.
+//
+// Chat groups empty state.
+func (msgs Messages) ChatGroupsEmpty() string {
+	return Catalog.Format(msgs.locale, "chatGroupsEmpty", nil)
+}
+
+// ChatGroupCreate says "Create Group"
+// in the language the app shows.
+//
+// Chat groups create action.
+func ChatGroupCreate() string {
+	return Catalog.Say("chatGroupCreate", nil)
+}
+
+// ChatGroupCreate says "Create Group"
+// in the language of msgs.
+//
+// Chat groups create action.
+func (msgs Messages) ChatGroupCreate() string {
+	return Catalog.Format(msgs.locale, "chatGroupCreate", nil)
+}
+
+// ChatGroupEdit says "Edit Group"
+// in the language the app shows.
+//
+// Chat groups edit action.
+func ChatGroupEdit() string {
+	return Catalog.Say("chatGroupEdit", nil)
+}
+
+// ChatGroupEdit says "Edit Group"
+// in the language of msgs.
+//
+// Chat groups edit action.
+func (msgs Messages) ChatGroupEdit() string {
+	return Catalog.Format(msgs.locale, "chatGroupEdit", nil)
+}
+
+// ChatGroupIcon says "Icon or emoji"
+// in the language the app shows.
+//
+// Chat group icon field.
+func ChatGroupIcon() string {
+	return Catalog.Say("chatGroupIcon", nil)
+}
+
+// ChatGroupIcon says "Icon or emoji"
+// in the language of msgs.
+//
+// Chat group icon field.
+func (msgs Messages) ChatGroupIcon() string {
+	return Catalog.Format(msgs.locale, "chatGroupIcon", nil)
+}
+
+// ChatGroupRoomsCount says "{count, plural, one {# room} other {# rooms}}"
+// in the language the app shows.
+//
+// Chat group room count.
+func ChatGroupRoomsCount(count int) string {
+	return Catalog.Say("chatGroupRoomsCount", map[string]any{"count": count})
+}
+
+// ChatGroupRoomsCount says "{count, plural, one {# room} other {# rooms}}"
+// in the language of msgs.
+//
+// Chat group room count.
+func (msgs Messages) ChatGroupRoomsCount(count int) string {
+	return Catalog.Format(msgs.locale, "chatGroupRoomsCount", map[string]any{"count": count})
+}
+
+// ChatGroupUngrouped says "Ungrouped"
+// in the language the app shows.
+//
+// Chat groups ungrouped.
+func ChatGroupUngrouped() string {
+	return Catalog.Say("chatGroupUngrouped", nil)
+}
+
+// ChatGroupUngrouped says "Ungrouped"
+// in the language of msgs.
+//
+// Chat groups ungrouped.
+func (msgs Messages) ChatGroupUngrouped() string {
+	return Catalog.Format(msgs.locale, "chatGroupUngrouped", nil)
+}
+
+// ChatGroupMove says "Move To Group"
+// in the language the app shows.
+//
+// Chat room group move action.
+func ChatGroupMove() string {
+	return Catalog.Say("chatGroupMove", nil)
+}
+
+// ChatGroupMove says "Move To Group"
+// in the language of msgs.
+//
+// Chat room group move action.
+func (msgs Messages) ChatGroupMove() string {
+	return Catalog.Format(msgs.locale, "chatGroupMove", nil)
+}
+
+// ChatSearchTitle says "Search Messages"
+// in the language the app shows.
+//
+// Chat search title.
+func ChatSearchTitle() string {
+	return Catalog.Say("chatSearchTitle", nil)
+}
+
+// ChatSearchTitle says "Search Messages"
+// in the language of msgs.
+//
+// Chat search title.
+func (msgs Messages) ChatSearchTitle() string {
+	return Catalog.Format(msgs.locale, "chatSearchTitle", nil)
+}
+
+// ChatSearchPlaceholder says "Search messages…"
+// in the language the app shows.
+//
+// Chat search field placeholder.
+func ChatSearchPlaceholder() string {
+	return Catalog.Say("chatSearchPlaceholder", nil)
+}
+
+// ChatSearchPlaceholder says "Search messages…"
+// in the language of msgs.
+//
+// Chat search field placeholder.
+func (msgs Messages) ChatSearchPlaceholder() string {
+	return Catalog.Format(msgs.locale, "chatSearchPlaceholder", nil)
+}
+
+// ChatSearchIdleTitle says "Search every room you're in"
+// in the language the app shows.
+//
+// Chat search idle title.
+func ChatSearchIdleTitle() string {
+	return Catalog.Say("chatSearchIdleTitle", nil)
+}
+
+// ChatSearchIdleTitle says "Search every room you're in"
+// in the language of msgs.
+//
+// Chat search idle title.
+func (msgs Messages) ChatSearchIdleTitle() string {
+	return Catalog.Format(msgs.locale, "chatSearchIdleTitle", nil)
+}
+
+// ChatSearchIdleBody says "Type a phrase to find matches across your conversations."
+// in the language the app shows.
+//
+// Chat search idle body.
+func ChatSearchIdleBody() string {
+	return Catalog.Say("chatSearchIdleBody", nil)
+}
+
+// ChatSearchIdleBody says "Type a phrase to find matches across your conversations."
+// in the language of msgs.
+//
+// Chat search idle body.
+func (msgs Messages) ChatSearchIdleBody() string {
+	return Catalog.Format(msgs.locale, "chatSearchIdleBody", nil)
+}
+
+// ChatSearchNoResultsBody says "Try a shorter phrase, or clear a filter."
+// in the language the app shows.
+//
+// Chat search no results hint.
+func ChatSearchNoResultsBody() string {
+	return Catalog.Say("chatSearchNoResultsBody", nil)
+}
+
+// ChatSearchNoResultsBody says "Try a shorter phrase, or clear a filter."
+// in the language of msgs.
+//
+// Chat search no results hint.
+func (msgs Messages) ChatSearchNoResultsBody() string {
+	return Catalog.Format(msgs.locale, "chatSearchNoResultsBody", nil)
+}
+
+// NoMessagesFound says "No messages found"
+// in the language the app shows.
+//
+// Chat search empty state.
+func NoMessagesFound() string {
+	return Catalog.Say("noMessagesFound", nil)
+}
+
+// NoMessagesFound says "No messages found"
+// in the language of msgs.
+//
+// Chat search empty state.
+func (msgs Messages) NoMessagesFound() string {
+	return Catalog.Format(msgs.locale, "noMessagesFound", nil)
+}
+
+// SearchError says "Search failed. Please try again."
+// in the language the app shows.
+//
+// Chat search error.
+func SearchError() string {
+	return Catalog.Say("searchError", nil)
+}
+
+// SearchError says "Search failed. Please try again."
+// in the language of msgs.
+//
+// Chat search error.
+func (msgs Messages) SearchError() string {
+	return Catalog.Format(msgs.locale, "searchError", nil)
+}
+
+// ChatSearchAllRooms says "All rooms"
+// in the language the app shows.
+//
+// Chat search room filter all.
+func ChatSearchAllRooms() string {
+	return Catalog.Say("chatSearchAllRooms", nil)
+}
+
+// ChatSearchAllRooms says "All rooms"
+// in the language of msgs.
+//
+// Chat search room filter all.
+func (msgs Messages) ChatSearchAllRooms() string {
+	return Catalog.Format(msgs.locale, "chatSearchAllRooms", nil)
+}
+
+// ChatSearchMatches says "{count, plural, one {# match} other {# matches}}"
+// in the language the app shows.
+//
+// Chat search result count.
+func ChatSearchMatches(count int) string {
+	return Catalog.Say("chatSearchMatches", map[string]any{"count": count})
+}
+
+// ChatSearchMatches says "{count, plural, one {# match} other {# matches}}"
+// in the language of msgs.
+//
+// Chat search result count.
+func (msgs Messages) ChatSearchMatches(count int) string {
+	return Catalog.Format(msgs.locale, "chatSearchMatches", map[string]any{"count": count})
+}
+
+// SettingsChatRoomStorage says "Chat Room Storage"
+// in the language the app shows.
+//
+// Chat storage title.
+func SettingsChatRoomStorage() string {
+	return Catalog.Say("settingsChatRoomStorage", nil)
+}
+
+// SettingsChatRoomStorage says "Chat Room Storage"
+// in the language of msgs.
+//
+// Chat storage title.
+func (msgs Messages) SettingsChatRoomStorage() string {
+	return Catalog.Format(msgs.locale, "settingsChatRoomStorage", nil)
+}
+
+// SettingsTotalMessages says "Total Messages"
+// in the language the app shows.
+//
+// Chat storage total label.
+func SettingsTotalMessages() string {
+	return Catalog.Say("settingsTotalMessages", nil)
+}
+
+// SettingsTotalMessages says "Total Messages"
+// in the language of msgs.
+//
+// Chat storage total label.
+func (msgs Messages) SettingsTotalMessages() string {
+	return Catalog.Format(msgs.locale, "settingsTotalMessages", nil)
+}
+
+// SettingsNoChatMessages says "No chat messages stored"
+// in the language the app shows.
+//
+// Chat storage empty state.
+func SettingsNoChatMessages() string {
+	return Catalog.Say("settingsNoChatMessages", nil)
+}
+
+// SettingsNoChatMessages says "No chat messages stored"
+// in the language of msgs.
+//
+// Chat storage empty state.
+func (msgs Messages) SettingsNoChatMessages() string {
+	return Catalog.Format(msgs.locale, "settingsNoChatMessages", nil)
+}
+
+// SettingsMessageCount says "{count} messages"
+// in the language the app shows.
+//
+// Chat storage message count.
+func SettingsMessageCount(count int) string {
+	return Catalog.Say("settingsMessageCount", map[string]any{"count": count})
+}
+
+// SettingsMessageCount says "{count} messages"
+// in the language of msgs.
+//
+// Chat storage message count.
+func (msgs Messages) SettingsMessageCount(count int) string {
+	return Catalog.Format(msgs.locale, "settingsMessageCount", map[string]any{"count": count})
+}
+
+// SettingsUnknownRoom says "Unknown Room"
+// in the language the app shows.
+//
+// Chat storage unknown room.
+func SettingsUnknownRoom() string {
+	return Catalog.Say("settingsUnknownRoom", nil)
+}
+
+// SettingsUnknownRoom says "Unknown Room"
+// in the language of msgs.
+//
+// Chat storage unknown room.
+func (msgs Messages) SettingsUnknownRoom() string {
+	return Catalog.Format(msgs.locale, "settingsUnknownRoom", nil)
+}
+
+// SettingsExportChat says "Export Chat"
+// in the language the app shows.
+//
+// Chat storage export action.
+func SettingsExportChat() string {
+	return Catalog.Say("settingsExportChat", nil)
+}
+
+// SettingsExportChat says "Export Chat"
+// in the language of msgs.
+//
+// Chat storage export action.
+func (msgs Messages) SettingsExportChat() string {
+	return Catalog.Format(msgs.locale, "settingsExportChat", nil)
+}
+
+// SettingsExportJsonDesc says "Full message data with metadata"
+// in the language the app shows.
+//
+// Chat storage export JSON description.
+func SettingsExportJsonDesc() string {
+	return Catalog.Say("settingsExportJsonDesc", nil)
+}
+
+// SettingsExportJsonDesc says "Full message data with metadata"
+// in the language of msgs.
+//
+// Chat storage export JSON description.
+func (msgs Messages) SettingsExportJsonDesc() string {
+	return Catalog.Format(msgs.locale, "settingsExportJsonDesc", nil)
+}
+
+// SettingsExportCsvDesc says "Simple spreadsheet format"
+// in the language the app shows.
+//
+// Chat storage export CSV description.
+func SettingsExportCsvDesc() string {
+	return Catalog.Say("settingsExportCsvDesc", nil)
+}
+
+// SettingsExportCsvDesc says "Simple spreadsheet format"
+// in the language of msgs.
+//
+// Chat storage export CSV description.
+func (msgs Messages) SettingsExportCsvDesc() string {
+	return Catalog.Format(msgs.locale, "settingsExportCsvDesc", nil)
+}
+
+// SudoPromptTitle says "Confirm it's you"
+// in the language the app shows.
+//
+// Sudo elevation dialog title.
+func SudoPromptTitle() string {
+	return Catalog.Say("sudoPromptTitle", nil)
+}
+
+// SudoPromptTitle says "Confirm it's you"
+// in the language of msgs.
+//
+// Sudo elevation dialog title.
+func (msgs Messages) SudoPromptTitle() string {
+	return Catalog.Format(msgs.locale, "sudoPromptTitle", nil)
+}
+
+// SudoPromptDescription says "This action needs a fresh check that it's you."
+// in the language the app shows.
+//
+// Sudo elevation description.
+func SudoPromptDescription() string {
+	return Catalog.Say("sudoPromptDescription", nil)
+}
+
+// SudoPromptDescription says "This action needs a fresh check that it's you."
+// in the language of msgs.
+//
+// Sudo elevation description.
+func (msgs Messages) SudoPromptDescription() string {
+	return Catalog.Format(msgs.locale, "sudoPromptDescription", nil)
+}
+
+// SudoUnavailable says "You can't confirm this action because your account has no security factor that can be used here."
+// in the language the app shows.
+//
+// Sudo unavailable error.
+func SudoUnavailable() string {
+	return Catalog.Say("sudoUnavailable", nil)
+}
+
+// SudoUnavailable says "You can't confirm this action because your account has no security factor that can be used here."
+// in the language of msgs.
+//
+// Sudo unavailable error.
+func (msgs Messages) SudoUnavailable() string {
+	return Catalog.Format(msgs.locale, "sudoUnavailable", nil)
+}
+
+// SudoNotCompleted says "Re-authentication wasn't completed, so the action was cancelled."
+// in the language the app shows.
+//
+// Sudo canceled error.
+func SudoNotCompleted() string {
+	return Catalog.Say("sudoNotCompleted", nil)
+}
+
+// SudoNotCompleted says "Re-authentication wasn't completed, so the action was cancelled."
+// in the language of msgs.
+//
+// Sudo canceled error.
+func (msgs Messages) SudoNotCompleted() string {
+	return Catalog.Format(msgs.locale, "sudoNotCompleted", nil)
+}
+
+// SudoNoFactors says "No security factor is available to confirm this action."
+// in the language the app shows.
+//
+// Sudo no factors error.
+func SudoNoFactors() string {
+	return Catalog.Say("sudoNoFactors", nil)
+}
+
+// SudoNoFactors says "No security factor is available to confirm this action."
+// in the language of msgs.
+//
+// Sudo no factors error.
+func (msgs Messages) SudoNoFactors() string {
+	return Catalog.Format(msgs.locale, "sudoNoFactors", nil)
+}
+
+// SudoGranted says "Identity confirmed"
+// in the language the app shows.
+//
+// Sudo success toast.
+func SudoGranted() string {
+	return Catalog.Say("sudoGranted", nil)
+}
+
+// SudoGranted says "Identity confirmed"
+// in the language of msgs.
+//
+// Sudo success toast.
+func (msgs Messages) SudoGranted() string {
+	return Catalog.Format(msgs.locale, "sudoGranted", nil)
+}
+
+// LoginFactorSMS says "SMS code"
+// in the language the app shows.
+//
+// Auth factor label.
+func LoginFactorSMS() string {
+	return Catalog.Say("loginFactorSMS", nil)
+}
+
+// LoginFactorSMS says "SMS code"
+// in the language of msgs.
+//
+// Auth factor label.
+func (msgs Messages) LoginFactorSMS() string {
+	return Catalog.Format(msgs.locale, "loginFactorSMS", nil)
+}
+
+// AuthFactorSMS says "SMS code"
+// in the language the app shows.
+//
+// Sudo factor label.
+func AuthFactorSMS() string {
+	return Catalog.Say("authFactorSMS", nil)
+}
+
+// AuthFactorSMS says "SMS code"
+// in the language of msgs.
+//
+// Sudo factor label.
+func (msgs Messages) AuthFactorSMS() string {
+	return Catalog.Format(msgs.locale, "authFactorSMS", nil)
+}
+
+// AuthCodeLabel says "Verification code"
+// in the language the app shows.
+//
+// Factor secret field label.
+func AuthCodeLabel() string {
+	return Catalog.Say("authCodeLabel", nil)
+}
+
+// AuthCodeLabel says "Verification code"
+// in the language of msgs.
+//
+// Factor secret field label.
+func (msgs Messages) AuthCodeLabel() string {
+	return Catalog.Format(msgs.locale, "authCodeLabel", nil)
+}
+
+// Verify says "Verify"
+// in the language the app shows.
+//
+// Verification submit button.
+func Verify() string {
+	return Catalog.Say("verify", nil)
+}
+
+// Verify says "Verify"
+// in the language of msgs.
+//
+// Verification submit button.
+func (msgs Messages) Verify() string {
+	return Catalog.Format(msgs.locale, "verify", nil)
+}
+
+// AccountDeletion says "Delete Account"
+// in the language the app shows.
+//
+// Account settings danger zone row.
+func AccountDeletion() string {
+	return Catalog.Say("accountDeletion", nil)
+}
+
+// AccountDeletion says "Delete Account"
+// in the language of msgs.
+//
+// Account settings danger zone row.
+func (msgs Messages) AccountDeletion() string {
+	return Catalog.Format(msgs.locale, "accountDeletion", nil)
+}
+
+// AccountDeletionHint says "Are you sure to delete your account? If you confirmed, we will send an confirmation email to your primary email addre…"
+// in the language the app shows.
+//
+// Account deletion confirmation hint.
+func AccountDeletionHint() string {
+	return Catalog.Say("accountDeletionHint", nil)
+}
+
+// AccountDeletionHint says "Are you sure to delete your account? If you confirmed, we will send an confirmation email to your primary email addre…"
+// in the language of msgs.
+//
+// Account deletion confirmation hint.
+func (msgs Messages) AccountDeletionHint() string {
+	return Catalog.Format(msgs.locale, "accountDeletionHint", nil)
+}
+
+// AccountDeletionSent says "Account deletion confirmation email sent, please check your email inbox."
+// in the language the app shows.
+//
+// Account deletion toast.
+func AccountDeletionSent() string {
+	return Catalog.Say("accountDeletionSent", nil)
+}
+
+// AccountDeletionSent says "Account deletion confirmation email sent, please check your email inbox."
+// in the language of msgs.
+//
+// Account deletion toast.
+func (msgs Messages) AccountDeletionSent() string {
+	return Catalog.Format(msgs.locale, "accountDeletionSent", nil)
+}
+
+// AccountDangerZoneTitle says "Danger Zone"
+// in the language the app shows.
+//
+// Account settings section heading.
+func AccountDangerZoneTitle() string {
+	return Catalog.Say("accountDangerZoneTitle", nil)
+}
+
+// AccountDangerZoneTitle says "Danger Zone"
+// in the language of msgs.
+//
+// Account settings section heading.
+func (msgs Messages) AccountDangerZoneTitle() string {
+	return Catalog.Format(msgs.locale, "accountDangerZoneTitle", nil)
+}
+
+// ChatGroupName says "Group name"
+// in the language the app shows.
+//
+// Chat group name field.
+func ChatGroupName() string {
+	return Catalog.Say("chatGroupName", nil)
+}
+
+// ChatGroupName says "Group name"
+// in the language of msgs.
+//
+// Chat group name field.
+func (msgs Messages) ChatGroupName() string {
+	return Catalog.Format(msgs.locale, "chatGroupName", nil)
+}
+
+// ChatGroupDeleteHint says "Delete this chat group? Rooms in it stay in your chat list."
+// in the language the app shows.
+//
+// Chat group delete confirmation.
+func ChatGroupDeleteHint() string {
+	return Catalog.Say("chatGroupDeleteHint", nil)
+}
+
+// ChatGroupDeleteHint says "Delete this chat group? Rooms in it stay in your chat list."
+// in the language of msgs.
+//
+// Chat group delete confirmation.
+func (msgs Messages) ChatGroupDeleteHint() string {
+	return Catalog.Format(msgs.locale, "chatGroupDeleteHint", nil)
+}
+
+// NotificationAddCustom says "Add Custom Topic"
+// in the language the app shows.
+//
+// Solian i18n: notificationAddCustom
+func NotificationAddCustom() string {
+	return Catalog.Say("notificationAddCustom", nil)
+}
+
+// NotificationAddCustom says "Add Custom Topic"
+// in the language of msgs.
+//
+// Solian i18n: notificationAddCustom
+func (msgs Messages) NotificationAddCustom() string {
+	return Catalog.Format(msgs.locale, "notificationAddCustom", nil)
+}
+
+// NotificationCustomDescription says "Description"
+// in the language the app shows.
+//
+// Solian i18n: notificationCustomDescription
+func NotificationCustomDescription() string {
+	return Catalog.Say("notificationCustomDescription", nil)
+}
+
+// NotificationCustomDescription says "Description"
+// in the language of msgs.
+//
+// Solian i18n: notificationCustomDescription
+func (msgs Messages) NotificationCustomDescription() string {
+	return Catalog.Format(msgs.locale, "notificationCustomDescription", nil)
+}
+
+// NotificationCustomTopic says "Topic"
+// in the language the app shows.
+//
+// Solian i18n: notificationCustomTopic
+func NotificationCustomTopic() string {
+	return Catalog.Say("notificationCustomTopic", nil)
+}
+
+// NotificationCustomTopic says "Topic"
+// in the language of msgs.
+//
+// Solian i18n: notificationCustomTopic
+func (msgs Messages) NotificationCustomTopic() string {
+	return Catalog.Format(msgs.locale, "notificationCustomTopic", nil)
+}
+
+// NotificationCustomTopicError says "Please enter both topic and description"
+// in the language the app shows.
+//
+// Solian i18n: notificationCustomTopicError
+func NotificationCustomTopicError() string {
+	return Catalog.Say("notificationCustomTopicError", nil)
+}
+
+// NotificationCustomTopicError says "Please enter both topic and description"
+// in the language of msgs.
+//
+// Solian i18n: notificationCustomTopicError
+func (msgs Messages) NotificationCustomTopicError() string {
+	return Catalog.Format(msgs.locale, "notificationCustomTopicError", nil)
+}
+
+// NotificationCustomTopicHint says "e.g., custom.topic.name"
+// in the language the app shows.
+//
+// Solian i18n: notificationCustomTopicHint
+func NotificationCustomTopicHint() string {
+	return Catalog.Say("notificationCustomTopicHint", nil)
+}
+
+// NotificationCustomTopicHint says "e.g., custom.topic.name"
+// in the language of msgs.
+//
+// Solian i18n: notificationCustomTopicHint
+func (msgs Messages) NotificationCustomTopicHint() string {
+	return Catalog.Format(msgs.locale, "notificationCustomTopicHint", nil)
+}
+
+// NotificationPreferenceNormal says "Normal"
+// in the language the app shows.
+//
+// Solian i18n: notificationPreferenceNormal
+func NotificationPreferenceNormal() string {
+	return Catalog.Say("notificationPreferenceNormal", nil)
+}
+
+// NotificationPreferenceNormal says "Normal"
+// in the language of msgs.
+//
+// Solian i18n: notificationPreferenceNormal
+func (msgs Messages) NotificationPreferenceNormal() string {
+	return Catalog.Format(msgs.locale, "notificationPreferenceNormal", nil)
+}
+
+// NotificationPreferenceNormalDesc says "Full delivery (push + real-time + stored)"
+// in the language the app shows.
+//
+// Solian i18n: notificationPreferenceNormalDesc
+func NotificationPreferenceNormalDesc() string {
+	return Catalog.Say("notificationPreferenceNormalDesc", nil)
+}
+
+// NotificationPreferenceNormalDesc says "Full delivery (push + real-time + stored)"
+// in the language of msgs.
+//
+// Solian i18n: notificationPreferenceNormalDesc
+func (msgs Messages) NotificationPreferenceNormalDesc() string {
+	return Catalog.Format(msgs.locale, "notificationPreferenceNormalDesc", nil)
+}
+
+// NotificationPreferenceReject says "Reject"
+// in the language the app shows.
+//
+// Solian i18n: notificationPreferenceReject
+func NotificationPreferenceReject() string {
+	return Catalog.Say("notificationPreferenceReject", nil)
+}
+
+// NotificationPreferenceReject says "Reject"
+// in the language of msgs.
+//
+// Solian i18n: notificationPreferenceReject
+func (msgs Messages) NotificationPreferenceReject() string {
+	return Catalog.Format(msgs.locale, "notificationPreferenceReject", nil)
+}
+
+// NotificationPreferenceRejectDesc says "Don't store or deliver"
+// in the language the app shows.
+//
+// Solian i18n: notificationPreferenceRejectDesc
+func NotificationPreferenceRejectDesc() string {
+	return Catalog.Say("notificationPreferenceRejectDesc", nil)
+}
+
+// NotificationPreferenceRejectDesc says "Don't store or deliver"
+// in the language of msgs.
+//
+// Solian i18n: notificationPreferenceRejectDesc
+func (msgs Messages) NotificationPreferenceRejectDesc() string {
+	return Catalog.Format(msgs.locale, "notificationPreferenceRejectDesc", nil)
+}
+
+// NotificationPreferenceSilent says "Silent"
+// in the language the app shows.
+//
+// Solian i18n: notificationPreferenceSilent
+func NotificationPreferenceSilent() string {
+	return Catalog.Say("notificationPreferenceSilent", nil)
+}
+
+// NotificationPreferenceSilent says "Silent"
+// in the language of msgs.
+//
+// Solian i18n: notificationPreferenceSilent
+func (msgs Messages) NotificationPreferenceSilent() string {
+	return Catalog.Format(msgs.locale, "notificationPreferenceSilent", nil)
+}
+
+// NotificationPreferenceSilentDesc says "Store only, no push or real-time"
+// in the language the app shows.
+//
+// Solian i18n: notificationPreferenceSilentDesc
+func NotificationPreferenceSilentDesc() string {
+	return Catalog.Say("notificationPreferenceSilentDesc", nil)
+}
+
+// NotificationPreferenceSilentDesc says "Store only, no push or real-time"
+// in the language of msgs.
+//
+// Solian i18n: notificationPreferenceSilentDesc
+func (msgs Messages) NotificationPreferenceSilentDesc() string {
+	return Catalog.Format(msgs.locale, "notificationPreferenceSilentDesc", nil)
+}
+
+// NotificationPreferences says "Notification Preferences"
+// in the language the app shows.
+//
+// Solian i18n: notificationPreferences
+func NotificationPreferences() string {
+	return Catalog.Say("notificationPreferences", nil)
+}
+
+// NotificationPreferences says "Notification Preferences"
+// in the language of msgs.
+//
+// Solian i18n: notificationPreferences
+func (msgs Messages) NotificationPreferences() string {
+	return Catalog.Format(msgs.locale, "notificationPreferences", nil)
+}
+
+// NotificationPreferencesDescription says "Manage how you receive notifications for each topic"
+// in the language the app shows.
+//
+// Solian i18n: notificationPreferencesDescription
+func NotificationPreferencesDescription() string {
+	return Catalog.Say("notificationPreferencesDescription", nil)
+}
+
+// NotificationPreferencesDescription says "Manage how you receive notifications for each topic"
+// in the language of msgs.
+//
+// Solian i18n: notificationPreferencesDescription
+func (msgs Messages) NotificationPreferencesDescription() string {
+	return Catalog.Format(msgs.locale, "notificationPreferencesDescription", nil)
+}
+
+// NotificationReset says "Reset to Default"
+// in the language the app shows.
+//
+// Solian i18n: notificationReset
+func NotificationReset() string {
+	return Catalog.Say("notificationReset", nil)
+}
+
+// NotificationReset says "Reset to Default"
+// in the language of msgs.
+//
+// Solian i18n: notificationReset
+func (msgs Messages) NotificationReset() string {
+	return Catalog.Format(msgs.locale, "notificationReset", nil)
+}
+
+// NotificationResetHint says "Are you sure you want to reset this preference to default?"
+// in the language the app shows.
+//
+// Solian i18n: notificationResetHint
+func NotificationResetHint() string {
+	return Catalog.Say("notificationResetHint", nil)
+}
+
+// NotificationResetHint says "Are you sure you want to reset this preference to default?"
+// in the language of msgs.
+//
+// Solian i18n: notificationResetHint
+func (msgs Messages) NotificationResetHint() string {
+	return Catalog.Format(msgs.locale, "notificationResetHint", nil)
+}
+
+// NotificationResetToDefault says "Reset to Default"
+// in the language the app shows.
+//
+// Solian i18n: notificationResetToDefault
+func NotificationResetToDefault() string {
+	return Catalog.Say("notificationResetToDefault", nil)
+}
+
+// NotificationResetToDefault says "Reset to Default"
+// in the language of msgs.
+//
+// Solian i18n: notificationResetToDefault
+func (msgs Messages) NotificationResetToDefault() string {
+	return Catalog.Format(msgs.locale, "notificationResetToDefault", nil)
+}
+
+// NotificationSubscriptionActive says "Active"
+// in the language the app shows.
+//
+// Solian i18n: notificationSubscriptionActive
+func NotificationSubscriptionActive() string {
+	return Catalog.Say("notificationSubscriptionActive", nil)
+}
+
+// NotificationSubscriptionActive says "Active"
+// in the language of msgs.
+//
+// Solian i18n: notificationSubscriptionActive
+func (msgs Messages) NotificationSubscriptionActive() string {
+	return Catalog.Format(msgs.locale, "notificationSubscriptionActive", nil)
+}
+
+// NotificationSubscriptionDelete says "Unsubscribe"
+// in the language the app shows.
+//
+// Solian i18n: notificationSubscriptionDelete
+func NotificationSubscriptionDelete() string {
+	return Catalog.Say("notificationSubscriptionDelete", nil)
+}
+
+// NotificationSubscriptionDelete says "Unsubscribe"
+// in the language of msgs.
+//
+// Solian i18n: notificationSubscriptionDelete
+func (msgs Messages) NotificationSubscriptionDelete() string {
+	return Catalog.Format(msgs.locale, "notificationSubscriptionDelete", nil)
+}
+
+// NotificationSubscriptionDeleteHint says "This device will no longer receive push notifications. Continue?"
+// in the language the app shows.
+//
+// Solian i18n: notificationSubscriptionDeleteHint
+func NotificationSubscriptionDeleteHint() string {
+	return Catalog.Say("notificationSubscriptionDeleteHint", nil)
+}
+
+// NotificationSubscriptionDeleteHint says "This device will no longer receive push notifications. Continue?"
+// in the language of msgs.
+//
+// Solian i18n: notificationSubscriptionDeleteHint
+func (msgs Messages) NotificationSubscriptionDeleteHint() string {
+	return Catalog.Format(msgs.locale, "notificationSubscriptionDeleteHint", nil)
+}
+
+// NotificationSubscriptionDetail says "Subscription Detail"
+// in the language the app shows.
+//
+// Solian i18n: notificationSubscriptionDetail
+func NotificationSubscriptionDetail() string {
+	return Catalog.Say("notificationSubscriptionDetail", nil)
+}
+
+// NotificationSubscriptionDetail says "Subscription Detail"
+// in the language of msgs.
+//
+// Solian i18n: notificationSubscriptionDetail
+func (msgs Messages) NotificationSubscriptionDetail() string {
+	return Catalog.Format(msgs.locale, "notificationSubscriptionDetail", nil)
+}
+
+// NotificationSubscriptionInactive says "Inactive"
+// in the language the app shows.
+//
+// Solian i18n: notificationSubscriptionInactive
+func NotificationSubscriptionInactive() string {
+	return Catalog.Say("notificationSubscriptionInactive", nil)
+}
+
+// NotificationSubscriptionInactive says "Inactive"
+// in the language of msgs.
+//
+// Solian i18n: notificationSubscriptionInactive
+func (msgs Messages) NotificationSubscriptionInactive() string {
+	return Catalog.Format(msgs.locale, "notificationSubscriptionInactive", nil)
+}
+
+// NotificationSubscriptions says "Push Subscriptions"
+// in the language the app shows.
+//
+// Solian i18n: notificationSubscriptions
+func NotificationSubscriptions() string {
+	return Catalog.Say("notificationSubscriptions", nil)
+}
+
+// NotificationSubscriptions says "Push Subscriptions"
+// in the language of msgs.
+//
+// Solian i18n: notificationSubscriptions
+func (msgs Messages) NotificationSubscriptions() string {
+	return Catalog.Format(msgs.locale, "notificationSubscriptions", nil)
+}
+
+// NotificationSubscriptionsDescription says "Manage push notification subscriptions across your devices"
+// in the language the app shows.
+//
+// Solian i18n: notificationSubscriptionsDescription
+func NotificationSubscriptionsDescription() string {
+	return Catalog.Say("notificationSubscriptionsDescription", nil)
+}
+
+// NotificationSubscriptionsDescription says "Manage push notification subscriptions across your devices"
+// in the language of msgs.
+//
+// Solian i18n: notificationSubscriptionsDescription
+func (msgs Messages) NotificationSubscriptionsDescription() string {
+	return Catalog.Format(msgs.locale, "notificationSubscriptionsDescription", nil)
+}
+
+// NotificationSubscriptionsEmpty says "No push subscriptions found"
+// in the language the app shows.
+//
+// Solian i18n: notificationSubscriptionsEmpty
+func NotificationSubscriptionsEmpty() string {
+	return Catalog.Say("notificationSubscriptionsEmpty", nil)
+}
+
+// NotificationSubscriptionsEmpty says "No push subscriptions found"
+// in the language of msgs.
+//
+// Solian i18n: notificationSubscriptionsEmpty
+func (msgs Messages) NotificationSubscriptionsEmpty() string {
+	return Catalog.Format(msgs.locale, "notificationSubscriptionsEmpty", nil)
+}
+
+// Notifications says "Notifications"
+// in the language the app shows.
+//
+// Solian i18n: notifications
+func Notifications() string {
+	return Catalog.Say("notifications", nil)
+}
+
+// Notifications says "Notifications"
+// in the language of msgs.
+//
+// Solian i18n: notifications
+func (msgs Messages) Notifications() string {
+	return Catalog.Format(msgs.locale, "notifications", nil)
+}
+
+// NotificationsDescription says "See what's happended related to you recently."
+// in the language the app shows.
+//
+// Solian i18n: notificationsDescription
+func NotificationsDescription() string {
+	return Catalog.Say("notificationsDescription", nil)
+}
+
+// NotificationsDescription says "See what's happended related to you recently."
+// in the language of msgs.
+//
+// Solian i18n: notificationsDescription
+func (msgs Messages) NotificationsDescription() string {
+	return Catalog.Format(msgs.locale, "notificationsDescription", nil)
+}
+
+// NotificationsDisabled says "Notifications disabled"
+// in the language the app shows.
+//
+// Solian i18n: notificationsDisabled
+func NotificationsDisabled() string {
+	return Catalog.Say("notificationsDisabled", nil)
+}
+
+// NotificationsDisabled says "Notifications disabled"
+// in the language of msgs.
+//
+// Solian i18n: notificationsDisabled
+func (msgs Messages) NotificationsDisabled() string {
+	return Catalog.Format(msgs.locale, "notificationsDisabled", nil)
+}
+
+// NotificationsEnabled says "Notifications enabled"
+// in the language the app shows.
+//
+// Solian i18n: notificationsEnabled
+func NotificationsEnabled() string {
+	return Catalog.Say("notificationsEnabled", nil)
+}
+
+// NotificationsEnabled says "Notifications enabled"
+// in the language of msgs.
+//
+// Solian i18n: notificationsEnabled
+func (msgs Messages) NotificationsEnabled() string {
+	return Catalog.Format(msgs.locale, "notificationsEnabled", nil)
+}
+
+// PushProviderApple says "Apple Push Notification service"
+// in the language the app shows.
+//
+// Push provider label.
+func PushProviderApple() string {
+	return Catalog.Say("pushProviderApple", nil)
+}
+
+// PushProviderApple says "Apple Push Notification service"
+// in the language of msgs.
+//
+// Push provider label.
+func (msgs Messages) PushProviderApple() string {
+	return Catalog.Format(msgs.locale, "pushProviderApple", nil)
+}
+
+// PushProviderFCM says "Firebase Cloud Messaging"
+// in the language the app shows.
+//
+// Push provider label.
+func PushProviderFCM() string {
+	return Catalog.Say("pushProviderFCM", nil)
+}
+
+// PushProviderFCM says "Firebase Cloud Messaging"
+// in the language of msgs.
+//
+// Push provider label.
+func (msgs Messages) PushProviderFCM() string {
+	return Catalog.Format(msgs.locale, "pushProviderFCM", nil)
+}
+
+// PushProviderSOP says "Simple Online Push"
+// in the language the app shows.
+//
+// Push provider label.
+func PushProviderSOP() string {
+	return Catalog.Say("pushProviderSOP", nil)
+}
+
+// PushProviderSOP says "Simple Online Push"
+// in the language of msgs.
+//
+// Push provider label.
+func (msgs Messages) PushProviderSOP() string {
+	return Catalog.Format(msgs.locale, "pushProviderSOP", nil)
+}
+
+// PushProviderUnifiedPush says "UnifiedPush"
+// in the language the app shows.
+//
+// Push provider label.
+func PushProviderUnifiedPush() string {
+	return Catalog.Say("pushProviderUnifiedPush", nil)
+}
+
+// PushProviderUnifiedPush says "UnifiedPush"
+// in the language of msgs.
+//
+// Push provider label.
+func (msgs Messages) PushProviderUnifiedPush() string {
+	return Catalog.Format(msgs.locale, "pushProviderUnifiedPush", nil)
+}
+
+// PushProviderAppK says "AppK Push"
+// in the language the app shows.
+//
+// Push provider label.
+func PushProviderAppK() string {
+	return Catalog.Say("pushProviderAppK", nil)
+}
+
+// PushProviderAppK says "AppK Push"
+// in the language of msgs.
+//
+// Push provider label.
+func (msgs Messages) PushProviderAppK() string {
+	return Catalog.Format(msgs.locale, "pushProviderAppK", nil)
+}
+
+// Add says "Add"
+// in the language the app shows.
+//
+// Add button label.
+func Add() string {
+	return Catalog.Say("add", nil)
+}
+
+// Add says "Add"
+// in the language of msgs.
+//
+// Add button label.
+func (msgs Messages) Add() string {
+	return Catalog.Format(msgs.locale, "add", nil)
+}
+
+// AccountNotificationPreferencesTitle says "Notifications"
+// in the language the app shows.
+//
+// Account settings section.
+func AccountNotificationPreferencesTitle() string {
+	return Catalog.Say("accountNotificationPreferencesTitle", nil)
+}
+
+// AccountNotificationPreferencesTitle says "Notifications"
+// in the language of msgs.
+//
+// Account settings section.
+func (msgs Messages) AccountNotificationPreferencesTitle() string {
+	return Catalog.Format(msgs.locale, "accountNotificationPreferencesTitle", nil)
+}
+
+// RealmManage says "Manage Realm"
+// in the language the app shows.
+//
+// Realm manage title.
+func RealmManage() string {
+	return Catalog.Say("realmManage", nil)
+}
+
+// RealmManage says "Manage Realm"
+// in the language of msgs.
+//
+// Realm manage title.
+func (msgs Messages) RealmManage() string {
+	return Catalog.Format(msgs.locale, "realmManage", nil)
+}
+
+// RealmManageSettings says "Settings"
+// in the language the app shows.
+//
+// Realm manage tab.
+func RealmManageSettings() string {
+	return Catalog.Say("realmManageSettings", nil)
+}
+
+// RealmManageSettings says "Settings"
+// in the language of msgs.
+//
+// Realm manage tab.
+func (msgs Messages) RealmManageSettings() string {
+	return Catalog.Format(msgs.locale, "realmManageSettings", nil)
+}
+
+// Name says "Name"
+// in the language the app shows.
+//
+// Generic name label.
+func Name() string {
+	return Catalog.Say("name", nil)
+}
+
+// Name says "Name"
+// in the language of msgs.
+//
+// Generic name label.
+func (msgs Messages) Name() string {
+	return Catalog.Format(msgs.locale, "name", nil)
+}
+
+// Slug says "Slug"
+// in the language the app shows.
+//
+// Generic slug label.
+func Slug() string {
+	return Catalog.Say("slug", nil)
+}
+
+// Slug says "Slug"
+// in the language of msgs.
+//
+// Generic slug label.
+func (msgs Messages) Slug() string {
+	return Catalog.Format(msgs.locale, "slug", nil)
+}
+
+// Description says "Description"
+// in the language the app shows.
+//
+// Generic description label.
+func Description() string {
+	return Catalog.Say("description", nil)
+}
+
+// Description says "Description"
+// in the language of msgs.
+//
+// Generic description label.
+func (msgs Messages) Description() string {
+	return Catalog.Format(msgs.locale, "description", nil)
+}
+
+// SlugHint says "The slug will be used in the URL to access this resource, it should be unique and URL safe."
+// in the language the app shows.
+//
+// Slug hint.
+func SlugHint() string {
+	return Catalog.Say("slugHint", nil)
+}
+
+// SlugHint says "The slug will be used in the URL to access this resource, it should be unique and URL safe."
+// in the language of msgs.
+//
+// Slug hint.
+func (msgs Messages) SlugHint() string {
+	return Catalog.Format(msgs.locale, "slugHint", nil)
+}
+
+// NameRequired says "Name is required."
+// in the language the app shows.
+//
+// Realm manage validation.
+func NameRequired() string {
+	return Catalog.Say("nameRequired", nil)
+}
+
+// NameRequired says "Name is required."
+// in the language of msgs.
+//
+// Realm manage validation.
+func (msgs Messages) NameRequired() string {
+	return Catalog.Format(msgs.locale, "nameRequired", nil)
+}
+
+// SlugRequired says "Slug is required"
+// in the language the app shows.
+//
+// Realm manage validation.
+func SlugRequired() string {
+	return Catalog.Say("slugRequired", nil)
+}
+
+// SlugRequired says "Slug is required"
+// in the language of msgs.
+//
+// Realm manage validation.
+func (msgs Messages) SlugRequired() string {
+	return Catalog.Format(msgs.locale, "slugRequired", nil)
+}
+
+// RealmRoleOwner says "Owner"
+// in the language the app shows.
+//
+// Realm role label.
+func RealmRoleOwner() string {
+	return Catalog.Say("realmRoleOwner", nil)
+}
+
+// RealmRoleOwner says "Owner"
+// in the language of msgs.
+//
+// Realm role label.
+func (msgs Messages) RealmRoleOwner() string {
+	return Catalog.Format(msgs.locale, "realmRoleOwner", nil)
+}
+
+// RealmRoleAdmin says "Admin"
+// in the language the app shows.
+//
+// Realm role label.
+func RealmRoleAdmin() string {
+	return Catalog.Say("realmRoleAdmin", nil)
+}
+
+// RealmRoleAdmin says "Admin"
+// in the language of msgs.
+//
+// Realm role label.
+func (msgs Messages) RealmRoleAdmin() string {
+	return Catalog.Format(msgs.locale, "realmRoleAdmin", nil)
+}
+
+// RealmRoleMember says "Member"
+// in the language the app shows.
+//
+// Realm role label.
+func RealmRoleMember() string {
+	return Catalog.Say("realmRoleMember", nil)
+}
+
+// RealmRoleMember says "Member"
+// in the language of msgs.
+//
+// Realm role label.
+func (msgs Messages) RealmRoleMember() string {
+	return Catalog.Format(msgs.locale, "realmRoleMember", nil)
+}
+
+// MemberRole says "Member Role"
+// in the language the app shows.
+//
+// Realm member role label.
+func MemberRole() string {
+	return Catalog.Say("memberRole", nil)
+}
+
+// MemberRole says "Member Role"
+// in the language of msgs.
+//
+// Realm member role label.
+func (msgs Messages) MemberRole() string {
+	return Catalog.Format(msgs.locale, "memberRole", nil)
+}
+
+// MemberRoleHint says "Greater number has higher permission."
+// in the language the app shows.
+//
+// Realm member role hint.
+func MemberRoleHint() string {
+	return Catalog.Say("memberRoleHint", nil)
+}
+
+// MemberRoleHint says "Greater number has higher permission."
+// in the language of msgs.
+//
+// Realm member role hint.
+func (msgs Messages) MemberRoleHint() string {
+	return Catalog.Format(msgs.locale, "memberRoleHint", nil)
+}
+
+// MemberRoleOutOfRange says "Role must be between 0 and 100."
+// in the language the app shows.
+//
+// Realm member role error.
+func MemberRoleOutOfRange() string {
+	return Catalog.Say("memberRoleOutOfRange", nil)
+}
+
+// MemberRoleOutOfRange says "Role must be between 0 and 100."
+// in the language of msgs.
+//
+// Realm member role error.
+func (msgs Messages) MemberRoleOutOfRange() string {
+	return Catalog.Format(msgs.locale, "memberRoleOutOfRange", nil)
+}
+
+// MemberRoleEdit says "Edit role for @{name}"
+// in the language the app shows.
+//
+// Edit member role dialog title.
+func MemberRoleEdit(name string) string {
+	return Catalog.Say("memberRoleEdit", map[string]any{"name": name})
+}
+
+// MemberRoleEdit says "Edit role for @{name}"
+// in the language of msgs.
+//
+// Edit member role dialog title.
+func (msgs Messages) MemberRoleEdit(name string) string {
+	return Catalog.Format(msgs.locale, "memberRoleEdit", map[string]any{"name": name})
+}
+
+// ChangeRole says "Change role"
+// in the language the app shows.
+//
+// Realm member role action.
+func ChangeRole() string {
+	return Catalog.Say("changeRole", nil)
+}
+
+// ChangeRole says "Change role"
+// in the language of msgs.
+//
+// Realm member role action.
+func (msgs Messages) ChangeRole() string {
+	return Catalog.Format(msgs.locale, "changeRole", nil)
+}
+
+// RemoveRealmMember says "Remove Realm Member"
+// in the language the app shows.
+//
+// Remove member action.
+func RemoveRealmMember() string {
+	return Catalog.Say("removeRealmMember", nil)
+}
+
+// RemoveRealmMember says "Remove Realm Member"
+// in the language of msgs.
+//
+// Remove member action.
+func (msgs Messages) RemoveRealmMember() string {
+	return Catalog.Format(msgs.locale, "removeRealmMember", nil)
+}
+
+// RemoveRealmMemberHint says "Are you sure to remove this member from the realm?"
+// in the language the app shows.
+//
+// Remove member confirm hint.
+func RemoveRealmMemberHint() string {
+	return Catalog.Say("removeRealmMemberHint", nil)
+}
+
+// RemoveRealmMemberHint says "Are you sure to remove this member from the realm?"
+// in the language of msgs.
+//
+// Remove member confirm hint.
+func (msgs Messages) RemoveRealmMemberHint() string {
+	return Catalog.Format(msgs.locale, "removeRealmMemberHint", nil)
+}
+
+// SearchMembers says "Search members"
+// in the language the app shows.
+//
+// Realm member search placeholder.
+func SearchMembers() string {
+	return Catalog.Say("searchMembers", nil)
+}
+
+// SearchMembers says "Search members"
+// in the language of msgs.
+//
+// Realm member search placeholder.
+func (msgs Messages) SearchMembers() string {
+	return Catalog.Format(msgs.locale, "searchMembers", nil)
+}
+
+// AssignLabel says "Assign label"
+// in the language the app shows.
+//
+// Realm member label action.
+func AssignLabel() string {
+	return Catalog.Say("assignLabel", nil)
+}
+
+// AssignLabel says "Assign label"
+// in the language of msgs.
+//
+// Realm member label action.
+func (msgs Messages) AssignLabel() string {
+	return Catalog.Format(msgs.locale, "assignLabel", nil)
+}
+
+// NoLabel says "No label"
+// in the language the app shows.
+//
+// Realm member no label option.
+func NoLabel() string {
+	return Catalog.Say("noLabel", nil)
+}
+
+// NoLabel says "No label"
+// in the language of msgs.
+//
+// Realm member no label option.
+func (msgs Messages) NoLabel() string {
+	return Catalog.Format(msgs.locale, "noLabel", nil)
+}
+
+// PublicRealm says "Public Realm"
+// in the language the app shows.
+//
+// Realm visibility toggle.
+func PublicRealm() string {
+	return Catalog.Say("publicRealm", nil)
+}
+
+// PublicRealm says "Public Realm"
+// in the language of msgs.
+//
+// Realm visibility toggle.
+func (msgs Messages) PublicRealm() string {
+	return Catalog.Format(msgs.locale, "publicRealm", nil)
+}
+
+// PublicRealmDescription says "Anyone can preview the content of this realm."
+// in the language the app shows.
+//
+// Realm visibility hint.
+func PublicRealmDescription() string {
+	return Catalog.Say("publicRealmDescription", nil)
+}
+
+// PublicRealmDescription says "Anyone can preview the content of this realm."
+// in the language of msgs.
+//
+// Realm visibility hint.
+func (msgs Messages) PublicRealmDescription() string {
+	return Catalog.Format(msgs.locale, "publicRealmDescription", nil)
+}
+
+// CommunityRealm says "Community Realm"
+// in the language the app shows.
+//
+// Realm community toggle.
+func CommunityRealm() string {
+	return Catalog.Say("communityRealm", nil)
+}
+
+// CommunityRealm says "Community Realm"
+// in the language of msgs.
+//
+// Realm community toggle.
+func (msgs Messages) CommunityRealm() string {
+	return Catalog.Format(msgs.locale, "communityRealm", nil)
+}
+
+// CommunityRealmDescription says "Anyone can join this realm and participate in discussions. And will show in the discover page & feed."
+// in the language the app shows.
+//
+// Realm community hint.
+func CommunityRealmDescription() string {
+	return Catalog.Say("communityRealmDescription", nil)
+}
+
+// CommunityRealmDescription says "Anyone can join this realm and participate in discussions. And will show in the discover page & feed."
+// in the language of msgs.
+//
+// Realm community hint.
+func (msgs Messages) CommunityRealmDescription() string {
+	return Catalog.Format(msgs.locale, "communityRealmDescription", nil)
+}
+
+// DeleteRealm says "Delete Realm"
+// in the language the app shows.
+//
+// Delete realm action.
+func DeleteRealm() string {
+	return Catalog.Say("deleteRealm", nil)
+}
+
+// DeleteRealm says "Delete Realm"
+// in the language of msgs.
+//
+// Delete realm action.
+func (msgs Messages) DeleteRealm() string {
+	return Catalog.Format(msgs.locale, "deleteRealm", nil)
+}
+
+// DeleteRealmHint says "Are you sure to delete this realm? This will also deleted all the channels, publishers, and posts under this realm."
+// in the language the app shows.
+//
+// Delete realm confirmation.
+func DeleteRealmHint() string {
+	return Catalog.Say("deleteRealmHint", nil)
+}
+
+// DeleteRealmHint says "Are you sure to delete this realm? This will also deleted all the channels, publishers, and posts under this realm."
+// in the language of msgs.
+//
+// Delete realm confirmation.
+func (msgs Messages) DeleteRealmHint() string {
+	return Catalog.Format(msgs.locale, "deleteRealmHint", nil)
+}
+
+// NoLabelsCreated says "No labels created yet."
+// in the language the app shows.
+//
+// Labels empty state.
+func NoLabelsCreated() string {
+	return Catalog.Say("noLabelsCreated", nil)
+}
+
+// NoLabelsCreated says "No labels created yet."
+// in the language of msgs.
+//
+// Labels empty state.
+func (msgs Messages) NoLabelsCreated() string {
+	return Catalog.Format(msgs.locale, "noLabelsCreated", nil)
+}
+
+// LabelsUsage says "{used} / {total} labels"
+// in the language the app shows.
+//
+// Realm labels usage.
+func LabelsUsage(used int, total int) string {
+	return Catalog.Say("labelsUsage", map[string]any{"used": used, "total": total})
+}
+
+// LabelsUsage says "{used} / {total} labels"
+// in the language of msgs.
+//
+// Realm labels usage.
+func (msgs Messages) LabelsUsage(used int, total int) string {
+	return Catalog.Format(msgs.locale, "labelsUsage", map[string]any{"used": used, "total": total})
+}
+
+// BoostRequiredToUnlockLabels says "Boost this realm to level 1 to unlock labels."
+// in the language the app shows.
+//
+// Realm labels boost requirement.
+func BoostRequiredToUnlockLabels() string {
+	return Catalog.Say("boostRequiredToUnlockLabels", nil)
+}
+
+// BoostRequiredToUnlockLabels says "Boost this realm to level 1 to unlock labels."
+// in the language of msgs.
+//
+// Realm labels boost requirement.
+func (msgs Messages) BoostRequiredToUnlockLabels() string {
+	return Catalog.Format(msgs.locale, "boostRequiredToUnlockLabels", nil)
+}
+
+// ActionRefreshLabels says "Refresh labels"
+// in the language the app shows.
+//
+// Refresh labels action.
+func ActionRefreshLabels() string {
+	return Catalog.Say("actionRefreshLabels", nil)
+}
+
+// ActionRefreshLabels says "Refresh labels"
+// in the language of msgs.
+//
+// Refresh labels action.
+func (msgs Messages) ActionRefreshLabels() string {
+	return Catalog.Format(msgs.locale, "actionRefreshLabels", nil)
+}
+
+// CreateLabel says "Create label"
+// in the language the app shows.
+//
+// Create realm label action.
+func CreateLabel() string {
+	return Catalog.Say("createLabel", nil)
+}
+
+// CreateLabel says "Create label"
+// in the language of msgs.
+//
+// Create realm label action.
+func (msgs Messages) CreateLabel() string {
+	return Catalog.Format(msgs.locale, "createLabel", nil)
+}
+
+// EditLabel says "Edit label"
+// in the language the app shows.
+//
+// Edit realm label title.
+func EditLabel() string {
+	return Catalog.Say("editLabel", nil)
+}
+
+// EditLabel says "Edit label"
+// in the language of msgs.
+//
+// Edit realm label title.
+func (msgs Messages) EditLabel() string {
+	return Catalog.Format(msgs.locale, "editLabel", nil)
+}
+
+// ActionEditLabel says "Edit label"
+// in the language the app shows.
+//
+// Edit label action.
+func ActionEditLabel() string {
+	return Catalog.Say("actionEditLabel", nil)
+}
+
+// ActionEditLabel says "Edit label"
+// in the language of msgs.
+//
+// Edit label action.
+func (msgs Messages) ActionEditLabel() string {
+	return Catalog.Format(msgs.locale, "actionEditLabel", nil)
+}
+
+// ActionDeleteLabel says "Delete label"
+// in the language the app shows.
+//
+// Delete label action.
+func ActionDeleteLabel() string {
+	return Catalog.Say("actionDeleteLabel", nil)
+}
+
+// ActionDeleteLabel says "Delete label"
+// in the language of msgs.
+//
+// Delete label action.
+func (msgs Messages) ActionDeleteLabel() string {
+	return Catalog.Format(msgs.locale, "actionDeleteLabel", nil)
+}
+
+// DeleteLabelHint says "Delete label {name}?"
+// in the language the app shows.
+//
+// Delete label confirmation.
+func DeleteLabelHint(name string) string {
+	return Catalog.Say("deleteLabelHint", map[string]any{"name": name})
+}
+
+// DeleteLabelHint says "Delete label {name}?"
+// in the language of msgs.
+//
+// Delete label confirmation.
+func (msgs Messages) DeleteLabelHint(name string) string {
+	return Catalog.Format(msgs.locale, "deleteLabelHint", map[string]any{"name": name})
+}
+
+// Icon says "Icon"
+// in the language the app shows.
+//
+// Label icon field.
+func Icon() string {
+	return Catalog.Say("icon", nil)
+}
+
+// Icon says "Icon"
+// in the language of msgs.
+//
+// Label icon field.
+func (msgs Messages) Icon() string {
+	return Catalog.Format(msgs.locale, "icon", nil)
+}
+
+// AccountConnectionRegisteredImmutable says "This connection registered the account and cannot be removed."
+// in the language the app shows.
+//
+// App UI text.
+func AccountConnectionRegisteredImmutable() string {
+	return Catalog.Say("accountConnectionRegisteredImmutable", nil)
+}
+
+// AccountConnectionRegisteredImmutable says "This connection registered the account and cannot be removed."
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) AccountConnectionRegisteredImmutable() string {
+	return Catalog.Format(msgs.locale, "accountConnectionRegisteredImmutable", nil)
+}
+
+// AccountPasswordChangeHint says "We will send a reset link to your primary contact."
+// in the language the app shows.
+//
+// App UI text.
+func AccountPasswordChangeHint() string {
+	return Catalog.Say("accountPasswordChangeHint", nil)
+}
+
+// AccountPasswordChangeHint says "We will send a reset link to your primary contact."
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) AccountPasswordChangeHint() string {
+	return Catalog.Format(msgs.locale, "accountPasswordChangeHint", nil)
+}
+
+// AccountPasswordChanged says "Password reset requested."
+// in the language the app shows.
+//
+// App UI text.
+func AccountPasswordChanged() string {
+	return Catalog.Say("accountPasswordChanged", nil)
+}
+
+// AccountPasswordChanged says "Password reset requested."
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) AccountPasswordChanged() string {
+	return Catalog.Format(msgs.locale, "accountPasswordChanged", nil)
+}
+
+// AccountPasswordCurrent says "Current password"
+// in the language the app shows.
+//
+// App UI text.
+func AccountPasswordCurrent() string {
+	return Catalog.Say("accountPasswordCurrent", nil)
+}
+
+// AccountPasswordCurrent says "Current password"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) AccountPasswordCurrent() string {
+	return Catalog.Format(msgs.locale, "accountPasswordCurrent", nil)
+}
+
+// AccountPasswordNew says "New password"
+// in the language the app shows.
+//
+// App UI text.
+func AccountPasswordNew() string {
+	return Catalog.Say("accountPasswordNew", nil)
+}
+
+// AccountPasswordNew says "New password"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) AccountPasswordNew() string {
+	return Catalog.Format(msgs.locale, "accountPasswordNew", nil)
+}
+
+// ApiKeyCreated says "API key created"
+// in the language the app shows.
+//
+// App UI text.
+func ApiKeyCreated() string {
+	return Catalog.Say("apiKeyCreated", nil)
+}
+
+// ApiKeyCreated says "API key created"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) ApiKeyCreated() string {
+	return Catalog.Format(msgs.locale, "apiKeyCreated", nil)
+}
+
+// ApiKeyCreatedAt says "Created"
+// in the language the app shows.
+//
+// App UI text.
+func ApiKeyCreatedAt() string {
+	return Catalog.Say("apiKeyCreatedAt", nil)
+}
+
+// ApiKeyCreatedAt says "Created"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) ApiKeyCreatedAt() string {
+	return Catalog.Format(msgs.locale, "apiKeyCreatedAt", nil)
+}
+
+// ApiKeyCreatedHint says "Copy this secret now. It will not be shown again."
+// in the language the app shows.
+//
+// App UI text.
+func ApiKeyCreatedHint() string {
+	return Catalog.Say("apiKeyCreatedHint", nil)
+}
+
+// ApiKeyCreatedHint says "Copy this secret now. It will not be shown again."
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) ApiKeyCreatedHint() string {
+	return Catalog.Format(msgs.locale, "apiKeyCreatedHint", nil)
+}
+
+// ApiKeyExpiresAt says "Expires"
+// in the language the app shows.
+//
+// App UI text.
+func ApiKeyExpiresAt() string {
+	return Catalog.Say("apiKeyExpiresAt", nil)
+}
+
+// ApiKeyExpiresAt says "Expires"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) ApiKeyExpiresAt() string {
+	return Catalog.Format(msgs.locale, "apiKeyExpiresAt", nil)
+}
+
+// ApiKeyLabel says "Label"
+// in the language the app shows.
+//
+// App UI text.
+func ApiKeyLabel() string {
+	return Catalog.Say("apiKeyLabel", nil)
+}
+
+// ApiKeyLabel says "Label"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) ApiKeyLabel() string {
+	return Catalog.Format(msgs.locale, "apiKeyLabel", nil)
+}
+
+// ApiKeyLabelHint says "e.g. CI deployment"
+// in the language the app shows.
+//
+// App UI text.
+func ApiKeyLabelHint() string {
+	return Catalog.Say("apiKeyLabelHint", nil)
+}
+
+// ApiKeyLabelHint says "e.g. CI deployment"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) ApiKeyLabelHint() string {
+	return Catalog.Format(msgs.locale, "apiKeyLabelHint", nil)
+}
+
+// ApiKeyNew says "New API key"
+// in the language the app shows.
+//
+// App UI text.
+func ApiKeyNew() string {
+	return Catalog.Say("apiKeyNew", nil)
+}
+
+// ApiKeyNew says "New API key"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) ApiKeyNew() string {
+	return Catalog.Format(msgs.locale, "apiKeyNew", nil)
+}
+
+// ApiKeyRevoke says "Revoke API key"
+// in the language the app shows.
+//
+// App UI text.
+func ApiKeyRevoke() string {
+	return Catalog.Say("apiKeyRevoke", nil)
+}
+
+// ApiKeyRevoke says "Revoke API key"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) ApiKeyRevoke() string {
+	return Catalog.Format(msgs.locale, "apiKeyRevoke", nil)
+}
+
+// ApiKeyRevokeHint says "Revoke this API key? Existing integrations will stop working."
+// in the language the app shows.
+//
+// App UI text.
+func ApiKeyRevokeHint() string {
+	return Catalog.Say("apiKeyRevokeHint", nil)
+}
+
+// ApiKeyRevokeHint says "Revoke this API key? Existing integrations will stop working."
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) ApiKeyRevokeHint() string {
+	return Catalog.Format(msgs.locale, "apiKeyRevokeHint", nil)
+}
+
+// ApiKeyRotate says "Rotate API key"
+// in the language the app shows.
+//
+// App UI text.
+func ApiKeyRotate() string {
+	return Catalog.Say("apiKeyRotate", nil)
+}
+
+// ApiKeyRotate says "Rotate API key"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) ApiKeyRotate() string {
+	return Catalog.Format(msgs.locale, "apiKeyRotate", nil)
+}
+
+// ApiKeyRotateHint says "Rotate this key? The old secret will stop working immediately."
+// in the language the app shows.
+//
+// App UI text.
+func ApiKeyRotateHint() string {
+	return Catalog.Say("apiKeyRotateHint", nil)
+}
+
+// ApiKeyRotateHint says "Rotate this key? The old secret will stop working immediately."
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) ApiKeyRotateHint() string {
+	return Catalog.Format(msgs.locale, "apiKeyRotateHint", nil)
+}
+
+// ApiKeyRotated says "API key rotated"
+// in the language the app shows.
+//
+// App UI text.
+func ApiKeyRotated() string {
+	return Catalog.Say("apiKeyRotated", nil)
+}
+
+// ApiKeyRotated says "API key rotated"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) ApiKeyRotated() string {
+	return Catalog.Format(msgs.locale, "apiKeyRotated", nil)
+}
+
+// ApiKeys says "API Keys"
+// in the language the app shows.
+//
+// App UI text.
+func ApiKeys() string {
+	return Catalog.Say("apiKeys", nil)
+}
+
+// ApiKeys says "API Keys"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) ApiKeys() string {
+	return Catalog.Format(msgs.locale, "apiKeys", nil)
+}
+
+// ApiKeysDescription says "Manage API keys for programmatic access."
+// in the language the app shows.
+//
+// App UI text.
+func ApiKeysDescription() string {
+	return Catalog.Say("apiKeysDescription", nil)
+}
+
+// ApiKeysDescription says "Manage API keys for programmatic access."
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) ApiKeysDescription() string {
+	return Catalog.Format(msgs.locale, "apiKeysDescription", nil)
+}
+
+// ApiKeysEmpty says "No API keys yet"
+// in the language the app shows.
+//
+// App UI text.
+func ApiKeysEmpty() string {
+	return Catalog.Say("apiKeysEmpty", nil)
+}
+
+// ApiKeysEmpty says "No API keys yet"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) ApiKeysEmpty() string {
+	return Catalog.Format(msgs.locale, "apiKeysEmpty", nil)
+}
+
+// AuthFactorsEmpty says "No authentication factors configured"
+// in the language the app shows.
+//
+// App UI text.
+func AuthFactorsEmpty() string {
+	return Catalog.Say("authFactorsEmpty", nil)
+}
+
+// AuthFactorsEmpty says "No authentication factors configured"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) AuthFactorsEmpty() string {
+	return Catalog.Format(msgs.locale, "authFactorsEmpty", nil)
+}
+
+// AuthSessionChildren says "Child sessions"
+// in the language the app shows.
+//
+// App UI text.
+func AuthSessionChildren() string {
+	return Catalog.Say("authSessionChildren", nil)
+}
+
+// AuthSessionChildren says "Child sessions"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) AuthSessionChildren() string {
+	return Catalog.Format(msgs.locale, "authSessionChildren", nil)
+}
+
+// AuthSessionsEmpty says "No active sessions"
+// in the language the app shows.
+//
+// App UI text.
+func AuthSessionsEmpty() string {
+	return Catalog.Say("authSessionsEmpty", nil)
+}
+
+// AuthSessionsEmpty says "No active sessions"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) AuthSessionsEmpty() string {
+	return Catalog.Format(msgs.locale, "authSessionsEmpty", nil)
+}
+
+// AuthorizedAppsEmpty says "No authorized apps"
+// in the language the app shows.
+//
+// App UI text.
+func AuthorizedAppsEmpty() string {
+	return Catalog.Say("authorizedAppsEmpty", nil)
+}
+
+// AuthorizedAppsEmpty says "No authorized apps"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) AuthorizedAppsEmpty() string {
+	return Catalog.Format(msgs.locale, "authorizedAppsEmpty", nil)
+}
+
+// CollectionAddPost says "Add post"
+// in the language the app shows.
+//
+// App UI text.
+func CollectionAddPost() string {
+	return Catalog.Say("collectionAddPost", nil)
+}
+
+// CollectionAddPost says "Add post"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) CollectionAddPost() string {
+	return Catalog.Format(msgs.locale, "collectionAddPost", nil)
+}
+
+// CollectionCreated says "Collection created"
+// in the language the app shows.
+//
+// App UI text.
+func CollectionCreated() string {
+	return Catalog.Say("collectionCreated", nil)
+}
+
+// CollectionCreated says "Collection created"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) CollectionCreated() string {
+	return Catalog.Format(msgs.locale, "collectionCreated", nil)
+}
+
+// CollectionDelete says "Delete collection"
+// in the language the app shows.
+//
+// App UI text.
+func CollectionDelete() string {
+	return Catalog.Say("collectionDelete", nil)
+}
+
+// CollectionDelete says "Delete collection"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) CollectionDelete() string {
+	return Catalog.Format(msgs.locale, "collectionDelete", nil)
+}
+
+// CollectionDeleteConfirm says "Delete this collection? Posts stay in the publisher."
+// in the language the app shows.
+//
+// App UI text.
+func CollectionDeleteConfirm() string {
+	return Catalog.Say("collectionDeleteConfirm", nil)
+}
+
+// CollectionDeleteConfirm says "Delete this collection? Posts stay in the publisher."
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) CollectionDeleteConfirm() string {
+	return Catalog.Format(msgs.locale, "collectionDeleteConfirm", nil)
+}
+
+// CollectionDeleted says "Collection deleted"
+// in the language the app shows.
+//
+// App UI text.
+func CollectionDeleted() string {
+	return Catalog.Say("collectionDeleted", nil)
+}
+
+// CollectionDeleted says "Collection deleted"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) CollectionDeleted() string {
+	return Catalog.Format(msgs.locale, "collectionDeleted", nil)
+}
+
+// CollectionDescriptionField says "Description"
+// in the language the app shows.
+//
+// App UI text.
+func CollectionDescriptionField() string {
+	return Catalog.Say("collectionDescriptionField", nil)
+}
+
+// CollectionDescriptionField says "Description"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) CollectionDescriptionField() string {
+	return Catalog.Format(msgs.locale, "collectionDescriptionField", nil)
+}
+
+// CollectionDescriptionPlaceholder says "What is this collection about?"
+// in the language the app shows.
+//
+// App UI text.
+func CollectionDescriptionPlaceholder() string {
+	return Catalog.Say("collectionDescriptionPlaceholder", nil)
+}
+
+// CollectionDescriptionPlaceholder says "What is this collection about?"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) CollectionDescriptionPlaceholder() string {
+	return Catalog.Format(msgs.locale, "collectionDescriptionPlaceholder", nil)
+}
+
+// CollectionEdit says "Edit collection"
+// in the language the app shows.
+//
+// App UI text.
+func CollectionEdit() string {
+	return Catalog.Say("collectionEdit", nil)
+}
+
+// CollectionEdit says "Edit collection"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) CollectionEdit() string {
+	return Catalog.Format(msgs.locale, "collectionEdit", nil)
+}
+
+// CollectionIdentifierHint says "Lowercase letters, numbers, hyphens and underscores."
+// in the language the app shows.
+//
+// App UI text.
+func CollectionIdentifierHint() string {
+	return Catalog.Say("collectionIdentifierHint", nil)
+}
+
+// CollectionIdentifierHint says "Lowercase letters, numbers, hyphens and underscores."
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) CollectionIdentifierHint() string {
+	return Catalog.Format(msgs.locale, "collectionIdentifierHint", nil)
+}
+
+// CollectionNameField says "Name"
+// in the language the app shows.
+//
+// App UI text.
+func CollectionNameField() string {
+	return Catalog.Say("collectionNameField", nil)
+}
+
+// CollectionNameField says "Name"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) CollectionNameField() string {
+	return Catalog.Format(msgs.locale, "collectionNameField", nil)
+}
+
+// CollectionNamePlaceholder says "Collection name"
+// in the language the app shows.
+//
+// App UI text.
+func CollectionNamePlaceholder() string {
+	return Catalog.Say("collectionNamePlaceholder", nil)
+}
+
+// CollectionNamePlaceholder says "Collection name"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) CollectionNamePlaceholder() string {
+	return Catalog.Format(msgs.locale, "collectionNamePlaceholder", nil)
+}
+
+// CollectionNew says "New collection"
+// in the language the app shows.
+//
+// App UI text.
+func CollectionNew() string {
+	return Catalog.Say("collectionNew", nil)
+}
+
+// CollectionNew says "New collection"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) CollectionNew() string {
+	return Catalog.Format(msgs.locale, "collectionNew", nil)
+}
+
+// CollectionOpen says "Open collection"
+// in the language the app shows.
+//
+// App UI text.
+func CollectionOpen() string {
+	return Catalog.Say("collectionOpen", nil)
+}
+
+// CollectionOpen says "Open collection"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) CollectionOpen() string {
+	return Catalog.Format(msgs.locale, "collectionOpen", nil)
+}
+
+// CollectionPostAdded says "Added to collection"
+// in the language the app shows.
+//
+// App UI text.
+func CollectionPostAdded() string {
+	return Catalog.Say("collectionPostAdded", nil)
+}
+
+// CollectionPostAdded says "Added to collection"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) CollectionPostAdded() string {
+	return Catalog.Format(msgs.locale, "collectionPostAdded", nil)
+}
+
+// CollectionPostID says "Post ID"
+// in the language the app shows.
+//
+// App UI text.
+func CollectionPostID() string {
+	return Catalog.Say("collectionPostID", nil)
+}
+
+// CollectionPostID says "Post ID"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) CollectionPostID() string {
+	return Catalog.Format(msgs.locale, "collectionPostID", nil)
+}
+
+// CollectionPostIDHint says "Paste the ID of the post to add"
+// in the language the app shows.
+//
+// App UI text.
+func CollectionPostIDHint() string {
+	return Catalog.Say("collectionPostIDHint", nil)
+}
+
+// CollectionPostIDHint says "Paste the ID of the post to add"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) CollectionPostIDHint() string {
+	return Catalog.Format(msgs.locale, "collectionPostIDHint", nil)
+}
+
+// CollectionPostIDRequired says "Enter a post ID."
+// in the language the app shows.
+//
+// App UI text.
+func CollectionPostIDRequired() string {
+	return Catalog.Say("collectionPostIDRequired", nil)
+}
+
+// CollectionPostIDRequired says "Enter a post ID."
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) CollectionPostIDRequired() string {
+	return Catalog.Format(msgs.locale, "collectionPostIDRequired", nil)
+}
+
+// CollectionPostRemoved says "Removed from collection"
+// in the language the app shows.
+//
+// App UI text.
+func CollectionPostRemoved() string {
+	return Catalog.Say("collectionPostRemoved", nil)
+}
+
+// CollectionPostRemoved says "Removed from collection"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) CollectionPostRemoved() string {
+	return Catalog.Format(msgs.locale, "collectionPostRemoved", nil)
+}
+
+// CollectionPosts says "Posts"
+// in the language the app shows.
+//
+// App UI text.
+func CollectionPosts() string {
+	return Catalog.Say("collectionPosts", nil)
+}
+
+// CollectionPosts says "Posts"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) CollectionPosts() string {
+	return Catalog.Format(msgs.locale, "collectionPosts", nil)
+}
+
+// CollectionPostsEmpty says "No posts in this collection"
+// in the language the app shows.
+//
+// App UI text.
+func CollectionPostsEmpty() string {
+	return Catalog.Say("collectionPostsEmpty", nil)
+}
+
+// CollectionPostsEmpty says "No posts in this collection"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) CollectionPostsEmpty() string {
+	return Catalog.Format(msgs.locale, "collectionPostsEmpty", nil)
+}
+
+// CollectionPostsEmptyHint says "Add posts by ID to curate this collection."
+// in the language the app shows.
+//
+// App UI text.
+func CollectionPostsEmptyHint() string {
+	return Catalog.Say("collectionPostsEmptyHint", nil)
+}
+
+// CollectionPostsEmptyHint says "Add posts by ID to curate this collection."
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) CollectionPostsEmptyHint() string {
+	return Catalog.Format(msgs.locale, "collectionPostsEmptyHint", nil)
+}
+
+// CollectionPublisherRequired says "Select a publisher first."
+// in the language the app shows.
+//
+// App UI text.
+func CollectionPublisherRequired() string {
+	return Catalog.Say("collectionPublisherRequired", nil)
+}
+
+// CollectionPublisherRequired says "Select a publisher first."
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) CollectionPublisherRequired() string {
+	return Catalog.Format(msgs.locale, "collectionPublisherRequired", nil)
+}
+
+// CollectionRemovePost says "Remove post"
+// in the language the app shows.
+//
+// App UI text.
+func CollectionRemovePost() string {
+	return Catalog.Say("collectionRemovePost", nil)
+}
+
+// CollectionRemovePost says "Remove post"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) CollectionRemovePost() string {
+	return Catalog.Format(msgs.locale, "collectionRemovePost", nil)
+}
+
+// CollectionSlug says "Identifier"
+// in the language the app shows.
+//
+// App UI text.
+func CollectionSlug() string {
+	return Catalog.Say("collectionSlug", nil)
+}
+
+// CollectionSlug says "Identifier"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) CollectionSlug() string {
+	return Catalog.Format(msgs.locale, "collectionSlug", nil)
+}
+
+// CollectionSlugHint says "URL-safe identifier"
+// in the language the app shows.
+//
+// App UI text.
+func CollectionSlugHint() string {
+	return Catalog.Say("collectionSlugHint", nil)
+}
+
+// CollectionSlugHint says "URL-safe identifier"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) CollectionSlugHint() string {
+	return Catalog.Format(msgs.locale, "collectionSlugHint", nil)
+}
+
+// CollectionSlugRequired says "Identifier is required."
+// in the language the app shows.
+//
+// App UI text.
+func CollectionSlugRequired() string {
+	return Catalog.Say("collectionSlugRequired", nil)
+}
+
+// CollectionSlugRequired says "Identifier is required."
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) CollectionSlugRequired() string {
+	return Catalog.Format(msgs.locale, "collectionSlugRequired", nil)
+}
+
+// CollectionUpdated says "Collection updated"
+// in the language the app shows.
+//
+// App UI text.
+func CollectionUpdated() string {
+	return Catalog.Say("collectionUpdated", nil)
+}
+
+// CollectionUpdated says "Collection updated"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) CollectionUpdated() string {
+	return Catalog.Format(msgs.locale, "collectionUpdated", nil)
+}
+
+// Collections says "Collections"
+// in the language the app shows.
+//
+// App UI text.
+func Collections() string {
+	return Catalog.Say("collections", nil)
+}
+
+// Collections says "Collections"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) Collections() string {
+	return Catalog.Format(msgs.locale, "collections", nil)
+}
+
+// CollectionsEmpty says "No collections yet"
+// in the language the app shows.
+//
+// App UI text.
+func CollectionsEmpty() string {
+	return Catalog.Say("collectionsEmpty", nil)
+}
+
+// CollectionsEmpty says "No collections yet"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) CollectionsEmpty() string {
+	return Catalog.Format(msgs.locale, "collectionsEmpty", nil)
+}
+
+// CollectionsEmptyHint says "Group posts into themed collections."
+// in the language the app shows.
+//
+// App UI text.
+func CollectionsEmptyHint() string {
+	return Catalog.Say("collectionsEmptyHint", nil)
+}
+
+// CollectionsEmptyHint says "Group posts into themed collections."
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) CollectionsEmptyHint() string {
+	return Catalog.Format(msgs.locale, "collectionsEmptyHint", nil)
+}
+
+// CollectionsSignInBody says "Sign in to manage your collections."
+// in the language the app shows.
+//
+// App UI text.
+func CollectionsSignInBody() string {
+	return Catalog.Say("collectionsSignInBody", nil)
+}
+
+// CollectionsSignInBody says "Sign in to manage your collections."
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) CollectionsSignInBody() string {
+	return Catalog.Format(msgs.locale, "collectionsSignInBody", nil)
+}
+
+// CopyDomainRecord says "Copy {record}"
+// in the language the app shows.
+//
+// App UI text.
+func CopyDomainRecord(record string) string {
+	return Catalog.Say("copyDomainRecord", map[string]any{"record": record})
+}
+
+// CopyDomainRecord says "Copy {record}"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) CopyDomainRecord(record string) string {
+	return Catalog.Format(msgs.locale, "copyDomainRecord", map[string]any{"record": record})
+}
+
+// CreatePublisherTag says "Create tag"
+// in the language the app shows.
+//
+// App UI text.
+func CreatePublisherTag() string {
+	return Catalog.Say("createPublisherTag", nil)
+}
+
+// CreatePublisherTag says "Create tag"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) CreatePublisherTag() string {
+	return Catalog.Format(msgs.locale, "createPublisherTag", nil)
+}
+
+// CreatePublisherTagTitle says "Create publisher tag"
+// in the language the app shows.
+//
+// App UI text.
+func CreatePublisherTagTitle() string {
+	return Catalog.Say("createPublisherTagTitle", nil)
+}
+
+// CreatePublisherTagTitle says "Create publisher tag"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) CreatePublisherTagTitle() string {
+	return Catalog.Format(msgs.locale, "createPublisherTagTitle", nil)
+}
+
+// CreatePublisherTitle says "Create publisher"
+// in the language the app shows.
+//
+// App UI text.
+func CreatePublisherTitle() string {
+	return Catalog.Say("createPublisherTitle", nil)
+}
+
+// CreatePublisherTitle says "Create publisher"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) CreatePublisherTitle() string {
+	return Catalog.Format(msgs.locale, "createPublisherTitle", nil)
+}
+
+// CreatorHubEmpty says "No publishers yet"
+// in the language the app shows.
+//
+// App UI text.
+func CreatorHubEmpty() string {
+	return Catalog.Say("creatorHubEmpty", nil)
+}
+
+// CreatorHubEmpty says "No publishers yet"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) CreatorHubEmpty() string {
+	return Catalog.Format(msgs.locale, "creatorHubEmpty", nil)
+}
+
+// CreatorHubEmptyHint says "Create a publisher to publish posts and manage domains."
+// in the language the app shows.
+//
+// App UI text.
+func CreatorHubEmptyHint() string {
+	return Catalog.Say("creatorHubEmptyHint", nil)
+}
+
+// CreatorHubEmptyHint says "Create a publisher to publish posts and manage domains."
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) CreatorHubEmptyHint() string {
+	return Catalog.Format(msgs.locale, "creatorHubEmptyHint", nil)
+}
+
+// CreatorHubSelectPublisher says "Select a publisher"
+// in the language the app shows.
+//
+// App UI text.
+func CreatorHubSelectPublisher() string {
+	return Catalog.Say("creatorHubSelectPublisher", nil)
+}
+
+// CreatorHubSelectPublisher says "Select a publisher"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) CreatorHubSelectPublisher() string {
+	return Catalog.Format(msgs.locale, "creatorHubSelectPublisher", nil)
+}
+
+// CreatorHubSelectPublisherHint says "Pick a publisher on the left or create a new one."
+// in the language the app shows.
+//
+// App UI text.
+func CreatorHubSelectPublisherHint() string {
+	return Catalog.Say("creatorHubSelectPublisherHint", nil)
+}
+
+// CreatorHubSelectPublisherHint says "Pick a publisher on the left or create a new one."
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) CreatorHubSelectPublisherHint() string {
+	return Catalog.Format(msgs.locale, "creatorHubSelectPublisherHint", nil)
+}
+
+// CreatorHubTitle says "Creator Hub"
+// in the language the app shows.
+//
+// App UI text.
+func CreatorHubTitle() string {
+	return Catalog.Say("creatorHubTitle", nil)
+}
+
+// CreatorHubTitle says "Creator Hub"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) CreatorHubTitle() string {
+	return Catalog.Format(msgs.locale, "creatorHubTitle", nil)
+}
+
+// CreatorSignInHint says "Sign in to manage your publishers."
+// in the language the app shows.
+//
+// App UI text.
+func CreatorSignInHint() string {
+	return Catalog.Say("creatorSignInHint", nil)
+}
+
+// CreatorSignInHint says "Sign in to manage your publishers."
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) CreatorSignInHint() string {
+	return Catalog.Format(msgs.locale, "creatorSignInHint", nil)
+}
+
+// DomainAdded says "Domain added"
+// in the language the app shows.
+//
+// App UI text.
+func DomainAdded() string {
+	return Catalog.Say("domainAdded", nil)
+}
+
+// DomainAdded says "Domain added"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) DomainAdded() string {
+	return Catalog.Format(msgs.locale, "domainAdded", nil)
+}
+
+// DomainEmpty says "No domains yet"
+// in the language the app shows.
+//
+// App UI text.
+func DomainEmpty() string {
+	return Catalog.Say("domainEmpty", nil)
+}
+
+// DomainEmpty says "No domains yet"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) DomainEmpty() string {
+	return Catalog.Format(msgs.locale, "domainEmpty", nil)
+}
+
+// DomainEmptyHint says "Add a domain you own to verify it."
+// in the language the app shows.
+//
+// App UI text.
+func DomainEmptyHint() string {
+	return Catalog.Say("domainEmptyHint", nil)
+}
+
+// DomainEmptyHint says "Add a domain you own to verify it."
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) DomainEmptyHint() string {
+	return Catalog.Format(msgs.locale, "domainEmptyHint", nil)
+}
+
+// DomainFailedAttempts says "Failed attempts: {count}"
+// in the language the app shows.
+//
+// App UI text.
+func DomainFailedAttempts(count int) string {
+	return Catalog.Say("domainFailedAttempts", map[string]any{"count": count})
+}
+
+// DomainFailedAttempts says "Failed attempts: {count}"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) DomainFailedAttempts(count int) string {
+	return Catalog.Format(msgs.locale, "domainFailedAttempts", map[string]any{"count": count})
+}
+
+// DomainFieldLabel says "Domain"
+// in the language the app shows.
+//
+// App UI text.
+func DomainFieldLabel() string {
+	return Catalog.Say("domainFieldLabel", nil)
+}
+
+// DomainFieldLabel says "Domain"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) DomainFieldLabel() string {
+	return Catalog.Format(msgs.locale, "domainFieldLabel", nil)
+}
+
+// DomainFieldPlaceholder says "blog.example.com"
+// in the language the app shows.
+//
+// App UI text.
+func DomainFieldPlaceholder() string {
+	return Catalog.Say("domainFieldPlaceholder", nil)
+}
+
+// DomainFieldPlaceholder says "blog.example.com"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) DomainFieldPlaceholder() string {
+	return Catalog.Format(msgs.locale, "domainFieldPlaceholder", nil)
+}
+
+// DomainFieldRequired says "Enter a domain."
+// in the language the app shows.
+//
+// App UI text.
+func DomainFieldRequired() string {
+	return Catalog.Say("domainFieldRequired", nil)
+}
+
+// DomainFieldRequired says "Enter a domain."
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) DomainFieldRequired() string {
+	return Catalog.Format(msgs.locale, "domainFieldRequired", nil)
+}
+
+// DomainLastChecked says "Last checked {when}"
+// in the language the app shows.
+//
+// App UI text.
+func DomainLastChecked(when string) string {
+	return Catalog.Say("domainLastChecked", map[string]any{"when": when})
+}
+
+// DomainLastChecked says "Last checked {when}"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) DomainLastChecked(when string) string {
+	return Catalog.Format(msgs.locale, "domainLastChecked", map[string]any{"when": when})
+}
+
+// DomainRechecked says "Domain rechecked"
+// in the language the app shows.
+//
+// App UI text.
+func DomainRechecked() string {
+	return Catalog.Say("domainRechecked", nil)
+}
+
+// DomainRechecked says "Domain rechecked"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) DomainRechecked() string {
+	return Catalog.Format(msgs.locale, "domainRechecked", nil)
+}
+
+// DomainRemoveConfirm says "Remove {domain}?"
+// in the language the app shows.
+//
+// App UI text.
+func DomainRemoveConfirm(domain string) string {
+	return Catalog.Say("domainRemoveConfirm", map[string]any{"domain": domain})
+}
+
+// DomainRemoveConfirm says "Remove {domain}?"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) DomainRemoveConfirm(domain string) string {
+	return Catalog.Format(msgs.locale, "domainRemoveConfirm", map[string]any{"domain": domain})
+}
+
+// DomainRemoved says "Domain removed"
+// in the language the app shows.
+//
+// App UI text.
+func DomainRemoved() string {
+	return Catalog.Say("domainRemoved", nil)
+}
+
+// DomainRemoved says "Domain removed"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) DomainRemoved() string {
+	return Catalog.Format(msgs.locale, "domainRemoved", nil)
+}
+
+// DomainStatusFailed says "Failed"
+// in the language the app shows.
+//
+// App UI text.
+func DomainStatusFailed() string {
+	return Catalog.Say("domainStatusFailed", nil)
+}
+
+// DomainStatusFailed says "Failed"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) DomainStatusFailed() string {
+	return Catalog.Format(msgs.locale, "domainStatusFailed", nil)
+}
+
+// DomainStatusPending says "Pending"
+// in the language the app shows.
+//
+// App UI text.
+func DomainStatusPending() string {
+	return Catalog.Say("domainStatusPending", nil)
+}
+
+// DomainStatusPending says "Pending"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) DomainStatusPending() string {
+	return Catalog.Format(msgs.locale, "domainStatusPending", nil)
+}
+
+// DomainStatusRevoked says "Revoked"
+// in the language the app shows.
+//
+// App UI text.
+func DomainStatusRevoked() string {
+	return Catalog.Say("domainStatusRevoked", nil)
+}
+
+// DomainStatusRevoked says "Revoked"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) DomainStatusRevoked() string {
+	return Catalog.Format(msgs.locale, "domainStatusRevoked", nil)
+}
+
+// DomainStatusVerified says "Verified"
+// in the language the app shows.
+//
+// App UI text.
+func DomainStatusVerified() string {
+	return Catalog.Say("domainStatusVerified", nil)
+}
+
+// DomainStatusVerified says "Verified"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) DomainStatusVerified() string {
+	return Catalog.Format(msgs.locale, "domainStatusVerified", nil)
+}
+
+// DomainVerificationTitle says "Domain verification"
+// in the language the app shows.
+//
+// App UI text.
+func DomainVerificationTitle() string {
+	return Catalog.Say("domainVerificationTitle", nil)
+}
+
+// DomainVerificationTitle says "Domain verification"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) DomainVerificationTitle() string {
+	return Catalog.Format(msgs.locale, "domainVerificationTitle", nil)
+}
+
+// DomainVerifiedAt says "Verified {when}"
+// in the language the app shows.
+//
+// App UI text.
+func DomainVerifiedAt(when string) string {
+	return Catalog.Say("domainVerifiedAt", map[string]any{"when": when})
+}
+
+// DomainVerifiedAt says "Verified {when}"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) DomainVerifiedAt(when string) string {
+	return Catalog.Format(msgs.locale, "domainVerifiedAt", map[string]any{"when": when})
+}
+
+// EditPublisherTag says "Edit tag"
+// in the language the app shows.
+//
+// App UI text.
+func EditPublisherTag() string {
+	return Catalog.Say("editPublisherTag", nil)
+}
+
+// EditPublisherTag says "Edit tag"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) EditPublisherTag() string {
+	return Catalog.Format(msgs.locale, "editPublisherTag", nil)
+}
+
+// EditPublisherTagNamed says "Edit tag {slug}"
+// in the language the app shows.
+//
+// App UI text.
+func EditPublisherTagNamed(slug string) string {
+	return Catalog.Say("editPublisherTagNamed", map[string]any{"slug": slug})
+}
+
+// EditPublisherTagNamed says "Edit tag {slug}"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) EditPublisherTagNamed(slug string) string {
+	return Catalog.Format(msgs.locale, "editPublisherTagNamed", map[string]any{"slug": slug})
+}
+
+// FailedDomains says "Failed to load domains"
+// in the language the app shows.
+//
+// App UI text.
+func FailedDomains() string {
+	return Catalog.Say("failedDomains", nil)
+}
+
+// FailedDomains says "Failed to load domains"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) FailedDomains() string {
+	return Catalog.Format(msgs.locale, "failedDomains", nil)
+}
+
+// FailedPublisherTags says "Failed to load tags"
+// in the language the app shows.
+//
+// App UI text.
+func FailedPublisherTags() string {
+	return Catalog.Say("failedPublisherTags", nil)
+}
+
+// FailedPublisherTags says "Failed to load tags"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) FailedPublisherTags() string {
+	return Catalog.Format(msgs.locale, "failedPublisherTags", nil)
+}
+
+// ProtectedTagQuotaDesc says "Protected tags are reserved by your membership tier."
+// in the language the app shows.
+//
+// App UI text.
+func ProtectedTagQuotaDesc() string {
+	return Catalog.Say("protectedTagQuotaDesc", nil)
+}
+
+// ProtectedTagQuotaDesc says "Protected tags are reserved by your membership tier."
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) ProtectedTagQuotaDesc() string {
+	return Catalog.Format(msgs.locale, "protectedTagQuotaDesc", nil)
+}
+
+// ProtectedTagQuotaHint says "{remaining} remaining · perk level {level}"
+// in the language the app shows.
+//
+// App UI text.
+func ProtectedTagQuotaHint(remaining int, level int) string {
+	return Catalog.Say("protectedTagQuotaHint", map[string]any{"remaining": remaining, "level": level})
+}
+
+// ProtectedTagQuotaHint says "{remaining} remaining · perk level {level}"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) ProtectedTagQuotaHint(remaining int, level int) string {
+	return Catalog.Format(msgs.locale, "protectedTagQuotaHint", map[string]any{"remaining": remaining, "level": level})
+}
+
+// PublisherCreated says "Publisher created"
+// in the language the app shows.
+//
+// App UI text.
+func PublisherCreated() string {
+	return Catalog.Say("publisherCreated", nil)
+}
+
+// PublisherCreated says "Publisher created"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) PublisherCreated() string {
+	return Catalog.Format(msgs.locale, "publisherCreated", nil)
+}
+
+// PublisherDeleteConfirm says "Delete publisher {name}? This cannot be undone."
+// in the language the app shows.
+//
+// App UI text.
+func PublisherDeleteConfirm(name string) string {
+	return Catalog.Say("publisherDeleteConfirm", map[string]any{"name": name})
+}
+
+// PublisherDeleteConfirm says "Delete publisher {name}? This cannot be undone."
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) PublisherDeleteConfirm(name string) string {
+	return Catalog.Format(msgs.locale, "publisherDeleteConfirm", map[string]any{"name": name})
+}
+
+// PublisherDeleted says "Publisher deleted"
+// in the language the app shows.
+//
+// App UI text.
+func PublisherDeleted() string {
+	return Catalog.Say("publisherDeleted", nil)
+}
+
+// PublisherDeleted says "Publisher deleted"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) PublisherDeleted() string {
+	return Catalog.Format(msgs.locale, "publisherDeleted", nil)
+}
+
+// PublisherDomains says "Domains"
+// in the language the app shows.
+//
+// App UI text.
+func PublisherDomains() string {
+	return Catalog.Say("publisherDomains", nil)
+}
+
+// PublisherDomains says "Domains"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) PublisherDomains() string {
+	return Catalog.Format(msgs.locale, "publisherDomains", nil)
+}
+
+// PublisherLoadFailed says "Failed to load publisher"
+// in the language the app shows.
+//
+// App UI text.
+func PublisherLoadFailed() string {
+	return Catalog.Say("publisherLoadFailed", nil)
+}
+
+// PublisherLoadFailed says "Failed to load publisher"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) PublisherLoadFailed() string {
+	return Catalog.Format(msgs.locale, "publisherLoadFailed", nil)
+}
+
+// PublisherNameRequired says "Publisher name is required."
+// in the language the app shows.
+//
+// App UI text.
+func PublisherNameRequired() string {
+	return Catalog.Say("publisherNameRequired", nil)
+}
+
+// PublisherNameRequired says "Publisher name is required."
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) PublisherNameRequired() string {
+	return Catalog.Format(msgs.locale, "publisherNameRequired", nil)
+}
+
+// PublisherPostContentRequired says "Post content is required."
+// in the language the app shows.
+//
+// App UI text.
+func PublisherPostContentRequired() string {
+	return Catalog.Say("publisherPostContentRequired", nil)
+}
+
+// PublisherPostContentRequired says "Post content is required."
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) PublisherPostContentRequired() string {
+	return Catalog.Format(msgs.locale, "publisherPostContentRequired", nil)
+}
+
+// PublisherPostDelete says "Delete post"
+// in the language the app shows.
+//
+// App UI text.
+func PublisherPostDelete() string {
+	return Catalog.Say("publisherPostDelete", nil)
+}
+
+// PublisherPostDelete says "Delete post"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) PublisherPostDelete() string {
+	return Catalog.Format(msgs.locale, "publisherPostDelete", nil)
+}
+
+// PublisherPostDeleteConfirm says "Delete this post? This cannot be undone."
+// in the language the app shows.
+//
+// App UI text.
+func PublisherPostDeleteConfirm() string {
+	return Catalog.Say("publisherPostDeleteConfirm", nil)
+}
+
+// PublisherPostDeleteConfirm says "Delete this post? This cannot be undone."
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) PublisherPostDeleteConfirm() string {
+	return Catalog.Format(msgs.locale, "publisherPostDeleteConfirm", nil)
+}
+
+// PublisherPostDeleted says "Post deleted"
+// in the language the app shows.
+//
+// App UI text.
+func PublisherPostDeleted() string {
+	return Catalog.Say("publisherPostDeleted", nil)
+}
+
+// PublisherPostDeleted says "Post deleted"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) PublisherPostDeleted() string {
+	return Catalog.Format(msgs.locale, "publisherPostDeleted", nil)
+}
+
+// PublisherPostEdit says "Edit post"
+// in the language the app shows.
+//
+// App UI text.
+func PublisherPostEdit() string {
+	return Catalog.Say("publisherPostEdit", nil)
+}
+
+// PublisherPostEdit says "Edit post"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) PublisherPostEdit() string {
+	return Catalog.Format(msgs.locale, "publisherPostEdit", nil)
+}
+
+// PublisherPostUpdated says "Post updated"
+// in the language the app shows.
+//
+// App UI text.
+func PublisherPostUpdated() string {
+	return Catalog.Say("publisherPostUpdated", nil)
+}
+
+// PublisherPostUpdated says "Post updated"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) PublisherPostUpdated() string {
+	return Catalog.Format(msgs.locale, "publisherPostUpdated", nil)
+}
+
+// PublisherPosts says "Posts"
+// in the language the app shows.
+//
+// App UI text.
+func PublisherPosts() string {
+	return Catalog.Say("publisherPosts", nil)
+}
+
+// PublisherPosts says "Posts"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) PublisherPosts() string {
+	return Catalog.Format(msgs.locale, "publisherPosts", nil)
+}
+
+// PublisherPostsEmpty says "No posts yet"
+// in the language the app shows.
+//
+// App UI text.
+func PublisherPostsEmpty() string {
+	return Catalog.Say("publisherPostsEmpty", nil)
+}
+
+// PublisherPostsEmpty says "No posts yet"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) PublisherPostsEmpty() string {
+	return Catalog.Format(msgs.locale, "publisherPostsEmpty", nil)
+}
+
+// PublisherPostsEngagement says "Engagement"
+// in the language the app shows.
+//
+// App UI text.
+func PublisherPostsEngagement() string {
+	return Catalog.Say("publisherPostsEngagement", nil)
+}
+
+// PublisherPostsEngagement says "Engagement"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) PublisherPostsEngagement() string {
+	return Catalog.Format(msgs.locale, "publisherPostsEngagement", nil)
+}
+
+// PublisherPostsSignInBody says "Sign in to manage publisher posts."
+// in the language the app shows.
+//
+// App UI text.
+func PublisherPostsSignInBody() string {
+	return Catalog.Say("publisherPostsSignInBody", nil)
+}
+
+// PublisherPostsSignInBody says "Sign in to manage publisher posts."
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) PublisherPostsSignInBody() string {
+	return Catalog.Format(msgs.locale, "publisherPostsSignInBody", nil)
+}
+
+// PublisherTagCreated says "Tag created"
+// in the language the app shows.
+//
+// App UI text.
+func PublisherTagCreated() string {
+	return Catalog.Say("publisherTagCreated", nil)
+}
+
+// PublisherTagCreated says "Tag created"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) PublisherTagCreated() string {
+	return Catalog.Format(msgs.locale, "publisherTagCreated", nil)
+}
+
+// PublisherTagDescription says "Description"
+// in the language the app shows.
+//
+// App UI text.
+func PublisherTagDescription() string {
+	return Catalog.Say("publisherTagDescription", nil)
+}
+
+// PublisherTagDescription says "Description"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) PublisherTagDescription() string {
+	return Catalog.Format(msgs.locale, "publisherTagDescription", nil)
+}
+
+// PublisherTagEvent says "Event tag"
+// in the language the app shows.
+//
+// App UI text.
+func PublisherTagEvent() string {
+	return Catalog.Say("publisherTagEvent", nil)
+}
+
+// PublisherTagEvent says "Event tag"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) PublisherTagEvent() string {
+	return Catalog.Format(msgs.locale, "publisherTagEvent", nil)
+}
+
+// PublisherTagEventEnds says "Ends {when}"
+// in the language the app shows.
+//
+// App UI text.
+func PublisherTagEventEnds(when string) string {
+	return Catalog.Say("publisherTagEventEnds", map[string]any{"when": when})
+}
+
+// PublisherTagEventEnds says "Ends {when}"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) PublisherTagEventEnds(when string) string {
+	return Catalog.Format(msgs.locale, "publisherTagEventEnds", map[string]any{"when": when})
+}
+
+// PublisherTagEventExpired says "Event ended"
+// in the language the app shows.
+//
+// App UI text.
+func PublisherTagEventExpired() string {
+	return Catalog.Say("publisherTagEventExpired", nil)
+}
+
+// PublisherTagEventExpired says "Event ended"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) PublisherTagEventExpired() string {
+	return Catalog.Format(msgs.locale, "publisherTagEventExpired", nil)
+}
+
+// PublisherTagName says "Name"
+// in the language the app shows.
+//
+// App UI text.
+func PublisherTagName() string {
+	return Catalog.Say("publisherTagName", nil)
+}
+
+// PublisherTagName says "Name"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) PublisherTagName() string {
+	return Catalog.Format(msgs.locale, "publisherTagName", nil)
+}
+
+// PublisherTagProtected says "Protected"
+// in the language the app shows.
+//
+// App UI text.
+func PublisherTagProtected() string {
+	return Catalog.Say("publisherTagProtected", nil)
+}
+
+// PublisherTagProtected says "Protected"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) PublisherTagProtected() string {
+	return Catalog.Format(msgs.locale, "publisherTagProtected", nil)
+}
+
+// PublisherTagReleaseConfirm says "Release tag {slug}?"
+// in the language the app shows.
+//
+// App UI text.
+func PublisherTagReleaseConfirm(slug string) string {
+	return Catalog.Say("publisherTagReleaseConfirm", map[string]any{"slug": slug})
+}
+
+// PublisherTagReleaseConfirm says "Release tag {slug}?"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) PublisherTagReleaseConfirm(slug string) string {
+	return Catalog.Format(msgs.locale, "publisherTagReleaseConfirm", map[string]any{"slug": slug})
+}
+
+// PublisherTagReleased says "Tag released"
+// in the language the app shows.
+//
+// App UI text.
+func PublisherTagReleased() string {
+	return Catalog.Say("publisherTagReleased", nil)
+}
+
+// PublisherTagReleased says "Tag released"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) PublisherTagReleased() string {
+	return Catalog.Format(msgs.locale, "publisherTagReleased", nil)
+}
+
+// PublisherTagSlug says "Slug"
+// in the language the app shows.
+//
+// App UI text.
+func PublisherTagSlug() string {
+	return Catalog.Say("publisherTagSlug", nil)
+}
+
+// PublisherTagSlug says "Slug"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) PublisherTagSlug() string {
+	return Catalog.Format(msgs.locale, "publisherTagSlug", nil)
+}
+
+// PublisherTagSlugHint says "Lowercase letters, numbers and hyphens."
+// in the language the app shows.
+//
+// App UI text.
+func PublisherTagSlugHint() string {
+	return Catalog.Say("publisherTagSlugHint", nil)
+}
+
+// PublisherTagSlugHint says "Lowercase letters, numbers and hyphens."
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) PublisherTagSlugHint() string {
+	return Catalog.Format(msgs.locale, "publisherTagSlugHint", nil)
+}
+
+// PublisherTagSlugRequired says "Tag slug is required."
+// in the language the app shows.
+//
+// App UI text.
+func PublisherTagSlugRequired() string {
+	return Catalog.Say("publisherTagSlugRequired", nil)
+}
+
+// PublisherTagSlugRequired says "Tag slug is required."
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) PublisherTagSlugRequired() string {
+	return Catalog.Format(msgs.locale, "publisherTagSlugRequired", nil)
+}
+
+// PublisherTagUpdated says "Tag updated"
+// in the language the app shows.
+//
+// App UI text.
+func PublisherTagUpdated() string {
+	return Catalog.Say("publisherTagUpdated", nil)
+}
+
+// PublisherTagUpdated says "Tag updated"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) PublisherTagUpdated() string {
+	return Catalog.Format(msgs.locale, "publisherTagUpdated", nil)
+}
+
+// PublisherTagsEmpty says "No tags yet"
+// in the language the app shows.
+//
+// App UI text.
+func PublisherTagsEmpty() string {
+	return Catalog.Say("publisherTagsEmpty", nil)
+}
+
+// PublisherTagsEmpty says "No tags yet"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) PublisherTagsEmpty() string {
+	return Catalog.Format(msgs.locale, "publisherTagsEmpty", nil)
+}
+
+// PublisherTagsEmptyHint says "Create tags to organize your posts."
+// in the language the app shows.
+//
+// App UI text.
+func PublisherTagsEmptyHint() string {
+	return Catalog.Say("publisherTagsEmptyHint", nil)
+}
+
+// PublisherTagsEmptyHint says "Create tags to organize your posts."
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) PublisherTagsEmptyHint() string {
+	return Catalog.Format(msgs.locale, "publisherTagsEmptyHint", nil)
+}
+
+// PublisherUpdated says "Publisher updated"
+// in the language the app shows.
+//
+// App UI text.
+func PublisherUpdated() string {
+	return Catalog.Say("publisherUpdated", nil)
+}
+
+// PublisherUpdated says "Publisher updated"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) PublisherUpdated() string {
+	return Catalog.Format(msgs.locale, "publisherUpdated", nil)
+}
+
+// RecheckDomainNamed says "Recheck {domain}"
+// in the language the app shows.
+//
+// App UI text.
+func RecheckDomainNamed(domain string) string {
+	return Catalog.Say("recheckDomainNamed", map[string]any{"domain": domain})
+}
+
+// RecheckDomainNamed says "Recheck {domain}"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) RecheckDomainNamed(domain string) string {
+	return Catalog.Format(msgs.locale, "recheckDomainNamed", map[string]any{"domain": domain})
+}
+
+// ReleasePublisherTag says "Release tag"
+// in the language the app shows.
+//
+// App UI text.
+func ReleasePublisherTag() string {
+	return Catalog.Say("releasePublisherTag", nil)
+}
+
+// ReleasePublisherTag says "Release tag"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) ReleasePublisherTag() string {
+	return Catalog.Format(msgs.locale, "releasePublisherTag", nil)
+}
+
+// ReleasePublisherTagNamed says "Release tag {slug}"
+// in the language the app shows.
+//
+// App UI text.
+func ReleasePublisherTagNamed(slug string) string {
+	return Catalog.Say("releasePublisherTagNamed", map[string]any{"slug": slug})
+}
+
+// ReleasePublisherTagNamed says "Release tag {slug}"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) ReleasePublisherTagNamed(slug string) string {
+	return Catalog.Format(msgs.locale, "releasePublisherTagNamed", map[string]any{"slug": slug})
+}
+
+// RemoveDomainNamed says "Remove {domain}"
+// in the language the app shows.
+//
+// App UI text.
+func RemoveDomainNamed(domain string) string {
+	return Catalog.Say("removeDomainNamed", map[string]any{"domain": domain})
+}
+
+// RemoveDomainNamed says "Remove {domain}"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) RemoveDomainNamed(domain string) string {
+	return Catalog.Format(msgs.locale, "removeDomainNamed", map[string]any{"domain": domain})
+}
+
+// SurveyAnonymous says "Anonymous"
+// in the language the app shows.
+//
+// App UI text.
+func SurveyAnonymous() string {
+	return Catalog.Say("surveyAnonymous", nil)
+}
+
+// SurveyAnonymous says "Anonymous"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) SurveyAnonymous() string {
+	return Catalog.Format(msgs.locale, "surveyAnonymous", nil)
+}
+
+// SurveyAnonymousAnswers says "Anonymous answers"
+// in the language the app shows.
+//
+// App UI text.
+func SurveyAnonymousAnswers() string {
+	return Catalog.Say("surveyAnonymousAnswers", nil)
+}
+
+// SurveyAnonymousAnswers says "Anonymous answers"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) SurveyAnonymousAnswers() string {
+	return Catalog.Format(msgs.locale, "surveyAnonymousAnswers", nil)
+}
+
+// SurveyAnonymousHint says "Hide respondent identities from results and feedback."
+// in the language the app shows.
+//
+// App UI text.
+func SurveyAnonymousHint() string {
+	return Catalog.Say("surveyAnonymousHint", nil)
+}
+
+// SurveyAnonymousHint says "Hide respondent identities from results and feedback."
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) SurveyAnonymousHint() string {
+	return Catalog.Format(msgs.locale, "surveyAnonymousHint", nil)
+}
+
+// SurveyAnonymousRespondent says "Anonymous respondent"
+// in the language the app shows.
+//
+// App UI text.
+func SurveyAnonymousRespondent() string {
+	return Catalog.Say("surveyAnonymousRespondent", nil)
+}
+
+// SurveyAnonymousRespondent says "Anonymous respondent"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) SurveyAnonymousRespondent() string {
+	return Catalog.Format(msgs.locale, "surveyAnonymousRespondent", nil)
+}
+
+// SurveyAnswerWithdrawn says "Answer withdrawn"
+// in the language the app shows.
+//
+// App UI text.
+func SurveyAnswerWithdrawn() string {
+	return Catalog.Say("surveyAnswerWithdrawn", nil)
+}
+
+// SurveyAnswerWithdrawn says "Answer withdrawn"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) SurveyAnswerWithdrawn() string {
+	return Catalog.Format(msgs.locale, "surveyAnswerWithdrawn", nil)
+}
+
+// SurveyAnsweredHint says "Your answer has been recorded."
+// in the language the app shows.
+//
+// App UI text.
+func SurveyAnsweredHint() string {
+	return Catalog.Say("surveyAnsweredHint", nil)
+}
+
+// SurveyAnsweredHint says "Your answer has been recorded."
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) SurveyAnsweredHint() string {
+	return Catalog.Format(msgs.locale, "surveyAnsweredHint", nil)
+}
+
+// SurveyAnswersUnit says "answers"
+// in the language the app shows.
+//
+// App UI text.
+func SurveyAnswersUnit() string {
+	return Catalog.Say("surveyAnswersUnit", nil)
+}
+
+// SurveyAnswersUnit says "answers"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) SurveyAnswersUnit() string {
+	return Catalog.Format(msgs.locale, "surveyAnswersUnit", nil)
+}
+
+// SurveyAverageRating says "Average rating"
+// in the language the app shows.
+//
+// App UI text.
+func SurveyAverageRating() string {
+	return Catalog.Say("surveyAverageRating", nil)
+}
+
+// SurveyAverageRating says "Average rating"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) SurveyAverageRating() string {
+	return Catalog.Format(msgs.locale, "surveyAverageRating", nil)
+}
+
+// SurveyDelete says "Delete survey"
+// in the language the app shows.
+//
+// App UI text.
+func SurveyDelete() string {
+	return Catalog.Say("surveyDelete", nil)
+}
+
+// SurveyDelete says "Delete survey"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) SurveyDelete() string {
+	return Catalog.Format(msgs.locale, "surveyDelete", nil)
+}
+
+// SurveyDescriptionField says "Description"
+// in the language the app shows.
+//
+// App UI text.
+func SurveyDescriptionField() string {
+	return Catalog.Say("surveyDescriptionField", nil)
+}
+
+// SurveyDescriptionField says "Description"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) SurveyDescriptionField() string {
+	return Catalog.Format(msgs.locale, "surveyDescriptionField", nil)
+}
+
+// SurveyDescriptionPlaceholder says "Tell respondents what this survey is about"
+// in the language the app shows.
+//
+// App UI text.
+func SurveyDescriptionPlaceholder() string {
+	return Catalog.Say("surveyDescriptionPlaceholder", nil)
+}
+
+// SurveyDescriptionPlaceholder says "Tell respondents what this survey is about"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) SurveyDescriptionPlaceholder() string {
+	return Catalog.Format(msgs.locale, "surveyDescriptionPlaceholder", nil)
+}
+
+// SurveyDetail says "Survey details"
+// in the language the app shows.
+//
+// App UI text.
+func SurveyDetail() string {
+	return Catalog.Say("surveyDetail", nil)
+}
+
+// SurveyDetail says "Survey details"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) SurveyDetail() string {
+	return Catalog.Format(msgs.locale, "surveyDetail", nil)
+}
+
+// SurveyEndDate says "End date"
+// in the language the app shows.
+//
+// App UI text.
+func SurveyEndDate() string {
+	return Catalog.Say("surveyEndDate", nil)
+}
+
+// SurveyEndDate says "End date"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) SurveyEndDate() string {
+	return Catalog.Format(msgs.locale, "surveyEndDate", nil)
+}
+
+// SurveyEnded says "Ended"
+// in the language the app shows.
+//
+// App UI text.
+func SurveyEnded() string {
+	return Catalog.Say("surveyEnded", nil)
+}
+
+// SurveyEnded says "Ended"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) SurveyEnded() string {
+	return Catalog.Format(msgs.locale, "surveyEnded", nil)
+}
+
+// SurveyEnds says "Ends"
+// in the language the app shows.
+//
+// App UI text.
+func SurveyEnds() string {
+	return Catalog.Say("surveyEnds", nil)
+}
+
+// SurveyEnds says "Ends"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) SurveyEnds() string {
+	return Catalog.Format(msgs.locale, "surveyEnds", nil)
+}
+
+// SurveyFeedbackEmpty says "No feedback yet"
+// in the language the app shows.
+//
+// App UI text.
+func SurveyFeedbackEmpty() string {
+	return Catalog.Say("surveyFeedbackEmpty", nil)
+}
+
+// SurveyFeedbackEmpty says "No feedback yet"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) SurveyFeedbackEmpty() string {
+	return Catalog.Format(msgs.locale, "surveyFeedbackEmpty", nil)
+}
+
+// SurveyFeedbackUnavailable says "Feedback is unavailable for this survey."
+// in the language the app shows.
+//
+// App UI text.
+func SurveyFeedbackUnavailable() string {
+	return Catalog.Say("surveyFeedbackUnavailable", nil)
+}
+
+// SurveyFeedbackUnavailable says "Feedback is unavailable for this survey."
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) SurveyFeedbackUnavailable() string {
+	return Catalog.Format(msgs.locale, "surveyFeedbackUnavailable", nil)
+}
+
+// SurveyHasEnded says "This survey has ended."
+// in the language the app shows.
+//
+// App UI text.
+func SurveyHasEnded() string {
+	return Catalog.Say("surveyHasEnded", nil)
+}
+
+// SurveyHasEnded says "This survey has ended."
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) SurveyHasEnded() string {
+	return Catalog.Format(msgs.locale, "surveyHasEnded", nil)
+}
+
+// SurveyHideResultsHint says "Hide results from respondents until the survey ends."
+// in the language the app shows.
+//
+// App UI text.
+func SurveyHideResultsHint() string {
+	return Catalog.Say("surveyHideResultsHint", nil)
+}
+
+// SurveyHideResultsHint says "Hide results from respondents until the survey ends."
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) SurveyHideResultsHint() string {
+	return Catalog.Format(msgs.locale, "surveyHideResultsHint", nil)
+}
+
+// SurveyMaxLengthOptional says "Max length (optional)"
+// in the language the app shows.
+//
+// App UI text.
+func SurveyMaxLengthOptional() string {
+	return Catalog.Say("surveyMaxLengthOptional", nil)
+}
+
+// SurveyMaxLengthOptional says "Max length (optional)"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) SurveyMaxLengthOptional() string {
+	return Catalog.Format(msgs.locale, "surveyMaxLengthOptional", nil)
+}
+
+// SurveyMaxSelectionsOptional says "Max selections (optional)"
+// in the language the app shows.
+//
+// App UI text.
+func SurveyMaxSelectionsOptional() string {
+	return Catalog.Say("surveyMaxSelectionsOptional", nil)
+}
+
+// SurveyMaxSelectionsOptional says "Max selections (optional)"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) SurveyMaxSelectionsOptional() string {
+	return Catalog.Format(msgs.locale, "surveyMaxSelectionsOptional", nil)
+}
+
+// SurveyMaxValue says "Max"
+// in the language the app shows.
+//
+// App UI text.
+func SurveyMaxValue() string {
+	return Catalog.Say("surveyMaxValue", nil)
+}
+
+// SurveyMaxValue says "Max"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) SurveyMaxValue() string {
+	return Catalog.Format(msgs.locale, "surveyMaxValue", nil)
+}
+
+// SurveyMinValue says "Min"
+// in the language the app shows.
+//
+// App UI text.
+func SurveyMinValue() string {
+	return Catalog.Say("surveyMinValue", nil)
+}
+
+// SurveyMinValue says "Min"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) SurveyMinValue() string {
+	return Catalog.Format(msgs.locale, "surveyMinValue", nil)
+}
+
+// SurveyMoveDown says "Move down"
+// in the language the app shows.
+//
+// App UI text.
+func SurveyMoveDown() string {
+	return Catalog.Say("surveyMoveDown", nil)
+}
+
+// SurveyMoveDown says "Move down"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) SurveyMoveDown() string {
+	return Catalog.Format(msgs.locale, "surveyMoveDown", nil)
+}
+
+// SurveyMoveUp says "Move up"
+// in the language the app shows.
+//
+// App UI text.
+func SurveyMoveUp() string {
+	return Catalog.Say("surveyMoveUp", nil)
+}
+
+// SurveyMoveUp says "Move up"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) SurveyMoveUp() string {
+	return Catalog.Format(msgs.locale, "surveyMoveUp", nil)
+}
+
+// SurveyNo says "No"
+// in the language the app shows.
+//
+// App UI text.
+func SurveyNo() string {
+	return Catalog.Say("surveyNo", nil)
+}
+
+// SurveyNo says "No"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) SurveyNo() string {
+	return Catalog.Format(msgs.locale, "surveyNo", nil)
+}
+
+// SurveyNoResultsYet says "No results yet"
+// in the language the app shows.
+//
+// App UI text.
+func SurveyNoResultsYet() string {
+	return Catalog.Say("surveyNoResultsYet", nil)
+}
+
+// SurveyNoResultsYet says "No results yet"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) SurveyNoResultsYet() string {
+	return Catalog.Format(msgs.locale, "surveyNoResultsYet", nil)
+}
+
+// SurveyNotAccepting says "This survey is not accepting answers."
+// in the language the app shows.
+//
+// App UI text.
+func SurveyNotAccepting() string {
+	return Catalog.Say("surveyNotAccepting", nil)
+}
+
+// SurveyNotAccepting says "This survey is not accepting answers."
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) SurveyNotAccepting() string {
+	return Catalog.Format(msgs.locale, "surveyNotAccepting", nil)
+}
+
+// SurveyNotEditable says "This survey can no longer be edited."
+// in the language the app shows.
+//
+// App UI text.
+func SurveyNotEditable() string {
+	return Catalog.Say("surveyNotEditable", nil)
+}
+
+// SurveyNotEditable says "This survey can no longer be edited."
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) SurveyNotEditable() string {
+	return Catalog.Format(msgs.locale, "surveyNotEditable", nil)
+}
+
+// SurveyNotFound says "Survey not found"
+// in the language the app shows.
+//
+// App UI text.
+func SurveyNotFound() string {
+	return Catalog.Say("surveyNotFound", nil)
+}
+
+// SurveyNotFound says "Survey not found"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) SurveyNotFound() string {
+	return Catalog.Format(msgs.locale, "surveyNotFound", nil)
+}
+
+// SurveyOptionsRequired says "Add at least one option."
+// in the language the app shows.
+//
+// App UI text.
+func SurveyOptionsRequired() string {
+	return Catalog.Say("surveyOptionsRequired", nil)
+}
+
+// SurveyOptionsRequired says "Add at least one option."
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) SurveyOptionsRequired() string {
+	return Catalog.Format(msgs.locale, "surveyOptionsRequired", nil)
+}
+
+// SurveyPublisherField says "Publisher"
+// in the language the app shows.
+//
+// App UI text.
+func SurveyPublisherField() string {
+	return Catalog.Say("surveyPublisherField", nil)
+}
+
+// SurveyPublisherField says "Publisher"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) SurveyPublisherField() string {
+	return Catalog.Format(msgs.locale, "surveyPublisherField", nil)
+}
+
+// SurveyPublisherPlaceholder says "Select a publisher"
+// in the language the app shows.
+//
+// App UI text.
+func SurveyPublisherPlaceholder() string {
+	return Catalog.Say("surveyPublisherPlaceholder", nil)
+}
+
+// SurveyPublisherPlaceholder says "Select a publisher"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) SurveyPublisherPlaceholder() string {
+	return Catalog.Format(msgs.locale, "surveyPublisherPlaceholder", nil)
+}
+
+// SurveyPublisherRequired says "Select a publisher."
+// in the language the app shows.
+//
+// App UI text.
+func SurveyPublisherRequired() string {
+	return Catalog.Say("surveyPublisherRequired", nil)
+}
+
+// SurveyPublisherRequired says "Select a publisher."
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) SurveyPublisherRequired() string {
+	return Catalog.Format(msgs.locale, "surveyPublisherRequired", nil)
+}
+
+// SurveyQuestionRequired says "Question is required"
+// in the language the app shows.
+//
+// App UI text.
+func SurveyQuestionRequired() string {
+	return Catalog.Say("surveyQuestionRequired", nil)
+}
+
+// SurveyQuestionRequired says "Question is required"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) SurveyQuestionRequired() string {
+	return Catalog.Format(msgs.locale, "surveyQuestionRequired", nil)
+}
+
+// SurveyQuestionTitleField says "Question"
+// in the language the app shows.
+//
+// App UI text.
+func SurveyQuestionTitleField() string {
+	return Catalog.Say("surveyQuestionTitleField", nil)
+}
+
+// SurveyQuestionTitleField says "Question"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) SurveyQuestionTitleField() string {
+	return Catalog.Format(msgs.locale, "surveyQuestionTitleField", nil)
+}
+
+// SurveyQuestionTitleRequired says "Enter the question text."
+// in the language the app shows.
+//
+// App UI text.
+func SurveyQuestionTitleRequired() string {
+	return Catalog.Say("surveyQuestionTitleRequired", nil)
+}
+
+// SurveyQuestionTitleRequired says "Enter the question text."
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) SurveyQuestionTitleRequired() string {
+	return Catalog.Format(msgs.locale, "surveyQuestionTitleRequired", nil)
+}
+
+// SurveyQuestions says "Questions"
+// in the language the app shows.
+//
+// App UI text.
+func SurveyQuestions() string {
+	return Catalog.Say("surveyQuestions", nil)
+}
+
+// SurveyQuestions says "Questions"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) SurveyQuestions() string {
+	return Catalog.Format(msgs.locale, "surveyQuestions", nil)
+}
+
+// SurveyQuestionsRequired says "Add at least one question."
+// in the language the app shows.
+//
+// App UI text.
+func SurveyQuestionsRequired() string {
+	return Catalog.Say("surveyQuestionsRequired", nil)
+}
+
+// SurveyQuestionsRequired says "Add at least one question."
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) SurveyQuestionsRequired() string {
+	return Catalog.Format(msgs.locale, "surveyQuestionsRequired", nil)
+}
+
+// SurveyQuestionsUnit says "questions"
+// in the language the app shows.
+//
+// App UI text.
+func SurveyQuestionsUnit() string {
+	return Catalog.Say("surveyQuestionsUnit", nil)
+}
+
+// SurveyQuestionsUnit says "questions"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) SurveyQuestionsUnit() string {
+	return Catalog.Format(msgs.locale, "surveyQuestionsUnit", nil)
+}
+
+// SurveyRequired says "Required"
+// in the language the app shows.
+//
+// App UI text.
+func SurveyRequired() string {
+	return Catalog.Say("surveyRequired", nil)
+}
+
+// SurveyRequired says "Required"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) SurveyRequired() string {
+	return Catalog.Format(msgs.locale, "surveyRequired", nil)
+}
+
+// SurveyResubmitAnswer says "Update answer"
+// in the language the app shows.
+//
+// App UI text.
+func SurveyResubmitAnswer() string {
+	return Catalog.Say("surveyResubmitAnswer", nil)
+}
+
+// SurveyResubmitAnswer says "Update answer"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) SurveyResubmitAnswer() string {
+	return Catalog.Format(msgs.locale, "surveyResubmitAnswer", nil)
+}
+
+// SurveyResults says "Results"
+// in the language the app shows.
+//
+// App UI text.
+func SurveyResults() string {
+	return Catalog.Say("surveyResults", nil)
+}
+
+// SurveyResults says "Results"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) SurveyResults() string {
+	return Catalog.Format(msgs.locale, "surveyResults", nil)
+}
+
+// SurveyResultsHidden says "Results are hidden until the survey ends."
+// in the language the app shows.
+//
+// App UI text.
+func SurveyResultsHidden() string {
+	return Catalog.Say("surveyResultsHidden", nil)
+}
+
+// SurveyResultsHidden says "Results are hidden until the survey ends."
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) SurveyResultsHidden() string {
+	return Catalog.Format(msgs.locale, "surveyResultsHidden", nil)
+}
+
+// SurveySetEndDate says "Set end date"
+// in the language the app shows.
+//
+// App UI text.
+func SurveySetEndDate() string {
+	return Catalog.Say("surveySetEndDate", nil)
+}
+
+// SurveySetEndDate says "Set end date"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) SurveySetEndDate() string {
+	return Catalog.Format(msgs.locale, "surveySetEndDate", nil)
+}
+
+// SurveySubmitAnswer says "Submit answer"
+// in the language the app shows.
+//
+// App UI text.
+func SurveySubmitAnswer() string {
+	return Catalog.Say("surveySubmitAnswer", nil)
+}
+
+// SurveySubmitAnswer says "Submit answer"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) SurveySubmitAnswer() string {
+	return Catalog.Format(msgs.locale, "surveySubmitAnswer", nil)
+}
+
+// SurveyTabAnswer says "Answer"
+// in the language the app shows.
+//
+// App UI text.
+func SurveyTabAnswer() string {
+	return Catalog.Say("surveyTabAnswer", nil)
+}
+
+// SurveyTabAnswer says "Answer"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) SurveyTabAnswer() string {
+	return Catalog.Format(msgs.locale, "surveyTabAnswer", nil)
+}
+
+// SurveyTabFeedback says "Feedback"
+// in the language the app shows.
+//
+// App UI text.
+func SurveyTabFeedback() string {
+	return Catalog.Say("surveyTabFeedback", nil)
+}
+
+// SurveyTabFeedback says "Feedback"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) SurveyTabFeedback() string {
+	return Catalog.Format(msgs.locale, "surveyTabFeedback", nil)
+}
+
+// SurveyTitleField says "Title"
+// in the language the app shows.
+//
+// App UI text.
+func SurveyTitleField() string {
+	return Catalog.Say("surveyTitleField", nil)
+}
+
+// SurveyTitleField says "Title"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) SurveyTitleField() string {
+	return Catalog.Format(msgs.locale, "surveyTitleField", nil)
+}
+
+// SurveyTitlePlaceholder says "Survey title"
+// in the language the app shows.
+//
+// App UI text.
+func SurveyTitlePlaceholder() string {
+	return Catalog.Say("surveyTitlePlaceholder", nil)
+}
+
+// SurveyTitlePlaceholder says "Survey title"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) SurveyTitlePlaceholder() string {
+	return Catalog.Format(msgs.locale, "surveyTitlePlaceholder", nil)
+}
+
+// SurveyView says "View"
+// in the language the app shows.
+//
+// App UI text.
+func SurveyView() string {
+	return Catalog.Say("surveyView", nil)
+}
+
+// SurveyView says "View"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) SurveyView() string {
+	return Catalog.Format(msgs.locale, "surveyView", nil)
+}
+
+// SurveyWithdrawAnswer says "Withdraw answer"
+// in the language the app shows.
+//
+// App UI text.
+func SurveyWithdrawAnswer() string {
+	return Catalog.Say("surveyWithdrawAnswer", nil)
+}
+
+// SurveyWithdrawAnswer says "Withdraw answer"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) SurveyWithdrawAnswer() string {
+	return Catalog.Format(msgs.locale, "surveyWithdrawAnswer", nil)
+}
+
+// SurveyWriteAnswer says "Write your answer"
+// in the language the app shows.
+//
+// App UI text.
+func SurveyWriteAnswer() string {
+	return Catalog.Say("surveyWriteAnswer", nil)
+}
+
+// SurveyWriteAnswer says "Write your answer"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) SurveyWriteAnswer() string {
+	return Catalog.Format(msgs.locale, "surveyWriteAnswer", nil)
+}
+
+// SurveyYes says "Yes"
+// in the language the app shows.
+//
+// App UI text.
+func SurveyYes() string {
+	return Catalog.Say("surveyYes", nil)
+}
+
+// SurveyYes says "Yes"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) SurveyYes() string {
+	return Catalog.Format(msgs.locale, "surveyYes", nil)
+}
+
+// SurveysEmpty says "No surveys yet"
+// in the language the app shows.
+//
+// App UI text.
+func SurveysEmpty() string {
+	return Catalog.Say("surveysEmpty", nil)
+}
+
+// SurveysEmpty says "No surveys yet"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) SurveysEmpty() string {
+	return Catalog.Format(msgs.locale, "surveysEmpty", nil)
+}
+
+// SurveysEmptyHint says "Create a survey to gather feedback from your audience."
+// in the language the app shows.
+//
+// App UI text.
+func SurveysEmptyHint() string {
+	return Catalog.Say("surveysEmptyHint", nil)
+}
+
+// SurveysEmptyHint says "Create a survey to gather feedback from your audience."
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) SurveysEmptyHint() string {
+	return Catalog.Format(msgs.locale, "surveysEmptyHint", nil)
+}
+
+// SurveysSignInBody says "Sign in to manage your surveys."
+// in the language the app shows.
+//
+// App UI text.
+func SurveysSignInBody() string {
+	return Catalog.Say("surveysSignInBody", nil)
+}
+
+// SurveysSignInBody says "Sign in to manage your surveys."
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) SurveysSignInBody() string {
+	return Catalog.Format(msgs.locale, "surveysSignInBody", nil)
+}
+
+// AllFiles says "All files"
+// in the language the app shows.
+//
+// App UI text.
+func AllFiles() string {
+	return Catalog.Say("allFiles", nil)
+}
+
+// AllFiles says "All files"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) AllFiles() string {
+	return Catalog.Format(msgs.locale, "allFiles", nil)
+}
+
+// AllPools says "All Pools"
+// in the language the app shows.
+//
+// App UI text.
+func AllPools() string {
+	return Catalog.Say("allPools", nil)
+}
+
+// AllPools says "All Pools"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) AllPools() string {
+	return Catalog.Format(msgs.locale, "allPools", nil)
+}
+
+// ConfirmDeleteFile says "Are you sure you want to delete this file?"
+// in the language the app shows.
+//
+// App UI text.
+func ConfirmDeleteFile() string {
+	return Catalog.Say("confirmDeleteFile", nil)
+}
+
+// ConfirmDeleteFile says "Are you sure you want to delete this file?"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) ConfirmDeleteFile() string {
+	return Catalog.Format(msgs.locale, "confirmDeleteFile", nil)
+}
+
+// CopyFileLinkToClipboard says "Copy file link to clipboard"
+// in the language the app shows.
+//
+// App UI text.
+func CopyFileLinkToClipboard() string {
+	return Catalog.Say("copyFileLinkToClipboard", nil)
+}
+
+// CopyFileLinkToClipboard says "Copy file link to clipboard"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) CopyFileLinkToClipboard() string {
+	return Catalog.Format(msgs.locale, "copyFileLinkToClipboard", nil)
+}
+
+// CreateNewFolder says "New Folder"
+// in the language the app shows.
+//
+// App UI text.
+func CreateNewFolder() string {
+	return Catalog.Say("createNewFolder", nil)
+}
+
+// CreateNewFolder says "New Folder"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) CreateNewFolder() string {
+	return Catalog.Format(msgs.locale, "createNewFolder", nil)
+}
+
+// DeleteFile says "Delete File"
+// in the language the app shows.
+//
+// App UI text.
+func DeleteFile() string {
+	return Catalog.Say("deleteFile", nil)
+}
+
+// DeleteFile says "Delete File"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) DeleteFile() string {
+	return Catalog.Format(msgs.locale, "deleteFile", nil)
+}
+
+// DeletedFilesCount says "{count} files deleted."
+// in the language the app shows.
+//
+// App UI text.
+func DeletedFilesCount(count int) string {
+	return Catalog.Say("deletedFilesCount", map[string]any{"count": count})
+}
+
+// DeletedFilesCount says "{count} files deleted."
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) DeletedFilesCount(count int) string {
+	return Catalog.Format(msgs.locale, "deletedFilesCount", map[string]any{"count": count})
+}
+
+// Dimensions says "Dimensions"
+// in the language the app shows.
+//
+// App UI text.
+func Dimensions() string {
+	return Catalog.Say("dimensions", nil)
+}
+
+// Dimensions says "Dimensions"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) Dimensions() string {
+	return Catalog.Format(msgs.locale, "dimensions", nil)
+}
+
+// Download says "Download"
+// in the language the app shows.
+//
+// App UI text.
+func Download() string {
+	return Catalog.Say("download", nil)
+}
+
+// Download says "Download"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) Download() string {
+	return Catalog.Format(msgs.locale, "download", nil)
+}
+
+// Drive says "Drive"
+// in the language the app shows.
+//
+// App UI text.
+func Drive() string {
+	return Catalog.Say("drive", nil)
+}
+
+// Drive says "Drive"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) Drive() string {
+	return Catalog.Format(msgs.locale, "drive", nil)
+}
+
+// DriveSignInBody says "Sign in to browse your Drive files."
+// in the language the app shows.
+//
+// App UI text.
+func DriveSignInBody() string {
+	return Catalog.Say("driveSignInBody", nil)
+}
+
+// DriveSignInBody says "Sign in to browse your Drive files."
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) DriveSignInBody() string {
+	return Catalog.Format(msgs.locale, "driveSignInBody", nil)
+}
+
+// FailedToDeleteFile says "Failed to delete file"
+// in the language the app shows.
+//
+// App UI text.
+func FailedToDeleteFile() string {
+	return Catalog.Say("failedToDeleteFile", nil)
+}
+
+// FailedToDeleteFile says "Failed to delete file"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) FailedToDeleteFile() string {
+	return Catalog.Format(msgs.locale, "failedToDeleteFile", nil)
+}
+
+// FailedToFetchFile says "Failed to fetch file: {error}"
+// in the language the app shows.
+//
+// App UI text.
+func FailedToFetchFile(error string) string {
+	return Catalog.Say("failedToFetchFile", map[string]any{"error": error})
+}
+
+// FailedToFetchFile says "Failed to fetch file: {error}"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) FailedToFetchFile(error string) string {
+	return Catalog.Format(msgs.locale, "failedToFetchFile", map[string]any{"error": error})
+}
+
+// FileCreated says "Created"
+// in the language the app shows.
+//
+// App UI text.
+func FileCreated() string {
+	return Catalog.Say("fileCreated", nil)
+}
+
+// FileCreated says "Created"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) FileCreated() string {
+	return Catalog.Format(msgs.locale, "fileCreated", nil)
+}
+
+// FileHash says "File Hash"
+// in the language the app shows.
+//
+// App UI text.
+func FileHash() string {
+	return Catalog.Say("fileHash", nil)
+}
+
+// FileHash says "File Hash"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) FileHash() string {
+	return Catalog.Format(msgs.locale, "fileHash", nil)
+}
+
+// FileId says "File ID"
+// in the language the app shows.
+//
+// App UI text.
+func FileId() string {
+	return Catalog.Say("fileId", nil)
+}
+
+// FileId says "File ID"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) FileId() string {
+	return Catalog.Format(msgs.locale, "fileId", nil)
+}
+
+// FileInfoTitle says "File Information"
+// in the language the app shows.
+//
+// App UI text.
+func FileInfoTitle() string {
+	return Catalog.Say("fileInfoTitle", nil)
+}
+
+// FileInfoTitle says "File Information"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) FileInfoTitle() string {
+	return Catalog.Format(msgs.locale, "fileInfoTitle", nil)
+}
+
+// FileName says "File name"
+// in the language the app shows.
+//
+// App UI text.
+func FileName() string {
+	return Catalog.Say("fileName", nil)
+}
+
+// FileName says "File name"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) FileName() string {
+	return Catalog.Format(msgs.locale, "fileName", nil)
+}
+
+// FileNameRequired says "File name is required."
+// in the language the app shows.
+//
+// App UI text.
+func FileNameRequired() string {
+	return Catalog.Say("fileNameRequired", nil)
+}
+
+// FileNameRequired says "File name is required."
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) FileNameRequired() string {
+	return Catalog.Format(msgs.locale, "fileNameRequired", nil)
+}
+
+// FileOwner says "Owner"
+// in the language the app shows.
+//
+// App UI text.
+func FileOwner() string {
+	return Catalog.Say("fileOwner", nil)
+}
+
+// FileOwner says "Owner"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) FileOwner() string {
+	return Catalog.Format(msgs.locale, "fileOwner", nil)
+}
+
+// FilePermissionCurrentRules says "Current rules"
+// in the language the app shows.
+//
+// App UI text.
+func FilePermissionCurrentRules() string {
+	return Catalog.Say("filePermissionCurrentRules", nil)
+}
+
+// FilePermissionCurrentRules says "Current rules"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) FilePermissionCurrentRules() string {
+	return Catalog.Format(msgs.locale, "filePermissionCurrentRules", nil)
+}
+
+// FilePermissionDelete says "Delete"
+// in the language the app shows.
+//
+// App UI text.
+func FilePermissionDelete() string {
+	return Catalog.Say("filePermissionDelete", nil)
+}
+
+// FilePermissionDelete says "Delete"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) FilePermissionDelete() string {
+	return Catalog.Format(msgs.locale, "filePermissionDelete", nil)
+}
+
+// FilePermissionManage says "Manage"
+// in the language the app shows.
+//
+// App UI text.
+func FilePermissionManage() string {
+	return Catalog.Say("filePermissionManage", nil)
+}
+
+// FilePermissionManage says "Manage"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) FilePermissionManage() string {
+	return Catalog.Format(msgs.locale, "filePermissionManage", nil)
+}
+
+// FilePermissionRead says "Read"
+// in the language the app shows.
+//
+// App UI text.
+func FilePermissionRead() string {
+	return Catalog.Say("filePermissionRead", nil)
+}
+
+// FilePermissionRead says "Read"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) FilePermissionRead() string {
+	return Catalog.Format(msgs.locale, "filePermissionRead", nil)
+}
+
+// FilePermissionWrite says "Write"
+// in the language the app shows.
+//
+// App UI text.
+func FilePermissionWrite() string {
+	return Catalog.Say("filePermissionWrite", nil)
+}
+
+// FilePermissionWrite says "Write"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) FilePermissionWrite() string {
+	return Catalog.Format(msgs.locale, "filePermissionWrite", nil)
+}
+
+// FilePreviewDetailsTitle says "File Details"
+// in the language the app shows.
+//
+// App UI text.
+func FilePreviewDetailsTitle() string {
+	return Catalog.Say("filePreviewDetailsTitle", nil)
+}
+
+// FilePreviewDetailsTitle says "File Details"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) FilePreviewDetailsTitle() string {
+	return Catalog.Format(msgs.locale, "filePreviewDetailsTitle", nil)
+}
+
+// FilePreviewOpenFile says "Open file"
+// in the language the app shows.
+//
+// App UI text.
+func FilePreviewOpenFile() string {
+	return Catalog.Say("filePreviewOpenFile", nil)
+}
+
+// FilePreviewOpenFile says "Open file"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) FilePreviewOpenFile() string {
+	return Catalog.Format(msgs.locale, "filePreviewOpenFile", nil)
+}
+
+// FileRenamed says "File renamed."
+// in the language the app shows.
+//
+// App UI text.
+func FileRenamed() string {
+	return Catalog.Say("fileRenamed", nil)
+}
+
+// FileRenamed says "File renamed."
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) FileRenamed() string {
+	return Catalog.Format(msgs.locale, "fileRenamed", nil)
+}
+
+// FileSize says "File Size"
+// in the language the app shows.
+//
+// App UI text.
+func FileSize() string {
+	return Catalog.Say("fileSize", nil)
+}
+
+// FileSize says "File Size"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) FileSize() string {
+	return Catalog.Format(msgs.locale, "fileSize", nil)
+}
+
+// FileUpdated says "Updated"
+// in the language the app shows.
+//
+// App UI text.
+func FileUpdated() string {
+	return Catalog.Say("fileUpdated", nil)
+}
+
+// FileUpdated says "Updated"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) FileUpdated() string {
+	return Catalog.Format(msgs.locale, "fileUpdated", nil)
+}
+
+// FileUsage says "Usage"
+// in the language the app shows.
+//
+// App UI text.
+func FileUsage() string {
+	return Catalog.Say("fileUsage", nil)
+}
+
+// FileUsage says "Usage"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) FileUsage() string {
+	return Catalog.Format(msgs.locale, "fileUsage", nil)
+}
+
+// Folder says "Folder"
+// in the language the app shows.
+//
+// App UI text.
+func Folder() string {
+	return Catalog.Say("folder", nil)
+}
+
+// Folder says "Folder"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) Folder() string {
+	return Catalog.Format(msgs.locale, "folder", nil)
+}
+
+// FolderCreated says "Folder created successfully"
+// in the language the app shows.
+//
+// App UI text.
+func FolderCreated() string {
+	return Catalog.Say("folderCreated", nil)
+}
+
+// FolderCreated says "Folder created successfully"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) FolderCreated() string {
+	return Catalog.Format(msgs.locale, "folderCreated", nil)
+}
+
+// FolderCreationFailed says "Failed to create folder: {error}"
+// in the language the app shows.
+//
+// App UI text.
+func FolderCreationFailed(error string) string {
+	return Catalog.Say("folderCreationFailed", map[string]any{"error": error})
+}
+
+// FolderCreationFailed says "Failed to create folder: {error}"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) FolderCreationFailed(error string) string {
+	return Catalog.Format(msgs.locale, "folderCreationFailed", map[string]any{"error": error})
+}
+
+// FolderItemCount says "{count} items"
+// in the language the app shows.
+//
+// App UI text.
+func FolderItemCount(count int) string {
+	return Catalog.Say("folderItemCount", map[string]any{"count": count})
+}
+
+// FolderItemCount says "{count} items"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) FolderItemCount(count int) string {
+	return Catalog.Format(msgs.locale, "folderItemCount", map[string]any{"count": count})
+}
+
+// FolderName says "Folder name"
+// in the language the app shows.
+//
+// App UI text.
+func FolderName() string {
+	return Catalog.Say("folderName", nil)
+}
+
+// FolderName says "Folder name"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) FolderName() string {
+	return Catalog.Format(msgs.locale, "folderName", nil)
+}
+
+// FolderNameHint says "Enter a name for the new folder"
+// in the language the app shows.
+//
+// App UI text.
+func FolderNameHint() string {
+	return Catalog.Say("folderNameHint", nil)
+}
+
+// FolderNameHint says "Enter a name for the new folder"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) FolderNameHint() string {
+	return Catalog.Format(msgs.locale, "folderNameHint", nil)
+}
+
+// FolderNameRequired says "Folder name is required"
+// in the language the app shows.
+//
+// App UI text.
+func FolderNameRequired() string {
+	return Catalog.Say("folderNameRequired", nil)
+}
+
+// FolderNameRequired says "Folder name is required"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) FolderNameRequired() string {
+	return Catalog.Format(msgs.locale, "folderNameRequired", nil)
+}
+
+// MimeType says "MIME Type"
+// in the language the app shows.
+//
+// App UI text.
+func MimeType() string {
+	return Catalog.Say("mimeType", nil)
+}
+
+// MimeType says "MIME Type"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) MimeType() string {
+	return Catalog.Format(msgs.locale, "mimeType", nil)
+}
+
+// NoFiles says "No files yet"
+// in the language the app shows.
+//
+// App UI text.
+func NoFiles() string {
+	return Catalog.Say("noFiles", nil)
+}
+
+// NoFiles says "No files yet"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) NoFiles() string {
+	return Catalog.Format(msgs.locale, "noFiles", nil)
+}
+
+// NoFilesHint says "Upload files from the composer to see them here."
+// in the language the app shows.
+//
+// App UI text.
+func NoFilesHint() string {
+	return Catalog.Say("noFilesHint", nil)
+}
+
+// NoFilesHint says "Upload files from the composer to see them here."
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) NoFilesHint() string {
+	return Catalog.Format(msgs.locale, "noFilesHint", nil)
+}
+
+// NoPermissions says "No permissions"
+// in the language the app shows.
+//
+// App UI text.
+func NoPermissions() string {
+	return Catalog.Say("noPermissions", nil)
+}
+
+// NoPermissions says "No permissions"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) NoPermissions() string {
+	return Catalog.Format(msgs.locale, "noPermissions", nil)
+}
+
+// NoReferences says "No references"
+// in the language the app shows.
+//
+// App UI text.
+func NoReferences() string {
+	return Catalog.Say("noReferences", nil)
+}
+
+// NoReferences says "No references"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) NoReferences() string {
+	return Catalog.Format(msgs.locale, "noReferences", nil)
+}
+
+// OpenFileInWebBrowser says "Open file in web browser"
+// in the language the app shows.
+//
+// App UI text.
+func OpenFileInWebBrowser() string {
+	return Catalog.Say("openFileInWebBrowser", nil)
+}
+
+// OpenFileInWebBrowser says "Open file in web browser"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) OpenFileInWebBrowser() string {
+	return Catalog.Format(msgs.locale, "openFileInWebBrowser", nil)
+}
+
+// Permissions says "Permissions"
+// in the language the app shows.
+//
+// App UI text.
+func Permissions() string {
+	return Catalog.Say("permissions", nil)
+}
+
+// Permissions says "Permissions"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) Permissions() string {
+	return Catalog.Format(msgs.locale, "permissions", nil)
+}
+
+// PersonalFiles says "Personal files"
+// in the language the app shows.
+//
+// App UI text.
+func PersonalFiles() string {
+	return Catalog.Say("personalFiles", nil)
+}
+
+// PersonalFiles says "Personal files"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) PersonalFiles() string {
+	return Catalog.Format(msgs.locale, "personalFiles", nil)
+}
+
+// References says "References"
+// in the language the app shows.
+//
+// App UI text.
+func References() string {
+	return Catalog.Say("references", nil)
+}
+
+// References says "References"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) References() string {
+	return Catalog.Format(msgs.locale, "references", nil)
+}
+
+// Rename says "Rename"
+// in the language the app shows.
+//
+// App UI text.
+func Rename() string {
+	return Catalog.Say("rename", nil)
+}
+
+// Rename says "Rename"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) Rename() string {
+	return Catalog.Format(msgs.locale, "rename", nil)
+}
+
+// RootFolder says "Root"
+// in the language the app shows.
+//
+// App UI text.
+func RootFolder() string {
+	return Catalog.Say("rootFolder", nil)
+}
+
+// RootFolder says "Root"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) RootFolder() string {
+	return Catalog.Format(msgs.locale, "rootFolder", nil)
+}
+
+// SearchFiles says "Search files..."
+// in the language the app shows.
+//
+// App UI text.
+func SearchFiles() string {
+	return Catalog.Say("searchFiles", nil)
+}
+
+// SearchFiles says "Search files..."
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) SearchFiles() string {
+	return Catalog.Format(msgs.locale, "searchFiles", nil)
+}
+
+// ShareFileLink says "Share the file link"
+// in the language the app shows.
+//
+// App UI text.
+func ShareFileLink() string {
+	return Catalog.Say("shareFileLink", nil)
+}
+
+// ShareFileLink says "Share the file link"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) ShareFileLink() string {
+	return Catalog.Format(msgs.locale, "shareFileLink", nil)
+}
+
+// Visibility says "Visibility"
+// in the language the app shows.
+//
+// App UI text.
+func Visibility() string {
+	return Catalog.Say("visibility", nil)
+}
+
+// Visibility says "Visibility"
+// in the language of msgs.
+//
+// App UI text.
+func (msgs Messages) Visibility() string {
+	return Catalog.Format(msgs.locale, "visibility", nil)
+}
+
+// AccountAuthFactor says "Auth factors"
+// in the language the app shows.
+//
+// Solian i18n: accountAuthFactor
+func AccountAuthFactor() string {
+	return Catalog.Say("accountAuthFactor", nil)
+}
+
+// AccountAuthFactor says "Auth factors"
+// in the language of msgs.
+//
+// Solian i18n: accountAuthFactor
+func (msgs Messages) AccountAuthFactor() string {
+	return Catalog.Format(msgs.locale, "accountAuthFactor", nil)
+}
+
+// AccountAuthFactorDescription says "Multi-factor authentication to ensure safety and convience"
+// in the language the app shows.
+//
+// Solian i18n: accountAuthFactorDescription
+func AccountAuthFactorDescription() string {
+	return Catalog.Say("accountAuthFactorDescription", nil)
+}
+
+// AccountAuthFactorDescription says "Multi-factor authentication to ensure safety and convience"
+// in the language of msgs.
+//
+// Solian i18n: accountAuthFactorDescription
+func (msgs Messages) AccountAuthFactorDescription() string {
+	return Catalog.Format(msgs.locale, "accountAuthFactorDescription", nil)
+}
+
+// AccountConnectionDelete says "Delete Connection"
+// in the language the app shows.
+//
+// Solian i18n: accountConnectionDelete
+func AccountConnectionDelete() string {
+	return Catalog.Say("accountConnectionDelete", nil)
+}
+
+// AccountConnectionDelete says "Delete Connection"
+// in the language of msgs.
+//
+// Solian i18n: accountConnectionDelete
+func (msgs Messages) AccountConnectionDelete() string {
+	return Catalog.Format(msgs.locale, "accountConnectionDelete", nil)
+}
+
+// AccountConnectionDeleteHint says "Are you sure you want to delete this connection? This action cannot be undone."
+// in the language the app shows.
+//
+// Solian i18n: accountConnectionDeleteHint
+func AccountConnectionDeleteHint() string {
+	return Catalog.Say("accountConnectionDeleteHint", nil)
+}
+
+// AccountConnectionDeleteHint says "Are you sure you want to delete this connection? This action cannot be undone."
+// in the language of msgs.
+//
+// Solian i18n: accountConnectionDeleteHint
+func (msgs Messages) AccountConnectionDeleteHint() string {
+	return Catalog.Format(msgs.locale, "accountConnectionDeleteHint", nil)
+}
+
+// AccountConnectionMakePrivate says "Make Private"
+// in the language the app shows.
+//
+// Solian i18n: accountConnectionMakePrivate
+func AccountConnectionMakePrivate() string {
+	return Catalog.Say("accountConnectionMakePrivate", nil)
+}
+
+// AccountConnectionMakePrivate says "Make Private"
+// in the language of msgs.
+//
+// Solian i18n: accountConnectionMakePrivate
+func (msgs Messages) AccountConnectionMakePrivate() string {
+	return Catalog.Format(msgs.locale, "accountConnectionMakePrivate", nil)
+}
+
+// AccountConnectionMakePublic says "Make Public"
+// in the language the app shows.
+//
+// Solian i18n: accountConnectionMakePublic
+func AccountConnectionMakePublic() string {
+	return Catalog.Say("accountConnectionMakePublic", nil)
+}
+
+// AccountConnectionMakePublic says "Make Public"
+// in the language of msgs.
+//
+// Solian i18n: accountConnectionMakePublic
+func (msgs Messages) AccountConnectionMakePublic() string {
+	return Catalog.Format(msgs.locale, "accountConnectionMakePublic", nil)
+}
+
+// AccountConnectionPrivate says "Private"
+// in the language the app shows.
+//
+// Solian i18n: accountConnectionPrivate
+func AccountConnectionPrivate() string {
+	return Catalog.Say("accountConnectionPrivate", nil)
+}
+
+// AccountConnectionPrivate says "Private"
+// in the language of msgs.
+//
+// Solian i18n: accountConnectionPrivate
+func (msgs Messages) AccountConnectionPrivate() string {
+	return Catalog.Format(msgs.locale, "accountConnectionPrivate", nil)
+}
+
+// AccountConnectionProviderAfdian says "Afdian"
+// in the language the app shows.
+//
+// Solian i18n: accountConnectionProviderAfdian
+func AccountConnectionProviderAfdian() string {
+	return Catalog.Say("accountConnectionProviderAfdian", nil)
+}
+
+// AccountConnectionProviderAfdian says "Afdian"
+// in the language of msgs.
+//
+// Solian i18n: accountConnectionProviderAfdian
+func (msgs Messages) AccountConnectionProviderAfdian() string {
+	return Catalog.Format(msgs.locale, "accountConnectionProviderAfdian", nil)
+}
+
+// AccountConnectionProviderApple says "Apple"
+// in the language the app shows.
+//
+// Solian i18n: accountConnectionProviderApple
+func AccountConnectionProviderApple() string {
+	return Catalog.Say("accountConnectionProviderApple", nil)
+}
+
+// AccountConnectionProviderApple says "Apple"
+// in the language of msgs.
+//
+// Solian i18n: accountConnectionProviderApple
+func (msgs Messages) AccountConnectionProviderApple() string {
+	return Catalog.Format(msgs.locale, "accountConnectionProviderApple", nil)
+}
+
+// AccountConnectionProviderBangumi says "Bangumi"
+// in the language the app shows.
+//
+// Solian i18n: accountConnectionProviderBangumi
+func AccountConnectionProviderBangumi() string {
+	return Catalog.Say("accountConnectionProviderBangumi", nil)
+}
+
+// AccountConnectionProviderBangumi says "Bangumi"
+// in the language of msgs.
+//
+// Solian i18n: accountConnectionProviderBangumi
+func (msgs Messages) AccountConnectionProviderBangumi() string {
+	return Catalog.Format(msgs.locale, "accountConnectionProviderBangumi", nil)
+}
+
+// AccountConnectionProviderDiscord says "Discord"
+// in the language the app shows.
+//
+// Solian i18n: accountConnectionProviderDiscord
+func AccountConnectionProviderDiscord() string {
+	return Catalog.Say("accountConnectionProviderDiscord", nil)
+}
+
+// AccountConnectionProviderDiscord says "Discord"
+// in the language of msgs.
+//
+// Solian i18n: accountConnectionProviderDiscord
+func (msgs Messages) AccountConnectionProviderDiscord() string {
+	return Catalog.Format(msgs.locale, "accountConnectionProviderDiscord", nil)
+}
+
+// AccountConnectionProviderGithub says "GitHub"
+// in the language the app shows.
+//
+// Solian i18n: accountConnectionProviderGithub
+func AccountConnectionProviderGithub() string {
+	return Catalog.Say("accountConnectionProviderGithub", nil)
+}
+
+// AccountConnectionProviderGithub says "GitHub"
+// in the language of msgs.
+//
+// Solian i18n: accountConnectionProviderGithub
+func (msgs Messages) AccountConnectionProviderGithub() string {
+	return Catalog.Format(msgs.locale, "accountConnectionProviderGithub", nil)
+}
+
+// AccountConnectionProviderGoogle says "Google"
+// in the language the app shows.
+//
+// Solian i18n: accountConnectionProviderGoogle
+func AccountConnectionProviderGoogle() string {
+	return Catalog.Say("accountConnectionProviderGoogle", nil)
+}
+
+// AccountConnectionProviderGoogle says "Google"
+// in the language of msgs.
+//
+// Solian i18n: accountConnectionProviderGoogle
+func (msgs Messages) AccountConnectionProviderGoogle() string {
+	return Catalog.Format(msgs.locale, "accountConnectionProviderGoogle", nil)
+}
+
+// AccountConnectionProviderLastfm says "Last.fm"
+// in the language the app shows.
+//
+// Solian i18n: accountConnectionProviderLastfm
+func AccountConnectionProviderLastfm() string {
+	return Catalog.Say("accountConnectionProviderLastfm", nil)
+}
+
+// AccountConnectionProviderLastfm says "Last.fm"
+// in the language of msgs.
+//
+// Solian i18n: accountConnectionProviderLastfm
+func (msgs Messages) AccountConnectionProviderLastfm() string {
+	return Catalog.Format(msgs.locale, "accountConnectionProviderLastfm", nil)
+}
+
+// AccountConnectionProviderMicrosoft says "Microsoft"
+// in the language the app shows.
+//
+// Solian i18n: accountConnectionProviderMicrosoft
+func AccountConnectionProviderMicrosoft() string {
+	return Catalog.Say("accountConnectionProviderMicrosoft", nil)
+}
+
+// AccountConnectionProviderMicrosoft says "Microsoft"
+// in the language of msgs.
+//
+// Solian i18n: accountConnectionProviderMicrosoft
+func (msgs Messages) AccountConnectionProviderMicrosoft() string {
+	return Catalog.Format(msgs.locale, "accountConnectionProviderMicrosoft", nil)
+}
+
+// AccountConnectionProviderSpotify says "Spotify"
+// in the language the app shows.
+//
+// Solian i18n: accountConnectionProviderSpotify
+func AccountConnectionProviderSpotify() string {
+	return Catalog.Say("accountConnectionProviderSpotify", nil)
+}
+
+// AccountConnectionProviderSpotify says "Spotify"
+// in the language of msgs.
+//
+// Solian i18n: accountConnectionProviderSpotify
+func (msgs Messages) AccountConnectionProviderSpotify() string {
+	return Catalog.Format(msgs.locale, "accountConnectionProviderSpotify", nil)
+}
+
+// AccountConnectionProviderSteam says "Steam"
+// in the language the app shows.
+//
+// Solian i18n: accountConnectionProviderSteam
+func AccountConnectionProviderSteam() string {
+	return Catalog.Say("accountConnectionProviderSteam", nil)
+}
+
+// AccountConnectionProviderSteam says "Steam"
+// in the language of msgs.
+//
+// Solian i18n: accountConnectionProviderSteam
+func (msgs Messages) AccountConnectionProviderSteam() string {
+	return Catalog.Format(msgs.locale, "accountConnectionProviderSteam", nil)
+}
+
+// AccountConnectionPublic says "Public"
+// in the language the app shows.
+//
+// Solian i18n: accountConnectionPublic
+func AccountConnectionPublic() string {
+	return Catalog.Say("accountConnectionPublic", nil)
+}
+
+// AccountConnectionPublic says "Public"
+// in the language of msgs.
+//
+// Solian i18n: accountConnectionPublic
+func (msgs Messages) AccountConnectionPublic() string {
+	return Catalog.Format(msgs.locale, "accountConnectionPublic", nil)
+}
+
+// AccountConnectionsEmpty says "No connections found. Add a connection to get started."
+// in the language the app shows.
+//
+// Solian i18n: accountConnectionsEmpty
+func AccountConnectionsEmpty() string {
+	return Catalog.Say("accountConnectionsEmpty", nil)
+}
+
+// AccountConnectionsEmpty says "No connections found. Add a connection to get started."
+// in the language of msgs.
+//
+// Solian i18n: accountConnectionsEmpty
+func (msgs Messages) AccountConnectionsEmpty() string {
+	return Catalog.Format(msgs.locale, "accountConnectionsEmpty", nil)
+}
+
+// AccountContactMethod says "Contact Methods"
+// in the language the app shows.
+//
+// Solian i18n: accountContactMethod
+func AccountContactMethod() string {
+	return Catalog.Say("accountContactMethod", nil)
+}
+
+// AccountContactMethod says "Contact Methods"
+// in the language of msgs.
+//
+// Solian i18n: accountContactMethod
+func (msgs Messages) AccountContactMethod() string {
+	return Catalog.Format(msgs.locale, "accountContactMethod", nil)
+}
+
+// AccountContactMethodDescription says "Manage your contact methods for account recovery and notifications"
+// in the language the app shows.
+//
+// Solian i18n: accountContactMethodDescription
+func AccountContactMethodDescription() string {
+	return Catalog.Say("accountContactMethodDescription", nil)
+}
+
+// AccountContactMethodDescription says "Manage your contact methods for account recovery and notifications"
+// in the language of msgs.
+//
+// Solian i18n: accountContactMethodDescription
+func (msgs Messages) AccountContactMethodDescription() string {
+	return Catalog.Format(msgs.locale, "accountContactMethodDescription", nil)
+}
+
+// AccountPasswordChange says "Change Password"
+// in the language the app shows.
+//
+// Solian i18n: accountPasswordChange
+func AccountPasswordChange() string {
+	return Catalog.Say("accountPasswordChange", nil)
+}
+
+// AccountPasswordChange says "Change Password"
+// in the language of msgs.
+//
+// Solian i18n: accountPasswordChange
+func (msgs Messages) AccountPasswordChange() string {
+	return Catalog.Format(msgs.locale, "accountPasswordChange", nil)
+}
+
+// AccountPasswordChangeDescription says "We will send an email to your primary email address to reset your password."
+// in the language the app shows.
+//
+// Solian i18n: accountPasswordChangeDescription
+func AccountPasswordChangeDescription() string {
+	return Catalog.Say("accountPasswordChangeDescription", nil)
+}
+
+// AccountPasswordChangeDescription says "We will send an email to your primary email address to reset your password."
+// in the language of msgs.
+//
+// Solian i18n: accountPasswordChangeDescription
+func (msgs Messages) AccountPasswordChangeDescription() string {
+	return Catalog.Format(msgs.locale, "accountPasswordChangeDescription", nil)
+}
+
+// AddDomain says "Add Domain"
+// in the language the app shows.
+//
+// Solian i18n: addDomain
+func AddDomain() string {
+	return Catalog.Say("addDomain", nil)
+}
+
+// AddDomain says "Add Domain"
+// in the language of msgs.
+//
+// Solian i18n: addDomain
+func (msgs Messages) AddDomain() string {
+	return Catalog.Format(msgs.locale, "addDomain", nil)
+}
+
+// AuthCurrentSession says "Current Session"
+// in the language the app shows.
+//
+// Solian i18n: authCurrentSession
+func AuthCurrentSession() string {
+	return Catalog.Say("authCurrentSession", nil)
+}
+
+// AuthCurrentSession says "Current Session"
+// in the language of msgs.
+//
+// Solian i18n: authCurrentSession
+func (msgs Messages) AuthCurrentSession() string {
+	return Catalog.Format(msgs.locale, "authCurrentSession", nil)
+}
+
+// AuthDeviceCurrent says "Current device"
+// in the language the app shows.
+//
+// Solian i18n: authDeviceCurrent
+func AuthDeviceCurrent() string {
+	return Catalog.Say("authDeviceCurrent", nil)
+}
+
+// AuthDeviceCurrent says "Current device"
+// in the language of msgs.
+//
+// Solian i18n: authDeviceCurrent
+func (msgs Messages) AuthDeviceCurrent() string {
+	return Catalog.Format(msgs.locale, "authDeviceCurrent", nil)
+}
+
+// AuthDeviceEditLabel says "Edit Label"
+// in the language the app shows.
+//
+// Solian i18n: authDeviceEditLabel
+func AuthDeviceEditLabel() string {
+	return Catalog.Say("authDeviceEditLabel", nil)
+}
+
+// AuthDeviceEditLabel says "Edit Label"
+// in the language of msgs.
+//
+// Solian i18n: authDeviceEditLabel
+func (msgs Messages) AuthDeviceEditLabel() string {
+	return Catalog.Format(msgs.locale, "authDeviceEditLabel", nil)
+}
+
+// AuthDeviceLabelHint says "Enter a name for this device"
+// in the language the app shows.
+//
+// Solian i18n: authDeviceLabelHint
+func AuthDeviceLabelHint() string {
+	return Catalog.Say("authDeviceLabelHint", nil)
+}
+
+// AuthDeviceLabelHint says "Enter a name for this device"
+// in the language of msgs.
+//
+// Solian i18n: authDeviceLabelHint
+func (msgs Messages) AuthDeviceLabelHint() string {
+	return Catalog.Format(msgs.locale, "authDeviceLabelHint", nil)
+}
+
+// AuthDeviceLabelTitle says "Edit Device Label"
+// in the language the app shows.
+//
+// Solian i18n: authDeviceLabelTitle
+func AuthDeviceLabelTitle() string {
+	return Catalog.Say("authDeviceLabelTitle", nil)
+}
+
+// AuthDeviceLabelTitle says "Edit Device Label"
+// in the language of msgs.
+//
+// Solian i18n: authDeviceLabelTitle
+func (msgs Messages) AuthDeviceLabelTitle() string {
+	return Catalog.Format(msgs.locale, "authDeviceLabelTitle", nil)
+}
+
+// AuthDeviceLogout says "Logout"
+// in the language the app shows.
+//
+// Solian i18n: authDeviceLogout
+func AuthDeviceLogout() string {
+	return Catalog.Say("authDeviceLogout", nil)
+}
+
+// AuthDeviceLogout says "Logout"
+// in the language of msgs.
+//
+// Solian i18n: authDeviceLogout
+func (msgs Messages) AuthDeviceLogout() string {
+	return Catalog.Format(msgs.locale, "authDeviceLogout", nil)
+}
+
+// AuthDeviceLogoutHint says "Are you sure you want to logout this device? This will also disable the push notification to this device."
+// in the language the app shows.
+//
+// Solian i18n: authDeviceLogoutHint
+func AuthDeviceLogoutHint() string {
+	return Catalog.Say("authDeviceLogoutHint", nil)
+}
+
+// AuthDeviceLogoutHint says "Are you sure you want to logout this device? This will also disable the push notification to this device."
+// in the language of msgs.
+//
+// Solian i18n: authDeviceLogoutHint
+func (msgs Messages) AuthDeviceLogoutHint() string {
+	return Catalog.Format(msgs.locale, "authDeviceLogoutHint", nil)
+}
+
+// AuthDevicesTab says "Devices"
+// in the language the app shows.
+//
+// Solian i18n: authDevicesTab
+func AuthDevicesTab() string {
+	return Catalog.Say("authDevicesTab", nil)
+}
+
+// AuthDevicesTab says "Devices"
+// in the language of msgs.
+//
+// Solian i18n: authDevicesTab
+func (msgs Messages) AuthDevicesTab() string {
+	return Catalog.Format(msgs.locale, "authDevicesTab", nil)
+}
+
+// AuthFactorAdditional says "One more step"
+// in the language the app shows.
+//
+// Solian i18n: authFactorAdditional
+func AuthFactorAdditional() string {
+	return Catalog.Say("authFactorAdditional", nil)
+}
+
+// AuthFactorAdditional says "One more step"
+// in the language of msgs.
+//
+// Solian i18n: authFactorAdditional
+func (msgs Messages) AuthFactorAdditional() string {
+	return Catalog.Format(msgs.locale, "authFactorAdditional", nil)
+}
+
+// AuthFactorDelete says "Delete the Factor"
+// in the language the app shows.
+//
+// Solian i18n: authFactorDelete
+func AuthFactorDelete() string {
+	return Catalog.Say("authFactorDelete", nil)
+}
+
+// AuthFactorDelete says "Delete the Factor"
+// in the language of msgs.
+//
+// Solian i18n: authFactorDelete
+func (msgs Messages) AuthFactorDelete() string {
+	return Catalog.Format(msgs.locale, "authFactorDelete", nil)
+}
+
+// AuthFactorDeleteHint says "Are you sure you want to delete this authentication factor? This action cannot be undone."
+// in the language the app shows.
+//
+// Solian i18n: authFactorDeleteHint
+func AuthFactorDeleteHint() string {
+	return Catalog.Say("authFactorDeleteHint", nil)
+}
+
+// AuthFactorDeleteHint says "Are you sure you want to delete this authentication factor? This action cannot be undone."
+// in the language of msgs.
+//
+// Solian i18n: authFactorDeleteHint
+func (msgs Messages) AuthFactorDeleteHint() string {
+	return Catalog.Format(msgs.locale, "authFactorDeleteHint", nil)
+}
+
+// AuthFactorDisable says "Disable the Factor"
+// in the language the app shows.
+//
+// Solian i18n: authFactorDisable
+func AuthFactorDisable() string {
+	return Catalog.Say("authFactorDisable", nil)
+}
+
+// AuthFactorDisable says "Disable the Factor"
+// in the language of msgs.
+//
+// Solian i18n: authFactorDisable
+func (msgs Messages) AuthFactorDisable() string {
+	return Catalog.Format(msgs.locale, "authFactorDisable", nil)
+}
+
+// AuthFactorDisabled says "Disabled"
+// in the language the app shows.
+//
+// Solian i18n: authFactorDisabled
+func AuthFactorDisabled() string {
+	return Catalog.Say("authFactorDisabled", nil)
+}
+
+// AuthFactorDisabled says "Disabled"
+// in the language of msgs.
+//
+// Solian i18n: authFactorDisabled
+func (msgs Messages) AuthFactorDisabled() string {
+	return Catalog.Format(msgs.locale, "authFactorDisabled", nil)
+}
+
+// AuthFactorEmail says "Email verification code"
+// in the language the app shows.
+//
+// Solian i18n: authFactorEmail
+func AuthFactorEmail() string {
+	return Catalog.Say("authFactorEmail", nil)
+}
+
+// AuthFactorEmail says "Email verification code"
+// in the language of msgs.
+//
+// Solian i18n: authFactorEmail
+func (msgs Messages) AuthFactorEmail() string {
+	return Catalog.Format(msgs.locale, "authFactorEmail", nil)
+}
+
+// AuthFactorEmailDescription says "An one-time code sent to the email address you set when you registered."
+// in the language the app shows.
+//
+// Solian i18n: authFactorEmailDescription
+func AuthFactorEmailDescription() string {
+	return Catalog.Say("authFactorEmailDescription", nil)
+}
+
+// AuthFactorEmailDescription says "An one-time code sent to the email address you set when you registered."
+// in the language of msgs.
+//
+// Solian i18n: authFactorEmailDescription
+func (msgs Messages) AuthFactorEmailDescription() string {
+	return Catalog.Format(msgs.locale, "authFactorEmailDescription", nil)
+}
+
+// AuthFactorEnable says "Enable the Factor"
+// in the language the app shows.
+//
+// Solian i18n: authFactorEnable
+func AuthFactorEnable() string {
+	return Catalog.Say("authFactorEnable", nil)
+}
+
+// AuthFactorEnable says "Enable the Factor"
+// in the language of msgs.
+//
+// Solian i18n: authFactorEnable
+func (msgs Messages) AuthFactorEnable() string {
+	return Catalog.Format(msgs.locale, "authFactorEnable", nil)
+}
+
+// AuthFactorEnableHint says "Please enter the code that generated by the factor to enable it."
+// in the language the app shows.
+//
+// Solian i18n: authFactorEnableHint
+func AuthFactorEnableHint() string {
+	return Catalog.Say("authFactorEnableHint", nil)
+}
+
+// AuthFactorEnableHint says "Please enter the code that generated by the factor to enable it."
+// in the language of msgs.
+//
+// Solian i18n: authFactorEnableHint
+func (msgs Messages) AuthFactorEnableHint() string {
+	return Catalog.Format(msgs.locale, "authFactorEnableHint", nil)
+}
+
+// AuthFactorEnabled says "Enabled"
+// in the language the app shows.
+//
+// Solian i18n: authFactorEnabled
+func AuthFactorEnabled() string {
+	return Catalog.Say("authFactorEnabled", nil)
+}
+
+// AuthFactorEnabled says "Enabled"
+// in the language of msgs.
+//
+// Solian i18n: authFactorEnabled
+func (msgs Messages) AuthFactorEnabled() string {
+	return Catalog.Format(msgs.locale, "authFactorEnabled", nil)
+}
+
+// AuthFactorExisted says "You already added this type of factor."
+// in the language the app shows.
+//
+// Solian i18n: authFactorExisted
+func AuthFactorExisted() string {
+	return Catalog.Say("authFactorExisted", nil)
+}
+
+// AuthFactorExisted says "You already added this type of factor."
+// in the language of msgs.
+//
+// Solian i18n: authFactorExisted
+func (msgs Messages) AuthFactorExisted() string {
+	return Catalog.Format(msgs.locale, "authFactorExisted", nil)
+}
+
+// AuthFactorInAppNotify says "In-app notification"
+// in the language the app shows.
+//
+// Solian i18n: authFactorInAppNotify
+func AuthFactorInAppNotify() string {
+	return Catalog.Say("authFactorInAppNotify", nil)
+}
+
+// AuthFactorInAppNotify says "In-app notification"
+// in the language of msgs.
+//
+// Solian i18n: authFactorInAppNotify
+func (msgs Messages) AuthFactorInAppNotify() string {
+	return Catalog.Format(msgs.locale, "authFactorInAppNotify", nil)
+}
+
+// AuthFactorInAppNotifyDescription says "A one-time code sent via in-app notification."
+// in the language the app shows.
+//
+// Solian i18n: authFactorInAppNotifyDescription
+func AuthFactorInAppNotifyDescription() string {
+	return Catalog.Say("authFactorInAppNotifyDescription", nil)
+}
+
+// AuthFactorInAppNotifyDescription says "A one-time code sent via in-app notification."
+// in the language of msgs.
+//
+// Solian i18n: authFactorInAppNotifyDescription
+func (msgs Messages) AuthFactorInAppNotifyDescription() string {
+	return Catalog.Format(msgs.locale, "authFactorInAppNotifyDescription", nil)
+}
+
+// AuthFactorNew says "Create Auth Factor"
+// in the language the app shows.
+//
+// Solian i18n: authFactorNew
+func AuthFactorNew() string {
+	return Catalog.Say("authFactorNew", nil)
+}
+
+// AuthFactorNew says "Create Auth Factor"
+// in the language of msgs.
+//
+// Solian i18n: authFactorNew
+func (msgs Messages) AuthFactorNew() string {
+	return Catalog.Format(msgs.locale, "authFactorNew", nil)
+}
+
+// AuthFactorPasskey says "Passkey"
+// in the language the app shows.
+//
+// Solian i18n: authFactorPasskey
+func AuthFactorPasskey() string {
+	return Catalog.Say("authFactorPasskey", nil)
+}
+
+// AuthFactorPasskey says "Passkey"
+// in the language of msgs.
+//
+// Solian i18n: authFactorPasskey
+func (msgs Messages) AuthFactorPasskey() string {
+	return Catalog.Format(msgs.locale, "authFactorPasskey", nil)
+}
+
+// AuthFactorPasskeyDescription says "Use fingerprint or Face ID to authenticate."
+// in the language the app shows.
+//
+// Solian i18n: authFactorPasskeyDescription
+func AuthFactorPasskeyDescription() string {
+	return Catalog.Say("authFactorPasskeyDescription", nil)
+}
+
+// AuthFactorPasskeyDescription says "Use fingerprint or Face ID to authenticate."
+// in the language of msgs.
+//
+// Solian i18n: authFactorPasskeyDescription
+func (msgs Messages) AuthFactorPasskeyDescription() string {
+	return Catalog.Format(msgs.locale, "authFactorPasskeyDescription", nil)
+}
+
+// AuthFactorPassword says "Password"
+// in the language the app shows.
+//
+// Solian i18n: authFactorPassword
+func AuthFactorPassword() string {
+	return Catalog.Say("authFactorPassword", nil)
+}
+
+// AuthFactorPassword says "Password"
+// in the language of msgs.
+//
+// Solian i18n: authFactorPassword
+func (msgs Messages) AuthFactorPassword() string {
+	return Catalog.Format(msgs.locale, "authFactorPassword", nil)
+}
+
+// AuthFactorPasswordDescription says "The password you set when you registered."
+// in the language the app shows.
+//
+// Solian i18n: authFactorPasswordDescription
+func AuthFactorPasswordDescription() string {
+	return Catalog.Say("authFactorPasswordDescription", nil)
+}
+
+// AuthFactorPasswordDescription says "The password you set when you registered."
+// in the language of msgs.
+//
+// Solian i18n: authFactorPasswordDescription
+func (msgs Messages) AuthFactorPasswordDescription() string {
+	return Catalog.Format(msgs.locale, "authFactorPasswordDescription", nil)
+}
+
+// AuthFactorPhysicalPassport says "Physical Passport"
+// in the language the app shows.
+//
+// Solian i18n: authFactorPhysicalPassport
+func AuthFactorPhysicalPassport() string {
+	return Catalog.Say("authFactorPhysicalPassport", nil)
+}
+
+// AuthFactorPhysicalPassport says "Physical Passport"
+// in the language of msgs.
+//
+// Solian i18n: authFactorPhysicalPassport
+func (msgs Messages) AuthFactorPhysicalPassport() string {
+	return Catalog.Format(msgs.locale, "authFactorPhysicalPassport", nil)
+}
+
+// AuthFactorPhysicalPassportDescription says "Use an NFC tag as your authentication factor."
+// in the language the app shows.
+//
+// Solian i18n: authFactorPhysicalPassportDescription
+func AuthFactorPhysicalPassportDescription() string {
+	return Catalog.Say("authFactorPhysicalPassportDescription", nil)
+}
+
+// AuthFactorPhysicalPassportDescription says "Use an NFC tag as your authentication factor."
+// in the language of msgs.
+//
+// Solian i18n: authFactorPhysicalPassportDescription
+func (msgs Messages) AuthFactorPhysicalPassportDescription() string {
+	return Catalog.Format(msgs.locale, "authFactorPhysicalPassportDescription", nil)
+}
+
+// AuthFactorPin says "Pin Code"
+// in the language the app shows.
+//
+// Solian i18n: authFactorPin
+func AuthFactorPin() string {
+	return Catalog.Say("authFactorPin", nil)
+}
+
+// AuthFactorPin says "Pin Code"
+// in the language of msgs.
+//
+// Solian i18n: authFactorPin
+func (msgs Messages) AuthFactorPin() string {
+	return Catalog.Format(msgs.locale, "authFactorPin", nil)
+}
+
+// AuthFactorPinDescription says "It consists of 6 digits. It cannot be used to log in. When performing some dangerous operations, the system will ask …"
+// in the language the app shows.
+//
+// Solian i18n: authFactorPinDescription
+func AuthFactorPinDescription() string {
+	return Catalog.Say("authFactorPinDescription", nil)
+}
+
+// AuthFactorPinDescription says "It consists of 6 digits. It cannot be used to log in. When performing some dangerous operations, the system will ask …"
+// in the language of msgs.
+//
+// Solian i18n: authFactorPinDescription
+func (msgs Messages) AuthFactorPinDescription() string {
+	return Catalog.Format(msgs.locale, "authFactorPinDescription", nil)
+}
+
+// AuthFactorQrCodeScan says "Scan this QR code with your authenticator app to set up TOTP authentication"
+// in the language the app shows.
+//
+// Solian i18n: authFactorQrCodeScan
+func AuthFactorQrCodeScan() string {
+	return Catalog.Say("authFactorQrCodeScan", nil)
+}
+
+// AuthFactorQrCodeScan says "Scan this QR code with your authenticator app to set up TOTP authentication"
+// in the language of msgs.
+//
+// Solian i18n: authFactorQrCodeScan
+func (msgs Messages) AuthFactorQrCodeScan() string {
+	return Catalog.Format(msgs.locale, "authFactorQrCodeScan", nil)
+}
+
+// AuthFactorQrLogin says "QR code login"
+// in the language the app shows.
+//
+// Solian i18n: authFactorQrLogin
+func AuthFactorQrLogin() string {
+	return Catalog.Say("authFactorQrLogin", nil)
+}
+
+// AuthFactorQrLogin says "QR code login"
+// in the language of msgs.
+//
+// Solian i18n: authFactorQrLogin
+func (msgs Messages) AuthFactorQrLogin() string {
+	return Catalog.Format(msgs.locale, "authFactorQrLogin", nil)
+}
+
+// AuthFactorQrLoginDescription says "Approve sign-ins for web and desktop clients by scanning a QR code."
+// in the language the app shows.
+//
+// Solian i18n: authFactorQrLoginDescription
+func AuthFactorQrLoginDescription() string {
+	return Catalog.Say("authFactorQrLoginDescription", nil)
+}
+
+// AuthFactorQrLoginDescription says "Approve sign-ins for web and desktop clients by scanning a QR code."
+// in the language of msgs.
+//
+// Solian i18n: authFactorQrLoginDescription
+func (msgs Messages) AuthFactorQrLoginDescription() string {
+	return Catalog.Format(msgs.locale, "authFactorQrLoginDescription", nil)
+}
+
+// AuthFactorRecoveryCode says "Recovery Code"
+// in the language the app shows.
+//
+// Solian i18n: authFactorRecoveryCode
+func AuthFactorRecoveryCode() string {
+	return Catalog.Say("authFactorRecoveryCode", nil)
+}
+
+// AuthFactorRecoveryCode says "Recovery Code"
+// in the language of msgs.
+//
+// Solian i18n: authFactorRecoveryCode
+func (msgs Messages) AuthFactorRecoveryCode() string {
+	return Catalog.Format(msgs.locale, "authFactorRecoveryCode", nil)
+}
+
+// AuthFactorRecoveryCodeDescription says "A fallback code for account recovery. Generate this first before setting up other factors."
+// in the language the app shows.
+//
+// Solian i18n: authFactorRecoveryCodeDescription
+func AuthFactorRecoveryCodeDescription() string {
+	return Catalog.Say("authFactorRecoveryCodeDescription", nil)
+}
+
+// AuthFactorRecoveryCodeDescription says "A fallback code for account recovery. Generate this first before setting up other factors."
+// in the language of msgs.
+//
+// Solian i18n: authFactorRecoveryCodeDescription
+func (msgs Messages) AuthFactorRecoveryCodeDescription() string {
+	return Catalog.Format(msgs.locale, "authFactorRecoveryCodeDescription", nil)
+}
+
+// AuthFactorRecoveryCodeRequired says "You need add a recovery code before adding any other auth factors."
+// in the language the app shows.
+//
+// Solian i18n: authFactorRecoveryCodeRequired
+func AuthFactorRecoveryCodeRequired() string {
+	return Catalog.Say("authFactorRecoveryCodeRequired", nil)
+}
+
+// AuthFactorRecoveryCodeRequired says "You need add a recovery code before adding any other auth factors."
+// in the language of msgs.
+//
+// Solian i18n: authFactorRecoveryCodeRequired
+func (msgs Messages) AuthFactorRecoveryCodeRequired() string {
+	return Catalog.Format(msgs.locale, "authFactorRecoveryCodeRequired", nil)
+}
+
+// AuthFactorSecret says "Secret"
+// in the language the app shows.
+//
+// Solian i18n: authFactorSecret
+func AuthFactorSecret() string {
+	return Catalog.Say("authFactorSecret", nil)
+}
+
+// AuthFactorSecret says "Secret"
+// in the language of msgs.
+//
+// Solian i18n: authFactorSecret
+func (msgs Messages) AuthFactorSecret() string {
+	return Catalog.Format(msgs.locale, "authFactorSecret", nil)
+}
+
+// AuthFactorSecretHint says "Create an secret for this factor."
+// in the language the app shows.
+//
+// Solian i18n: authFactorSecretHint
+func AuthFactorSecretHint() string {
+	return Catalog.Say("authFactorSecretHint", nil)
+}
+
+// AuthFactorSecretHint says "Create an secret for this factor."
+// in the language of msgs.
+//
+// Solian i18n: authFactorSecretHint
+func (msgs Messages) AuthFactorSecretHint() string {
+	return Catalog.Format(msgs.locale, "authFactorSecretHint", nil)
+}
+
+// AuthFactorTOTP says "Time-based OTP"
+// in the language the app shows.
+//
+// Solian i18n: authFactorTOTP
+func AuthFactorTOTP() string {
+	return Catalog.Say("authFactorTOTP", nil)
+}
+
+// AuthFactorTOTP says "Time-based OTP"
+// in the language of msgs.
+//
+// Solian i18n: authFactorTOTP
+func (msgs Messages) AuthFactorTOTP() string {
+	return Catalog.Format(msgs.locale, "authFactorTOTP", nil)
+}
+
+// AuthFactorTOTPDescription says "A one-time code generated by a TOTP authenticator such as Google Authenticator or Authy."
+// in the language the app shows.
+//
+// Solian i18n: authFactorTOTPDescription
+func AuthFactorTOTPDescription() string {
+	return Catalog.Say("authFactorTOTPDescription", nil)
+}
+
+// AuthFactorTOTPDescription says "A one-time code generated by a TOTP authenticator such as Google Authenticator or Authy."
+// in the language of msgs.
+//
+// Solian i18n: authFactorTOTPDescription
+func (msgs Messages) AuthFactorTOTPDescription() string {
+	return Catalog.Format(msgs.locale, "authFactorTOTPDescription", nil)
+}
+
+// AuthFactorVerificationNeeded says "The auth factor is added, but it is not enabled yet. You can enable it by tapping it and enter the verification code."
+// in the language the app shows.
+//
+// Solian i18n: authFactorVerificationNeeded
+func AuthFactorVerificationNeeded() string {
+	return Catalog.Say("authFactorVerificationNeeded", nil)
+}
+
+// AuthFactorVerificationNeeded says "The auth factor is added, but it is not enabled yet. You can enable it by tapping it and enter the verification code."
+// in the language of msgs.
+//
+// Solian i18n: authFactorVerificationNeeded
+func (msgs Messages) AuthFactorVerificationNeeded() string {
+	return Catalog.Format(msgs.locale, "authFactorVerificationNeeded", nil)
+}
+
+// AuthSessionLogout says "Logout Session"
+// in the language the app shows.
+//
+// Solian i18n: authSessionLogout
+func AuthSessionLogout() string {
+	return Catalog.Say("authSessionLogout", nil)
+}
+
+// AuthSessionLogout says "Logout Session"
+// in the language of msgs.
+//
+// Solian i18n: authSessionLogout
+func (msgs Messages) AuthSessionLogout() string {
+	return Catalog.Format(msgs.locale, "authSessionLogout", nil)
+}
+
+// AuthSessionLogoutHint says "Are you sure you want to logout this session? This will terminate this specific login session."
+// in the language the app shows.
+//
+// Solian i18n: authSessionLogoutHint
+func AuthSessionLogoutHint() string {
+	return Catalog.Say("authSessionLogoutHint", nil)
+}
+
+// AuthSessionLogoutHint says "Are you sure you want to logout this session? This will terminate this specific login session."
+// in the language of msgs.
+//
+// Solian i18n: authSessionLogoutHint
+func (msgs Messages) AuthSessionLogoutHint() string {
+	return Catalog.Format(msgs.locale, "authSessionLogoutHint", nil)
+}
+
+// AuthSessions says "Active Sessions"
+// in the language the app shows.
+//
+// Solian i18n: authSessions
+func AuthSessions() string {
+	return Catalog.Say("authSessions", nil)
+}
+
+// AuthSessions says "Active Sessions"
+// in the language of msgs.
+//
+// Solian i18n: authSessions
+func (msgs Messages) AuthSessions() string {
+	return Catalog.Format(msgs.locale, "authSessions", nil)
+}
+
+// AuthSessionsDescription says "See devices you currently logged in."
+// in the language the app shows.
+//
+// Solian i18n: authSessionsDescription
+func AuthSessionsDescription() string {
+	return Catalog.Say("authSessionsDescription", nil)
+}
+
+// AuthSessionsDescription says "See devices you currently logged in."
+// in the language of msgs.
+//
+// Solian i18n: authSessionsDescription
+func (msgs Messages) AuthSessionsDescription() string {
+	return Catalog.Format(msgs.locale, "authSessionsDescription", nil)
+}
+
+// AuthTrusted says "Trusted"
+// in the language the app shows.
+//
+// Solian i18n: authTrusted
+func AuthTrusted() string {
+	return Catalog.Say("authTrusted", nil)
+}
+
+// AuthTrusted says "Trusted"
+// in the language of msgs.
+//
+// Solian i18n: authTrusted
+func (msgs Messages) AuthTrusted() string {
+	return Catalog.Format(msgs.locale, "authTrusted", nil)
+}
+
+// AuthorizedAppDeauthorizeHint says "Are you sure you want to revoke access for this app? This app will no longer be able to access your account."
+// in the language the app shows.
+//
+// Solian i18n: authorizedAppDeauthorizeHint
+func AuthorizedAppDeauthorizeHint() string {
+	return Catalog.Say("authorizedAppDeauthorizeHint", nil)
+}
+
+// AuthorizedAppDeauthorizeHint says "Are you sure you want to revoke access for this app? This app will no longer be able to access your account."
+// in the language of msgs.
+//
+// Solian i18n: authorizedAppDeauthorizeHint
+func (msgs Messages) AuthorizedAppDeauthorizeHint() string {
+	return Catalog.Format(msgs.locale, "authorizedAppDeauthorizeHint", nil)
+}
+
+// AuthorizedApps says "Authorized Apps"
+// in the language the app shows.
+//
+// Solian i18n: authorizedApps
+func AuthorizedApps() string {
+	return Catalog.Say("authorizedApps", nil)
+}
+
+// AuthorizedApps says "Authorized Apps"
+// in the language of msgs.
+//
+// Solian i18n: authorizedApps
+func (msgs Messages) AuthorizedApps() string {
+	return Catalog.Format(msgs.locale, "authorizedApps", nil)
+}
+
+// AuthorizedAppsDescription says "Manage third-party apps with access to your account"
+// in the language the app shows.
+//
+// Solian i18n: authorizedAppsDescription
+func AuthorizedAppsDescription() string {
+	return Catalog.Say("authorizedAppsDescription", nil)
+}
+
+// AuthorizedAppsDescription says "Manage third-party apps with access to your account"
+// in the language of msgs.
+//
+// Solian i18n: authorizedAppsDescription
+func (msgs Messages) AuthorizedAppsDescription() string {
+	return Catalog.Format(msgs.locale, "authorizedAppsDescription", nil)
+}
+
+// ContactMethodAddressDescription says "Your physical address will be used for shipping and billing purposes."
+// in the language the app shows.
+//
+// Solian i18n: contactMethodAddressDescription
+func ContactMethodAddressDescription() string {
+	return Catalog.Say("contactMethodAddressDescription", nil)
+}
+
+// ContactMethodAddressDescription says "Your physical address will be used for shipping and billing purposes."
+// in the language of msgs.
+//
+// Solian i18n: contactMethodAddressDescription
+func (msgs Messages) ContactMethodAddressDescription() string {
+	return Catalog.Format(msgs.locale, "contactMethodAddressDescription", nil)
+}
+
+// ContactMethodAddressHint says "Enter your physical address"
+// in the language the app shows.
+//
+// Solian i18n: contactMethodAddressHint
+func ContactMethodAddressHint() string {
+	return Catalog.Say("contactMethodAddressHint", nil)
+}
+
+// ContactMethodAddressHint says "Enter your physical address"
+// in the language of msgs.
+//
+// Solian i18n: contactMethodAddressHint
+func (msgs Messages) ContactMethodAddressHint() string {
+	return Catalog.Format(msgs.locale, "contactMethodAddressHint", nil)
+}
+
+// ContactMethodContentEmpty says "Contact content cannot be empty"
+// in the language the app shows.
+//
+// Solian i18n: contactMethodContentEmpty
+func ContactMethodContentEmpty() string {
+	return Catalog.Say("contactMethodContentEmpty", nil)
+}
+
+// ContactMethodContentEmpty says "Contact content cannot be empty"
+// in the language of msgs.
+//
+// Solian i18n: contactMethodContentEmpty
+func (msgs Messages) ContactMethodContentEmpty() string {
+	return Catalog.Format(msgs.locale, "contactMethodContentEmpty", nil)
+}
+
+// ContactMethodDelete says "Delete Contact"
+// in the language the app shows.
+//
+// Solian i18n: contactMethodDelete
+func ContactMethodDelete() string {
+	return Catalog.Say("contactMethodDelete", nil)
+}
+
+// ContactMethodDelete says "Delete Contact"
+// in the language of msgs.
+//
+// Solian i18n: contactMethodDelete
+func (msgs Messages) ContactMethodDelete() string {
+	return Catalog.Format(msgs.locale, "contactMethodDelete", nil)
+}
+
+// ContactMethodDeleteHint says "Are you sure to delete this contact method? This action cannot be undone."
+// in the language the app shows.
+//
+// Solian i18n: contactMethodDeleteHint
+func ContactMethodDeleteHint() string {
+	return Catalog.Say("contactMethodDeleteHint", nil)
+}
+
+// ContactMethodDeleteHint says "Are you sure to delete this contact method? This action cannot be undone."
+// in the language of msgs.
+//
+// Solian i18n: contactMethodDeleteHint
+func (msgs Messages) ContactMethodDeleteHint() string {
+	return Catalog.Format(msgs.locale, "contactMethodDeleteHint", nil)
+}
+
+// ContactMethodEmailDescription says "Your email will be used for account recovery and notifications"
+// in the language the app shows.
+//
+// Solian i18n: contactMethodEmailDescription
+func ContactMethodEmailDescription() string {
+	return Catalog.Say("contactMethodEmailDescription", nil)
+}
+
+// ContactMethodEmailDescription says "Your email will be used for account recovery and notifications"
+// in the language of msgs.
+//
+// Solian i18n: contactMethodEmailDescription
+func (msgs Messages) ContactMethodEmailDescription() string {
+	return Catalog.Format(msgs.locale, "contactMethodEmailDescription", nil)
+}
+
+// ContactMethodEmailHint says "Enter your email address"
+// in the language the app shows.
+//
+// Solian i18n: contactMethodEmailHint
+func ContactMethodEmailHint() string {
+	return Catalog.Say("contactMethodEmailHint", nil)
+}
+
+// ContactMethodEmailHint says "Enter your email address"
+// in the language of msgs.
+//
+// Solian i18n: contactMethodEmailHint
+func (msgs Messages) ContactMethodEmailHint() string {
+	return Catalog.Format(msgs.locale, "contactMethodEmailHint", nil)
+}
+
+// ContactMethodMakePrivate says "Make Private"
+// in the language the app shows.
+//
+// Solian i18n: contactMethodMakePrivate
+func ContactMethodMakePrivate() string {
+	return Catalog.Say("contactMethodMakePrivate", nil)
+}
+
+// ContactMethodMakePrivate says "Make Private"
+// in the language of msgs.
+//
+// Solian i18n: contactMethodMakePrivate
+func (msgs Messages) ContactMethodMakePrivate() string {
+	return Catalog.Format(msgs.locale, "contactMethodMakePrivate", nil)
+}
+
+// ContactMethodMakePublic says "Make Public"
+// in the language the app shows.
+//
+// Solian i18n: contactMethodMakePublic
+func ContactMethodMakePublic() string {
+	return Catalog.Say("contactMethodMakePublic", nil)
+}
+
+// ContactMethodMakePublic says "Make Public"
+// in the language of msgs.
+//
+// Solian i18n: contactMethodMakePublic
+func (msgs Messages) ContactMethodMakePublic() string {
+	return Catalog.Format(msgs.locale, "contactMethodMakePublic", nil)
+}
+
+// ContactMethodNew says "New Contact Method"
+// in the language the app shows.
+//
+// Solian i18n: contactMethodNew
+func ContactMethodNew() string {
+	return Catalog.Say("contactMethodNew", nil)
+}
+
+// ContactMethodNew says "New Contact Method"
+// in the language of msgs.
+//
+// Solian i18n: contactMethodNew
+func (msgs Messages) ContactMethodNew() string {
+	return Catalog.Format(msgs.locale, "contactMethodNew", nil)
+}
+
+// ContactMethodPhoneDescription says "Your phone number will be used for account recovery and notifications"
+// in the language the app shows.
+//
+// Solian i18n: contactMethodPhoneDescription
+func ContactMethodPhoneDescription() string {
+	return Catalog.Say("contactMethodPhoneDescription", nil)
+}
+
+// ContactMethodPhoneDescription says "Your phone number will be used for account recovery and notifications"
+// in the language of msgs.
+//
+// Solian i18n: contactMethodPhoneDescription
+func (msgs Messages) ContactMethodPhoneDescription() string {
+	return Catalog.Format(msgs.locale, "contactMethodPhoneDescription", nil)
+}
+
+// ContactMethodPhoneHint says "Enter your phone number"
+// in the language the app shows.
+//
+// Solian i18n: contactMethodPhoneHint
+func ContactMethodPhoneHint() string {
+	return Catalog.Say("contactMethodPhoneHint", nil)
+}
+
+// ContactMethodPhoneHint says "Enter your phone number"
+// in the language of msgs.
+//
+// Solian i18n: contactMethodPhoneHint
+func (msgs Messages) ContactMethodPhoneHint() string {
+	return Catalog.Format(msgs.locale, "contactMethodPhoneHint", nil)
+}
+
+// ContactMethodPrimary says "Primary"
+// in the language the app shows.
+//
+// Solian i18n: contactMethodPrimary
+func ContactMethodPrimary() string {
+	return Catalog.Say("contactMethodPrimary", nil)
+}
+
+// ContactMethodPrimary says "Primary"
+// in the language of msgs.
+//
+// Solian i18n: contactMethodPrimary
+func (msgs Messages) ContactMethodPrimary() string {
+	return Catalog.Format(msgs.locale, "contactMethodPrimary", nil)
+}
+
+// ContactMethodPrivate says "Private"
+// in the language the app shows.
+//
+// Solian i18n: contactMethodPrivate
+func ContactMethodPrivate() string {
+	return Catalog.Say("contactMethodPrivate", nil)
+}
+
+// ContactMethodPrivate says "Private"
+// in the language of msgs.
+//
+// Solian i18n: contactMethodPrivate
+func (msgs Messages) ContactMethodPrivate() string {
+	return Catalog.Format(msgs.locale, "contactMethodPrivate", nil)
+}
+
+// ContactMethodPublic says "Public"
+// in the language the app shows.
+//
+// Solian i18n: contactMethodPublic
+func ContactMethodPublic() string {
+	return Catalog.Say("contactMethodPublic", nil)
+}
+
+// ContactMethodPublic says "Public"
+// in the language of msgs.
+//
+// Solian i18n: contactMethodPublic
+func (msgs Messages) ContactMethodPublic() string {
+	return Catalog.Format(msgs.locale, "contactMethodPublic", nil)
+}
+
+// ContactMethodSetPrimary says "Set as Primary"
+// in the language the app shows.
+//
+// Solian i18n: contactMethodSetPrimary
+func ContactMethodSetPrimary() string {
+	return Catalog.Say("contactMethodSetPrimary", nil)
+}
+
+// ContactMethodSetPrimary says "Set as Primary"
+// in the language of msgs.
+//
+// Solian i18n: contactMethodSetPrimary
+func (msgs Messages) ContactMethodSetPrimary() string {
+	return Catalog.Format(msgs.locale, "contactMethodSetPrimary", nil)
+}
+
+// ContactMethodType says "Contact Type"
+// in the language the app shows.
+//
+// Solian i18n: contactMethodType
+func ContactMethodType() string {
+	return Catalog.Say("contactMethodType", nil)
+}
+
+// ContactMethodType says "Contact Type"
+// in the language of msgs.
+//
+// Solian i18n: contactMethodType
+func (msgs Messages) ContactMethodType() string {
+	return Catalog.Format(msgs.locale, "contactMethodType", nil)
+}
+
+// ContactMethodTypeAddress says "Address"
+// in the language the app shows.
+//
+// Solian i18n: contactMethodTypeAddress
+func ContactMethodTypeAddress() string {
+	return Catalog.Say("contactMethodTypeAddress", nil)
+}
+
+// ContactMethodTypeAddress says "Address"
+// in the language of msgs.
+//
+// Solian i18n: contactMethodTypeAddress
+func (msgs Messages) ContactMethodTypeAddress() string {
+	return Catalog.Format(msgs.locale, "contactMethodTypeAddress", nil)
+}
+
+// ContactMethodTypeEmail says "Email"
+// in the language the app shows.
+//
+// Solian i18n: contactMethodTypeEmail
+func ContactMethodTypeEmail() string {
+	return Catalog.Say("contactMethodTypeEmail", nil)
+}
+
+// ContactMethodTypeEmail says "Email"
+// in the language of msgs.
+//
+// Solian i18n: contactMethodTypeEmail
+func (msgs Messages) ContactMethodTypeEmail() string {
+	return Catalog.Format(msgs.locale, "contactMethodTypeEmail", nil)
+}
+
+// ContactMethodTypePhone says "Phone"
+// in the language the app shows.
+//
+// Solian i18n: contactMethodTypePhone
+func ContactMethodTypePhone() string {
+	return Catalog.Say("contactMethodTypePhone", nil)
+}
+
+// ContactMethodTypePhone says "Phone"
+// in the language of msgs.
+//
+// Solian i18n: contactMethodTypePhone
+func (msgs Messages) ContactMethodTypePhone() string {
+	return Catalog.Format(msgs.locale, "contactMethodTypePhone", nil)
+}
+
+// ContactMethodUnverified says "Unverified"
+// in the language the app shows.
+//
+// Solian i18n: contactMethodUnverified
+func ContactMethodUnverified() string {
+	return Catalog.Say("contactMethodUnverified", nil)
+}
+
+// ContactMethodUnverified says "Unverified"
+// in the language of msgs.
+//
+// Solian i18n: contactMethodUnverified
+func (msgs Messages) ContactMethodUnverified() string {
+	return Catalog.Format(msgs.locale, "contactMethodUnverified", nil)
+}
+
+// ContactMethodVerificationNeeded says "The contact method is added, but not verified yet. You can verify it by tapping it and select verify."
+// in the language the app shows.
+//
+// Solian i18n: contactMethodVerificationNeeded
+func ContactMethodVerificationNeeded() string {
+	return Catalog.Say("contactMethodVerificationNeeded", nil)
+}
+
+// ContactMethodVerificationNeeded says "The contact method is added, but not verified yet. You can verify it by tapping it and select verify."
+// in the language of msgs.
+//
+// Solian i18n: contactMethodVerificationNeeded
+func (msgs Messages) ContactMethodVerificationNeeded() string {
+	return Catalog.Format(msgs.locale, "contactMethodVerificationNeeded", nil)
+}
+
+// ContactMethodVerificationSent says "Verification code sent to your contact method"
+// in the language the app shows.
+//
+// Solian i18n: contactMethodVerificationSent
+func ContactMethodVerificationSent() string {
+	return Catalog.Say("contactMethodVerificationSent", nil)
+}
+
+// ContactMethodVerificationSent says "Verification code sent to your contact method"
+// in the language of msgs.
+//
+// Solian i18n: contactMethodVerificationSent
+func (msgs Messages) ContactMethodVerificationSent() string {
+	return Catalog.Format(msgs.locale, "contactMethodVerificationSent", nil)
+}
+
+// ContactMethodVerified says "Verified"
+// in the language the app shows.
+//
+// Solian i18n: contactMethodVerified
+func ContactMethodVerified() string {
+	return Catalog.Say("contactMethodVerified", nil)
+}
+
+// ContactMethodVerified says "Verified"
+// in the language of msgs.
+//
+// Solian i18n: contactMethodVerified
+func (msgs Messages) ContactMethodVerified() string {
+	return Catalog.Format(msgs.locale, "contactMethodVerified", nil)
+}
+
+// ContactMethodVerify says "Verify Contact"
+// in the language the app shows.
+//
+// Solian i18n: contactMethodVerify
+func ContactMethodVerify() string {
+	return Catalog.Say("contactMethodVerify", nil)
+}
+
+// ContactMethodVerify says "Verify Contact"
+// in the language of msgs.
+//
+// Solian i18n: contactMethodVerify
+func (msgs Messages) ContactMethodVerify() string {
+	return Catalog.Format(msgs.locale, "contactMethodVerify", nil)
+}
+
+// ContactsEmpty says "No contacts yet"
+// in the language the app shows.
+//
+// Solian i18n: contactsEmpty
+func ContactsEmpty() string {
+	return Catalog.Say("contactsEmpty", nil)
+}
+
+// ContactsEmpty says "No contacts yet"
+// in the language of msgs.
+//
+// Solian i18n: contactsEmpty
+func (msgs Messages) ContactsEmpty() string {
+	return Catalog.Format(msgs.locale, "contactsEmpty", nil)
+}
+
+// CreateDirectMessage says "Send new DM"
+// in the language the app shows.
+//
+// Solian i18n: createDirectMessage
+func CreateDirectMessage() string {
+	return Catalog.Say("createDirectMessage", nil)
+}
+
+// CreateDirectMessage says "Send new DM"
+// in the language of msgs.
+//
+// Solian i18n: createDirectMessage
+func (msgs Messages) CreateDirectMessage() string {
+	return Catalog.Format(msgs.locale, "createDirectMessage", nil)
+}
+
+// CreatePublisher says "Create a Publisher"
+// in the language the app shows.
+//
+// Solian i18n: createPublisher
+func CreatePublisher() string {
+	return Catalog.Say("createPublisher", nil)
+}
+
+// CreatePublisher says "Create a Publisher"
+// in the language of msgs.
+//
+// Solian i18n: createPublisher
+func (msgs Messages) CreatePublisher() string {
+	return Catalog.Format(msgs.locale, "createPublisher", nil)
+}
+
+// DataEmpty says "Nothing's here yet."
+// in the language the app shows.
+//
+// Solian i18n: dataEmpty
+func DataEmpty() string {
+	return Catalog.Say("dataEmpty", nil)
+}
+
+// DataEmpty says "Nothing's here yet."
+// in the language of msgs.
+//
+// Solian i18n: dataEmpty
+func (msgs Messages) DataEmpty() string {
+	return Catalog.Format(msgs.locale, "dataEmpty", nil)
+}
+
+// Deauthorize says "Revoke Access"
+// in the language the app shows.
+//
+// Solian i18n: deauthorize
+func Deauthorize() string {
+	return Catalog.Say("deauthorize", nil)
+}
+
+// Deauthorize says "Revoke Access"
+// in the language of msgs.
+//
+// Solian i18n: deauthorize
+func (msgs Messages) Deauthorize() string {
+	return Catalog.Format(msgs.locale, "deauthorize", nil)
+}
+
+// DeletePublisher says "Delete Publisher"
+// in the language the app shows.
+//
+// Solian i18n: deletePublisher
+func DeletePublisher() string {
+	return Catalog.Say("deletePublisher", nil)
+}
+
+// DeletePublisher says "Delete Publisher"
+// in the language of msgs.
+//
+// Solian i18n: deletePublisher
+func (msgs Messages) DeletePublisher() string {
+	return Catalog.Format(msgs.locale, "deletePublisher", nil)
+}
+
+// DomainVerificationHint says "Add a DNS TXT record on _solink-challenge.<domain> containing solink-challenge={publisher}."
+// in the language the app shows.
+//
+// Domain verification instructions.
+func DomainVerificationHint(publisher string) string {
+	return Catalog.Say("domainVerificationHint", map[string]any{"publisher": publisher})
+}
+
+// DomainVerificationHint says "Add a DNS TXT record on _solink-challenge.<domain> containing solink-challenge={publisher}."
+// in the language of msgs.
+//
+// Domain verification instructions.
+func (msgs Messages) DomainVerificationHint(publisher string) string {
+	return Catalog.Format(msgs.locale, "domainVerificationHint", map[string]any{"publisher": publisher})
+}
+
+// EditPublisher says "Edit Publisher"
+// in the language the app shows.
+//
+// Solian i18n: editPublisher
+func EditPublisher() string {
+	return Catalog.Say("editPublisher", nil)
+}
+
+// EditPublisher says "Edit Publisher"
+// in the language of msgs.
+//
+// Solian i18n: editPublisher
+func (msgs Messages) EditPublisher() string {
+	return Catalog.Format(msgs.locale, "editPublisher", nil)
+}
+
+// IHaveSavedIt says "I Have Saved It"
+// in the language the app shows.
+//
+// Solian i18n: iHaveSavedIt
+func IHaveSavedIt() string {
+	return Catalog.Say("iHaveSavedIt", nil)
+}
+
+// IHaveSavedIt says "I Have Saved It"
+// in the language of msgs.
+//
+// Solian i18n: iHaveSavedIt
+func (msgs Messages) IHaveSavedIt() string {
+	return Catalog.Format(msgs.locale, "iHaveSavedIt", nil)
+}
+
+// NeverUsed says "Never used"
+// in the language the app shows.
+//
+// Solian i18n: neverUsed
+func NeverUsed() string {
+	return Catalog.Say("neverUsed", nil)
+}
+
+// NeverUsed says "Never used"
+// in the language of msgs.
+//
+// Solian i18n: neverUsed
+func (msgs Messages) NeverUsed() string {
+	return Catalog.Format(msgs.locale, "neverUsed", nil)
+}
+
+// ProtectedTagQuota says "Protected tag quota"
+// in the language the app shows.
+//
+// Solian i18n: protectedTagQuota
+func ProtectedTagQuota() string {
+	return Catalog.Say("protectedTagQuota", nil)
+}
+
+// ProtectedTagQuota says "Protected tag quota"
+// in the language of msgs.
+//
+// Solian i18n: protectedTagQuota
+func (msgs Messages) ProtectedTagQuota() string {
+	return Catalog.Format(msgs.locale, "protectedTagQuota", nil)
+}
+
+// PublisherTags says "Tags"
+// in the language the app shows.
+//
+// Solian i18n: publisherTags
+func PublisherTags() string {
+	return Catalog.Say("publisherTags", nil)
+}
+
+// PublisherTags says "Tags"
+// in the language of msgs.
+//
+// Solian i18n: publisherTags
+func (msgs Messages) PublisherTags() string {
+	return Catalog.Format(msgs.locale, "publisherTags", nil)
+}
+
+// RecoveryCodeCreated says "Recovery Code Created"
+// in the language the app shows.
+//
+// Solian i18n: recoveryCodeCreated
+func RecoveryCodeCreated() string {
+	return Catalog.Say("recoveryCodeCreated", nil)
+}
+
+// RecoveryCodeCreated says "Recovery Code Created"
+// in the language of msgs.
+//
+// Solian i18n: recoveryCodeCreated
+func (msgs Messages) RecoveryCodeCreated() string {
+	return Catalog.Format(msgs.locale, "recoveryCodeCreated", nil)
+}
+
+// RecoveryCodeSaveWarning says "Save this recovery code securely. It cannot be retrieved again. Store it in a password manager or secure location."
+// in the language the app shows.
+//
+// Solian i18n: recoveryCodeSaveWarning
+func RecoveryCodeSaveWarning() string {
+	return Catalog.Say("recoveryCodeSaveWarning", nil)
+}
+
+// RecoveryCodeSaveWarning says "Save this recovery code securely. It cannot be retrieved again. Store it in a password manager or secure location."
+// in the language of msgs.
+//
+// Solian i18n: recoveryCodeSaveWarning
+func (msgs Messages) RecoveryCodeSaveWarning() string {
+	return Catalog.Format(msgs.locale, "recoveryCodeSaveWarning", nil)
+}
+
+// RemoveDomain says "Remove Domain"
+// in the language the app shows.
+//
+// Solian i18n: removeDomain
+func RemoveDomain() string {
+	return Catalog.Say("removeDomain", nil)
+}
+
+// RemoveDomain says "Remove Domain"
+// in the language of msgs.
+//
+// Solian i18n: removeDomain
+func (msgs Messages) RemoveDomain() string {
+	return Catalog.Format(msgs.locale, "removeDomain", nil)
+}
+
+// SecurityMode says "Security Mode"
+// in the language the app shows.
+//
+// Solian i18n: securityMode
+func SecurityMode() string {
+	return Catalog.Say("securityMode", nil)
+}
+
+// SecurityMode says "Security Mode"
+// in the language of msgs.
+//
+// Solian i18n: securityMode
+func (msgs Messages) SecurityMode() string {
+	return Catalog.Format(msgs.locale, "securityMode", nil)
+}
+
+// SecurityModeDefault says "Balanced"
+// in the language the app shows.
+//
+// Solian i18n: securityModeDefault
+func SecurityModeDefault() string {
+	return Catalog.Say("securityModeDefault", nil)
+}
+
+// SecurityModeDefault says "Balanced"
+// in the language of msgs.
+//
+// Solian i18n: securityModeDefault
+func (msgs Messages) SecurityModeDefault() string {
+	return Catalog.Format(msgs.locale, "securityModeDefault", nil)
+}
+
+// SecurityModeDefaultDescription says "Adaptive security based on login context"
+// in the language the app shows.
+//
+// Solian i18n: securityModeDefaultDescription
+func SecurityModeDefaultDescription() string {
+	return Catalog.Say("securityModeDefaultDescription", nil)
+}
+
+// SecurityModeDefaultDescription says "Adaptive security based on login context"
+// in the language of msgs.
+//
+// Solian i18n: securityModeDefaultDescription
+func (msgs Messages) SecurityModeDefaultDescription() string {
+	return Catalog.Format(msgs.locale, "securityModeDefaultDescription", nil)
+}
+
+// SecurityModeDescription says "Control how your account handles login verification"
+// in the language the app shows.
+//
+// Solian i18n: securityModeDescription
+func SecurityModeDescription() string {
+	return Catalog.Say("securityModeDescription", nil)
+}
+
+// SecurityModeDescription says "Control how your account handles login verification"
+// in the language of msgs.
+//
+// Solian i18n: securityModeDescription
+func (msgs Messages) SecurityModeDescription() string {
+	return Catalog.Format(msgs.locale, "securityModeDescription", nil)
+}
+
+// SecurityModeLockdown says "Lockdown"
+// in the language the app shows.
+//
+// Solian i18n: securityModeLockdown
+func SecurityModeLockdown() string {
+	return Catalog.Say("securityModeLockdown", nil)
+}
+
+// SecurityModeLockdown says "Lockdown"
+// in the language of msgs.
+//
+// Solian i18n: securityModeLockdown
+func (msgs Messages) SecurityModeLockdown() string {
+	return Catalog.Format(msgs.locale, "securityModeLockdown", nil)
+}
+
+// SecurityModeLockdownDescription says "Always require all verification factors"
+// in the language the app shows.
+//
+// Solian i18n: securityModeLockdownDescription
+func SecurityModeLockdownDescription() string {
+	return Catalog.Say("securityModeLockdownDescription", nil)
+}
+
+// SecurityModeLockdownDescription says "Always require all verification factors"
+// in the language of msgs.
+//
+// Solian i18n: securityModeLockdownDescription
+func (msgs Messages) SecurityModeLockdownDescription() string {
+	return Catalog.Format(msgs.locale, "securityModeLockdownDescription", nil)
+}
+
+// SecurityModeLockoff says "Relaxed"
+// in the language the app shows.
+//
+// Solian i18n: securityModeLockoff
+func SecurityModeLockoff() string {
+	return Catalog.Say("securityModeLockoff", nil)
+}
+
+// SecurityModeLockoff says "Relaxed"
+// in the language of msgs.
+//
+// Solian i18n: securityModeLockoff
+func (msgs Messages) SecurityModeLockoff() string {
+	return Catalog.Format(msgs.locale, "securityModeLockoff", nil)
+}
+
+// SecurityModeLockoffDescription says "Minimal verification for faster login"
+// in the language the app shows.
+//
+// Solian i18n: securityModeLockoffDescription
+func SecurityModeLockoffDescription() string {
+	return Catalog.Say("securityModeLockoffDescription", nil)
+}
+
+// SecurityModeLockoffDescription says "Minimal verification for faster login"
+// in the language of msgs.
+//
+// Solian i18n: securityModeLockoffDescription
+func (msgs Messages) SecurityModeLockoffDescription() string {
+	return Catalog.Format(msgs.locale, "securityModeLockoffDescription", nil)
+}
+
+// SessionTypeApiKey says "API Key"
+// in the language the app shows.
+//
+// Solian i18n: sessionTypeApiKey
+func SessionTypeApiKey() string {
+	return Catalog.Say("sessionTypeApiKey", nil)
+}
+
+// SessionTypeApiKey says "API Key"
+// in the language of msgs.
+//
+// Solian i18n: sessionTypeApiKey
+func (msgs Messages) SessionTypeApiKey() string {
+	return Catalog.Format(msgs.locale, "sessionTypeApiKey", nil)
+}
+
+// SessionTypeLogin says "Login"
+// in the language the app shows.
+//
+// Solian i18n: sessionTypeLogin
+func SessionTypeLogin() string {
+	return Catalog.Say("sessionTypeLogin", nil)
+}
+
+// SessionTypeLogin says "Login"
+// in the language of msgs.
+//
+// Solian i18n: sessionTypeLogin
+func (msgs Messages) SessionTypeLogin() string {
+	return Catalog.Format(msgs.locale, "sessionTypeLogin", nil)
+}
+
+// SessionTypeOAuth says "OAuth"
+// in the language the app shows.
+//
+// Solian i18n: sessionTypeOAuth
+func SessionTypeOAuth() string {
+	return Catalog.Say("sessionTypeOAuth", nil)
+}
+
+// SessionTypeOAuth says "OAuth"
+// in the language of msgs.
+//
+// Solian i18n: sessionTypeOAuth
+func (msgs Messages) SessionTypeOAuth() string {
+	return Catalog.Format(msgs.locale, "sessionTypeOAuth", nil)
+}
+
+// SessionTypeOidc says "OIDC"
+// in the language the app shows.
+//
+// Solian i18n: sessionTypeOidc
+func SessionTypeOidc() string {
+	return Catalog.Say("sessionTypeOidc", nil)
+}
+
+// SessionTypeOidc says "OIDC"
+// in the language of msgs.
+//
+// Solian i18n: sessionTypeOidc
+func (msgs Messages) SessionTypeOidc() string {
+	return Catalog.Format(msgs.locale, "sessionTypeOidc", nil)
+}
+
+// SurveyAddOption says "Add option"
+// in the language the app shows.
+//
+// Solian i18n: surveyAddOption
+func SurveyAddOption() string {
+	return Catalog.Say("surveyAddOption", nil)
+}
+
+// SurveyAddOption says "Add option"
+// in the language of msgs.
+//
+// Solian i18n: surveyAddOption
+func (msgs Messages) SurveyAddOption() string {
+	return Catalog.Format(msgs.locale, "surveyAddOption", nil)
+}
+
+// SurveyAnswerSubmitted says "Survey answer has been submitted."
+// in the language the app shows.
+//
+// Solian i18n: surveyAnswerSubmitted
+func SurveyAnswerSubmitted() string {
+	return Catalog.Say("surveyAnswerSubmitted", nil)
+}
+
+// SurveyAnswerSubmitted says "Survey answer has been submitted."
+// in the language of msgs.
+//
+// Solian i18n: surveyAnswerSubmitted
+func (msgs Messages) SurveyAnswerSubmitted() string {
+	return Catalog.Format(msgs.locale, "surveyAnswerSubmitted", nil)
+}
+
+// SurveyArchive says "Archive"
+// in the language the app shows.
+//
+// Solian i18n: surveyArchive
+func SurveyArchive() string {
+	return Catalog.Say("surveyArchive", nil)
+}
+
+// SurveyArchive says "Archive"
+// in the language of msgs.
+//
+// Solian i18n: surveyArchive
+func (msgs Messages) SurveyArchive() string {
+	return Catalog.Format(msgs.locale, "surveyArchive", nil)
+}
+
+// SurveyArchived says "Archived"
+// in the language the app shows.
+//
+// Solian i18n: surveyArchived
+func SurveyArchived() string {
+	return Catalog.Say("surveyArchived", nil)
+}
+
+// SurveyArchived says "Archived"
+// in the language of msgs.
+//
+// Solian i18n: surveyArchived
+func (msgs Messages) SurveyArchived() string {
+	return Catalog.Format(msgs.locale, "surveyArchived", nil)
+}
+
+// SurveyArchivedSnackbar says "Survey archived"
+// in the language the app shows.
+//
+// Solian i18n: surveyArchivedSnackbar
+func SurveyArchivedSnackbar() string {
+	return Catalog.Say("surveyArchivedSnackbar", nil)
+}
+
+// SurveyArchivedSnackbar says "Survey archived"
+// in the language of msgs.
+//
+// Solian i18n: surveyArchivedSnackbar
+func (msgs Messages) SurveyArchivedSnackbar() string {
+	return Catalog.Format(msgs.locale, "surveyArchivedSnackbar", nil)
+}
+
+// SurveyClone says "Clone"
+// in the language the app shows.
+//
+// Solian i18n: surveyClone
+func SurveyClone() string {
+	return Catalog.Say("surveyClone", nil)
+}
+
+// SurveyClone says "Clone"
+// in the language of msgs.
+//
+// Solian i18n: surveyClone
+func (msgs Messages) SurveyClone() string {
+	return Catalog.Format(msgs.locale, "surveyClone", nil)
+}
+
+// SurveyClonedSnackbar says "Survey cloned"
+// in the language the app shows.
+//
+// Solian i18n: surveyClonedSnackbar
+func SurveyClonedSnackbar() string {
+	return Catalog.Say("surveyClonedSnackbar", nil)
+}
+
+// SurveyClonedSnackbar says "Survey cloned"
+// in the language of msgs.
+//
+// Solian i18n: surveyClonedSnackbar
+func (msgs Messages) SurveyClonedSnackbar() string {
+	return Catalog.Format(msgs.locale, "surveyClonedSnackbar", nil)
+}
+
+// SurveyCreate says "Create Survey"
+// in the language the app shows.
+//
+// Solian i18n: surveyCreate
+func SurveyCreate() string {
+	return Catalog.Say("surveyCreate", nil)
+}
+
+// SurveyCreate says "Create Survey"
+// in the language of msgs.
+//
+// Solian i18n: surveyCreate
+func (msgs Messages) SurveyCreate() string {
+	return Catalog.Format(msgs.locale, "surveyCreate", nil)
+}
+
+// SurveyCreated says "Survey created."
+// in the language the app shows.
+//
+// Solian i18n: surveyCreated
+func SurveyCreated() string {
+	return Catalog.Say("surveyCreated", nil)
+}
+
+// SurveyCreated says "Survey created."
+// in the language of msgs.
+//
+// Solian i18n: surveyCreated
+func (msgs Messages) SurveyCreated() string {
+	return Catalog.Format(msgs.locale, "surveyCreated", nil)
+}
+
+// SurveyDeleteContent says "Are you sure you want to delete this survey?"
+// in the language the app shows.
+//
+// Solian i18n: surveyDeleteContent
+func SurveyDeleteContent() string {
+	return Catalog.Say("surveyDeleteContent", nil)
+}
+
+// SurveyDeleteContent says "Are you sure you want to delete this survey?"
+// in the language of msgs.
+//
+// Solian i18n: surveyDeleteContent
+func (msgs Messages) SurveyDeleteContent() string {
+	return Catalog.Format(msgs.locale, "surveyDeleteContent", nil)
+}
+
+// SurveyDeleteTitle says "Delete Survey"
+// in the language the app shows.
+//
+// Solian i18n: surveyDeleteTitle
+func SurveyDeleteTitle() string {
+	return Catalog.Say("surveyDeleteTitle", nil)
+}
+
+// SurveyDeleteTitle says "Delete Survey"
+// in the language of msgs.
+//
+// Solian i18n: surveyDeleteTitle
+func (msgs Messages) SurveyDeleteTitle() string {
+	return Catalog.Format(msgs.locale, "surveyDeleteTitle", nil)
+}
+
+// SurveyDeletedSuccess says "Survey deleted successfully"
+// in the language the app shows.
+//
+// Solian i18n: surveyDeletedSuccess
+func SurveyDeletedSuccess() string {
+	return Catalog.Say("surveyDeletedSuccess", nil)
+}
+
+// SurveyDeletedSuccess says "Survey deleted successfully"
+// in the language of msgs.
+//
+// Solian i18n: surveyDeletedSuccess
+func (msgs Messages) SurveyDeletedSuccess() string {
+	return Catalog.Format(msgs.locale, "surveyDeletedSuccess", nil)
+}
+
+// SurveyDraft says "Draft"
+// in the language the app shows.
+//
+// Solian i18n: surveyDraft
+func SurveyDraft() string {
+	return Catalog.Say("surveyDraft", nil)
+}
+
+// SurveyDraft says "Draft"
+// in the language of msgs.
+//
+// Solian i18n: surveyDraft
+func (msgs Messages) SurveyDraft() string {
+	return Catalog.Format(msgs.locale, "surveyDraft", nil)
+}
+
+// SurveyEdit says "Edit Survey"
+// in the language the app shows.
+//
+// Solian i18n: surveyEdit
+func SurveyEdit() string {
+	return Catalog.Say("surveyEdit", nil)
+}
+
+// SurveyEdit says "Edit Survey"
+// in the language of msgs.
+//
+// Solian i18n: surveyEdit
+func (msgs Messages) SurveyEdit() string {
+	return Catalog.Format(msgs.locale, "surveyEdit", nil)
+}
+
+// SurveyEndDateOptional says "End date & time (optional)"
+// in the language the app shows.
+//
+// Solian i18n: surveyEndDateOptional
+func SurveyEndDateOptional() string {
+	return Catalog.Say("surveyEndDateOptional", nil)
+}
+
+// SurveyEndDateOptional says "End date & time (optional)"
+// in the language of msgs.
+//
+// Solian i18n: surveyEndDateOptional
+func (msgs Messages) SurveyEndDateOptional() string {
+	return Catalog.Format(msgs.locale, "surveyEndDateOptional", nil)
+}
+
+// SurveyFeedback says "Survey Feedback"
+// in the language the app shows.
+//
+// Solian i18n: surveyFeedback
+func SurveyFeedback() string {
+	return Catalog.Say("surveyFeedback", nil)
+}
+
+// SurveyFeedback says "Survey Feedback"
+// in the language of msgs.
+//
+// Solian i18n: surveyFeedback
+func (msgs Messages) SurveyFeedback() string {
+	return Catalog.Format(msgs.locale, "surveyFeedback", nil)
+}
+
+// SurveyHideResults says "Hide results"
+// in the language the app shows.
+//
+// Solian i18n: surveyHideResults
+func SurveyHideResults() string {
+	return Catalog.Say("surveyHideResults", nil)
+}
+
+// SurveyHideResults says "Hide results"
+// in the language of msgs.
+//
+// Solian i18n: surveyHideResults
+func (msgs Messages) SurveyHideResults() string {
+	return Catalog.Format(msgs.locale, "surveyHideResults", nil)
+}
+
+// SurveyNoQuestionsHint says "Use \"Add question\" to start building your survey."
+// in the language the app shows.
+//
+// Solian i18n: surveyNoQuestionsHint
+func SurveyNoQuestionsHint() string {
+	return Catalog.Say("surveyNoQuestionsHint", nil)
+}
+
+// SurveyNoQuestionsHint says "Use \"Add question\" to start building your survey."
+// in the language of msgs.
+//
+// Solian i18n: surveyNoQuestionsHint
+func (msgs Messages) SurveyNoQuestionsHint() string {
+	return Catalog.Format(msgs.locale, "surveyNoQuestionsHint", nil)
+}
+
+// SurveyNoQuestionsYet says "No questions yet"
+// in the language the app shows.
+//
+// Solian i18n: surveyNoQuestionsYet
+func SurveyNoQuestionsYet() string {
+	return Catalog.Say("surveyNoQuestionsYet", nil)
+}
+
+// SurveyNoQuestionsYet says "No questions yet"
+// in the language of msgs.
+//
+// Solian i18n: surveyNoQuestionsYet
+func (msgs Messages) SurveyNoQuestionsYet() string {
+	return Catalog.Format(msgs.locale, "surveyNoQuestionsYet", nil)
+}
+
+// SurveyNotifySubscribers says "Notify subscribers"
+// in the language the app shows.
+//
+// Solian i18n: surveyNotifySubscribers
+func SurveyNotifySubscribers() string {
+	return Catalog.Say("surveyNotifySubscribers", nil)
+}
+
+// SurveyNotifySubscribers says "Notify subscribers"
+// in the language of msgs.
+//
+// Solian i18n: surveyNotifySubscribers
+func (msgs Messages) SurveyNotifySubscribers() string {
+	return Catalog.Format(msgs.locale, "surveyNotifySubscribers", nil)
+}
+
+// SurveyNotifySubscribersHint says "Send push notifications when someone answers"
+// in the language the app shows.
+//
+// Solian i18n: surveyNotifySubscribersHint
+func SurveyNotifySubscribersHint() string {
+	return Catalog.Say("surveyNotifySubscribersHint", nil)
+}
+
+// SurveyNotifySubscribersHint says "Send push notifications when someone answers"
+// in the language of msgs.
+//
+// Solian i18n: surveyNotifySubscribersHint
+func (msgs Messages) SurveyNotifySubscribersHint() string {
+	return Catalog.Format(msgs.locale, "surveyNotifySubscribersHint", nil)
+}
+
+// SurveyOptionLabel says "Option label"
+// in the language the app shows.
+//
+// Solian i18n: surveyOptionLabel
+func SurveyOptionLabel() string {
+	return Catalog.Say("surveyOptionLabel", nil)
+}
+
+// SurveyOptionLabel says "Option label"
+// in the language of msgs.
+//
+// Solian i18n: surveyOptionLabel
+func (msgs Messages) SurveyOptionLabel() string {
+	return Catalog.Format(msgs.locale, "surveyOptionLabel", nil)
+}
+
+// SurveyPublish says "Publish"
+// in the language the app shows.
+//
+// Solian i18n: surveyPublish
+func SurveyPublish() string {
+	return Catalog.Say("surveyPublish", nil)
+}
+
+// SurveyPublish says "Publish"
+// in the language of msgs.
+//
+// Solian i18n: surveyPublish
+func (msgs Messages) SurveyPublish() string {
+	return Catalog.Format(msgs.locale, "surveyPublish", nil)
+}
+
+// SurveyPublished says "Published"
+// in the language the app shows.
+//
+// Solian i18n: surveyPublished
+func SurveyPublished() string {
+	return Catalog.Say("surveyPublished", nil)
+}
+
+// SurveyPublished says "Published"
+// in the language of msgs.
+//
+// Solian i18n: surveyPublished
+func (msgs Messages) SurveyPublished() string {
+	return Catalog.Format(msgs.locale, "surveyPublished", nil)
+}
+
+// SurveyPublishedSnackbar says "Survey published"
+// in the language the app shows.
+//
+// Solian i18n: surveyPublishedSnackbar
+func SurveyPublishedSnackbar() string {
+	return Catalog.Say("surveyPublishedSnackbar", nil)
+}
+
+// SurveyPublishedSnackbar says "Survey published"
+// in the language of msgs.
+//
+// Solian i18n: surveyPublishedSnackbar
+func (msgs Messages) SurveyPublishedSnackbar() string {
+	return Catalog.Format(msgs.locale, "surveyPublishedSnackbar", nil)
+}
+
+// SurveyQuestionDescriptionOptional says "Question description (optional)"
+// in the language the app shows.
+//
+// Solian i18n: surveyQuestionDescriptionOptional
+func SurveyQuestionDescriptionOptional() string {
+	return Catalog.Say("surveyQuestionDescriptionOptional", nil)
+}
+
+// SurveyQuestionDescriptionOptional says "Question description (optional)"
+// in the language of msgs.
+//
+// Solian i18n: surveyQuestionDescriptionOptional
+func (msgs Messages) SurveyQuestionDescriptionOptional() string {
+	return Catalog.Format(msgs.locale, "surveyQuestionDescriptionOptional", nil)
+}
+
+// SurveyQuestionTypeFreeText says "Free text"
+// in the language the app shows.
+//
+// Solian i18n: surveyQuestionTypeFreeText
+func SurveyQuestionTypeFreeText() string {
+	return Catalog.Say("surveyQuestionTypeFreeText", nil)
+}
+
+// SurveyQuestionTypeFreeText says "Free text"
+// in the language of msgs.
+//
+// Solian i18n: surveyQuestionTypeFreeText
+func (msgs Messages) SurveyQuestionTypeFreeText() string {
+	return Catalog.Format(msgs.locale, "surveyQuestionTypeFreeText", nil)
+}
+
+// SurveyQuestionTypeMultipleChoice says "Multiple choice"
+// in the language the app shows.
+//
+// Solian i18n: surveyQuestionTypeMultipleChoice
+func SurveyQuestionTypeMultipleChoice() string {
+	return Catalog.Say("surveyQuestionTypeMultipleChoice", nil)
+}
+
+// SurveyQuestionTypeMultipleChoice says "Multiple choice"
+// in the language of msgs.
+//
+// Solian i18n: surveyQuestionTypeMultipleChoice
+func (msgs Messages) SurveyQuestionTypeMultipleChoice() string {
+	return Catalog.Format(msgs.locale, "surveyQuestionTypeMultipleChoice", nil)
+}
+
+// SurveyQuestionTypeRating says "Rating"
+// in the language the app shows.
+//
+// Solian i18n: surveyQuestionTypeRating
+func SurveyQuestionTypeRating() string {
+	return Catalog.Say("surveyQuestionTypeRating", nil)
+}
+
+// SurveyQuestionTypeRating says "Rating"
+// in the language of msgs.
+//
+// Solian i18n: surveyQuestionTypeRating
+func (msgs Messages) SurveyQuestionTypeRating() string {
+	return Catalog.Format(msgs.locale, "surveyQuestionTypeRating", nil)
+}
+
+// SurveyQuestionTypeSingleChoice says "Single choice"
+// in the language the app shows.
+//
+// Solian i18n: surveyQuestionTypeSingleChoice
+func SurveyQuestionTypeSingleChoice() string {
+	return Catalog.Say("surveyQuestionTypeSingleChoice", nil)
+}
+
+// SurveyQuestionTypeSingleChoice says "Single choice"
+// in the language of msgs.
+//
+// Solian i18n: surveyQuestionTypeSingleChoice
+func (msgs Messages) SurveyQuestionTypeSingleChoice() string {
+	return Catalog.Format(msgs.locale, "surveyQuestionTypeSingleChoice", nil)
+}
+
+// SurveyQuestionTypeYesNo says "Yes / No"
+// in the language the app shows.
+//
+// Solian i18n: surveyQuestionTypeYesNo
+func SurveyQuestionTypeYesNo() string {
+	return Catalog.Say("surveyQuestionTypeYesNo", nil)
+}
+
+// SurveyQuestionTypeYesNo says "Yes / No"
+// in the language of msgs.
+//
+// Solian i18n: surveyQuestionTypeYesNo
+func (msgs Messages) SurveyQuestionTypeYesNo() string {
+	return Catalog.Format(msgs.locale, "surveyQuestionTypeYesNo", nil)
+}
+
+// SurveyTitleRequired says "Title is required"
+// in the language the app shows.
+//
+// Solian i18n: surveyTitleRequired
+func SurveyTitleRequired() string {
+	return Catalog.Say("surveyTitleRequired", nil)
+}
+
+// SurveyTitleRequired says "Title is required"
+// in the language of msgs.
+//
+// Solian i18n: surveyTitleRequired
+func (msgs Messages) SurveyTitleRequired() string {
+	return Catalog.Format(msgs.locale, "surveyTitleRequired", nil)
+}
+
+// SurveyUntitledSurvey says "Untitled survey"
+// in the language the app shows.
+//
+// Solian i18n: surveyUntitledSurvey
+func SurveyUntitledSurvey() string {
+	return Catalog.Say("surveyUntitledSurvey", nil)
+}
+
+// SurveyUntitledSurvey says "Untitled survey"
+// in the language of msgs.
+//
+// Solian i18n: surveyUntitledSurvey
+func (msgs Messages) SurveyUntitledSurvey() string {
+	return Catalog.Format(msgs.locale, "surveyUntitledSurvey", nil)
+}
+
+// SurveyUpdated says "Survey updated."
+// in the language the app shows.
+//
+// Solian i18n: surveyUpdated
+func SurveyUpdated() string {
+	return Catalog.Say("surveyUpdated", nil)
+}
+
+// SurveyUpdated says "Survey updated."
+// in the language of msgs.
+//
+// Solian i18n: surveyUpdated
+func (msgs Messages) SurveyUpdated() string {
+	return Catalog.Format(msgs.locale, "surveyUpdated", nil)
+}
+
+// Surveys says "Surveys"
+// in the language the app shows.
+//
+// Solian i18n: surveys
+func Surveys() string {
+	return Catalog.Say("surveys", nil)
+}
+
+// Surveys says "Surveys"
+// in the language of msgs.
+//
+// Solian i18n: surveys
+func (msgs Messages) Surveys() string {
+	return Catalog.Format(msgs.locale, "surveys", nil)
+}
+
+// Unknown says "Unknown"
+// in the language the app shows.
+//
+// Solian i18n: unknown
+func Unknown() string {
+	return Catalog.Say("unknown", nil)
+}
+
+// Unknown says "Unknown"
+// in the language of msgs.
+//
+// Solian i18n: unknown
+func (msgs Messages) Unknown() string {
+	return Catalog.Format(msgs.locale, "unknown", nil)
+}
+
+// UnknownApp says "Unknown App"
+// in the language the app shows.
+//
+// Solian i18n: unknownApp
+func UnknownApp() string {
+	return Catalog.Say("unknownApp", nil)
+}
+
+// UnknownApp says "Unknown App"
+// in the language of msgs.
+//
+// Solian i18n: unknownApp
+func (msgs Messages) UnknownApp() string {
+	return Catalog.Format(msgs.locale, "unknownApp", nil)
+}
+
+// VerifiedDomains says "Verified Domains"
+// in the language the app shows.
+//
+// Solian i18n: verifiedDomains
+func VerifiedDomains() string {
+	return Catalog.Say("verifiedDomains", nil)
+}
+
+// VerifiedDomains says "Verified Domains"
+// in the language of msgs.
+//
+// Solian i18n: verifiedDomains
+func (msgs Messages) VerifiedDomains() string {
+	return Catalog.Format(msgs.locale, "verifiedDomains", nil)
+}
+
+// AuthSessionsCount says "{count, plural, one {# session} other {# sessions}}"
+// in the language the app shows.
+//
+// Session list count.
+func AuthSessionsCount(count int) string {
+	return Catalog.Say("authSessionsCount", map[string]any{"count": count})
+}
+
+// AuthSessionsCount says "{count, plural, one {# session} other {# sessions}}"
+// in the language of msgs.
+//
+// Session list count.
+func (msgs Messages) AuthSessionsCount(count int) string {
+	return Catalog.Format(msgs.locale, "authSessionsCount", map[string]any{"count": count})
+}
+
+// AuthorizedAppsCount says "{count, plural, one {# app} other {# apps}}"
+// in the language the app shows.
+//
+// Authorized app count.
+func AuthorizedAppsCount(count int) string {
+	return Catalog.Say("authorizedAppsCount", map[string]any{"count": count})
+}
+
+// AuthorizedAppsCount says "{count, plural, one {# app} other {# apps}}"
+// in the language of msgs.
+//
+// Authorized app count.
+func (msgs Messages) AuthorizedAppsCount(count int) string {
+	return Catalog.Format(msgs.locale, "authorizedAppsCount", map[string]any{"count": count})
+}
+
+// AccountSecurityTitle says "Security"
+// in the language the app shows.
+//
+// Account settings section heading.
+func AccountSecurityTitle() string {
+	return Catalog.Say("accountSecurityTitle", nil)
+}
+
+// AccountSecurityTitle says "Security"
+// in the language of msgs.
+//
+// Account settings section heading.
+func (msgs Messages) AccountSecurityTitle() string {
+	return Catalog.Format(msgs.locale, "accountSecurityTitle", nil)
+}
+
+// AuthSessionsTab says "Sessions"
+// in the language the app shows.
+//
+// Account security screen row.
+func AuthSessionsTab() string {
+	return Catalog.Say("authSessionsTab", nil)
+}
+
+// AuthSessionsTab says "Sessions"
+// in the language of msgs.
+//
+// Account security screen row.
+func (msgs Messages) AuthSessionsTab() string {
+	return Catalog.Format(msgs.locale, "authSessionsTab", nil)
+}
+
+// AuthDevicesDescription says "Manage the devices signed in to your account"
+// in the language the app shows.
+//
+// Account security row description.
+func AuthDevicesDescription() string {
+	return Catalog.Say("authDevicesDescription", nil)
+}
+
+// AuthDevicesDescription says "Manage the devices signed in to your account"
+// in the language of msgs.
+//
+// Account security row description.
+func (msgs Messages) AuthDevicesDescription() string {
+	return Catalog.Format(msgs.locale, "authDevicesDescription", nil)
+}
+
+// DefaultPublisher says "Default Publishers"
+// in the language the app shows.
+//
+// Account publishing settings title.
+func DefaultPublisher() string {
+	return Catalog.Say("defaultPublisher", nil)
+}
+
+// DefaultPublisher says "Default Publishers"
+// in the language of msgs.
+//
+// Account publishing settings title.
+func (msgs Messages) DefaultPublisher() string {
+	return Catalog.Format(msgs.locale, "defaultPublisher", nil)
+}
+
+// DefaultPublisherDescription says "Configure default publishers for posts, replies, and Fediverse activities"
+// in the language the app shows.
+//
+// Account publishing settings hint.
+func DefaultPublisherDescription() string {
+	return Catalog.Say("defaultPublisherDescription", nil)
+}
+
+// DefaultPublisherDescription says "Configure default publishers for posts, replies, and Fediverse activities"
+// in the language of msgs.
+//
+// Account publishing settings hint.
+func (msgs Messages) DefaultPublisherDescription() string {
+	return Catalog.Format(msgs.locale, "defaultPublisherDescription", nil)
+}
+
+// DefaultPostingPublisher says "Default Posting Publisher"
+// in the language the app shows.
+//
+// Default publisher row.
+func DefaultPostingPublisher() string {
+	return Catalog.Say("defaultPostingPublisher", nil)
+}
+
+// DefaultPostingPublisher says "Default Posting Publisher"
+// in the language of msgs.
+//
+// Default publisher row.
+func (msgs Messages) DefaultPostingPublisher() string {
+	return Catalog.Format(msgs.locale, "defaultPostingPublisher", nil)
+}
+
+// DefaultReplyPublisher says "Default Reply Publisher"
+// in the language the app shows.
+//
+// Default publisher row.
+func DefaultReplyPublisher() string {
+	return Catalog.Say("defaultReplyPublisher", nil)
+}
+
+// DefaultReplyPublisher says "Default Reply Publisher"
+// in the language of msgs.
+//
+// Default publisher row.
+func (msgs Messages) DefaultReplyPublisher() string {
+	return Catalog.Format(msgs.locale, "defaultReplyPublisher", nil)
+}
+
+// DefaultFediversePublisher says "Default Fediverse Publisher"
+// in the language the app shows.
+//
+// Default publisher row.
+func DefaultFediversePublisher() string {
+	return Catalog.Say("defaultFediversePublisher", nil)
+}
+
+// DefaultFediversePublisher says "Default Fediverse Publisher"
+// in the language of msgs.
+//
+// Default publisher row.
+func (msgs Messages) DefaultFediversePublisher() string {
+	return Catalog.Format(msgs.locale, "defaultFediversePublisher", nil)
+}
+
+// None says "None"
+// in the language the app shows.
+//
+// None option label.
+func None() string {
+	return Catalog.Say("none", nil)
+}
+
+// None says "None"
+// in the language of msgs.
+//
+// None option label.
+func (msgs Messages) None() string {
+	return Catalog.Format(msgs.locale, "none", nil)
+}
+
+// AccountPublishingTitle says "Publishing"
+// in the language the app shows.
+//
+// Account settings publishing section.
+func AccountPublishingTitle() string {
+	return Catalog.Say("accountPublishingTitle", nil)
+}
+
+// AccountPublishingTitle says "Publishing"
+// in the language of msgs.
+//
+// Account settings publishing section.
+func (msgs Messages) AccountPublishingTitle() string {
+	return Catalog.Format(msgs.locale, "accountPublishingTitle", nil)
+}
+
+// ChatPinnedMessages says "Pinned messages"
+// in the language the app shows.
+//
+// Chat pinned messages page title.
+func ChatPinnedMessages() string {
+	return Catalog.Say("chatPinnedMessages", nil)
+}
+
+// ChatPinnedMessages says "Pinned messages"
+// in the language of msgs.
+//
+// Chat pinned messages page title.
+func (msgs Messages) ChatPinnedMessages() string {
+	return Catalog.Format(msgs.locale, "chatPinnedMessages", nil)
+}
+
+// ChatNoPinnedMessages says "No pinned messages"
+// in the language the app shows.
+//
+// Empty pinned messages state.
+func ChatNoPinnedMessages() string {
+	return Catalog.Say("chatNoPinnedMessages", nil)
+}
+
+// ChatNoPinnedMessages says "No pinned messages"
+// in the language of msgs.
+//
+// Empty pinned messages state.
+func (msgs Messages) ChatNoPinnedMessages() string {
+	return Catalog.Format(msgs.locale, "chatNoPinnedMessages", nil)
+}
+
+// ChatUnpinMessage says "Unpin message"
+// in the language the app shows.
+//
+// Unpin action.
+func ChatUnpinMessage() string {
+	return Catalog.Say("chatUnpinMessage", nil)
+}
+
+// ChatUnpinMessage says "Unpin message"
+// in the language of msgs.
+//
+// Unpin action.
+func (msgs Messages) ChatUnpinMessage() string {
+	return Catalog.Format(msgs.locale, "chatUnpinMessage", nil)
+}
+
+// ChatThread says "Thread"
+// in the language the app shows.
+//
+// Thread entry/action.
+func ChatThread() string {
+	return Catalog.Say("chatThread", nil)
+}
+
+// ChatThread says "Thread"
+// in the language of msgs.
+//
+// Thread entry/action.
+func (msgs Messages) ChatThread() string {
+	return Catalog.Format(msgs.locale, "chatThread", nil)
+}
+
+// ChatThreadLoadFailed says "Couldn't load thread"
+// in the language the app shows.
+//
+// Thread load error.
+func ChatThreadLoadFailed() string {
+	return Catalog.Say("chatThreadLoadFailed", nil)
+}
+
+// ChatThreadLoadFailed says "Couldn't load thread"
+// in the language of msgs.
+//
+// Thread load error.
+func (msgs Messages) ChatThreadLoadFailed() string {
+	return Catalog.Format(msgs.locale, "chatThreadLoadFailed", nil)
+}
+
+// ChatThreadNoReplies says "No replies yet"
+// in the language the app shows.
+//
+// Empty thread replies.
+func ChatThreadNoReplies() string {
+	return Catalog.Say("chatThreadNoReplies", nil)
+}
+
+// ChatThreadNoReplies says "No replies yet"
+// in the language of msgs.
+//
+// Empty thread replies.
+func (msgs Messages) ChatThreadNoReplies() string {
+	return Catalog.Format(msgs.locale, "chatThreadNoReplies", nil)
+}
+
+// ChatThreadRepliesCount says "{count, plural, one {# reply} other {# replies}}"
+// in the language the app shows.
+//
+// Thread reply count.
+func ChatThreadRepliesCount(count int) string {
+	return Catalog.Say("chatThreadRepliesCount", map[string]any{"count": count})
+}
+
+// ChatThreadRepliesCount says "{count, plural, one {# reply} other {# replies}}"
+// in the language of msgs.
+//
+// Thread reply count.
+func (msgs Messages) ChatThreadRepliesCount(count int) string {
+	return Catalog.Format(msgs.locale, "chatThreadRepliesCount", map[string]any{"count": count})
+}
+
+// ChatThreadReplyPlaceholder says "Reply to thread…"
+// in the language the app shows.
+//
+// Thread composer placeholder.
+func ChatThreadReplyPlaceholder() string {
+	return Catalog.Say("chatThreadReplyPlaceholder", nil)
+}
+
+// ChatThreadReplyPlaceholder says "Reply to thread…"
+// in the language of msgs.
+//
+// Thread composer placeholder.
+func (msgs Messages) ChatThreadReplyPlaceholder() string {
+	return Catalog.Format(msgs.locale, "chatThreadReplyPlaceholder", nil)
+}
+
+// ChatPinMessage says "Pin message"
+// in the language the app shows.
+//
+// Message context menu pin action.
+func ChatPinMessage() string {
+	return Catalog.Say("chatPinMessage", nil)
+}
+
+// ChatPinMessage says "Pin message"
+// in the language of msgs.
+//
+// Message context menu pin action.
+func (msgs Messages) ChatPinMessage() string {
+	return Catalog.Format(msgs.locale, "chatPinMessage", nil)
+}
+
+// ChatMessagePinned says "Message pinned"
+// in the language the app shows.
+//
+// Pin success toast.
+func ChatMessagePinned() string {
+	return Catalog.Say("chatMessagePinned", nil)
+}
+
+// ChatMessagePinned says "Message pinned"
+// in the language of msgs.
+//
+// Pin success toast.
+func (msgs Messages) ChatMessagePinned() string {
+	return Catalog.Format(msgs.locale, "chatMessagePinned", nil)
+}
+
+// ChatMessageUnpinned says "Message unpinned"
+// in the language the app shows.
+//
+// Unpin success toast.
+func ChatMessageUnpinned() string {
+	return Catalog.Say("chatMessageUnpinned", nil)
+}
+
+// ChatMessageUnpinned says "Message unpinned"
+// in the language of msgs.
+//
+// Unpin success toast.
+func (msgs Messages) ChatMessageUnpinned() string {
+	return Catalog.Format(msgs.locale, "chatMessageUnpinned", nil)
+}
+
+// CreatorStickers says "Sticker packs"
+// in the language the app shows.
+//
+// Creator sticker pack management.
+func CreatorStickers() string {
+	return Catalog.Say("creatorStickers", nil)
+}
+
+// CreatorStickers says "Sticker packs"
+// in the language of msgs.
+//
+// Creator sticker pack management.
+func (msgs Messages) CreatorStickers() string {
+	return Catalog.Format(msgs.locale, "creatorStickers", nil)
+}
+
+// CreateStickerPack says "Create sticker pack"
+// in the language the app shows.
+//
+// Creator sticker pack management.
+func CreateStickerPack() string {
+	return Catalog.Say("createStickerPack", nil)
+}
+
+// CreateStickerPack says "Create sticker pack"
+// in the language of msgs.
+//
+// Creator sticker pack management.
+func (msgs Messages) CreateStickerPack() string {
+	return Catalog.Format(msgs.locale, "createStickerPack", nil)
+}
+
+// EditStickerPack says "Edit sticker pack"
+// in the language the app shows.
+//
+// Creator sticker pack management.
+func EditStickerPack() string {
+	return Catalog.Say("editStickerPack", nil)
+}
+
+// EditStickerPack says "Edit sticker pack"
+// in the language of msgs.
+//
+// Creator sticker pack management.
+func (msgs Messages) EditStickerPack() string {
+	return Catalog.Format(msgs.locale, "editStickerPack", nil)
+}
+
+// EditStickerPackNamed says "Edit sticker pack {name}"
+// in the language the app shows.
+//
+// Creator sticker pack management.
+func EditStickerPackNamed(name string) string {
+	return Catalog.Say("editStickerPackNamed", map[string]any{"name": name})
+}
+
+// EditStickerPackNamed says "Edit sticker pack {name}"
+// in the language of msgs.
+//
+// Creator sticker pack management.
+func (msgs Messages) EditStickerPackNamed(name string) string {
+	return Catalog.Format(msgs.locale, "editStickerPackNamed", map[string]any{"name": name})
+}
+
+// DeleteStickerPack says "Delete sticker pack"
+// in the language the app shows.
+//
+// Creator sticker pack management.
+func DeleteStickerPack() string {
+	return Catalog.Say("deleteStickerPack", nil)
+}
+
+// DeleteStickerPack says "Delete sticker pack"
+// in the language of msgs.
+//
+// Creator sticker pack management.
+func (msgs Messages) DeleteStickerPack() string {
+	return Catalog.Format(msgs.locale, "deleteStickerPack", nil)
+}
+
+// DeleteStickerPackNamed says "Delete sticker pack {name}"
+// in the language the app shows.
+//
+// Creator sticker pack management.
+func DeleteStickerPackNamed(name string) string {
+	return Catalog.Say("deleteStickerPackNamed", map[string]any{"name": name})
+}
+
+// DeleteStickerPackNamed says "Delete sticker pack {name}"
+// in the language of msgs.
+//
+// Creator sticker pack management.
+func (msgs Messages) DeleteStickerPackNamed(name string) string {
+	return Catalog.Format(msgs.locale, "deleteStickerPackNamed", map[string]any{"name": name})
+}
+
+// DeleteStickerPackConfirm says "Delete sticker pack {name}? Its stickers are removed too and this cannot be undone."
+// in the language the app shows.
+//
+// Creator sticker pack management.
+func DeleteStickerPackConfirm(name string) string {
+	return Catalog.Say("deleteStickerPackConfirm", map[string]any{"name": name})
+}
+
+// DeleteStickerPackConfirm says "Delete sticker pack {name}? Its stickers are removed too and this cannot be undone."
+// in the language of msgs.
+//
+// Creator sticker pack management.
+func (msgs Messages) DeleteStickerPackConfirm(name string) string {
+	return Catalog.Format(msgs.locale, "deleteStickerPackConfirm", map[string]any{"name": name})
+}
+
+// OpenStickerPackNamed says "Open sticker pack {name}"
+// in the language the app shows.
+//
+// Creator sticker pack management.
+func OpenStickerPackNamed(name string) string {
+	return Catalog.Say("openStickerPackNamed", map[string]any{"name": name})
+}
+
+// OpenStickerPackNamed says "Open sticker pack {name}"
+// in the language of msgs.
+//
+// Creator sticker pack management.
+func (msgs Messages) OpenStickerPackNamed(name string) string {
+	return Catalog.Format(msgs.locale, "openStickerPackNamed", map[string]any{"name": name})
+}
+
+// StickerPackListHint says "Sticker packs published by @{publisher}."
+// in the language the app shows.
+//
+// Creator sticker pack management.
+func StickerPackListHint(publisher string) string {
+	return Catalog.Say("stickerPackListHint", map[string]any{"publisher": publisher})
+}
+
+// StickerPackListHint says "Sticker packs published by @{publisher}."
+// in the language of msgs.
+//
+// Creator sticker pack management.
+func (msgs Messages) StickerPackListHint(publisher string) string {
+	return Catalog.Format(msgs.locale, "stickerPackListHint", map[string]any{"publisher": publisher})
+}
+
+// StickerPackLoadFailed says "Couldn't load sticker packs"
+// in the language the app shows.
+//
+// Creator sticker pack management.
+func StickerPackLoadFailed() string {
+	return Catalog.Say("stickerPackLoadFailed", nil)
+}
+
+// StickerPackLoadFailed says "Couldn't load sticker packs"
+// in the language of msgs.
+//
+// Creator sticker pack management.
+func (msgs Messages) StickerPackLoadFailed() string {
+	return Catalog.Format(msgs.locale, "stickerPackLoadFailed", nil)
+}
+
+// StickerPackEmpty says "No sticker packs yet"
+// in the language the app shows.
+//
+// Creator sticker pack management.
+func StickerPackEmpty() string {
+	return Catalog.Say("stickerPackEmpty", nil)
+}
+
+// StickerPackEmpty says "No sticker packs yet"
+// in the language of msgs.
+//
+// Creator sticker pack management.
+func (msgs Messages) StickerPackEmpty() string {
+	return Catalog.Format(msgs.locale, "stickerPackEmpty", nil)
+}
+
+// StickerPackEmptyHint says "Create a pack, then upload stickers to it."
+// in the language the app shows.
+//
+// Creator sticker pack management.
+func StickerPackEmptyHint() string {
+	return Catalog.Say("stickerPackEmptyHint", nil)
+}
+
+// StickerPackEmptyHint says "Create a pack, then upload stickers to it."
+// in the language of msgs.
+//
+// Creator sticker pack management.
+func (msgs Messages) StickerPackEmptyHint() string {
+	return Catalog.Format(msgs.locale, "stickerPackEmptyHint", nil)
+}
+
+// StickerPackCover says "Cover"
+// in the language the app shows.
+//
+// Creator sticker pack management.
+func StickerPackCover() string {
+	return Catalog.Say("stickerPackCover", nil)
+}
+
+// StickerPackCover says "Cover"
+// in the language of msgs.
+//
+// Creator sticker pack management.
+func (msgs Messages) StickerPackCover() string {
+	return Catalog.Format(msgs.locale, "stickerPackCover", nil)
+}
+
+// StickerPackPrefix says "Prefix"
+// in the language the app shows.
+//
+// Creator sticker pack management.
+func StickerPackPrefix() string {
+	return Catalog.Say("stickerPackPrefix", nil)
+}
+
+// StickerPackPrefix says "Prefix"
+// in the language of msgs.
+//
+// Creator sticker pack management.
+func (msgs Messages) StickerPackPrefix() string {
+	return Catalog.Format(msgs.locale, "stickerPackPrefix", nil)
+}
+
+// StickerPackPrefixHint says "Letters and digits only, used in codes like :prefix+slug:"
+// in the language the app shows.
+//
+// Creator sticker pack management.
+func StickerPackPrefixHint() string {
+	return Catalog.Say("stickerPackPrefixHint", nil)
+}
+
+// StickerPackPrefixHint says "Letters and digits only, used in codes like :prefix+slug:"
+// in the language of msgs.
+//
+// Creator sticker pack management.
+func (msgs Messages) StickerPackPrefixHint() string {
+	return Catalog.Format(msgs.locale, "stickerPackPrefixHint", nil)
+}
+
+// StickerPackPrefixRequired says "Prefix is required."
+// in the language the app shows.
+//
+// Creator sticker pack management.
+func StickerPackPrefixRequired() string {
+	return Catalog.Say("stickerPackPrefixRequired", nil)
+}
+
+// StickerPackPrefixRequired says "Prefix is required."
+// in the language of msgs.
+//
+// Creator sticker pack management.
+func (msgs Messages) StickerPackPrefixRequired() string {
+	return Catalog.Format(msgs.locale, "stickerPackPrefixRequired", nil)
+}
+
+// StickerPackPrefixInvalid says "Prefix must only contain letters and digits."
+// in the language the app shows.
+//
+// Creator sticker pack management.
+func StickerPackPrefixInvalid() string {
+	return Catalog.Say("stickerPackPrefixInvalid", nil)
+}
+
+// StickerPackPrefixInvalid says "Prefix must only contain letters and digits."
+// in the language of msgs.
+//
+// Creator sticker pack management.
+func (msgs Messages) StickerPackPrefixInvalid() string {
+	return Catalog.Format(msgs.locale, "stickerPackPrefixInvalid", nil)
+}
+
+// StickerPackCreated says "Sticker pack created"
+// in the language the app shows.
+//
+// Creator sticker pack management.
+func StickerPackCreated() string {
+	return Catalog.Say("stickerPackCreated", nil)
+}
+
+// StickerPackCreated says "Sticker pack created"
+// in the language of msgs.
+//
+// Creator sticker pack management.
+func (msgs Messages) StickerPackCreated() string {
+	return Catalog.Format(msgs.locale, "stickerPackCreated", nil)
+}
+
+// StickerPackUpdated says "Sticker pack updated"
+// in the language the app shows.
+//
+// Creator sticker pack management.
+func StickerPackUpdated() string {
+	return Catalog.Say("stickerPackUpdated", nil)
+}
+
+// StickerPackUpdated says "Sticker pack updated"
+// in the language of msgs.
+//
+// Creator sticker pack management.
+func (msgs Messages) StickerPackUpdated() string {
+	return Catalog.Format(msgs.locale, "stickerPackUpdated", nil)
+}
+
+// StickerPackDeleted says "Sticker pack deleted"
+// in the language the app shows.
+//
+// Creator sticker pack management.
+func StickerPackDeleted() string {
+	return Catalog.Say("stickerPackDeleted", nil)
+}
+
+// StickerPackDeleted says "Sticker pack deleted"
+// in the language of msgs.
+//
+// Creator sticker pack management.
+func (msgs Messages) StickerPackDeleted() string {
+	return Catalog.Format(msgs.locale, "stickerPackDeleted", nil)
+}
+
+// StickerPackStatusEmpty says "Empty"
+// in the language the app shows.
+//
+// Creator sticker pack management.
+func StickerPackStatusEmpty() string {
+	return Catalog.Say("stickerPackStatusEmpty", nil)
+}
+
+// StickerPackStatusEmpty says "Empty"
+// in the language of msgs.
+//
+// Creator sticker pack management.
+func (msgs Messages) StickerPackStatusEmpty() string {
+	return Catalog.Format(msgs.locale, "stickerPackStatusEmpty", nil)
+}
+
+// StickerPackStatusPublished says "Published"
+// in the language the app shows.
+//
+// Creator sticker pack management.
+func StickerPackStatusPublished() string {
+	return Catalog.Say("stickerPackStatusPublished", nil)
+}
+
+// StickerPackStatusPublished says "Published"
+// in the language of msgs.
+//
+// Creator sticker pack management.
+func (msgs Messages) StickerPackStatusPublished() string {
+	return Catalog.Format(msgs.locale, "stickerPackStatusPublished", nil)
+}
+
+// StickerPackCountMany says "{count}+ stickers"
+// in the language the app shows.
+//
+// Creator sticker pack management.
+func StickerPackCountMany(count int) string {
+	return Catalog.Say("stickerPackCountMany", map[string]any{"count": count})
+}
+
+// StickerPackCountMany says "{count}+ stickers"
+// in the language of msgs.
+//
+// Creator sticker pack management.
+func (msgs Messages) StickerPackCountMany(count int) string {
+	return Catalog.Format(msgs.locale, "stickerPackCountMany", map[string]any{"count": count})
+}
+
+// StickerChooseImage says "Choose image"
+// in the language the app shows.
+//
+// Creator sticker pack management.
+func StickerChooseImage() string {
+	return Catalog.Say("stickerChooseImage", nil)
+}
+
+// StickerChooseImage says "Choose image"
+// in the language of msgs.
+//
+// Creator sticker pack management.
+func (msgs Messages) StickerChooseImage() string {
+	return Catalog.Format(msgs.locale, "stickerChooseImage", nil)
+}
+
+// AddSticker says "Add sticker"
+// in the language the app shows.
+//
+// Creator sticker pack management.
+func AddSticker() string {
+	return Catalog.Say("addSticker", nil)
+}
+
+// AddSticker says "Add sticker"
+// in the language of msgs.
+//
+// Creator sticker pack management.
+func (msgs Messages) AddSticker() string {
+	return Catalog.Format(msgs.locale, "addSticker", nil)
+}
+
+// EditSticker says "Edit sticker"
+// in the language the app shows.
+//
+// Creator sticker pack management.
+func EditSticker() string {
+	return Catalog.Say("editSticker", nil)
+}
+
+// EditSticker says "Edit sticker"
+// in the language of msgs.
+//
+// Creator sticker pack management.
+func (msgs Messages) EditSticker() string {
+	return Catalog.Format(msgs.locale, "editSticker", nil)
+}
+
+// EditStickerNamed says "Edit sticker {slug}"
+// in the language the app shows.
+//
+// Creator sticker pack management.
+func EditStickerNamed(slug string) string {
+	return Catalog.Say("editStickerNamed", map[string]any{"slug": slug})
+}
+
+// EditStickerNamed says "Edit sticker {slug}"
+// in the language of msgs.
+//
+// Creator sticker pack management.
+func (msgs Messages) EditStickerNamed(slug string) string {
+	return Catalog.Format(msgs.locale, "editStickerNamed", map[string]any{"slug": slug})
+}
+
+// DeleteSticker says "Delete sticker"
+// in the language the app shows.
+//
+// Creator sticker pack management.
+func DeleteSticker() string {
+	return Catalog.Say("deleteSticker", nil)
+}
+
+// DeleteSticker says "Delete sticker"
+// in the language of msgs.
+//
+// Creator sticker pack management.
+func (msgs Messages) DeleteSticker() string {
+	return Catalog.Format(msgs.locale, "deleteSticker", nil)
+}
+
+// DeleteStickerNamed says "Delete sticker {slug}"
+// in the language the app shows.
+//
+// Creator sticker pack management.
+func DeleteStickerNamed(slug string) string {
+	return Catalog.Say("deleteStickerNamed", map[string]any{"slug": slug})
+}
+
+// DeleteStickerNamed says "Delete sticker {slug}"
+// in the language of msgs.
+//
+// Creator sticker pack management.
+func (msgs Messages) DeleteStickerNamed(slug string) string {
+	return Catalog.Format(msgs.locale, "deleteStickerNamed", map[string]any{"slug": slug})
+}
+
+// DeleteStickerConfirm says "Delete sticker {name}? This cannot be undone."
+// in the language the app shows.
+//
+// Creator sticker pack management.
+func DeleteStickerConfirm(name string) string {
+	return Catalog.Say("deleteStickerConfirm", map[string]any{"name": name})
+}
+
+// DeleteStickerConfirm says "Delete sticker {name}? This cannot be undone."
+// in the language of msgs.
+//
+// Creator sticker pack management.
+func (msgs Messages) DeleteStickerConfirm(name string) string {
+	return Catalog.Format(msgs.locale, "deleteStickerConfirm", map[string]any{"name": name})
+}
+
+// StickerCreated says "Sticker added"
+// in the language the app shows.
+//
+// Creator sticker pack management.
+func StickerCreated() string {
+	return Catalog.Say("stickerCreated", nil)
+}
+
+// StickerCreated says "Sticker added"
+// in the language of msgs.
+//
+// Creator sticker pack management.
+func (msgs Messages) StickerCreated() string {
+	return Catalog.Format(msgs.locale, "stickerCreated", nil)
+}
+
+// StickerUpdated says "Sticker updated"
+// in the language the app shows.
+//
+// Creator sticker pack management.
+func StickerUpdated() string {
+	return Catalog.Say("stickerUpdated", nil)
+}
+
+// StickerUpdated says "Sticker updated"
+// in the language of msgs.
+//
+// Creator sticker pack management.
+func (msgs Messages) StickerUpdated() string {
+	return Catalog.Format(msgs.locale, "stickerUpdated", nil)
+}
+
+// StickerDeleted says "Sticker deleted"
+// in the language the app shows.
+//
+// Creator sticker pack management.
+func StickerDeleted() string {
+	return Catalog.Say("stickerDeleted", nil)
+}
+
+// StickerDeleted says "Sticker deleted"
+// in the language of msgs.
+//
+// Creator sticker pack management.
+func (msgs Messages) StickerDeleted() string {
+	return Catalog.Format(msgs.locale, "stickerDeleted", nil)
+}
+
+// StickerSlugHint says "Letters and digits only, used in codes like :prefix+slug:"
+// in the language the app shows.
+//
+// Creator sticker pack management.
+func StickerSlugHint() string {
+	return Catalog.Say("stickerSlugHint", nil)
+}
+
+// StickerSlugHint says "Letters and digits only, used in codes like :prefix+slug:"
+// in the language of msgs.
+//
+// Creator sticker pack management.
+func (msgs Messages) StickerSlugHint() string {
+	return Catalog.Format(msgs.locale, "stickerSlugHint", nil)
+}
+
+// StickerSlugRequired says "Slug is required."
+// in the language the app shows.
+//
+// Creator sticker pack management.
+func StickerSlugRequired() string {
+	return Catalog.Say("stickerSlugRequired", nil)
+}
+
+// StickerSlugRequired says "Slug is required."
+// in the language of msgs.
+//
+// Creator sticker pack management.
+func (msgs Messages) StickerSlugRequired() string {
+	return Catalog.Format(msgs.locale, "stickerSlugRequired", nil)
+}
+
+// StickerSlugInvalid says "Slug must only contain letters and digits."
+// in the language the app shows.
+//
+// Creator sticker pack management.
+func StickerSlugInvalid() string {
+	return Catalog.Say("stickerSlugInvalid", nil)
+}
+
+// StickerSlugInvalid says "Slug must only contain letters and digits."
+// in the language of msgs.
+//
+// Creator sticker pack management.
+func (msgs Messages) StickerSlugInvalid() string {
+	return Catalog.Format(msgs.locale, "stickerSlugInvalid", nil)
+}
+
+// StickerNameHint says "Shown in message lists; falls back to the slug."
+// in the language the app shows.
+//
+// Creator sticker pack management.
+func StickerNameHint() string {
+	return Catalog.Say("stickerNameHint", nil)
+}
+
+// StickerNameHint says "Shown in message lists; falls back to the slug."
+// in the language of msgs.
+//
+// Creator sticker pack management.
+func (msgs Messages) StickerNameHint() string {
+	return Catalog.Format(msgs.locale, "stickerNameHint", nil)
+}
+
+// StickerImageRequired says "Choose a sticker image."
+// in the language the app shows.
+//
+// Creator sticker pack management.
+func StickerImageRequired() string {
+	return Catalog.Say("stickerImageRequired", nil)
+}
+
+// StickerImageRequired says "Choose a sticker image."
+// in the language of msgs.
+//
+// Creator sticker pack management.
+func (msgs Messages) StickerImageRequired() string {
+	return Catalog.Format(msgs.locale, "stickerImageRequired", nil)
+}
+
+// StickerSize says "Size"
+// in the language the app shows.
+//
+// Creator sticker pack management.
+func StickerSize() string {
+	return Catalog.Say("stickerSize", nil)
+}
+
+// StickerSize says "Size"
+// in the language of msgs.
+//
+// Creator sticker pack management.
+func (msgs Messages) StickerSize() string {
+	return Catalog.Format(msgs.locale, "stickerSize", nil)
+}
+
+// StickerSizeAuto says "Auto"
+// in the language the app shows.
+//
+// Creator sticker pack management.
+func StickerSizeAuto() string {
+	return Catalog.Say("stickerSizeAuto", nil)
+}
+
+// StickerSizeAuto says "Auto"
+// in the language of msgs.
+//
+// Creator sticker pack management.
+func (msgs Messages) StickerSizeAuto() string {
+	return Catalog.Format(msgs.locale, "stickerSizeAuto", nil)
+}
+
+// StickerSizeSmall says "Small"
+// in the language the app shows.
+//
+// Creator sticker pack management.
+func StickerSizeSmall() string {
+	return Catalog.Say("stickerSizeSmall", nil)
+}
+
+// StickerSizeSmall says "Small"
+// in the language of msgs.
+//
+// Creator sticker pack management.
+func (msgs Messages) StickerSizeSmall() string {
+	return Catalog.Format(msgs.locale, "stickerSizeSmall", nil)
+}
+
+// StickerSizeMedium says "Medium"
+// in the language the app shows.
+//
+// Creator sticker pack management.
+func StickerSizeMedium() string {
+	return Catalog.Say("stickerSizeMedium", nil)
+}
+
+// StickerSizeMedium says "Medium"
+// in the language of msgs.
+//
+// Creator sticker pack management.
+func (msgs Messages) StickerSizeMedium() string {
+	return Catalog.Format(msgs.locale, "stickerSizeMedium", nil)
+}
+
+// StickerSizeLarge says "Large"
+// in the language the app shows.
+//
+// Creator sticker pack management.
+func StickerSizeLarge() string {
+	return Catalog.Say("stickerSizeLarge", nil)
+}
+
+// StickerSizeLarge says "Large"
+// in the language of msgs.
+//
+// Creator sticker pack management.
+func (msgs Messages) StickerSizeLarge() string {
+	return Catalog.Format(msgs.locale, "stickerSizeLarge", nil)
+}
+
+// StickerMode says "Mode"
+// in the language the app shows.
+//
+// Creator sticker pack management.
+func StickerMode() string {
+	return Catalog.Say("stickerMode", nil)
+}
+
+// StickerMode says "Mode"
+// in the language of msgs.
+//
+// Creator sticker pack management.
+func (msgs Messages) StickerMode() string {
+	return Catalog.Format(msgs.locale, "stickerMode", nil)
+}
+
+// StickerModeSticker says "Sticker"
+// in the language the app shows.
+//
+// Creator sticker pack management.
+func StickerModeSticker() string {
+	return Catalog.Say("stickerModeSticker", nil)
+}
+
+// StickerModeSticker says "Sticker"
+// in the language of msgs.
+//
+// Creator sticker pack management.
+func (msgs Messages) StickerModeSticker() string {
+	return Catalog.Format(msgs.locale, "stickerModeSticker", nil)
+}
+
+// StickerModeEmote says "Emote"
+// in the language the app shows.
+//
+// Creator sticker pack management.
+func StickerModeEmote() string {
+	return Catalog.Say("stickerModeEmote", nil)
+}
+
+// StickerModeEmote says "Emote"
+// in the language of msgs.
+//
+// Creator sticker pack management.
+func (msgs Messages) StickerModeEmote() string {
+	return Catalog.Format(msgs.locale, "stickerModeEmote", nil)
+}
+
+// StickerOrderPending says "Sticker order changed"
+// in the language the app shows.
+//
+// Creator sticker pack management.
+func StickerOrderPending() string {
+	return Catalog.Say("stickerOrderPending", nil)
+}
+
+// StickerOrderPending says "Sticker order changed"
+// in the language of msgs.
+//
+// Creator sticker pack management.
+func (msgs Messages) StickerOrderPending() string {
+	return Catalog.Format(msgs.locale, "stickerOrderPending", nil)
+}
+
+// StickerSaveOrder says "Save order"
+// in the language the app shows.
+//
+// Creator sticker pack management.
+func StickerSaveOrder() string {
+	return Catalog.Say("stickerSaveOrder", nil)
+}
+
+// StickerSaveOrder says "Save order"
+// in the language of msgs.
+//
+// Creator sticker pack management.
+func (msgs Messages) StickerSaveOrder() string {
+	return Catalog.Format(msgs.locale, "stickerSaveOrder", nil)
+}
+
+// StickerResetOrder says "Reset"
+// in the language the app shows.
+//
+// Creator sticker pack management.
+func StickerResetOrder() string {
+	return Catalog.Say("stickerResetOrder", nil)
+}
+
+// StickerResetOrder says "Reset"
+// in the language of msgs.
+//
+// Creator sticker pack management.
+func (msgs Messages) StickerResetOrder() string {
+	return Catalog.Format(msgs.locale, "stickerResetOrder", nil)
+}
+
+// StickerOrderSaved says "Sticker order saved"
+// in the language the app shows.
+//
+// Creator sticker pack management.
+func StickerOrderSaved() string {
+	return Catalog.Say("stickerOrderSaved", nil)
+}
+
+// StickerOrderSaved says "Sticker order saved"
+// in the language of msgs.
+//
+// Creator sticker pack management.
+func (msgs Messages) StickerOrderSaved() string {
+	return Catalog.Format(msgs.locale, "stickerOrderSaved", nil)
+}
+
+// CfIpSpeedTest says "Cloudflare IP Speed Test"
+// in the language the app shows.
+//
+// Connectivity page title.
+func CfIpSpeedTest() string {
+	return Catalog.Say("cfIpSpeedTest", nil)
+}
+
+// CfIpSpeedTest says "Cloudflare IP Speed Test"
+// in the language of msgs.
+//
+// Connectivity page title.
+func (msgs Messages) CfIpSpeedTest() string {
+	return Catalog.Format(msgs.locale, "cfIpSpeedTest", nil)
+}
+
+// CfIpSpeedTestDesc says "Test Cloudflare edge IPs to find the fastest one for your location."
+// in the language the app shows.
+//
+// Connectivity description.
+func CfIpSpeedTestDesc() string {
+	return Catalog.Say("cfIpSpeedTestDesc", nil)
+}
+
+// CfIpSpeedTestDesc says "Test Cloudflare edge IPs to find the fastest one for your location."
+// in the language of msgs.
+//
+// Connectivity description.
+func (msgs Messages) CfIpSpeedTestDesc() string {
+	return Catalog.Format(msgs.locale, "cfIpSpeedTestDesc", nil)
+}
+
+// CfIpSpeedTestNoResults says "No results yet."
+// in the language the app shows.
+//
+// Empty CF speed test.
+func CfIpSpeedTestNoResults() string {
+	return Catalog.Say("cfIpSpeedTestNoResults", nil)
+}
+
+// CfIpSpeedTestNoResults says "No results yet."
+// in the language of msgs.
+//
+// Empty CF speed test.
+func (msgs Messages) CfIpSpeedTestNoResults() string {
+	return Catalog.Format(msgs.locale, "cfIpSpeedTestNoResults", nil)
+}
+
+// ConnectivitySelfCheck says "Connectivity Self-Check"
+// in the language the app shows.
+//
+// Page title.
+func ConnectivitySelfCheck() string {
+	return Catalog.Say("connectivitySelfCheck", nil)
+}
+
+// ConnectivitySelfCheck says "Connectivity Self-Check"
+// in the language of msgs.
+//
+// Page title.
+func (msgs Messages) ConnectivitySelfCheck() string {
+	return Catalog.Format(msgs.locale, "connectivitySelfCheck", nil)
+}
+
+// ConnectivitySelfCheckAttempts says "{successes} / {attempts} successful, avg {average} ms"
+// in the language the app shows.
+//
+// Self-check summary.
+func ConnectivitySelfCheckAttempts(successes int, attempts int, average string) string {
+	return Catalog.Say("connectivitySelfCheckAttempts", map[string]any{"successes": successes, "attempts": attempts, "average": average})
+}
+
+// ConnectivitySelfCheckAttempts says "{successes} / {attempts} successful, avg {average} ms"
+// in the language of msgs.
+//
+// Self-check summary.
+func (msgs Messages) ConnectivitySelfCheckAttempts(successes int, attempts int, average string) string {
+	return Catalog.Format(msgs.locale, "connectivitySelfCheckAttempts", map[string]any{"successes": successes, "attempts": attempts, "average": average})
+}
+
+// ConnectivitySelfCheckAvgDuration says "Average duration: {average} ms"
+// in the language the app shows.
+//
+// Average latency line.
+func ConnectivitySelfCheckAvgDuration(average string) string {
+	return Catalog.Say("connectivitySelfCheckAvgDuration", map[string]any{"average": average})
+}
+
+// ConnectivitySelfCheckAvgDuration says "Average duration: {average} ms"
+// in the language of msgs.
+//
+// Average latency line.
+func (msgs Messages) ConnectivitySelfCheckAvgDuration(average string) string {
+	return Catalog.Format(msgs.locale, "connectivitySelfCheckAvgDuration", map[string]any{"average": average})
+}
+
+// ConnectivitySelfCheckCurrentServer says "Server: {server}"
+// in the language the app shows.
+//
+// Current server line.
+func ConnectivitySelfCheckCurrentServer(server string) string {
+	return Catalog.Say("connectivitySelfCheckCurrentServer", map[string]any{"server": server})
+}
+
+// ConnectivitySelfCheckCurrentServer says "Server: {server}"
+// in the language of msgs.
+//
+// Current server line.
+func (msgs Messages) ConnectivitySelfCheckCurrentServer(server string) string {
+	return Catalog.Format(msgs.locale, "connectivitySelfCheckCurrentServer", map[string]any{"server": server})
+}
+
+// ConnectivitySelfCheckEmptyHelper says "No results yet. Use the button above to run both checks."
+// in the language the app shows.
+//
+// Empty self-check helper.
+func ConnectivitySelfCheckEmptyHelper() string {
+	return Catalog.Say("connectivitySelfCheckEmptyHelper", nil)
+}
+
+// ConnectivitySelfCheckEmptyHelper says "No results yet. Use the button above to run both checks."
+// in the language of msgs.
+//
+// Empty self-check helper.
+func (msgs Messages) ConnectivitySelfCheckEmptyHelper() string {
+	return Catalog.Format(msgs.locale, "connectivitySelfCheckEmptyHelper", nil)
+}
+
+// ConnectivitySelfCheckEmptyTitle says "Ready to test"
+// in the language the app shows.
+//
+// Empty self-check title.
+func ConnectivitySelfCheckEmptyTitle() string {
+	return Catalog.Say("connectivitySelfCheckEmptyTitle", nil)
+}
+
+// ConnectivitySelfCheckEmptyTitle says "Ready to test"
+// in the language of msgs.
+//
+// Empty self-check title.
+func (msgs Messages) ConnectivitySelfCheckEmptyTitle() string {
+	return Catalog.Format(msgs.locale, "connectivitySelfCheckEmptyTitle", nil)
+}
+
+// ConnectivitySelfCheckRun says "Run Check"
+// in the language the app shows.
+//
+// Run self-check button.
+func ConnectivitySelfCheckRun() string {
+	return Catalog.Say("connectivitySelfCheckRun", nil)
+}
+
+// ConnectivitySelfCheckRun says "Run Check"
+// in the language of msgs.
+//
+// Run self-check button.
+func (msgs Messages) ConnectivitySelfCheckRun() string {
+	return Catalog.Format(msgs.locale, "connectivitySelfCheckRun", nil)
+}
+
+// ConnectivitySelfCheckStatus says "HTTP status: {status}"
+// in the language the app shows.
+//
+// HTTP status line.
+func ConnectivitySelfCheckStatus(status string) string {
+	return Catalog.Say("connectivitySelfCheckStatus", map[string]any{"status": status})
+}
+
+// ConnectivitySelfCheckStatus says "HTTP status: {status}"
+// in the language of msgs.
+//
+// HTTP status line.
+func (msgs Messages) ConnectivitySelfCheckStatus(status string) string {
+	return Catalog.Format(msgs.locale, "connectivitySelfCheckStatus", map[string]any{"status": status})
+}
+
+// ConnectivitySelfCheckSubtitle says "Compare network reachability with and without IP override"
+// in the language the app shows.
+//
+// Self-check subtitle.
+func ConnectivitySelfCheckSubtitle() string {
+	return Catalog.Say("connectivitySelfCheckSubtitle", nil)
+}
+
+// ConnectivitySelfCheckSubtitle says "Compare network reachability with and without IP override"
+// in the language of msgs.
+//
+// Self-check subtitle.
+func (msgs Messages) ConnectivitySelfCheckSubtitle() string {
+	return Catalog.Format(msgs.locale, "connectivitySelfCheckSubtitle", nil)
+}
+
+// ConnectivitySelfCheckTarget says "Target: {target}"
+// in the language the app shows.
+//
+// Self-check target label.
+func ConnectivitySelfCheckTarget(target string) string {
+	return Catalog.Say("connectivitySelfCheckTarget", map[string]any{"target": target})
+}
+
+// ConnectivitySelfCheckTarget says "Target: {target}"
+// in the language of msgs.
+//
+// Self-check target label.
+func (msgs Messages) ConnectivitySelfCheckTarget(target string) string {
+	return Catalog.Format(msgs.locale, "connectivitySelfCheckTarget", map[string]any{"target": target})
+}
+
+// IpsTested says "IPs tested"
+// in the language the app shows.
+//
+// Speed test progress label.
+func IpsTested() string {
+	return Catalog.Say("ipsTested", nil)
+}
+
+// IpsTested says "IPs tested"
+// in the language of msgs.
+//
+// Speed test progress label.
+func (msgs Messages) IpsTested() string {
+	return Catalog.Format(msgs.locale, "ipsTested", nil)
+}
+
+// PhaseComplete says "Complete"
+// in the language the app shows.
+//
+// Speed test phase.
+func PhaseComplete() string {
+	return Catalog.Say("phaseComplete", nil)
+}
+
+// PhaseComplete says "Complete"
+// in the language of msgs.
+//
+// Speed test phase.
+func (msgs Messages) PhaseComplete() string {
+	return Catalog.Format(msgs.locale, "phaseComplete", nil)
+}
+
+// PhaseDownload says "Download Test"
+// in the language the app shows.
+//
+// Speed test phase.
+func PhaseDownload() string {
+	return Catalog.Say("phaseDownload", nil)
+}
+
+// PhaseDownload says "Download Test"
+// in the language of msgs.
+//
+// Speed test phase.
+func (msgs Messages) PhaseDownload() string {
+	return Catalog.Format(msgs.locale, "phaseDownload", nil)
+}
+
+// PhaseHttpPing says "HTTP Ping"
+// in the language the app shows.
+//
+// Speed test phase.
+func PhaseHttpPing() string {
+	return Catalog.Say("phaseHttpPing", nil)
+}
+
+// PhaseHttpPing says "HTTP Ping"
+// in the language of msgs.
+//
+// Speed test phase.
+func (msgs Messages) PhaseHttpPing() string {
+	return Catalog.Format(msgs.locale, "phaseHttpPing", nil)
+}
+
+// PhaseTcpPing says "TCP Ping"
+// in the language the app shows.
+//
+// Speed test phase.
+func PhaseTcpPing() string {
+	return Catalog.Say("phaseTcpPing", nil)
+}
+
+// PhaseTcpPing says "TCP Ping"
+// in the language of msgs.
+//
+// Speed test phase.
+func (msgs Messages) PhaseTcpPing() string {
+	return Catalog.Format(msgs.locale, "phaseTcpPing", nil)
+}
+
+// StartTest says "Start Test"
+// in the language the app shows.
+//
+// Start speed test button.
+func StartTest() string {
+	return Catalog.Say("startTest", nil)
+}
+
+// StartTest says "Start Test"
+// in the language of msgs.
+//
+// Start speed test button.
+func (msgs Messages) StartTest() string {
+	return Catalog.Format(msgs.locale, "startTest", nil)
+}
+
+// Stop says "Stop"
+// in the language the app shows.
+//
+// Stop action.
+func Stop() string {
+	return Catalog.Say("stop", nil)
+}
+
+// Stop says "Stop"
+// in the language of msgs.
+//
+// Stop action.
+func (msgs Messages) Stop() string {
+	return Catalog.Format(msgs.locale, "stop", nil)
+}
+
+// TestAgain says "Test Again"
+// in the language the app shows.
+//
+// Rerun button.
+func TestAgain() string {
+	return Catalog.Say("testAgain", nil)
+}
+
+// TestAgain says "Test Again"
+// in the language of msgs.
+//
+// Rerun button.
+func (msgs Messages) TestAgain() string {
+	return Catalog.Format(msgs.locale, "testAgain", nil)
+}
+
+// TestingIp says "Testing: {ip}"
+// in the language the app shows.
+//
+// Current IP progress line.
+func TestingIp(ip string) string {
+	return Catalog.Say("testingIp", map[string]any{"ip": ip})
+}
+
+// TestingIp says "Testing: {ip}"
+// in the language of msgs.
+//
+// Current IP progress line.
+func (msgs Messages) TestingIp(ip string) string {
+	return Catalog.Format(msgs.locale, "testingIp", map[string]any{"ip": ip})
+}
+
+// MoveStickerUpNamed says "Move {slug} up"
+// in the language the app shows.
+//
+// Creator sticker pack management.
+func MoveStickerUpNamed(slug string) string {
+	return Catalog.Say("moveStickerUpNamed", map[string]any{"slug": slug})
+}
+
+// MoveStickerUpNamed says "Move {slug} up"
+// in the language of msgs.
+//
+// Creator sticker pack management.
+func (msgs Messages) MoveStickerUpNamed(slug string) string {
+	return Catalog.Format(msgs.locale, "moveStickerUpNamed", map[string]any{"slug": slug})
+}
+
+// MoveStickerDownNamed says "Move {slug} down"
+// in the language the app shows.
+//
+// Creator sticker pack management.
+func MoveStickerDownNamed(slug string) string {
+	return Catalog.Say("moveStickerDownNamed", map[string]any{"slug": slug})
+}
+
+// MoveStickerDownNamed says "Move {slug} down"
+// in the language of msgs.
+//
+// Creator sticker pack management.
+func (msgs Messages) MoveStickerDownNamed(slug string) string {
+	return Catalog.Format(msgs.locale, "moveStickerDownNamed", map[string]any{"slug": slug})
+}
+
+// CopyStickerCodeNamed says "Copy code for {slug}"
+// in the language the app shows.
+//
+// Creator sticker pack management.
+func CopyStickerCodeNamed(slug string) string {
+	return Catalog.Say("copyStickerCodeNamed", map[string]any{"slug": slug})
+}
+
+// CopyStickerCodeNamed says "Copy code for {slug}"
+// in the language of msgs.
+//
+// Creator sticker pack management.
+func (msgs Messages) CopyStickerCodeNamed(slug string) string {
+	return Catalog.Format(msgs.locale, "copyStickerCodeNamed", map[string]any{"slug": slug})
+}
+
+// PulsarAddCollectionItem says "Add Item"
+// in the language the app shows.
+//
+// Pulsar account feature.
+func PulsarAddCollectionItem() string {
+	return Catalog.Say("pulsarAddCollectionItem", nil)
+}
+
+// PulsarAddCollectionItem says "Add Item"
+// in the language of msgs.
+//
+// Pulsar account feature.
+func (msgs Messages) PulsarAddCollectionItem() string {
+	return Catalog.Format(msgs.locale, "pulsarAddCollectionItem", nil)
+}
+
+// PulsarAddFavorite says "Add to Favorites"
+// in the language the app shows.
+//
+// Pulsar account feature.
+func PulsarAddFavorite() string {
+	return Catalog.Say("pulsarAddFavorite", nil)
+}
+
+// PulsarAddFavorite says "Add to Favorites"
+// in the language of msgs.
+//
+// Pulsar account feature.
+func (msgs Messages) PulsarAddFavorite() string {
+	return Catalog.Format(msgs.locale, "pulsarAddFavorite", nil)
+}
+
+// PulsarAddedToFavorites says "Added to favorites"
+// in the language the app shows.
+//
+// Pulsar account feature.
+func PulsarAddedToFavorites() string {
+	return Catalog.Say("pulsarAddedToFavorites", nil)
+}
+
+// PulsarAddedToFavorites says "Added to favorites"
+// in the language of msgs.
+//
+// Pulsar account feature.
+func (msgs Messages) PulsarAddedToFavorites() string {
+	return Catalog.Format(msgs.locale, "pulsarAddedToFavorites", nil)
+}
+
+// PulsarAll says "All"
+// in the language the app shows.
+//
+// Pulsar account feature.
+func PulsarAll() string {
+	return Catalog.Say("pulsarAll", nil)
+}
+
+// PulsarAll says "All"
+// in the language of msgs.
+//
+// Pulsar account feature.
+func (msgs Messages) PulsarAll() string {
+	return Catalog.Format(msgs.locale, "pulsarAll", nil)
+}
+
+// PulsarAutoCreateWatchlist says "Create default watchlist"
+// in the language the app shows.
+//
+// Pulsar account feature.
+func PulsarAutoCreateWatchlist() string {
+	return Catalog.Say("pulsarAutoCreateWatchlist", nil)
+}
+
+// PulsarAutoCreateWatchlist says "Create default watchlist"
+// in the language of msgs.
+//
+// Pulsar account feature.
+func (msgs Messages) PulsarAutoCreateWatchlist() string {
+	return Catalog.Format(msgs.locale, "pulsarAutoCreateWatchlist", nil)
+}
+
+// PulsarBangumiCollections says "Mirrored collections"
+// in the language the app shows.
+//
+// Pulsar account feature.
+func PulsarBangumiCollections() string {
+	return Catalog.Say("pulsarBangumiCollections", nil)
+}
+
+// PulsarBangumiCollections says "Mirrored collections"
+// in the language of msgs.
+//
+// Pulsar account feature.
+func (msgs Messages) PulsarBangumiCollections() string {
+	return Catalog.Format(msgs.locale, "pulsarBangumiCollections", nil)
+}
+
+// PulsarBangumiConflictLocal says "Solink wins"
+// in the language the app shows.
+//
+// Pulsar account feature.
+func PulsarBangumiConflictLocal() string {
+	return Catalog.Say("pulsarBangumiConflictLocal", nil)
+}
+
+// PulsarBangumiConflictLocal says "Solink wins"
+// in the language of msgs.
+//
+// Pulsar account feature.
+func (msgs Messages) PulsarBangumiConflictLocal() string {
+	return Catalog.Format(msgs.locale, "pulsarBangumiConflictLocal", nil)
+}
+
+// PulsarBangumiConflictNewest says "Newest wins"
+// in the language the app shows.
+//
+// Pulsar account feature.
+func PulsarBangumiConflictNewest() string {
+	return Catalog.Say("pulsarBangumiConflictNewest", nil)
+}
+
+// PulsarBangumiConflictNewest says "Newest wins"
+// in the language of msgs.
+//
+// Pulsar account feature.
+func (msgs Messages) PulsarBangumiConflictNewest() string {
+	return Catalog.Format(msgs.locale, "pulsarBangumiConflictNewest", nil)
+}
+
+// PulsarBangumiConflictPolicy says "When both sides changed"
+// in the language the app shows.
+//
+// Pulsar account feature.
+func PulsarBangumiConflictPolicy() string {
+	return Catalog.Say("pulsarBangumiConflictPolicy", nil)
+}
+
+// PulsarBangumiConflictPolicy says "When both sides changed"
+// in the language of msgs.
+//
+// Pulsar account feature.
+func (msgs Messages) PulsarBangumiConflictPolicy() string {
+	return Catalog.Format(msgs.locale, "pulsarBangumiConflictPolicy", nil)
+}
+
+// PulsarBangumiConflictRemote says "Bangumi wins"
+// in the language the app shows.
+//
+// Pulsar account feature.
+func PulsarBangumiConflictRemote() string {
+	return Catalog.Say("pulsarBangumiConflictRemote", nil)
+}
+
+// PulsarBangumiConflictRemote says "Bangumi wins"
+// in the language of msgs.
+//
+// Pulsar account feature.
+func (msgs Messages) PulsarBangumiConflictRemote() string {
+	return Catalog.Format(msgs.locale, "pulsarBangumiConflictRemote", nil)
+}
+
+// PulsarBangumiDescription says "Mirror your Bangumi anime, book, game and video collections. Status, rating and notes move both ways."
+// in the language the app shows.
+//
+// Pulsar account feature.
+func PulsarBangumiDescription() string {
+	return Catalog.Say("pulsarBangumiDescription", nil)
+}
+
+// PulsarBangumiDescription says "Mirror your Bangumi anime, book, game and video collections. Status, rating and notes move both ways."
+// in the language of msgs.
+//
+// Pulsar account feature.
+func (msgs Messages) PulsarBangumiDescription() string {
+	return Catalog.Format(msgs.locale, "pulsarBangumiDescription", nil)
+}
+
+// PulsarBangumiLastSynced says "Last synced"
+// in the language the app shows.
+//
+// Pulsar account feature.
+func PulsarBangumiLastSynced() string {
+	return Catalog.Say("pulsarBangumiLastSynced", nil)
+}
+
+// PulsarBangumiLastSynced says "Last synced"
+// in the language of msgs.
+//
+// Pulsar account feature.
+func (msgs Messages) PulsarBangumiLastSynced() string {
+	return Catalog.Format(msgs.locale, "pulsarBangumiLastSynced", nil)
+}
+
+// PulsarBangumiManageHint says "Link, unlink, or re-authorize Bangumi in Account connections above."
+// in the language the app shows.
+//
+// Pulsar account feature.
+func PulsarBangumiManageHint() string {
+	return Catalog.Say("pulsarBangumiManageHint", nil)
+}
+
+// PulsarBangumiManageHint says "Link, unlink, or re-authorize Bangumi in Account connections above."
+// in the language of msgs.
+//
+// Pulsar account feature.
+func (msgs Messages) PulsarBangumiManageHint() string {
+	return Catalog.Format(msgs.locale, "pulsarBangumiManageHint", nil)
+}
+
+// PulsarBangumiNeverSynced says "Never synced"
+// in the language the app shows.
+//
+// Pulsar account feature.
+func PulsarBangumiNeverSynced() string {
+	return Catalog.Say("pulsarBangumiNeverSynced", nil)
+}
+
+// PulsarBangumiNeverSynced says "Never synced"
+// in the language of msgs.
+//
+// Pulsar account feature.
+func (msgs Messages) PulsarBangumiNeverSynced() string {
+	return Catalog.Format(msgs.locale, "pulsarBangumiNeverSynced", nil)
+}
+
+// PulsarBangumiNotConfigured says "Bangumi account linking is not configured on this server."
+// in the language the app shows.
+//
+// Pulsar account feature.
+func PulsarBangumiNotConfigured() string {
+	return Catalog.Say("pulsarBangumiNotConfigured", nil)
+}
+
+// PulsarBangumiNotConfigured says "Bangumi account linking is not configured on this server."
+// in the language of msgs.
+//
+// Pulsar account feature.
+func (msgs Messages) PulsarBangumiNotConfigured() string {
+	return Catalog.Format(msgs.locale, "pulsarBangumiNotConfigured", nil)
+}
+
+// PulsarBangumiSync says "Bangumi sync"
+// in the language the app shows.
+//
+// Pulsar account feature.
+func PulsarBangumiSync() string {
+	return Catalog.Say("pulsarBangumiSync", nil)
+}
+
+// PulsarBangumiSync says "Bangumi sync"
+// in the language of msgs.
+//
+// Pulsar account feature.
+func (msgs Messages) PulsarBangumiSync() string {
+	return Catalog.Format(msgs.locale, "pulsarBangumiSync", nil)
+}
+
+// PulsarBangumiSyncDone says "Bangumi sync finished"
+// in the language the app shows.
+//
+// Pulsar account feature.
+func PulsarBangumiSyncDone() string {
+	return Catalog.Say("pulsarBangumiSyncDone", nil)
+}
+
+// PulsarBangumiSyncDone says "Bangumi sync finished"
+// in the language of msgs.
+//
+// Pulsar account feature.
+func (msgs Messages) PulsarBangumiSyncDone() string {
+	return Catalog.Format(msgs.locale, "pulsarBangumiSyncDone", nil)
+}
+
+// PulsarBangumiSyncEnabled says "Background sync"
+// in the language the app shows.
+//
+// Pulsar account feature.
+func PulsarBangumiSyncEnabled() string {
+	return Catalog.Say("pulsarBangumiSyncEnabled", nil)
+}
+
+// PulsarBangumiSyncEnabled says "Background sync"
+// in the language of msgs.
+//
+// Pulsar account feature.
+func (msgs Messages) PulsarBangumiSyncEnabled() string {
+	return Catalog.Format(msgs.locale, "pulsarBangumiSyncEnabled", nil)
+}
+
+// PulsarBangumiSyncNow says "Sync now"
+// in the language the app shows.
+//
+// Pulsar account feature.
+func PulsarBangumiSyncNow() string {
+	return Catalog.Say("pulsarBangumiSyncNow", nil)
+}
+
+// PulsarBangumiSyncNow says "Sync now"
+// in the language of msgs.
+//
+// Pulsar account feature.
+func (msgs Messages) PulsarBangumiSyncNow() string {
+	return Catalog.Format(msgs.locale, "pulsarBangumiSyncNow", nil)
+}
+
+// PulsarCatalogID says "Catalog ID"
+// in the language the app shows.
+//
+// Pulsar account feature.
+func PulsarCatalogID() string {
+	return Catalog.Say("pulsarCatalogID", nil)
+}
+
+// PulsarCatalogID says "Catalog ID"
+// in the language of msgs.
+//
+// Pulsar account feature.
+func (msgs Messages) PulsarCatalogID() string {
+	return Catalog.Format(msgs.locale, "pulsarCatalogID", nil)
+}
+
+// PulsarCollection says "Collection"
+// in the language the app shows.
+//
+// Pulsar account feature.
+func PulsarCollection() string {
+	return Catalog.Say("pulsarCollection", nil)
+}
+
+// PulsarCollection says "Collection"
+// in the language of msgs.
+//
+// Pulsar account feature.
+func (msgs Messages) PulsarCollection() string {
+	return Catalog.Format(msgs.locale, "pulsarCollection", nil)
+}
+
+// PulsarCollectionArtworkUrl says "Artwork URL (optional)"
+// in the language the app shows.
+//
+// Pulsar account feature.
+func PulsarCollectionArtworkUrl() string {
+	return Catalog.Say("pulsarCollectionArtworkUrl", nil)
+}
+
+// PulsarCollectionArtworkUrl says "Artwork URL (optional)"
+// in the language of msgs.
+//
+// Pulsar account feature.
+func (msgs Messages) PulsarCollectionArtworkUrl() string {
+	return Catalog.Format(msgs.locale, "pulsarCollectionArtworkUrl", nil)
+}
+
+// PulsarCollectionEmpty says "This collection has no items yet."
+// in the language the app shows.
+//
+// Pulsar account feature.
+func PulsarCollectionEmpty() string {
+	return Catalog.Say("pulsarCollectionEmpty", nil)
+}
+
+// PulsarCollectionEmpty says "This collection has no items yet."
+// in the language of msgs.
+//
+// Pulsar account feature.
+func (msgs Messages) PulsarCollectionEmpty() string {
+	return Catalog.Format(msgs.locale, "pulsarCollectionEmpty", nil)
+}
+
+// PulsarCollectionItem says "Collection item"
+// in the language the app shows.
+//
+// Pulsar account feature.
+func PulsarCollectionItem() string {
+	return Catalog.Say("pulsarCollectionItem", nil)
+}
+
+// PulsarCollectionItem says "Collection item"
+// in the language of msgs.
+//
+// Pulsar account feature.
+func (msgs Messages) PulsarCollectionItem() string {
+	return Catalog.Format(msgs.locale, "pulsarCollectionItem", nil)
+}
+
+// PulsarCollectionKind says "Kind"
+// in the language the app shows.
+//
+// Pulsar account feature.
+func PulsarCollectionKind() string {
+	return Catalog.Say("pulsarCollectionKind", nil)
+}
+
+// PulsarCollectionKind says "Kind"
+// in the language of msgs.
+//
+// Pulsar account feature.
+func (msgs Messages) PulsarCollectionKind() string {
+	return Catalog.Format(msgs.locale, "pulsarCollectionKind", nil)
+}
+
+// PulsarCollectionKindBacklog says "Backlog"
+// in the language the app shows.
+//
+// Pulsar account feature.
+func PulsarCollectionKindBacklog() string {
+	return Catalog.Say("pulsarCollectionKindBacklog", nil)
+}
+
+// PulsarCollectionKindBacklog says "Backlog"
+// in the language of msgs.
+//
+// Pulsar account feature.
+func (msgs Messages) PulsarCollectionKindBacklog() string {
+	return Catalog.Format(msgs.locale, "pulsarCollectionKindBacklog", nil)
+}
+
+// PulsarCollectionKindCustom says "Custom"
+// in the language the app shows.
+//
+// Pulsar account feature.
+func PulsarCollectionKindCustom() string {
+	return Catalog.Say("pulsarCollectionKindCustom", nil)
+}
+
+// PulsarCollectionKindCustom says "Custom"
+// in the language of msgs.
+//
+// Pulsar account feature.
+func (msgs Messages) PulsarCollectionKindCustom() string {
+	return Catalog.Format(msgs.locale, "pulsarCollectionKindCustom", nil)
+}
+
+// PulsarCollectionKindFavorites says "Favorites"
+// in the language the app shows.
+//
+// Pulsar account feature.
+func PulsarCollectionKindFavorites() string {
+	return Catalog.Say("pulsarCollectionKindFavorites", nil)
+}
+
+// PulsarCollectionKindFavorites says "Favorites"
+// in the language of msgs.
+//
+// Pulsar account feature.
+func (msgs Messages) PulsarCollectionKindFavorites() string {
+	return Catalog.Format(msgs.locale, "pulsarCollectionKindFavorites", nil)
+}
+
+// PulsarCollectionKindPlaylist says "Playlist"
+// in the language the app shows.
+//
+// Pulsar account feature.
+func PulsarCollectionKindPlaylist() string {
+	return Catalog.Say("pulsarCollectionKindPlaylist", nil)
+}
+
+// PulsarCollectionKindPlaylist says "Playlist"
+// in the language of msgs.
+//
+// Pulsar account feature.
+func (msgs Messages) PulsarCollectionKindPlaylist() string {
+	return Catalog.Format(msgs.locale, "pulsarCollectionKindPlaylist", nil)
+}
+
+// PulsarCollectionKindReading says "Reading List"
+// in the language the app shows.
+//
+// Pulsar account feature.
+func PulsarCollectionKindReading() string {
+	return Catalog.Say("pulsarCollectionKindReading", nil)
+}
+
+// PulsarCollectionKindReading says "Reading List"
+// in the language of msgs.
+//
+// Pulsar account feature.
+func (msgs Messages) PulsarCollectionKindReading() string {
+	return Catalog.Format(msgs.locale, "pulsarCollectionKindReading", nil)
+}
+
+// PulsarCollectionKindWatchlist says "Watchlist"
+// in the language the app shows.
+//
+// Pulsar account feature.
+func PulsarCollectionKindWatchlist() string {
+	return Catalog.Say("pulsarCollectionKindWatchlist", nil)
+}
+
+// PulsarCollectionKindWatchlist says "Watchlist"
+// in the language of msgs.
+//
+// Pulsar account feature.
+func (msgs Messages) PulsarCollectionKindWatchlist() string {
+	return Catalog.Format(msgs.locale, "pulsarCollectionKindWatchlist", nil)
+}
+
+// PulsarCollectionPrivate says "Private"
+// in the language the app shows.
+//
+// Pulsar account feature.
+func PulsarCollectionPrivate() string {
+	return Catalog.Say("pulsarCollectionPrivate", nil)
+}
+
+// PulsarCollectionPrivate says "Private"
+// in the language of msgs.
+//
+// Pulsar account feature.
+func (msgs Messages) PulsarCollectionPrivate() string {
+	return Catalog.Format(msgs.locale, "pulsarCollectionPrivate", nil)
+}
+
+// PulsarCollectionPublic says "Publicly visible"
+// in the language the app shows.
+//
+// Pulsar account feature.
+func PulsarCollectionPublic() string {
+	return Catalog.Say("pulsarCollectionPublic", nil)
+}
+
+// PulsarCollectionPublic says "Publicly visible"
+// in the language of msgs.
+//
+// Pulsar account feature.
+func (msgs Messages) PulsarCollectionPublic() string {
+	return Catalog.Format(msgs.locale, "pulsarCollectionPublic", nil)
+}
+
+// PulsarCollectionPublicHint says "Anyone with the link can view this collection."
+// in the language the app shows.
+//
+// Pulsar account feature.
+func PulsarCollectionPublicHint() string {
+	return Catalog.Say("pulsarCollectionPublicHint", nil)
+}
+
+// PulsarCollectionPublicHint says "Anyone with the link can view this collection."
+// in the language of msgs.
+//
+// Pulsar account feature.
+func (msgs Messages) PulsarCollectionPublicHint() string {
+	return Catalog.Format(msgs.locale, "pulsarCollectionPublicHint", nil)
+}
+
+// PulsarCollections says "Collections"
+// in the language the app shows.
+//
+// Pulsar account feature.
+func PulsarCollections() string {
+	return Catalog.Say("pulsarCollections", nil)
+}
+
+// PulsarCollections says "Collections"
+// in the language of msgs.
+//
+// Pulsar account feature.
+func (msgs Messages) PulsarCollections() string {
+	return Catalog.Format(msgs.locale, "pulsarCollections", nil)
+}
+
+// PulsarCollectionsEmpty says "No collections yet. Create a playlist or watchlist to get started."
+// in the language the app shows.
+//
+// Pulsar account feature.
+func PulsarCollectionsEmpty() string {
+	return Catalog.Say("pulsarCollectionsEmpty", nil)
+}
+
+// PulsarCollectionsEmpty says "No collections yet. Create a playlist or watchlist to get started."
+// in the language of msgs.
+//
+// Pulsar account feature.
+func (msgs Messages) PulsarCollectionsEmpty() string {
+	return Catalog.Format(msgs.locale, "pulsarCollectionsEmpty", nil)
+}
+
+// PulsarCreateCollection says "Create Collection"
+// in the language the app shows.
+//
+// Pulsar account feature.
+func PulsarCreateCollection() string {
+	return Catalog.Say("pulsarCreateCollection", nil)
+}
+
+// PulsarCreateCollection says "Create Collection"
+// in the language of msgs.
+//
+// Pulsar account feature.
+func (msgs Messages) PulsarCreateCollection() string {
+	return Catalog.Format(msgs.locale, "pulsarCreateCollection", nil)
+}
+
+// PulsarDaysActive says "Active Days"
+// in the language the app shows.
+//
+// Pulsar account feature.
+func PulsarDaysActive() string {
+	return Catalog.Say("pulsarDaysActive", nil)
+}
+
+// PulsarDaysActive says "Active Days"
+// in the language of msgs.
+//
+// Pulsar account feature.
+func (msgs Messages) PulsarDaysActive() string {
+	return Catalog.Format(msgs.locale, "pulsarDaysActive", nil)
+}
+
+// PulsarDeleteCollection says "Delete Collection"
+// in the language the app shows.
+//
+// Pulsar account feature.
+func PulsarDeleteCollection() string {
+	return Catalog.Say("pulsarDeleteCollection", nil)
+}
+
+// PulsarDeleteCollection says "Delete Collection"
+// in the language of msgs.
+//
+// Pulsar account feature.
+func (msgs Messages) PulsarDeleteCollection() string {
+	return Catalog.Format(msgs.locale, "pulsarDeleteCollection", nil)
+}
+
+// PulsarDeleteCollectionConfirm says "Delete this collection and all of its items? This cannot be undone."
+// in the language the app shows.
+//
+// Pulsar account feature.
+func PulsarDeleteCollectionConfirm() string {
+	return Catalog.Say("pulsarDeleteCollectionConfirm", nil)
+}
+
+// PulsarDeleteCollectionConfirm says "Delete this collection and all of its items? This cannot be undone."
+// in the language of msgs.
+//
+// Pulsar account feature.
+func (msgs Messages) PulsarDeleteCollectionConfirm() string {
+	return Catalog.Format(msgs.locale, "pulsarDeleteCollectionConfirm", nil)
+}
+
+// PulsarDomain says "Domain"
+// in the language the app shows.
+//
+// Pulsar account feature.
+func PulsarDomain() string {
+	return Catalog.Say("pulsarDomain", nil)
+}
+
+// PulsarDomain says "Domain"
+// in the language of msgs.
+//
+// Pulsar account feature.
+func (msgs Messages) PulsarDomain() string {
+	return Catalog.Format(msgs.locale, "pulsarDomain", nil)
+}
+
+// PulsarDurationMinutes says "Duration (minutes)"
+// in the language the app shows.
+//
+// Pulsar account feature.
+func PulsarDurationMinutes() string {
+	return Catalog.Say("pulsarDurationMinutes", nil)
+}
+
+// PulsarDurationMinutes says "Duration (minutes)"
+// in the language of msgs.
+//
+// Pulsar account feature.
+func (msgs Messages) PulsarDurationMinutes() string {
+	return Catalog.Format(msgs.locale, "pulsarDurationMinutes", nil)
+}
+
+// PulsarEditCollection says "Edit Collection"
+// in the language the app shows.
+//
+// Pulsar account feature.
+func PulsarEditCollection() string {
+	return Catalog.Say("pulsarEditCollection", nil)
+}
+
+// PulsarEditCollection says "Edit Collection"
+// in the language of msgs.
+//
+// Pulsar account feature.
+func (msgs Messages) PulsarEditCollection() string {
+	return Catalog.Format(msgs.locale, "pulsarEditCollection", nil)
+}
+
+// PulsarFavKindAlbum says "Album"
+// in the language the app shows.
+//
+// Pulsar account feature.
+func PulsarFavKindAlbum() string {
+	return Catalog.Say("pulsarFavKindAlbum", nil)
+}
+
+// PulsarFavKindAlbum says "Album"
+// in the language of msgs.
+//
+// Pulsar account feature.
+func (msgs Messages) PulsarFavKindAlbum() string {
+	return Catalog.Format(msgs.locale, "pulsarFavKindAlbum", nil)
+}
+
+// PulsarFavKindPlaylist says "Playlist"
+// in the language the app shows.
+//
+// Pulsar account feature.
+func PulsarFavKindPlaylist() string {
+	return Catalog.Say("pulsarFavKindPlaylist", nil)
+}
+
+// PulsarFavKindPlaylist says "Playlist"
+// in the language of msgs.
+//
+// Pulsar account feature.
+func (msgs Messages) PulsarFavKindPlaylist() string {
+	return Catalog.Format(msgs.locale, "pulsarFavKindPlaylist", nil)
+}
+
+// PulsarFavKindTrack says "Track"
+// in the language the app shows.
+//
+// Pulsar account feature.
+func PulsarFavKindTrack() string {
+	return Catalog.Say("pulsarFavKindTrack", nil)
+}
+
+// PulsarFavKindTrack says "Track"
+// in the language of msgs.
+//
+// Pulsar account feature.
+func (msgs Messages) PulsarFavKindTrack() string {
+	return Catalog.Format(msgs.locale, "pulsarFavKindTrack", nil)
+}
+
+// PulsarFavoriteRemoved says "Removed from favorites"
+// in the language the app shows.
+//
+// Pulsar account feature.
+func PulsarFavoriteRemoved() string {
+	return Catalog.Say("pulsarFavoriteRemoved", nil)
+}
+
+// PulsarFavoriteRemoved says "Removed from favorites"
+// in the language of msgs.
+//
+// Pulsar account feature.
+func (msgs Messages) PulsarFavoriteRemoved() string {
+	return Catalog.Format(msgs.locale, "pulsarFavoriteRemoved", nil)
+}
+
+// PulsarFavorites says "Favorites"
+// in the language the app shows.
+//
+// Pulsar account feature.
+func PulsarFavorites() string {
+	return Catalog.Say("pulsarFavorites", nil)
+}
+
+// PulsarFavorites says "Favorites"
+// in the language of msgs.
+//
+// Pulsar account feature.
+func (msgs Messages) PulsarFavorites() string {
+	return Catalog.Format(msgs.locale, "pulsarFavorites", nil)
+}
+
+// PulsarFavoritesEmpty says "No favorites in this domain yet."
+// in the language the app shows.
+//
+// Pulsar account feature.
+func PulsarFavoritesEmpty() string {
+	return Catalog.Say("pulsarFavoritesEmpty", nil)
+}
+
+// PulsarFavoritesEmpty says "No favorites in this domain yet."
+// in the language of msgs.
+//
+// Pulsar account feature.
+func (msgs Messages) PulsarFavoritesEmpty() string {
+	return Catalog.Format(msgs.locale, "pulsarFavoritesEmpty", nil)
+}
+
+// PulsarHistory says "Recent History"
+// in the language the app shows.
+//
+// Pulsar account feature.
+func PulsarHistory() string {
+	return Catalog.Say("pulsarHistory", nil)
+}
+
+// PulsarHistory says "Recent History"
+// in the language of msgs.
+//
+// Pulsar account feature.
+func (msgs Messages) PulsarHistory() string {
+	return Catalog.Format(msgs.locale, "pulsarHistory", nil)
+}
+
+// PulsarHistoryEmpty says "No recent history."
+// in the language the app shows.
+//
+// Pulsar account feature.
+func PulsarHistoryEmpty() string {
+	return Catalog.Say("pulsarHistoryEmpty", nil)
+}
+
+// PulsarHistoryEmpty says "No recent history."
+// in the language of msgs.
+//
+// Pulsar account feature.
+func (msgs Messages) PulsarHistoryEmpty() string {
+	return Catalog.Format(msgs.locale, "pulsarHistoryEmpty", nil)
+}
+
+// PulsarItemAdded says "Added to collection"
+// in the language the app shows.
+//
+// Pulsar account feature.
+func PulsarItemAdded() string {
+	return Catalog.Say("pulsarItemAdded", nil)
+}
+
+// PulsarItemAdded says "Added to collection"
+// in the language of msgs.
+//
+// Pulsar account feature.
+func (msgs Messages) PulsarItemAdded() string {
+	return Catalog.Format(msgs.locale, "pulsarItemAdded", nil)
+}
+
+// PulsarItemRemoved says "Removed from collection"
+// in the language the app shows.
+//
+// Pulsar account feature.
+func PulsarItemRemoved() string {
+	return Catalog.Say("pulsarItemRemoved", nil)
+}
+
+// PulsarItemRemoved says "Removed from collection"
+// in the language of msgs.
+//
+// Pulsar account feature.
+func (msgs Messages) PulsarItemRemoved() string {
+	return Catalog.Format(msgs.locale, "pulsarItemRemoved", nil)
+}
+
+// PulsarItemSaved says "Saved"
+// in the language the app shows.
+//
+// Pulsar account feature.
+func PulsarItemSaved() string {
+	return Catalog.Say("pulsarItemSaved", nil)
+}
+
+// PulsarItemSaved says "Saved"
+// in the language of msgs.
+//
+// Pulsar account feature.
+func (msgs Messages) PulsarItemSaved() string {
+	return Catalog.Format(msgs.locale, "pulsarItemSaved", nil)
+}
+
+// PulsarManualScrobble says "Log Activity / Scrobble"
+// in the language the app shows.
+//
+// Pulsar account feature.
+func PulsarManualScrobble() string {
+	return Catalog.Say("pulsarManualScrobble", nil)
+}
+
+// PulsarManualScrobble says "Log Activity / Scrobble"
+// in the language of msgs.
+//
+// Pulsar account feature.
+func (msgs Messages) PulsarManualScrobble() string {
+	return Catalog.Format(msgs.locale, "pulsarManualScrobble", nil)
+}
+
+// PulsarNameRequired says "Name is required"
+// in the language the app shows.
+//
+// Pulsar account feature.
+func PulsarNameRequired() string {
+	return Catalog.Say("pulsarNameRequired", nil)
+}
+
+// PulsarNameRequired says "Name is required"
+// in the language of msgs.
+//
+// Pulsar account feature.
+func (msgs Messages) PulsarNameRequired() string {
+	return Catalog.Format(msgs.locale, "pulsarNameRequired", nil)
+}
+
+// PulsarNoResults says "No matching metadata found"
+// in the language the app shows.
+//
+// Pulsar account feature.
+func PulsarNoResults() string {
+	return Catalog.Say("pulsarNoResults", nil)
+}
+
+// PulsarNoResults says "No matching metadata found"
+// in the language of msgs.
+//
+// Pulsar account feature.
+func (msgs Messages) PulsarNoResults() string {
+	return Catalog.Format(msgs.locale, "pulsarNoResults", nil)
+}
+
+// PulsarNote says "Note"
+// in the language the app shows.
+//
+// Pulsar account feature.
+func PulsarNote() string {
+	return Catalog.Say("pulsarNote", nil)
+}
+
+// PulsarNote says "Note"
+// in the language of msgs.
+//
+// Pulsar account feature.
+func (msgs Messages) PulsarNote() string {
+	return Catalog.Format(msgs.locale, "pulsarNote", nil)
+}
+
+// PulsarNowPlaying says "Now Playing"
+// in the language the app shows.
+//
+// Pulsar account feature.
+func PulsarNowPlaying() string {
+	return Catalog.Say("pulsarNowPlaying", nil)
+}
+
+// PulsarNowPlaying says "Now Playing"
+// in the language of msgs.
+//
+// Pulsar account feature.
+func (msgs Messages) PulsarNowPlaying() string {
+	return Catalog.Format(msgs.locale, "pulsarNowPlaying", nil)
+}
+
+// PulsarNowPlayingEmpty says "Nothing playing"
+// in the language the app shows.
+//
+// Pulsar account feature.
+func PulsarNowPlayingEmpty() string {
+	return Catalog.Say("pulsarNowPlayingEmpty", nil)
+}
+
+// PulsarNowPlayingEmpty says "Nothing playing"
+// in the language of msgs.
+//
+// Pulsar account feature.
+func (msgs Messages) PulsarNowPlayingEmpty() string {
+	return Catalog.Format(msgs.locale, "pulsarNowPlayingEmpty", nil)
+}
+
+// PulsarNowPlayingPaused says "Paused"
+// in the language the app shows.
+//
+// Pulsar account feature.
+func PulsarNowPlayingPaused() string {
+	return Catalog.Say("pulsarNowPlayingPaused", nil)
+}
+
+// PulsarNowPlayingPaused says "Paused"
+// in the language of msgs.
+//
+// Pulsar account feature.
+func (msgs Messages) PulsarNowPlayingPaused() string {
+	return Catalog.Format(msgs.locale, "pulsarNowPlayingPaused", nil)
+}
+
+// PulsarNumberInvalid says "Enter a valid number"
+// in the language the app shows.
+//
+// Pulsar account feature.
+func PulsarNumberInvalid() string {
+	return Catalog.Say("pulsarNumberInvalid", nil)
+}
+
+// PulsarNumberInvalid says "Enter a valid number"
+// in the language of msgs.
+//
+// Pulsar account feature.
+func (msgs Messages) PulsarNumberInvalid() string {
+	return Catalog.Format(msgs.locale, "pulsarNumberInvalid", nil)
+}
+
+// PulsarOpenWork says "Open work"
+// in the language the app shows.
+//
+// Pulsar account feature.
+func PulsarOpenWork() string {
+	return Catalog.Say("pulsarOpenWork", nil)
+}
+
+// PulsarOpenWork says "Open work"
+// in the language of msgs.
+//
+// Pulsar account feature.
+func (msgs Messages) PulsarOpenWork() string {
+	return Catalog.Format(msgs.locale, "pulsarOpenWork", nil)
+}
+
+// PulsarOrEnterManually says "Or enter manually"
+// in the language the app shows.
+//
+// Pulsar account feature.
+func PulsarOrEnterManually() string {
+	return Catalog.Say("pulsarOrEnterManually", nil)
+}
+
+// PulsarOrEnterManually says "Or enter manually"
+// in the language of msgs.
+//
+// Pulsar account feature.
+func (msgs Messages) PulsarOrEnterManually() string {
+	return Catalog.Format(msgs.locale, "pulsarOrEnterManually", nil)
+}
+
+// PulsarProgressChapters says "Chapters"
+// in the language the app shows.
+//
+// Pulsar account feature.
+func PulsarProgressChapters() string {
+	return Catalog.Say("pulsarProgressChapters", nil)
+}
+
+// PulsarProgressChapters says "Chapters"
+// in the language of msgs.
+//
+// Pulsar account feature.
+func (msgs Messages) PulsarProgressChapters() string {
+	return Catalog.Format(msgs.locale, "pulsarProgressChapters", nil)
+}
+
+// PulsarProgressVolumes says "Volumes"
+// in the language the app shows.
+//
+// Pulsar account feature.
+func PulsarProgressVolumes() string {
+	return Catalog.Say("pulsarProgressVolumes", nil)
+}
+
+// PulsarProgressVolumes says "Volumes"
+// in the language of msgs.
+//
+// Pulsar account feature.
+func (msgs Messages) PulsarProgressVolumes() string {
+	return Catalog.Format(msgs.locale, "pulsarProgressVolumes", nil)
+}
+
+// PulsarRating says "Rating"
+// in the language the app shows.
+//
+// Pulsar account feature.
+func PulsarRating() string {
+	return Catalog.Say("pulsarRating", nil)
+}
+
+// PulsarRating says "Rating"
+// in the language of msgs.
+//
+// Pulsar account feature.
+func (msgs Messages) PulsarRating() string {
+	return Catalog.Format(msgs.locale, "pulsarRating", nil)
+}
+
+// PulsarRemoveFavorite says "Remove from Favorites"
+// in the language the app shows.
+//
+// Pulsar account feature.
+func PulsarRemoveFavorite() string {
+	return Catalog.Say("pulsarRemoveFavorite", nil)
+}
+
+// PulsarRemoveFavorite says "Remove from Favorites"
+// in the language of msgs.
+//
+// Pulsar account feature.
+func (msgs Messages) PulsarRemoveFavorite() string {
+	return Catalog.Format(msgs.locale, "pulsarRemoveFavorite", nil)
+}
+
+// PulsarRemoveItem says "Remove from Collection"
+// in the language the app shows.
+//
+// Pulsar account feature.
+func PulsarRemoveItem() string {
+	return Catalog.Say("pulsarRemoveItem", nil)
+}
+
+// PulsarRemoveItem says "Remove from Collection"
+// in the language of msgs.
+//
+// Pulsar account feature.
+func (msgs Messages) PulsarRemoveItem() string {
+	return Catalog.Format(msgs.locale, "pulsarRemoveItem", nil)
+}
+
+// PulsarRemoveItemConfirm says "Remove this item from the collection?"
+// in the language the app shows.
+//
+// Pulsar account feature.
+func PulsarRemoveItemConfirm() string {
+	return Catalog.Say("pulsarRemoveItemConfirm", nil)
+}
+
+// PulsarRemoveItemConfirm says "Remove this item from the collection?"
+// in the language of msgs.
+//
+// Pulsar account feature.
+func (msgs Messages) PulsarRemoveItemConfirm() string {
+	return Catalog.Format(msgs.locale, "pulsarRemoveItemConfirm", nil)
+}
+
+// PulsarScrobbleDelete says "Delete scrobble"
+// in the language the app shows.
+//
+// Pulsar account feature.
+func PulsarScrobbleDelete() string {
+	return Catalog.Say("pulsarScrobbleDelete", nil)
+}
+
+// PulsarScrobbleDelete says "Delete scrobble"
+// in the language of msgs.
+//
+// Pulsar account feature.
+func (msgs Messages) PulsarScrobbleDelete() string {
+	return Catalog.Format(msgs.locale, "pulsarScrobbleDelete", nil)
+}
+
+// PulsarScrobbleDeleted says "Scrobble deleted"
+// in the language the app shows.
+//
+// Pulsar account feature.
+func PulsarScrobbleDeleted() string {
+	return Catalog.Say("pulsarScrobbleDeleted", nil)
+}
+
+// PulsarScrobbleDeleted says "Scrobble deleted"
+// in the language of msgs.
+//
+// Pulsar account feature.
+func (msgs Messages) PulsarScrobbleDeleted() string {
+	return Catalog.Format(msgs.locale, "pulsarScrobbleDeleted", nil)
+}
+
+// PulsarScrobbleLogged says "Scrobble logged"
+// in the language the app shows.
+//
+// Pulsar account feature.
+func PulsarScrobbleLogged() string {
+	return Catalog.Say("pulsarScrobbleLogged", nil)
+}
+
+// PulsarScrobbleLogged says "Scrobble logged"
+// in the language of msgs.
+//
+// Pulsar account feature.
+func (msgs Messages) PulsarScrobbleLogged() string {
+	return Catalog.Format(msgs.locale, "pulsarScrobbleLogged", nil)
+}
+
+// PulsarSearch says "Search"
+// in the language the app shows.
+//
+// Pulsar account feature.
+func PulsarSearch() string {
+	return Catalog.Say("pulsarSearch", nil)
+}
+
+// PulsarSearch says "Search"
+// in the language of msgs.
+//
+// Pulsar account feature.
+func (msgs Messages) PulsarSearch() string {
+	return Catalog.Format(msgs.locale, "pulsarSearch", nil)
+}
+
+// PulsarSearchHint says "Search title, artist, anime, game, book..."
+// in the language the app shows.
+//
+// Pulsar account feature.
+func PulsarSearchHint() string {
+	return Catalog.Say("pulsarSearchHint", nil)
+}
+
+// PulsarSearchHint says "Search title, artist, anime, game, book..."
+// in the language of msgs.
+//
+// Pulsar account feature.
+func (msgs Messages) PulsarSearchHint() string {
+	return Catalog.Format(msgs.locale, "pulsarSearchHint", nil)
+}
+
+// PulsarSearchMetadata says "Search Solink metadata"
+// in the language the app shows.
+//
+// Pulsar account feature.
+func PulsarSearchMetadata() string {
+	return Catalog.Say("pulsarSearchMetadata", nil)
+}
+
+// PulsarSearchMetadata says "Search Solink metadata"
+// in the language of msgs.
+//
+// Pulsar account feature.
+func (msgs Messages) PulsarSearchMetadata() string {
+	return Catalog.Format(msgs.locale, "pulsarSearchMetadata", nil)
+}
+
+// PulsarSignInHint says "Sign in to manage Pulsar."
+// in the language the app shows.
+//
+// Pulsar account feature.
+func PulsarSignInHint() string {
+	return Catalog.Say("pulsarSignInHint", nil)
+}
+
+// PulsarSignInHint says "Sign in to manage Pulsar."
+// in the language of msgs.
+//
+// Pulsar account feature.
+func (msgs Messages) PulsarSignInHint() string {
+	return Catalog.Format(msgs.locale, "pulsarSignInHint", nil)
+}
+
+// PulsarStats says "Media Stats"
+// in the language the app shows.
+//
+// Pulsar account feature.
+func PulsarStats() string {
+	return Catalog.Say("pulsarStats", nil)
+}
+
+// PulsarStats says "Media Stats"
+// in the language of msgs.
+//
+// Pulsar account feature.
+func (msgs Messages) PulsarStats() string {
+	return Catalog.Format(msgs.locale, "pulsarStats", nil)
+}
+
+// PulsarStatsEmpty says "No media activity recorded yet."
+// in the language the app shows.
+//
+// Pulsar account feature.
+func PulsarStatsEmpty() string {
+	return Catalog.Say("pulsarStatsEmpty", nil)
+}
+
+// PulsarStatsEmpty says "No media activity recorded yet."
+// in the language of msgs.
+//
+// Pulsar account feature.
+func (msgs Messages) PulsarStatsEmpty() string {
+	return Catalog.Format(msgs.locale, "pulsarStatsEmpty", nil)
+}
+
+// PulsarStatus says "Status"
+// in the language the app shows.
+//
+// Pulsar account feature.
+func PulsarStatus() string {
+	return Catalog.Say("pulsarStatus", nil)
+}
+
+// PulsarStatus says "Status"
+// in the language of msgs.
+//
+// Pulsar account feature.
+func (msgs Messages) PulsarStatus() string {
+	return Catalog.Format(msgs.locale, "pulsarStatus", nil)
+}
+
+// PulsarStatusNone says "Untracked"
+// in the language the app shows.
+//
+// Pulsar account feature.
+func PulsarStatusNone() string {
+	return Catalog.Say("pulsarStatusNone", nil)
+}
+
+// PulsarStatusNone says "Untracked"
+// in the language of msgs.
+//
+// Pulsar account feature.
+func (msgs Messages) PulsarStatusNone() string {
+	return Catalog.Format(msgs.locale, "pulsarStatusNone", nil)
+}
+
+// PulsarTabActivity says "Activity"
+// in the language the app shows.
+//
+// Pulsar account feature.
+func PulsarTabActivity() string {
+	return Catalog.Say("pulsarTabActivity", nil)
+}
+
+// PulsarTabActivity says "Activity"
+// in the language of msgs.
+//
+// Pulsar account feature.
+func (msgs Messages) PulsarTabActivity() string {
+	return Catalog.Format(msgs.locale, "pulsarTabActivity", nil)
+}
+
+// PulsarTabManage says "Manage"
+// in the language the app shows.
+//
+// Pulsar account feature.
+func PulsarTabManage() string {
+	return Catalog.Say("pulsarTabManage", nil)
+}
+
+// PulsarTabManage says "Manage"
+// in the language of msgs.
+//
+// Pulsar account feature.
+func (msgs Messages) PulsarTabManage() string {
+	return Catalog.Format(msgs.locale, "pulsarTabManage", nil)
+}
+
+// PulsarTitleRequired says "Title is required"
+// in the language the app shows.
+//
+// Pulsar account feature.
+func PulsarTitleRequired() string {
+	return Catalog.Say("pulsarTitleRequired", nil)
+}
+
+// PulsarTitleRequired says "Title is required"
+// in the language of msgs.
+//
+// Pulsar account feature.
+func (msgs Messages) PulsarTitleRequired() string {
+	return Catalog.Format(msgs.locale, "pulsarTitleRequired", nil)
+}
+
+// PulsarTopCreators says "Top Creators"
+// in the language the app shows.
+//
+// Pulsar account feature.
+func PulsarTopCreators() string {
+	return Catalog.Say("pulsarTopCreators", nil)
+}
+
+// PulsarTopCreators says "Top Creators"
+// in the language of msgs.
+//
+// Pulsar account feature.
+func (msgs Messages) PulsarTopCreators() string {
+	return Catalog.Format(msgs.locale, "pulsarTopCreators", nil)
+}
+
+// PulsarTopWorks says "Top Works"
+// in the language the app shows.
+//
+// Pulsar account feature.
+func PulsarTopWorks() string {
+	return Catalog.Say("pulsarTopWorks", nil)
+}
+
+// PulsarTopWorks says "Top Works"
+// in the language of msgs.
+//
+// Pulsar account feature.
+func (msgs Messages) PulsarTopWorks() string {
+	return Catalog.Format(msgs.locale, "pulsarTopWorks", nil)
+}
+
+// PulsarTotalScrobbles says "Plays"
+// in the language the app shows.
+//
+// Pulsar account feature.
+func PulsarTotalScrobbles() string {
+	return Catalog.Say("pulsarTotalScrobbles", nil)
+}
+
+// PulsarTotalScrobbles says "Plays"
+// in the language of msgs.
+//
+// Pulsar account feature.
+func (msgs Messages) PulsarTotalScrobbles() string {
+	return Catalog.Format(msgs.locale, "pulsarTotalScrobbles", nil)
+}
+
+// PulsarTotalTime says "Time"
+// in the language the app shows.
+//
+// Pulsar account feature.
+func PulsarTotalTime() string {
+	return Catalog.Say("pulsarTotalTime", nil)
+}
+
+// PulsarTotalTime says "Time"
+// in the language of msgs.
+//
+// Pulsar account feature.
+func (msgs Messages) PulsarTotalTime() string {
+	return Catalog.Format(msgs.locale, "pulsarTotalTime", nil)
+}
+
+// PulsarTrackWork says "Track Work"
+// in the language the app shows.
+//
+// Pulsar account feature.
+func PulsarTrackWork() string {
+	return Catalog.Say("pulsarTrackWork", nil)
+}
+
+// PulsarTrackWork says "Track Work"
+// in the language of msgs.
+//
+// Pulsar account feature.
+func (msgs Messages) PulsarTrackWork() string {
+	return Catalog.Format(msgs.locale, "pulsarTrackWork", nil)
+}
+
+// PulsarWorkCaption says "Episode / Chapter / Progress"
+// in the language the app shows.
+//
+// Pulsar account feature.
+func PulsarWorkCaption() string {
+	return Catalog.Say("pulsarWorkCaption", nil)
+}
+
+// PulsarWorkCaption says "Episode / Chapter / Progress"
+// in the language of msgs.
+//
+// Pulsar account feature.
+func (msgs Messages) PulsarWorkCaption() string {
+	return Catalog.Format(msgs.locale, "pulsarWorkCaption", nil)
+}
+
+// PulsarWorkStatuses says "Work Statuses"
+// in the language the app shows.
+//
+// Pulsar account feature.
+func PulsarWorkStatuses() string {
+	return Catalog.Say("pulsarWorkStatuses", nil)
+}
+
+// PulsarWorkStatuses says "Work Statuses"
+// in the language of msgs.
+//
+// Pulsar account feature.
+func (msgs Messages) PulsarWorkStatuses() string {
+	return Catalog.Format(msgs.locale, "pulsarWorkStatuses", nil)
+}
+
+// PulsarWorkStatusesEmpty says "No tracked works yet."
+// in the language the app shows.
+//
+// Pulsar account feature.
+func PulsarWorkStatusesEmpty() string {
+	return Catalog.Say("pulsarWorkStatusesEmpty", nil)
+}
+
+// PulsarWorkStatusesEmpty says "No tracked works yet."
+// in the language of msgs.
+//
+// Pulsar account feature.
+func (msgs Messages) PulsarWorkStatusesEmpty() string {
+	return Catalog.Format(msgs.locale, "pulsarWorkStatusesEmpty", nil)
+}
+
+// PulsarWorkSubtitle says "Creator / Subtitle"
+// in the language the app shows.
+//
+// Pulsar account feature.
+func PulsarWorkSubtitle() string {
+	return Catalog.Say("pulsarWorkSubtitle", nil)
+}
+
+// PulsarWorkSubtitle says "Creator / Subtitle"
+// in the language of msgs.
+//
+// Pulsar account feature.
+func (msgs Messages) PulsarWorkSubtitle() string {
+	return Catalog.Format(msgs.locale, "pulsarWorkSubtitle", nil)
+}
+
+// PulsarWorkTitle says "Title"
+// in the language the app shows.
+//
+// Pulsar account feature.
+func PulsarWorkTitle() string {
+	return Catalog.Say("pulsarWorkTitle", nil)
+}
+
+// PulsarWorkTitle says "Title"
+// in the language of msgs.
+//
+// Pulsar account feature.
+func (msgs Messages) PulsarWorkTitle() string {
+	return Catalog.Format(msgs.locale, "pulsarWorkTitle", nil)
+}
+
+// PulsarWorkTracked says "Work tracked"
+// in the language the app shows.
+//
+// Pulsar account feature.
+func PulsarWorkTracked() string {
+	return Catalog.Say("pulsarWorkTracked", nil)
+}
+
+// PulsarWorkTracked says "Work tracked"
+// in the language of msgs.
+//
+// Pulsar account feature.
+func (msgs Messages) PulsarWorkTracked() string {
+	return Catalog.Format(msgs.locale, "pulsarWorkTracked", nil)
+}
+
+// PulsarRatingsCount says "Ratings"
+// in the language the app shows.
+//
+// Pulsar account feature.
+func PulsarRatingsCount() string {
+	return Catalog.Say("pulsarRatingsCount", nil)
+}
+
+// PulsarRatingsCount says "Ratings"
+// in the language of msgs.
+//
+// Pulsar account feature.
+func (msgs Messages) PulsarRatingsCount() string {
+	return Catalog.Format(msgs.locale, "pulsarRatingsCount", nil)
+}
+
+// PulsarReviewDeleted says "Review deleted"
+// in the language the app shows.
+//
+// Pulsar account feature.
+func PulsarReviewDeleted() string {
+	return Catalog.Say("pulsarReviewDeleted", nil)
+}
+
+// PulsarReviewDeleted says "Review deleted"
+// in the language of msgs.
+//
+// Pulsar account feature.
+func (msgs Messages) PulsarReviewDeleted() string {
+	return Catalog.Format(msgs.locale, "pulsarReviewDeleted", nil)
+}
+
+// PulsarReviewRequired says "Enter a rating or a review"
+// in the language the app shows.
+//
+// Pulsar account feature.
+func PulsarReviewRequired() string {
+	return Catalog.Say("pulsarReviewRequired", nil)
+}
+
+// PulsarReviewRequired says "Enter a rating or a review"
+// in the language of msgs.
+//
+// Pulsar account feature.
+func (msgs Messages) PulsarReviewRequired() string {
+	return Catalog.Format(msgs.locale, "pulsarReviewRequired", nil)
+}
+
+// PulsarReviewSaved says "Review saved"
+// in the language the app shows.
+//
+// Pulsar account feature.
+func PulsarReviewSaved() string {
+	return Catalog.Say("pulsarReviewSaved", nil)
+}
+
+// PulsarReviewSaved says "Review saved"
+// in the language of msgs.
+//
+// Pulsar account feature.
+func (msgs Messages) PulsarReviewSaved() string {
+	return Catalog.Format(msgs.locale, "pulsarReviewSaved", nil)
+}
+
+// PulsarTrackers says "Trackers"
+// in the language the app shows.
+//
+// Pulsar account feature.
+func PulsarTrackers() string {
+	return Catalog.Say("pulsarTrackers", nil)
+}
+
+// PulsarTrackers says "Trackers"
+// in the language of msgs.
+//
+// Pulsar account feature.
+func (msgs Messages) PulsarTrackers() string {
+	return Catalog.Format(msgs.locale, "pulsarTrackers", nil)
+}
+
+// WorkDetailAllReviews says "All Reviews"
+// in the language the app shows.
+//
+// Pulsar account feature.
+func WorkDetailAllReviews() string {
+	return Catalog.Say("workDetailAllReviews", nil)
+}
+
+// WorkDetailAllReviews says "All Reviews"
+// in the language of msgs.
+//
+// Pulsar account feature.
+func (msgs Messages) WorkDetailAllReviews() string {
+	return Catalog.Format(msgs.locale, "workDetailAllReviews", nil)
+}
+
+// WorkDetailAverageRating says "Average rating"
+// in the language the app shows.
+//
+// Pulsar account feature.
+func WorkDetailAverageRating() string {
+	return Catalog.Say("workDetailAverageRating", nil)
+}
+
+// WorkDetailAverageRating says "Average rating"
+// in the language of msgs.
+//
+// Pulsar account feature.
+func (msgs Messages) WorkDetailAverageRating() string {
+	return Catalog.Format(msgs.locale, "workDetailAverageRating", nil)
+}
+
+// WorkDetailDeleteReview says "Delete review"
+// in the language the app shows.
+//
+// Pulsar account feature.
+func WorkDetailDeleteReview() string {
+	return Catalog.Say("workDetailDeleteReview", nil)
+}
+
+// WorkDetailDeleteReview says "Delete review"
+// in the language of msgs.
+//
+// Pulsar account feature.
+func (msgs Messages) WorkDetailDeleteReview() string {
+	return Catalog.Format(msgs.locale, "workDetailDeleteReview", nil)
+}
+
+// WorkDetailDuration says "Duration"
+// in the language the app shows.
+//
+// Pulsar account feature.
+func WorkDetailDuration() string {
+	return Catalog.Say("workDetailDuration", nil)
+}
+
+// WorkDetailDuration says "Duration"
+// in the language of msgs.
+//
+// Pulsar account feature.
+func (msgs Messages) WorkDetailDuration() string {
+	return Catalog.Format(msgs.locale, "workDetailDuration", nil)
+}
+
+// WorkDetailNoReviews says "No reviews yet"
+// in the language the app shows.
+//
+// Pulsar account feature.
+func WorkDetailNoReviews() string {
+	return Catalog.Say("workDetailNoReviews", nil)
+}
+
+// WorkDetailNoReviews says "No reviews yet"
+// in the language of msgs.
+//
+// Pulsar account feature.
+func (msgs Messages) WorkDetailNoReviews() string {
+	return Catalog.Format(msgs.locale, "workDetailNoReviews", nil)
+}
+
+// WorkDetailNoReviewsHint says "Be the first to share your thoughts on this work."
+// in the language the app shows.
+//
+// Pulsar account feature.
+func WorkDetailNoReviewsHint() string {
+	return Catalog.Say("workDetailNoReviewsHint", nil)
+}
+
+// WorkDetailNoReviewsHint says "Be the first to share your thoughts on this work."
+// in the language of msgs.
+//
+// Pulsar account feature.
+func (msgs Messages) WorkDetailNoReviewsHint() string {
+	return Catalog.Format(msgs.locale, "workDetailNoReviewsHint", nil)
+}
+
+// WorkDetailOverview says "Overview"
+// in the language the app shows.
+//
+// Pulsar account feature.
+func WorkDetailOverview() string {
+	return Catalog.Say("workDetailOverview", nil)
+}
+
+// WorkDetailOverview says "Overview"
+// in the language of msgs.
+//
+// Pulsar account feature.
+func (msgs Messages) WorkDetailOverview() string {
+	return Catalog.Format(msgs.locale, "workDetailOverview", nil)
+}
+
+// WorkDetailRatingDistribution says "Rating Distribution"
+// in the language the app shows.
+//
+// Pulsar account feature.
+func WorkDetailRatingDistribution() string {
+	return Catalog.Say("workDetailRatingDistribution", nil)
+}
+
+// WorkDetailRatingDistribution says "Rating Distribution"
+// in the language of msgs.
+//
+// Pulsar account feature.
+func (msgs Messages) WorkDetailRatingDistribution() string {
+	return Catalog.Format(msgs.locale, "workDetailRatingDistribution", nil)
+}
+
+// WorkDetailReleaseDate says "Released"
+// in the language the app shows.
+//
+// Pulsar account feature.
+func WorkDetailReleaseDate() string {
+	return Catalog.Say("workDetailReleaseDate", nil)
+}
+
+// WorkDetailReleaseDate says "Released"
+// in the language of msgs.
+//
+// Pulsar account feature.
+func (msgs Messages) WorkDetailReleaseDate() string {
+	return Catalog.Format(msgs.locale, "workDetailReleaseDate", nil)
+}
+
+// WorkDetailReviewHint says "Share your thoughts (optional)"
+// in the language the app shows.
+//
+// Pulsar account feature.
+func WorkDetailReviewHint() string {
+	return Catalog.Say("workDetailReviewHint", nil)
+}
+
+// WorkDetailReviewHint says "Share your thoughts (optional)"
+// in the language of msgs.
+//
+// Pulsar account feature.
+func (msgs Messages) WorkDetailReviewHint() string {
+	return Catalog.Format(msgs.locale, "workDetailReviewHint", nil)
+}
+
+// WorkDetailTitle says "Work Details"
+// in the language the app shows.
+//
+// Pulsar account feature.
+func WorkDetailTitle() string {
+	return Catalog.Say("workDetailTitle", nil)
+}
+
+// WorkDetailTitle says "Work Details"
+// in the language of msgs.
+//
+// Pulsar account feature.
+func (msgs Messages) WorkDetailTitle() string {
+	return Catalog.Format(msgs.locale, "workDetailTitle", nil)
+}
+
+// WorkDetailYourReview says "Your review"
+// in the language the app shows.
+//
+// Pulsar account feature.
+func WorkDetailYourReview() string {
+	return Catalog.Say("workDetailYourReview", nil)
+}
+
+// WorkDetailYourReview says "Your review"
+// in the language of msgs.
+//
+// Pulsar account feature.
+func (msgs Messages) WorkDetailYourReview() string {
+	return Catalog.Format(msgs.locale, "workDetailYourReview", nil)
+}
+
+// PulsarScrobbleDeleteConfirm says "Delete this scrobble?"
+// in the language the app shows.
+//
+// Pulsar account feature.
+func PulsarScrobbleDeleteConfirm() string {
+	return Catalog.Say("pulsarScrobbleDeleteConfirm", nil)
+}
+
+// PulsarScrobbleDeleteConfirm says "Delete this scrobble?"
+// in the language of msgs.
+//
+// Pulsar account feature.
+func (msgs Messages) PulsarScrobbleDeleteConfirm() string {
+	return Catalog.Format(msgs.locale, "pulsarScrobbleDeleteConfirm", nil)
+}
+
+// ActivationTitle says "Account activation"
+// in the language the app shows.
+//
+// Activation screen title.
+func ActivationTitle() string {
+	return Catalog.Say("activationTitle", nil)
+}
+
+// ActivationTitle says "Account activation"
+// in the language of msgs.
+//
+// Activation screen title.
+func (msgs Messages) ActivationTitle() string {
+	return Catalog.Format(msgs.locale, "activationTitle", nil)
+}
+
+// ActivationDescription says "Complete the remaining requirements to unlock your account."
+// in the language the app shows.
+//
+// Activation description.
+func ActivationDescription() string {
+	return Catalog.Say("activationDescription", nil)
+}
+
+// ActivationDescription says "Complete the remaining requirements to unlock your account."
+// in the language of msgs.
+//
+// Activation description.
+func (msgs Messages) ActivationDescription() string {
+	return Catalog.Format(msgs.locale, "activationDescription", nil)
+}
+
+// ActivationActiveMessage says "Your account is active. Your completed activation requirements are shown below."
+// in the language the app shows.
+//
+// Activated notice.
+func ActivationActiveMessage() string {
+	return Catalog.Say("activationActiveMessage", nil)
+}
+
+// ActivationActiveMessage says "Your account is active. Your completed activation requirements are shown below."
+// in the language of msgs.
+//
+// Activated notice.
+func (msgs Messages) ActivationActiveMessage() string {
+	return Catalog.Format(msgs.locale, "activationActiveMessage", nil)
+}
+
+// ActivationLoadError says "Unable to load activation requirements."
+// in the language the app shows.
+//
+// Activation load error.
+func ActivationLoadError() string {
+	return Catalog.Say("activationLoadError", nil)
+}
+
+// ActivationLoadError says "Unable to load activation requirements."
+// in the language of msgs.
+//
+// Activation load error.
+func (msgs Messages) ActivationLoadError() string {
+	return Catalog.Format(msgs.locale, "activationLoadError", nil)
+}
+
+// ActivationVerifyContact says "Verify your contact"
+// in the language the app shows.
+//
+// Activation requirement.
+func ActivationVerifyContact() string {
+	return Catalog.Say("activationVerifyContact", nil)
+}
+
+// ActivationVerifyContact says "Verify your contact"
+// in the language of msgs.
+//
+// Activation requirement.
+func (msgs Messages) ActivationVerifyContact() string {
+	return Catalog.Format(msgs.locale, "activationVerifyContact", nil)
+}
+
+// ActivationVerifyContactHint says "Use the verification link we sent you."
+// in the language the app shows.
+//
+// Activation requirement hint.
+func ActivationVerifyContactHint() string {
+	return Catalog.Say("activationVerifyContactHint", nil)
+}
+
+// ActivationVerifyContactHint says "Use the verification link we sent you."
+// in the language of msgs.
+//
+// Activation requirement hint.
+func (msgs Messages) ActivationVerifyContactHint() string {
+	return Catalog.Format(msgs.locale, "activationVerifyContactHint", nil)
+}
+
+// ActivationComplete says "Complete"
+// in the language the app shows.
+//
+// Activation requirement status.
+func ActivationComplete() string {
+	return Catalog.Say("activationComplete", nil)
+}
+
+// ActivationComplete says "Complete"
+// in the language of msgs.
+//
+// Activation requirement status.
+func (msgs Messages) ActivationComplete() string {
+	return Catalog.Format(msgs.locale, "activationComplete", nil)
+}
+
+// ActivationPassed says "Passed"
+// in the language the app shows.
+//
+// Activation test status.
+func ActivationPassed() string {
+	return Catalog.Say("activationPassed", nil)
+}
+
+// ActivationPassed says "Passed"
+// in the language of msgs.
+//
+// Activation test status.
+func (msgs Messages) ActivationPassed() string {
+	return Catalog.Format(msgs.locale, "activationPassed", nil)
+}
+
+// ActivationRequired says "Required before activation"
+// in the language the app shows.
+//
+// Activation test status.
+func ActivationRequired() string {
+	return Catalog.Say("activationRequired", nil)
+}
+
+// ActivationRequired says "Required before activation"
+// in the language of msgs.
+//
+// Activation test status.
+func (msgs Messages) ActivationRequired() string {
+	return Catalog.Format(msgs.locale, "activationRequired", nil)
+}
+
+// ActivationNotAvailable says "Not currently available"
+// in the language the app shows.
+//
+// Activation test status.
+func ActivationNotAvailable() string {
+	return Catalog.Say("activationNotAvailable", nil)
+}
+
+// ActivationNotAvailable says "Not currently available"
+// in the language of msgs.
+//
+// Activation test status.
+func (msgs Messages) ActivationNotAvailable() string {
+	return Catalog.Format(msgs.locale, "activationNotAvailable", nil)
+}
+
+// ActivationMaxAttemptsReached says "Maximum attempts reached"
+// in the language the app shows.
+//
+// Activation test status.
+func ActivationMaxAttemptsReached() string {
+	return Catalog.Say("activationMaxAttemptsReached", nil)
+}
+
+// ActivationMaxAttemptsReached says "Maximum attempts reached"
+// in the language of msgs.
+//
+// Activation test status.
+func (msgs Messages) ActivationMaxAttemptsReached() string {
+	return Catalog.Format(msgs.locale, "activationMaxAttemptsReached", nil)
+}
+
+// ActivationRemainingAttempts says "Attempts: {used}/{max}"
+// in the language the app shows.
+//
+// Activation test attempts.
+func ActivationRemainingAttempts(used string, max string) string {
+	return Catalog.Say("activationRemainingAttempts", map[string]any{"used": used, "max": max})
+}
+
+// ActivationRemainingAttempts says "Attempts: {used}/{max}"
+// in the language of msgs.
+//
+// Activation test attempts.
+func (msgs Messages) ActivationRemainingAttempts(used string, max string) string {
+	return Catalog.Format(msgs.locale, "activationRemainingAttempts", map[string]any{"used": used, "max": max})
+}
+
+// ActivationTakeTest says "Take test"
+// in the language the app shows.
+//
+// Activation action.
+func ActivationTakeTest() string {
+	return Catalog.Say("activationTakeTest", nil)
+}
+
+// ActivationTakeTest says "Take test"
+// in the language of msgs.
+//
+// Activation action.
+func (msgs Messages) ActivationTakeTest() string {
+	return Catalog.Format(msgs.locale, "activationTakeTest", nil)
+}
+
+// ActivationTestsBypassed says "An invitation has waived the test requirement."
+// in the language the app shows.
+//
+// Activation bypassed note.
+func ActivationTestsBypassed() string {
+	return Catalog.Say("activationTestsBypassed", nil)
+}
+
+// ActivationTestsBypassed says "An invitation has waived the test requirement."
+// in the language of msgs.
+//
+// Activation bypassed note.
+func (msgs Messages) ActivationTestsBypassed() string {
+	return Catalog.Format(msgs.locale, "activationTestsBypassed", nil)
+}
+
+// ActivationAffiliationTitle says "Have an affiliation code?"
+// in the language the app shows.
+//
+// Activation section.
+func ActivationAffiliationTitle() string {
+	return Catalog.Say("activationAffiliationTitle", nil)
+}
+
+// ActivationAffiliationTitle says "Have an affiliation code?"
+// in the language of msgs.
+//
+// Activation section.
+func (msgs Messages) ActivationAffiliationTitle() string {
+	return Catalog.Format(msgs.locale, "activationAffiliationTitle", nil)
+}
+
+// ActivationAffiliationHint says "Use a registration invitation code to skip eligible entry tests."
+// in the language the app shows.
+//
+// Activation invite hint.
+func ActivationAffiliationHint() string {
+	return Catalog.Say("activationAffiliationHint", nil)
+}
+
+// ActivationAffiliationHint says "Use a registration invitation code to skip eligible entry tests."
+// in the language of msgs.
+//
+// Activation invite hint.
+func (msgs Messages) ActivationAffiliationHint() string {
+	return Catalog.Format(msgs.locale, "activationAffiliationHint", nil)
+}
+
+// ActivationAffiliationPlaceholder says "Enter affiliation code"
+// in the language the app shows.
+//
+// Activation invite placeholder.
+func ActivationAffiliationPlaceholder() string {
+	return Catalog.Say("activationAffiliationPlaceholder", nil)
+}
+
+// ActivationAffiliationPlaceholder says "Enter affiliation code"
+// in the language of msgs.
+//
+// Activation invite placeholder.
+func (msgs Messages) ActivationAffiliationPlaceholder() string {
+	return Catalog.Format(msgs.locale, "activationAffiliationPlaceholder", nil)
+}
+
+// ActivationUseCode says "Use code"
+// in the language the app shows.
+//
+// Activation invite action.
+func ActivationUseCode() string {
+	return Catalog.Say("activationUseCode", nil)
+}
+
+// ActivationUseCode says "Use code"
+// in the language of msgs.
+//
+// Activation invite action.
+func (msgs Messages) ActivationUseCode() string {
+	return Catalog.Format(msgs.locale, "activationUseCode", nil)
+}
+
+// ActivationInviteApplied says "Your invitation code was applied. Complete any remaining account requirements to activate."
+// in the language the app shows.
+//
+// Activation invite success.
+func ActivationInviteApplied() string {
+	return Catalog.Say("activationInviteApplied", nil)
+}
+
+// ActivationInviteApplied says "Your invitation code was applied. Complete any remaining account requirements to activate."
+// in the language of msgs.
+//
+// Activation invite success.
+func (msgs Messages) ActivationInviteApplied() string {
+	return Catalog.Format(msgs.locale, "activationInviteApplied", nil)
+}
+
+// ActivationInviteActivated says "Your invitation code has activated this account."
+// in the language the app shows.
+//
+// Activation invite activated.
+func ActivationInviteActivated() string {
+	return Catalog.Say("activationInviteActivated", nil)
+}
+
+// ActivationInviteActivated says "Your invitation code has activated this account."
+// in the language of msgs.
+//
+// Activation invite activated.
+func (msgs Messages) ActivationInviteActivated() string {
+	return Catalog.Format(msgs.locale, "activationInviteActivated", nil)
+}
+
+// ActivationRequirementCount says "{completed}/{required} requirements complete"
+// in the language the app shows.
+//
+// Activation requirement progress.
+func ActivationRequirementCount(completed string, required string) string {
+	return Catalog.Say("activationRequirementCount", map[string]any{"completed": completed, "required": required})
+}
+
+// ActivationRequirementCount says "{completed}/{required} requirements complete"
+// in the language of msgs.
+//
+// Activation requirement progress.
+func (msgs Messages) ActivationRequirementCount(completed string, required string) string {
+	return Catalog.Format(msgs.locale, "activationRequirementCount", map[string]any{"completed": completed, "required": required})
+}
+
+// ActivationSignInBody says "Sign in to view and complete your account activation requirements."
+// in the language the app shows.
+//
+// Activation sign-in state.
+func ActivationSignInBody() string {
+	return Catalog.Say("activationSignInBody", nil)
+}
+
+// ActivationSignInBody says "Sign in to view and complete your account activation requirements."
+// in the language of msgs.
+//
+// Activation sign-in state.
+func (msgs Messages) ActivationSignInBody() string {
+	return Catalog.Format(msgs.locale, "activationSignInBody", nil)
+}
+
+// StorageSettings says "Storage & Access"
+// in the language the app shows.
+//
+// Storage & Access settings.
+func StorageSettings() string {
+	return Catalog.Say("storageSettings", nil)
+}
+
+// StorageSettings says "Storage & Access"
+// in the language of msgs.
+//
+// Storage & Access settings.
+func (msgs Messages) StorageSettings() string {
+	return Catalog.Format(msgs.locale, "storageSettings", nil)
+}
+
+// StorageSettingsDescription says "Manage WebDAV tokens, S3 keys, and storage pools"
+// in the language the app shows.
+//
+// Storage & Access settings.
+func StorageSettingsDescription() string {
+	return Catalog.Say("storageSettingsDescription", nil)
+}
+
+// StorageSettingsDescription says "Manage WebDAV tokens, S3 keys, and storage pools"
+// in the language of msgs.
+//
+// Storage & Access settings.
+func (msgs Messages) StorageSettingsDescription() string {
+	return Catalog.Format(msgs.locale, "storageSettingsDescription", nil)
+}
+
+// WebdavTab says "WebDAV"
+// in the language the app shows.
+//
+// Storage & Access settings.
+func WebdavTab() string {
+	return Catalog.Say("webdavTab", nil)
+}
+
+// WebdavTab says "WebDAV"
+// in the language of msgs.
+//
+// Storage & Access settings.
+func (msgs Messages) WebdavTab() string {
+	return Catalog.Format(msgs.locale, "webdavTab", nil)
+}
+
+// WebdavTokenCreate says "Create WebDAV Token"
+// in the language the app shows.
+//
+// Storage & Access settings.
+func WebdavTokenCreate() string {
+	return Catalog.Say("webdavTokenCreate", nil)
+}
+
+// WebdavTokenCreate says "Create WebDAV Token"
+// in the language of msgs.
+//
+// Storage & Access settings.
+func (msgs Messages) WebdavTokenCreate() string {
+	return Catalog.Format(msgs.locale, "webdavTokenCreate", nil)
+}
+
+// WebdavTokenCreateDescription says "Create a new access token for WebDAV clients. Each token can be labeled for easy identification."
+// in the language the app shows.
+//
+// Storage & Access settings.
+func WebdavTokenCreateDescription() string {
+	return Catalog.Say("webdavTokenCreateDescription", nil)
+}
+
+// WebdavTokenCreateDescription says "Create a new access token for WebDAV clients. Each token can be labeled for easy identification."
+// in the language of msgs.
+//
+// Storage & Access settings.
+func (msgs Messages) WebdavTokenCreateDescription() string {
+	return Catalog.Format(msgs.locale, "webdavTokenCreateDescription", nil)
+}
+
+// WebdavTokenLabel says "Label"
+// in the language the app shows.
+//
+// Storage & Access settings.
+func WebdavTokenLabel() string {
+	return Catalog.Say("webdavTokenLabel", nil)
+}
+
+// WebdavTokenLabel says "Label"
+// in the language of msgs.
+//
+// Storage & Access settings.
+func (msgs Messages) WebdavTokenLabel() string {
+	return Catalog.Format(msgs.locale, "webdavTokenLabel", nil)
+}
+
+// WebdavTokenLabelHint says "e.g., My MacBook, Work Desktop"
+// in the language the app shows.
+//
+// Storage & Access settings.
+func WebdavTokenLabelHint() string {
+	return Catalog.Say("webdavTokenLabelHint", nil)
+}
+
+// WebdavTokenLabelHint says "e.g., My MacBook, Work Desktop"
+// in the language of msgs.
+//
+// Storage & Access settings.
+func (msgs Messages) WebdavTokenLabelHint() string {
+	return Catalog.Format(msgs.locale, "webdavTokenLabelHint", nil)
+}
+
+// WebdavTokenLabelRequired says "Please enter a label for the token"
+// in the language the app shows.
+//
+// Storage & Access settings.
+func WebdavTokenLabelRequired() string {
+	return Catalog.Say("webdavTokenLabelRequired", nil)
+}
+
+// WebdavTokenLabelRequired says "Please enter a label for the token"
+// in the language of msgs.
+//
+// Storage & Access settings.
+func (msgs Messages) WebdavTokenLabelRequired() string {
+	return Catalog.Format(msgs.locale, "webdavTokenLabelRequired", nil)
+}
+
+// WebdavTokenCreated says "WebDAV Token Created"
+// in the language the app shows.
+//
+// Storage & Access settings.
+func WebdavTokenCreated() string {
+	return Catalog.Say("webdavTokenCreated", nil)
+}
+
+// WebdavTokenCreated says "WebDAV Token Created"
+// in the language of msgs.
+//
+// Storage & Access settings.
+func (msgs Messages) WebdavTokenCreated() string {
+	return Catalog.Format(msgs.locale, "webdavTokenCreated", nil)
+}
+
+// WebdavTokenCreatedDescription says "Your token has been created. Copy it now - it won't be shown again!"
+// in the language the app shows.
+//
+// Storage & Access settings.
+func WebdavTokenCreatedDescription() string {
+	return Catalog.Say("webdavTokenCreatedDescription", nil)
+}
+
+// WebdavTokenCreatedDescription says "Your token has been created. Copy it now - it won't be shown again!"
+// in the language of msgs.
+//
+// Storage & Access settings.
+func (msgs Messages) WebdavTokenCreatedDescription() string {
+	return Catalog.Format(msgs.locale, "webdavTokenCreatedDescription", nil)
+}
+
+// WebdavTokenId says "Username (Token ID)"
+// in the language the app shows.
+//
+// Storage & Access settings.
+func WebdavTokenId() string {
+	return Catalog.Say("webdavTokenId", nil)
+}
+
+// WebdavTokenId says "Username (Token ID)"
+// in the language of msgs.
+//
+// Storage & Access settings.
+func (msgs Messages) WebdavTokenId() string {
+	return Catalog.Format(msgs.locale, "webdavTokenId", nil)
+}
+
+// WebdavTokenValue says "Password (Token Secret)"
+// in the language the app shows.
+//
+// Storage & Access settings.
+func WebdavTokenValue() string {
+	return Catalog.Say("webdavTokenValue", nil)
+}
+
+// WebdavTokenValue says "Password (Token Secret)"
+// in the language of msgs.
+//
+// Storage & Access settings.
+func (msgs Messages) WebdavTokenValue() string {
+	return Catalog.Format(msgs.locale, "webdavTokenValue", nil)
+}
+
+// WebdavTokenSaveWarning says "Save this token securely. It cannot be retrieved after closing this sheet."
+// in the language the app shows.
+//
+// Storage & Access settings.
+func WebdavTokenSaveWarning() string {
+	return Catalog.Say("webdavTokenSaveWarning", nil)
+}
+
+// WebdavTokenSaveWarning says "Save this token securely. It cannot be retrieved after closing this sheet."
+// in the language of msgs.
+//
+// Storage & Access settings.
+func (msgs Messages) WebdavTokenSaveWarning() string {
+	return Catalog.Format(msgs.locale, "webdavTokenSaveWarning", nil)
+}
+
+// WebdavTokenCreatedOn says "Created on {date}"
+// in the language the app shows.
+//
+// Storage & Access settings.
+func WebdavTokenCreatedOn(date string) string {
+	return Catalog.Say("webdavTokenCreatedOn", map[string]any{"date": date})
+}
+
+// WebdavTokenCreatedOn says "Created on {date}"
+// in the language of msgs.
+//
+// Storage & Access settings.
+func (msgs Messages) WebdavTokenCreatedOn(date string) string {
+	return Catalog.Format(msgs.locale, "webdavTokenCreatedOn", map[string]any{"date": date})
+}
+
+// WebdavTokenRevoke says "Revoke Token"
+// in the language the app shows.
+//
+// Storage & Access settings.
+func WebdavTokenRevoke() string {
+	return Catalog.Say("webdavTokenRevoke", nil)
+}
+
+// WebdavTokenRevoke says "Revoke Token"
+// in the language of msgs.
+//
+// Storage & Access settings.
+func (msgs Messages) WebdavTokenRevoke() string {
+	return Catalog.Format(msgs.locale, "webdavTokenRevoke", nil)
+}
+
+// WebdavTokenRevokeHint says "This will immediately revoke access for this token. Apps using it will be disconnected."
+// in the language the app shows.
+//
+// Storage & Access settings.
+func WebdavTokenRevokeHint() string {
+	return Catalog.Say("webdavTokenRevokeHint", nil)
+}
+
+// WebdavTokenRevokeHint says "This will immediately revoke access for this token. Apps using it will be disconnected."
+// in the language of msgs.
+//
+// Storage & Access settings.
+func (msgs Messages) WebdavTokenRevokeHint() string {
+	return Catalog.Format(msgs.locale, "webdavTokenRevokeHint", nil)
+}
+
+// WebdavTokenRevoked says "Token revoked successfully"
+// in the language the app shows.
+//
+// Storage & Access settings.
+func WebdavTokenRevoked() string {
+	return Catalog.Say("webdavTokenRevoked", nil)
+}
+
+// WebdavTokenRevoked says "Token revoked successfully"
+// in the language of msgs.
+//
+// Storage & Access settings.
+func (msgs Messages) WebdavTokenRevoked() string {
+	return Catalog.Format(msgs.locale, "webdavTokenRevoked", nil)
+}
+
+// WebdavTokensEmpty says "No tokens yet"
+// in the language the app shows.
+//
+// Storage & Access settings.
+func WebdavTokensEmpty() string {
+	return Catalog.Say("webdavTokensEmpty", nil)
+}
+
+// WebdavTokensEmpty says "No tokens yet"
+// in the language of msgs.
+//
+// Storage & Access settings.
+func (msgs Messages) WebdavTokensEmpty() string {
+	return Catalog.Format(msgs.locale, "webdavTokensEmpty", nil)
+}
+
+// WebdavTokensEmptyHint says "Create a token to access your files via WebDAV clients"
+// in the language the app shows.
+//
+// Storage & Access settings.
+func WebdavTokensEmptyHint() string {
+	return Catalog.Say("webdavTokensEmptyHint", nil)
+}
+
+// WebdavTokensEmptyHint says "Create a token to access your files via WebDAV clients"
+// in the language of msgs.
+//
+// Storage & Access settings.
+func (msgs Messages) WebdavTokensEmptyHint() string {
+	return Catalog.Format(msgs.locale, "webdavTokensEmptyHint", nil)
+}
+
+// S3Tab says "S3"
+// in the language the app shows.
+//
+// Storage & Access settings.
+func S3Tab() string {
+	return Catalog.Say("s3Tab", nil)
+}
+
+// S3Tab says "S3"
+// in the language of msgs.
+//
+// Storage & Access settings.
+func (msgs Messages) S3Tab() string {
+	return Catalog.Format(msgs.locale, "s3Tab", nil)
+}
+
+// S3TokenCreate says "Create S3 Token"
+// in the language the app shows.
+//
+// Storage & Access settings.
+func S3TokenCreate() string {
+	return Catalog.Say("s3TokenCreate", nil)
+}
+
+// S3TokenCreate says "Create S3 Token"
+// in the language of msgs.
+//
+// Storage & Access settings.
+func (msgs Messages) S3TokenCreate() string {
+	return Catalog.Format(msgs.locale, "s3TokenCreate", nil)
+}
+
+// S3TokenCreateDescription says "Create access keys for S3-compatible API access. You can optionally restrict access to a specific pool."
+// in the language the app shows.
+//
+// Storage & Access settings.
+func S3TokenCreateDescription() string {
+	return Catalog.Say("s3TokenCreateDescription", nil)
+}
+
+// S3TokenCreateDescription says "Create access keys for S3-compatible API access. You can optionally restrict access to a specific pool."
+// in the language of msgs.
+//
+// Storage & Access settings.
+func (msgs Messages) S3TokenCreateDescription() string {
+	return Catalog.Format(msgs.locale, "s3TokenCreateDescription", nil)
+}
+
+// S3TokenLabel says "Label"
+// in the language the app shows.
+//
+// Storage & Access settings.
+func S3TokenLabel() string {
+	return Catalog.Say("s3TokenLabel", nil)
+}
+
+// S3TokenLabel says "Label"
+// in the language of msgs.
+//
+// Storage & Access settings.
+func (msgs Messages) S3TokenLabel() string {
+	return Catalog.Format(msgs.locale, "s3TokenLabel", nil)
+}
+
+// S3TokenLabelHint says "e.g., AWS CLI, rclone backup"
+// in the language the app shows.
+//
+// Storage & Access settings.
+func S3TokenLabelHint() string {
+	return Catalog.Say("s3TokenLabelHint", nil)
+}
+
+// S3TokenLabelHint says "e.g., AWS CLI, rclone backup"
+// in the language of msgs.
+//
+// Storage & Access settings.
+func (msgs Messages) S3TokenLabelHint() string {
+	return Catalog.Format(msgs.locale, "s3TokenLabelHint", nil)
+}
+
+// S3TokenLabelRequired says "Please enter a label for the token"
+// in the language the app shows.
+//
+// Storage & Access settings.
+func S3TokenLabelRequired() string {
+	return Catalog.Say("s3TokenLabelRequired", nil)
+}
+
+// S3TokenLabelRequired says "Please enter a label for the token"
+// in the language of msgs.
+//
+// Storage & Access settings.
+func (msgs Messages) S3TokenLabelRequired() string {
+	return Catalog.Format(msgs.locale, "s3TokenLabelRequired", nil)
+}
+
+// S3TokenCreated says "S3 Token Created"
+// in the language the app shows.
+//
+// Storage & Access settings.
+func S3TokenCreated() string {
+	return Catalog.Say("s3TokenCreated", nil)
+}
+
+// S3TokenCreated says "S3 Token Created"
+// in the language of msgs.
+//
+// Storage & Access settings.
+func (msgs Messages) S3TokenCreated() string {
+	return Catalog.Format(msgs.locale, "s3TokenCreated", nil)
+}
+
+// S3TokenCreatedDescription says "Your S3 keys have been created. Copy them now - they won't be shown again!"
+// in the language the app shows.
+//
+// Storage & Access settings.
+func S3TokenCreatedDescription() string {
+	return Catalog.Say("s3TokenCreatedDescription", nil)
+}
+
+// S3TokenCreatedDescription says "Your S3 keys have been created. Copy them now - they won't be shown again!"
+// in the language of msgs.
+//
+// Storage & Access settings.
+func (msgs Messages) S3TokenCreatedDescription() string {
+	return Catalog.Format(msgs.locale, "s3TokenCreatedDescription", nil)
+}
+
+// S3TokenAccessKey says "Access Key"
+// in the language the app shows.
+//
+// Storage & Access settings.
+func S3TokenAccessKey() string {
+	return Catalog.Say("s3TokenAccessKey", nil)
+}
+
+// S3TokenAccessKey says "Access Key"
+// in the language of msgs.
+//
+// Storage & Access settings.
+func (msgs Messages) S3TokenAccessKey() string {
+	return Catalog.Format(msgs.locale, "s3TokenAccessKey", nil)
+}
+
+// S3TokenSecretKey says "Secret Key"
+// in the language the app shows.
+//
+// Storage & Access settings.
+func S3TokenSecretKey() string {
+	return Catalog.Say("s3TokenSecretKey", nil)
+}
+
+// S3TokenSecretKey says "Secret Key"
+// in the language of msgs.
+//
+// Storage & Access settings.
+func (msgs Messages) S3TokenSecretKey() string {
+	return Catalog.Format(msgs.locale, "s3TokenSecretKey", nil)
+}
+
+// S3TokenSaveWarning says "Save these keys securely. They cannot be retrieved after closing this sheet."
+// in the language the app shows.
+//
+// Storage & Access settings.
+func S3TokenSaveWarning() string {
+	return Catalog.Say("s3TokenSaveWarning", nil)
+}
+
+// S3TokenSaveWarning says "Save these keys securely. They cannot be retrieved after closing this sheet."
+// in the language of msgs.
+//
+// Storage & Access settings.
+func (msgs Messages) S3TokenSaveWarning() string {
+	return Catalog.Format(msgs.locale, "s3TokenSaveWarning", nil)
+}
+
+// S3TokenCreatedOn says "Created on {date}"
+// in the language the app shows.
+//
+// Storage & Access settings.
+func S3TokenCreatedOn(date string) string {
+	return Catalog.Say("s3TokenCreatedOn", map[string]any{"date": date})
+}
+
+// S3TokenCreatedOn says "Created on {date}"
+// in the language of msgs.
+//
+// Storage & Access settings.
+func (msgs Messages) S3TokenCreatedOn(date string) string {
+	return Catalog.Format(msgs.locale, "s3TokenCreatedOn", map[string]any{"date": date})
+}
+
+// S3TokenDelete says "Delete S3 Token"
+// in the language the app shows.
+//
+// Storage & Access settings.
+func S3TokenDelete() string {
+	return Catalog.Say("s3TokenDelete", nil)
+}
+
+// S3TokenDelete says "Delete S3 Token"
+// in the language of msgs.
+//
+// Storage & Access settings.
+func (msgs Messages) S3TokenDelete() string {
+	return Catalog.Format(msgs.locale, "s3TokenDelete", nil)
+}
+
+// S3TokenDeleteHint says "This will immediately revoke access for this S3 token. Applications using it will lose access."
+// in the language the app shows.
+//
+// Storage & Access settings.
+func S3TokenDeleteHint() string {
+	return Catalog.Say("s3TokenDeleteHint", nil)
+}
+
+// S3TokenDeleteHint says "This will immediately revoke access for this S3 token. Applications using it will lose access."
+// in the language of msgs.
+//
+// Storage & Access settings.
+func (msgs Messages) S3TokenDeleteHint() string {
+	return Catalog.Format(msgs.locale, "s3TokenDeleteHint", nil)
+}
+
+// S3TokenDeleted says "S3 token deleted successfully"
+// in the language the app shows.
+//
+// Storage & Access settings.
+func S3TokenDeleted() string {
+	return Catalog.Say("s3TokenDeleted", nil)
+}
+
+// S3TokenDeleted says "S3 token deleted successfully"
+// in the language of msgs.
+//
+// Storage & Access settings.
+func (msgs Messages) S3TokenDeleted() string {
+	return Catalog.Format(msgs.locale, "s3TokenDeleted", nil)
+}
+
+// S3TokenPoolRestricted says "Pool restricted"
+// in the language the app shows.
+//
+// Storage & Access settings.
+func S3TokenPoolRestricted() string {
+	return Catalog.Say("s3TokenPoolRestricted", nil)
+}
+
+// S3TokenPoolRestricted says "Pool restricted"
+// in the language of msgs.
+//
+// Storage & Access settings.
+func (msgs Messages) S3TokenPoolRestricted() string {
+	return Catalog.Format(msgs.locale, "s3TokenPoolRestricted", nil)
+}
+
+// S3TokenPoolRestriction says "Pool Restriction (Optional)"
+// in the language the app shows.
+//
+// Storage & Access settings.
+func S3TokenPoolRestriction() string {
+	return Catalog.Say("s3TokenPoolRestriction", nil)
+}
+
+// S3TokenPoolRestriction says "Pool Restriction (Optional)"
+// in the language of msgs.
+//
+// Storage & Access settings.
+func (msgs Messages) S3TokenPoolRestriction() string {
+	return Catalog.Format(msgs.locale, "s3TokenPoolRestriction", nil)
+}
+
+// S3TokenPoolRestrictionHint says "Restrict this token to access only a specific pool"
+// in the language the app shows.
+//
+// Storage & Access settings.
+func S3TokenPoolRestrictionHint() string {
+	return Catalog.Say("s3TokenPoolRestrictionHint", nil)
+}
+
+// S3TokenPoolRestrictionHint says "Restrict this token to access only a specific pool"
+// in the language of msgs.
+//
+// Storage & Access settings.
+func (msgs Messages) S3TokenPoolRestrictionHint() string {
+	return Catalog.Format(msgs.locale, "s3TokenPoolRestrictionHint", nil)
+}
+
+// S3TokenAllPools says "All Pools"
+// in the language the app shows.
+//
+// Storage & Access settings.
+func S3TokenAllPools() string {
+	return Catalog.Say("s3TokenAllPools", nil)
+}
+
+// S3TokenAllPools says "All Pools"
+// in the language of msgs.
+//
+// Storage & Access settings.
+func (msgs Messages) S3TokenAllPools() string {
+	return Catalog.Format(msgs.locale, "s3TokenAllPools", nil)
+}
+
+// S3TokensEmpty says "No S3 keys yet"
+// in the language the app shows.
+//
+// Storage & Access settings.
+func S3TokensEmpty() string {
+	return Catalog.Say("s3TokensEmpty", nil)
+}
+
+// S3TokensEmpty says "No S3 keys yet"
+// in the language of msgs.
+//
+// Storage & Access settings.
+func (msgs Messages) S3TokensEmpty() string {
+	return Catalog.Format(msgs.locale, "s3TokensEmpty", nil)
+}
+
+// S3TokensEmptyHint says "Create S3 access keys to use with AWS CLI, rclone, or other S3-compatible tools"
+// in the language the app shows.
+//
+// Storage & Access settings.
+func S3TokensEmptyHint() string {
+	return Catalog.Say("s3TokensEmptyHint", nil)
+}
+
+// S3TokensEmptyHint says "Create S3 access keys to use with AWS CLI, rclone, or other S3-compatible tools"
+// in the language of msgs.
+//
+// Storage & Access settings.
+func (msgs Messages) S3TokensEmptyHint() string {
+	return Catalog.Format(msgs.locale, "s3TokensEmptyHint", nil)
+}
+
+// CreatePunishment says "Create Punishment"
+// in the language the app shows.
+//
+// Punishment management.
+func CreatePunishment() string {
+	return Catalog.Say("createPunishment", nil)
+}
+
+// CreatePunishment says "Create Punishment"
+// in the language of msgs.
+//
+// Punishment management.
+func (msgs Messages) CreatePunishment() string {
+	return Catalog.Format(msgs.locale, "createPunishment", nil)
+}
+
+// TargetAccount says "Target Account"
+// in the language the app shows.
+//
+// Punishment management.
+func TargetAccount() string {
+	return Catalog.Say("targetAccount", nil)
+}
+
+// TargetAccount says "Target Account"
+// in the language of msgs.
+//
+// Punishment management.
+func (msgs Messages) TargetAccount() string {
+	return Catalog.Format(msgs.locale, "targetAccount", nil)
+}
+
+// SelectAccount says "Select Account"
+// in the language the app shows.
+//
+// Punishment management.
+func SelectAccount() string {
+	return Catalog.Say("selectAccount", nil)
+}
+
+// SelectAccount says "Select Account"
+// in the language of msgs.
+//
+// Punishment management.
+func (msgs Messages) SelectAccount() string {
+	return Catalog.Format(msgs.locale, "selectAccount", nil)
+}
+
+// SelectAccountRequired says "Please select an account"
+// in the language the app shows.
+//
+// Punishment management.
+func SelectAccountRequired() string {
+	return Catalog.Say("selectAccountRequired", nil)
+}
+
+// SelectAccountRequired says "Please select an account"
+// in the language of msgs.
+//
+// Punishment management.
+func (msgs Messages) SelectAccountRequired() string {
+	return Catalog.Format(msgs.locale, "selectAccountRequired", nil)
+}
+
+// PunishmentReason says "Reason"
+// in the language the app shows.
+//
+// Punishment management.
+func PunishmentReason() string {
+	return Catalog.Say("punishmentReason", nil)
+}
+
+// PunishmentReason says "Reason"
+// in the language of msgs.
+//
+// Punishment management.
+func (msgs Messages) PunishmentReason() string {
+	return Catalog.Format(msgs.locale, "punishmentReason", nil)
+}
+
+// PunishmentReasonHint says "Enter the reason for this punishment..."
+// in the language the app shows.
+//
+// Punishment management.
+func PunishmentReasonHint() string {
+	return Catalog.Say("punishmentReasonHint", nil)
+}
+
+// PunishmentReasonHint says "Enter the reason for this punishment..."
+// in the language of msgs.
+//
+// Punishment management.
+func (msgs Messages) PunishmentReasonHint() string {
+	return Catalog.Format(msgs.locale, "punishmentReasonHint", nil)
+}
+
+// PunishmentReasonRequired says "Please enter a reason"
+// in the language the app shows.
+//
+// Punishment management.
+func PunishmentReasonRequired() string {
+	return Catalog.Say("punishmentReasonRequired", nil)
+}
+
+// PunishmentReasonRequired says "Please enter a reason"
+// in the language of msgs.
+//
+// Punishment management.
+func (msgs Messages) PunishmentReasonRequired() string {
+	return Catalog.Format(msgs.locale, "punishmentReasonRequired", nil)
+}
+
+// PunishmentType says "Type"
+// in the language the app shows.
+//
+// Punishment management.
+func PunishmentType() string {
+	return Catalog.Say("punishmentType", nil)
+}
+
+// PunishmentType says "Type"
+// in the language of msgs.
+//
+// Punishment management.
+func (msgs Messages) PunishmentType() string {
+	return Catalog.Format(msgs.locale, "punishmentType", nil)
+}
+
+// PunishmentExpiresAt says "Expires At"
+// in the language the app shows.
+//
+// Punishment management.
+func PunishmentExpiresAt() string {
+	return Catalog.Say("punishmentExpiresAt", nil)
+}
+
+// PunishmentExpiresAt says "Expires At"
+// in the language of msgs.
+//
+// Punishment management.
+func (msgs Messages) PunishmentExpiresAt() string {
+	return Catalog.Format(msgs.locale, "punishmentExpiresAt", nil)
+}
+
+// OptionalField says "Optional"
+// in the language the app shows.
+//
+// Punishment management.
+func OptionalField() string {
+	return Catalog.Say("optionalField", nil)
+}
+
+// OptionalField says "Optional"
+// in the language of msgs.
+//
+// Punishment management.
+func (msgs Messages) OptionalField() string {
+	return Catalog.Format(msgs.locale, "optionalField", nil)
+}
+
+// PunishmentDurationDays says "Duration (days)"
+// in the language the app shows.
+//
+// Punishment management.
+func PunishmentDurationDays() string {
+	return Catalog.Say("punishmentDurationDays", nil)
+}
+
+// PunishmentDurationDays says "Duration (days)"
+// in the language of msgs.
+//
+// Punishment management.
+func (msgs Messages) PunishmentDurationDays() string {
+	return Catalog.Format(msgs.locale, "punishmentDurationDays", nil)
+}
+
+// PunishmentDurationHint says "Leave empty for no expiry"
+// in the language the app shows.
+//
+// Punishment management.
+func PunishmentDurationHint() string {
+	return Catalog.Say("punishmentDurationHint", nil)
+}
+
+// PunishmentDurationHint says "Leave empty for no expiry"
+// in the language of msgs.
+//
+// Punishment management.
+func (msgs Messages) PunishmentDurationHint() string {
+	return Catalog.Format(msgs.locale, "punishmentDurationHint", nil)
+}
+
+// PunishmentDurationInvalid says "Enter a positive number of days, or leave empty"
+// in the language the app shows.
+//
+// Punishment management.
+func PunishmentDurationInvalid() string {
+	return Catalog.Say("punishmentDurationInvalid", nil)
+}
+
+// PunishmentDurationInvalid says "Enter a positive number of days, or leave empty"
+// in the language of msgs.
+//
+// Punishment management.
+func (msgs Messages) PunishmentDurationInvalid() string {
+	return Catalog.Format(msgs.locale, "punishmentDurationInvalid", nil)
+}
+
+// PunishmentBlockedPermissionsHint says "Enter permission keys like 'chat.send' or 'drive.*' for wildcards"
+// in the language the app shows.
+//
+// Punishment management.
+func PunishmentBlockedPermissionsHint() string {
+	return Catalog.Say("punishmentBlockedPermissionsHint", nil)
+}
+
+// PunishmentBlockedPermissionsHint says "Enter permission keys like 'chat.send' or 'drive.*' for wildcards"
+// in the language of msgs.
+//
+// Punishment management.
+func (msgs Messages) PunishmentBlockedPermissionsHint() string {
+	return Catalog.Format(msgs.locale, "punishmentBlockedPermissionsHint", nil)
+}
+
+// PunishmentPermissionKey says "Permission key"
+// in the language the app shows.
+//
+// Punishment management.
+func PunishmentPermissionKey() string {
+	return Catalog.Say("punishmentPermissionKey", nil)
+}
+
+// PunishmentPermissionKey says "Permission key"
+// in the language of msgs.
+//
+// Punishment management.
+func (msgs Messages) PunishmentPermissionKey() string {
+	return Catalog.Format(msgs.locale, "punishmentPermissionKey", nil)
+}
+
+// RemovePermission says "Remove"
+// in the language the app shows.
+//
+// Punishment management.
+func RemovePermission() string {
+	return Catalog.Say("removePermission", nil)
+}
+
+// RemovePermission says "Remove"
+// in the language of msgs.
+//
+// Punishment management.
+func (msgs Messages) RemovePermission() string {
+	return Catalog.Format(msgs.locale, "removePermission", nil)
+}
+
+// SocialCreditReduction says "Social Credit Reduction"
+// in the language the app shows.
+//
+// Punishment management.
+func SocialCreditReduction() string {
+	return Catalog.Say("socialCreditReduction", nil)
+}
+
+// SocialCreditReduction says "Social Credit Reduction"
+// in the language of msgs.
+//
+// Punishment management.
+func (msgs Messages) SocialCreditReduction() string {
+	return Catalog.Format(msgs.locale, "socialCreditReduction", nil)
+}
+
+// PunishmentCreditHint says "e.g. 100"
+// in the language the app shows.
+//
+// Punishment management.
+func PunishmentCreditHint() string {
+	return Catalog.Say("punishmentCreditHint", nil)
+}
+
+// PunishmentCreditHint says "e.g. 100"
+// in the language of msgs.
+//
+// Punishment management.
+func (msgs Messages) PunishmentCreditHint() string {
+	return Catalog.Format(msgs.locale, "punishmentCreditHint", nil)
+}
+
+// PunishmentCreditInvalid says "Enter a number for the social credit reduction"
+// in the language the app shows.
+//
+// Punishment management.
+func PunishmentCreditInvalid() string {
+	return Catalog.Say("punishmentCreditInvalid", nil)
+}
+
+// PunishmentCreditInvalid says "Enter a number for the social credit reduction"
+// in the language of msgs.
+//
+// Punishment management.
+func (msgs Messages) PunishmentCreditInvalid() string {
+	return Catalog.Format(msgs.locale, "punishmentCreditInvalid", nil)
+}
+
+// DeletePunishment says "Delete Punishment"
+// in the language the app shows.
+//
+// Punishment management.
+func DeletePunishment() string {
+	return Catalog.Say("deletePunishment", nil)
+}
+
+// DeletePunishment says "Delete Punishment"
+// in the language of msgs.
+//
+// Punishment management.
+func (msgs Messages) DeletePunishment() string {
+	return Catalog.Format(msgs.locale, "deletePunishment", nil)
+}
+
+// DeletePunishmentConfirm says "Are you sure you want to delete this punishment? This action cannot be undone."
+// in the language the app shows.
+//
+// Punishment management.
+func DeletePunishmentConfirm() string {
+	return Catalog.Say("deletePunishmentConfirm", nil)
+}
+
+// DeletePunishmentConfirm says "Are you sure you want to delete this punishment? This action cannot be undone."
+// in the language of msgs.
+//
+// Punishment management.
+func (msgs Messages) DeletePunishmentConfirm() string {
+	return Catalog.Format(msgs.locale, "deletePunishmentConfirm", nil)
+}
+
+// PunishmentCreated says "Punishment created successfully"
+// in the language the app shows.
+//
+// Punishment management.
+func PunishmentCreated() string {
+	return Catalog.Say("punishmentCreated", nil)
+}
+
+// PunishmentCreated says "Punishment created successfully"
+// in the language of msgs.
+//
+// Punishment management.
+func (msgs Messages) PunishmentCreated() string {
+	return Catalog.Format(msgs.locale, "punishmentCreated", nil)
+}
+
+// PunishmentDeleted says "Punishment deleted successfully"
+// in the language the app shows.
+//
+// Punishment management.
+func PunishmentDeleted() string {
+	return Catalog.Say("punishmentDeleted", nil)
+}
+
+// PunishmentDeleted says "Punishment deleted successfully"
+// in the language of msgs.
+//
+// Punishment management.
+func (msgs Messages) PunishmentDeleted() string {
+	return Catalog.Format(msgs.locale, "punishmentDeleted", nil)
+}
+
+// PunishmentOverviewBlockLogin says "You are restricted from logging in"
+// in the language the app shows.
+//
+// Punishment management.
+func PunishmentOverviewBlockLogin() string {
+	return Catalog.Say("punishmentOverviewBlockLogin", nil)
+}
+
+// PunishmentOverviewBlockLogin says "You are restricted from logging in"
+// in the language of msgs.
+//
+// Punishment management.
+func (msgs Messages) PunishmentOverviewBlockLogin() string {
+	return Catalog.Format(msgs.locale, "punishmentOverviewBlockLogin", nil)
+}
+
+// PunishmentOverviewDisableAccount says "Your account has been disabled"
+// in the language the app shows.
+//
+// Punishment management.
+func PunishmentOverviewDisableAccount() string {
+	return Catalog.Say("punishmentOverviewDisableAccount", nil)
+}
+
+// PunishmentOverviewDisableAccount says "Your account has been disabled"
+// in the language of msgs.
+//
+// Punishment management.
+func (msgs Messages) PunishmentOverviewDisableAccount() string {
+	return Catalog.Format(msgs.locale, "punishmentOverviewDisableAccount", nil)
+}
+
+// PunishmentOverviewPermissionModification says "Your permissions have been modified"
+// in the language the app shows.
+//
+// Punishment management.
+func PunishmentOverviewPermissionModification() string {
+	return Catalog.Say("punishmentOverviewPermissionModification", nil)
+}
+
+// PunishmentOverviewPermissionModification says "Your permissions have been modified"
+// in the language of msgs.
+//
+// Punishment management.
+func (msgs Messages) PunishmentOverviewPermissionModification() string {
+	return Catalog.Format(msgs.locale, "punishmentOverviewPermissionModification", nil)
+}
+
+// PunishmentOverviewStrike says "You have received a strike"
+// in the language the app shows.
+//
+// Punishment management.
+func PunishmentOverviewStrike() string {
+	return Catalog.Say("punishmentOverviewStrike", nil)
+}
+
+// PunishmentOverviewStrike says "You have received a strike"
+// in the language of msgs.
+//
+// Punishment management.
+func (msgs Messages) PunishmentOverviewStrike() string {
+	return Catalog.Format(msgs.locale, "punishmentOverviewStrike", nil)
+}
+
+// PunishmentOverviewExpires says "Expires: {time}"
+// in the language the app shows.
+//
+// Punishment management.
+func PunishmentOverviewExpires(time_ string) string {
+	return Catalog.Say("punishmentOverviewExpires", map[string]any{"time": time_})
+}
+
+// PunishmentOverviewExpires says "Expires: {time}"
+// in the language of msgs.
+//
+// Punishment management.
+func (msgs Messages) PunishmentOverviewExpires(time_ string) string {
+	return Catalog.Format(msgs.locale, "punishmentOverviewExpires", map[string]any{"time": time_})
+}
+
+// PunishmentTotalCount says "Total punishments: {count}"
+// in the language the app shows.
+//
+// Punishment management.
+func PunishmentTotalCount(count string) string {
+	return Catalog.Say("punishmentTotalCount", map[string]any{"count": count})
+}
+
+// PunishmentTotalCount says "Total punishments: {count}"
+// in the language of msgs.
+//
+// Punishment management.
+func (msgs Messages) PunishmentTotalCount(count string) string {
+	return Catalog.Format(msgs.locale, "punishmentTotalCount", map[string]any{"count": count})
+}
+
+// PermissionDenied says "You do not have permission to do this"
+// in the language the app shows.
+//
+// Punishment management.
+func PermissionDenied() string {
+	return Catalog.Say("permissionDenied", nil)
+}
+
+// PermissionDenied says "You do not have permission to do this"
+// in the language of msgs.
+//
+// Punishment management.
+func (msgs Messages) PermissionDenied() string {
+	return Catalog.Format(msgs.locale, "permissionDenied", nil)
+}
+
+// PunishmentActionUnavailable says "This action is not supported by the server yet"
+// in the language the app shows.
+//
+// Punishment management.
+func PunishmentActionUnavailable() string {
+	return Catalog.Say("punishmentActionUnavailable", nil)
+}
+
+// PunishmentActionUnavailable says "This action is not supported by the server yet"
+// in the language of msgs.
+//
+// Punishment management.
+func (msgs Messages) PunishmentActionUnavailable() string {
+	return Catalog.Format(msgs.locale, "punishmentActionUnavailable", nil)
+}
+
+// ChatCallTitle says "Call"
+// in the language the app shows.
+//
+// Chat call feature.
+func ChatCallTitle() string {
+	return Catalog.Say("chatCallTitle", nil)
+}
+
+// ChatCallTitle says "Call"
+// in the language of msgs.
+//
+// Chat call feature.
+func (msgs Messages) ChatCallTitle() string {
+	return Catalog.Format(msgs.locale, "chatCallTitle", nil)
+}
+
+// ChatCallJoin says "Join call"
+// in the language the app shows.
+//
+// Chat call feature.
+func ChatCallJoin() string {
+	return Catalog.Say("chatCallJoin", nil)
+}
+
+// ChatCallJoin says "Join call"
+// in the language of msgs.
+//
+// Chat call feature.
+func (msgs Messages) ChatCallJoin() string {
+	return Catalog.Format(msgs.locale, "chatCallJoin", nil)
+}
+
+// ChatCallStart says "Start call"
+// in the language the app shows.
+//
+// Chat call feature.
+func ChatCallStart() string {
+	return Catalog.Say("chatCallStart", nil)
+}
+
+// ChatCallStart says "Start call"
+// in the language of msgs.
+//
+// Chat call feature.
+func (msgs Messages) ChatCallStart() string {
+	return Catalog.Format(msgs.locale, "chatCallStart", nil)
+}
+
+// ChatCallLeave says "Leave call"
+// in the language the app shows.
+//
+// Chat call feature.
+func ChatCallLeave() string {
+	return Catalog.Say("chatCallLeave", nil)
+}
+
+// ChatCallLeave says "Leave call"
+// in the language of msgs.
+//
+// Chat call feature.
+func (msgs Messages) ChatCallLeave() string {
+	return Catalog.Format(msgs.locale, "chatCallLeave", nil)
+}
+
+// ChatCallInvite says "Invite to call"
+// in the language the app shows.
+//
+// Chat call feature.
+func ChatCallInvite() string {
+	return Catalog.Say("chatCallInvite", nil)
+}
+
+// ChatCallInvite says "Invite to call"
+// in the language of msgs.
+//
+// Chat call feature.
+func (msgs Messages) ChatCallInvite() string {
+	return Catalog.Format(msgs.locale, "chatCallInvite", nil)
+}
+
+// ChatCallInvited says "Invited"
+// in the language the app shows.
+//
+// Chat call feature.
+func ChatCallInvited() string {
+	return Catalog.Say("chatCallInvited", nil)
+}
+
+// ChatCallInvited says "Invited"
+// in the language of msgs.
+//
+// Chat call feature.
+func (msgs Messages) ChatCallInvited() string {
+	return Catalog.Format(msgs.locale, "chatCallInvited", nil)
+}
+
+// ChatCallNoInviteCandidates says "No room members left to invite"
+// in the language the app shows.
+//
+// Chat call feature.
+func ChatCallNoInviteCandidates() string {
+	return Catalog.Say("chatCallNoInviteCandidates", nil)
+}
+
+// ChatCallNoInviteCandidates says "No room members left to invite"
+// in the language of msgs.
+//
+// Chat call feature.
+func (msgs Messages) ChatCallNoInviteCandidates() string {
+	return Catalog.Format(msgs.locale, "chatCallNoInviteCandidates", nil)
+}
+
+// ChatCallMembersUnavailable says "This source cannot list room members."
+// in the language the app shows.
+//
+// Chat call feature.
+func ChatCallMembersUnavailable() string {
+	return Catalog.Say("chatCallMembersUnavailable", nil)
+}
+
+// ChatCallMembersUnavailable says "This source cannot list room members."
+// in the language of msgs.
+//
+// Chat call feature.
+func (msgs Messages) ChatCallMembersUnavailable() string {
+	return Catalog.Format(msgs.locale, "chatCallMembersUnavailable", nil)
+}
+
+// ChatCallParticipants says "Participants"
+// in the language the app shows.
+//
+// Chat call feature.
+func ChatCallParticipants() string {
+	return Catalog.Say("chatCallParticipants", nil)
+}
+
+// ChatCallParticipants says "Participants"
+// in the language of msgs.
+//
+// Chat call feature.
+func (msgs Messages) ChatCallParticipants() string {
+	return Catalog.Format(msgs.locale, "chatCallParticipants", nil)
+}
+
+// ChatCallEmptyTitle says "No one is in the call yet"
+// in the language the app shows.
+//
+// Chat call feature.
+func ChatCallEmptyTitle() string {
+	return Catalog.Say("chatCallEmptyTitle", nil)
+}
+
+// ChatCallEmptyTitle says "No one is in the call yet"
+// in the language of msgs.
+//
+// Chat call feature.
+func (msgs Messages) ChatCallEmptyTitle() string {
+	return Catalog.Format(msgs.locale, "chatCallEmptyTitle", nil)
+}
+
+// ChatCallEmptyBody says "Start the call to open this room's call session."
+// in the language the app shows.
+//
+// Chat call feature.
+func ChatCallEmptyBody() string {
+	return Catalog.Say("chatCallEmptyBody", nil)
+}
+
+// ChatCallEmptyBody says "Start the call to open this room's call session."
+// in the language of msgs.
+//
+// Chat call feature.
+func (msgs Messages) ChatCallEmptyBody() string {
+	return Catalog.Format(msgs.locale, "chatCallEmptyBody", nil)
+}
+
+// ChatCallMediaNotice says "Calls here manage the session only: audio and video are not streamed."
+// in the language the app shows.
+//
+// Chat call feature.
+func ChatCallMediaNotice() string {
+	return Catalog.Say("chatCallMediaNotice", nil)
+}
+
+// ChatCallMediaNotice says "Calls here manage the session only: audio and video are not streamed."
+// in the language of msgs.
+//
+// Chat call feature.
+func (msgs Messages) ChatCallMediaNotice() string {
+	return Catalog.Format(msgs.locale, "chatCallMediaNotice", nil)
+}
+
+// ChatCallMicrophoneOn says "Microphone on"
+// in the language the app shows.
+//
+// Chat call feature.
+func ChatCallMicrophoneOn() string {
+	return Catalog.Say("chatCallMicrophoneOn", nil)
+}
+
+// ChatCallMicrophoneOn says "Microphone on"
+// in the language of msgs.
+//
+// Chat call feature.
+func (msgs Messages) ChatCallMicrophoneOn() string {
+	return Catalog.Format(msgs.locale, "chatCallMicrophoneOn", nil)
+}
+
+// ChatCallMicrophoneOff says "Microphone muted"
+// in the language the app shows.
+//
+// Chat call feature.
+func ChatCallMicrophoneOff() string {
+	return Catalog.Say("chatCallMicrophoneOff", nil)
+}
+
+// ChatCallMicrophoneOff says "Microphone muted"
+// in the language of msgs.
+//
+// Chat call feature.
+func (msgs Messages) ChatCallMicrophoneOff() string {
+	return Catalog.Format(msgs.locale, "chatCallMicrophoneOff", nil)
+}
+
+// ChatCallCameraOn says "Camera on"
+// in the language the app shows.
+//
+// Chat call feature.
+func ChatCallCameraOn() string {
+	return Catalog.Say("chatCallCameraOn", nil)
+}
+
+// ChatCallCameraOn says "Camera on"
+// in the language of msgs.
+//
+// Chat call feature.
+func (msgs Messages) ChatCallCameraOn() string {
+	return Catalog.Format(msgs.locale, "chatCallCameraOn", nil)
+}
+
+// ChatCallCameraOff says "Camera off"
+// in the language the app shows.
+//
+// Chat call feature.
+func ChatCallCameraOff() string {
+	return Catalog.Say("chatCallCameraOff", nil)
+}
+
+// ChatCallCameraOff says "Camera off"
+// in the language of msgs.
+//
+// Chat call feature.
+func (msgs Messages) ChatCallCameraOff() string {
+	return Catalog.Format(msgs.locale, "chatCallCameraOff", nil)
+}
+
+// ChatCallHost says "Host"
+// in the language the app shows.
+//
+// Chat call feature.
+func ChatCallHost() string {
+	return Catalog.Say("chatCallHost", nil)
+}
+
+// ChatCallHost says "Host"
+// in the language of msgs.
+//
+// Chat call feature.
+func (msgs Messages) ChatCallHost() string {
+	return Catalog.Format(msgs.locale, "chatCallHost", nil)
+}
+
+// ChatCallMutedBadge says "Muted"
+// in the language the app shows.
+//
+// Chat call feature.
+func ChatCallMutedBadge() string {
+	return Catalog.Say("chatCallMutedBadge", nil)
+}
+
+// ChatCallMutedBadge says "Muted"
+// in the language of msgs.
+//
+// Chat call feature.
+func (msgs Messages) ChatCallMutedBadge() string {
+	return Catalog.Format(msgs.locale, "chatCallMutedBadge", nil)
+}
+
+// ChatCallJoined says "Joined the call"
+// in the language the app shows.
+//
+// Chat call feature.
+func ChatCallJoined() string {
+	return Catalog.Say("chatCallJoined", nil)
+}
+
+// ChatCallJoined says "Joined the call"
+// in the language of msgs.
+//
+// Chat call feature.
+func (msgs Messages) ChatCallJoined() string {
+	return Catalog.Format(msgs.locale, "chatCallJoined", nil)
+}
+
+// ChatCallLeft says "Left the call"
+// in the language the app shows.
+//
+// Chat call feature.
+func ChatCallLeft() string {
+	return Catalog.Say("chatCallLeft", nil)
+}
+
+// ChatCallLeft says "Left the call"
+// in the language of msgs.
+//
+// Chat call feature.
+func (msgs Messages) ChatCallLeft() string {
+	return Catalog.Format(msgs.locale, "chatCallLeft", nil)
+}
+
+// ChatCallOngoingCount says "{count, plural, one {# person in the call} other {# people in the call}}"
+// in the language the app shows.
+//
+// Chat call feature.
+func ChatCallOngoingCount(count int) string {
+	return Catalog.Say("chatCallOngoingCount", map[string]any{"count": count})
+}
+
+// ChatCallOngoingCount says "{count, plural, one {# person in the call} other {# people in the call}}"
+// in the language of msgs.
+//
+// Chat call feature.
+func (msgs Messages) ChatCallOngoingCount(count int) string {
+	return Catalog.Format(msgs.locale, "chatCallOngoingCount", map[string]any{"count": count})
+}
+
+// ChatCallInviteSent says "{name} was invited to the call"
+// in the language the app shows.
+//
+// Chat call feature.
+func ChatCallInviteSent(name string) string {
+	return Catalog.Say("chatCallInviteSent", map[string]any{"name": name})
+}
+
+// ChatCallInviteSent says "{name} was invited to the call"
+// in the language of msgs.
+//
+// Chat call feature.
+func (msgs Messages) ChatCallInviteSent(name string) string {
+	return Catalog.Format(msgs.locale, "chatCallInviteSent", map[string]any{"name": name})
+}
+
+// ChatCallInviteMember says "Invite {name}"
+// in the language the app shows.
+//
+// Chat call feature.
+func ChatCallInviteMember(name string) string {
+	return Catalog.Say("chatCallInviteMember", map[string]any{"name": name})
+}
+
+// ChatCallInviteMember says "Invite {name}"
+// in the language of msgs.
+//
+// Chat call feature.
+func (msgs Messages) ChatCallInviteMember(name string) string {
+	return Catalog.Format(msgs.locale, "chatCallInviteMember", map[string]any{"name": name})
+}
+
+// ChatCallMuteMember says "Mute {name}"
+// in the language the app shows.
+//
+// Chat call feature.
+func ChatCallMuteMember(name string) string {
+	return Catalog.Say("chatCallMuteMember", map[string]any{"name": name})
+}
+
+// ChatCallMuteMember says "Mute {name}"
+// in the language of msgs.
+//
+// Chat call feature.
+func (msgs Messages) ChatCallMuteMember(name string) string {
+	return Catalog.Format(msgs.locale, "chatCallMuteMember", map[string]any{"name": name})
+}
+
+// ChatCallUnmuteMember says "Unmute {name}"
+// in the language the app shows.
+//
+// Chat call feature.
+func ChatCallUnmuteMember(name string) string {
+	return Catalog.Say("chatCallUnmuteMember", map[string]any{"name": name})
+}
+
+// ChatCallUnmuteMember says "Unmute {name}"
+// in the language of msgs.
+//
+// Chat call feature.
+func (msgs Messages) ChatCallUnmuteMember(name string) string {
+	return Catalog.Format(msgs.locale, "chatCallUnmuteMember", map[string]any{"name": name})
+}
+
+// ChatCallKickMember says "Remove {name} from the call"
+// in the language the app shows.
+//
+// Chat call feature.
+func ChatCallKickMember(name string) string {
+	return Catalog.Say("chatCallKickMember", map[string]any{"name": name})
+}
+
+// ChatCallKickMember says "Remove {name} from the call"
+// in the language of msgs.
+//
+// Chat call feature.
+func (msgs Messages) ChatCallKickMember(name string) string {
+	return Catalog.Format(msgs.locale, "chatCallKickMember", map[string]any{"name": name})
+}
+
+// ChatCallMutedToast says "{name} was muted"
+// in the language the app shows.
+//
+// Chat call feature.
+func ChatCallMutedToast(name string) string {
+	return Catalog.Say("chatCallMutedToast", map[string]any{"name": name})
+}
+
+// ChatCallMutedToast says "{name} was muted"
+// in the language of msgs.
+//
+// Chat call feature.
+func (msgs Messages) ChatCallMutedToast(name string) string {
+	return Catalog.Format(msgs.locale, "chatCallMutedToast", map[string]any{"name": name})
+}
+
+// ChatCallUnmutedToast says "{name} was unmuted"
+// in the language the app shows.
+//
+// Chat call feature.
+func ChatCallUnmutedToast(name string) string {
+	return Catalog.Say("chatCallUnmutedToast", map[string]any{"name": name})
+}
+
+// ChatCallUnmutedToast says "{name} was unmuted"
+// in the language of msgs.
+//
+// Chat call feature.
+func (msgs Messages) ChatCallUnmutedToast(name string) string {
+	return Catalog.Format(msgs.locale, "chatCallUnmutedToast", map[string]any{"name": name})
+}
+
+// ChatCallKickedToast says "{name} was removed from the call"
+// in the language the app shows.
+//
+// Chat call feature.
+func ChatCallKickedToast(name string) string {
+	return Catalog.Say("chatCallKickedToast", map[string]any{"name": name})
+}
+
+// ChatCallKickedToast says "{name} was removed from the call"
+// in the language of msgs.
+//
+// Chat call feature.
+func (msgs Messages) ChatCallKickedToast(name string) string {
+	return Catalog.Format(msgs.locale, "chatCallKickedToast", map[string]any{"name": name})
+}
+
+// SettingsThemeMode says "Theme Mode"
+// in the language the app shows.
+//
+// App settings.
+func SettingsThemeMode() string {
+	return Catalog.Say("settingsThemeMode", nil)
+}
+
+// SettingsThemeMode says "Theme Mode"
+// in the language of msgs.
+//
+// App settings.
+func (msgs Messages) SettingsThemeMode() string {
+	return Catalog.Format(msgs.locale, "settingsThemeMode", nil)
+}
+
+// SettingsThemeModeSystem says "System"
+// in the language the app shows.
+//
+// App settings.
+func SettingsThemeModeSystem() string {
+	return Catalog.Say("settingsThemeModeSystem", nil)
+}
+
+// SettingsThemeModeSystem says "System"
+// in the language of msgs.
+//
+// App settings.
+func (msgs Messages) SettingsThemeModeSystem() string {
+	return Catalog.Format(msgs.locale, "settingsThemeModeSystem", nil)
+}
+
+// SettingsThemeModeLight says "Light"
+// in the language the app shows.
+//
+// App settings.
+func SettingsThemeModeLight() string {
+	return Catalog.Say("settingsThemeModeLight", nil)
+}
+
+// SettingsThemeModeLight says "Light"
+// in the language of msgs.
+//
+// App settings.
+func (msgs Messages) SettingsThemeModeLight() string {
+	return Catalog.Format(msgs.locale, "settingsThemeModeLight", nil)
+}
+
+// SettingsThemeModeDark says "Dark"
+// in the language the app shows.
+//
+// App settings.
+func SettingsThemeModeDark() string {
+	return Catalog.Say("settingsThemeModeDark", nil)
+}
+
+// SettingsThemeModeDark says "Dark"
+// in the language of msgs.
+//
+// App settings.
+func (msgs Messages) SettingsThemeModeDark() string {
+	return Catalog.Format(msgs.locale, "settingsThemeModeDark", nil)
+}
+
+// SeedColor says "Seed Color"
+// in the language the app shows.
+//
+// App settings.
+func SeedColor() string {
+	return Catalog.Say("seedColor", nil)
+}
+
+// SeedColor says "Seed Color"
+// in the language of msgs.
+//
+// App settings.
+func (msgs Messages) SeedColor() string {
+	return Catalog.Format(msgs.locale, "seedColor", nil)
+}
+
+// SettingsWindowOpacity says "Window Opacity"
+// in the language the app shows.
+//
+// App settings.
+func SettingsWindowOpacity() string {
+	return Catalog.Say("settingsWindowOpacity", nil)
+}
+
+// SettingsWindowOpacity says "Window Opacity"
+// in the language of msgs.
+//
+// App settings.
+func (msgs Messages) SettingsWindowOpacity() string {
+	return Catalog.Format(msgs.locale, "settingsWindowOpacity", nil)
+}
+
+// SettingsDisableAnimation says "Disable Animation"
+// in the language the app shows.
+//
+// App settings.
+func SettingsDisableAnimation() string {
+	return Catalog.Say("settingsDisableAnimation", nil)
+}
+
+// SettingsDisableAnimation says "Disable Animation"
+// in the language of msgs.
+//
+// App settings.
+func (msgs Messages) SettingsDisableAnimation() string {
+	return Catalog.Format(msgs.locale, "settingsDisableAnimation", nil)
+}
+
+// LanguageFollowSystem says "Follow System"
+// in the language the app shows.
+//
+// App settings.
+func LanguageFollowSystem() string {
+	return Catalog.Say("languageFollowSystem", nil)
+}
+
+// LanguageFollowSystem says "Follow System"
+// in the language of msgs.
+//
+// App settings.
+func (msgs Messages) LanguageFollowSystem() string {
+	return Catalog.Format(msgs.locale, "languageFollowSystem", nil)
+}
+
+// SettingsDefaultScreen says "Default Screen"
+// in the language the app shows.
+//
+// App settings.
+func SettingsDefaultScreen() string {
+	return Catalog.Say("settingsDefaultScreen", nil)
+}
+
+// SettingsDefaultScreen says "Default Screen"
+// in the language of msgs.
+//
+// App settings.
+func (msgs Messages) SettingsDefaultScreen() string {
+	return Catalog.Format(msgs.locale, "settingsDefaultScreen", nil)
+}
+
+// SettingsCategoryGeneral says "General"
+// in the language the app shows.
+//
+// App settings.
+func SettingsCategoryGeneral() string {
+	return Catalog.Say("settingsCategoryGeneral", nil)
+}
+
+// SettingsCategoryGeneral says "General"
+// in the language of msgs.
+//
+// App settings.
+func (msgs Messages) SettingsCategoryGeneral() string {
+	return Catalog.Format(msgs.locale, "settingsCategoryGeneral", nil)
+}
+
+// SettingsStorage says "Storage"
+// in the language the app shows.
+//
+// App settings.
+func SettingsStorage() string {
+	return Catalog.Say("settingsStorage", nil)
+}
+
+// SettingsStorage says "Storage"
+// in the language of msgs.
+//
+// App settings.
+func (msgs Messages) SettingsStorage() string {
+	return Catalog.Format(msgs.locale, "settingsStorage", nil)
+}
+
+// SettingsStorageDescription says "Manage app storage and cache"
+// in the language the app shows.
+//
+// App settings.
+func SettingsStorageDescription() string {
+	return Catalog.Say("settingsStorageDescription", nil)
+}
+
+// SettingsStorageDescription says "Manage app storage and cache"
+// in the language of msgs.
+//
+// App settings.
+func (msgs Messages) SettingsStorageDescription() string {
+	return Catalog.Format(msgs.locale, "settingsStorageDescription", nil)
+}
+
+// SettingsClearCache says "Clear Cache"
+// in the language the app shows.
+//
+// App settings.
+func SettingsClearCache() string {
+	return Catalog.Say("settingsClearCache", nil)
+}
+
+// SettingsClearCache says "Clear Cache"
+// in the language of msgs.
+//
+// App settings.
+func (msgs Messages) SettingsClearCache() string {
+	return Catalog.Format(msgs.locale, "settingsClearCache", nil)
+}
+
+// SettingsClearCacheConfirm says "Are you sure you want to clear the cache? This will remove all cached images and temporary files."
+// in the language the app shows.
+//
+// App settings.
+func SettingsClearCacheConfirm() string {
+	return Catalog.Say("settingsClearCacheConfirm", nil)
+}
+
+// SettingsClearCacheConfirm says "Are you sure you want to clear the cache? This will remove all cached images and temporary files."
+// in the language of msgs.
+//
+// App settings.
+func (msgs Messages) SettingsClearCacheConfirm() string {
+	return Catalog.Format(msgs.locale, "settingsClearCacheConfirm", nil)
+}
+
+// SettingsCacheCleared says "Cache cleared successfully"
+// in the language the app shows.
+//
+// App settings.
+func SettingsCacheCleared() string {
+	return Catalog.Say("settingsCacheCleared", nil)
+}
+
+// SettingsCacheCleared says "Cache cleared successfully"
+// in the language of msgs.
+//
+// App settings.
+func (msgs Messages) SettingsCacheCleared() string {
+	return Catalog.Format(msgs.locale, "settingsCacheCleared", nil)
+}
+
+// AccountQrCodeHint says "Other apps can scan this code to open your Solar Network profile."
+// in the language the app shows.
+//
+// Account QR page.
+func AccountQrCodeHint() string {
+	return Catalog.Say("accountQrCodeHint", nil)
+}
+
+// AccountQrCodeHint says "Other apps can scan this code to open your Solar Network profile."
+// in the language of msgs.
+//
+// Account QR page.
+func (msgs Messages) AccountQrCodeHint() string {
+	return Catalog.Format(msgs.locale, "accountQrCodeHint", nil)
+}
+
+// AccountQrCodeSubtitle says "Share your profile instantly and let others connect with you."
+// in the language the app shows.
+//
+// Account QR page.
+func AccountQrCodeSubtitle() string {
+	return Catalog.Say("accountQrCodeSubtitle", nil)
+}
+
+// AccountQrCodeSubtitle says "Share your profile instantly and let others connect with you."
+// in the language of msgs.
+//
+// Account QR page.
+func (msgs Messages) AccountQrCodeSubtitle() string {
+	return Catalog.Format(msgs.locale, "accountQrCodeSubtitle", nil)
+}
+
+// AccountQrCodeTitle says "My QR Code"
+// in the language the app shows.
+//
+// Account QR page.
+func AccountQrCodeTitle() string {
+	return Catalog.Say("accountQrCodeTitle", nil)
+}
+
+// AccountQrCodeTitle says "My QR Code"
+// in the language of msgs.
+//
+// Account QR page.
+func (msgs Messages) AccountQrCodeTitle() string {
+	return Catalog.Format(msgs.locale, "accountQrCodeTitle", nil)
+}
+
+// AccountQrDeviceAuthApprovalHint says "This application is requesting access to your account. Review the scopes carefully before approving."
+// in the language the app shows.
+//
+// Account QR page.
+func AccountQrDeviceAuthApprovalHint() string {
+	return Catalog.Say("accountQrDeviceAuthApprovalHint", nil)
+}
+
+// AccountQrDeviceAuthApprovalHint says "This application is requesting access to your account. Review the scopes carefully before approving."
+// in the language of msgs.
+//
+// Account QR page.
+func (msgs Messages) AccountQrDeviceAuthApprovalHint() string {
+	return Catalog.Format(msgs.locale, "accountQrDeviceAuthApprovalHint", nil)
+}
+
+// AccountQrDeviceAuthApproved says "Device authorization approved."
+// in the language the app shows.
+//
+// Account QR page.
+func AccountQrDeviceAuthApproved() string {
+	return Catalog.Say("accountQrDeviceAuthApproved", nil)
+}
+
+// AccountQrDeviceAuthApproved says "Device authorization approved."
+// in the language of msgs.
+//
+// Account QR page.
+func (msgs Messages) AccountQrDeviceAuthApproved() string {
+	return Catalog.Format(msgs.locale, "accountQrDeviceAuthApproved", nil)
+}
+
+// AccountQrDeviceAuthCheck says "Check Code"
+// in the language the app shows.
+//
+// Account QR page.
+func AccountQrDeviceAuthCheck() string {
+	return Catalog.Say("accountQrDeviceAuthCheck", nil)
+}
+
+// AccountQrDeviceAuthCheck says "Check Code"
+// in the language of msgs.
+//
+// Account QR page.
+func (msgs Messages) AccountQrDeviceAuthCheck() string {
+	return Catalog.Format(msgs.locale, "accountQrDeviceAuthCheck", nil)
+}
+
+// AccountQrDeviceAuthDeclined says "Device authorization declined."
+// in the language the app shows.
+//
+// Account QR page.
+func AccountQrDeviceAuthDeclined() string {
+	return Catalog.Say("accountQrDeviceAuthDeclined", nil)
+}
+
+// AccountQrDeviceAuthDeclined says "Device authorization declined."
+// in the language of msgs.
+//
+// Account QR page.
+func (msgs Messages) AccountQrDeviceAuthDeclined() string {
+	return Catalog.Format(msgs.locale, "accountQrDeviceAuthDeclined", nil)
+}
+
+// AccountQrDeviceAuthDescription says "Authorize a device or application by entering the user code displayed on that device."
+// in the language the app shows.
+//
+// Account QR page.
+func AccountQrDeviceAuthDescription() string {
+	return Catalog.Say("accountQrDeviceAuthDescription", nil)
+}
+
+// AccountQrDeviceAuthDescription says "Authorize a device or application by entering the user code displayed on that device."
+// in the language of msgs.
+//
+// Account QR page.
+func (msgs Messages) AccountQrDeviceAuthDescription() string {
+	return Catalog.Format(msgs.locale, "accountQrDeviceAuthDescription", nil)
+}
+
+// AccountQrDeviceAuthHint says "Authorize external devices and applications to access your account securely."
+// in the language the app shows.
+//
+// Account QR page.
+func AccountQrDeviceAuthHint() string {
+	return Catalog.Say("accountQrDeviceAuthHint", nil)
+}
+
+// AccountQrDeviceAuthHint says "Authorize external devices and applications to access your account securely."
+// in the language of msgs.
+//
+// Account QR page.
+func (msgs Messages) AccountQrDeviceAuthHint() string {
+	return Catalog.Format(msgs.locale, "accountQrDeviceAuthHint", nil)
+}
+
+// AccountQrDeviceAuthInvalidCode says "Invalid or expired device code. Please check and try again."
+// in the language the app shows.
+//
+// Account QR page.
+func AccountQrDeviceAuthInvalidCode() string {
+	return Catalog.Say("accountQrDeviceAuthInvalidCode", nil)
+}
+
+// AccountQrDeviceAuthInvalidCode says "Invalid or expired device code. Please check and try again."
+// in the language of msgs.
+//
+// Account QR page.
+func (msgs Messages) AccountQrDeviceAuthInvalidCode() string {
+	return Catalog.Format(msgs.locale, "accountQrDeviceAuthInvalidCode", nil)
+}
+
+// AccountQrDeviceAuthNoLongerPending says "This device request is no longer pending."
+// in the language the app shows.
+//
+// Account QR page.
+func AccountQrDeviceAuthNoLongerPending() string {
+	return Catalog.Say("accountQrDeviceAuthNoLongerPending", nil)
+}
+
+// AccountQrDeviceAuthNoLongerPending says "This device request is no longer pending."
+// in the language of msgs.
+//
+// Account QR page.
+func (msgs Messages) AccountQrDeviceAuthNoLongerPending() string {
+	return Catalog.Format(msgs.locale, "accountQrDeviceAuthNoLongerPending", nil)
+}
+
+// AccountQrDeviceAuthScopes says "Requested Scopes"
+// in the language the app shows.
+//
+// Account QR page.
+func AccountQrDeviceAuthScopes() string {
+	return Catalog.Say("accountQrDeviceAuthScopes", nil)
+}
+
+// AccountQrDeviceAuthScopes says "Requested Scopes"
+// in the language of msgs.
+//
+// Account QR page.
+func (msgs Messages) AccountQrDeviceAuthScopes() string {
+	return Catalog.Format(msgs.locale, "accountQrDeviceAuthScopes", nil)
+}
+
+// AccountQrDeviceAuthSectionTitle says "Device Authorization"
+// in the language the app shows.
+//
+// Account QR page.
+func AccountQrDeviceAuthSectionTitle() string {
+	return Catalog.Say("accountQrDeviceAuthSectionTitle", nil)
+}
+
+// AccountQrDeviceAuthSectionTitle says "Device Authorization"
+// in the language of msgs.
+//
+// Account QR page.
+func (msgs Messages) AccountQrDeviceAuthSectionTitle() string {
+	return Catalog.Format(msgs.locale, "accountQrDeviceAuthSectionTitle", nil)
+}
+
+// AccountQrDeviceAuthStepEnter says "Enter that code here to review and approve the request."
+// in the language the app shows.
+//
+// Account QR page.
+func AccountQrDeviceAuthStepEnter() string {
+	return Catalog.Say("accountQrDeviceAuthStepEnter", nil)
+}
+
+// AccountQrDeviceAuthStepEnter says "Enter that code here to review and approve the request."
+// in the language of msgs.
+//
+// Account QR page.
+func (msgs Messages) AccountQrDeviceAuthStepEnter() string {
+	return Catalog.Format(msgs.locale, "accountQrDeviceAuthStepEnter", nil)
+}
+
+// AccountQrDeviceAuthStepOpen says "On the other device, open the sign-in screen and note the code it shows."
+// in the language the app shows.
+//
+// Account QR page.
+func AccountQrDeviceAuthStepOpen() string {
+	return Catalog.Say("accountQrDeviceAuthStepOpen", nil)
+}
+
+// AccountQrDeviceAuthStepOpen says "On the other device, open the sign-in screen and note the code it shows."
+// in the language of msgs.
+//
+// Account QR page.
+func (msgs Messages) AccountQrDeviceAuthStepOpen() string {
+	return Catalog.Format(msgs.locale, "accountQrDeviceAuthStepOpen", nil)
+}
+
+// AccountQrDeviceAuthUserCode says "User Code"
+// in the language the app shows.
+//
+// Account QR page.
+func AccountQrDeviceAuthUserCode() string {
+	return Catalog.Say("accountQrDeviceAuthUserCode", nil)
+}
+
+// AccountQrDeviceAuthUserCode says "User Code"
+// in the language of msgs.
+//
+// Account QR page.
+func (msgs Messages) AccountQrDeviceAuthUserCode() string {
+	return Catalog.Format(msgs.locale, "accountQrDeviceAuthUserCode", nil)
+}
+
+// AccountQrEnableWalletId says "Enable Wallet ID"
+// in the language the app shows.
+//
+// Account QR page.
+func AccountQrEnableWalletId() string {
+	return Catalog.Say("accountQrEnableWalletId", nil)
+}
+
+// AccountQrEnableWalletId says "Enable Wallet ID"
+// in the language of msgs.
+//
+// Account QR page.
+func (msgs Messages) AccountQrEnableWalletId() string {
+	return Catalog.Format(msgs.locale, "accountQrEnableWalletId", nil)
+}
+
+// AccountQrImageSaved says "QR image saved."
+// in the language the app shows.
+//
+// Account QR page.
+func AccountQrImageSaved() string {
+	return Catalog.Say("accountQrImageSaved", nil)
+}
+
+// AccountQrImageSaved says "QR image saved."
+// in the language of msgs.
+//
+// Account QR page.
+func (msgs Messages) AccountQrImageSaved() string {
+	return Catalog.Format(msgs.locale, "accountQrImageSaved", nil)
+}
+
+// AccountQrOpenWallet says "Open wallet"
+// in the language the app shows.
+//
+// Account QR page.
+func AccountQrOpenWallet() string {
+	return Catalog.Say("accountQrOpenWallet", nil)
+}
+
+// AccountQrOpenWallet says "Open wallet"
+// in the language of msgs.
+//
+// Account QR page.
+func (msgs Messages) AccountQrOpenWallet() string {
+	return Catalog.Format(msgs.locale, "accountQrOpenWallet", nil)
+}
+
+// AccountQrProfileSectionTitle says "Profile QR"
+// in the language the app shows.
+//
+// Account QR page.
+func AccountQrProfileSectionTitle() string {
+	return Catalog.Say("accountQrProfileSectionTitle", nil)
+}
+
+// AccountQrProfileSectionTitle says "Profile QR"
+// in the language of msgs.
+//
+// Account QR page.
+func (msgs Messages) AccountQrProfileSectionTitle() string {
+	return Catalog.Format(msgs.locale, "accountQrProfileSectionTitle", nil)
+}
+
+// AccountQrRequestClear says "Clear request"
+// in the language the app shows.
+//
+// Account QR page.
+func AccountQrRequestClear() string {
+	return Catalog.Say("accountQrRequestClear", nil)
+}
+
+// AccountQrRequestClear says "Clear request"
+// in the language of msgs.
+//
+// Account QR page.
+func (msgs Messages) AccountQrRequestClear() string {
+	return Catalog.Format(msgs.locale, "accountQrRequestClear", nil)
+}
+
+// AccountQrRequestCreate says "Create request QR"
+// in the language the app shows.
+//
+// Account QR page.
+func AccountQrRequestCreate() string {
+	return Catalog.Say("accountQrRequestCreate", nil)
+}
+
+// AccountQrRequestCreate says "Create request QR"
+// in the language of msgs.
+//
+// Account QR page.
+func (msgs Messages) AccountQrRequestCreate() string {
+	return Catalog.Format(msgs.locale, "accountQrRequestCreate", nil)
+}
+
+// AccountQrRequestCreated says "Transfer request QR created."
+// in the language the app shows.
+//
+// Account QR page.
+func AccountQrRequestCreated() string {
+	return Catalog.Say("accountQrRequestCreated", nil)
+}
+
+// AccountQrRequestCreated says "Transfer request QR created."
+// in the language of msgs.
+//
+// Account QR page.
+func (msgs Messages) AccountQrRequestCreated() string {
+	return Catalog.Format(msgs.locale, "accountQrRequestCreated", nil)
+}
+
+// AccountQrRequestExpiry says "Expires in"
+// in the language the app shows.
+//
+// Account QR page.
+func AccountQrRequestExpiry() string {
+	return Catalog.Say("accountQrRequestExpiry", nil)
+}
+
+// AccountQrRequestExpiry says "Expires in"
+// in the language of msgs.
+//
+// Account QR page.
+func (msgs Messages) AccountQrRequestExpiry() string {
+	return Catalog.Format(msgs.locale, "accountQrRequestExpiry", nil)
+}
+
+// AccountQrRequestRefresh says "Refresh request QR"
+// in the language the app shows.
+//
+// Account QR page.
+func AccountQrRequestRefresh() string {
+	return Catalog.Say("accountQrRequestRefresh", nil)
+}
+
+// AccountQrRequestRefresh says "Refresh request QR"
+// in the language of msgs.
+//
+// Account QR page.
+func (msgs Messages) AccountQrRequestRefresh() string {
+	return Catalog.Format(msgs.locale, "accountQrRequestRefresh", nil)
+}
+
+// AccountQrRequestSheetHint says "Create an exact payment request with amount, currency, note, and expiry."
+// in the language the app shows.
+//
+// Account QR page.
+func AccountQrRequestSheetHint() string {
+	return Catalog.Say("accountQrRequestSheetHint", nil)
+}
+
+// AccountQrRequestSheetHint says "Create an exact payment request with amount, currency, note, and expiry."
+// in the language of msgs.
+//
+// Account QR page.
+func (msgs Messages) AccountQrRequestSheetHint() string {
+	return Catalog.Format(msgs.locale, "accountQrRequestSheetHint", nil)
+}
+
+// AccountQrScanUnsupported says "This QR code is not supported."
+// in the language the app shows.
+//
+// Account QR page.
+func AccountQrScanUnsupported() string {
+	return Catalog.Say("accountQrScanUnsupported", nil)
+}
+
+// AccountQrScanUnsupported says "This QR code is not supported."
+// in the language of msgs.
+//
+// Account QR page.
+func (msgs Messages) AccountQrScanUnsupported() string {
+	return Catalog.Format(msgs.locale, "accountQrScanUnsupported", nil)
+}
+
+// AccountQrScannerHint says "Scan a profile QR code or a wallet transfer QR code."
+// in the language the app shows.
+//
+// Account QR page.
+func AccountQrScannerHint() string {
+	return Catalog.Say("accountQrScannerHint", nil)
+}
+
+// AccountQrScannerHint says "Scan a profile QR code or a wallet transfer QR code."
+// in the language of msgs.
+//
+// Account QR page.
+func (msgs Messages) AccountQrScannerHint() string {
+	return Catalog.Format(msgs.locale, "accountQrScannerHint", nil)
+}
+
+// AccountQrScannerTitle says "Scan a QR code"
+// in the language the app shows.
+//
+// Account QR page.
+func AccountQrScannerTitle() string {
+	return Catalog.Say("accountQrScannerTitle", nil)
+}
+
+// AccountQrScannerTitle says "Scan a QR code"
+// in the language of msgs.
+//
+// Account QR page.
+func (msgs Messages) AccountQrScannerTitle() string {
+	return Catalog.Format(msgs.locale, "accountQrScannerTitle", nil)
+}
+
+// AccountQrTransferHint says "Let someone scan this code to start a transfer to your wallet."
+// in the language the app shows.
+//
+// Account QR page.
+func AccountQrTransferHint() string {
+	return Catalog.Say("accountQrTransferHint", nil)
+}
+
+// AccountQrTransferHint says "Let someone scan this code to start a transfer to your wallet."
+// in the language of msgs.
+//
+// Account QR page.
+func (msgs Messages) AccountQrTransferHint() string {
+	return Catalog.Format(msgs.locale, "accountQrTransferHint", nil)
+}
+
+// AccountQrTransferRequestHint says "This request QR locks the exact transfer details and expiry."
+// in the language the app shows.
+//
+// Account QR page.
+func AccountQrTransferRequestHint() string {
+	return Catalog.Say("accountQrTransferRequestHint", nil)
+}
+
+// AccountQrTransferRequestHint says "This request QR locks the exact transfer details and expiry."
+// in the language of msgs.
+//
+// Account QR page.
+func (msgs Messages) AccountQrTransferRequestHint() string {
+	return Catalog.Format(msgs.locale, "accountQrTransferRequestHint", nil)
+}
+
+// AccountQrTransferRequestLabel says "Transfer request link"
+// in the language the app shows.
+//
+// Account QR page.
+func AccountQrTransferRequestLabel() string {
+	return Catalog.Say("accountQrTransferRequestLabel", nil)
+}
+
+// AccountQrTransferRequestLabel says "Transfer request link"
+// in the language of msgs.
+//
+// Account QR page.
+func (msgs Messages) AccountQrTransferRequestLabel() string {
+	return Catalog.Format(msgs.locale, "accountQrTransferRequestLabel", nil)
+}
+
+// AccountQrTransferRequestSectionTitle says "Exact payment request"
+// in the language the app shows.
+//
+// Account QR page.
+func AccountQrTransferRequestSectionTitle() string {
+	return Catalog.Say("accountQrTransferRequestSectionTitle", nil)
+}
+
+// AccountQrTransferRequestSectionTitle says "Exact payment request"
+// in the language of msgs.
+//
+// Account QR page.
+func (msgs Messages) AccountQrTransferRequestSectionTitle() string {
+	return Catalog.Format(msgs.locale, "accountQrTransferRequestSectionTitle", nil)
+}
+
+// AccountQrTransferSectionTitle says "Receive transfer"
+// in the language the app shows.
+//
+// Account QR page.
+func AccountQrTransferSectionTitle() string {
+	return Catalog.Say("accountQrTransferSectionTitle", nil)
+}
+
+// AccountQrTransferSectionTitle says "Receive transfer"
+// in the language of msgs.
+//
+// Account QR page.
+func (msgs Messages) AccountQrTransferSectionTitle() string {
+	return Catalog.Format(msgs.locale, "accountQrTransferSectionTitle", nil)
+}
+
+// AccountQrTransferUnavailable says "Enable a Wallet ID in your wallet settings to generate a transfer QR code."
+// in the language the app shows.
+//
+// Account QR page.
+func AccountQrTransferUnavailable() string {
+	return Catalog.Say("accountQrTransferUnavailable", nil)
+}
+
+// AccountQrTransferUnavailable says "Enable a Wallet ID in your wallet settings to generate a transfer QR code."
+// in the language of msgs.
+//
+// Account QR page.
+func (msgs Messages) AccountQrTransferUnavailable() string {
+	return Catalog.Format(msgs.locale, "accountQrTransferUnavailable", nil)
+}
+
+// AccountQrWalletUnavailable says "Create or load a wallet before generating transfer QR codes."
+// in the language the app shows.
+//
+// Account QR page.
+func AccountQrWalletUnavailable() string {
+	return Catalog.Say("accountQrWalletUnavailable", nil)
+}
+
+// AccountQrWalletUnavailable says "Create or load a wallet before generating transfer QR codes."
+// in the language of msgs.
+//
+// Account QR page.
+func (msgs Messages) AccountQrWalletUnavailable() string {
+	return Catalog.Format(msgs.locale, "accountQrWalletUnavailable", nil)
+}
+
+// AddRemarkForTransfer says "Add remark for transfer"
+// in the language the app shows.
+//
+// Account QR page.
+func AddRemarkForTransfer() string {
+	return Catalog.Say("addRemarkForTransfer", nil)
+}
+
+// AddRemarkForTransfer says "Add remark for transfer"
+// in the language of msgs.
+//
+// Account QR page.
+func (msgs Messages) AddRemarkForTransfer() string {
+	return Catalog.Format(msgs.locale, "addRemarkForTransfer", nil)
+}
+
+// Approve says "Approve"
+// in the language the app shows.
+//
+// Account QR page.
+func Approve() string {
+	return Catalog.Say("approve", nil)
+}
+
+// Approve says "Approve"
+// in the language of msgs.
+//
+// Account QR page.
+func (msgs Messages) Approve() string {
+	return Catalog.Format(msgs.locale, "approve", nil)
+}
+
+// Decline says "Decline"
+// in the language the app shows.
+//
+// Account QR page.
+func Decline() string {
+	return Catalog.Say("decline", nil)
+}
+
+// Decline says "Decline"
+// in the language of msgs.
+//
+// Account QR page.
+func (msgs Messages) Decline() string {
+	return Catalog.Format(msgs.locale, "decline", nil)
+}
+
+// FreezeTransfer says "Freeze Transfer"
+// in the language the app shows.
+//
+// Account QR page.
+func FreezeTransfer() string {
+	return Catalog.Say("freezeTransfer", nil)
+}
+
+// FreezeTransfer says "Freeze Transfer"
+// in the language of msgs.
+//
+// Account QR page.
+func (msgs Messages) FreezeTransfer() string {
+	return Catalog.Format(msgs.locale, "freezeTransfer", nil)
+}
+
+// FreezeTransferHint says "Hold funds for 24 hours before clearing"
+// in the language the app shows.
+//
+// Account QR page.
+func FreezeTransferHint() string {
+	return Catalog.Say("freezeTransferHint", nil)
+}
+
+// FreezeTransferHint says "Hold funds for 24 hours before clearing"
+// in the language of msgs.
+//
+// Account QR page.
+func (msgs Messages) FreezeTransferHint() string {
+	return Catalog.Format(msgs.locale, "freezeTransferHint", nil)
+}
+
+// InvalidAmount says "Invalid amount"
+// in the language the app shows.
+//
+// Account QR page.
+func InvalidAmount() string {
+	return Catalog.Say("invalidAmount", nil)
+}
+
+// InvalidAmount says "Invalid amount"
+// in the language of msgs.
+//
+// Account QR page.
+func (msgs Messages) InvalidAmount() string {
+	return Catalog.Format(msgs.locale, "invalidAmount", nil)
+}
+
+// LoginQrCodeStatusApproved says "Approved"
+// in the language the app shows.
+//
+// Account QR page.
+func LoginQrCodeStatusApproved() string {
+	return Catalog.Say("loginQrCodeStatusApproved", nil)
+}
+
+// LoginQrCodeStatusApproved says "Approved"
+// in the language of msgs.
+//
+// Account QR page.
+func (msgs Messages) LoginQrCodeStatusApproved() string {
+	return Catalog.Format(msgs.locale, "loginQrCodeStatusApproved", nil)
+}
+
+// LoginQrCodeStatusDeclined says "Declined"
+// in the language the app shows.
+//
+// Account QR page.
+func LoginQrCodeStatusDeclined() string {
+	return Catalog.Say("loginQrCodeStatusDeclined", nil)
+}
+
+// LoginQrCodeStatusDeclined says "Declined"
+// in the language of msgs.
+//
+// Account QR page.
+func (msgs Messages) LoginQrCodeStatusDeclined() string {
+	return Catalog.Format(msgs.locale, "loginQrCodeStatusDeclined", nil)
+}
+
+// LoginQrCodeStatusPending says "Waiting for scan"
+// in the language the app shows.
+//
+// Account QR page.
+func LoginQrCodeStatusPending() string {
+	return Catalog.Say("loginQrCodeStatusPending", nil)
+}
+
+// LoginQrCodeStatusPending says "Waiting for scan"
+// in the language of msgs.
+//
+// Account QR page.
+func (msgs Messages) LoginQrCodeStatusPending() string {
+	return Catalog.Format(msgs.locale, "loginQrCodeStatusPending", nil)
+}
+
+// LoginQrCodeStatusScanned says "Scanned, waiting for approval"
+// in the language the app shows.
+//
+// Account QR page.
+func LoginQrCodeStatusScanned() string {
+	return Catalog.Say("loginQrCodeStatusScanned", nil)
+}
+
+// LoginQrCodeStatusScanned says "Scanned, waiting for approval"
+// in the language of msgs.
+//
+// Account QR page.
+func (msgs Messages) LoginQrCodeStatusScanned() string {
+	return Catalog.Format(msgs.locale, "loginQrCodeStatusScanned", nil)
+}
+
+// RequireConfirmation says "Require Confirmation"
+// in the language the app shows.
+//
+// Account QR page.
+func RequireConfirmation() string {
+	return Catalog.Say("requireConfirmation", nil)
+}
+
+// RequireConfirmation says "Require Confirmation"
+// in the language of msgs.
+//
+// Account QR page.
+func (msgs Messages) RequireConfirmation() string {
+	return Catalog.Format(msgs.locale, "requireConfirmation", nil)
+}
+
+// RequireConfirmationHint says "Require payee to confirm receipt"
+// in the language the app shows.
+//
+// Account QR page.
+func RequireConfirmationHint() string {
+	return Catalog.Say("requireConfirmationHint", nil)
+}
+
+// RequireConfirmationHint says "Require payee to confirm receipt"
+// in the language of msgs.
+//
+// Account QR page.
+func (msgs Messages) RequireConfirmationHint() string {
+	return Catalog.Format(msgs.locale, "requireConfirmationHint", nil)
+}
+
+// TransferAmount says "Transfer Amount"
+// in the language the app shows.
+//
+// Account QR page.
+func TransferAmount() string {
+	return Catalog.Say("transferAmount", nil)
+}
+
+// TransferAmount says "Transfer Amount"
+// in the language of msgs.
+//
+// Account QR page.
+func (msgs Messages) TransferAmount() string {
+	return Catalog.Format(msgs.locale, "transferAmount", nil)
+}
+
+// TransferRemark says "Transfer Remark"
+// in the language the app shows.
+//
+// Account QR page.
+func TransferRemark() string {
+	return Catalog.Say("transferRemark", nil)
+}
+
+// TransferRemark says "Transfer Remark"
+// in the language of msgs.
+//
+// Account QR page.
+func (msgs Messages) TransferRemark() string {
+	return Catalog.Format(msgs.locale, "transferRemark", nil)
+}
+
+// UnknownError says "Unknown error"
+// in the language the app shows.
+//
+// Account QR page.
+func UnknownError() string {
+	return Catalog.Say("unknownError", nil)
+}
+
+// UnknownError says "Unknown error"
+// in the language of msgs.
+//
+// Account QR page.
+func (msgs Messages) UnknownError() string {
+	return Catalog.Format(msgs.locale, "unknownError", nil)
+}
+
+// WalletCurrencyShortGolds says "Golds"
+// in the language the app shows.
+//
+// Account QR page.
+func WalletCurrencyShortGolds() string {
+	return Catalog.Say("walletCurrencyShortGolds", nil)
+}
+
+// WalletCurrencyShortGolds says "Golds"
+// in the language of msgs.
+//
+// Account QR page.
+func (msgs Messages) WalletCurrencyShortGolds() string {
+	return Catalog.Format(msgs.locale, "walletCurrencyShortGolds", nil)
+}
+
+// WalletCurrencyShortPoints says "Bits"
+// in the language the app shows.
+//
+// Account QR page.
+func WalletCurrencyShortPoints() string {
+	return Catalog.Say("walletCurrencyShortPoints", nil)
+}
+
+// WalletCurrencyShortPoints says "Bits"
+// in the language of msgs.
+//
+// Account QR page.
+func (msgs Messages) WalletCurrencyShortPoints() string {
+	return Catalog.Format(msgs.locale, "walletCurrencyShortPoints", nil)
+}
+
+// WalletPublicId says "Wallet ID"
+// in the language the app shows.
+//
+// Account QR page.
+func WalletPublicId() string {
+	return Catalog.Say("walletPublicId", nil)
+}
+
+// WalletPublicId says "Wallet ID"
+// in the language of msgs.
+//
+// Account QR page.
+func (msgs Messages) WalletPublicId() string {
+	return Catalog.Format(msgs.locale, "walletPublicId", nil)
+}
+
+// WalletPublicIdCopied says "Wallet ID copied to clipboard"
+// in the language the app shows.
+//
+// Account QR page.
+func WalletPublicIdCopied() string {
+	return Catalog.Say("walletPublicIdCopied", nil)
+}
+
+// WalletPublicIdCopied says "Wallet ID copied to clipboard"
+// in the language of msgs.
+//
+// Account QR page.
+func (msgs Messages) WalletPublicIdCopied() string {
+	return Catalog.Format(msgs.locale, "walletPublicIdCopied", nil)
+}
+
+// WalletPublicIdEnabled says "Wallet ID enabled"
+// in the language the app shows.
+//
+// Account QR page.
+func WalletPublicIdEnabled() string {
+	return Catalog.Say("walletPublicIdEnabled", nil)
+}
+
+// WalletPublicIdEnabled says "Wallet ID enabled"
+// in the language of msgs.
+//
+// Account QR page.
+func (msgs Messages) WalletPublicIdEnabled() string {
+	return Catalog.Format(msgs.locale, "walletPublicIdEnabled", nil)
+}
+
+// AccountQrTransferRequestSummary says "{amount} {currency} requested. Expires {expiry}."
+// in the language the app shows.
+//
+// Account QR page.
+func AccountQrTransferRequestSummary(amount string, currency string, expiry string) string {
+	return Catalog.Say("accountQrTransferRequestSummary", map[string]any{"amount": amount, "currency": currency, "expiry": expiry})
+}
+
+// AccountQrTransferRequestSummary says "{amount} {currency} requested. Expires {expiry}."
+// in the language of msgs.
+//
+// Account QR page.
+func (msgs Messages) AccountQrTransferRequestSummary(amount string, currency string, expiry string) string {
+	return Catalog.Format(msgs.locale, "accountQrTransferRequestSummary", map[string]any{"amount": amount, "currency": currency, "expiry": expiry})
+}
+
+// AccountQrScannerPayloadLabel says "QR code content"
+// in the language the app shows.
+//
+// Manual QR payload field.
+func AccountQrScannerPayloadLabel() string {
+	return Catalog.Say("accountQrScannerPayloadLabel", nil)
+}
+
+// AccountQrScannerPayloadLabel says "QR code content"
+// in the language of msgs.
+//
+// Manual QR payload field.
+func (msgs Messages) AccountQrScannerPayloadLabel() string {
+	return Catalog.Format(msgs.locale, "accountQrScannerPayloadLabel", nil)
+}
+
+// SettingsLinkCollapseMode says "Link Preview Default"
+// in the language the app shows.
+//
+// App behavior settings.
+func SettingsLinkCollapseMode() string {
+	return Catalog.Say("settingsLinkCollapseMode", nil)
+}
+
+// SettingsLinkCollapseMode says "Link Preview Default"
+// in the language of msgs.
+//
+// App behavior settings.
+func (msgs Messages) SettingsLinkCollapseMode() string {
+	return Catalog.Format(msgs.locale, "settingsLinkCollapseMode", nil)
+}
+
+// SettingsLinkCollapseModeExpand says "Expand"
+// in the language the app shows.
+//
+// App behavior settings.
+func SettingsLinkCollapseModeExpand() string {
+	return Catalog.Say("settingsLinkCollapseModeExpand", nil)
+}
+
+// SettingsLinkCollapseModeExpand says "Expand"
+// in the language of msgs.
+//
+// App behavior settings.
+func (msgs Messages) SettingsLinkCollapseModeExpand() string {
+	return Catalog.Format(msgs.locale, "settingsLinkCollapseModeExpand", nil)
+}
+
+// SettingsLinkCollapseModeCollapse says "Collapse"
+// in the language the app shows.
+//
+// App behavior settings.
+func SettingsLinkCollapseModeCollapse() string {
+	return Catalog.Say("settingsLinkCollapseModeCollapse", nil)
+}
+
+// SettingsLinkCollapseModeCollapse says "Collapse"
+// in the language of msgs.
+//
+// App behavior settings.
+func (msgs Messages) SettingsLinkCollapseModeCollapse() string {
+	return Catalog.Format(msgs.locale, "settingsLinkCollapseModeCollapse", nil)
+}
+
+// SettingsEnterToSend says "Enter to Send"
+// in the language the app shows.
+//
+// App behavior settings.
+func SettingsEnterToSend() string {
+	return Catalog.Say("settingsEnterToSend", nil)
+}
+
+// SettingsEnterToSend says "Enter to Send"
+// in the language of msgs.
+//
+// App behavior settings.
+func (msgs Messages) SettingsEnterToSend() string {
+	return Catalog.Format(msgs.locale, "settingsEnterToSend", nil)
+}
+
+// SettingsEnterToSendDesktopHint says "Press Enter to send messages, use Shift+Enter for new line."
+// in the language the app shows.
+//
+// App behavior settings.
+func SettingsEnterToSendDesktopHint() string {
+	return Catalog.Say("settingsEnterToSendDesktopHint", nil)
+}
+
+// SettingsEnterToSendDesktopHint says "Press Enter to send messages, use Shift+Enter for new line."
+// in the language of msgs.
+//
+// App behavior settings.
+func (msgs Messages) SettingsEnterToSendDesktopHint() string {
+	return Catalog.Format(msgs.locale, "settingsEnterToSendDesktopHint", nil)
+}
+
+// ExploreModePersonalized says "Personalized"
+// in the language the app shows.
+//
+// App behavior settings.
+func ExploreModePersonalized() string {
+	return Catalog.Say("exploreModePersonalized", nil)
+}
+
+// ExploreModePersonalized says "Personalized"
+// in the language of msgs.
+//
+// App behavior settings.
+func (msgs Messages) ExploreModePersonalized() string {
+	return Catalog.Format(msgs.locale, "exploreModePersonalized", nil)
+}
+
+// ExploreModeTop says "Top"
+// in the language the app shows.
+//
+// App behavior settings.
+func ExploreModeTop() string {
+	return Catalog.Say("exploreModeTop", nil)
+}
+
+// ExploreModeTop says "Top"
+// in the language of msgs.
+//
+// App behavior settings.
+func (msgs Messages) ExploreModeTop() string {
+	return Catalog.Format(msgs.locale, "exploreModeTop", nil)
+}
+
+// ExploreModeLatest says "Latest"
+// in the language the app shows.
+//
+// App behavior settings.
+func ExploreModeLatest() string {
+	return Catalog.Say("exploreModeLatest", nil)
+}
+
+// ExploreModeLatest says "Latest"
+// in the language of msgs.
+//
+// App behavior settings.
+func (msgs Messages) ExploreModeLatest() string {
+	return Catalog.Format(msgs.locale, "exploreModeLatest", nil)
+}
+
+// SettingsBottomNavHideOnScroll says "Hide Bottom Navigation on Scroll"
+// in the language the app shows.
+//
+// App behavior settings.
+func SettingsBottomNavHideOnScroll() string {
+	return Catalog.Say("settingsBottomNavHideOnScroll", nil)
+}
+
+// SettingsBottomNavHideOnScroll says "Hide Bottom Navigation on Scroll"
+// in the language of msgs.
+//
+// App behavior settings.
+func (msgs Messages) SettingsBottomNavHideOnScroll() string {
+	return Catalog.Format(msgs.locale, "settingsBottomNavHideOnScroll", nil)
+}
+
+// SettingsBottomNavHideOnScrollHelper says "Slide the bottom navigation bar away while scrolling down and bring it back when scrolling up."
+// in the language the app shows.
+//
+// App behavior settings.
+func SettingsBottomNavHideOnScrollHelper() string {
+	return Catalog.Say("settingsBottomNavHideOnScrollHelper", nil)
+}
+
+// SettingsBottomNavHideOnScrollHelper says "Slide the bottom navigation bar away while scrolling down and bring it back when scrolling up."
+// in the language of msgs.
+//
+// App behavior settings.
+func (msgs Messages) SettingsBottomNavHideOnScrollHelper() string {
+	return Catalog.Format(msgs.locale, "settingsBottomNavHideOnScrollHelper", nil)
+}
+
+// SettingsBehaviorCategory says "Behavior"
+// in the language the app shows.
+//
+// App behavior settings.
+func SettingsBehaviorCategory() string {
+	return Catalog.Say("settingsBehaviorCategory", nil)
+}
+
+// SettingsBehaviorCategory says "Behavior"
+// in the language of msgs.
+//
+// App behavior settings.
+func (msgs Messages) SettingsBehaviorCategory() string {
+	return Catalog.Format(msgs.locale, "settingsBehaviorCategory", nil)
+}
+
+// ExplorePreferred says "Preferred"
+// in the language the app shows.
+//
+// Settings.
+func ExplorePreferred() string {
+	return Catalog.Say("explorePreferred", nil)
+}
+
+// ExplorePreferred says "Preferred"
+// in the language of msgs.
+//
+// Settings.
+func (msgs Messages) ExplorePreferred() string {
+	return Catalog.Format(msgs.locale, "explorePreferred", nil)
+}
+
+// SettingsCategoryChat says "Chat"
+// in the language the app shows.
+//
+// Settings.
+func SettingsCategoryChat() string {
+	return Catalog.Say("settingsCategoryChat", nil)
+}
+
+// SettingsCategoryChat says "Chat"
+// in the language of msgs.
+//
+// Settings.
+func (msgs Messages) SettingsCategoryChat() string {
+	return Catalog.Format(msgs.locale, "settingsCategoryChat", nil)
+}
+
+// WalletOrder says "Order"
+// in the language the app shows.
+//
+// Wallet order detail.
+func WalletOrder() string {
+	return Catalog.Say("walletOrder", nil)
+}
+
+// WalletOrder says "Order"
+// in the language of msgs.
+//
+// Wallet order detail.
+func (msgs Messages) WalletOrder() string {
+	return Catalog.Format(msgs.locale, "walletOrder", nil)
+}
+
+// WalletOrderPayNow says "Pay Now"
+// in the language the app shows.
+//
+// Wallet order detail.
+func WalletOrderPayNow() string {
+	return Catalog.Say("walletOrderPayNow", nil)
+}
+
+// WalletOrderPayNow says "Pay Now"
+// in the language of msgs.
+//
+// Wallet order detail.
+func (msgs Messages) WalletOrderPayNow() string {
+	return Catalog.Format(msgs.locale, "walletOrderPayNow", nil)
+}
+
+// PaymentSummary says "Payment Summary"
+// in the language the app shows.
+//
+// Wallet order detail.
+func PaymentSummary() string {
+	return Catalog.Say("paymentSummary", nil)
+}
+
+// PaymentSummary says "Payment Summary"
+// in the language of msgs.
+//
+// Wallet order detail.
+func (msgs Messages) PaymentSummary() string {
+	return Catalog.Format(msgs.locale, "paymentSummary", nil)
+}
+
+// Details says "Details"
+// in the language the app shows.
+//
+// Wallet order detail.
+func Details() string {
+	return Catalog.Say("details", nil)
+}
+
+// Details says "Details"
+// in the language of msgs.
+//
+// Wallet order detail.
+func (msgs Messages) Details() string {
+	return Catalog.Format(msgs.locale, "details", nil)
+}
+
+// Date says "Date"
+// in the language the app shows.
+//
+// Wallet order detail.
+func Date() string {
+	return Catalog.Say("date", nil)
+}
+
+// Date says "Date"
+// in the language of msgs.
+//
+// Wallet order detail.
+func (msgs Messages) Date() string {
+	return Catalog.Format(msgs.locale, "date", nil)
+}
+
+// ExpiresAt says "Expires At"
+// in the language the app shows.
+//
+// Wallet order detail.
+func ExpiresAt() string {
+	return Catalog.Say("expiresAt", nil)
+}
+
+// ExpiresAt says "Expires At"
+// in the language of msgs.
+//
+// Wallet order detail.
+func (msgs Messages) ExpiresAt() string {
+	return Catalog.Format(msgs.locale, "expiresAt", nil)
+}
+
+// Remarks says "Remarks"
+// in the language the app shows.
+//
+// Wallet order detail.
+func Remarks() string {
+	return Catalog.Say("remarks", nil)
+}
+
+// Remarks says "Remarks"
+// in the language of msgs.
+//
+// Wallet order detail.
+func (msgs Messages) Remarks() string {
+	return Catalog.Format(msgs.locale, "remarks", nil)
+}
+
+// OrderId says "Order ID"
+// in the language the app shows.
+//
+// Wallet order detail.
+func OrderId() string {
+	return Catalog.Say("orderId", nil)
+}
+
+// OrderId says "Order ID"
+// in the language of msgs.
+//
+// Wallet order detail.
+func (msgs Messages) OrderId() string {
+	return Catalog.Format(msgs.locale, "orderId", nil)
+}
+
+// WalletMerchant says "Merchant"
+// in the language the app shows.
+//
+// Wallet order detail.
+func WalletMerchant() string {
+	return Catalog.Say("walletMerchant", nil)
+}
+
+// WalletMerchant says "Merchant"
+// in the language of msgs.
+//
+// Wallet order detail.
+func (msgs Messages) WalletMerchant() string {
+	return Catalog.Format(msgs.locale, "walletMerchant", nil)
+}
+
+// WalletPaymentSource says "Wallet"
+// in the language the app shows.
+//
+// Wallet order detail.
+func WalletPaymentSource() string {
+	return Catalog.Say("walletPaymentSource", nil)
+}
+
+// WalletPaymentSource says "Wallet"
+// in the language of msgs.
+//
+// Wallet order detail.
+func (msgs Messages) WalletPaymentSource() string {
+	return Catalog.Format(msgs.locale, "walletPaymentSource", nil)
+}
+
+// DeveloperBadgeName says "Developer"
+// in the language the app shows.
+//
+// Wallet order detail.
+func DeveloperBadgeName() string {
+	return Catalog.Say("developerBadgeName", nil)
+}
+
+// DeveloperBadgeName says "Developer"
+// in the language of msgs.
+//
+// Wallet order detail.
+func (msgs Messages) DeveloperBadgeName() string {
+	return Catalog.Format(msgs.locale, "developerBadgeName", nil)
+}
+
+// WalletInternalService says "Solar Network"
+// in the language the app shows.
+//
+// Wallet order detail.
+func WalletInternalService() string {
+	return Catalog.Say("walletInternalService", nil)
+}
+
+// WalletInternalService says "Solar Network"
+// in the language of msgs.
+//
+// Wallet order detail.
+func (msgs Messages) WalletInternalService() string {
+	return Catalog.Format(msgs.locale, "walletInternalService", nil)
+}
+
+// PaidAt says "Paid At"
+// in the language the app shows.
+//
+// Wallet order detail.
+func PaidAt() string {
+	return Catalog.Say("paidAt", nil)
+}
+
+// PaidAt says "Paid At"
+// in the language of msgs.
+//
+// Wallet order detail.
+func (msgs Messages) PaidAt() string {
+	return Catalog.Format(msgs.locale, "paidAt", nil)
+}
+
+// PaymentMethods says "Payment Methods"
+// in the language the app shows.
+//
+// Wallet order detail.
+func PaymentMethods() string {
+	return Catalog.Say("paymentMethods", nil)
+}
+
+// PaymentMethods says "Payment Methods"
+// in the language of msgs.
+//
+// Wallet order detail.
+func (msgs Messages) PaymentMethods() string {
+	return Catalog.Format(msgs.locale, "paymentMethods", nil)
+}
+
+// RevealCode says "Reveal Code"
+// in the language the app shows.
+//
+// Wallet order detail.
+func RevealCode() string {
+	return Catalog.Say("revealCode", nil)
+}
+
+// RevealCode says "Reveal Code"
+// in the language of msgs.
+//
+// Wallet order detail.
+func (msgs Messages) RevealCode() string {
+	return Catalog.Format(msgs.locale, "revealCode", nil)
+}
+
+// HideCode says "Hide Code"
+// in the language the app shows.
+//
+// Wallet order detail.
+func HideCode() string {
+	return Catalog.Say("hideCode", nil)
+}
+
+// HideCode says "Hide Code"
+// in the language of msgs.
+//
+// Wallet order detail.
+func (msgs Messages) HideCode() string {
+	return Catalog.Format(msgs.locale, "hideCode", nil)
+}
+
+// RedeemCode says "Redeem Code"
+// in the language the app shows.
+//
+// Wallet order detail.
+func RedeemCode() string {
+	return Catalog.Say("redeemCode", nil)
+}
+
+// RedeemCode says "Redeem Code"
+// in the language of msgs.
+//
+// Wallet order detail.
+func (msgs Messages) RedeemCode() string {
+	return Catalog.Format(msgs.locale, "redeemCode", nil)
+}
+
+// RedeemCodeCopied says "Redeem code copied"
+// in the language the app shows.
+//
+// Wallet order detail.
+func RedeemCodeCopied() string {
+	return Catalog.Say("redeemCodeCopied", nil)
+}
+
+// RedeemCodeCopied says "Redeem code copied"
+// in the language of msgs.
+//
+// Wallet order detail.
+func (msgs Messages) RedeemCodeCopied() string {
+	return Catalog.Format(msgs.locale, "redeemCodeCopied", nil)
+}
+
+// AuthorizeAppTitle says "Authorize App"
+// in the language the app shows.
+//
+// OAuth authorize consent.
+func AuthorizeAppTitle() string {
+	return Catalog.Say("authorizeAppTitle", nil)
+}
+
+// AuthorizeAppTitle says "Authorize App"
+// in the language of msgs.
+//
+// OAuth authorize consent.
+func (msgs Messages) AuthorizeAppTitle() string {
+	return Catalog.Format(msgs.locale, "authorizeAppTitle", nil)
+}
+
+// AuthorizeAppGrantAccess says "Grant access"
+// in the language the app shows.
+//
+// OAuth authorize consent.
+func AuthorizeAppGrantAccess() string {
+	return Catalog.Say("authorizeAppGrantAccess", nil)
+}
+
+// AuthorizeAppGrantAccess says "Grant access"
+// in the language of msgs.
+//
+// OAuth authorize consent.
+func (msgs Messages) AuthorizeAppGrantAccess() string {
+	return Catalog.Format(msgs.locale, "authorizeAppGrantAccess", nil)
+}
+
+// AuthorizeAppWantsAccess says "wants access to your account"
+// in the language the app shows.
+//
+// OAuth authorize consent.
+func AuthorizeAppWantsAccess() string {
+	return Catalog.Say("authorizeAppWantsAccess", nil)
+}
+
+// AuthorizeAppWantsAccess says "wants access to your account"
+// in the language of msgs.
+//
+// OAuth authorize consent.
+func (msgs Messages) AuthorizeAppWantsAccess() string {
+	return Catalog.Format(msgs.locale, "authorizeAppWantsAccess", nil)
+}
+
+// AuthorizeAppRequestedPermissions says "Requested permissions"
+// in the language the app shows.
+//
+// OAuth authorize consent.
+func AuthorizeAppRequestedPermissions() string {
+	return Catalog.Say("authorizeAppRequestedPermissions", nil)
+}
+
+// AuthorizeAppRequestedPermissions says "Requested permissions"
+// in the language of msgs.
+//
+// OAuth authorize consent.
+func (msgs Messages) AuthorizeAppRequestedPermissions() string {
+	return Catalog.Format(msgs.locale, "authorizeAppRequestedPermissions", nil)
+}
+
+// AuthorizeAppNoScopes says "No explicit scopes provided."
+// in the language the app shows.
+//
+// OAuth authorize consent.
+func AuthorizeAppNoScopes() string {
+	return Catalog.Say("authorizeAppNoScopes", nil)
+}
+
+// AuthorizeAppNoScopes says "No explicit scopes provided."
+// in the language of msgs.
+//
+// OAuth authorize consent.
+func (msgs Messages) AuthorizeAppNoScopes() string {
+	return Catalog.Format(msgs.locale, "authorizeAppNoScopes", nil)
+}
+
+// AuthorizeAppApprove says "Authorize"
+// in the language the app shows.
+//
+// OAuth authorize consent.
+func AuthorizeAppApprove() string {
+	return Catalog.Say("authorizeAppApprove", nil)
+}
+
+// AuthorizeAppApprove says "Authorize"
+// in the language of msgs.
+//
+// OAuth authorize consent.
+func (msgs Messages) AuthorizeAppApprove() string {
+	return Catalog.Format(msgs.locale, "authorizeAppApprove", nil)
+}
+
+// AuthorizeAppDeny says "Deny"
+// in the language the app shows.
+//
+// OAuth authorize consent.
+func AuthorizeAppDeny() string {
+	return Catalog.Say("authorizeAppDeny", nil)
+}
+
+// AuthorizeAppDeny says "Deny"
+// in the language of msgs.
+//
+// OAuth authorize consent.
+func (msgs Messages) AuthorizeAppDeny() string {
+	return Catalog.Format(msgs.locale, "authorizeAppDeny", nil)
+}
+
+// AuthorizeAppFailedTitle says "Authorization Failed"
+// in the language the app shows.
+//
+// OAuth authorize consent.
+func AuthorizeAppFailedTitle() string {
+	return Catalog.Say("authorizeAppFailedTitle", nil)
+}
+
+// AuthorizeAppFailedTitle says "Authorization Failed"
+// in the language of msgs.
+//
+// OAuth authorize consent.
+func (msgs Messages) AuthorizeAppFailedTitle() string {
+	return Catalog.Format(msgs.locale, "authorizeAppFailedTitle", nil)
+}
+
+// AuthorizeAppFailedDescription says "Failed to load authorization request."
+// in the language the app shows.
+//
+// OAuth authorize consent.
+func AuthorizeAppFailedDescription() string {
+	return Catalog.Say("authorizeAppFailedDescription", nil)
+}
+
+// AuthorizeAppFailedDescription says "Failed to load authorization request."
+// in the language of msgs.
+//
+// OAuth authorize consent.
+func (msgs Messages) AuthorizeAppFailedDescription() string {
+	return Catalog.Format(msgs.locale, "authorizeAppFailedDescription", nil)
+}
+
+// AuthorizeAppUnknownName says "Unknown App"
+// in the language the app shows.
+//
+// OAuth authorize consent.
+func AuthorizeAppUnknownName() string {
+	return Catalog.Say("authorizeAppUnknownName", nil)
+}
+
+// AuthorizeAppUnknownName says "Unknown App"
+// in the language of msgs.
+//
+// OAuth authorize consent.
+func (msgs Messages) AuthorizeAppUnknownName() string {
+	return Catalog.Format(msgs.locale, "authorizeAppUnknownName", nil)
+}
+
+// AuthorizeAppSignInTitle says "Sign in to continue"
+// in the language the app shows.
+//
+// OAuth authorize consent.
+func AuthorizeAppSignInTitle() string {
+	return Catalog.Say("authorizeAppSignInTitle", nil)
+}
+
+// AuthorizeAppSignInTitle says "Sign in to continue"
+// in the language of msgs.
+//
+// OAuth authorize consent.
+func (msgs Messages) AuthorizeAppSignInTitle() string {
+	return Catalog.Format(msgs.locale, "authorizeAppSignInTitle", nil)
+}
+
+// AuthorizeAppSignInHint says "Sign in to authorize this app to access your account."
+// in the language the app shows.
+//
+// OAuth authorize consent.
+func AuthorizeAppSignInHint() string {
+	return Catalog.Say("authorizeAppSignInHint", nil)
+}
+
+// AuthorizeAppSignInHint says "Sign in to authorize this app to access your account."
+// in the language of msgs.
+//
+// OAuth authorize consent.
+func (msgs Messages) AuthorizeAppSignInHint() string {
+	return Catalog.Format(msgs.locale, "authorizeAppSignInHint", nil)
+}
+
+// AuthorizeAppApproved says "Authorization Approved"
+// in the language the app shows.
+//
+// OAuth authorize consent.
+func AuthorizeAppApproved() string {
+	return Catalog.Say("authorizeAppApproved", nil)
+}
+
+// AuthorizeAppApproved says "Authorization Approved"
+// in the language of msgs.
+//
+// OAuth authorize consent.
+func (msgs Messages) AuthorizeAppApproved() string {
+	return Catalog.Format(msgs.locale, "authorizeAppApproved", nil)
+}
+
+// AuthorizeAppDeclined says "Authorization Denied"
+// in the language the app shows.
+//
+// OAuth authorize consent.
+func AuthorizeAppDeclined() string {
+	return Catalog.Say("authorizeAppDeclined", nil)
+}
+
+// AuthorizeAppDeclined says "Authorization Denied"
+// in the language of msgs.
+//
+// OAuth authorize consent.
+func (msgs Messages) AuthorizeAppDeclined() string {
+	return Catalog.Format(msgs.locale, "authorizeAppDeclined", nil)
+}
+
+// AuthorizeAppRedirectHint says "Return to the app to continue."
+// in the language the app shows.
+//
+// OAuth authorize consent.
+func AuthorizeAppRedirectHint() string {
+	return Catalog.Say("authorizeAppRedirectHint", nil)
+}
+
+// AuthorizeAppRedirectHint says "Return to the app to continue."
+// in the language of msgs.
+//
+// OAuth authorize consent.
+func (msgs Messages) AuthorizeAppRedirectHint() string {
+	return Catalog.Format(msgs.locale, "authorizeAppRedirectHint", nil)
+}
+
+// AuthorizeScopeAccountConnections says "Access your account connections"
+// in the language the app shows.
+//
+// OAuth authorize consent.
+func AuthorizeScopeAccountConnections() string {
+	return Catalog.Say("authorizeScopeAccountConnections", nil)
+}
+
+// AuthorizeScopeAccountConnections says "Access your account connections"
+// in the language of msgs.
+//
+// OAuth authorize consent.
+func (msgs Messages) AuthorizeScopeAccountConnections() string {
+	return Catalog.Format(msgs.locale, "authorizeScopeAccountConnections", nil)
+}
+
+// AuthorizeScopePostsCreate says "Create posts"
+// in the language the app shows.
+//
+// OAuth authorize consent.
+func AuthorizeScopePostsCreate() string {
+	return Catalog.Say("authorizeScopePostsCreate", nil)
+}
+
+// AuthorizeScopePostsCreate says "Create posts"
+// in the language of msgs.
+//
+// OAuth authorize consent.
+func (msgs Messages) AuthorizeScopePostsCreate() string {
+	return Catalog.Format(msgs.locale, "authorizeScopePostsCreate", nil)
+}
+
+// AuthorizeScopePostsReact says "React to posts"
+// in the language the app shows.
+//
+// OAuth authorize consent.
+func AuthorizeScopePostsReact() string {
+	return Catalog.Say("authorizeScopePostsReact", nil)
+}
+
+// AuthorizeScopePostsReact says "React to posts"
+// in the language of msgs.
+//
+// OAuth authorize consent.
+func (msgs Messages) AuthorizeScopePostsReact() string {
+	return Catalog.Format(msgs.locale, "authorizeScopePostsReact", nil)
+}
+
+// AuthorizeScopePostsCreateBlog says "Create blog posts"
+// in the language the app shows.
+//
+// OAuth authorize consent.
+func AuthorizeScopePostsCreateBlog() string {
+	return Catalog.Say("authorizeScopePostsCreateBlog", nil)
+}
+
+// AuthorizeScopePostsCreateBlog says "Create blog posts"
+// in the language of msgs.
+//
+// OAuth authorize consent.
+func (msgs Messages) AuthorizeScopePostsCreateBlog() string {
+	return Catalog.Format(msgs.locale, "authorizeScopePostsCreateBlog", nil)
+}
+
+// AuthorizeScopeNotificationsPush says "Receive push notifications from this app"
+// in the language the app shows.
+//
+// OAuth authorize consent.
+func AuthorizeScopeNotificationsPush() string {
+	return Catalog.Say("authorizeScopeNotificationsPush", nil)
+}
+
+// AuthorizeScopeNotificationsPush says "Receive push notifications from this app"
+// in the language of msgs.
+//
+// OAuth authorize consent.
+func (msgs Messages) AuthorizeScopeNotificationsPush() string {
+	return Catalog.Format(msgs.locale, "authorizeScopeNotificationsPush", nil)
+}
+
+// AuthorizeScopeOpenId says "Read your Solarpass profile"
+// in the language the app shows.
+//
+// OAuth authorize consent.
+func AuthorizeScopeOpenId() string {
+	return Catalog.Say("authorizeScopeOpenId", nil)
+}
+
+// AuthorizeScopeOpenId says "Read your Solarpass profile"
+// in the language of msgs.
+//
+// OAuth authorize consent.
+func (msgs Messages) AuthorizeScopeOpenId() string {
+	return Catalog.Format(msgs.locale, "authorizeScopeOpenId", nil)
+}
+
+// AuthorizeScopeProfile says "Read your public profile information"
+// in the language the app shows.
+//
+// OAuth authorize consent.
+func AuthorizeScopeProfile() string {
+	return Catalog.Say("authorizeScopeProfile", nil)
+}
+
+// AuthorizeScopeProfile says "Read your public profile information"
+// in the language of msgs.
+//
+// OAuth authorize consent.
+func (msgs Messages) AuthorizeScopeProfile() string {
+	return Catalog.Format(msgs.locale, "authorizeScopeProfile", nil)
+}
+
+// AuthorizeScopeEmail says "Read your email address"
+// in the language the app shows.
+//
+// OAuth authorize consent.
+func AuthorizeScopeEmail() string {
+	return Catalog.Say("authorizeScopeEmail", nil)
+}
+
+// AuthorizeScopeEmail says "Read your email address"
+// in the language of msgs.
+//
+// OAuth authorize consent.
+func (msgs Messages) AuthorizeScopeEmail() string {
+	return Catalog.Format(msgs.locale, "authorizeScopeEmail", nil)
+}
+
+// AuthorizeScopeOfflineAccess says "Access your account when you're not logged in"
+// in the language the app shows.
+//
+// OAuth authorize consent.
+func AuthorizeScopeOfflineAccess() string {
+	return Catalog.Say("authorizeScopeOfflineAccess", nil)
+}
+
+// AuthorizeScopeOfflineAccess says "Access your account when you're not logged in"
+// in the language of msgs.
+//
+// OAuth authorize consent.
+func (msgs Messages) AuthorizeScopeOfflineAccess() string {
+	return Catalog.Format(msgs.locale, "authorizeScopeOfflineAccess", nil)
+}
+
+// AuthorizeScopeAll says "Full access: this app can do anything as you"
+// in the language the app shows.
+//
+// OAuth authorize consent.
+func AuthorizeScopeAll() string {
+	return Catalog.Say("authorizeScopeAll", nil)
+}
+
+// AuthorizeScopeAll says "Full access: this app can do anything as you"
+// in the language of msgs.
+//
+// OAuth authorize consent.
+func (msgs Messages) AuthorizeScopeAll() string {
+	return Catalog.Format(msgs.locale, "authorizeScopeAll", nil)
+}
+
+// AccountQrDeviceAuthApprovalTitle says "Device Authorization"
+// in the language the app shows.
+//
+// OAuth authorize consent.
+func AccountQrDeviceAuthApprovalTitle() string {
+	return Catalog.Say("accountQrDeviceAuthApprovalTitle", nil)
+}
+
+// AccountQrDeviceAuthApprovalTitle says "Device Authorization"
+// in the language of msgs.
+//
+// OAuth authorize consent.
+func (msgs Messages) AccountQrDeviceAuthApprovalTitle() string {
+	return Catalog.Format(msgs.locale, "accountQrDeviceAuthApprovalTitle", nil)
+}
+
+// AuthConsentDeviceAuthorized says "Device Authorized"
+// in the language the app shows.
+//
+// OAuth authorize consent.
+func AuthConsentDeviceAuthorized() string {
+	return Catalog.Say("authConsentDeviceAuthorized", nil)
+}
+
+// AuthConsentDeviceAuthorized says "Device Authorized"
+// in the language of msgs.
+//
+// OAuth authorize consent.
+func (msgs Messages) AuthConsentDeviceAuthorized() string {
+	return Catalog.Format(msgs.locale, "authConsentDeviceAuthorized", nil)
+}
+
+// AuthConsentDeviceAuthorizedHint says "You can close this page."
+// in the language the app shows.
+//
+// OAuth authorize consent.
+func AuthConsentDeviceAuthorizedHint() string {
+	return Catalog.Say("authConsentDeviceAuthorizedHint", nil)
+}
+
+// AuthConsentDeviceAuthorizedHint says "You can close this page."
+// in the language of msgs.
+//
+// OAuth authorize consent.
+func (msgs Messages) AuthConsentDeviceAuthorizedHint() string {
+	return Catalog.Format(msgs.locale, "authConsentDeviceAuthorizedHint", nil)
+}
+
+// AuthConsentRequestDenied says "Request Denied"
+// in the language the app shows.
+//
+// OAuth authorize consent.
+func AuthConsentRequestDenied() string {
+	return Catalog.Say("authConsentRequestDenied", nil)
+}
+
+// AuthConsentRequestDenied says "Request Denied"
+// in the language of msgs.
+//
+// OAuth authorize consent.
+func (msgs Messages) AuthConsentRequestDenied() string {
+	return Catalog.Format(msgs.locale, "authConsentRequestDenied", nil)
+}
+
+// AuthConsentRequestDeniedHint says "The device request was denied."
+// in the language the app shows.
+//
+// OAuth authorize consent.
+func AuthConsentRequestDeniedHint() string {
+	return Catalog.Say("authConsentRequestDeniedHint", nil)
+}
+
+// AuthConsentRequestDeniedHint says "The device request was denied."
+// in the language of msgs.
+//
+// OAuth authorize consent.
+func (msgs Messages) AuthConsentRequestDeniedHint() string {
+	return Catalog.Format(msgs.locale, "authConsentRequestDeniedHint", nil)
+}
+
+// AuthConsentCodeExpired says "Code Expired"
+// in the language the app shows.
+//
+// OAuth authorize consent.
+func AuthConsentCodeExpired() string {
+	return Catalog.Say("authConsentCodeExpired", nil)
+}
+
+// AuthConsentCodeExpired says "Code Expired"
+// in the language of msgs.
+//
+// OAuth authorize consent.
+func (msgs Messages) AuthConsentCodeExpired() string {
+	return Catalog.Format(msgs.locale, "authConsentCodeExpired", nil)
+}
+
+// AuthConsentCodeExpiredHint says "This code has expired. Request a new one from your device."
+// in the language the app shows.
+//
+// OAuth authorize consent.
+func AuthConsentCodeExpiredHint() string {
+	return Catalog.Say("authConsentCodeExpiredHint", nil)
+}
+
+// AuthConsentCodeExpiredHint says "This code has expired. Request a new one from your device."
+// in the language of msgs.
+//
+// OAuth authorize consent.
+func (msgs Messages) AuthConsentCodeExpiredHint() string {
+	return Catalog.Format(msgs.locale, "authConsentCodeExpiredHint", nil)
+}
+
+// AuthorizeAppReviewHint says "Review the requested permissions before allowing {name} to access your account."
+// in the language the app shows.
+//
+// OAuth authorize consent.
+func AuthorizeAppReviewHint(name string) string {
+	return Catalog.Say("authorizeAppReviewHint", map[string]any{"name": name})
+}
+
+// AuthorizeAppReviewHint says "Review the requested permissions before allowing {name} to access your account."
+// in the language of msgs.
+//
+// OAuth authorize consent.
+func (msgs Messages) AuthorizeAppReviewHint(name string) string {
+	return Catalog.Format(msgs.locale, "authorizeAppReviewHint", map[string]any{"name": name})
+}
+
+// AuthorizeAppApprovedHint says "{name} is now authorized. You can close this page."
+// in the language the app shows.
+//
+// OAuth authorize consent.
+func AuthorizeAppApprovedHint(name string) string {
+	return Catalog.Say("authorizeAppApprovedHint", map[string]any{"name": name})
+}
+
+// AuthorizeAppApprovedHint says "{name} is now authorized. You can close this page."
+// in the language of msgs.
+//
+// OAuth authorize consent.
+func (msgs Messages) AuthorizeAppApprovedHint(name string) string {
+	return Catalog.Format(msgs.locale, "authorizeAppApprovedHint", map[string]any{"name": name})
+}
+
+// AuthorizeAppDeclinedHint says "Access for {name} was denied."
+// in the language the app shows.
+//
+// OAuth authorize consent.
+func AuthorizeAppDeclinedHint(name string) string {
+	return Catalog.Say("authorizeAppDeclinedHint", map[string]any{"name": name})
+}
+
+// AuthorizeAppDeclinedHint says "Access for {name} was denied."
+// in the language of msgs.
+//
+// OAuth authorize consent.
+func (msgs Messages) AuthorizeAppDeclinedHint(name string) string {
+	return Catalog.Format(msgs.locale, "authorizeAppDeclinedHint", map[string]any{"name": name})
+}
+
+// PostNotFound says "Post not found"
+// in the language the app shows.
+//
+// Creator post management.
+func PostNotFound() string {
+	return Catalog.Say("postNotFound", nil)
+}
+
+// PostNotFound says "Post not found"
+// in the language of msgs.
+//
+// Creator post management.
+func (msgs Messages) PostNotFound() string {
+	return Catalog.Format(msgs.locale, "postNotFound", nil)
+}
+
+// PinPost says "Pin Post"
+// in the language the app shows.
+//
+// Creator post management.
+func PinPost() string {
+	return Catalog.Say("pinPost", nil)
+}
+
+// PinPost says "Pin Post"
+// in the language of msgs.
+//
+// Creator post management.
+func (msgs Messages) PinPost() string {
+	return Catalog.Format(msgs.locale, "pinPost", nil)
+}
+
+// UnpinPost says "Unpin Post"
+// in the language the app shows.
+//
+// Creator post management.
+func UnpinPost() string {
+	return Catalog.Say("unpinPost", nil)
+}
+
+// UnpinPost says "Unpin Post"
+// in the language of msgs.
+//
+// Creator post management.
+func (msgs Messages) UnpinPost() string {
+	return Catalog.Format(msgs.locale, "unpinPost", nil)
+}
+
+// PostPinned says "Post pinned"
+// in the language the app shows.
+//
+// Creator post management.
+func PostPinned() string {
+	return Catalog.Say("postPinned", nil)
+}
+
+// PostPinned says "Post pinned"
+// in the language of msgs.
+//
+// Creator post management.
+func (msgs Messages) PostPinned() string {
+	return Catalog.Format(msgs.locale, "postPinned", nil)
+}
+
+// PostUnpinned says "Post unpinned"
+// in the language the app shows.
+//
+// Creator post management.
+func PostUnpinned() string {
+	return Catalog.Say("postUnpinned", nil)
+}
+
+// PostUnpinned says "Post unpinned"
+// in the language of msgs.
+//
+// Creator post management.
+func (msgs Messages) PostUnpinned() string {
+	return Catalog.Format(msgs.locale, "postUnpinned", nil)
+}
+
+// PinPostPublisherHint says "Pin this post to your publisher page"
+// in the language the app shows.
+//
+// Creator post management.
+func PinPostPublisherHint() string {
+	return Catalog.Say("pinPostPublisherHint", nil)
+}
+
+// PinPostPublisherHint says "Pin this post to your publisher page"
+// in the language of msgs.
+//
+// Creator post management.
+func (msgs Messages) PinPostPublisherHint() string {
+	return Catalog.Format(msgs.locale, "pinPostPublisherHint", nil)
+}
+
+// PinPostRealmHint says "Pin this post to the realm page"
+// in the language the app shows.
+//
+// Creator post management.
+func PinPostRealmHint() string {
+	return Catalog.Say("pinPostRealmHint", nil)
+}
+
+// PinPostRealmHint says "Pin this post to the realm page"
+// in the language of msgs.
+//
+// Creator post management.
+func (msgs Messages) PinPostRealmHint() string {
+	return Catalog.Format(msgs.locale, "pinPostRealmHint", nil)
+}
+
+// PinPostRealmDisabledHint says "This post doesn't belong to any realm"
+// in the language the app shows.
+//
+// Creator post management.
+func PinPostRealmDisabledHint() string {
+	return Catalog.Say("pinPostRealmDisabledHint", nil)
+}
+
+// PinPostRealmDisabledHint says "This post doesn't belong to any realm"
+// in the language of msgs.
+//
+// Creator post management.
+func (msgs Messages) PinPostRealmDisabledHint() string {
+	return Catalog.Format(msgs.locale, "pinPostRealmDisabledHint", nil)
+}
+
+// PinPostReplyHint says "Pin this post to the reply page"
+// in the language the app shows.
+//
+// Creator post management.
+func PinPostReplyHint() string {
+	return Catalog.Say("pinPostReplyHint", nil)
+}
+
+// PinPostReplyHint says "Pin this post to the reply page"
+// in the language of msgs.
+//
+// Creator post management.
+func (msgs Messages) PinPostReplyHint() string {
+	return Catalog.Format(msgs.locale, "pinPostReplyHint", nil)
+}
+
+// PublisherPage says "Publisher Page"
+// in the language the app shows.
+//
+// Creator post management.
+func PublisherPage() string {
+	return Catalog.Say("publisherPage", nil)
+}
+
+// PublisherPage says "Publisher Page"
+// in the language of msgs.
+//
+// Creator post management.
+func (msgs Messages) PublisherPage() string {
+	return Catalog.Format(msgs.locale, "publisherPage", nil)
+}
+
+// RealmPage says "Realm Page"
+// in the language the app shows.
+//
+// Creator post management.
+func RealmPage() string {
+	return Catalog.Say("realmPage", nil)
+}
+
+// RealmPage says "Realm Page"
+// in the language of msgs.
+//
+// Creator post management.
+func (msgs Messages) RealmPage() string {
+	return Catalog.Format(msgs.locale, "realmPage", nil)
+}
+
+// ReplyPage says "Reply Page"
+// in the language the app shows.
+//
+// Creator post management.
+func ReplyPage() string {
+	return Catalog.Say("replyPage", nil)
+}
+
+// ReplyPage says "Reply Page"
+// in the language of msgs.
+//
+// Creator post management.
+func (msgs Messages) ReplyPage() string {
+	return Catalog.Format(msgs.locale, "replyPage", nil)
+}
+
+// ChangeVisibility says "Change visibility"
+// in the language the app shows.
+//
+// Creator post management.
+func ChangeVisibility() string {
+	return Catalog.Say("changeVisibility", nil)
+}
+
+// ChangeVisibility says "Change visibility"
+// in the language of msgs.
+//
+// Creator post management.
+func (msgs Messages) ChangeVisibility() string {
+	return Catalog.Format(msgs.locale, "changeVisibility", nil)
+}
+
+// PostVisibilityPublic says "Public"
+// in the language the app shows.
+//
+// Creator post management.
+func PostVisibilityPublic() string {
+	return Catalog.Say("postVisibilityPublic", nil)
+}
+
+// PostVisibilityPublic says "Public"
+// in the language of msgs.
+//
+// Creator post management.
+func (msgs Messages) PostVisibilityPublic() string {
+	return Catalog.Format(msgs.locale, "postVisibilityPublic", nil)
+}
+
+// OpenFullPost says "Open full post"
+// in the language the app shows.
+//
+// Creator post management.
+func OpenFullPost() string {
+	return Catalog.Say("openFullPost", nil)
+}
+
+// OpenFullPost says "Open full post"
+// in the language of msgs.
+//
+// Creator post management.
+func (msgs Messages) OpenFullPost() string {
+	return Catalog.Format(msgs.locale, "openFullPost", nil)
+}
+
+// PostType says "Post Type"
+// in the language the app shows.
+//
+// Creator post management.
+func PostType() string {
+	return Catalog.Say("postType", nil)
+}
+
+// PostType says "Post Type"
+// in the language of msgs.
+//
+// Creator post management.
+func (msgs Messages) PostType() string {
+	return Catalog.Format(msgs.locale, "postType", nil)
+}
+
+// PostTypePost says "Post"
+// in the language the app shows.
+//
+// Creator post management.
+func PostTypePost() string {
+	return Catalog.Say("postTypePost", nil)
+}
+
+// PostTypePost says "Post"
+// in the language of msgs.
+//
+// Creator post management.
+func (msgs Messages) PostTypePost() string {
+	return Catalog.Format(msgs.locale, "postTypePost", nil)
+}
+
+// Edited says "Edited"
+// in the language the app shows.
+//
+// Creator post management.
+func Edited() string {
+	return Catalog.Say("edited", nil)
+}
+
+// Edited says "Edited"
+// in the language of msgs.
+//
+// Creator post management.
+func (msgs Messages) Edited() string {
+	return Catalog.Format(msgs.locale, "edited", nil)
+}
+
+// PostMetricPublished says "Published"
+// in the language the app shows.
+//
+// Creator post management.
+func PostMetricPublished() string {
+	return Catalog.Say("postMetricPublished", nil)
+}
+
+// PostMetricPublished says "Published"
+// in the language of msgs.
+//
+// Creator post management.
+func (msgs Messages) PostMetricPublished() string {
+	return Catalog.Format(msgs.locale, "postMetricPublished", nil)
+}
+
+// PostMetricCreated says "Created"
+// in the language the app shows.
+//
+// Creator post management.
+func PostMetricCreated() string {
+	return Catalog.Say("postMetricCreated", nil)
+}
+
+// PostMetricCreated says "Created"
+// in the language of msgs.
+//
+// Creator post management.
+func (msgs Messages) PostMetricCreated() string {
+	return Catalog.Format(msgs.locale, "postMetricCreated", nil)
+}
+
+// PostMetricDrafted says "Drafted"
+// in the language the app shows.
+//
+// Creator post management.
+func PostMetricDrafted() string {
+	return Catalog.Say("postMetricDrafted", nil)
+}
+
+// PostMetricDrafted says "Drafted"
+// in the language of msgs.
+//
+// Creator post management.
+func (msgs Messages) PostMetricDrafted() string {
+	return Catalog.Format(msgs.locale, "postMetricDrafted", nil)
+}
+
+// PostMetricViews says "Views"
+// in the language the app shows.
+//
+// Creator post management.
+func PostMetricViews() string {
+	return Catalog.Say("postMetricViews", nil)
+}
+
+// PostMetricViews says "Views"
+// in the language of msgs.
+//
+// Creator post management.
+func (msgs Messages) PostMetricViews() string {
+	return Catalog.Format(msgs.locale, "postMetricViews", nil)
+}
+
+// PostMetricUp says "Up"
+// in the language the app shows.
+//
+// Creator post management.
+func PostMetricUp() string {
+	return Catalog.Say("postMetricUp", nil)
+}
+
+// PostMetricUp says "Up"
+// in the language of msgs.
+//
+// Creator post management.
+func (msgs Messages) PostMetricUp() string {
+	return Catalog.Format(msgs.locale, "postMetricUp", nil)
+}
+
+// PostMetricDown says "Down"
+// in the language the app shows.
+//
+// Creator post management.
+func PostMetricDown() string {
+	return Catalog.Say("postMetricDown", nil)
+}
+
+// PostMetricDown says "Down"
+// in the language of msgs.
+//
+// Creator post management.
+func (msgs Messages) PostMetricDown() string {
+	return Catalog.Format(msgs.locale, "postMetricDown", nil)
+}
+
+// PostMetricReplies says "Replies"
+// in the language the app shows.
+//
+// Creator post management.
+func PostMetricReplies() string {
+	return Catalog.Say("postMetricReplies", nil)
+}
+
+// PostMetricReplies says "Replies"
+// in the language of msgs.
+//
+// Creator post management.
+func (msgs Messages) PostMetricReplies() string {
+	return Catalog.Format(msgs.locale, "postMetricReplies", nil)
+}
+
+// PostMetricBoosts says "Boosts"
+// in the language the app shows.
+//
+// Creator post management.
+func PostMetricBoosts() string {
+	return Catalog.Say("postMetricBoosts", nil)
+}
+
+// PostMetricBoosts says "Boosts"
+// in the language of msgs.
+//
+// Creator post management.
+func (msgs Messages) PostMetricBoosts() string {
+	return Catalog.Format(msgs.locale, "postMetricBoosts", nil)
+}
+
+// PostMetricScore says "Score"
+// in the language the app shows.
+//
+// Creator post management.
+func PostMetricScore() string {
+	return Catalog.Say("postMetricScore", nil)
+}
+
+// PostMetricScore says "Score"
+// in the language of msgs.
+//
+// Creator post management.
+func (msgs Messages) PostMetricScore() string {
+	return Catalog.Format(msgs.locale, "postMetricScore", nil)
+}
+
+// Attachments says "Attachments"
+// in the language the app shows.
+//
+// Creator post management.
+func Attachments() string {
+	return Catalog.Say("attachments", nil)
+}
+
+// Attachments says "Attachments"
+// in the language of msgs.
+//
+// Creator post management.
+func (msgs Messages) Attachments() string {
+	return Catalog.Format(msgs.locale, "attachments", nil)
+}
+
+// Tags says "Tags"
+// in the language the app shows.
+//
+// Creator post management.
+func Tags() string {
+	return Catalog.Say("tags", nil)
+}
+
+// Tags says "Tags"
+// in the language of msgs.
+//
+// Creator post management.
+func (msgs Messages) Tags() string {
+	return Catalog.Format(msgs.locale, "tags", nil)
+}
+
+// Categories says "Categories"
+// in the language the app shows.
+//
+// Creator post management.
+func Categories() string {
+	return Catalog.Say("categories", nil)
+}
+
+// Categories says "Categories"
+// in the language of msgs.
+//
+// Creator post management.
+func (msgs Messages) Categories() string {
+	return Catalog.Format(msgs.locale, "categories", nil)
+}
+
+// Metadata says "Metadata"
+// in the language the app shows.
+//
+// Creator post management.
+func Metadata() string {
+	return Catalog.Say("metadata", nil)
+}
+
+// Metadata says "Metadata"
+// in the language of msgs.
+//
+// Creator post management.
+func (msgs Messages) Metadata() string {
+	return Catalog.Format(msgs.locale, "metadata", nil)
+}
+
+// Analytics says "Analytics"
+// in the language the app shows.
+//
+// Creator post management.
+func Analytics() string {
+	return Catalog.Say("analytics", nil)
+}
+
+// Analytics says "Analytics"
+// in the language of msgs.
+//
+// Creator post management.
+func (msgs Messages) Analytics() string {
+	return Catalog.Format(msgs.locale, "analytics", nil)
+}
+
+// AnalyticsEmpty says "No analytics recorded in this window."
+// in the language the app shows.
+//
+// Creator post management.
+func AnalyticsEmpty() string {
+	return Catalog.Say("analyticsEmpty", nil)
+}
+
+// AnalyticsEmpty says "No analytics recorded in this window."
+// in the language of msgs.
+//
+// Creator post management.
+func (msgs Messages) AnalyticsEmpty() string {
+	return Catalog.Format(msgs.locale, "analyticsEmpty", nil)
+}
+
+// AnalyticsUnavailable says "Analytics unavailable."
+// in the language the app shows.
+//
+// Creator post management.
+func AnalyticsUnavailable() string {
+	return Catalog.Say("analyticsUnavailable", nil)
+}
+
+// AnalyticsUnavailable says "Analytics unavailable."
+// in the language of msgs.
+//
+// Creator post management.
+func (msgs Messages) AnalyticsUnavailable() string {
+	return Catalog.Format(msgs.locale, "analyticsUnavailable", nil)
+}
+
+// AnalyticsLastDays says "Last {days} days"
+// in the language the app shows.
+//
+// Creator post management.
+func AnalyticsLastDays(days int) string {
+	return Catalog.Say("analyticsLastDays", map[string]any{"days": days})
+}
+
+// AnalyticsLastDays says "Last {days} days"
+// in the language of msgs.
+//
+// Creator post management.
+func (msgs Messages) AnalyticsLastDays(days int) string {
+	return Catalog.Format(msgs.locale, "analyticsLastDays", map[string]any{"days": days})
+}
+
+// AnalyticsEventMeta says "{humans} humans · {bots} bots · {unique} unique"
+// in the language the app shows.
+//
+// Creator post management.
+func AnalyticsEventMeta(humans int, bots int, unique int) string {
+	return Catalog.Say("analyticsEventMeta", map[string]any{"humans": humans, "bots": bots, "unique": unique})
+}
+
+// AnalyticsEventMeta says "{humans} humans · {bots} bots · {unique} unique"
+// in the language of msgs.
+//
+// Creator post management.
+func (msgs Messages) AnalyticsEventMeta(humans int, bots int, unique int) string {
+	return Catalog.Format(msgs.locale, "analyticsEventMeta", map[string]any{"humans": humans, "bots": bots, "unique": unique})
+}
+
+// AnalyticsEventView says "Views"
+// in the language the app shows.
+//
+// Creator post management.
+func AnalyticsEventView() string {
+	return Catalog.Say("analyticsEventView", nil)
+}
+
+// AnalyticsEventView says "Views"
+// in the language of msgs.
+//
+// Creator post management.
+func (msgs Messages) AnalyticsEventView() string {
+	return Catalog.Format(msgs.locale, "analyticsEventView", nil)
+}
+
+// AnalyticsEventReply says "Replies"
+// in the language the app shows.
+//
+// Creator post management.
+func AnalyticsEventReply() string {
+	return Catalog.Say("analyticsEventReply", nil)
+}
+
+// AnalyticsEventReply says "Replies"
+// in the language of msgs.
+//
+// Creator post management.
+func (msgs Messages) AnalyticsEventReply() string {
+	return Catalog.Format(msgs.locale, "analyticsEventReply", nil)
+}
+
+// AnalyticsEventReactionAdd says "Reactions added"
+// in the language the app shows.
+//
+// Creator post management.
+func AnalyticsEventReactionAdd() string {
+	return Catalog.Say("analyticsEventReactionAdd", nil)
+}
+
+// AnalyticsEventReactionAdd says "Reactions added"
+// in the language of msgs.
+//
+// Creator post management.
+func (msgs Messages) AnalyticsEventReactionAdd() string {
+	return Catalog.Format(msgs.locale, "analyticsEventReactionAdd", nil)
+}
+
+// AnalyticsEventReactionRemove says "Reactions removed"
+// in the language the app shows.
+//
+// Creator post management.
+func AnalyticsEventReactionRemove() string {
+	return Catalog.Say("analyticsEventReactionRemove", nil)
+}
+
+// AnalyticsEventReactionRemove says "Reactions removed"
+// in the language of msgs.
+//
+// Creator post management.
+func (msgs Messages) AnalyticsEventReactionRemove() string {
+	return Catalog.Format(msgs.locale, "analyticsEventReactionRemove", nil)
+}
+
+// AnalyticsEventBookmarkAdd says "Bookmarks added"
+// in the language the app shows.
+//
+// Creator post management.
+func AnalyticsEventBookmarkAdd() string {
+	return Catalog.Say("analyticsEventBookmarkAdd", nil)
+}
+
+// AnalyticsEventBookmarkAdd says "Bookmarks added"
+// in the language of msgs.
+//
+// Creator post management.
+func (msgs Messages) AnalyticsEventBookmarkAdd() string {
+	return Catalog.Format(msgs.locale, "analyticsEventBookmarkAdd", nil)
+}
+
+// AnalyticsEventBookmarkRemove says "Bookmarks removed"
+// in the language the app shows.
+//
+// Creator post management.
+func AnalyticsEventBookmarkRemove() string {
+	return Catalog.Say("analyticsEventBookmarkRemove", nil)
+}
+
+// AnalyticsEventBookmarkRemove says "Bookmarks removed"
+// in the language of msgs.
+//
+// Creator post management.
+func (msgs Messages) AnalyticsEventBookmarkRemove() string {
+	return Catalog.Format(msgs.locale, "analyticsEventBookmarkRemove", nil)
+}
+
+// AnalyticsEventBoostAdd says "Boosts added"
+// in the language the app shows.
+//
+// Creator post management.
+func AnalyticsEventBoostAdd() string {
+	return Catalog.Say("analyticsEventBoostAdd", nil)
+}
+
+// AnalyticsEventBoostAdd says "Boosts added"
+// in the language of msgs.
+//
+// Creator post management.
+func (msgs Messages) AnalyticsEventBoostAdd() string {
+	return Catalog.Format(msgs.locale, "analyticsEventBoostAdd", nil)
+}
+
+// AnalyticsEventBoostRemove says "Boosts removed"
+// in the language the app shows.
+//
+// Creator post management.
+func AnalyticsEventBoostRemove() string {
+	return Catalog.Say("analyticsEventBoostRemove", nil)
+}
+
+// AnalyticsEventBoostRemove says "Boosts removed"
+// in the language of msgs.
+//
+// Creator post management.
+func (msgs Messages) AnalyticsEventBoostRemove() string {
+	return Catalog.Format(msgs.locale, "analyticsEventBoostRemove", nil)
+}
+
+// AnalyticsEventAward says "Awards"
+// in the language the app shows.
+//
+// Creator post management.
+func AnalyticsEventAward() string {
+	return Catalog.Say("analyticsEventAward", nil)
+}
+
+// AnalyticsEventAward says "Awards"
+// in the language of msgs.
+//
+// Creator post management.
+func (msgs Messages) AnalyticsEventAward() string {
+	return Catalog.Format(msgs.locale, "analyticsEventAward", nil)
+}
+
+// PageNotFound says "Page Not Found"
+// in the language the app shows.
+//
+// Not found page.
+func PageNotFound() string {
+	return Catalog.Say("pageNotFound", nil)
+}
+
+// PageNotFound says "Page Not Found"
+// in the language of msgs.
+//
+// Not found page.
+func (msgs Messages) PageNotFound() string {
+	return Catalog.Format(msgs.locale, "pageNotFound", nil)
+}
+
+// PageNotFoundBody says "The page you're looking for doesn't exist."
+// in the language the app shows.
+//
+// Not found page.
+func PageNotFoundBody() string {
+	return Catalog.Say("pageNotFoundBody", nil)
+}
+
+// PageNotFoundBody says "The page you're looking for doesn't exist."
+// in the language of msgs.
+//
+// Not found page.
+func (msgs Messages) PageNotFoundBody() string {
+	return Catalog.Format(msgs.locale, "pageNotFoundBody", nil)
+}
+
+// GoHome says "Go Home"
+// in the language the app shows.
+//
+// Not found page.
+func GoHome() string {
+	return Catalog.Say("goHome", nil)
+}
+
+// GoHome says "Go Home"
+// in the language of msgs.
+//
+// Not found page.
+func (msgs Messages) GoHome() string {
+	return Catalog.Format(msgs.locale, "goHome", nil)
+}
+
+// PublisherAbout says "About"
+// in the language the app shows.
+//
+// Publisher profile.
+func PublisherAbout() string {
+	return Catalog.Say("publisherAbout", nil)
+}
+
+// PublisherAbout says "About"
+// in the language of msgs.
+//
+// Publisher profile.
+func (msgs Messages) PublisherAbout() string {
+	return Catalog.Format(msgs.locale, "publisherAbout", nil)
+}
+
+// PublisherSubscribe says "Subscribe"
+// in the language the app shows.
+//
+// Publisher profile.
+func PublisherSubscribe() string {
+	return Catalog.Say("publisherSubscribe", nil)
+}
+
+// PublisherSubscribe says "Subscribe"
+// in the language of msgs.
+//
+// Publisher profile.
+func (msgs Messages) PublisherSubscribe() string {
+	return Catalog.Format(msgs.locale, "publisherSubscribe", nil)
+}
+
+// PublisherUnsubscribe says "Unsubscribe"
+// in the language the app shows.
+//
+// Publisher profile.
+func PublisherUnsubscribe() string {
+	return Catalog.Say("publisherUnsubscribe", nil)
+}
+
+// PublisherUnsubscribe says "Unsubscribe"
+// in the language of msgs.
+//
+// Publisher profile.
+func (msgs Messages) PublisherUnsubscribe() string {
+	return Catalog.Format(msgs.locale, "publisherUnsubscribe", nil)
+}
+
+// PublisherFollow says "Follow"
+// in the language the app shows.
+//
+// Publisher profile.
+func PublisherFollow() string {
+	return Catalog.Say("publisherFollow", nil)
+}
+
+// PublisherFollow says "Follow"
+// in the language of msgs.
+//
+// Publisher profile.
+func (msgs Messages) PublisherFollow() string {
+	return Catalog.Format(msgs.locale, "publisherFollow", nil)
+}
+
+// PublisherUnfollow says "Unfollow"
+// in the language the app shows.
+//
+// Publisher profile.
+func PublisherUnfollow() string {
+	return Catalog.Say("publisherUnfollow", nil)
+}
+
+// PublisherUnfollow says "Unfollow"
+// in the language of msgs.
+//
+// Publisher profile.
+func (msgs Messages) PublisherUnfollow() string {
+	return Catalog.Format(msgs.locale, "publisherUnfollow", nil)
+}
+
+// PublisherFollowPending says "Follow request pending"
+// in the language the app shows.
+//
+// Publisher profile.
+func PublisherFollowPending() string {
+	return Catalog.Say("publisherFollowPending", nil)
+}
+
+// PublisherFollowPending says "Follow request pending"
+// in the language of msgs.
+//
+// Publisher profile.
+func (msgs Messages) PublisherFollowPending() string {
+	return Catalog.Format(msgs.locale, "publisherFollowPending", nil)
+}
+
+// PublisherFollowRequiresApprovalHint says "This publisher reviews follow requests before approving them."
+// in the language the app shows.
+//
+// Publisher profile.
+func PublisherFollowRequiresApprovalHint() string {
+	return Catalog.Say("publisherFollowRequiresApprovalHint", nil)
+}
+
+// PublisherFollowRequiresApprovalHint says "This publisher reviews follow requests before approving them."
+// in the language of msgs.
+//
+// Publisher profile.
+func (msgs Messages) PublisherFollowRequiresApprovalHint() string {
+	return Catalog.Format(msgs.locale, "publisherFollowRequiresApprovalHint", nil)
+}
+
+// PublisherUnsubscribeConfirmTitle says "Unsubscribe from this publisher?"
+// in the language the app shows.
+//
+// Publisher profile.
+func PublisherUnsubscribeConfirmTitle() string {
+	return Catalog.Say("publisherUnsubscribeConfirmTitle", nil)
+}
+
+// PublisherUnsubscribeConfirmTitle says "Unsubscribe from this publisher?"
+// in the language of msgs.
+//
+// Publisher profile.
+func (msgs Messages) PublisherUnsubscribeConfirmTitle() string {
+	return Catalog.Format(msgs.locale, "publisherUnsubscribeConfirmTitle", nil)
+}
+
+// PublisherUnsubscribeConfirmHint says "You will stop receiving this publisher's new posts."
+// in the language the app shows.
+//
+// Publisher profile.
+func PublisherUnsubscribeConfirmHint() string {
+	return Catalog.Say("publisherUnsubscribeConfirmHint", nil)
+}
+
+// PublisherUnsubscribeConfirmHint says "You will stop receiving this publisher's new posts."
+// in the language of msgs.
+//
+// Publisher profile.
+func (msgs Messages) PublisherUnsubscribeConfirmHint() string {
+	return Catalog.Format(msgs.locale, "publisherUnsubscribeConfirmHint", nil)
+}
+
+// PublisherSubscribersCount says "{count, plural, one {# subscriber} other {# subscribers}}"
+// in the language the app shows.
+//
+// Publisher profile.
+func PublisherSubscribersCount(count int) string {
+	return Catalog.Say("publisherSubscribersCount", map[string]any{"count": count})
+}
+
+// PublisherSubscribersCount says "{count, plural, one {# subscriber} other {# subscribers}}"
+// in the language of msgs.
+//
+// Publisher profile.
+func (msgs Messages) PublisherSubscribersCount(count int) string {
+	return Catalog.Format(msgs.locale, "publisherSubscribersCount", map[string]any{"count": count})
+}
+
+// PublisherMembersCount says "{count, plural, one {# member} other {# members}}"
+// in the language the app shows.
+//
+// Publisher profile.
+func PublisherMembersCount(count int) string {
+	return Catalog.Say("publisherMembersCount", map[string]any{"count": count})
+}
+
+// PublisherMembersCount says "{count, plural, one {# member} other {# members}}"
+// in the language of msgs.
+//
+// Publisher profile.
+func (msgs Messages) PublisherMembersCount(count int) string {
+	return Catalog.Format(msgs.locale, "publisherMembersCount", map[string]any{"count": count})
+}
+
+// PublisherPinnedPosts says "Pinned posts"
+// in the language the app shows.
+//
+// Publisher profile.
+func PublisherPinnedPosts() string {
+	return Catalog.Say("publisherPinnedPosts", nil)
+}
+
+// PublisherPinnedPosts says "Pinned posts"
+// in the language of msgs.
+//
+// Publisher profile.
+func (msgs Messages) PublisherPinnedPosts() string {
+	return Catalog.Format(msgs.locale, "publisherPinnedPosts", nil)
+}
+
+// PublisherBelongsTo says "Belongs to {account}"
+// in the language the app shows.
+//
+// Publisher profile.
+func PublisherBelongsTo(account string) string {
+	return Catalog.Say("publisherBelongsTo", map[string]any{"account": account})
+}
+
+// PublisherBelongsTo says "Belongs to {account}"
+// in the language of msgs.
+//
+// Publisher profile.
+func (msgs Messages) PublisherBelongsTo(account string) string {
+	return Catalog.Format(msgs.locale, "publisherBelongsTo", map[string]any{"account": account})
+}
+
+// PublisherBelongsToInstance says "From {domain}"
+// in the language the app shows.
+//
+// Publisher profile.
+func PublisherBelongsToInstance(domain string) string {
+	return Catalog.Say("publisherBelongsToInstance", map[string]any{"domain": domain})
+}
+
+// PublisherBelongsToInstance says "From {domain}"
+// in the language of msgs.
+//
+// Publisher profile.
+func (msgs Messages) PublisherBelongsToInstance(domain string) string {
+	return Catalog.Format(msgs.locale, "publisherBelongsToInstance", map[string]any{"domain": domain})
+}
+
+// PublisherBelongsToRealm says "In realm {realm}"
+// in the language the app shows.
+//
+// Publisher profile.
+func PublisherBelongsToRealm(realm string) string {
+	return Catalog.Say("publisherBelongsToRealm", map[string]any{"realm": realm})
+}
+
+// PublisherBelongsToRealm says "In realm {realm}"
+// in the language of msgs.
+//
+// Publisher profile.
+func (msgs Messages) PublisherBelongsToRealm(realm string) string {
+	return Catalog.Format(msgs.locale, "publisherBelongsToRealm", map[string]any{"realm": realm})
+}
+
+// PublisherSignInToSubscribe says "Sign in to subscribe to this publisher."
+// in the language the app shows.
+//
+// Publisher profile.
+func PublisherSignInToSubscribe() string {
+	return Catalog.Say("publisherSignInToSubscribe", nil)
+}
+
+// PublisherSignInToSubscribe says "Sign in to subscribe to this publisher."
+// in the language of msgs.
+//
+// Publisher profile.
+func (msgs Messages) PublisherSignInToSubscribe() string {
+	return Catalog.Format(msgs.locale, "publisherSignInToSubscribe", nil)
+}
+
+// ActivityHeatmapSelected says "{count} on {date}"
+// in the language the app shows.
+//
+// Publisher profile.
+func ActivityHeatmapSelected(count int, date string) string {
+	return Catalog.Say("activityHeatmapSelected", map[string]any{"count": count, "date": date})
+}
+
+// ActivityHeatmapSelected says "{count} on {date}"
+// in the language of msgs.
+//
+// Publisher profile.
+func (msgs Messages) ActivityHeatmapSelected(count int, date string) string {
+	return Catalog.Format(msgs.locale, "activityHeatmapSelected", map[string]any{"count": count, "date": date})
+}
+
+// ActivityHeatmapLess says "Less"
+// in the language the app shows.
+//
+// Publisher profile.
+func ActivityHeatmapLess() string {
+	return Catalog.Say("activityHeatmapLess", nil)
+}
+
+// ActivityHeatmapLess says "Less"
+// in the language of msgs.
+//
+// Publisher profile.
+func (msgs Messages) ActivityHeatmapLess() string {
+	return Catalog.Format(msgs.locale, "activityHeatmapLess", nil)
+}
+
+// ActivityHeatmapMore says "More"
+// in the language the app shows.
+//
+// Publisher profile.
+func ActivityHeatmapMore() string {
+	return Catalog.Say("activityHeatmapMore", nil)
+}
+
+// ActivityHeatmapMore says "More"
+// in the language of msgs.
+//
+// Publisher profile.
+func (msgs Messages) ActivityHeatmapMore() string {
+	return Catalog.Format(msgs.locale, "activityHeatmapMore", nil)
+}
+
+// FediverseProfileHint says "This profile is mirrored from the fediverse."
+// in the language the app shows.
+//
+// Publisher profile.
+func FediverseProfileHint() string {
+	return Catalog.Say("fediverseProfileHint", nil)
+}
+
+// FediverseProfileHint says "This profile is mirrored from the fediverse."
+// in the language of msgs.
+//
+// Publisher profile.
+func (msgs Messages) FediverseProfileHint() string {
+	return Catalog.Format(msgs.locale, "fediverseProfileHint", nil)
+}
+
+// ViewOnOriginalSite says "View on original site"
+// in the language the app shows.
+//
+// Publisher profile.
+func ViewOnOriginalSite() string {
+	return Catalog.Say("viewOnOriginalSite", nil)
+}
+
+// ViewOnOriginalSite says "View on original site"
+// in the language of msgs.
+//
+// Publisher profile.
+func (msgs Messages) ViewOnOriginalSite() string {
+	return Catalog.Format(msgs.locale, "viewOnOriginalSite", nil)
+}
+
+// ProfileFields says "Profile fields"
+// in the language the app shows.
+//
+// Publisher profile.
+func ProfileFields() string {
+	return Catalog.Say("profileFields", nil)
+}
+
+// ProfileFields says "Profile fields"
+// in the language of msgs.
+//
+// Publisher profile.
+func (msgs Messages) ProfileFields() string {
+	return Catalog.Format(msgs.locale, "profileFields", nil)
+}
+
+// PublisherLastActive says "Last active {time}"
+// in the language the app shows.
+//
+// Publisher profile.
+func PublisherLastActive(time_ string) string {
+	return Catalog.Say("publisherLastActive", map[string]any{"time": time_})
+}
+
+// PublisherLastActive says "Last active {time}"
+// in the language of msgs.
+//
+// Publisher profile.
+func (msgs Messages) PublisherLastActive(time_ string) string {
+	return Catalog.Format(msgs.locale, "publisherLastActive", map[string]any{"time": time_})
+}
+
+// PublisherFediverseTitle says "Fediverse"
+// in the language the app shows.
+//
+// Publisher profile.
+func PublisherFediverseTitle() string {
+	return Catalog.Say("publisherFediverseTitle", nil)
+}
+
+// PublisherFediverseTitle says "Fediverse"
+// in the language of msgs.
+//
+// Publisher profile.
+func (msgs Messages) PublisherFediverseTitle() string {
+	return Catalog.Format(msgs.locale, "publisherFediverseTitle", nil)
+}
+
+// PublisherFediverseDisabled says "Federation is off for this publisher."
+// in the language the app shows.
+//
+// Publisher profile.
+func PublisherFediverseDisabled() string {
+	return Catalog.Say("publisherFediverseDisabled", nil)
+}
+
+// PublisherFediverseDisabled says "Federation is off for this publisher."
+// in the language of msgs.
+//
+// Publisher profile.
+func (msgs Messages) PublisherFediverseDisabled() string {
+	return Catalog.Format(msgs.locale, "publisherFediverseDisabled", nil)
+}
+
+// PublisherFediverseFollowers says "{count, plural, one {# fediverse follower} other {# fediverse followers}}"
+// in the language the app shows.
+//
+// Publisher profile.
+func PublisherFediverseFollowers(count int) string {
+	return Catalog.Say("publisherFediverseFollowers", map[string]any{"count": count})
+}
+
+// PublisherFediverseFollowers says "{count, plural, one {# fediverse follower} other {# fediverse followers}}"
+// in the language of msgs.
+//
+// Publisher profile.
+func (msgs Messages) PublisherFediverseFollowers(count int) string {
+	return Catalog.Format(msgs.locale, "publisherFediverseFollowers", map[string]any{"count": count})
+}
+
+// Boost says "Boost"
+// in the language the app shows.
+//
+// Realm boost and chat rooms.
+func Boost() string {
+	return Catalog.Say("boost", nil)
+}
+
+// Boost says "Boost"
+// in the language of msgs.
+//
+// Realm boost and chat rooms.
+func (msgs Messages) Boost() string {
+	return Catalog.Format(msgs.locale, "boost", nil)
+}
+
+// ActionOpenBoostLeaderboard says "Boost leaderboard"
+// in the language the app shows.
+//
+// Realm boost and chat rooms.
+func ActionOpenBoostLeaderboard() string {
+	return Catalog.Say("actionOpenBoostLeaderboard", nil)
+}
+
+// ActionOpenBoostLeaderboard says "Boost leaderboard"
+// in the language of msgs.
+//
+// Realm boost and chat rooms.
+func (msgs Messages) ActionOpenBoostLeaderboard() string {
+	return Catalog.Format(msgs.locale, "actionOpenBoostLeaderboard", nil)
+}
+
+// BoostAllUnlocked says "All realm boost tiers unlocked."
+// in the language the app shows.
+//
+// Realm boost and chat rooms.
+func BoostAllUnlocked() string {
+	return Catalog.Say("boostAllUnlocked", nil)
+}
+
+// BoostAllUnlocked says "All realm boost tiers unlocked."
+// in the language of msgs.
+//
+// Realm boost and chat rooms.
+func (msgs Messages) BoostAllUnlocked() string {
+	return Catalog.Format(msgs.locale, "boostAllUnlocked", nil)
+}
+
+// BoostLevel1Hint says "Level 1 unlocks custom labels."
+// in the language the app shows.
+//
+// Realm boost and chat rooms.
+func BoostLevel1Hint() string {
+	return Catalog.Say("boostLevel1Hint", nil)
+}
+
+// BoostLevel1Hint says "Level 1 unlocks custom labels."
+// in the language of msgs.
+//
+// Realm boost and chat rooms.
+func (msgs Messages) BoostLevel1Hint() string {
+	return Catalog.Format(msgs.locale, "boostLevel1Hint", nil)
+}
+
+// BoostLevel2Hint says "Level 2 unlocks elevated promotions."
+// in the language the app shows.
+//
+// Realm boost and chat rooms.
+func BoostLevel2Hint() string {
+	return Catalog.Say("boostLevel2Hint", nil)
+}
+
+// BoostLevel2Hint says "Level 2 unlocks elevated promotions."
+// in the language of msgs.
+//
+// Realm boost and chat rooms.
+func (msgs Messages) BoostLevel2Hint() string {
+	return Catalog.Format(msgs.locale, "boostLevel2Hint", nil)
+}
+
+// BoostLevel3Hint says "Level 3 unlocks the highest label capacity."
+// in the language the app shows.
+//
+// Realm boost and chat rooms.
+func BoostLevel3Hint() string {
+	return Catalog.Say("boostLevel3Hint", nil)
+}
+
+// BoostLevel3Hint says "Level 3 unlocks the highest label capacity."
+// in the language of msgs.
+//
+// Realm boost and chat rooms.
+func (msgs Messages) BoostLevel3Hint() string {
+	return Catalog.Format(msgs.locale, "boostLevel3Hint", nil)
+}
+
+// BoostMax says "Boost maxed out"
+// in the language the app shows.
+//
+// Realm boost and chat rooms.
+func BoostMax() string {
+	return Catalog.Say("boostMax", nil)
+}
+
+// BoostMax says "Boost maxed out"
+// in the language of msgs.
+//
+// Realm boost and chat rooms.
+func (msgs Messages) BoostMax() string {
+	return Catalog.Format(msgs.locale, "boostMax", nil)
+}
+
+// BoostProgressAvailable says "Boost progress available."
+// in the language the app shows.
+//
+// Realm boost and chat rooms.
+func BoostProgressAvailable() string {
+	return Catalog.Say("boostProgressAvailable", nil)
+}
+
+// BoostProgressAvailable says "Boost progress available."
+// in the language of msgs.
+//
+// Realm boost and chat rooms.
+func (msgs Messages) BoostProgressAvailable() string {
+	return Catalog.Format(msgs.locale, "boostProgressAvailable", nil)
+}
+
+// BoostInfo says "Boosts are active for {days} days · {currencies}"
+// in the language the app shows.
+//
+// Realm boost and chat rooms.
+func BoostInfo(days string, currencies string) string {
+	return Catalog.Say("boostInfo", map[string]any{"days": days, "currencies": currencies})
+}
+
+// BoostInfo says "Boosts are active for {days} days · {currencies}"
+// in the language of msgs.
+//
+// Realm boost and chat rooms.
+func (msgs Messages) BoostInfo(days string, currencies string) string {
+	return Catalog.Format(msgs.locale, "boostInfo", map[string]any{"days": days, "currencies": currencies})
+}
+
+// Currency says "Currency"
+// in the language the app shows.
+//
+// Realm boost and chat rooms.
+func Currency() string {
+	return Catalog.Say("currency", nil)
+}
+
+// Currency says "Currency"
+// in the language of msgs.
+//
+// Realm boost and chat rooms.
+func (msgs Messages) Currency() string {
+	return Catalog.Format(msgs.locale, "currency", nil)
+}
+
+// RealmBoostLabelCap says "Label cap: {cap}"
+// in the language the app shows.
+//
+// Realm boost and chat rooms.
+func RealmBoostLabelCap(cap int) string {
+	return Catalog.Say("realmBoostLabelCap", map[string]any{"cap": cap})
+}
+
+// RealmBoostLabelCap says "Label cap: {cap}"
+// in the language of msgs.
+//
+// Realm boost and chat rooms.
+func (msgs Messages) RealmBoostLabelCap(cap int) string {
+	return Catalog.Format(msgs.locale, "realmBoostLabelCap", map[string]any{"cap": cap})
+}
+
+// RealmBoostProgress says "{points}/{next} boosts"
+// in the language the app shows.
+//
+// Realm boost and chat rooms.
+func RealmBoostProgress(points int, next int) string {
+	return Catalog.Say("realmBoostProgress", map[string]any{"points": points, "next": next})
+}
+
+// RealmBoostProgress says "{points}/{next} boosts"
+// in the language of msgs.
+//
+// Realm boost and chat rooms.
+func (msgs Messages) RealmBoostProgress(points int, next int) string {
+	return Catalog.Format(msgs.locale, "realmBoostProgress", map[string]any{"points": points, "next": next})
+}
+
+// RealmBoostSheetTitle says "Boost Realm"
+// in the language the app shows.
+//
+// Realm boost and chat rooms.
+func RealmBoostSheetTitle() string {
+	return Catalog.Say("realmBoostSheetTitle", nil)
+}
+
+// RealmBoostSheetTitle says "Boost Realm"
+// in the language of msgs.
+//
+// Realm boost and chat rooms.
+func (msgs Messages) RealmBoostSheetTitle() string {
+	return Catalog.Format(msgs.locale, "realmBoostSheetTitle", nil)
+}
+
+// RealmBoostSheetHint says "Choose a wallet currency before creating the boost order. Shares stay active for {days} days after payment is applied."
+// in the language the app shows.
+//
+// Realm boost and chat rooms.
+func RealmBoostSheetHint(days string) string {
+	return Catalog.Say("realmBoostSheetHint", map[string]any{"days": days})
+}
+
+// RealmBoostSheetHint says "Choose a wallet currency before creating the boost order. Shares stay active for {days} days after payment is applied."
+// in the language of msgs.
+//
+// Realm boost and chat rooms.
+func (msgs Messages) RealmBoostSheetHint(days string) string {
+	return Catalog.Format(msgs.locale, "realmBoostSheetHint", map[string]any{"days": days})
+}
+
+// RealmBoostSharesLabel says "Shares"
+// in the language the app shows.
+//
+// Realm boost and chat rooms.
+func RealmBoostSharesLabel() string {
+	return Catalog.Say("realmBoostSharesLabel", nil)
+}
+
+// RealmBoostSharesLabel says "Shares"
+// in the language of msgs.
+//
+// Realm boost and chat rooms.
+func (msgs Messages) RealmBoostSharesLabel() string {
+	return Catalog.Format(msgs.locale, "realmBoostSharesLabel", nil)
+}
+
+// RealmBoostSharesPlaceholder says "Enter number of shares..."
+// in the language the app shows.
+//
+// Realm boost and chat rooms.
+func RealmBoostSharesPlaceholder() string {
+	return Catalog.Say("realmBoostSharesPlaceholder", nil)
+}
+
+// RealmBoostSharesPlaceholder says "Enter number of shares..."
+// in the language of msgs.
+//
+// Realm boost and chat rooms.
+func (msgs Messages) RealmBoostSharesPlaceholder() string {
+	return Catalog.Format(msgs.locale, "realmBoostSharesPlaceholder", nil)
+}
+
+// RealmBoostSharesInvalid says "Please enter a valid share count."
+// in the language the app shows.
+//
+// Realm boost and chat rooms.
+func RealmBoostSharesInvalid() string {
+	return Catalog.Say("realmBoostSharesInvalid", nil)
+}
+
+// RealmBoostSharesInvalid says "Please enter a valid share count."
+// in the language of msgs.
+//
+// Realm boost and chat rooms.
+func (msgs Messages) RealmBoostSharesInvalid() string {
+	return Catalog.Format(msgs.locale, "realmBoostSharesInvalid", nil)
+}
+
+// RealmBoostSharesCount says "{count} shares"
+// in the language the app shows.
+//
+// Realm boost and chat rooms.
+func RealmBoostSharesCount(count int) string {
+	return Catalog.Say("realmBoostSharesCount", map[string]any{"count": count})
+}
+
+// RealmBoostSharesCount says "{count} shares"
+// in the language of msgs.
+//
+// Realm boost and chat rooms.
+func (msgs Messages) RealmBoostSharesCount(count int) string {
+	return Catalog.Format(msgs.locale, "realmBoostSharesCount", map[string]any{"count": count})
+}
+
+// RealmBoostDonate says "Donate boost"
+// in the language the app shows.
+//
+// Realm boost and chat rooms.
+func RealmBoostDonate() string {
+	return Catalog.Say("realmBoostDonate", nil)
+}
+
+// RealmBoostDonate says "Donate boost"
+// in the language of msgs.
+//
+// Realm boost and chat rooms.
+func (msgs Messages) RealmBoostDonate() string {
+	return Catalog.Format(msgs.locale, "realmBoostDonate", nil)
+}
+
+// RealmBoostPaymentSuccess says "Boost payment completed. Active boost points will update after the order is processed."
+// in the language the app shows.
+//
+// Realm boost and chat rooms.
+func RealmBoostPaymentSuccess() string {
+	return Catalog.Say("realmBoostPaymentSuccess", nil)
+}
+
+// RealmBoostPaymentSuccess says "Boost payment completed. Active boost points will update after the order is processed."
+// in the language of msgs.
+//
+// Realm boost and chat rooms.
+func (msgs Messages) RealmBoostPaymentSuccess() string {
+	return Catalog.Format(msgs.locale, "realmBoostPaymentSuccess", nil)
+}
+
+// RealmBoostOrderRemarks says "Boost realm {name}"
+// in the language the app shows.
+//
+// Realm boost and chat rooms.
+func RealmBoostOrderRemarks(name string) string {
+	return Catalog.Say("realmBoostOrderRemarks", map[string]any{"name": name})
+}
+
+// RealmBoostOrderRemarks says "Boost realm {name}"
+// in the language of msgs.
+//
+// Realm boost and chat rooms.
+func (msgs Messages) RealmBoostOrderRemarks(name string) string {
+	return Catalog.Format(msgs.locale, "realmBoostOrderRemarks", map[string]any{"name": name})
+}
+
+// RealmBoostLeaderboardTitle says "Boost Leaderboard"
+// in the language the app shows.
+//
+// Realm boost and chat rooms.
+func RealmBoostLeaderboardTitle() string {
+	return Catalog.Say("realmBoostLeaderboardTitle", nil)
+}
+
+// RealmBoostLeaderboardTitle says "Boost Leaderboard"
+// in the language of msgs.
+//
+// Realm boost and chat rooms.
+func (msgs Messages) RealmBoostLeaderboardTitle() string {
+	return Catalog.Format(msgs.locale, "realmBoostLeaderboardTitle", nil)
+}
+
+// RealmBoostLeaderboardFailed says "Failed to load boost leaderboard"
+// in the language the app shows.
+//
+// Realm boost and chat rooms.
+func RealmBoostLeaderboardFailed() string {
+	return Catalog.Say("realmBoostLeaderboardFailed", nil)
+}
+
+// RealmBoostLeaderboardFailed says "Failed to load boost leaderboard"
+// in the language of msgs.
+//
+// Realm boost and chat rooms.
+func (msgs Messages) RealmBoostLeaderboardFailed() string {
+	return Catalog.Format(msgs.locale, "realmBoostLeaderboardFailed", nil)
+}
+
+// RealmBoostLeaderboardEmpty says "No boosts yet"
+// in the language the app shows.
+//
+// Realm boost and chat rooms.
+func RealmBoostLeaderboardEmpty() string {
+	return Catalog.Say("realmBoostLeaderboardEmpty", nil)
+}
+
+// RealmBoostLeaderboardEmpty says "No boosts yet"
+// in the language of msgs.
+//
+// Realm boost and chat rooms.
+func (msgs Messages) RealmBoostLeaderboardEmpty() string {
+	return Catalog.Format(msgs.locale, "realmBoostLeaderboardEmpty", nil)
+}
+
+// RealmBoostLeaderboardOrders says "{count} boost orders"
+// in the language the app shows.
+//
+// Realm boost and chat rooms.
+func RealmBoostLeaderboardOrders(count int) string {
+	return Catalog.Say("realmBoostLeaderboardOrders", map[string]any{"count": count})
+}
+
+// RealmBoostLeaderboardOrders says "{count} boost orders"
+// in the language of msgs.
+//
+// Realm boost and chat rooms.
+func (msgs Messages) RealmBoostLeaderboardOrders(count int) string {
+	return Catalog.Format(msgs.locale, "realmBoostLeaderboardOrders", map[string]any{"count": count})
+}
+
+// RealmBoostLeaderboardLast says "Last boosted {time}"
+// in the language the app shows.
+//
+// Realm boost and chat rooms.
+func RealmBoostLeaderboardLast(time_ string) string {
+	return Catalog.Say("realmBoostLeaderboardLast", map[string]any{"time": time_})
+}
+
+// RealmBoostLeaderboardLast says "Last boosted {time}"
+// in the language of msgs.
+//
+// Realm boost and chat rooms.
+func (msgs Messages) RealmBoostLeaderboardLast(time_ string) string {
+	return Catalog.Format(msgs.locale, "realmBoostLeaderboardLast", map[string]any{"time": time_})
+}
+
+// RealmBoostWalletBalance says "Balance: {balance}"
+// in the language the app shows.
+//
+// Realm boost and chat rooms.
+func RealmBoostWalletBalance(balance string) string {
+	return Catalog.Say("realmBoostWalletBalance", map[string]any{"balance": balance})
+}
+
+// RealmBoostWalletBalance says "Balance: {balance}"
+// in the language of msgs.
+//
+// Realm boost and chat rooms.
+func (msgs Messages) RealmBoostWalletBalance(balance string) string {
+	return Catalog.Format(msgs.locale, "realmBoostWalletBalance", map[string]any{"balance": balance})
+}
+
+// RealmBoostWalletUnavailable says "Wallet balance is unavailable."
+// in the language the app shows.
+//
+// Realm boost and chat rooms.
+func RealmBoostWalletUnavailable() string {
+	return Catalog.Say("realmBoostWalletUnavailable", nil)
+}
+
+// RealmBoostWalletUnavailable says "Wallet balance is unavailable."
+// in the language of msgs.
+//
+// Realm boost and chat rooms.
+func (msgs Messages) RealmBoostWalletUnavailable() string {
+	return Catalog.Format(msgs.locale, "realmBoostWalletUnavailable", nil)
+}
+
+// RealmBoostInsufficientBalance says "Insufficient balance for this boost."
+// in the language the app shows.
+//
+// Realm boost and chat rooms.
+func RealmBoostInsufficientBalance() string {
+	return Catalog.Say("realmBoostInsufficientBalance", nil)
+}
+
+// RealmBoostInsufficientBalance says "Insufficient balance for this boost."
+// in the language of msgs.
+//
+// Realm boost and chat rooms.
+func (msgs Messages) RealmBoostInsufficientBalance() string {
+	return Catalog.Format(msgs.locale, "realmBoostInsufficientBalance", nil)
+}
+
+// RealmBoostSignInTitle says "Sign in to boost this realm"
+// in the language the app shows.
+//
+// Realm boost and chat rooms.
+func RealmBoostSignInTitle() string {
+	return Catalog.Say("realmBoostSignInTitle", nil)
+}
+
+// RealmBoostSignInTitle says "Sign in to boost this realm"
+// in the language of msgs.
+//
+// Realm boost and chat rooms.
+func (msgs Messages) RealmBoostSignInTitle() string {
+	return Catalog.Format(msgs.locale, "realmBoostSignInTitle", nil)
+}
+
+// RealmBoostSignInBody says "Add your Solar Network access token in Settings to purchase boosts."
+// in the language the app shows.
+//
+// Realm boost and chat rooms.
+func RealmBoostSignInBody() string {
+	return Catalog.Say("realmBoostSignInBody", nil)
+}
+
+// RealmBoostSignInBody says "Add your Solar Network access token in Settings to purchase boosts."
+// in the language of msgs.
+//
+// Realm boost and chat rooms.
+func (msgs Messages) RealmBoostSignInBody() string {
+	return Catalog.Format(msgs.locale, "realmBoostSignInBody", nil)
+}
+
+// Account says "Account"
+// in the language the app shows.
+//
+// Wallet features.
+func Account() string {
+	return Catalog.Say("account", nil)
+}
+
+// Account says "Account"
+// in the language of msgs.
+//
+// Wallet features.
+func (msgs Messages) Account() string {
+	return Catalog.Format(msgs.locale, "account", nil)
+}
+
+// AddPersonalMessageForRecipients says "Add a personal message for recipients"
+// in the language the app shows.
+//
+// Wallet features.
+func AddPersonalMessageForRecipients() string {
+	return Catalog.Say("addPersonalMessageForRecipients", nil)
+}
+
+// AddPersonalMessageForRecipients says "Add a personal message for recipients"
+// in the language of msgs.
+//
+// Wallet features.
+func (msgs Messages) AddPersonalMessageForRecipients() string {
+	return Catalog.Format(msgs.locale, "addPersonalMessageForRecipients", nil)
+}
+
+// Amount says "Amount"
+// in the language the app shows.
+//
+// Wallet features.
+func Amount() string {
+	return Catalog.Say("amount", nil)
+}
+
+// Amount says "Amount"
+// in the language of msgs.
+//
+// Wallet features.
+func (msgs Messages) Amount() string {
+	return Catalog.Format(msgs.locale, "amount", nil)
+}
+
+// ChangeRecipient says "Change Recipient"
+// in the language the app shows.
+//
+// Wallet features.
+func ChangeRecipient() string {
+	return Catalog.Say("changeRecipient", nil)
+}
+
+// ChangeRecipient says "Change Recipient"
+// in the language of msgs.
+//
+// Wallet features.
+func (msgs Messages) ChangeRecipient() string {
+	return Catalog.Format(msgs.locale, "changeRecipient", nil)
+}
+
+// Claim says "Claim"
+// in the language the app shows.
+//
+// Wallet features.
+func Claim() string {
+	return Catalog.Say("claim", nil)
+}
+
+// Claim says "Claim"
+// in the language of msgs.
+//
+// Wallet features.
+func (msgs Messages) Claim() string {
+	return Catalog.Format(msgs.locale, "claim", nil)
+}
+
+// Contributors says "Contributors"
+// in the language the app shows.
+//
+// Wallet features.
+func Contributors() string {
+	return Catalog.Say("contributors", nil)
+}
+
+// Contributors says "Contributors"
+// in the language of msgs.
+//
+// Wallet features.
+func (msgs Messages) Contributors() string {
+	return Catalog.Format(msgs.locale, "contributors", nil)
+}
+
+// CreateFund says "Create Fund"
+// in the language the app shows.
+//
+// Wallet features.
+func CreateFund() string {
+	return Catalog.Say("createFund", nil)
+}
+
+// CreateFund says "Create Fund"
+// in the language of msgs.
+//
+// Wallet features.
+func (msgs Messages) CreateFund() string {
+	return Catalog.Format(msgs.locale, "createFund", nil)
+}
+
+// CreateTransfer says "Create Transfer"
+// in the language the app shows.
+//
+// Wallet features.
+func CreateTransfer() string {
+	return Catalog.Say("createTransfer", nil)
+}
+
+// CreateTransfer says "Create Transfer"
+// in the language of msgs.
+//
+// Wallet features.
+func (msgs Messages) CreateTransfer() string {
+	return Catalog.Format(msgs.locale, "createTransfer", nil)
+}
+
+// Deadline says "Deadline"
+// in the language the app shows.
+//
+// Wallet features.
+func Deadline() string {
+	return Catalog.Say("deadline", nil)
+}
+
+// Deadline says "Deadline"
+// in the language of msgs.
+//
+// Wallet features.
+func (msgs Messages) Deadline() string {
+	return Catalog.Format(msgs.locale, "deadline", nil)
+}
+
+// EnterPublicId says "Please enter a Wallet ID"
+// in the language the app shows.
+//
+// Wallet features.
+func EnterPublicId() string {
+	return Catalog.Say("enterPublicId", nil)
+}
+
+// EnterPublicId says "Please enter a Wallet ID"
+// in the language of msgs.
+//
+// Wallet features.
+func (msgs Messages) EnterPublicId() string {
+	return Catalog.Format(msgs.locale, "enterPublicId", nil)
+}
+
+// Expense says "Expense"
+// in the language the app shows.
+//
+// Wallet features.
+func Expense() string {
+	return Catalog.Say("expense", nil)
+}
+
+// Expense says "Expense"
+// in the language of msgs.
+//
+// Wallet features.
+func (msgs Messages) Expense() string {
+	return Catalog.Format(msgs.locale, "expense", nil)
+}
+
+// Fund says "Fund"
+// in the language the app shows.
+//
+// Wallet features.
+func Fund() string {
+	return Catalog.Say("fund", nil)
+}
+
+// Fund says "Fund"
+// in the language of msgs.
+//
+// Wallet features.
+func (msgs Messages) Fund() string {
+	return Catalog.Format(msgs.locale, "fund", nil)
+}
+
+// FundAmount says "Fund Amount"
+// in the language the app shows.
+//
+// Wallet features.
+func FundAmount() string {
+	return Catalog.Say("fundAmount", nil)
+}
+
+// FundAmount says "Fund Amount"
+// in the language of msgs.
+//
+// Wallet features.
+func (msgs Messages) FundAmount() string {
+	return Catalog.Format(msgs.locale, "fundAmount", nil)
+}
+
+// FundClaimedSuccessfully says "Fund claimed successfully!"
+// in the language the app shows.
+//
+// Wallet features.
+func FundClaimedSuccessfully() string {
+	return Catalog.Say("fundClaimedSuccessfully", nil)
+}
+
+// FundClaimedSuccessfully says "Fund claimed successfully!"
+// in the language of msgs.
+//
+// Wallet features.
+func (msgs Messages) FundClaimedSuccessfully() string {
+	return Catalog.Format(msgs.locale, "fundClaimedSuccessfully", nil)
+}
+
+// FundCreatedSuccessfully says "Fund created successfully!"
+// in the language the app shows.
+//
+// Wallet features.
+func FundCreatedSuccessfully() string {
+	return Catalog.Say("fundCreatedSuccessfully", nil)
+}
+
+// FundCreatedSuccessfully says "Fund created successfully!"
+// in the language of msgs.
+//
+// Wallet features.
+func (msgs Messages) FundCreatedSuccessfully() string {
+	return Catalog.Format(msgs.locale, "fundCreatedSuccessfully", nil)
+}
+
+// FundDetails says "Fund Details"
+// in the language the app shows.
+//
+// Wallet features.
+func FundDetails() string {
+	return Catalog.Say("fundDetails", nil)
+}
+
+// FundDetails says "Fund Details"
+// in the language of msgs.
+//
+// Wallet features.
+func (msgs Messages) FundDetails() string {
+	return Catalog.Format(msgs.locale, "fundDetails", nil)
+}
+
+// FundEnvelopeAlreadyClaimed says "Already Claimed"
+// in the language the app shows.
+//
+// Wallet features.
+func FundEnvelopeAlreadyClaimed() string {
+	return Catalog.Say("fundEnvelopeAlreadyClaimed", nil)
+}
+
+// FundEnvelopeAlreadyClaimed says "Already Claimed"
+// in the language of msgs.
+//
+// Wallet features.
+func (msgs Messages) FundEnvelopeAlreadyClaimed() string {
+	return Catalog.Format(msgs.locale, "fundEnvelopeAlreadyClaimed", nil)
+}
+
+// FundEnvelopeAvailableToClaim says "Available to Claim"
+// in the language the app shows.
+//
+// Wallet features.
+func FundEnvelopeAvailableToClaim() string {
+	return Catalog.Say("fundEnvelopeAvailableToClaim", nil)
+}
+
+// FundEnvelopeAvailableToClaim says "Available to Claim"
+// in the language of msgs.
+//
+// Wallet features.
+func (msgs Messages) FundEnvelopeAvailableToClaim() string {
+	return Catalog.Format(msgs.locale, "fundEnvelopeAvailableToClaim", nil)
+}
+
+// FundStatusCompleted says "Fully Claimed"
+// in the language the app shows.
+//
+// Wallet features.
+func FundStatusCompleted() string {
+	return Catalog.Say("fundStatusCompleted", nil)
+}
+
+// FundStatusCompleted says "Fully Claimed"
+// in the language of msgs.
+//
+// Wallet features.
+func (msgs Messages) FundStatusCompleted() string {
+	return Catalog.Format(msgs.locale, "fundStatusCompleted", nil)
+}
+
+// FundStatusCreated says "Created"
+// in the language the app shows.
+//
+// Wallet features.
+func FundStatusCreated() string {
+	return Catalog.Say("fundStatusCreated", nil)
+}
+
+// FundStatusCreated says "Created"
+// in the language of msgs.
+//
+// Wallet features.
+func (msgs Messages) FundStatusCreated() string {
+	return Catalog.Format(msgs.locale, "fundStatusCreated", nil)
+}
+
+// FundStatusExpired says "Expired"
+// in the language the app shows.
+//
+// Wallet features.
+func FundStatusExpired() string {
+	return Catalog.Say("fundStatusExpired", nil)
+}
+
+// FundStatusExpired says "Expired"
+// in the language of msgs.
+//
+// Wallet features.
+func (msgs Messages) FundStatusExpired() string {
+	return Catalog.Format(msgs.locale, "fundStatusExpired", nil)
+}
+
+// FundStatusPartial says "Partially Claimed"
+// in the language the app shows.
+//
+// Wallet features.
+func FundStatusPartial() string {
+	return Catalog.Say("fundStatusPartial", nil)
+}
+
+// FundStatusPartial says "Partially Claimed"
+// in the language of msgs.
+//
+// Wallet features.
+func (msgs Messages) FundStatusPartial() string {
+	return Catalog.Format(msgs.locale, "fundStatusPartial", nil)
+}
+
+// FundStatusUnknown says "Unknown"
+// in the language the app shows.
+//
+// Wallet features.
+func FundStatusUnknown() string {
+	return Catalog.Say("fundStatusUnknown", nil)
+}
+
+// FundStatusUnknown says "Unknown"
+// in the language of msgs.
+//
+// Wallet features.
+func (msgs Messages) FundStatusUnknown() string {
+	return Catalog.Format(msgs.locale, "fundStatusUnknown", nil)
+}
+
+// Income says "Income"
+// in the language the app shows.
+//
+// Wallet features.
+func Income() string {
+	return Catalog.Say("income", nil)
+}
+
+// Income says "Income"
+// in the language of msgs.
+//
+// Wallet features.
+func (msgs Messages) Income() string {
+	return Catalog.Format(msgs.locale, "income", nil)
+}
+
+// NoDeadline says "No deadline"
+// in the language the app shows.
+//
+// Wallet features.
+func NoDeadline() string {
+	return Catalog.Say("noDeadline", nil)
+}
+
+// NoDeadline says "No deadline"
+// in the language of msgs.
+//
+// Wallet features.
+func (msgs Messages) NoDeadline() string {
+	return Catalog.Format(msgs.locale, "noDeadline", nil)
+}
+
+// NoPayeeSelected says "No payee selected"
+// in the language the app shows.
+//
+// Wallet features.
+func NoPayeeSelected() string {
+	return Catalog.Say("noPayeeSelected", nil)
+}
+
+// NoPayeeSelected says "No payee selected"
+// in the language of msgs.
+//
+// Wallet features.
+func (msgs Messages) NoPayeeSelected() string {
+	return Catalog.Format(msgs.locale, "noPayeeSelected", nil)
+}
+
+// Payee says "Payee"
+// in the language the app shows.
+//
+// Wallet features.
+func Payee() string {
+	return Catalog.Say("payee", nil)
+}
+
+// Payee says "Payee"
+// in the language of msgs.
+//
+// Wallet features.
+func (msgs Messages) Payee() string {
+	return Catalog.Format(msgs.locale, "payee", nil)
+}
+
+// Raised says "Raised"
+// in the language the app shows.
+//
+// Wallet features.
+func Raised() string {
+	return Catalog.Say("raised", nil)
+}
+
+// Raised says "Raised"
+// in the language of msgs.
+//
+// Wallet features.
+func (msgs Messages) Raised() string {
+	return Catalog.Format(msgs.locale, "raised", nil)
+}
+
+// RaisingMode says "Raising Mode"
+// in the language the app shows.
+//
+// Wallet features.
+func RaisingMode() string {
+	return Catalog.Say("raisingMode", nil)
+}
+
+// RaisingMode says "Raising Mode"
+// in the language of msgs.
+//
+// Wallet features.
+func (msgs Messages) RaisingMode() string {
+	return Catalog.Format(msgs.locale, "raisingMode", nil)
+}
+
+// RaisingModeHint says "Collect contributions instead of distributing"
+// in the language the app shows.
+//
+// Wallet features.
+func RaisingModeHint() string {
+	return Catalog.Say("raisingModeHint", nil)
+}
+
+// RaisingModeHint says "Collect contributions instead of distributing"
+// in the language of msgs.
+//
+// Wallet features.
+func (msgs Messages) RaisingModeHint() string {
+	return Catalog.Format(msgs.locale, "raisingModeHint", nil)
+}
+
+// Recipients says "Recipients"
+// in the language the app shows.
+//
+// Wallet features.
+func Recipients() string {
+	return Catalog.Say("recipients", nil)
+}
+
+// Recipients says "Recipients"
+// in the language of msgs.
+//
+// Wallet features.
+func (msgs Messages) Recipients() string {
+	return Catalog.Format(msgs.locale, "recipients", nil)
+}
+
+// SelectPayeeToTransfer says "Select payee to transfer to"
+// in the language the app shows.
+//
+// Wallet features.
+func SelectPayeeToTransfer() string {
+	return Catalog.Say("selectPayeeToTransfer", nil)
+}
+
+// SelectPayeeToTransfer says "Select payee to transfer to"
+// in the language of msgs.
+//
+// Wallet features.
+func (msgs Messages) SelectPayeeToTransfer() string {
+	return Catalog.Format(msgs.locale, "selectPayeeToTransfer", nil)
+}
+
+// TargetAmount says "Target Amount"
+// in the language the app shows.
+//
+// Wallet features.
+func TargetAmount() string {
+	return Catalog.Say("targetAmount", nil)
+}
+
+// TargetAmount says "Target Amount"
+// in the language of msgs.
+//
+// Wallet features.
+func (msgs Messages) TargetAmount() string {
+	return Catalog.Format(msgs.locale, "targetAmount", nil)
+}
+
+// Transfer says "Transfer"
+// in the language the app shows.
+//
+// Wallet features.
+func Transfer() string {
+	return Catalog.Say("transfer", nil)
+}
+
+// Transfer says "Transfer"
+// in the language of msgs.
+//
+// Wallet features.
+func (msgs Messages) Transfer() string {
+	return Catalog.Format(msgs.locale, "transfer", nil)
+}
+
+// TransferCreatedSuccessfully says "Transfer created successfully!"
+// in the language the app shows.
+//
+// Wallet features.
+func TransferCreatedSuccessfully() string {
+	return Catalog.Say("transferCreatedSuccessfully", nil)
+}
+
+// TransferCreatedSuccessfully says "Transfer created successfully!"
+// in the language of msgs.
+//
+// Wallet features.
+func (msgs Messages) TransferCreatedSuccessfully() string {
+	return Catalog.Format(msgs.locale, "transferCreatedSuccessfully", nil)
+}
+
+// WalletExchangePreview says "You will receive"
+// in the language the app shows.
+//
+// Wallet features.
+func WalletExchangePreview() string {
+	return Catalog.Say("walletExchangePreview", nil)
+}
+
+// WalletExchangePreview says "You will receive"
+// in the language of msgs.
+//
+// Wallet features.
+func (msgs Messages) WalletExchangePreview() string {
+	return Catalog.Format(msgs.locale, "walletExchangePreview", nil)
+}
+
+// WalletExchangeRate says "Exchange rate"
+// in the language the app shows.
+//
+// Wallet features.
+func WalletExchangeRate() string {
+	return Catalog.Say("walletExchangeRate", nil)
+}
+
+// WalletExchangeRate says "Exchange rate"
+// in the language of msgs.
+//
+// Wallet features.
+func (msgs Messages) WalletExchangeRate() string {
+	return Catalog.Format(msgs.locale, "walletExchangeRate", nil)
+}
+
+// WalletExchangeSubmit says "Exchange"
+// in the language the app shows.
+//
+// Wallet features.
+func WalletExchangeSubmit() string {
+	return Catalog.Say("walletExchangeSubmit", nil)
+}
+
+// WalletExchangeSubmit says "Exchange"
+// in the language of msgs.
+//
+// Wallet features.
+func (msgs Messages) WalletExchangeSubmit() string {
+	return Catalog.Format(msgs.locale, "walletExchangeSubmit", nil)
+}
+
+// WalletExchangeSuccess says "Exchanged {sourceAmount} {sourceCurrency} for {targetAmount} {targetCurrency}."
+// in the language the app shows.
+//
+// Wallet features.
+func WalletExchangeSuccess(sourceAmount string, sourceCurrency string, targetAmount string, targetCurrency string) string {
+	return Catalog.Say("walletExchangeSuccess", map[string]any{"sourceAmount": sourceAmount, "sourceCurrency": sourceCurrency, "targetAmount": targetAmount, "targetCurrency": targetCurrency})
+}
+
+// WalletExchangeSuccess says "Exchanged {sourceAmount} {sourceCurrency} for {targetAmount} {targetCurrency}."
+// in the language of msgs.
+//
+// Wallet features.
+func (msgs Messages) WalletExchangeSuccess(sourceAmount string, sourceCurrency string, targetAmount string, targetCurrency string) string {
+	return Catalog.Format(msgs.locale, "walletExchangeSuccess", map[string]any{"sourceAmount": sourceAmount, "sourceCurrency": sourceCurrency, "targetAmount": targetAmount, "targetCurrency": targetCurrency})
+}
+
+// WalletExchangeTitle says "Exchange"
+// in the language the app shows.
+//
+// Wallet features.
+func WalletExchangeTitle() string {
+	return Catalog.Say("walletExchangeTitle", nil)
+}
+
+// WalletExchangeTitle says "Exchange"
+// in the language of msgs.
+//
+// Wallet features.
+func (msgs Messages) WalletExchangeTitle() string {
+	return Catalog.Format(msgs.locale, "walletExchangeTitle", nil)
+}
+
+// WalletExchangeUnavailable says "No currency exchanges are currently available."
+// in the language the app shows.
+//
+// Wallet features.
+func WalletExchangeUnavailable() string {
+	return Catalog.Say("walletExchangeUnavailable", nil)
+}
+
+// WalletExchangeUnavailable says "No currency exchanges are currently available."
+// in the language of msgs.
+//
+// Wallet features.
+func (msgs Messages) WalletExchangeUnavailable() string {
+	return Catalog.Format(msgs.locale, "walletExchangeUnavailable", nil)
+}
+
+// WalletFundContribute says "Contribute"
+// in the language the app shows.
+//
+// Wallet features.
+func WalletFundContribute() string {
+	return Catalog.Say("walletFundContribute", nil)
+}
+
+// WalletFundContribute says "Contribute"
+// in the language of msgs.
+//
+// Wallet features.
+func (msgs Messages) WalletFundContribute() string {
+	return Catalog.Format(msgs.locale, "walletFundContribute", nil)
+}
+
+// WalletFundContributeAmount says "Contribution amount"
+// in the language the app shows.
+//
+// Wallet features.
+func WalletFundContributeAmount() string {
+	return Catalog.Say("walletFundContributeAmount", nil)
+}
+
+// WalletFundContributeAmount says "Contribution amount"
+// in the language of msgs.
+//
+// Wallet features.
+func (msgs Messages) WalletFundContributeAmount() string {
+	return Catalog.Format(msgs.locale, "walletFundContributeAmount", nil)
+}
+
+// WalletInvoice says "Invoice"
+// in the language the app shows.
+//
+// Wallet features.
+func WalletInvoice() string {
+	return Catalog.Say("walletInvoice", nil)
+}
+
+// WalletInvoice says "Invoice"
+// in the language of msgs.
+//
+// Wallet features.
+func (msgs Messages) WalletInvoice() string {
+	return Catalog.Format(msgs.locale, "walletInvoice", nil)
+}
+
+// WalletInvoiceDueAt says "Due"
+// in the language the app shows.
+//
+// Wallet features.
+func WalletInvoiceDueAt() string {
+	return Catalog.Say("walletInvoiceDueAt", nil)
+}
+
+// WalletInvoiceDueAt says "Due"
+// in the language of msgs.
+//
+// Wallet features.
+func (msgs Messages) WalletInvoiceDueAt() string {
+	return Catalog.Format(msgs.locale, "walletInvoiceDueAt", nil)
+}
+
+// WalletInvoiceEmpty says "No invoices yet"
+// in the language the app shows.
+//
+// Wallet features.
+func WalletInvoiceEmpty() string {
+	return Catalog.Say("walletInvoiceEmpty", nil)
+}
+
+// WalletInvoiceEmpty says "No invoices yet"
+// in the language of msgs.
+//
+// Wallet features.
+func (msgs Messages) WalletInvoiceEmpty() string {
+	return Catalog.Format(msgs.locale, "walletInvoiceEmpty", nil)
+}
+
+// WalletInvoiceEmptyHint says "Queued invoices issued by authorized apps will appear here."
+// in the language the app shows.
+//
+// Wallet features.
+func WalletInvoiceEmptyHint() string {
+	return Catalog.Say("walletInvoiceEmptyHint", nil)
+}
+
+// WalletInvoiceEmptyHint says "Queued invoices issued by authorized apps will appear here."
+// in the language of msgs.
+//
+// Wallet features.
+func (msgs Messages) WalletInvoiceEmptyHint() string {
+	return Catalog.Format(msgs.locale, "walletInvoiceEmptyHint", nil)
+}
+
+// WalletInvoiceId says "Invoice ID"
+// in the language the app shows.
+//
+// Wallet features.
+func WalletInvoiceId() string {
+	return Catalog.Say("walletInvoiceId", nil)
+}
+
+// WalletInvoiceId says "Invoice ID"
+// in the language of msgs.
+//
+// Wallet features.
+func (msgs Messages) WalletInvoiceId() string {
+	return Catalog.Format(msgs.locale, "walletInvoiceId", nil)
+}
+
+// WalletInvoiceInsufficientFunds says "Insufficient wallet balance to pay this invoice."
+// in the language the app shows.
+//
+// Wallet features.
+func WalletInvoiceInsufficientFunds() string {
+	return Catalog.Say("walletInvoiceInsufficientFunds", nil)
+}
+
+// WalletInvoiceInsufficientFunds says "Insufficient wallet balance to pay this invoice."
+// in the language of msgs.
+//
+// Wallet features.
+func (msgs Messages) WalletInvoiceInsufficientFunds() string {
+	return Catalog.Format(msgs.locale, "walletInvoiceInsufficientFunds", nil)
+}
+
+// WalletInvoiceItems says "Line Items"
+// in the language the app shows.
+//
+// Wallet features.
+func WalletInvoiceItems() string {
+	return Catalog.Say("walletInvoiceItems", nil)
+}
+
+// WalletInvoiceItems says "Line Items"
+// in the language of msgs.
+//
+// Wallet features.
+func (msgs Messages) WalletInvoiceItems() string {
+	return Catalog.Format(msgs.locale, "walletInvoiceItems", nil)
+}
+
+// WalletInvoicePay says "Pay Invoice"
+// in the language the app shows.
+//
+// Wallet features.
+func WalletInvoicePay() string {
+	return Catalog.Say("walletInvoicePay", nil)
+}
+
+// WalletInvoicePay says "Pay Invoice"
+// in the language of msgs.
+//
+// Wallet features.
+func (msgs Messages) WalletInvoicePay() string {
+	return Catalog.Format(msgs.locale, "walletInvoicePay", nil)
+}
+
+// WalletInvoicePaymentFailed says "Automatic payment failed"
+// in the language the app shows.
+//
+// Wallet features.
+func WalletInvoicePaymentFailed() string {
+	return Catalog.Say("walletInvoicePaymentFailed", nil)
+}
+
+// WalletInvoicePaymentFailed says "Automatic payment failed"
+// in the language of msgs.
+//
+// Wallet features.
+func (msgs Messages) WalletInvoicePaymentFailed() string {
+	return Catalog.Format(msgs.locale, "walletInvoicePaymentFailed", nil)
+}
+
+// WalletInvoiceReference says "Reference"
+// in the language the app shows.
+//
+// Wallet features.
+func WalletInvoiceReference() string {
+	return Catalog.Say("walletInvoiceReference", nil)
+}
+
+// WalletInvoiceReference says "Reference"
+// in the language of msgs.
+//
+// Wallet features.
+func (msgs Messages) WalletInvoiceReference() string {
+	return Catalog.Format(msgs.locale, "walletInvoiceReference", nil)
+}
+
+// WalletInvoiceStatusOpen says "Open"
+// in the language the app shows.
+//
+// Wallet features.
+func WalletInvoiceStatusOpen() string {
+	return Catalog.Say("walletInvoiceStatusOpen", nil)
+}
+
+// WalletInvoiceStatusOpen says "Open"
+// in the language of msgs.
+//
+// Wallet features.
+func (msgs Messages) WalletInvoiceStatusOpen() string {
+	return Catalog.Format(msgs.locale, "walletInvoiceStatusOpen", nil)
+}
+
+// WalletInvoiceStatusPaid says "Paid"
+// in the language the app shows.
+//
+// Wallet features.
+func WalletInvoiceStatusPaid() string {
+	return Catalog.Say("walletInvoiceStatusPaid", nil)
+}
+
+// WalletInvoiceStatusPaid says "Paid"
+// in the language of msgs.
+//
+// Wallet features.
+func (msgs Messages) WalletInvoiceStatusPaid() string {
+	return Catalog.Format(msgs.locale, "walletInvoiceStatusPaid", nil)
+}
+
+// WalletInvoiceStatusRefunded says "Refunded"
+// in the language the app shows.
+//
+// Wallet features.
+func WalletInvoiceStatusRefunded() string {
+	return Catalog.Say("walletInvoiceStatusRefunded", nil)
+}
+
+// WalletInvoiceStatusRefunded says "Refunded"
+// in the language of msgs.
+//
+// Wallet features.
+func (msgs Messages) WalletInvoiceStatusRefunded() string {
+	return Catalog.Format(msgs.locale, "walletInvoiceStatusRefunded", nil)
+}
+
+// WalletInvoiceStatusVoid says "Void"
+// in the language the app shows.
+//
+// Wallet features.
+func WalletInvoiceStatusVoid() string {
+	return Catalog.Say("walletInvoiceStatusVoid", nil)
+}
+
+// WalletInvoiceStatusVoid says "Void"
+// in the language of msgs.
+//
+// Wallet features.
+func (msgs Messages) WalletInvoiceStatusVoid() string {
+	return Catalog.Format(msgs.locale, "walletInvoiceStatusVoid", nil)
+}
+
+// WalletInvoices says "Invoices"
+// in the language the app shows.
+//
+// Wallet features.
+func WalletInvoices() string {
+	return Catalog.Say("walletInvoices", nil)
+}
+
+// WalletInvoices says "Invoices"
+// in the language of msgs.
+//
+// Wallet features.
+func (msgs Messages) WalletInvoices() string {
+	return Catalog.Format(msgs.locale, "walletInvoices", nil)
+}
+
+// WalletIssuedBy says "Issued by"
+// in the language the app shows.
+//
+// Wallet features.
+func WalletIssuedBy() string {
+	return Catalog.Say("walletIssuedBy", nil)
+}
+
+// WalletIssuedBy says "Issued by"
+// in the language of msgs.
+//
+// Wallet features.
+func (msgs Messages) WalletIssuedBy() string {
+	return Catalog.Format(msgs.locale, "walletIssuedBy", nil)
+}
+
+// WalletStatsLoadFailed says "Unable to load wallet stats."
+// in the language the app shows.
+//
+// Wallet features.
+func WalletStatsLoadFailed() string {
+	return Catalog.Say("walletStatsLoadFailed", nil)
+}
+
+// WalletStatsLoadFailed says "Unable to load wallet stats."
+// in the language of msgs.
+//
+// Wallet features.
+func (msgs Messages) WalletStatsLoadFailed() string {
+	return Catalog.Format(msgs.locale, "walletStatsLoadFailed", nil)
+}
+
+// WalletFundContributeSuccess says "Contribution sent"
+// in the language the app shows.
+//
+// Wallet features.
+func WalletFundContributeSuccess() string {
+	return Catalog.Say("walletFundContributeSuccess", nil)
+}
+
+// WalletFundContributeSuccess says "Contribution sent"
+// in the language of msgs.
+//
+// Wallet features.
+func (msgs Messages) WalletFundContributeSuccess() string {
+	return Catalog.Format(msgs.locale, "walletFundContributeSuccess", nil)
+}
