@@ -5,6 +5,7 @@ import (
 	"errors"
 	"log"
 	"os"
+	"strings"
 	"sync"
 	"time"
 
@@ -70,10 +71,20 @@ func newAppQueries(a *App) *appQueries {
 			if !ok {
 				return network.TimelinePage{}, errSourceUnavailable
 			}
+			p := a.Preferences()
+			aggressive := p.ExploreAggressive
+			var exclude []string
+			for _, eventType := range strings.Split(p.ExploreExcludedEvents, ",") {
+				if eventType = strings.TrimSpace(eventType); eventType != "" {
+					exclude = append(exclude, eventType)
+				}
+			}
 			return ts.ListTimeline(ctx, network.TimelineQuery{
-				Cursor: cursor,
-				Take:   pageSize,
-				Mode:   network.TimelineMode(mode),
+				Cursor:        cursor,
+				Take:          pageSize,
+				Mode:          network.TimelineMode(mode),
+				Aggressive:    &aggressive,
+				ExcludeEvents: exclude,
 			})
 		},
 		Next: func(page network.TimelinePage) (string, bool) {

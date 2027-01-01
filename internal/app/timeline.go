@@ -93,6 +93,7 @@ type timeline struct {
 	hasItems     *ui.Signal[bool]
 	featuredOpen *ui.Signal[bool]
 	moreOpen     *ui.Signal[bool]
+	configOpen   *ui.Signal[bool]
 
 	scroll *ui.ScrollState
 	list   *ui.ListElement[feedRow, string]
@@ -120,6 +121,7 @@ func newTimeline(owner *App) *timeline {
 		hasItems:     ui.NewSignal(false),
 		featuredOpen: ui.NewSignal(true),
 		moreOpen:     ui.NewSignal(false),
+		configOpen:   ui.NewSignal(false),
 		scroll:       ui.NewScrollState(),
 	}
 }
@@ -159,17 +161,26 @@ type feedRow struct {
 func (t *timeline) view() {
 	c := ui.Current()
 	t.c = c
-	t.mode = timelineModeFor(t.owner.Preferences().ExploreMode)
-	t.pages = t.owner.session.queries.timeline.Watch(t.mode)
 	t.startAuxFetch()
 	t.owner.observeBottomNavScroll(t.scroll)
+	ui.DynamicOn(func() string {
+		return timelineModeFor(t.owner.prefs.Get().ExploreMode)
+	}, func(mode string) {
+		t.mode = mode
+		t.pages = t.owner.session.queries.timeline.Watch(mode)
+		t.pageView(c)
+	})
+	t.configDialog()
+}
 
-	wide := func() bool { return t.c.Size().Get().Width >= wideBreakpoint }
+func (t *timeline) pageView(c *ui.Context) {
+	wide := func() bool { return c.Size().Get().Width >= wideBreakpoint }
 
 	rows := ui.NewMemoFunc(func() []feedRow {
 		width := t.c.Size().Get().Width
 		isWide := width >= wideBreakpoint
 		events := timelineFeedEvents(t.pages.Get())
+		events = filterExcludedTimelineEvents(events, t.owner.Preferences().ExploreExcludedEvents)
 		featured := t.featured.Get()
 		friends := t.friends.Get()
 		out := make([]feedRow, 0, len(events)+4)
@@ -235,51 +246,6 @@ func (t *timeline) view() {
 			Label:        locales.Refresh(),
 			LeadingInset: iui.HeaderHeight,
 			Disabled:     func() bool { return !t.hasItems.Get() },
-		})
-
-		// Explore entrances popover menu opened from the header's ⋮ button.
-		ui.Show(t.moreOpen.Get, func() {
-			t.entrancesMenu()
-		})
-	})
-}
-
-func (t *timeline) entrancesMenu() {
-	panel := ui.Box().Style(s.Of(
-		s.Position(s.Absolute), s.Right(12), s.Top(64), s.Width(216), s.ZIndex(60),
-		s.Radius(iui.RadiusCard), s.Background(iui.FrameBg), s.Padding(8),
-		s.Shadow(s.BoxShadow{Y: 16, Blur: 40, Spread: -12, Color: s.RGBA(0, 0, 0, 0.5)}),
-		floatMotion,
-		s.Enter(s.Opacity(0), s.Y(-6), s.Scale(0.96), s.Origin(1, 0)),
-		s.Exit(s.Opacity(0), s.Y(-6), s.Scale(0.96), s.Origin(1, 0)),
-	))
-	panel.Children(func() {
-		ui.Column().Style(s.Of(s.Width(s.Fill), s.Gap(2))).Children(func() {
-			menuRow := func(label string, icon iui.Icon, onClick func()) {
-				btn := ui.ButtonBase().Label(label).Style(s.Of(
-					s.Width(s.Fill), s.Height(40), s.Padding(0, 12), s.Gap(10),
-					s.Direction(s.Horizontal), s.Align(s.Center), s.Justify(s.Start),
-					s.Radius(iui.RadiusControl), s.Background(s.Transparent),
-					s.TextColor(iui.BaseContent), s.Font(iui.FontSans), s.FontSize(13.5),
-					s.Hover(s.Background(iui.PillBg)),
-					s.Pressed(s.Background(iui.Base300)),
-					iui.ButtonMotion,
-				))
-				btn.OnClick(func() {
-					t.moreOpen.Set(false)
-					onClick()
-				})
-				btn.Children(func() {
-					icon.Element(18).Style(s.Of(s.Width(18), s.Height(18), s.TextColor(iui.Dim)))
-					ui.Text(label)
-				})
-			}
-			menuRow(locales.CategoriesAndTags(), iui.GlyphIcon(icons.MaterialCategory), func() { t.owner.openCategories() })
-			menuRow(locales.CommunityRealms(), iui.GlyphIcon(icons.MaterialGroup), func() { t.owner.openRealms() })
-			menuRow(locales.RandomWalk(), iui.GlyphIcon(icons.MaterialShuffle), func() { t.owner.openShuffle() })
-			menuRow(locales.BrowseFootprints(), iui.FilledGlyphIcon(icons.MaterialBookmark), func() { t.owner.openBookmarks() })
-			menuRow(locales.DraftBox(), iui.GlyphIcon(icons.MaterialDescription), func() { t.owner.openDrafts() })
-			menuRow(locales.SettingsTitle(), iui.GlyphIcon(icons.MaterialTune), func() { t.owner.openSettings() })
 		})
 	})
 }
@@ -627,8 +593,19 @@ func (t *timeline) header(wide func() bool) {
 				headerMotion,
 			))
 			right.Children(func() {
-				headerIcon(locales.MoreOptions(), iui.GlyphIcon(icons.MaterialMoreVert), func() {
+				more := headerIcon(locales.MoreOptions(), iui.GlyphIcon(icons.MaterialMoreVert), func() {
 					t.moreOpen.Set(!t.moreOpen.Peek())
+				})
+				iui.Sheet(more, t.moreOpen, []iui.SheetItem{
+					{Label: locales.CategoriesAndTags(), Icon: iui.GlyphIcon(icons.MaterialCategory), OnClick: func() { t.owner.openCategories() }},
+					{Label: locales.CommunityRealms(), Icon: iui.GlyphIcon(icons.MaterialGroup), OnClick: func() { t.owner.openRealms() }},
+					{Label: locales.RandomWalk(), Icon: iui.GlyphIcon(icons.MaterialShuffle), OnClick: func() { t.owner.openShuffle() }},
+					{Label: locales.BrowseFootprints(), Icon: iui.FilledGlyphIcon(icons.MaterialBookmark), OnClick: func() { t.owner.openBookmarks() }},
+					{Label: locales.DraftBox(), Icon: iui.GlyphIcon(icons.MaterialDescription), OnClick: func() { t.owner.openDrafts() }},
+					{Label: locales.SettingsTitle(), Icon: iui.GlyphIcon(icons.MaterialTune), OnClick: func() { t.owner.openSettings() }},
+				}, iui.SheetOptions{Label: locales.MoreOptions()})
+				headerIcon(locales.ExploreConfig(), iui.GlyphIcon(icons.MaterialSettings), func() {
+					t.configOpen.Set(true)
 				})
 				headerIcon(locales.Filter(), iui.GlyphIcon(icons.MaterialTune), func() {
 					t.owner.openCategories()

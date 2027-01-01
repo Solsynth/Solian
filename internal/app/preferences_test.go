@@ -60,6 +60,9 @@ func TestPreferencesDefaultsMatchCurrentBehaviour(t *testing.T) {
 	if def.ExploreMode != string(network.TimelinePersonalized) {
 		t.Errorf("explore mode = %q", def.ExploreMode)
 	}
+	if !def.ExploreAggressive || def.ExploreExcludedEvents != "" {
+		t.Errorf("explore config defaults = aggressive %v, excluded %q", def.ExploreAggressive, def.ExploreExcludedEvents)
+	}
 	if def.LinkCollapseMode != "expand" {
 		t.Errorf("link collapse mode = %q", def.LinkCollapseMode)
 	}
@@ -158,6 +161,29 @@ func TestPreferencesPersistReloadAndStartScreen(t *testing.T) {
 	}
 	if !reloaded.EnterToSend() || reloaded.ExploreMode() != string(network.TimelinePersonalized) || reloaded.LinkCollapseMode() != "expand" {
 		t.Errorf("behaviour hooks = %v %q %q", reloaded.EnterToSend(), reloaded.ExploreMode(), reloaded.LinkCollapseMode())
+	}
+}
+
+func TestPreferencesExploreTimelineConfigPersistAndNormalize(t *testing.T) {
+	path := testPreferencesPath(t)
+	app := NewApp(&fakeSource{}, network.DefaultServer)
+	app.EnablePreferencesPersistence(path)
+	app.updatePrefs(func(p *Preferences) {
+		p.ExploreAggressive = false
+		p.ExploreExcludedEvents = "presence.friend, DISCOVERY ,presence.friend,,"
+	})
+	got := app.Preferences()
+	if got.ExploreAggressive || got.ExploreExcludedEvents != "discovery,presence.friend" {
+		t.Fatalf("normalized explore config = aggressive %v, excluded %q", got.ExploreAggressive, got.ExploreExcludedEvents)
+	}
+	raw := readPreferencesFile(t, path)
+	if raw["explore_aggressive"] != false || raw["explore_excluded_events"] != "discovery,presence.friend" {
+		t.Errorf("persisted explore config = %#v / %#v", raw["explore_aggressive"], raw["explore_excluded_events"])
+	}
+	reloaded := NewApp(&fakeSource{}, network.DefaultServer)
+	reloaded.EnablePreferencesPersistence(path)
+	if reloaded.Preferences().ExploreAggressive || reloaded.ExploreExcludedEvents() != "discovery,presence.friend" {
+		t.Errorf("reloaded explore config = %v / %q", reloaded.ExploreAggressive(), reloaded.ExploreExcludedEvents())
 	}
 }
 

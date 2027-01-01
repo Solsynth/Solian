@@ -26,12 +26,14 @@ func TestClientListTimeline(t *testing.T) {
 	}))
 	defer srv.Close()
 
+	aggressive := false
 	page, err := NewClient(srv.URL).ListTimeline(context.Background(), TimelineQuery{
 		Cursor:        "2026-12-31T11:00:00Z",
 		Take:          10,
 		Mode:          TimelineTop,
 		Filter:        "friends",
 		ExcludeEvents: []string{"work.reviewed", " ", "presence.friend"},
+		Aggressive:    &aggressive,
 	})
 	if err != nil {
 		t.Fatalf("ListTimeline: %v", err)
@@ -45,6 +47,7 @@ func TestClientListTimeline(t *testing.T) {
 		"mode=top",
 		"filter=friends",
 		"exclude_events=work.reviewed%2Cpresence.friend",
+		"aggressive=false",
 	} {
 		if !strings.Contains(gotQuery, want) {
 			t.Errorf("query %q lacks %q", gotQuery, want)

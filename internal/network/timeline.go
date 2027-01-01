@@ -29,6 +29,9 @@ type TimelineQuery struct {
 	Mode          TimelineMode
 	Filter        string
 	ExcludeEvents []string
+	// Aggressive is sent as the server's "aggressive" flag when set. Nil keeps
+	// the server default (true).
+	Aggressive *bool
 }
 
 // TimelineEvent is one entry of GET /sphere/timeline. Data is decoded by the
@@ -74,6 +77,9 @@ func (c *Client) ListTimeline(ctx context.Context, q TimelineQuery) (TimelinePag
 	}
 	if events := cleanEventTypes(q.ExcludeEvents); len(events) > 0 {
 		params.Set("exclude_events", strings.Join(events, ","))
+	}
+	if q.Aggressive != nil {
+		params.Set("aggressive", strconv.FormatBool(*q.Aggressive))
 	}
 	var page TimelinePage
 	if _, err := c.getJSON(ctx, "/sphere/timeline", params, &page); err != nil {

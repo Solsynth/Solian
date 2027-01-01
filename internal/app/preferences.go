@@ -6,6 +6,7 @@ import (
 	"math"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"solian/internal/network"
@@ -87,6 +88,8 @@ type Preferences struct {
 	BottomNavHideOnScroll bool   `json:"bottom_nav_hide_on_scroll"`
 	EnterToSend           bool   `json:"enter_to_send"`
 	ExploreMode           string `json:"explore_mode"`
+	ExploreAggressive     bool   `json:"explore_aggressive"`
+	ExploreExcludedEvents string `json:"explore_excluded_events"`
 	LinkCollapseMode      string `json:"link_collapse_mode"`
 
 	// IPOverride is the persisted DNS override configuration Solian's
@@ -123,6 +126,7 @@ func defaultPreferences(server string) Preferences {
 		BottomNavHideOnScroll: true,
 		EnterToSend:           true,
 		ExploreMode:           string(network.TimelinePersonalized),
+		ExploreAggressive:     true,
 		LinkCollapseMode:      "expand",
 		IPOverrideMode:        "off",
 	}
@@ -216,6 +220,7 @@ func normalizePreferences(p Preferences) Preferences {
 	default:
 		p.ExploreMode = string(network.TimelinePersonalized)
 	}
+	p.ExploreExcludedEvents = normalizeEventTypes(p.ExploreExcludedEvents)
 	switch p.LinkCollapseMode {
 	case "expand", "collapse":
 	default:
@@ -229,6 +234,21 @@ func normalizePreferences(p Preferences) Preferences {
 	p.IPOverrideEntries = normalizePreferenceLines(p.IPOverrideEntries)
 	p.IPOverrideDomains = normalizePreferenceLines(p.IPOverrideDomains)
 	return p
+}
+
+func normalizeEventTypes(raw string) string {
+	seen := map[string]bool{}
+	var out []string
+	for part := range strings.SplitSeq(raw, ",") {
+		value := strings.ToLower(strings.TrimSpace(part))
+		if value == "" || seen[value] {
+			continue
+		}
+		seen[value] = true
+		out = append(out, value)
+	}
+	slices.Sort(out)
+	return strings.Join(out, ",")
 }
 
 func normalizePreferenceLines(raw string) string {
@@ -315,11 +335,14 @@ func (a *App) updatePrefs(fn func(*Preferences)) {
 	a.persistPreferences()
 	if next.ExploreMode != cur.ExploreMode {
 		a.clearQueries()
-		if a.timeline != nil {
-			a.timeline = newTimeline(a)
+		if a.nav.router == nil || a.nav.router.Path() != pathExplore {
+			if a.timeline != nil {
+				a.timeline = newTimeline(a)
+			}
 		}
-		if a.nav.router != nil && a.nav.router.Path() == pathExplore {
-			a.replaceRoute(pathExplore)
+	} else if next.ExploreAggressive != cur.ExploreAggressive || next.ExploreExcludedEvents != cur.ExploreExcludedEvents {
+		if a.timeline != nil {
+			a.timeline.refresh()
 		}
 	}
 }
@@ -419,6 +442,18 @@ func (a *App) EnterToSend() bool {
 // ExploreMode returns the preferred Explore timeline ranking mode.
 func (a *App) ExploreMode() string {
 	return a.Preferences().ExploreMode
+}
+
+// ExploreAggressive reports whether Explore asks the server for aggressive
+// ranking (hiding low-ranked posts).
+func (a *App) ExploreAggressive() bool {
+	return a.Preferences().ExploreAggressive
+}
+
+// ExploreExcludedEvents returns the normalized comma-separated timeline event
+// types excluded from Explore.
+func (a *App) ExploreExcludedEvents() string {
+	return a.Preferences().ExploreExcludedEvents
 }
 
 // LinkCollapseMode returns "expand" (default) or "collapse" for link embeds
