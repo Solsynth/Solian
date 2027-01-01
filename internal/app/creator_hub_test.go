@@ -714,6 +714,37 @@ func TestCreatorHubRootSelectorAndInvitesDialog(t *testing.T) {
 	})
 }
 
+func TestCreatorNestedPushKeepsShellStill(t *testing.T) {
+	src := newCreatorStub()
+	src.managed = []network.Publisher{{ID: "p1", Name: "acme", Nick: "Acme"}}
+	app, tt := newTestApp(src, 1280, 900)
+	defer tt.Close()
+
+	app.replaceRoute(creatorHubPath("acme"))
+	pumpUntil(t, tt, "selected publisher sidebar", func() bool {
+		return app.nav.router.Path() == creatorHubPath("acme") && tt.HasText(locales.EditPublisher())
+	})
+	settleMotion(tt)
+	before, ok := tt.Find(locales.EditPublisher())
+	if !ok {
+		t.Fatalf("sidebar row missing; texts=%q", tt.Texts())
+	}
+	app.pushRoute(publisherPostsPath("acme"))
+	tt.Advance(120 * time.Millisecond)
+	if !app.nav.router.Transitioning() {
+		t.Fatal("nested creator push did not transition")
+	}
+	mid, ok := tt.Find(locales.EditPublisher())
+	if !ok || mid != before {
+		t.Fatalf("creator shell moved while nested page pushed: before=%+v mid=%+v ok=%v", before, mid, ok)
+	}
+	tt.Advance(time.Second)
+	after, ok := tt.Find(locales.EditPublisher())
+	if !ok || after != before {
+		t.Fatalf("creator shell moved after nested push: before=%+v after=%+v ok=%v", before, after, ok)
+	}
+}
+
 func TestCreatorHubNarrowShellHidesSidebarOnNestedPage(t *testing.T) {
 	src := newCreatorStub()
 	src.managed = []network.Publisher{{ID: "p1", Name: "acme", Nick: "Acme"}}

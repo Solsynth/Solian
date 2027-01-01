@@ -18,10 +18,8 @@ import (
 	"src.solsynth.dev/islandui/iuf/ui/netimage"
 )
 
-// Pulsar page paths. routes.go needs matching cases:
-//
-//	case r.Match(pathPulsarManage): a.nestedAccountPage(wide, func() { a.pulsarManagePage(wide) })
-//	case r.Match("/account/me/pulsar/works/{id}"): a.nestedAccountPage(wide, func() { a.pulsarWorkDetailPage(r.Param("id"), wide) })
+// Pulsar page paths. accountSectionPage matches them inside the Account Hub
+// shell as /me/pulsar and /me/pulsar/works/{id}.
 const pathPulsarManage = "/account/me/pulsar"
 
 // pulsarWorkPath is the catalog work detail page for id.
@@ -3015,7 +3013,7 @@ func pulsarLinkText(label string, onClick func()) ui.Element {
 // pulsarWorkDetailPage renders Solian's WorkDetailScreen: the catalog work's
 // hero, quick track status + progress editor, the account's review editor,
 // rating stats, and the review list. routes.go wires
-// "/account/me/pulsar/works/{id}" to this method through nestedAccountPage.
+// "/account/me/pulsar/works/{id}" to this method through accountSectionPage.
 func (a *App) pulsarWorkDetailPage(id string, wide func() bool) {
 	c := ui.Current()
 	id = strings.TrimSpace(id)

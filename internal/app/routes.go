@@ -9,6 +9,7 @@ import (
 
 	"src.solsynth.dev/islandui/iuf/blueprints/iui"
 	"src.solsynth.dev/islandui/iuf/icons"
+	s "src.solsynth.dev/islandui/iuf/style"
 	"src.solsynth.dev/islandui/iuf/ui"
 )
 
@@ -413,9 +414,15 @@ func (a *App) routePage(r *ui.Route, wide func() bool) {
 	case r.Match(pathComposePost):
 		r.Title(locales.ComposeMomentTitle())
 		a.composePostPage(wide)
-	case r.Match(pathAccountHub):
+	case r.Match(pathAccountHub + "/{section...}"):
 		r.Title(locales.NavAccount())
-		a.accountHubPage(wide)
+		a.accountShell(r, wide, a.accountSectionPage)
+	case r.Match(pathCreators + "/{aside...}"):
+		r.Title(locales.CreatorHubTitle())
+		a.creatorShell(r, wide, pathCreators, a.creatorSectionPage)
+	case r.Match(pathPublisherForm + "/{aside...}"):
+		r.Title(locales.CreatePublisherTitle())
+		a.creatorShell(r, wide, pathPublisherForm, a.publisherFormSectionPage)
 	case r.Match(pathLogin):
 		r.Title(locales.LoginTitle())
 		a.loginPage(wide)
@@ -442,61 +449,6 @@ func (a *App) routePage(r *ui.Route, wide func() bool) {
 	case r.Match(pathDrive):
 		r.Title(driveText("drive"))
 		a.driveBrowserPage(wide)
-	case r.Match("/creators/{name}/surveys/new"):
-		r.Title(locales.SurveyCreate())
-		a.creatorSplitPage(wide, r.Param("name"), func() {
-			a.surveyEditorPage("", r.Param("name"), wide)
-		})
-	case r.Match("/creators/{name}/surveys"):
-		r.Title(locales.Surveys())
-		a.creatorSplitPage(wide, r.Param("name"), func() {
-			a.surveysPage(r.Param("name"), wide)
-		})
-	case r.Match("/creators/{name}/collections"):
-		r.Title(locales.Collections())
-		a.creatorSplitPage(wide, r.Param("name"), func() {
-			a.postCollectionsPage(r.Param("name"), wide)
-		})
-	case r.Match("/creators/{name}/posts/{post}"):
-		r.Title(locales.PostDetails())
-		a.creatorSplitPage(wide, r.Param("name"), func() {
-			a.publisherPostDetailPage(r.Param("name"), r.Param("post"), wide)
-		})
-	case r.Match("/creators/{name}/posts"):
-		r.Title(locales.PublisherPosts())
-		a.creatorSplitPage(wide, r.Param("name"), func() {
-			a.publisherPostsPage(r.Param("name"), wide)
-		})
-	case r.Match("/creators/{name}/domains"):
-		r.Title(locales.VerifiedDomains())
-		a.publisherDomainsPage(r.Param("name"), wide)
-	case r.Match("/creators/{name}/tags"):
-		r.Title(locales.PublisherTags())
-		a.publisherTagsPage(r.Param("name"), wide)
-	case r.Match("/creators/{name}/stickers/{pack}"):
-		r.Title(locales.StickerPackTitle())
-		a.creatorStickerPackPage(r.Param("name"), r.Param("pack"), wide)
-	case r.Match("/creators/{name}/stickers"):
-		r.Title(locales.CreatorStickers())
-		a.creatorStickersPage(r.Param("name"), wide)
-	case r.Match(pathPulsarManage + "/works/{id}"):
-		r.Title(locales.AccountPulsar())
-		a.nestedAccountPage(wide, func() { a.pulsarWorkDetailPage(r.Param("id"), wide) })
-	case r.Match(pathPulsarManage):
-		r.Title(locales.AccountPulsar())
-		a.nestedAccountPage(wide, func() { a.pulsarManagePage(wide) })
-	case r.Match(pathPublisherForm):
-		r.Title(locales.CreatePublisherTitle())
-		a.publisherFormPage("", wide)
-	case r.Match("/publisher-form/{name}"):
-		r.Title(locales.EditPublisher())
-		a.publisherFormPage(r.Param("name"), wide)
-	case r.Match("/creators/{name}"):
-		r.Title(locales.CreatorHubTitle())
-		a.creatorHubPage(r.Param("name"), wide)
-	case r.Match(pathCreators):
-		r.Title(locales.CreatorHubTitle())
-		a.creatorHubPage("", wide)
 	case r.Match(pathSurveyNew):
 		r.Title(locales.SurveyCreate())
 		a.surveyEditorPage("", "", wide)
@@ -509,86 +461,198 @@ func (a *App) routePage(r *ui.Route, wide func() bool) {
 	case r.Match(pathSurveys):
 		r.Title(locales.Surveys())
 		a.surveysPage("", wide)
-	case r.Match(pathStickers):
-		r.Title(locales.Stickers())
-		a.nestedAccountPage(wide, func() { a.stickersPage(wide) })
-	case r.Match("/account/stickers/{id}"):
-		r.Title(locales.StickerPackTitle())
-		a.nestedAccountPage(wide, func() { a.stickerPackDetailPage(r.Param("id"), wide) })
-	case r.Match(pathAccountQR):
-		r.Title(locales.AccountQrCodeTitle())
-		a.nestedAccountPage(wide, func() { a.accountQRPage(wide) })
-	case r.Match(pathAccountSettings):
-		r.Title(locales.AccountSettings())
-		a.nestedAccountPage(wide, func() { a.accountSettingsPage(wide) })
-	case r.Match(pathActionLogs):
-		r.Title(locales.ActionLogs())
-		a.nestedAccountPage(wide, func() { a.actionLogsPage(wide) })
-	case r.Match(pathPunishments):
-		r.Title(locales.Punishments())
-		a.nestedAccountPage(wide, func() { a.punishmentsPage(wide) })
-	case r.Match("/account/me/affiliations/{id}"):
-		r.Title(locales.AffiliationDetail())
-		a.nestedAccountPage(wide, func() { a.affiliationDetailPage(r.Param("id"), wide) })
-	case r.Match(pathAffiliations):
-		r.Title(locales.Affiliations())
-		a.nestedAccountPage(wide, func() { a.affiliationsPage(wide) })
-	case r.Match(pathProgress):
-		r.Title(locales.ProgressTitle())
-		a.nestedAccountPage(wide, func() { a.progressPage(wide) })
-	case r.Match(pathLeveling):
-		r.Title(locales.LevelingTitle())
-		a.nestedAccountPage(wide, func() { a.levelingPage(wide) })
-	case r.Match(pathRelationships):
-		r.Title(locales.RelationshipsTitle())
-		a.nestedAccountPage(wide, func() { a.relationshipsPage(wide) })
-	case r.Match(pathAccountUpdate):
-		r.Title(locales.UpdateYourProfile())
-		a.nestedAccountPage(wide, func() { a.accountProfileEditorPage(wide) })
-	case r.Match(pathAccountBoard):
-		r.Title(locales.EditBoard())
-		a.nestedAccountPage(wide, func() { a.accountBoardEditorPage(wide) })
-	case r.Match(pathStore):
-		r.Title(locales.StoreTitle())
-		a.nestedAccountPage(wide, func() { a.storePage(wide) })
-	case r.Match(pathCheckIn):
-		r.Title(locales.CheckIn())
-		a.nestedAccountPage(wide, func() { a.checkInPage(wide) })
-	case r.Match(pathCredits):
-		r.Title(locales.SocialCreditsTitle())
-		a.nestedAccountPage(wide, func() { a.creditsPage(wide) })
-	case r.Match(pathActivation):
-		r.Title(locales.ActivationTitle())
-		a.nestedAccountPage(wide, func() { a.activationPage(wide) })
-	case r.Match(pathAuthFactors):
-		r.Title(locales.AccountAuthFactor())
-		a.nestedAccountPage(wide, func() { a.authFactorsPage(wide) })
-	case r.Match(pathAuthDevices):
-		r.Title(locales.AuthDevicesTab())
-		a.nestedAccountPage(wide, func() { a.authDevicesPage(wide) })
-	case r.Match(pathAuthSessions):
-		r.Title(locales.AuthSessions())
-		a.nestedAccountPage(wide, func() { a.authSessionsPage(wide) })
-	case r.Match(pathContacts):
-		r.Title(locales.AccountContactMethod())
-		a.nestedAccountPage(wide, func() { a.contactsPage(wide) })
-	case r.Match(pathConnections):
-		r.Title(locales.AccountConnections())
-		a.nestedAccountPage(wide, func() { a.connectionsPage(wide) })
-	case r.Match(pathSecurityPreferences):
-		r.Title(locales.SecurityMode())
-		a.nestedAccountPage(wide, func() { a.securityPreferencesPage(wide) })
-	case r.Match(pathAuthorizedApps):
-		r.Title(locales.AuthorizedApps())
-		a.nestedAccountPage(wide, func() { a.authorizedAppsPage(wide) })
-	case r.Match(pathAPIKeys):
-		r.Title(locales.ApiKeys())
-		a.nestedAccountPage(wide, func() { a.apiKeysPage(wide) })
-	case r.Match(pathWebDAV):
-		r.Title(locales.StorageSettings())
-		a.nestedAccountPage(wide, func() { a.webdavPage(wide) })
 	default:
 		r.Title(locales.PageNotFound())
 		a.notFoundPage(wide)
 	}
+}
+
+// accountSectionPage renders the page inside the Account Hub shell at in.
+// The shell stays mounted while these pages replace each other, so pushing
+// one animates only this pane.
+func (a *App) accountSectionPage(in *ui.Route, wide func() bool) {
+	in.KeepAlive(false)
+	switch {
+	case in.Path() == "/":
+		in.Title(locales.NavAccount())
+		if wide() {
+			splitPaneEmptyMedallion(iui.GlyphIcon(icons.MaterialPerson), locales.NavAccount())
+			return
+		}
+		a.accountHubPageMode(wide, false)
+	case in.Match("/me/pulsar/works/{id}"):
+		in.Title(locales.AccountPulsar())
+		a.pulsarWorkDetailPage(in.Param("id"), wide)
+	case in.Match("/me/pulsar"):
+		in.Title(locales.AccountPulsar())
+		a.pulsarManagePage(wide)
+	case in.Match("/stickers/{id}"):
+		in.Title(locales.StickerPackTitle())
+		a.stickerPackDetailPage(in.Param("id"), wide)
+	case in.Match("/stickers"):
+		in.Title(locales.Stickers())
+		a.stickersPage(wide)
+	case in.Match("/me/qr"):
+		in.Title(locales.AccountQrCodeTitle())
+		a.accountQRPage(wide)
+	case in.Match("/me/settings"):
+		in.Title(locales.AccountSettings())
+		a.accountSettingsPage(wide)
+	case in.Match("/me/action-logs"):
+		in.Title(locales.ActionLogs())
+		a.actionLogsPage(wide)
+	case in.Match("/me/punishments"):
+		in.Title(locales.Punishments())
+		a.punishmentsPage(wide)
+	case in.Match("/me/affiliations/{id}"):
+		in.Title(locales.AffiliationDetail())
+		a.affiliationDetailPage(in.Param("id"), wide)
+	case in.Match("/me/affiliations"):
+		in.Title(locales.Affiliations())
+		a.affiliationsPage(wide)
+	case in.Match("/me/progress"):
+		in.Title(locales.ProgressTitle())
+		a.progressPage(wide)
+	case in.Match("/me/leveling"):
+		in.Title(locales.LevelingTitle())
+		a.levelingPage(wide)
+	case in.Match("/relationships"):
+		in.Title(locales.RelationshipsTitle())
+		a.relationshipsPage(wide)
+	case in.Match("/me/update"):
+		in.Title(locales.UpdateYourProfile())
+		a.accountProfileEditorPage(wide)
+	case in.Match("/me/board"):
+		in.Title(locales.EditBoard())
+		a.accountBoardEditorPage(wide)
+	case in.Match("/me/store"):
+		in.Title(locales.StoreTitle())
+		a.storePage(wide)
+	case in.Match("/me/check-in"):
+		in.Title(locales.CheckIn())
+		a.checkInPage(wide)
+	case in.Match("/me/credits"):
+		in.Title(locales.SocialCreditsTitle())
+		a.creditsPage(wide)
+	case in.Match("/me/activation"):
+		in.Title(locales.ActivationTitle())
+		a.activationPage(wide)
+	case in.Match("/me/security/factors"):
+		in.Title(locales.AccountAuthFactor())
+		a.authFactorsPage(wide)
+	case in.Match("/me/security/devices"):
+		in.Title(locales.AuthDevicesTab())
+		a.authDevicesPage(wide)
+	case in.Match("/me/security/sessions"):
+		in.Title(locales.AuthSessions())
+		a.authSessionsPage(wide)
+	case in.Match("/me/security/contacts"):
+		in.Title(locales.AccountContactMethod())
+		a.contactsPage(wide)
+	case in.Match("/me/security/connections"):
+		in.Title(locales.AccountConnections())
+		a.connectionsPage(wide)
+	case in.Match("/me/security/preferences"):
+		in.Title(locales.SecurityMode())
+		a.securityPreferencesPage(wide)
+	case in.Match("/me/security/apps"):
+		in.Title(locales.AuthorizedApps())
+		a.authorizedAppsPage(wide)
+	case in.Match("/me/security/api-keys"):
+		in.Title(locales.ApiKeys())
+		a.apiKeysPage(wide)
+	case in.Match("/me/security/webdav"):
+		in.Title(locales.StorageSettings())
+		a.webdavPage(wide)
+	default:
+		in.Title(locales.PageNotFound())
+		a.notFoundPage(wide)
+	}
+}
+
+// creatorSectionPage renders the page inside the Creator Hub shell at in.
+// The sidebar stays mounted while these pages replace each other, so pushing
+// one animates only this pane.
+func (a *App) creatorSectionPage(in *ui.Route, wide func() bool) {
+	in.KeepAlive(false)
+	switch {
+	case in.Path() == "/":
+		in.Title(locales.CreatorHubTitle())
+		a.creatorHubRootContent("", wide)
+	case in.Match("/{name}/surveys/new"):
+		name := in.Param("name")
+		in.Title(locales.SurveyCreate())
+		a.surveyEditorPage("", name, wide)
+	case in.Match("/{name}/surveys"):
+		name := in.Param("name")
+		in.Title(locales.Surveys())
+		a.surveysPage(name, wide)
+	case in.Match("/{name}/collections"):
+		name := in.Param("name")
+		in.Title(locales.Collections())
+		a.postCollectionsPage(name, wide)
+	case in.Match("/{name}/posts/{post}"):
+		name := in.Param("name")
+		in.Title(locales.PostDetails())
+		a.publisherPostDetailPage(name, in.Param("post"), wide)
+	case in.Match("/{name}/posts"):
+		name := in.Param("name")
+		in.Title(locales.PublisherPosts())
+		a.publisherPostsPage(name, wide)
+	case in.Match("/{name}/domains"):
+		name := creatorName(in.Param("name"))
+		in.Title(locales.VerifiedDomains())
+		a.publisherDomainsContent(name)
+	case in.Match("/{name}/tags"):
+		name := creatorName(in.Param("name"))
+		in.Title(locales.PublisherTags())
+		a.publisherTagsContent(name)
+	case in.Match("/{name}/stickers/{pack}"):
+		name := creatorName(in.Param("name"))
+		in.Title(locales.StickerPackTitle())
+		a.creatorStickerPackContent(name, in.Param("pack"))
+	case in.Match("/{name}/stickers"):
+		name := creatorName(in.Param("name"))
+		in.Title(locales.CreatorStickers())
+		a.creatorStickersContent(name)
+	case in.Match("/{name}"):
+		in.Title(locales.CreatorHubTitle())
+		a.creatorHubRootContent(creatorName(in.Param("name")), wide)
+	default:
+		in.Title(locales.PageNotFound())
+		a.notFoundPage(wide)
+	}
+}
+
+// publisherFormSectionPage renders the page inside the Creator Hub shell
+// when the publisher form is open.
+func (a *App) publisherFormSectionPage(in *ui.Route, wide func() bool) {
+	in.KeepAlive(false)
+	switch {
+	case in.Path() == "/":
+		in.Title(locales.CreatePublisherTitle())
+		a.publisherFormContent("")
+	case in.Match("/{name}"):
+		in.Title(locales.EditPublisher())
+		a.publisherFormContent(creatorName(in.Param("name")))
+	default:
+		in.Title(locales.PageNotFound())
+		a.notFoundPage(wide)
+	}
+}
+
+// creatorHubRootContent renders the Creator Hub's own page (root or a
+// selected publisher's overview): the empty right card on wide windows, and
+// the full hub content on narrow windows.
+func (a *App) creatorHubRootContent(selected string, wide func() bool) {
+	if wide() {
+		splitPaneEmptyMedallion(iui.GlyphIcon(icons.MaterialBuild), locales.CreatorHubTitle())
+		return
+	}
+	page := ui.Column().Style(s.Of(
+		s.Width(s.Fill), s.Height(s.Fill), s.Background(iui.Base100),
+	))
+	page.Children(func() {
+		a.creatorHubContent(selected, false)
+	})
 }

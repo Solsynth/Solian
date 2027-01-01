@@ -209,16 +209,6 @@ func (a *App) loginPage(wide func() bool) {
 	})
 }
 
-// accountHubPage renders Solian's AccountScreen 1:1
-// (lib/accounts/account_screen.dart): _UnauthorizedAccountScreen when signed
-// out, and AccountFeatureWidget when signed in. On wide windows the hub keeps
-// the nested-route split shell even when no nested route is open: Solian's
-// AccountScreen always shows the hub sidebar beside its AutoRouter, whose
-// empty child is an empty card. Narrow windows render the hub full-pane.
-func (a *App) accountHubPage(wide func() bool) {
-	a.nestedAccountPage(wide, nil)
-}
-
 // accountHubPageMode renders the account hub; embedded is true when the hub
 // is the left sidebar of the wide nested account shell.
 func (a *App) accountHubPageMode(wide func() bool, embedded bool) {
@@ -399,7 +389,7 @@ func (a *App) accountHubPageMode(wide func() bool, embedded bool) {
 						// 1. _AccountHeader (artwork banner + overlapping avatar, or inline identity).
 						a.accountHeaderSection(me, bgURL)
 
-						// 2. Cards and SegmentedListSections (horizontal padding 12).
+						// 2. Cards and GroupedList sections (horizontal padding 12).
 						ui.Column().Style(s.Of(
 							s.Width(s.Fill), s.Padding(8, 12, 0, 12), s.Gap(12),
 						)).Children(func() {
@@ -422,10 +412,10 @@ func (a *App) accountHubPageMode(wide func() bool, embedded bool) {
 							// Leveling Progress card.
 							a.accountLevelingCard(me, levelSig)
 
-							// Segmented List Section 1: Account features.
+							// Grouped List Section 1: Account features.
 							ui.Dynamic(func() {
 								unread := a.realtime.notifUnread.Get()
-								iui.SegmentedList([]iui.SegmentedListItem{
+								iui.GroupedList([]iui.GroupedListItem{
 									{
 										Icon:    iui.GlyphIcon(icons.MaterialNotifications),
 										Title:   locales.NotificationsTitle(),
@@ -480,8 +470,8 @@ func (a *App) accountHubPageMode(wide func() bool, embedded bool) {
 								})
 							})
 
-							// Segmented List Section 2: Settings & About.
-							iui.SegmentedList([]iui.SegmentedListItem{
+							// Grouped List Section 2: Settings & About.
+							iui.GroupedList([]iui.GroupedListItem{
 								{
 									Icon:    iui.GlyphIcon(icons.MaterialSettings),
 									Title:   locales.AccountAppSettings(),
@@ -499,8 +489,8 @@ func (a *App) accountHubPageMode(wide func() bool, embedded bool) {
 								},
 							})
 
-							// Segmented List Section 3: Logout.
-							iui.SegmentedList([]iui.SegmentedListItem{
+							// Grouped List Section 3: Logout.
+							iui.GroupedList([]iui.GroupedListItem{
 								{
 									Icon:    iui.GlyphIcon(icons.MaterialLogout),
 									Title:   locales.SignOut(),

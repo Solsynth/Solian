@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"net/url"
 	"strconv"
 	"strings"
 
@@ -102,10 +103,15 @@ func (a *App) creatorSignInEmpty() {
 // medallion card when content is nil — on the right, mirroring Solian's
 // CreatorHubScreen. On narrow windows the nested page fills the pane.
 func (a *App) creatorSplitPage(wide func() bool, selected string, content func()) {
-	ui.Dynamic(func() {
-		if !wide() {
+	a.splitShell(wide,
+		func() { a.creatorHubSidebar(selected) },
+		func() {
 			if content != nil {
 				content()
+				return
+			}
+			if wide() {
+				splitPaneEmptyMedallion(iui.GlyphIcon(icons.MaterialBuild), locales.CreatorHubTitle())
 				return
 			}
 			page := ui.Column().Style(s.Of(
@@ -114,34 +120,43 @@ func (a *App) creatorSplitPage(wide func() bool, selected string, content func()
 			page.Children(func() {
 				a.creatorHubContent(selected, false)
 			})
-			return
-		}
-		shell := ui.Row().Style(s.Of(
-			s.Direction(s.Horizontal), s.Width(s.Fill), s.Height(s.Fill),
-			s.Align(s.Stretch), s.Gap(10), s.Padding(8, 10, 10, 0),
-			s.Background(iui.Base100),
-		))
-		shell.Children(func() {
-			left := ui.Box().Style(s.Of(
-				s.Grow(2), s.MinWidth(300), s.MaxWidth(440), s.Height(s.Fill),
-				s.Radius(iui.RadiusCard), s.Overflow(s.Clip), s.Background(iui.Base100),
-			))
-			left.Children(func() { a.creatorHubSidebar(selected) })
-			right := ui.Box().Style(s.Of(
-				s.Grow(3), s.MinWidth(0), s.Height(s.Fill),
-				s.Radius(iui.RadiusCard), s.Overflow(s.Clip),
-				s.Background(iui.ChatCanvasBg),
-				s.BorderWidth(1), s.BorderColor(chatCanvasBorder),
-			))
-			right.Children(func() {
-				if content != nil {
-					content()
-					return
-				}
-				splitPaneEmptyMedallion(iui.GlyphIcon(icons.MaterialBuild), locales.CreatorHubTitle())
-			})
-		})
-	})
+		},
+	)
+}
+
+// creatorShell renders the Creator Hub's nested-route layout: the hub
+// sidebar follows the selected publisher while staying mounted across the
+// pages inside, so pushing a nested creator page animates only that page.
+// prefix is the route prefix whose next path segment names the publisher.
+func (a *App) creatorShell(r *ui.Route, wide func() bool, prefix string, page func(*ui.Route, func() bool)) {
+	selected := ui.NewMemo(func() string { return routeChildName(r.Location(), prefix) })
+	a.splitShell(wide,
+		func() {
+			ui.Dynamic(func() { a.creatorHubSidebar(selected.Get()) })
+		},
+		func() {
+			r.View(func(in *ui.Route) { page(in, wide) })
+		},
+	)
+}
+
+// routeChildName returns the path segment after prefix, unescaped and
+// normalized as a creator name, or "" at the prefix itself.
+func routeChildName(loc, prefix string) string {
+	path, _, _ := strings.Cut(loc, "?")
+	rest, ok := strings.CutPrefix(path, prefix+"/")
+	if !ok {
+		return ""
+	}
+	seg, _, _ := strings.Cut(rest, "/")
+	if seg == "" {
+		return ""
+	}
+	unescaped, err := url.PathUnescape(seg)
+	if err != nil {
+		unescaped = seg
+	}
+	return creatorName(unescaped)
 }
 
 // creatorHubPage renders the Creator Hub tab root (no publisher selected) or
@@ -603,18 +618,13 @@ func (a *App) creatorSelectorPill(selected string, pub *network.Publisher, onCli
 			label = pub.DisplayName()
 		}
 	}
-	bar := ui.Row().Style(s.Of(
-		s.Direction(s.Horizontal), s.Width(s.Fill), s.Height(iui.HeaderHeight),
-		s.NoShrink(true), s.Padding(12, 16, 4, 16),
-		s.Align(s.Center), s.Justify(s.SpaceBetween), s.Gap(8),
+	bar := ui.Box().Style(s.Of(
+		s.Width(s.Fill), s.Height(iui.HeaderHeight), s.NoShrink(true),
+		s.Padding(12, iui.PillSideGutter, 4, iui.PillSideGutter),
 	))
 	bar.Children(func() {
 		canPop := func() bool { return allowBack && a.nav.router.CanGoBack() }
-		left := ui.Row().Style(s.Of(
-			s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(8), s.MinWidth(0), s.Grow(1),
-			s.Padding(0, 12, 0, 12),
-		))
-		left.Children(func() {
+		iui.PillBar(iui.PillBarOptions{Height: iui.PillSplitSize}, func() {
 			ui.Show(canPop, func() {
 				headerIcon(locales.Back(), iui.GlyphIcon(icons.MaterialArrowBack), a.popRoute)
 			})
@@ -624,29 +634,30 @@ func (a *App) creatorSelectorPill(selected string, pub *network.Publisher, onCli
 				headerIcon(locales.OpenNavigation(), iui.GlyphIcon(icons.MaterialMenu), a.toggleMenu)
 			})
 			ui.Text(locales.CreatorHubTitle()).Style(s.Of(
+				s.Grow(1), s.MinWidth(0),
 				s.Font(iui.FontSans), s.FontSize(16), s.FontWeight(s.Semibold),
 				s.TextColor(iui.BaseContent), s.SingleLine(true),
 			))
-		})
-		btn := ui.ButtonBase().Label(label).Style(s.Of(
-			s.Direction(s.Horizontal), s.Height(34), s.NoShrink(true),
-			s.Padding(6, 10), s.Gap(6), s.Align(s.Center),
-			s.Radius(iui.RadiusCapsule), s.Background(iui.PillBg),
-			s.Hover(s.Background(iui.CardBgHover)), s.Pressed(s.Background(iui.Base300)),
-			cardMotion,
-		))
-		btn.OnClick(onClick)
-		btn.Children(func() {
-			if selected != "" && pub != nil {
-				a.avatar(pub, 24)
-			} else {
-				iui.StorefrontIcon.Element(16).Style(s.Of(s.Width(16), s.Height(16), s.TextColor(iui.BaseContent)))
-			}
-			ui.Text(label).Style(s.Of(
-				s.Font(iui.FontSans), s.FontSize(13), s.FontWeight(s.Semibold),
-				s.TextColor(iui.BaseContent), s.SingleLine(true),
+			btn := ui.ButtonBase().Label(label).Style(s.Of(
+				s.Direction(s.Horizontal), s.Height(34), s.NoShrink(true),
+				s.Padding(6, 10), s.Gap(6), s.Align(s.Center),
+				s.Radius(iui.RadiusCapsule), s.Background(iui.PillBg),
+				s.Hover(s.Background(iui.CardBgHover)), s.Pressed(s.Background(iui.Base300)),
+				cardMotion,
 			))
-			iui.ChevronIcon.Element(16).Style(s.Of(s.Width(16), s.Height(16), s.TextColor(iui.BaseContent)))
+			btn.OnClick(onClick)
+			btn.Children(func() {
+				if selected != "" && pub != nil {
+					a.avatar(pub, 24)
+				} else {
+					iui.GlyphIcon(icons.MaterialStorefront).Element(16).Style(s.Of(s.Width(16), s.Height(16), s.TextColor(iui.BaseContent)))
+				}
+				ui.Text(label).Style(s.Of(
+					s.Font(iui.FontSans), s.FontSize(13), s.FontWeight(s.Semibold),
+					s.TextColor(iui.BaseContent), s.SingleLine(true),
+				))
+				iui.GlyphIcon(icons.MaterialExpandMore).Element(16).Style(s.Of(s.Width(16), s.Height(16), s.TextColor(iui.BaseContent)))
+			})
 		})
 	})
 }
@@ -718,7 +729,7 @@ func (a *App) creatorHubRootBody(canFetch, canOverview, loading bool, errMsg str
 			}
 		})
 	}
-	iui.SegmentedList([]iui.SegmentedListItem{
+	iui.GroupedList([]iui.GroupedListItem{
 		{
 			Icon:     iui.GlyphIcon(icons.MaterialMail),
 			Title:    locales.PublisherCollabInvitation(),
@@ -815,19 +826,19 @@ func (a *App) creatorHubSelectedBody(c *ui.Context, canFetch, canOverview, canMa
 	if rating != nil && canOverview {
 		a.creatorRatingCard(rating)
 	}
-	iui.SegmentedList([]iui.SegmentedListItem{
+	iui.GroupedList([]iui.GroupedListItem{
 		{Icon: iui.GlyphIcon(icons.MaterialStickyNote2), Title: locales.Stickers(), OnClick: actions.stickers},
 		{Icon: iui.GlyphIcon(icons.MaterialDescription), Title: locales.PublisherPosts(), OnClick: actions.posts},
 		{Icon: iui.GlyphIcon(icons.MaterialFolder), Title: locales.Collections(), OnClick: actions.collections},
 		{Icon: iui.GlyphIcon(icons.MaterialChecklist), Title: locales.Surveys(), OnClick: actions.surveys},
 		{Icon: iui.GlyphIcon(icons.MaterialSell), Title: locales.PublisherTags(), OnClick: actions.tags},
 	})
-	items := []iui.SegmentedListItem{
+	items := []iui.GroupedListItem{
 		{Icon: iui.GlyphIcon(icons.MaterialGroup), Title: locales.PublisherMembers(), OnClick: actions.members},
 		{Icon: iui.GlyphIcon(icons.MaterialPersonAdd), Title: locales.PublisherSubscribers(), OnClick: actions.subscribers},
 	}
 	if canOverview {
-		items = append(items, iui.SegmentedListItem{
+		items = append(items, iui.GroupedListItem{
 			Icon:    iui.GlyphIcon(icons.MaterialBolt),
 			Title:   locales.PublisherFeatures(),
 			OnClick: func() { featuresExpanded.Set(!featuresExpanded.Peek()) },
@@ -842,24 +853,24 @@ func (a *App) creatorHubSelectedBody(c *ui.Context, canFetch, canOverview, canMa
 			},
 		})
 	}
-	items = append(items, iui.SegmentedListItem{
+	items = append(items, iui.GroupedListItem{
 		Icon: iui.GlyphIcon(icons.MaterialEdit), Title: locales.EditPublisher(), OnClick: actions.edit,
 	})
 	if canOverview {
-		items = append(items, iui.SegmentedListItem{
+		items = append(items, iui.GroupedListItem{
 			Icon: iui.GlyphIcon(icons.MaterialPublic), Title: locales.PublisherFediverse(), OnClick: actions.fediverse,
 		})
 	}
-	items = append(items, iui.SegmentedListItem{
+	items = append(items, iui.GroupedListItem{
 		Icon: iui.FilledGlyphIcon(icons.MaterialVerified), Title: locales.VerifiedDomains(), OnClick: actions.domains,
 	})
 	if canManage {
-		items = append(items, iui.SegmentedListItem{
+		items = append(items, iui.GroupedListItem{
 			Icon: iui.GlyphIcon(icons.MaterialDelete), Title: locales.DeletePublisher(), Danger: true,
 			OnClick: func() { deleteOpen.Set(true) },
 		})
 	}
-	iui.SegmentedList(items)
+	iui.GroupedList(items)
 	// The Features row expands inline to the two feature switches, as in
 	// Solian's CreatorHubContentWidget ExpansionTile.
 	ui.Dynamic(func() {

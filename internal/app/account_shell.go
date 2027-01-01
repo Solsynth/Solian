@@ -1,56 +1,23 @@
 package app
 
 import (
-	"solian/locales"
-
 	"src.solsynth.dev/islandui/iuf/blueprints/iui"
-	"src.solsynth.dev/islandui/iuf/icons"
 	s "src.solsynth.dev/islandui/iuf/style"
 	"src.solsynth.dev/islandui/iuf/ui"
 )
 
-// nestedAccountPage renders one nested account page, or an IslandUI empty
-// selection pane when content is nil. On wide windows the account hub stays
-// as the left navigation sidebar and the nested page fills the recessed right
-// card; on narrow windows the nested page fills the pane. Switching window
-// widths dynamically adapts the layout.
-func (a *App) nestedAccountPage(wide func() bool, content func()) {
-	ui.Dynamic(func() {
-		if !wide() {
-			if content != nil {
-				content()
-				return
-			}
-			a.accountHubPageMode(wide, false)
-			return
-		}
-		shell := ui.Row().Style(s.Of(
-			s.Direction(s.Horizontal), s.Width(s.Fill), s.Height(s.Fill),
-			s.Align(s.Stretch), s.Gap(10), s.Padding(8, 10, 10, 0),
-			s.Background(iui.Base100),
-		))
-		shell.Children(func() {
-			left := ui.Box().Style(s.Of(
-				s.Grow(2), s.MinWidth(300), s.MaxWidth(440), s.Height(s.Fill),
-				s.Radius(iui.RadiusCard), s.Overflow(s.Clip), s.Background(iui.Base100),
-			))
-			left.Children(func() { a.accountHubPageMode(wide, true) })
-
-			right := ui.Box().Style(s.Of(
-				s.Grow(3), s.MinWidth(0), s.Height(s.Fill),
-				s.Radius(iui.RadiusCard), s.Overflow(s.Clip),
-				s.Background(iui.ChatCanvasBg),
-				s.BorderWidth(1), s.BorderColor(chatCanvasBorder),
-			))
-			right.Children(func() {
-				if content != nil {
-					content()
-					return
-				}
-				splitPaneEmptyMedallion(iui.GlyphIcon(icons.MaterialPerson), locales.NavAccount())
-			})
-		})
-	})
+// accountShell renders the Account tab's nested-route layout: the hub stays
+// mounted as the left navigation sidebar while the page inside fills the
+// recessed right card, so pushing an account page animates only that page.
+// On narrow windows the page inside fills the pane and the hub page shows
+// itself instead of the sidebar. Switching window widths adapts the layout.
+func (a *App) accountShell(r *ui.Route, wide func() bool, section func(*ui.Route, func() bool)) {
+	a.splitShell(wide,
+		func() { a.accountHubPageMode(wide, true) },
+		func() {
+			r.View(func(in *ui.Route) { section(in, wide) })
+		},
+	)
 }
 
 // splitPaneEmptyMedallion renders a centered welcoming IslandUI medallion for

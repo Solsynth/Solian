@@ -198,6 +198,37 @@ func TestAccountWideRootKeepsNestedSplitShell(t *testing.T) {
 	}
 }
 
+func TestAccountNestedPushKeepsShellStill(t *testing.T) {
+	app, tt := newTestApp(&activityStubSource{fakeSource: &fakeSource{}}, 1280, 900)
+	defer tt.Close()
+	tt.Frame()
+	app.session.me.Set(&network.CurrentAccount{ID: "u1", Name: "me", Nick: "Me"})
+	tt.Frame()
+	app.replaceRoute(pathAccountHub)
+	pumpUntil(t, tt, "account hub split", func() bool {
+		return app.nav.router.Path() == pathAccountHub && tt.HasText(locales.NotificationsTitle())
+	})
+	settleMotion(tt)
+	before, ok := tt.Find(locales.NotificationsTitle())
+	if !ok {
+		t.Fatalf("hub row missing; texts=%q", tt.Texts())
+	}
+	app.openAccountSettings()
+	tt.Advance(120 * time.Millisecond)
+	if !app.nav.router.Transitioning() {
+		t.Fatal("nested push did not transition")
+	}
+	mid, ok := tt.Find(locales.NotificationsTitle())
+	if !ok || mid != before {
+		t.Fatalf("shell moved while nested page pushed: before=%+v mid=%+v ok=%v", before, mid, ok)
+	}
+	tt.Advance(time.Second)
+	after, ok := tt.Find(locales.NotificationsTitle())
+	if !ok || after != before {
+		t.Fatalf("shell moved after nested push: before=%+v after=%+v ok=%v", before, after, ok)
+	}
+}
+
 func TestAccountNestedPageNarrowHidesSidebarAndPopsToHub(t *testing.T) {
 	app, tt := newTestApp(&activityStubSource{fakeSource: &fakeSource{}}, 420, 760)
 	tt.Frame()
