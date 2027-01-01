@@ -9,6 +9,7 @@ import (
 	"solian/locales"
 
 	"src.solsynth.dev/islandui/iuf/blueprints/iui"
+	"src.solsynth.dev/islandui/iuf/icons"
 	s "src.solsynth.dev/islandui/iuf/style"
 	"src.solsynth.dev/islandui/iuf/ui"
 	"src.solsynth.dev/islandui/iuf/ui/netimage"
@@ -44,28 +45,28 @@ func serviceEventLabel(eventType string) string {
 func serviceEventIcon(eventType, workStatus string) iui.Icon {
 	switch eventType {
 	case "profile.updated":
-		return iui.EditIcon
+		return iui.GlyphIcon(icons.MaterialEdit)
 	case "name.changed":
-		return iui.BadgeIcon
+		return iui.GlyphIcon(icons.MaterialBadge)
 	case "scrobble.created":
-		return iui.MusicNoteIcon
+		return iui.GlyphIcon(icons.MaterialMusicNote)
 	case "realm.created", "realm.joined":
-		return iui.GroupAddIcon
+		return iui.GlyphIcon(icons.MaterialGroupAdd)
 	case "work.reviewed":
-		return iui.StarIcon
+		return iui.FilledGlyphIcon(icons.MaterialStar)
 	case "work.review_deleted":
-		return iui.RateReviewIcon
+		return iui.GlyphIcon(icons.MaterialRateReview)
 	case "work.status_updated":
 		if workStatus != "" {
 			return workStatusIcon(workStatus)
 		}
-		return iui.BookmarkAddedIcon
+		return iui.FilledGlyphIcon(icons.MaterialBookmarkAdded)
 	case "work.favorite_added":
-		return iui.FavoriteIcon
+		return iui.FilledGlyphIcon(icons.MaterialFavorite)
 	case "work.favorite_removed":
-		return iui.HeartBrokenIcon
+		return iui.GlyphIcon(icons.MaterialHeartBroken)
 	default:
-		return iui.BoltIcon
+		return iui.GlyphIcon(icons.MaterialBolt)
 	}
 }
 
@@ -115,17 +116,17 @@ func workStatusLabel(status string) string {
 func workStatusIcon(status string) iui.Icon {
 	switch status {
 	case "watching":
-		return iui.PlayCircleIcon
+		return iui.FilledGlyphIcon(icons.MaterialPlayCircle)
 	case "plan_to_watch":
-		return iui.BookmarkAddedIcon
+		return iui.FilledGlyphIcon(icons.MaterialBookmarkAdded)
 	case "completed":
-		return iui.CheckCircleIcon
+		return iui.FilledGlyphIcon(icons.MaterialCheckCircle)
 	case "on_hold":
-		return iui.PauseCircleIcon
+		return iui.FilledGlyphIcon(icons.MaterialPauseCircle)
 	case "dropped":
-		return iui.CancelIcon
+		return iui.GlyphIcon(icons.MaterialCancel)
 	default:
-		return iui.QuestionMarkIcon
+		return iui.GlyphIcon(icons.MaterialQuestionMark)
 	}
 }
 
@@ -170,19 +171,19 @@ func workDomainLabel(domain string) string {
 func workDomainIcon(domain string) iui.Icon {
 	switch domain {
 	case "music":
-		return iui.MusicNoteIcon
+		return iui.GlyphIcon(icons.MaterialMusicNote)
 	case "gaming":
-		return iui.SportsEsportsIcon
+		return iui.GlyphIcon(icons.MaterialSportsEsports)
 	case "video":
-		return iui.MovieIcon
+		return iui.GlyphIcon(icons.MaterialMovie)
 	case "anime":
-		return iui.LiveTvIcon
+		return iui.GlyphIcon(icons.MaterialLiveTv)
 	case "book":
-		return iui.MenuBookIcon
+		return iui.GlyphIcon(icons.MaterialMenuBook)
 	case "literature":
-		return iui.AutoStoriesIcon
+		return iui.GlyphIcon(icons.MaterialAutoStories)
 	default:
-		return iui.PodcastsIcon
+		return iui.GlyphIcon(icons.MaterialPodcasts)
 	}
 }
 
@@ -379,7 +380,7 @@ func (t *timeline) ratingPill(rating int) {
 		s.Background(iui.Warning.Alpha(0.14)),
 	))
 	pill.Children(func() {
-		iui.StarIcon.Element(13).Style(s.Of(s.Width(13), s.Height(13), s.TextColor(iui.Warning)))
+		iui.FilledGlyphIcon(icons.MaterialStar).Element(13).Style(s.Of(s.Width(13), s.Height(13), s.TextColor(iui.Warning)))
 		ui.Text(fmt.Sprintf("%d/10", rating)).Style(s.Of(
 			s.Font(iui.FontSans), s.FontSize(11), s.FontWeight(s.Bold), s.TextColor(iui.Warning),
 		))
@@ -421,7 +422,7 @@ func (t *timeline) realmEventCard(payload servicePayload) {
 			s.Background(iui.Primary.Alpha(0.12)), s.Align(s.Center), s.Justify(s.Center),
 		))
 		avatar.Children(func() {
-			iui.UsersIcon.Element(20).Style(s.Of(s.Width(20), s.Height(20), s.TextColor(iui.Primary)))
+			iui.GlyphIcon(icons.MaterialGroup).Element(20).Style(s.Of(s.Width(20), s.Height(20), s.TextColor(iui.Primary)))
 		})
 		ui.Column().Style(s.Of(s.Grow(1), s.MinWidth(0), s.Gap(1))).Children(func() {
 			ui.Text(name).Style(s.Of(
@@ -432,6 +433,6 @@ func (t *timeline) realmEventCard(payload servicePayload) {
 				s.Font(iui.FontSans), s.FontSize(11.5), s.TextColor(iui.Faint), s.SingleLine(true),
 			))
 		})
-		iui.ChevronRightIcon.Element(18).Style(s.Of(s.Width(18), s.Height(18), s.TextColor(iui.Faint)))
+		iui.GlyphIcon(icons.MaterialChevronRight).Element(18).Style(s.Of(s.Width(18), s.Height(18), s.TextColor(iui.Faint)))
 	})
 }

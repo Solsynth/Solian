@@ -10,6 +10,7 @@ import (
 	"solian/locales"
 
 	"src.solsynth.dev/islandui/iuf/blueprints/iui"
+	"src.solsynth.dev/islandui/iuf/icons"
 	s "src.solsynth.dev/islandui/iuf/style"
 	"src.solsynth.dev/islandui/iuf/ui"
 )
@@ -135,11 +136,11 @@ func activationRequirementRow(icon iui.Icon, title, detail string, complete bool
 				OnClick: onTake,
 			})
 		case complete:
-			iui.CheckIcon.Element(20).Style(s.Of(
+			iui.GlyphIcon(icons.MaterialCheck).Element(20).Style(s.Of(
 				s.Width(20), s.Height(20), s.NoShrink(true), s.TextColor(iui.Primary),
 			))
 		default:
-			iui.RadioButtonUncheckedIcon.Element(20).Style(s.Of(
+			iui.GlyphIcon(icons.MaterialRadioButtonUnchecked).Element(20).Style(s.Of(
 				s.Width(20), s.Height(20), s.NoShrink(true), s.TextColor(iui.Dim),
 			))
 		}
@@ -217,7 +218,7 @@ func activationContent(
 	consume func(),
 ) {
 	if p.IsActivated {
-		activationMessage(iui.CheckCircleIcon, locales.ActivationActiveMessage())
+		activationMessage(iui.FilledGlyphIcon(icons.MaterialCheckCircle), locales.ActivationActiveMessage())
 	} else {
 		ui.Text(locales.ActivationDescription()).Style(s.Of(
 			s.Font(iui.FontSans), s.FontSize(13.5), s.LineHeight(1.45),
@@ -243,10 +244,10 @@ func activationContent(
 			))
 		})
 
-		contactIcon := iui.MailIcon
+		contactIcon := iui.GlyphIcon(icons.MaterialMail)
 		contactDetail := locales.ActivationVerifyContactHint()
 		if p.HasVerifiedContact {
-			contactIcon = iui.ContactMailIcon
+			contactIcon = iui.GlyphIcon(icons.MaterialContactMail)
 			contactDetail = locales.ActivationComplete()
 		}
 		activationRequirementRow(
@@ -270,7 +271,7 @@ func activationContent(
 				onTake = func() { c.OpenURL(activationTestURL(key)) }
 			}
 			activationRequirementRow(
-				iui.QuizIcon,
+				iui.GlyphIcon(icons.MaterialQuiz),
 				title,
 				activationTestDetail(test),
 				test.Passed,
@@ -280,7 +281,7 @@ func activationContent(
 	})
 
 	if p.TestsBypassed {
-		activationMessage(iui.InfoIcon, locales.ActivationTestsBypassed())
+		activationMessage(iui.GlyphIcon(icons.MaterialInfo), locales.ActivationTestsBypassed())
 	}
 	if !p.IsActivated && !p.TestsBypassed {
 		activationInviteCard(inviteCode, inviteBusy, inviteErr, inviteSuccess, consume)
@@ -402,9 +403,9 @@ func (a *App) activationPage(wide func() bool) {
 		s.Width(s.Fill), s.Height(s.Fill), s.Background(iui.Base100),
 	))
 	page.Children(func() {
-		a.subPageHeader(locales.ActivationTitle(), iui.TaskAltIcon, func() {
+		a.subPageHeader(locales.ActivationTitle(), iui.FilledGlyphIcon(icons.MaterialTaskAlt), func() {
 			if canFetch {
-				headerIcon(locales.Refresh(), iui.RefreshIcon, refresh)
+				headerIcon(locales.Refresh(), iui.GlyphIcon(icons.MaterialRefresh), refresh)
 			}
 		})
 		host := ui.Box().Style(s.Of(
@@ -413,7 +414,7 @@ func (a *App) activationPage(wide func() bool) {
 		host.Children(func() {
 			feedColumn(func() {
 				if !canFetch {
-					a.securitySignIn(iui.TaskAltIcon, locales.ActivationSignInBody())
+					a.securitySignIn(iui.FilledGlyphIcon(icons.MaterialTaskAlt), locales.ActivationSignInBody())
 					return
 				}
 				sv := iui.ScrollView(iui.ScrollOptions{Extent: 28, Color: iui.Base100}, func() {
@@ -426,7 +427,7 @@ func (a *App) activationPage(wide func() bool) {
 								iui.LoadingSkeleton(iui.SkeletonOptions{Variant: iui.SkeletonFeed, Rows: 4})
 							case errMsg.Get() != "":
 								iui.EmptyState(iui.EmptyStateOptions{
-									Icon:  iui.WarningIcon,
+									Icon:  iui.GlyphIcon(icons.MaterialWarning),
 									Title: locales.ActivationLoadError(),
 									Body:  errMsg.Get(),
 									Action: func() {

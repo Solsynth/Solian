@@ -12,6 +12,7 @@ import (
 	"solian/locales"
 
 	"src.solsynth.dev/islandui/iuf/blueprints/iui"
+	"src.solsynth.dev/islandui/iuf/icons"
 	s "src.solsynth.dev/islandui/iuf/style"
 	"src.solsynth.dev/islandui/iuf/ui"
 )
@@ -187,24 +188,24 @@ func orderDetailInfo(order network.OrderDetail) (title, merchant, product, devel
 // Refunded; an unpaid order past its expiry reads as Expired.
 func orderStatusVisual(order network.OrderDetail, now time.Time) (label string, ink, bg s.Color, icon iui.Icon) {
 	if order.Status == network.OrderStatusUnpaid && order.ExpiredAt != nil && !order.ExpiredAt.After(now) {
-		return locales.OrderStatusExpired(), iui.Error, iui.Error.Alpha(0.14), iui.TimerOffIcon
+		return locales.OrderStatusExpired(), iui.Error, iui.Error.Alpha(0.14), iui.GlyphIcon(icons.MaterialTimerOff)
 	}
 	switch order.Status {
 	case network.OrderStatusUnpaid:
-		return locales.OrderStatusUnpaid(), iui.Warning, iui.Warning.Alpha(0.16), iui.HourglassTopIcon
+		return locales.OrderStatusUnpaid(), iui.Warning, iui.Warning.Alpha(0.16), iui.GlyphIcon(icons.MaterialHourglassTop)
 	case network.OrderStatusPaid:
-		return locales.OrderStatusPaid(), iui.Success, iui.Success.Alpha(0.14), iui.CheckCircleIcon
+		return locales.OrderStatusPaid(), iui.Success, iui.Success.Alpha(0.14), iui.FilledGlyphIcon(icons.MaterialCheckCircle)
 	case network.OrderStatusCancelled:
 		if order.Transaction != nil && order.Transaction.Status == 3 {
-			return locales.TransactionStatusRefunded(), iui.Warning, iui.Warning.Alpha(0.16), iui.RestoreIcon
+			return locales.TransactionStatusRefunded(), iui.Warning, iui.Warning.Alpha(0.16), iui.GlyphIcon(icons.MaterialRestore)
 		}
-		return locales.OrderStatusCancelled(), iui.Dim, iui.Base300, iui.CancelIcon
+		return locales.OrderStatusCancelled(), iui.Dim, iui.Base300, iui.GlyphIcon(icons.MaterialCancel)
 	case network.OrderStatusFinished:
-		return locales.OrderStatusFinished(), iui.Success, iui.Success.Alpha(0.14), iui.TaskAltIcon
+		return locales.OrderStatusFinished(), iui.Success, iui.Success.Alpha(0.14), iui.FilledGlyphIcon(icons.MaterialTaskAlt)
 	case network.OrderStatusExpired:
-		return locales.OrderStatusExpired(), iui.Error, iui.Error.Alpha(0.14), iui.TimerOffIcon
+		return locales.OrderStatusExpired(), iui.Error, iui.Error.Alpha(0.14), iui.GlyphIcon(icons.MaterialTimerOff)
 	}
-	return orderStatusLabel(order.Status), iui.Dim, iui.Base300, iui.WalletIcon
+	return orderStatusLabel(order.Status), iui.Dim, iui.Base300, iui.GlyphIcon(icons.MaterialAccountBalanceWallet)
 }
 
 func orderDetailPayer(order network.OrderDetail) string {
@@ -248,11 +249,11 @@ func orderPaymentMethodLabel(method string) string {
 func orderPaymentMethodIcon(method string) iui.Icon {
 	switch strings.ToLower(strings.TrimSpace(method)) {
 	case "gift":
-		return iui.CardGiftcardIcon
+		return iui.GlyphIcon(icons.MaterialCardGiftcard)
 	case "apple_store":
-		return iui.StorefrontIcon
+		return iui.GlyphIcon(icons.MaterialStorefront)
 	default:
-		return iui.WalletIcon
+		return iui.GlyphIcon(icons.MaterialAccountBalanceWallet)
 	}
 }
 
@@ -296,7 +297,7 @@ func orderDetailReferenceRow(c *ui.Context, label, value, copiedLabel string) {
 				s.TextColor(iui.BaseContent), s.SingleLine(true),
 			))
 		})
-		iui.CopyIcon.Element(18).Style(s.Of(
+		iui.GlyphIcon(icons.MaterialContentCopy).Element(18).Style(s.Of(
 			s.Width(18), s.Height(18), s.TextColor(iui.Dim), s.NoShrink(true),
 		))
 	})
@@ -326,7 +327,7 @@ func (a *App) orderDetailCode(c *ui.Context, label, value, copiedLabel string, r
 				s.Font(iui.FontMono), s.FontSize(17), s.FontWeight(s.Bold),
 				s.TextColor(iui.BaseContent), s.Grow(1), s.SingleLine(true),
 			))
-			iui.IconButton(locales.Copy(), iui.CopyIcon, iui.ButtonOptions{
+			iui.IconButton(locales.Copy(), iui.GlyphIcon(icons.MaterialContentCopy), iui.ButtonOptions{
 				Size:    iui.SizeSmall,
 				Tooltip: locales.Copy(),
 				OnClick: func() {
@@ -485,9 +486,9 @@ func (a *App) orderDetailPage(id string, wide func() bool) {
 		s.Width(s.Fill), s.Height(s.Fill), s.Background(iui.Base100),
 	))
 	page.Children(func() {
-		a.subPageHeader(locales.WalletOrder(), iui.WalletIcon, func() {
+		a.subPageHeader(locales.WalletOrder(), iui.GlyphIcon(icons.MaterialAccountBalanceWallet), func() {
 			if canFetch {
-				headerIcon(locales.Refresh(), iui.RefreshIcon, reload)
+				headerIcon(locales.Refresh(), iui.GlyphIcon(icons.MaterialRefresh), reload)
 			}
 		})
 		host := ui.Box().Style(s.Of(
@@ -497,7 +498,7 @@ func (a *App) orderDetailPage(id string, wide func() bool) {
 			feedColumn(func() {
 				if !canFetch {
 					iui.EmptyState(iui.EmptyStateOptions{
-						Icon:  iui.WalletIcon,
+						Icon:  iui.GlyphIcon(icons.MaterialAccountBalanceWallet),
 						Title: locales.WalletSignInTitle(),
 						Body:  locales.WalletSignInBody(),
 						Action: func() {
@@ -519,7 +520,7 @@ func (a *App) orderDetailPage(id string, wide func() bool) {
 								iui.LoadingSkeleton(iui.SkeletonOptions{Variant: iui.SkeletonFeed, Rows: 3})
 							case loadErr.Get() != "":
 								iui.EmptyState(iui.EmptyStateOptions{
-									Icon:  iui.WarningIcon,
+									Icon:  iui.GlyphIcon(icons.MaterialWarning),
 									Title: locales.FailedLoad(),
 									Body:  loadErr.Get(),
 									Action: func() {
@@ -602,7 +603,7 @@ func (a *App) orderDetailBody(c *ui.Context, order network.OrderDetail, revealed
 				s.Padding(4, 10), s.Radius(iui.RadiusCapsule), s.Background(bg),
 			))
 			pill.Children(func() {
-				iui.ScheduleIcon.Element(14).Style(s.Of(
+				iui.GlyphIcon(icons.MaterialSchedule).Element(14).Style(s.Of(
 					s.Width(14), s.Height(14), s.TextColor(ink),
 				))
 				ui.Text(locales.ExpiresAt() + ": " + absoluteTime(c.Locale(), *order.ExpiredAt)).Style(s.Of(
@@ -634,37 +635,37 @@ func (a *App) orderDetailBody(c *ui.Context, order network.OrderDetail, revealed
 	}
 	if merchant != "" {
 		rows = append(rows, iui.SegmentedListItem{
-			Icon: iui.StorefrontIcon, Title: locales.WalletMerchant(), Subtitle: merchant,
+			Icon: iui.GlyphIcon(icons.MaterialStorefront), Title: locales.WalletMerchant(), Subtitle: merchant,
 		})
 	}
 	if developer != "" && developer != merchant {
 		rows = append(rows, iui.SegmentedListItem{
-			Icon: iui.BadgeIcon, Title: locales.DeveloperBadgeName(), Subtitle: developer,
+			Icon: iui.GlyphIcon(icons.MaterialBadge), Title: locales.DeveloperBadgeName(), Subtitle: developer,
 		})
 	}
 	if payer := orderDetailPayer(order); payer != "" {
 		rows = append(rows, iui.SegmentedListItem{
-			Icon: iui.WalletIcon, Title: locales.WalletPaymentSource(), Subtitle: payer,
+			Icon: iui.GlyphIcon(icons.MaterialAccountBalanceWallet), Title: locales.WalletPaymentSource(), Subtitle: payer,
 		})
 	}
 	rows = append(rows, iui.SegmentedListItem{
-		Icon: iui.ScheduleIcon, Title: locales.Date(), Subtitle: absoluteTime(c.Locale(), order.CreatedAt),
+		Icon: iui.GlyphIcon(icons.MaterialSchedule), Title: locales.Date(), Subtitle: absoluteTime(c.Locale(), order.CreatedAt),
 	})
 	if order.ExpiredAt != nil {
 		expired := order.Status == network.OrderStatusUnpaid && !order.ExpiredAt.After(now)
 		rows = append(rows, iui.SegmentedListItem{
-			Icon: iui.TimerOffIcon, Title: locales.ExpiresAt(),
+			Icon: iui.GlyphIcon(icons.MaterialTimerOff), Title: locales.ExpiresAt(),
 			Subtitle: absoluteTime(c.Locale(), *order.ExpiredAt), Danger: expired,
 		})
 	}
 	if paidAt := order.PaidAt(); paidAt != nil {
 		rows = append(rows, iui.SegmentedListItem{
-			Icon: iui.CheckCircleIcon, Title: locales.PaidAt(), Subtitle: absoluteTime(c.Locale(), *paidAt),
+			Icon: iui.FilledGlyphIcon(icons.MaterialCheckCircle), Title: locales.PaidAt(), Subtitle: absoluteTime(c.Locale(), *paidAt),
 		})
 	}
 	if remarks != "" && remarks != title {
 		rows = append(rows, iui.SegmentedListItem{
-			Icon: iui.DescriptionIcon, Title: locales.Remarks(), Subtitle: remarks,
+			Icon: iui.GlyphIcon(icons.MaterialDescription), Title: locales.Remarks(), Subtitle: remarks,
 		})
 	}
 	iui.SegmentedList(rows)

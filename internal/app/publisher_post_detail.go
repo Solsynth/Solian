@@ -13,6 +13,7 @@ import (
 	"solian/locales"
 
 	"src.solsynth.dev/islandui/iuf/blueprints/iui"
+	"src.solsynth.dev/islandui/iuf/icons"
 	s "src.solsynth.dev/islandui/iuf/style"
 	"src.solsynth.dev/islandui/iuf/ui"
 )
@@ -70,11 +71,11 @@ func publisherPostTypeName(t int) string {
 func publisherPostTypeIcon(t int) iui.Icon {
 	switch t {
 	case 1:
-		return iui.ArticleIcon
+		return iui.GlyphIcon(icons.MaterialArticle)
 	case 2:
-		return iui.LinkIcon
+		return iui.GlyphIcon(icons.MaterialLink)
 	default:
-		return iui.NotesIcon
+		return iui.GlyphIcon(icons.MaterialNotes)
 	}
 }
 
@@ -98,15 +99,15 @@ func publisherPostVisibilityName(v int) string {
 func publisherPostVisibilityIcon(v int) iui.Icon {
 	switch v {
 	case network.PostVisibilityFriends:
-		return iui.UsersIcon
+		return iui.GlyphIcon(icons.MaterialGroup)
 	case network.PostVisibilityUnlisted:
-		return iui.VisibilityOffIcon
+		return iui.GlyphIcon(icons.MaterialVisibilityOff)
 	case network.PostVisibilityPrivate:
-		return iui.LockIcon
+		return iui.GlyphIcon(icons.MaterialLock)
 	case network.PostVisibilityCloseFriendsOnly:
-		return iui.FavoriteIcon
+		return iui.FilledGlyphIcon(icons.MaterialFavorite)
 	default:
-		return iui.PublicIcon
+		return iui.GlyphIcon(icons.MaterialPublic)
 	}
 }
 
@@ -125,13 +126,13 @@ func publisherPostPinModeName(mode int) string {
 func publisherPostStatus(p network.Post, now time.Time) (string, iui.Icon) {
 	switch {
 	case p.DraftedAt != nil:
-		return locales.Draft(), iui.EditIcon
+		return locales.Draft(), iui.GlyphIcon(icons.MaterialEdit)
 	case p.PublishedAt != nil && p.PublishedAt.After(now):
-		return locales.Scheduled(), iui.ScheduleIcon
+		return locales.Scheduled(), iui.GlyphIcon(icons.MaterialSchedule)
 	case p.PublishedAt != nil:
-		return locales.PostMetricPublished(), iui.CheckCircleIcon
+		return locales.PostMetricPublished(), iui.FilledGlyphIcon(icons.MaterialCheckCircle)
 	default:
-		return locales.Draft(), iui.EditIcon
+		return locales.Draft(), iui.GlyphIcon(icons.MaterialEdit)
 	}
 }
 
@@ -184,19 +185,19 @@ func publisherPostAnalyticsEventLabel(event string) string {
 func publisherPostAnalyticsEventIcon(event string) iui.Icon {
 	switch event {
 	case "view":
-		return iui.ViewIcon
+		return iui.GlyphIcon(icons.MaterialVisibility)
 	case "reply":
-		return iui.ReplyIcon
+		return iui.GlyphIcon(icons.MaterialChatBubble)
 	case "reaction.add", "reaction.remove":
-		return iui.SmilePlusIcon
+		return iui.GlyphIcon(icons.MaterialAddReaction)
 	case "bookmark.add", "bookmark.remove":
-		return iui.BookmarkIcon
+		return iui.FilledGlyphIcon(icons.MaterialBookmark)
 	case "boost.add", "boost.remove":
-		return iui.BoostIcon
+		return iui.GlyphIcon(icons.MaterialRepeat)
 	case "award":
-		return iui.WorkspacePremiumIcon
+		return iui.GlyphIcon(icons.MaterialWorkspacePremium)
 	default:
-		return iui.InsightsIcon
+		return iui.GlyphIcon(icons.MaterialInsights)
 	}
 }
 
@@ -613,13 +614,13 @@ func (a *App) publisherPostDetailPage(pubName, postID string, wide func() bool) 
 				s.Direction(s.Horizontal), s.Width(s.Fill), s.Wrap(true),
 				s.Align(s.Center), s.GapX(6), s.GapY(6),
 			)).Children(func() {
-				a.draftChip(iui.BadgeIcon, publisherPostBadgeLabel(p, publisher), iui.PrimarySoft, iui.Primary)
+				a.draftChip(iui.GlyphIcon(icons.MaterialBadge), publisherPostBadgeLabel(p, publisher), iui.PrimarySoft, iui.Primary)
 				statusName, statusIcon := publisherPostStatus(p, now)
 				a.draftChip(statusIcon, statusName, iui.Base300, iui.Dim)
 				a.draftChip(publisherPostVisibilityIcon(p.Visibility),
 					publisherPostVisibilityName(p.Visibility), iui.Base300, iui.Dim)
 				if p.PinMode != nil {
-					a.draftChip(iui.PushPinIcon, locales.PinnedPost(), iui.PrimarySoft, iui.Primary)
+					a.draftChip(iui.FilledGlyphIcon(icons.MaterialPushPin), locales.PinnedPost(), iui.PrimarySoft, iui.Primary)
 				}
 			})
 			publisherPostDetailProperty(publisherPostTypeIcon(p.Type), locales.PostType(), publisherPostTypeName(p.Type))
@@ -627,26 +628,26 @@ func (a *App) publisherPostDetailPage(pubName, postID string, wide func() bool) 
 			if p.PublishedAt != nil {
 				published = absoluteTime(locale, *p.PublishedAt)
 			}
-			publisherPostDetailProperty(iui.ScheduleIcon, locales.PostMetricPublished(), published)
+			publisherPostDetailProperty(iui.GlyphIcon(icons.MaterialSchedule), locales.PostMetricPublished(), published)
 			if p.DraftedAt != nil {
-				publisherPostDetailProperty(iui.EditIcon, locales.PostMetricDrafted(), absoluteTime(locale, *p.DraftedAt))
+				publisherPostDetailProperty(iui.GlyphIcon(icons.MaterialEdit), locales.PostMetricDrafted(), absoluteTime(locale, *p.DraftedAt))
 			}
-			publisherPostDetailProperty(iui.EventIcon, locales.PostMetricCreated(), absoluteTime(locale, p.CreatedAt))
+			publisherPostDetailProperty(iui.GlyphIcon(icons.MaterialEvent), locales.PostMetricCreated(), absoluteTime(locale, p.CreatedAt))
 			if p.EditedAt != nil {
-				publisherPostDetailProperty(iui.EditIcon, locales.Edited(), absoluteTime(locale, *p.EditedAt))
+				publisherPostDetailProperty(iui.GlyphIcon(icons.MaterialEdit), locales.Edited(), absoluteTime(locale, *p.EditedAt))
 			}
 			if p.PinMode != nil {
-				publisherPostDetailProperty(iui.PushPinIcon, locales.PinnedPost(), publisherPostPinModeName(*p.PinMode))
+				publisherPostDetailProperty(iui.FilledGlyphIcon(icons.MaterialPushPin), locales.PinnedPost(), publisherPostPinModeName(*p.PinMode))
 			}
-			publisherPostDetailProperty(iui.ViewIcon, locales.PostMetricViews(), strconv.Itoa(p.ViewsTotal))
-			publisherPostDetailProperty(iui.ThumbUpIcon, locales.PostMetricUp(), strconv.Itoa(p.Upvotes))
-			publisherPostDetailProperty(iui.ThumbDownIcon, locales.PostMetricDown(), strconv.Itoa(p.Downvotes))
-			publisherPostDetailProperty(iui.ReplyIcon, locales.PostMetricReplies(), strconv.Itoa(p.RepliesCount))
-			publisherPostDetailProperty(iui.BoostIcon, locales.PostMetricBoosts(), strconv.Itoa(p.BoostCount))
-			publisherPostDetailProperty(iui.WorkspacePremiumIcon, locales.PostMetricScore(), strconv.Itoa(p.AwardedScore))
-			publisherPostDetailProperty(iui.AttachFileIcon, locales.Attachments(), strconv.Itoa(len(p.Attachments)))
-			publisherPostDetailProperty(iui.TagIcon, locales.Tags(), strconv.Itoa(len(p.Tags)))
-			publisherPostDetailProperty(iui.CategoryIcon, locales.Categories(), strconv.Itoa(len(p.Categories)))
+			publisherPostDetailProperty(iui.GlyphIcon(icons.MaterialVisibility), locales.PostMetricViews(), strconv.Itoa(p.ViewsTotal))
+			publisherPostDetailProperty(iui.GlyphIcon(icons.MaterialThumbUp), locales.PostMetricUp(), strconv.Itoa(p.Upvotes))
+			publisherPostDetailProperty(iui.GlyphIcon(icons.MaterialThumbDown), locales.PostMetricDown(), strconv.Itoa(p.Downvotes))
+			publisherPostDetailProperty(iui.GlyphIcon(icons.MaterialChatBubble), locales.PostMetricReplies(), strconv.Itoa(p.RepliesCount))
+			publisherPostDetailProperty(iui.GlyphIcon(icons.MaterialRepeat), locales.PostMetricBoosts(), strconv.Itoa(p.BoostCount))
+			publisherPostDetailProperty(iui.GlyphIcon(icons.MaterialWorkspacePremium), locales.PostMetricScore(), strconv.Itoa(p.AwardedScore))
+			publisherPostDetailProperty(iui.GlyphIcon(icons.MaterialAttachFile), locales.Attachments(), strconv.Itoa(len(p.Attachments)))
+			publisherPostDetailProperty(iui.GlyphIcon(icons.MaterialSell), locales.Tags(), strconv.Itoa(len(p.Tags)))
+			publisherPostDetailProperty(iui.GlyphIcon(icons.MaterialCategory), locales.Categories(), strconv.Itoa(len(p.Categories)))
 			if len(p.Meta) > 0 {
 				keys := make([]string, 0, len(p.Meta))
 				for key := range p.Meta {
@@ -666,7 +667,7 @@ func (a *App) publisherPostDetailPage(pubName, postID string, wide func() bool) 
 						))
 					}
 					shown++
-					publisherPostDetailProperty(iui.InfoIcon, key, value)
+					publisherPostDetailProperty(iui.GlyphIcon(icons.MaterialInfo), key, value)
 				}
 			}
 			if len(p.Tags) > 0 {
@@ -784,8 +785,8 @@ func (a *App) publisherPostDetailPage(pubName, postID string, wide func() bool) 
 		if p := post.Get(); p != nil {
 			title = publisherPostTitle(*p)
 		}
-		a.subPageHeader(title, iui.DescriptionIcon, func() {
-			headerIcon(locales.Refresh(), iui.RefreshIcon, func() {
+		a.subPageHeader(title, iui.GlyphIcon(icons.MaterialDescription), func() {
+			headerIcon(locales.Refresh(), iui.GlyphIcon(icons.MaterialRefresh), func() {
 				if !canFetch {
 					return
 				}
@@ -797,7 +798,7 @@ func (a *App) publisherPostDetailPage(pubName, postID string, wide func() bool) 
 			feedColumn(func() {
 				if !canFetch {
 					iui.EmptyState(iui.EmptyStateOptions{
-						Icon:  iui.DescriptionIcon,
+						Icon:  iui.GlyphIcon(icons.MaterialDescription),
 						Title: locales.SignIn(),
 						Body:  locales.PublisherPostsSignInBody(),
 					})
@@ -812,12 +813,12 @@ func (a *App) publisherPostDetailPage(pubName, postID string, wide func() bool) 
 								iui.LoadingSkeleton(iui.SkeletonOptions{Variant: iui.SkeletonFeed, Rows: 4})
 							case missing.Get() && cur == nil:
 								iui.EmptyState(iui.EmptyStateOptions{
-									Icon:  iui.DescriptionIcon,
+									Icon:  iui.GlyphIcon(icons.MaterialDescription),
 									Title: locales.PostNotFound(),
 								})
 							case errMsg.Get() != "" && cur == nil:
 								iui.EmptyState(iui.EmptyStateOptions{
-									Icon:  iui.WarningIcon,
+									Icon:  iui.GlyphIcon(icons.MaterialWarning),
 									Title: locales.FailedLoad(),
 									Body:  errMsg.Get(),
 									Action: func() {

@@ -8,6 +8,7 @@ import (
 	"solian/locales"
 
 	"src.solsynth.dev/islandui/iuf/blueprints/iui"
+	"src.solsynth.dev/islandui/iuf/icons"
 	s "src.solsynth.dev/islandui/iuf/style"
 	"src.solsynth.dev/islandui/iuf/ui"
 )
@@ -124,7 +125,7 @@ func (a *App) chatCallCompactDockBar(c *ui.Context, snap *callSnapshot) {
 					s.Width(26), s.Height(26), s.Radius(13), s.NoShrink(true),
 					s.Background(iui.PrimarySoft), s.Align(s.Center), s.Justify(s.Center),
 				)).Children(func() {
-					iui.CallIcon.Element(13).Style(s.Of(s.Width(13), s.Height(13), s.TextColor(iui.Primary)))
+					iui.GlyphIcon(icons.MaterialCall).Element(13).Style(s.Of(s.Width(13), s.Height(13), s.TextColor(iui.Primary)))
 				})
 			}
 			ui.Box().Style(s.Of(s.Width(7), s.Height(7), s.Radius(3.5), s.NoShrink(true), s.Background(dotColor)))
@@ -150,32 +151,32 @@ func (a *App) chatCallCompactDockBar(c *ui.Context, snap *callSnapshot) {
 		))
 		if len(snap.Participants) > 0 {
 			ui.Row().Style(s.Of(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(3), s.NoShrink(true))).Children(func() {
-				iui.UsersIcon.Element(13).Style(s.Of(s.Width(13), s.Height(13), s.TextColor(iui.Dim)))
+				iui.GlyphIcon(icons.MaterialGroup).Element(13).Style(s.Of(s.Width(13), s.Height(13), s.TextColor(iui.Dim)))
 				ui.Textf("%d", len(snap.Participants)).Style(s.Of(
 					s.Font(iui.FontSans), s.FontSize(11.5), s.FontWeight(s.Semibold), s.TextColor(iui.Dim),
 				))
 			})
 		}
 		if snap.CameraOn {
-			iui.VideocamIcon.Element(13).Style(s.Of(s.Width(13), s.Height(13), s.TextColor(iui.Dim), s.NoShrink(true)))
+			iui.GlyphIcon(icons.MaterialVideocam).Element(13).Style(s.Of(s.Width(13), s.Height(13), s.TextColor(iui.Dim), s.NoShrink(true)))
 		}
 		if snap.ScreenOn {
-			iui.ScreenShareIcon.Element(13).Style(s.Of(s.Width(13), s.Height(13), s.TextColor(iui.Primary), s.NoShrink(true)))
+			iui.GlyphIcon(icons.MaterialScreenShare).Element(13).Style(s.Of(s.Width(13), s.Height(13), s.TextColor(iui.Primary), s.NoShrink(true)))
 		}
 
 		micLabel := locales.ChatCallMicrophoneOn()
-		micIcon := iui.MicIcon
+		micIcon := iui.GlyphIcon(icons.MaterialMic)
 		micBg, micFg := iui.Base200, iui.BaseContent
 		if !snap.MicOn {
 			micLabel = locales.ChatCallMicrophoneOff()
-			micIcon = iui.MicOffIcon
+			micIcon = iui.GlyphIcon(icons.MaterialMicOff)
 			micBg, micFg = iui.Error.Alpha(0.16), iui.Error
 		}
 		if overlayWindowsSupported {
-			a.chatCallDockButtonSize("Call overlay", iui.ExternalIcon, iui.Base200, iui.BaseContent, 28, 14, true, a.toggleCallOverlay)
+			a.chatCallDockButtonSize("Call overlay", iui.GlyphIcon(icons.MaterialOpenInNew), iui.Base200, iui.BaseContent, 28, 14, true, a.toggleCallOverlay)
 		}
 		a.chatCallDockButtonSize(micLabel, micIcon, micBg, micFg, 28, 14, snap.Phase == callConnected, a.calls.ToggleMicrophone)
-		a.chatCallDockButtonSize(locales.ChatCallLeave(), iui.CallEndIcon, iui.Error, iui.ErrorContent, 28, 14, true, func() {
+		a.chatCallDockButtonSize(locales.ChatCallLeave(), iui.GlyphIcon(icons.MaterialCallEnd), iui.Error, iui.ErrorContent, 28, 14, true, func() {
 			a.calls.Leave(true)
 		})
 	})
@@ -218,7 +219,7 @@ func (a *App) chatCallDockBar(c *ui.Context, snap *callSnapshot) {
 					s.Width(42), s.Height(42), s.Radius(21), s.NoShrink(true),
 					s.Background(iui.PrimarySoft), s.Align(s.Center), s.Justify(s.Center),
 				)).Children(func() {
-					iui.CallIcon.Element(20).Style(s.Of(s.Width(20), s.Height(20), s.TextColor(iui.Primary)))
+					iui.GlyphIcon(icons.MaterialCall).Element(20).Style(s.Of(s.Width(20), s.Height(20), s.TextColor(iui.Primary)))
 				})
 			}
 			ui.Column().Style(s.Of(s.Grow(1), s.MinWidth(0), s.Gap(3))).Children(func() {
@@ -241,31 +242,31 @@ func (a *App) chatCallDockBar(c *ui.Context, snap *callSnapshot) {
 					}
 					if len(snap.Participants) > 0 {
 						ui.Row().Style(s.Of(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(3))).Children(func() {
-							iui.UsersIcon.Element(13).Style(s.Of(s.Width(13), s.Height(13), s.TextColor(iui.Dim)))
+							iui.GlyphIcon(icons.MaterialGroup).Element(13).Style(s.Of(s.Width(13), s.Height(13), s.TextColor(iui.Dim)))
 							ui.Textf("%d", len(snap.Participants)).Style(s.Of(
 								s.Font(iui.FontSans), s.FontSize(11.5), s.FontWeight(s.Semibold), s.TextColor(iui.Dim),
 							))
 						})
 					}
 					if snap.CameraOn {
-						iui.VideocamIcon.Element(13).Style(s.Of(s.Width(13), s.Height(13), s.TextColor(iui.Dim)))
+						iui.GlyphIcon(icons.MaterialVideocam).Element(13).Style(s.Of(s.Width(13), s.Height(13), s.TextColor(iui.Dim)))
 					}
 					if snap.ScreenOn {
-						iui.ScreenShareIcon.Element(13).Style(s.Of(s.Width(13), s.Height(13), s.TextColor(iui.Primary)))
+						iui.GlyphIcon(icons.MaterialScreenShare).Element(13).Style(s.Of(s.Width(13), s.Height(13), s.TextColor(iui.Primary)))
 					}
 				})
 			})
 		})
 		micLabel := locales.ChatCallMicrophoneOn()
-		micIcon := iui.MicIcon
+		micIcon := iui.GlyphIcon(icons.MaterialMic)
 		micBg, micFg := iui.Base200, iui.BaseContent
 		if !snap.MicOn {
 			micLabel = locales.ChatCallMicrophoneOff()
-			micIcon = iui.MicOffIcon
+			micIcon = iui.GlyphIcon(icons.MaterialMicOff)
 			micBg, micFg = iui.Error.Alpha(0.16), iui.Error
 		}
 		a.chatCallDockButtonSize(micLabel, micIcon, micBg, micFg, 40, 19, snap.Phase == callConnected, a.calls.ToggleMicrophone)
-		a.chatCallDockButtonSize(locales.ChatCallLeave(), iui.CallEndIcon, iui.Error, iui.ErrorContent, 40, 19, true, func() {
+		a.chatCallDockButtonSize(locales.ChatCallLeave(), iui.GlyphIcon(icons.MaterialCallEnd), iui.Error, iui.ErrorContent, 40, 19, true, func() {
 			a.calls.Leave(true)
 		})
 	})
@@ -434,7 +435,7 @@ func (a *App) incomingCallInviteDialog() {
 					s.Background(iui.PrimarySoft), s.Align(s.Center), s.Justify(s.Center),
 				))
 				ring.Children(func() {
-					iui.CallIcon.Element(30).Style(s.Of(s.Width(30), s.Height(30), s.TextColor(iui.Primary)))
+					iui.GlyphIcon(icons.MaterialCall).Element(30).Style(s.Of(s.Width(30), s.Height(30), s.TextColor(iui.Primary)))
 				})
 				ui.Text(inv.callerLabel()).Style(s.Of(
 					s.Font(iui.FontSans), s.FontSize(18), s.FontWeight(s.Bold),

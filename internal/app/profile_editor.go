@@ -10,6 +10,7 @@ import (
 
 	"src.solsynth.dev/islandui/iuf"
 	"src.solsynth.dev/islandui/iuf/blueprints/iui"
+	"src.solsynth.dev/islandui/iuf/icons"
 	s "src.solsynth.dev/islandui/iuf/style"
 	"src.solsynth.dev/islandui/iuf/ui"
 )
@@ -47,7 +48,7 @@ func (a *App) accountProfileEditorPage(wide func() bool) {
 	me := a.session.me.Peek()
 	if me == nil {
 		iui.EmptyState(iui.EmptyStateOptions{
-			Icon:  iui.UserIcon,
+			Icon:  iui.GlyphIcon(icons.MaterialPerson),
 			Title: locales.SignIn(),
 		})
 		return
@@ -261,7 +262,7 @@ func (a *App) accountProfileEditorPage(wide func() bool) {
 		s.Width(s.Fill), s.Height(s.Fill), s.Background(iui.Base100),
 	))
 	page.Children(func() {
-		a.subPageHeader(locales.UpdateYourProfile(), iui.AccountCircleIcon, nil)
+		a.subPageHeader(locales.UpdateYourProfile(), iui.GlyphIcon(icons.MaterialAccountCircle), nil)
 		host := ui.Box().Style(s.Of(s.Grow(1), s.Width(s.Fill), s.MinHeight(0), s.Align(s.Center)))
 		host.Children(func() {
 			col := ui.Column().Style(s.Of(s.Width(s.Fill), s.MaxWidth(680), s.Height(s.Fill), s.MinHeight(0), s.PaddingX(12)))
@@ -480,7 +481,7 @@ func (a *App) accountProfileEditorPage(wide func() bool) {
 											}
 										})
 										del.Children(func() {
-											iui.DeleteIcon.Element(17).Style(s.Of(s.Width(17), s.Height(17), s.TextColor(iui.Error)))
+											iui.GlyphIcon(icons.MaterialDelete).Element(17).Style(s.Of(s.Width(17), s.Height(17), s.TextColor(iui.Error)))
 										})
 									})
 								}

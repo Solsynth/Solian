@@ -8,6 +8,7 @@ import (
 	"solian/locales"
 
 	"src.solsynth.dev/islandui/iuf/blueprints/iui"
+	"src.solsynth.dev/islandui/iuf/icons"
 	s "src.solsynth.dev/islandui/iuf/style"
 	"src.solsynth.dev/islandui/iuf/ui"
 )
@@ -19,22 +20,22 @@ func (a *App) chatCreateMenuDialog(st *chatStore, c *ui.Context) {
 		MaxWidth:   420,
 	}, func() {
 		ui.Column().Style(s.Of(s.Width(s.Fill), s.Padding(8, 8, 12, 12), s.Gap(4))).Children(func() {
-			a.chatCreateMenuItem(iui.AddIcon, locales.CreateChatRoom(), "", func() {
+			a.chatCreateMenuItem(iui.GlyphIcon(icons.MaterialAdd), locales.CreateChatRoom(), "", func() {
 				st.createMenuOpen.Set(false)
 				a.openChatRoomForm("")
 			})
-			a.chatCreateMenuItem(iui.AccountCircleIcon, locales.CreateDirectMessage(), "", func() {
+			a.chatCreateMenuItem(iui.GlyphIcon(icons.MaterialAccountCircle), locales.CreateDirectMessage(), "", func() {
 				st.createMenuOpen.Set(false)
 				st.directQuery.Set("")
 				st.directResults.Set(nil)
 				st.directErr.Set("")
 				st.directOpen.Set(true)
 			})
-			a.chatCreateMenuItem(iui.MailIcon, locales.Invites(), "", func() {
+			a.chatCreateMenuItem(iui.GlyphIcon(icons.MaterialMail), locales.Invites(), "", func() {
 				st.createMenuOpen.Set(false)
 				a.openChatInvites()
 			})
-			a.chatCreateMenuItem(iui.FolderIcon, locales.ChatGroups(), "", func() {
+			a.chatCreateMenuItem(iui.GlyphIcon(icons.MaterialFolder), locales.ChatGroups(), "", func() {
 				st.createMenuOpen.Set(false)
 				a.openChatGroups()
 			})
@@ -145,7 +146,7 @@ func (a *App) chatCreateMenuItem(icon iui.Icon, title, subtitle string, onClick 
 				))
 			}
 		})
-		iui.ChevronRightIcon.Element(18).Style(s.Of(s.Width(18), s.Height(18), s.TextColor(iui.Faint)))
+		iui.GlyphIcon(icons.MaterialChevronRight).Element(18).Style(s.Of(s.Width(18), s.Height(18), s.TextColor(iui.Faint)))
 	})
 }
 

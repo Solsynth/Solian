@@ -7,6 +7,7 @@ import (
 	"solian/locales"
 
 	"src.solsynth.dev/islandui/iuf/blueprints/iui"
+	"src.solsynth.dev/islandui/iuf/icons"
 	s "src.solsynth.dev/islandui/iuf/style"
 	"src.solsynth.dev/islandui/iuf/ui"
 )
@@ -31,17 +32,17 @@ func discoveryTitle(kind string) string {
 func discoveryIcon(kind string) iui.Icon {
 	switch kind {
 	case "realm":
-		return iui.PublicIcon
+		return iui.GlyphIcon(icons.MaterialPublic)
 	case "publisher":
-		return iui.AccountCircleIcon
+		return iui.GlyphIcon(icons.MaterialAccountCircle)
 	case "account":
-		return iui.UserIcon
+		return iui.GlyphIcon(icons.MaterialPerson)
 	case "article":
-		return iui.AutoStoriesIcon
+		return iui.GlyphIcon(icons.MaterialAutoStories)
 	case "post":
-		return iui.ShuffleIcon
+		return iui.GlyphIcon(icons.MaterialShuffle)
 	default:
-		return iui.CompassIcon
+		return iui.GlyphIcon(icons.MaterialExplore)
 	}
 }
 
@@ -130,7 +131,7 @@ func (t *timeline) discoveryReasons(reasons []string) {
 	ui.Row().Style(s.Of(
 		s.Direction(s.Horizontal), s.Width(s.Fill), s.Wrap(true), s.Align(s.Center), s.Gap(8),
 	)).Children(func() {
-		iui.LightbulbIcon.Element(16).Style(s.Of(s.Width(16), s.Height(16), s.TextColor(iui.Dim)))
+		iui.GlyphIcon(icons.MaterialLightbulb).Element(16).Style(s.Of(s.Width(16), s.Height(16), s.TextColor(iui.Dim)))
 		for _, reason := range reasons {
 			if strings.TrimSpace(reason) == "" {
 				continue

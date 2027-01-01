@@ -9,6 +9,7 @@ import (
 
 	"src.solsynth.dev/islandui/iuf"
 	"src.solsynth.dev/islandui/iuf/blueprints/iui"
+	"src.solsynth.dev/islandui/iuf/icons"
 	s "src.solsynth.dev/islandui/iuf/style"
 	"src.solsynth.dev/islandui/iuf/ui"
 )
@@ -203,7 +204,7 @@ func (a *App) publisherFormContent(editName string) {
 		s.Width(s.Fill), s.Height(s.Fill), s.Background(iui.Base100),
 	))
 	page.Children(func() {
-		a.subPageHeader(title, iui.StorefrontIcon, nil)
+		a.subPageHeader(title, iui.GlyphIcon(icons.MaterialStorefront), nil)
 		host := ui.Box().Style(s.Of(s.Grow(1), s.Width(s.Fill), s.MinHeight(0), s.Align(s.Center)))
 		host.Children(func() {
 			feedColumn(func() {
@@ -220,7 +221,7 @@ func (a *App) publisherFormContent(editName string) {
 							}
 							if msg := loadErr.Get(); msg != "" {
 								iui.EmptyState(iui.EmptyStateOptions{
-									Icon:  iui.WarningIcon,
+									Icon:  iui.GlyphIcon(icons.MaterialWarning),
 									Title: locales.PublisherLoadFailed(),
 									Body:  msg,
 									Action: func() {

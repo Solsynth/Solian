@@ -13,6 +13,7 @@ import (
 	"solian/locales"
 
 	"src.solsynth.dev/islandui/iuf/blueprints/iui"
+	"src.solsynth.dev/islandui/iuf/icons"
 	s "src.solsynth.dev/islandui/iuf/style"
 	"src.solsynth.dev/islandui/iuf/ui"
 	"src.solsynth.dev/islandui/iuf/ui/netimage"
@@ -282,7 +283,7 @@ func (a *App) accountProfilePage(name string, wide func() bool) {
 	))
 	page.Children(func() {
 		link := network.AccountWebURL(cleanName)
-		a.subPageHeader("@"+cleanName, iui.UserIcon, func() {
+		a.subPageHeader("@"+cleanName, iui.GlyphIcon(icons.MaterialPerson), func() {
 			more := ui.ButtonBase().Label(locales.More()).Tooltip(locales.More()).Style(s.Of(
 				s.Width(40), s.Height(40), s.NoShrink(true), s.Radius(20),
 				s.Align(s.Center), s.Justify(s.Center),
@@ -301,7 +302,7 @@ func (a *App) accountProfilePage(name string, wide func() bool) {
 				})
 			})
 			more.Children(func() {
-				iui.MoreVerticalIcon.Element(20).Style(s.Of(
+				iui.GlyphIcon(icons.MaterialMoreVert).Element(20).Style(s.Of(
 					s.Width(20), s.Height(20), s.TextColor(iui.BaseContent),
 				))
 			})
@@ -772,7 +773,7 @@ func (st *accountProfileState) summaryCard() ui.Element {
 						s.Direction(s.Horizontal), s.Width(s.Fill), s.Align(s.Center), s.Gap(5),
 					))
 					row.Children(func() {
-						iui.DescriptionIcon.Element(15).Style(s.Of(s.Width(15), s.Height(15), s.TextColor(iui.Faint)))
+						iui.GlyphIcon(icons.MaterialDescription).Element(15).Style(s.Of(s.Width(15), s.Height(15), s.TextColor(iui.Faint)))
 						ui.Text(locales.PostCount(acc.PostCount)).Style(s.Of(
 							s.Font(iui.FontSans), s.FontSize(12), s.TextColor(iui.Dim),
 						))
@@ -867,7 +868,7 @@ func (st *accountProfileState) identityRow(acc *network.PublicAccount, withBanne
 						iui.Chip(strings.TrimSpace(acc.Profile.Pronouns))
 					}
 					if acc.AutomatedID != nil && strings.TrimSpace(*acc.AutomatedID) != "" {
-						iui.SmartToyFillIcon.Element(16).Style(s.Of(
+						iui.FilledGlyphIcon(icons.MaterialSmartToy).Element(16).Style(s.Of(
 							s.Width(16), s.Height(16), s.TextColor(iui.Dim), s.NoShrink(true),
 						)).Tooltip("Automated")
 					}
@@ -1010,13 +1011,13 @@ func (st *accountProfileState) profileInfoRows(acc *network.PublicAccount) {
 		})
 	}
 	if loc := strings.TrimSpace(p.Location); loc != "" {
-		infoRow(iui.LocationIcon, loc)
+		infoRow(iui.GlyphIcon(icons.MaterialLocationOn), loc)
 	}
 	if p.Birthday != nil {
-		infoRow(iui.EventIcon, locales.Birthday()+" · "+p.Birthday.Local().Format("2006-01-02"))
+		infoRow(iui.GlyphIcon(icons.MaterialEvent), locales.Birthday()+" · "+p.Birthday.Local().Format("2006-01-02"))
 	}
 	if tz := strings.TrimSpace(p.TimeZone); tz != "" {
-		infoRow(iui.ScheduleIcon, tz)
+		infoRow(iui.GlyphIcon(icons.MaterialSchedule), tz)
 	}
 }
 
@@ -1067,7 +1068,7 @@ func (st *accountProfileState) punishmentCard(pd *punishmentDialogs, c *ui.Conte
 			st.app.openUserPunishments(pd, c, st.name, ov)
 		})
 		card.Children(func() {
-			iui.WarningIcon.Element(20).Style(s.Of(s.Width(20), s.Height(20), s.TextColor(iui.Error), s.NoShrink(true)))
+			iui.GlyphIcon(icons.MaterialWarning).Element(20).Style(s.Of(s.Width(20), s.Height(20), s.TextColor(iui.Error), s.NoShrink(true)))
 			ui.Column().Style(s.Of(s.Grow(1), s.MinWidth(0), s.Gap(2))).Children(func() {
 				ui.Text(title).Style(s.Of(
 					s.Font(iui.FontSans), s.FontSize(14), s.FontWeight(s.Semibold), s.TextColor(iui.BaseContent),
@@ -1078,7 +1079,7 @@ func (st *accountProfileState) punishmentCard(pd *punishmentDialogs, c *ui.Conte
 					))
 				}
 			})
-			iui.ChevronRightIcon.Element(18).Style(s.Of(s.Width(18), s.Height(18), s.TextColor(iui.Faint)))
+			iui.GlyphIcon(icons.MaterialChevronRight).Element(18).Style(s.Of(s.Width(18), s.Height(18), s.TextColor(iui.Faint)))
 		})
 	})
 }
@@ -1186,46 +1187,46 @@ func (st *accountProfileState) actionCard() ui.Element {
 				row1.Children(func() {
 					switch {
 					case blocked:
-						profileCardButton(locales.UnblockUser(), iui.CheckIcon, profileButtonTonal, busy, true, func() {
+						profileCardButton(locales.UnblockUser(), iui.GlyphIcon(icons.MaterialCheck), profileButtonTonal, busy, true, func() {
 							st.runRelationshipAction(func(ctx context.Context, rs RelationshipSource, id string) error {
 								return rs.UnblockAccount(ctx, id)
 							}, "")
 						})
 					case incoming:
-						profileCardButton(locales.AcceptRequest(), iui.CheckIcon, profileButtonTonal, busy, true, func() {
+						profileCardButton(locales.AcceptRequest(), iui.GlyphIcon(icons.MaterialCheck), profileButtonTonal, busy, true, func() {
 							st.runRelationshipAction(func(ctx context.Context, rs RelationshipSource, id string) error {
 								return rs.AcceptFriendRequest(ctx, id)
 							}, locales.FriendRequestAccepted(friendName))
 						})
-						profileCardButton(locales.DeclineRequest(), iui.CloseIcon, profileButtonOutline, busy, true, func() {
+						profileCardButton(locales.DeclineRequest(), iui.GlyphIcon(icons.MaterialClose), profileButtonOutline, busy, true, func() {
 							st.runRelationshipAction(func(ctx context.Context, rs RelationshipSource, id string) error {
 								return rs.DeclineFriendRequest(ctx, id)
 							}, locales.FriendRequestDeclined(friendName))
 						})
 					case outgoing:
-						profileCardButton(locales.WaitingRequest(), iui.ScheduleIcon, profileButtonTonal, true, true, nil)
-						profileCardButton(locales.CancelRequest(), iui.CloseIcon, profileButtonOutline, busy, true, func() {
+						profileCardButton(locales.WaitingRequest(), iui.GlyphIcon(icons.MaterialSchedule), profileButtonTonal, true, true, nil)
+						profileCardButton(locales.CancelRequest(), iui.GlyphIcon(icons.MaterialClose), profileButtonOutline, busy, true, func() {
 							st.runRelationshipAction(func(ctx context.Context, rs RelationshipSource, id string) error {
 								return rs.CancelFriendRequest(ctx, id)
 							}, "")
 						})
 					case muted:
-						profileCardButton(locales.UnmuteUser(), iui.NotificationsIcon, profileButtonTonal, busy, true, func() {
+						profileCardButton(locales.UnmuteUser(), iui.GlyphIcon(icons.MaterialNotifications), profileButtonTonal, busy, true, func() {
 							st.runRelationshipAction(func(ctx context.Context, rs RelationshipSource, id string) error {
 								return rs.UnmuteAccount(ctx, id)
 							}, locales.UserUnmuted())
 						})
-						profileCardButton(locales.BlockUser(), iui.BlockIcon, profileButtonOutline, busy, true, blockAction)
+						profileCardButton(locales.BlockUser(), iui.GlyphIcon(icons.MaterialBlock), profileButtonOutline, busy, true, blockAction)
 					case friend:
-						profileCardButton(locales.RelationshipFriend(), iui.CheckIcon, profileButtonTonal, true, true, nil)
-						profileCardButton(locales.BlockUser(), iui.BlockIcon, profileButtonOutline, busy, true, blockAction)
+						profileCardButton(locales.RelationshipFriend(), iui.GlyphIcon(icons.MaterialCheck), profileButtonTonal, true, true, nil)
+						profileCardButton(locales.BlockUser(), iui.GlyphIcon(icons.MaterialBlock), profileButtonOutline, busy, true, blockAction)
 					default:
-						profileCardButton(locales.AddFriend(), iui.PersonAddIcon, profileButtonTonal, busy, true, func() {
+						profileCardButton(locales.AddFriend(), iui.GlyphIcon(icons.MaterialPersonAdd), profileButtonTonal, busy, true, func() {
 							st.runRelationshipAction(func(ctx context.Context, rs RelationshipSource, id string) error {
 								return rs.SendFriendRequest(ctx, id)
 							}, locales.FriendRequestSent(friendName))
 						})
-						profileCardButton(locales.BlockUser(), iui.BlockIcon, profileButtonOutline, busy, true, blockAction)
+						profileCardButton(locales.BlockUser(), iui.GlyphIcon(icons.MaterialBlock), profileButtonOutline, busy, true, blockAction)
 					}
 				})
 
@@ -1236,13 +1237,13 @@ func (st *accountProfileState) actionCard() ui.Element {
 					row2.Children(func() {
 						if friend {
 							if closeFriend {
-								profileCardButton(locales.RemoveCloseFriend(), iui.FavoriteFillIcon, profileButtonOutline, busy, false, func() {
+								profileCardButton(locales.RemoveCloseFriend(), iui.FilledGlyphIcon(icons.MaterialFavorite), profileButtonOutline, busy, false, func() {
 									st.runRelationshipAction(func(ctx context.Context, rs RelationshipSource, id string) error {
 										return rs.RemoveCloseFriend(ctx, id)
 									}, locales.CloseFriendRemoved())
 								})
 							} else {
-								profileCardButton(locales.AddCloseFriend(), iui.FavoriteIcon, profileButtonOutline, busy, false, func() {
+								profileCardButton(locales.AddCloseFriend(), iui.FilledGlyphIcon(icons.MaterialFavorite), profileButtonOutline, busy, false, func() {
 									st.runRelationshipAction(func(ctx context.Context, rs RelationshipSource, id string) error {
 										return rs.AddCloseFriend(ctx, id)
 									}, locales.CloseFriendAdded())
@@ -1250,14 +1251,14 @@ func (st *accountProfileState) actionCard() ui.Element {
 							}
 						}
 						if !muted {
-							profileCardButton(locales.MuteUser(), iui.NotificationsOffIcon, profileButtonOutline, busy, false, func() {
+							profileCardButton(locales.MuteUser(), iui.GlyphIcon(icons.MaterialNotificationsOff), profileButtonOutline, busy, false, func() {
 								st.runRelationshipAction(func(ctx context.Context, rs RelationshipSource, id string) error {
 									return rs.MuteAccount(ctx, id, "")
 								}, locales.UserMuted())
 							})
 						}
 						if friend || muted {
-							profileCardButton(locales.ForgotRelationship(), iui.HeartBrokenIcon, profileButtonDanger, busy, false, func() {
+							profileCardButton(locales.ForgotRelationship(), iui.GlyphIcon(icons.MaterialHeartBroken), profileButtonDanger, busy, false, func() {
 								st.runRelationshipAction(func(ctx context.Context, rs RelationshipSource, id string) error {
 									return rs.DeleteRelationship(ctx, id)
 								}, locales.RelationshipDeleted())
@@ -1310,7 +1311,7 @@ func (st *accountProfileState) badgesTab() {
 				return
 			}
 			iui.EmptyState(iui.EmptyStateOptions{
-				Icon:  iui.PartyIcon,
+				Icon:  iui.GlyphIcon(icons.MaterialCelebration),
 				Title: locales.NoBadges(),
 			})
 			return
@@ -1450,7 +1451,7 @@ func (st *accountProfileState) timelineTab() {
 			return
 		case st.timelineErr.Get() != "" && len(items) == 0:
 			iui.EmptyState(iui.EmptyStateOptions{
-				Icon:  iui.WarningIcon,
+				Icon:  iui.GlyphIcon(icons.MaterialWarning),
 				Title: locales.FailedLoad(),
 				Body:  st.timelineErr.Get(),
 				Action: func() {
@@ -1463,7 +1464,7 @@ func (st *accountProfileState) timelineTab() {
 			return
 		case len(items) == 0:
 			iui.EmptyState(iui.EmptyStateOptions{
-				Icon:  iui.SunIcon,
+				Icon:  iui.GlyphIcon(icons.MaterialLightMode),
 				Title: locales.NoTimelineItems(),
 			})
 			return
@@ -1487,7 +1488,7 @@ func (st *accountProfileState) timelineTab() {
 			)
 			if len(filtered) == 0 {
 				iui.EmptyState(iui.EmptyStateOptions{
-					Icon:  iui.InboxIcon,
+					Icon:  iui.GlyphIcon(icons.MaterialInbox),
 					Title: locales.DataEmpty(),
 				})
 			} else {
@@ -1597,7 +1598,7 @@ func (st *accountProfileState) timelineRow(now time.Time, locale string, g accou
 			s.Padding(12, 16), s.Radius(iui.RadiusCard), s.Background(iui.CardBg),
 		))
 		card.Children(func() {
-			iui.BoltIcon.Element(18).Style(s.Of(s.Width(18), s.Height(18), s.TextColor(iui.Faint), s.NoShrink(true)))
+			iui.GlyphIcon(icons.MaterialBolt).Element(18).Style(s.Of(s.Width(18), s.Height(18), s.TextColor(iui.Faint), s.NoShrink(true)))
 			ui.Column().Style(s.Of(s.Grow(1), s.MinWidth(0), s.Gap(2))).Children(func() {
 				ui.Text(locales.Unknown()).Style(s.Of(
 					s.Font(iui.FontSans), s.FontSize(14), s.FontWeight(s.Semibold), s.TextColor(iui.BaseContent),
@@ -1615,19 +1616,19 @@ func (st *accountProfileState) timelineRow(now time.Time, locale string, g accou
 func profileStatusVisual(sc network.AccountStatus) (iui.Icon, s.Color) {
 	switch sc.Type {
 	case 1:
-		return iui.CancelIcon, iui.Error
+		return iui.GlyphIcon(icons.MaterialCancel), iui.Error
 	case 2:
-		return iui.NotificationsOffIcon, iui.Warning
+		return iui.GlyphIcon(icons.MaterialNotificationsOff), iui.Warning
 	case 3:
-		return iui.VisibilityOffIcon, iui.Faint
+		return iui.GlyphIcon(icons.MaterialVisibilityOff), iui.Faint
 	default:
 		if sc.IsNotDisturb {
-			return iui.NotificationsOffIcon, iui.Warning
+			return iui.GlyphIcon(icons.MaterialNotificationsOff), iui.Warning
 		}
 		if sc.IsInvisible {
-			return iui.VisibilityOffIcon, iui.Faint
+			return iui.GlyphIcon(icons.MaterialVisibilityOff), iui.Faint
 		}
-		return iui.RadioButtonUncheckedIcon, iui.Success
+		return iui.GlyphIcon(icons.MaterialRadioButtonUnchecked), iui.Success
 	}
 }
 
@@ -1697,7 +1698,7 @@ func (st *accountProfileState) timelineStatusRow(now time.Time, locale string, g
 				}
 				if d := timelineDurationText(g.duration.Abs()); d != "" {
 					ui.Row().Style(s.Of(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(2))).Children(func() {
-						iui.ScheduleIcon.Element(12).Style(s.Of(s.Width(12), s.Height(12), s.TextColor(iui.Faint)))
+						iui.GlyphIcon(icons.MaterialSchedule).Element(12).Style(s.Of(s.Width(12), s.Height(12), s.TextColor(iui.Faint)))
 						ui.Text(d).Style(s.Of(
 							s.Font(iui.FontSans), s.FontSize(10), s.TextColor(iui.Faint),
 						))
@@ -1706,7 +1707,7 @@ func (st *accountProfileState) timelineStatusRow(now time.Time, locale string, g
 			})
 		})
 		if sc.IsAutomated {
-			profileChip("Automated", iui.SmartToyIcon, iui.Secondary)
+			profileChip("Automated", iui.GlyphIcon(icons.MaterialSmartToy), iui.Secondary)
 		}
 		if g.count() > 1 {
 			profileChip(fmt.Sprintf("x%d", g.count()), iui.Icon{}, iui.Primary)
@@ -1747,7 +1748,7 @@ func profileExternalLink(url string) ui.Element {
 	))
 	btn.OnClick(func() { ui.Current().OpenURL(url) })
 	btn.Children(func() {
-		iui.ExternalIcon.Element(13).Style(s.Of(s.Width(13), s.Height(13), s.TextColor(iui.Faint)))
+		iui.GlyphIcon(icons.MaterialOpenInNew).Element(13).Style(s.Of(s.Width(13), s.Height(13), s.TextColor(iui.Faint)))
 	})
 	return btn
 }
@@ -1792,7 +1793,7 @@ func (st *accountProfileState) timelineActivityRow(now time.Time, locale string,
 				}
 				if d := timelineDurationText(g.duration.Abs()); d != "" {
 					ui.Row().Style(s.Of(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(2))).Children(func() {
-						iui.ScheduleIcon.Element(12).Style(s.Of(s.Width(12), s.Height(12), s.TextColor(iui.Faint)))
+						iui.GlyphIcon(icons.MaterialSchedule).Element(12).Style(s.Of(s.Width(12), s.Height(12), s.TextColor(iui.Faint)))
 						ui.Text(d).Style(s.Of(
 							s.Font(iui.FontSans), s.FontSize(10), s.TextColor(iui.Faint),
 						))
@@ -2013,7 +2014,7 @@ func (st *accountProfileState) boardTab() {
 	ui.Dynamic(func() {
 		if !st.hasAccountSrc {
 			iui.EmptyState(iui.EmptyStateOptions{
-				Icon:  iui.GridIcon,
+				Icon:  iui.GlyphIcon(icons.MaterialGridView),
 				Title: locales.NoBoardItems(),
 			})
 			return
@@ -2024,7 +2025,7 @@ func (st *accountProfileState) boardTab() {
 		}
 		if msg := st.boardErr.Get(); msg != "" && len(st.board.Get()) == 0 {
 			iui.EmptyState(iui.EmptyStateOptions{
-				Icon:  iui.WarningIcon,
+				Icon:  iui.GlyphIcon(icons.MaterialWarning),
 				Title: locales.FailedLoad(),
 				Body:  msg,
 				Action: func() {
@@ -2065,7 +2066,7 @@ func (st *accountProfileState) boardTab() {
 		visible = filtered
 		if len(visible) == 0 {
 			iui.EmptyState(iui.EmptyStateOptions{
-				Icon:  iui.GridIcon,
+				Icon:  iui.GlyphIcon(icons.MaterialGridView),
 				Title: locales.NoBoardItems(),
 			})
 			return
@@ -2182,7 +2183,7 @@ func (st *accountProfileState) boardWidget(item network.AccountBoardItem) {
 			if label != "" && label != key {
 				text = label
 			}
-			pulsarSectionHeader(iui.DescriptionIcon, text, func() {
+			pulsarSectionHeader(iui.GlyphIcon(icons.MaterialDescription), text, func() {
 				if key != "" && text != key {
 					iui.Chip(key)
 				}
@@ -2221,7 +2222,7 @@ func (st *accountProfileState) boardCustomWidget(item network.AccountBoardItem) 
 		title = locales.BoardCustomAppWidget()
 	}
 	st.boardWidgetCard(item, func() {
-		pulsarSectionHeader(iui.DashboardCustomizeIcon, title, nil)
+		pulsarSectionHeader(iui.GlyphIcon(icons.MaterialDashboardCustomize), title, nil)
 		pulsarHint(locales.BoardWidgetNotConfigured())
 	})
 }
@@ -2251,7 +2252,7 @@ func (st *accountProfileState) boardImageWidgets(payload map[string]any) {
 func (st *accountProfileState) boardBadgesWidget(payload map[string]any) {
 	showCount := boardPayloadBool(payload, "show_count", true)
 	list := st.badgesList()
-	pulsarSectionHeader(iui.WorkspacePremiumIcon, locales.Badges(), func() {
+	pulsarSectionHeader(iui.GlyphIcon(icons.MaterialWorkspacePremium), locales.Badges(), func() {
 		if showCount && len(list) > 0 {
 			iui.Chip(strconv.Itoa(len(list)))
 		}
@@ -2285,7 +2286,7 @@ func (st *accountProfileState) boardBadgesWidget(payload map[string]any) {
 }
 
 func (st *accountProfileState) boardBioWidget(payload map[string]any) {
-	pulsarSectionHeader(iui.DescriptionIcon, locales.Bio(), nil)
+	pulsarSectionHeader(iui.GlyphIcon(icons.MaterialDescription), locales.Bio(), nil)
 	acc := st.account.Get()
 	if acc == nil || acc.Profile == nil || strings.TrimSpace(acc.Profile.Bio) == "" {
 		pulsarHint(locales.AccountDescriptionNone())
@@ -2295,7 +2296,7 @@ func (st *accountProfileState) boardBioWidget(payload map[string]any) {
 }
 
 func (st *accountProfileState) boardLinksWidget() {
-	pulsarSectionHeader(iui.LinkIcon, locales.Links(), nil)
+	pulsarSectionHeader(iui.GlyphIcon(icons.MaterialLink), locales.Links(), nil)
 	acc := st.account.Get()
 	if acc == nil || acc.Profile == nil || len(acc.Profile.Links) == 0 {
 		pulsarHint(locales.DataEmpty())
@@ -2319,7 +2320,7 @@ func (st *accountProfileState) boardLinksWidget() {
 			row.OnClick(func() { ui.Current().OpenURL(target) })
 		}
 		row.Children(func() {
-			iui.ExternalIcon.Element(14).Style(s.Of(s.Width(14), s.Height(14), s.TextColor(iui.Primary), s.NoShrink(true)))
+			iui.GlyphIcon(icons.MaterialOpenInNew).Element(14).Style(s.Of(s.Width(14), s.Height(14), s.TextColor(iui.Primary), s.NoShrink(true)))
 			ui.Column().Style(s.Of(s.Grow(1), s.MinWidth(0), s.Gap(1))).Children(func() {
 				ui.Text(name).Style(s.Of(
 					s.Font(iui.FontSans), s.FontSize(13.5), s.FontWeight(s.Medium),
@@ -2331,7 +2332,7 @@ func (st *accountProfileState) boardLinksWidget() {
 					))
 				}
 			})
-			iui.ChevronRightIcon.Element(16).Style(s.Of(s.Width(16), s.Height(16), s.TextColor(iui.Faint)))
+			iui.GlyphIcon(icons.MaterialChevronRight).Element(16).Style(s.Of(s.Width(16), s.Height(16), s.TextColor(iui.Faint)))
 		})
 	}
 }
@@ -2339,7 +2340,7 @@ func (st *accountProfileState) boardLinksWidget() {
 func (st *accountProfileState) boardNotableDaysWidget(payload map[string]any) {
 	showBirthday := boardPayloadBool(payload, "show_birthday", true)
 	showJoined := boardPayloadBool(payload, "show_joined", true)
-	pulsarSectionHeader(iui.CalendarMonthIcon, locales.NotableDay(), nil)
+	pulsarSectionHeader(iui.GlyphIcon(icons.MaterialCalendarMonth), locales.NotableDay(), nil)
 	acc := st.account.Get()
 	row := func(icon iui.Icon, title, date string) {
 		r := ui.Row().Style(s.Of(
@@ -2362,11 +2363,11 @@ func (st *accountProfileState) boardNotableDaysWidget(payload map[string]any) {
 	}
 	shown := false
 	if acc != nil && showJoined && !acc.CreatedAt.IsZero() {
-		row(iui.CalendarMonthIcon, "Solar Network", acc.CreatedAt.Local().Format("2006-01-02"))
+		row(iui.GlyphIcon(icons.MaterialCalendarMonth), "Solar Network", acc.CreatedAt.Local().Format("2006-01-02"))
 		shown = true
 	}
 	if acc != nil && showBirthday && acc.Profile != nil && acc.Profile.Birthday != nil {
-		row(iui.EventIcon, locales.Birthday(), acc.Profile.Birthday.Local().Format("2006-01-02"))
+		row(iui.GlyphIcon(icons.MaterialEvent), locales.Birthday(), acc.Profile.Birthday.Local().Format("2006-01-02"))
 		shown = true
 	}
 	if !shown {
@@ -2389,7 +2390,7 @@ func socialCreditsLevel(value float64) int {
 
 func (st *accountProfileState) boardSocialCreditsWidget(payload map[string]any) {
 	showGraph := boardPayloadBool(payload, "show_graph", false)
-	pulsarSectionHeader(iui.ThumbUpIcon, locales.BoardSocialCredits(), nil)
+	pulsarSectionHeader(iui.GlyphIcon(icons.MaterialThumbUp), locales.BoardSocialCredits(), nil)
 	value, ok := st.creditsValue()
 	if !ok {
 		pulsarHint(locales.DataEmpty())
@@ -2424,7 +2425,7 @@ func (st *accountProfileState) boardSocialCreditsWidget(payload map[string]any) 
 			s.Background(levelColor.Alpha(0.15)), s.Align(s.Center), s.Justify(s.Center),
 		))
 		tile.Children(func() {
-			iui.StarFillIcon.Element(26).Style(s.Of(s.Width(26), s.Height(26), s.TextColor(levelColor)))
+			iui.FilledGlyphIcon(icons.MaterialStar).Element(26).Style(s.Of(s.Width(26), s.Height(26), s.TextColor(levelColor)))
 		})
 		ui.Column().Style(s.Of(s.Grow(1), s.MinWidth(0), s.Gap(2))).Children(func() {
 			ui.Text(fmt.Sprintf("%.2f", value)).Style(s.Of(
@@ -2450,7 +2451,7 @@ func (st *accountProfileState) boardSocialCreditsWidget(payload map[string]any) 
 }
 
 func (st *accountProfileState) boardLevelingWidget() {
-	pulsarSectionHeader(iui.TrendingUpIcon, locales.Leveling(), nil)
+	pulsarSectionHeader(iui.GlyphIcon(icons.MaterialTrendingUp), locales.Leveling(), nil)
 	acc := st.account.Get()
 	if acc == nil || acc.Profile == nil {
 		pulsarHint(locales.DataEmpty())
@@ -2504,7 +2505,7 @@ func boardContactTypeLabel(kind int) string {
 }
 
 func (st *accountProfileState) boardContactsWidget() {
-	pulsarSectionHeader(iui.ContactMailIcon, locales.ContactMethod(), nil)
+	pulsarSectionHeader(iui.GlyphIcon(icons.MaterialContactMail), locales.ContactMethod(), nil)
 	acc := st.account.Get()
 	if acc == nil {
 		pulsarHint(locales.ContactsEmpty())
@@ -2537,9 +2538,9 @@ func (st *accountProfileState) boardContactsWidget() {
 			}
 		})
 		row.Children(func() {
-			icon := iui.ContactMailIcon
+			icon := iui.GlyphIcon(icons.MaterialContactMail)
 			if kind == 1 {
-				icon = iui.ContactMailIcon
+				icon = iui.GlyphIcon(icons.MaterialContactMail)
 			}
 			icon.Element(16).Style(s.Of(s.Width(16), s.Height(16), s.TextColor(iui.Primary), s.NoShrink(true)))
 			ui.Column().Style(s.Of(s.Grow(1), s.MinWidth(0), s.Gap(1))).Children(func() {
@@ -2551,7 +2552,7 @@ func (st *accountProfileState) boardContactsWidget() {
 					s.Font(iui.FontSans), s.FontSize(11), s.TextColor(iui.Dim),
 				))
 			})
-			iui.ChevronRightIcon.Element(16).Style(s.Of(s.Width(16), s.Height(16), s.TextColor(iui.Faint)))
+			iui.GlyphIcon(icons.MaterialChevronRight).Element(16).Style(s.Of(s.Width(16), s.Height(16), s.TextColor(iui.Faint)))
 		})
 	}
 	if !shown {
@@ -2560,7 +2561,7 @@ func (st *accountProfileState) boardContactsWidget() {
 }
 
 func (st *accountProfileState) boardPublishersWidget() {
-	pulsarSectionHeader(iui.StorefrontIcon, locales.Publishers(), nil)
+	pulsarSectionHeader(iui.GlyphIcon(icons.MaterialStorefront), locales.Publishers(), nil)
 	list := st.publishers.Get()
 	if len(list) == 0 {
 		pulsarHint(locales.DescriptionNone())
@@ -2597,18 +2598,18 @@ func (st *accountProfileState) boardPublishersWidget() {
 					))
 				}
 			})
-			iui.ChevronRightIcon.Element(16).Style(s.Of(s.Width(16), s.Height(16), s.TextColor(iui.Faint)))
+			iui.GlyphIcon(icons.MaterialChevronRight).Element(16).Style(s.Of(s.Width(16), s.Height(16), s.TextColor(iui.Faint)))
 		})
 	}
 }
 
 func (st *accountProfileState) boardFortuneWidget() {
-	pulsarSectionHeader(iui.BoltIcon, locales.FortuneGraph(), nil)
+	pulsarSectionHeader(iui.GlyphIcon(icons.MaterialBolt), locales.FortuneGraph(), nil)
 	pulsarHint(locales.DataEmpty())
 }
 
 func (st *accountProfileState) boardVerificationWidget() {
-	pulsarSectionHeader(iui.VerifiedIcon, locales.Verification(), nil)
+	pulsarSectionHeader(iui.FilledGlyphIcon(icons.MaterialVerified), locales.Verification(), nil)
 	acc := st.account.Get()
 	if acc == nil || acc.Profile == nil || acc.Profile.Verification == nil {
 		pulsarHint(locales.DataEmpty())
@@ -2640,7 +2641,7 @@ func (st *accountProfileState) boardVerificationWidget() {
 }
 
 func (st *accountProfileState) boardActivityWidget() {
-	pulsarSectionHeader(iui.PodcastsIcon, locales.ActivityPresence(), nil)
+	pulsarSectionHeader(iui.GlyphIcon(icons.MaterialPodcasts), locales.ActivityPresence(), nil)
 	list := st.activities.Get()
 	if len(list) == 0 {
 		if !st.hasPresenceSrc {
@@ -2902,7 +2903,7 @@ func (st *accountProfileState) pulsarTab() {
 	ui.Dynamic(func() {
 		if !st.hasPulsarSrc {
 			iui.EmptyState(iui.EmptyStateOptions{
-				Icon:  iui.PodcastsIcon,
+				Icon:  iui.GlyphIcon(icons.MaterialPodcasts),
 				Title: locales.DataEmpty(),
 			})
 			return
@@ -2927,7 +2928,7 @@ func (st *accountProfileState) pulsarNowPlayingCard() {
 		return
 	}
 	pulsarCard(func() {
-		pulsarSectionHeader(iui.PodcastsIcon, locales.PulsarNowPlaying(), func() {
+		pulsarSectionHeader(iui.GlyphIcon(icons.MaterialPodcasts), locales.PulsarNowPlaying(), func() {
 			iui.Chip(strconv.Itoa(len(sessions)))
 		})
 		for _, session := range sessions {
@@ -2992,9 +2993,9 @@ func (st *accountProfileState) pulsarNowPlayingCard() {
 
 func (st *accountProfileState) pulsarStatsCard() {
 	pulsarCard(func() {
-		pulsarSectionHeader(iui.TrendingUpIcon, locales.PulsarStats(), func() {
+		pulsarSectionHeader(iui.GlyphIcon(icons.MaterialTrendingUp), locales.PulsarStats(), func() {
 			if st.statsErr.Get() != "" || st.stats.Get() == nil {
-				iui.IconButton(locales.Refresh(), iui.RefreshIcon, iui.ButtonOptions{
+				iui.IconButton(locales.Refresh(), iui.GlyphIcon(icons.MaterialRefresh), iui.ButtonOptions{
 					Kind: iui.KindQuiet, Size: iui.SizeXSmall, Tooltip: locales.Refresh(),
 					OnClick: st.goStats,
 				})
@@ -3072,8 +3073,8 @@ func (st *accountProfileState) pulsarStatsCard() {
 
 func (st *accountProfileState) pulsarHistoryCard() {
 	pulsarCard(func() {
-		pulsarSectionHeader(iui.HistoryIcon, locales.PulsarHistory(), func() {
-			iui.IconButton(locales.Refresh(), iui.RefreshIcon, iui.ButtonOptions{
+		pulsarSectionHeader(iui.GlyphIcon(icons.MaterialHistory), locales.PulsarHistory(), func() {
+			iui.IconButton(locales.Refresh(), iui.GlyphIcon(icons.MaterialRefresh), iui.ButtonOptions{
 				Kind: iui.KindQuiet, Size: iui.SizeXSmall, Tooltip: locales.Refresh(),
 				OnClick: st.reloadPulsarHistory,
 			})
@@ -3170,8 +3171,8 @@ func (st *accountProfileState) pulsarHistoryRow(c *ui.Context, sc network.Pulsar
 
 func (st *accountProfileState) pulsarWorkStatusesCard() {
 	pulsarCard(func() {
-		pulsarSectionHeader(iui.ChecklistIcon, locales.PulsarWorkStatuses(), func() {
-			iui.IconButton(locales.Refresh(), iui.RefreshIcon, iui.ButtonOptions{
+		pulsarSectionHeader(iui.GlyphIcon(icons.MaterialChecklist), locales.PulsarWorkStatuses(), func() {
+			iui.IconButton(locales.Refresh(), iui.GlyphIcon(icons.MaterialRefresh), iui.ButtonOptions{
 				Kind: iui.KindQuiet, Size: iui.SizeXSmall, Tooltip: locales.Refresh(),
 				OnClick: st.retryPublicShelves,
 			})
@@ -3275,7 +3276,7 @@ func (st *accountProfileState) pulsarWorkItemRow(domain string, item network.Pul
 				})
 			})
 			if id := pulsarItemCatalogID(item); id != "" {
-				iui.IconButton(locales.PulsarOpenWork(), iui.ChevronRightIcon, iui.ButtonOptions{
+				iui.IconButton(locales.PulsarOpenWork(), iui.GlyphIcon(icons.MaterialChevronRight), iui.ButtonOptions{
 					Kind: iui.KindQuiet, Size: iui.SizeXSmall, Tooltip: locales.PulsarOpenWork(),
 					OnClick: func() { st.app.openPulsarWork(id) },
 				})
@@ -3292,8 +3293,8 @@ func (st *accountProfileState) pulsarWorkItemRow(domain string, item network.Pul
 func (st *accountProfileState) pulsarPublicShelvesCard() {
 	if msg := st.shelfErr.Get(); msg != "" && len(st.shelves.Get()) == 0 {
 		pulsarCard(func() {
-			pulsarSectionHeader(iui.FolderIcon, locales.PulsarCollections(), func() {
-				iui.IconButton(locales.Refresh(), iui.RefreshIcon, iui.ButtonOptions{
+			pulsarSectionHeader(iui.GlyphIcon(icons.MaterialFolder), locales.PulsarCollections(), func() {
+				iui.IconButton(locales.Refresh(), iui.GlyphIcon(icons.MaterialRefresh), iui.ButtonOptions{
 					Kind: iui.KindQuiet, Size: iui.SizeXSmall, Tooltip: locales.Refresh(),
 					OnClick: st.retryPublicShelves,
 				})
@@ -3315,7 +3316,7 @@ func (st *accountProfileState) pulsarPublicShelvesCard() {
 		return
 	}
 	pulsarCard(func() {
-		pulsarSectionHeader(iui.FolderIcon, locales.PulsarCollections(), func() {
+		pulsarSectionHeader(iui.GlyphIcon(icons.MaterialFolder), locales.PulsarCollections(), func() {
 			iui.Chip(strconv.Itoa(len(list)))
 		})
 		for _, coll := range list {
@@ -3371,7 +3372,7 @@ func (st *accountProfileState) pulsarPublicItemRow(domain string, item network.P
 			}
 		})
 		if id := pulsarItemCatalogID(item); id != "" {
-			iui.IconButton(locales.PulsarOpenWork(), iui.ChevronRightIcon, iui.ButtonOptions{
+			iui.IconButton(locales.PulsarOpenWork(), iui.GlyphIcon(icons.MaterialChevronRight), iui.ButtonOptions{
 				Kind: iui.KindQuiet, Size: iui.SizeXSmall, Tooltip: locales.PulsarOpenWork(),
 				OnClick: func() { st.app.openPulsarWork(id) },
 			})
@@ -3385,7 +3386,7 @@ func (st *accountProfileState) pulsarFavouritesCard() {
 		return
 	}
 	pulsarCard(func() {
-		pulsarSectionHeader(iui.FavoriteIcon, locales.PulsarFavorites(), func() {
+		pulsarSectionHeader(iui.FilledGlyphIcon(icons.MaterialFavorite), locales.PulsarFavorites(), func() {
 			iui.Chip(strconv.Itoa(len(list)))
 		})
 		for _, item := range list {

@@ -8,6 +8,7 @@ import (
 	"solian/locales"
 
 	"src.solsynth.dev/islandui/iuf/blueprints/iui"
+	"src.solsynth.dev/islandui/iuf/icons"
 	s "src.solsynth.dev/islandui/iuf/style"
 	"src.solsynth.dev/islandui/iuf/ui"
 	"src.solsynth.dev/islandui/iuf/ui/netimage"
@@ -59,19 +60,19 @@ func (a *App) realmsPage(wide func() bool) {
 		s.Width(s.Fill), s.Height(s.Fill), s.Background(iui.Base100),
 	))
 	page.Children(func() {
-		a.subPageHeader(locales.CommunityRealms(), iui.UsersIcon, func() {
+		a.subPageHeader(locales.CommunityRealms(), iui.GlyphIcon(icons.MaterialGroup), func() {
 			ui.Dynamic(func() {
 				if cardMode.Get() {
-					headerIcon(locales.RealmSwitchToListView(), iui.MenuIcon, func() {
+					headerIcon(locales.RealmSwitchToListView(), iui.GlyphIcon(icons.MaterialMenu), func() {
 						cardMode.Set(false)
 					})
 				} else {
-					headerIcon(locales.RealmSwitchToCardView(), iui.GridIcon, func() {
+					headerIcon(locales.RealmSwitchToCardView(), iui.GlyphIcon(icons.MaterialGridView), func() {
 						cardMode.Set(true)
 					})
 				}
 			})
-			headerIcon(locales.NavSearch(), iui.SearchIcon, a.openSearch)
+			headerIcon(locales.NavSearch(), iui.GlyphIcon(icons.MaterialSearch), a.openSearch)
 		})
 
 		host := ui.Box().Style(s.Of(s.Grow(1), s.Width(s.Fill), s.MinHeight(0), s.Align(s.Center)))
@@ -96,7 +97,7 @@ func (a *App) realmsPage(wide func() bool) {
 						}
 						if msg := errMsg.Get(); msg != "" {
 							iui.EmptyState(iui.EmptyStateOptions{
-								Icon:  iui.WarningIcon,
+								Icon:  iui.GlyphIcon(icons.MaterialWarning),
 								Title: locales.FailedRealms(),
 								Body:  msg,
 							})
@@ -105,7 +106,7 @@ func (a *App) realmsPage(wide func() bool) {
 						list := realms.Get()
 						if len(list) == 0 {
 							iui.EmptyState(iui.EmptyStateOptions{
-								Icon:  iui.UsersIcon,
+								Icon:  iui.GlyphIcon(icons.MaterialGroup),
 								Title: locales.NoRealms(),
 							})
 							return
@@ -272,7 +273,7 @@ func (a *App) realmTile(r network.Realm, bg s.Color) {
 				))
 			}
 		})
-		iui.ChevronRightIcon.Element(18).Style(s.Of(s.Width(18), s.Height(18), s.TextColor(iui.Faint), s.NoShrink(true)))
+		iui.GlyphIcon(icons.MaterialChevronRight).Element(18).Style(s.Of(s.Width(18), s.Height(18), s.TextColor(iui.Faint), s.NoShrink(true)))
 	})
 }
 
@@ -354,18 +355,18 @@ func (a *App) realmDetailPage(initial network.Realm, wide func() bool) {
 	))
 	page.Children(func() {
 		link := network.RealmWebURL(initial)
-		a.subPageHeader(initial.DisplayName(), iui.UsersIcon, func() {
+		a.subPageHeader(initial.DisplayName(), iui.GlyphIcon(icons.MaterialGroup), func() {
 			if extras.manageable() {
-				headerIcon(realmDetailText("actionOpenBoostLeaderboard"), iui.TrendingUpIcon, extras.openLeaderboard)
+				headerIcon(realmDetailText("actionOpenBoostLeaderboard"), iui.GlyphIcon(icons.MaterialTrendingUp), extras.openLeaderboard)
 			}
-			headerIcon(locales.RealmManage(), iui.EditIcon, func() {
+			headerIcon(locales.RealmManage(), iui.GlyphIcon(icons.MaterialEdit), func() {
 				a.openRealmManage(initial.Slug)
 			})
-			headerIcon(locales.CopyLink(), iui.CopyIcon, func() {
+			headerIcon(locales.CopyLink(), iui.GlyphIcon(icons.MaterialContentCopy), func() {
 				ui.Current().WriteClipboard(link)
 				showSnackbar(ui.Current(), locales.LinkCopied())
 			})
-			headerIcon(locales.OpenInBrowser(), iui.ExternalIcon, func() {
+			headerIcon(locales.OpenInBrowser(), iui.GlyphIcon(icons.MaterialOpenInNew), func() {
 				ui.Current().OpenURL(link)
 			})
 		})
@@ -400,7 +401,7 @@ func (a *App) realmDetailPage(initial network.Realm, wide func() bool) {
 					}
 					if msg := errMsg.Get(); msg != "" {
 						iui.EmptyState(iui.EmptyStateOptions{
-							Icon:  iui.WarningIcon,
+							Icon:  iui.GlyphIcon(icons.MaterialWarning),
 							Title: locales.FailedPosts(),
 							Body:  msg,
 						})
@@ -409,7 +410,7 @@ func (a *App) realmDetailPage(initial network.Realm, wide func() bool) {
 					list := posts.Get()
 					if len(list) == 0 {
 						iui.EmptyState(iui.EmptyStateOptions{
-							Icon:  iui.SunIcon,
+							Icon:  iui.GlyphIcon(icons.MaterialLightMode),
 							Title: locales.NoPostsHere(),
 						})
 						return

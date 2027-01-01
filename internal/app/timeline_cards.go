@@ -9,6 +9,7 @@ import (
 	"solian/locales"
 
 	"src.solsynth.dev/islandui/iuf/blueprints/iui"
+	"src.solsynth.dev/islandui/iuf/icons"
 	s "src.solsynth.dev/islandui/iuf/style"
 	"src.solsynth.dev/islandui/iuf/ui"
 	"src.solsynth.dev/islandui/iuf/ui/netimage"
@@ -144,7 +145,7 @@ func (t *timeline) avatarWithOverlay(a *network.Account, size float32, fallback 
 			avatar.Children(func() { t.accountAvatarEl(a, size) })
 		} else {
 			if fallback == (iui.Icon{}) {
-				fallback = iui.UserIcon
+				fallback = iui.GlyphIcon(icons.MaterialPerson)
 			}
 			avatar.Style(s.Background(color.Alpha(0.15)), s.Align(s.Center), s.Justify(s.Center))
 			avatar.Children(func() {
@@ -188,37 +189,37 @@ func presenceActivityColor(kind string) s.Color {
 func presenceActivityIcon(kind string) iui.Icon {
 	switch kind {
 	case "gaming":
-		return iui.SportsEsportsIcon
+		return iui.GlyphIcon(icons.MaterialSportsEsports)
 	case "music":
-		return iui.MusicNoteIcon
+		return iui.GlyphIcon(icons.MaterialMusicNote)
 	case "workout", "fitness":
-		return iui.FitnessCenterIcon
+		return iui.GlyphIcon(icons.MaterialFitnessCenter)
 	case "coding":
-		return iui.CodeIcon
+		return iui.GlyphIcon(icons.MaterialCode)
 	case "code_reviewing":
-		return iui.RateReviewIcon
+		return iui.GlyphIcon(icons.MaterialRateReview)
 	case "debugging":
-		return iui.BugReportIcon
+		return iui.GlyphIcon(icons.MaterialBugReport)
 	case "designing":
-		return iui.BrushIcon
+		return iui.GlyphIcon(icons.MaterialBrush)
 	case "planning":
-		return iui.ChecklistIcon
+		return iui.GlyphIcon(icons.MaterialChecklist)
 	case "writing_docs":
-		return iui.EditIcon
+		return iui.GlyphIcon(icons.MaterialEdit)
 	case "meeting", "social", "communicating":
-		return iui.UsersIcon
+		return iui.GlyphIcon(icons.MaterialGroup)
 	case "building":
-		return iui.RocketLaunchIcon
+		return iui.GlyphIcon(icons.MaterialRocketLaunch)
 	case "reading":
-		return iui.MenuBookIcon
+		return iui.GlyphIcon(icons.MaterialMenuBook)
 	case "productivity":
-		return iui.TaskAltIcon
+		return iui.FilledGlyphIcon(icons.MaterialTaskAlt)
 	case "entertainment":
-		return iui.MovieIcon
+		return iui.GlyphIcon(icons.MaterialMovie)
 	case "browsing":
-		return iui.GlobeIcon
+		return iui.GlyphIcon(icons.MaterialTravelExplore)
 	default:
-		return iui.CategoryIcon
+		return iui.GlyphIcon(icons.MaterialCategory)
 	}
 }
 
@@ -366,7 +367,7 @@ func (t *timeline) presenceTitleLine(text, url string, secondary bool) {
 			))
 			link.OnClick(func() { ui.Current().OpenURL(url) })
 			link.Children(func() {
-				iui.ExternalIcon.Element(14).Style(s.Of(s.Width(14), s.Height(14), s.TextColor(iui.Faint)))
+				iui.GlyphIcon(icons.MaterialOpenInNew).Element(14).Style(s.Of(s.Width(14), s.Height(14), s.TextColor(iui.Faint)))
 			})
 		}
 	})
@@ -463,7 +464,7 @@ func (t *timeline) statusCard(st *timelineStatus) {
 		ui.Row().Style(s.Of(
 			s.Direction(s.Horizontal), s.Width(s.Fill), s.Align(s.Start), s.Gap(10),
 		)).Children(func() {
-			t.avatarWithOverlay(account, 36, iui.UserIcon, color, iui.Icon{})
+			t.avatarWithOverlay(account, 36, iui.GlyphIcon(icons.MaterialPerson), color, iui.Icon{})
 			ui.Column().Style(s.Of(s.Grow(1), s.MinWidth(0), s.Gap(2))).Children(func() {
 				ui.Row().Style(s.Of(
 					s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(4), s.MinWidth(0),

@@ -9,6 +9,7 @@ import (
 
 	"src.solsynth.dev/islandui/iuf"
 	"src.solsynth.dev/islandui/iuf/blueprints/iui"
+	"src.solsynth.dev/islandui/iuf/icons"
 	s "src.solsynth.dev/islandui/iuf/style"
 	"src.solsynth.dev/islandui/iuf/ui"
 )
@@ -74,7 +75,7 @@ func (a *App) blogPostWebView(p network.Post, height float32) {
 			s.Background(iui.CardBg), s.NoShrink(true),
 		))
 		bar.Children(func() {
-			iui.GlobeIcon.Element(16).Style(s.Of(s.Width(16), s.Height(16), s.TextColor(iui.Primary), s.NoShrink(true)))
+			iui.GlyphIcon(icons.MaterialTravelExplore).Element(16).Style(s.Of(s.Width(16), s.Height(16), s.TextColor(iui.Primary), s.NoShrink(true)))
 			ui.Box().Style(s.Of(
 				s.Padding(2, 6), s.Radius(iui.RadiusMark), s.Background(iui.PillBg), s.NoShrink(true),
 			)).Children(func() {
@@ -92,14 +93,14 @@ func (a *App) blogPostWebView(p network.Post, height float32) {
 				s.Grow(1), s.MinWidth(0), s.SingleLine(true),
 			))
 			if wv != nil {
-				iui.IconButton(locales.ReloadPage(), iui.RefreshIcon, iui.ButtonOptions{
+				iui.IconButton(locales.ReloadPage(), iui.GlyphIcon(icons.MaterialRefresh), iui.ButtonOptions{
 					Kind:    iui.KindQuiet,
 					Size:    iui.SizeXSmall,
 					OnClick: func() { wv.Page().Reload() },
 				})
 			}
 			if blogURL != "" {
-				iui.IconButton(locales.OpenInBrowser(), iui.ExternalIcon, iui.ButtonOptions{
+				iui.IconButton(locales.OpenInBrowser(), iui.GlyphIcon(icons.MaterialOpenInNew), iui.ButtonOptions{
 					Kind:    iui.KindQuiet,
 					Size:    iui.SizeXSmall,
 					OnClick: func() { ui.Current().OpenURL(blogURL) },
@@ -177,12 +178,12 @@ func (a *App) postEmbedView(ev *network.PostEmbedView) {
 			s.Padding(0, 8, 0, 12), s.Align(s.Center), s.Gap(8),
 			s.Background(iui.Base300.Alpha(0.55)), s.NoShrink(true),
 		)).Children(func() {
-			iui.GlobeIcon.Element(15).Style(s.Of(s.Width(15), s.Height(15), s.TextColor(iui.Primary), s.NoShrink(true)))
+			iui.GlyphIcon(icons.MaterialTravelExplore).Element(15).Style(s.Of(s.Width(15), s.Height(15), s.TextColor(iui.Primary), s.NoShrink(true)))
 			ui.Text(host).Style(s.Of(
 				s.Font(iui.FontSans), s.FontSize(12), s.TextColor(iui.Dim),
 				s.Grow(1), s.MinWidth(0), s.SingleLine(true),
 			))
-			iui.IconButton(locales.OpenInBrowser(), iui.ExternalIcon, iui.ButtonOptions{
+			iui.IconButton(locales.OpenInBrowser(), iui.GlyphIcon(icons.MaterialOpenInNew), iui.ButtonOptions{
 				Kind:    iui.KindQuiet,
 				Size:    iui.SizeXSmall,
 				OnClick: func() { ui.Current().OpenURL(uri) },
@@ -201,7 +202,7 @@ func (a *App) postEmbedView(ev *network.PostEmbedView) {
 				))
 				btn.OnClick(func() { loaded.Set(true) })
 				btn.Children(func() {
-					iui.PlayCircleIcon.Element(42).Style(s.Of(s.Width(42), s.Height(42), s.TextColor(iui.Dim)))
+					iui.FilledGlyphIcon(icons.MaterialPlayCircle).Element(42).Style(s.Of(s.Width(42), s.Height(42), s.TextColor(iui.Dim)))
 					ui.Text(locales.ViewEmbedLoadHint()).Style(s.Of(
 						s.Font(iui.FontSans), s.FontSize(13), s.TextColor(iui.Dim),
 					))

@@ -16,6 +16,7 @@ import (
 
 	"src.solsynth.dev/islandui/iuf/blueprints/iui"
 	"src.solsynth.dev/islandui/iuf/i18n"
+	"src.solsynth.dev/islandui/iuf/icons"
 	s "src.solsynth.dev/islandui/iuf/style"
 	"src.solsynth.dev/islandui/iuf/ui"
 	"src.solsynth.dev/islandui/iuf/ui/netimage"
@@ -982,7 +983,7 @@ func (a *App) publisherProfileView(name string, seed *network.PublisherProfile, 
 		s.Width(s.Fill), s.Height(s.Fill), s.Background(iui.Base100),
 	))
 	page.Children(func() {
-		a.subPageHeader(title, iui.UserIcon, func() {
+		a.subPageHeader(title, iui.GlyphIcon(icons.MaterialPerson), func() {
 			a.publisherProfileHeaderMenu(st)
 		})
 		host := ui.Box().Style(s.Of(s.Grow(1), s.Width(s.Fill), s.MinHeight(0)))
@@ -1061,7 +1062,7 @@ func (a *App) publisherProfileEmptyBody(st *publisherProfileState) {
 		msg = locales.PublisherLoadFailed()
 	}
 	iui.EmptyState(iui.EmptyStateOptions{
-		Icon:  iui.WarningIcon,
+		Icon:  iui.GlyphIcon(icons.MaterialWarning),
 		Title: locales.PublisherLoadFailed(),
 		Body:  msg,
 		Action: func() {
@@ -1141,7 +1142,7 @@ func (a *App) publisherProfileHeaderMenu(st *publisherProfileState) {
 		}
 	})
 	btn.Children(func() {
-		iui.MoreVerticalIcon.Element(21).Style(s.Of(s.Width(21), s.Height(21), s.TextColor(iui.BaseContent)))
+		iui.GlyphIcon(icons.MaterialMoreVert).Element(21).Style(s.Of(s.Width(21), s.Height(21), s.TextColor(iui.BaseContent)))
 	})
 }
 
@@ -1192,7 +1193,7 @@ func (a *App) publisherProfileHeader(st *publisherProfileState) {
 								if mark == "" {
 									mark = strings.TrimSpace(ver.Description)
 								}
-								badge := iui.VerifiedIcon.Element(17)
+								badge := iui.FilledGlyphIcon(icons.MaterialVerified).Element(17)
 								badge.Style(s.Of(s.Width(17), s.Height(17), s.TextColor(iui.Primary), s.NoShrink(true)))
 								if mark != "" {
 									badge.Tooltip(mark)
@@ -1208,7 +1209,7 @@ func (a *App) publisherProfileHeader(st *publisherProfileState) {
 								})
 							}
 							if prof.Gatekept() {
-								lock := iui.LockIcon.Element(15)
+								lock := iui.GlyphIcon(icons.MaterialLock).Element(15)
 								lock.Style(s.Of(s.Width(15), s.Height(15), s.TextColor(iui.Warning), s.NoShrink(true)))
 								lock.Tooltip(locales.PublisherFollowRequiresApprovalHint())
 							}
@@ -1224,7 +1225,7 @@ func (a *App) publisherProfileHeader(st *publisherProfileState) {
 								ui.Text(handle).Style(s.Of(
 									s.Font(iui.FontSans), s.FontSize(12), s.TextColor(iui.Dim), s.SingleLine(true),
 								))
-								iui.CopyIcon.Element(12).Style(s.Of(s.Width(12), s.Height(12), s.TextColor(iui.Faint), s.NoShrink(true)))
+								iui.GlyphIcon(icons.MaterialContentCopy).Element(12).Style(s.Of(s.Width(12), s.Height(12), s.TextColor(iui.Faint), s.NoShrink(true)))
 							})
 						}
 					})
@@ -1299,7 +1300,7 @@ func (a *App) publisherProfileOriginChips(st *publisherProfileState, prof networ
 			chip := ui.ButtonBase().Label(text).Style(publisherOriginChipStyle)
 			chip.OnClick(func() { ui.Current().OpenURL("https://" + instance) })
 			chip.Children(func() {
-				iui.PublicIcon.Element(15).Style(s.Of(s.Width(15), s.Height(15), s.TextColor(iui.Dim), s.NoShrink(true)))
+				iui.GlyphIcon(icons.MaterialPublic).Element(15).Style(s.Of(s.Width(15), s.Height(15), s.TextColor(iui.Dim), s.NoShrink(true)))
 				ui.Text(text).Style(s.Of(s.Font(iui.FontSans), s.FontSize(12), s.TextColor(iui.Dim), s.SingleLine(true)))
 			})
 		}
@@ -1308,7 +1309,7 @@ func (a *App) publisherProfileOriginChips(st *publisherProfileState, prof networ
 			chip := ui.ButtonBase().Label(text).Style(publisherOriginChipStyle)
 			chip.OnClick(func() { st.act.openAccount(account) })
 			chip.Children(func() {
-				iui.UserIcon.Element(15).Style(s.Of(s.Width(15), s.Height(15), s.TextColor(iui.Dim), s.NoShrink(true)))
+				iui.GlyphIcon(icons.MaterialPerson).Element(15).Style(s.Of(s.Width(15), s.Height(15), s.TextColor(iui.Dim), s.NoShrink(true)))
 				ui.Text(text).Style(s.Of(s.Font(iui.FontSans), s.FontSize(12), s.TextColor(iui.Dim), s.SingleLine(true)))
 			})
 		}
@@ -1318,7 +1319,7 @@ func (a *App) publisherProfileOriginChips(st *publisherProfileState, prof networ
 			chip := ui.ButtonBase().Label(text).Style(publisherOriginChipStyle)
 			chip.OnClick(func() { st.act.openRealm(realm) })
 			chip.Children(func() {
-				iui.UsersIcon.Element(15).Style(s.Of(s.Width(15), s.Height(15), s.TextColor(iui.Dim), s.NoShrink(true)))
+				iui.GlyphIcon(icons.MaterialGroup).Element(15).Style(s.Of(s.Width(15), s.Height(15), s.TextColor(iui.Dim), s.NoShrink(true)))
 				ui.Text(text).Style(s.Of(s.Font(iui.FontSans), s.FontSize(12), s.TextColor(iui.Dim), s.SingleLine(true)))
 			})
 		}
@@ -1408,10 +1409,10 @@ func (a *App) publisherProfileActionRow(st *publisherProfileState, prof network.
 				Kind: iui.KindOutline, Size: iui.SizeSmall, Disabled: acting, OnClick: st.act.unsubscribe,
 			})
 			label := locales.NotificationsEnabled()
-			icon := iui.NotificationsIcon
+			icon := iui.GlyphIcon(icons.MaterialNotifications)
 			if !status.NotifyEnabled() {
 				label = locales.NotificationsDisabled()
-				icon = iui.NotificationsOffIcon
+				icon = iui.GlyphIcon(icons.MaterialNotificationsOff)
 			}
 			iui.IconButton(label, icon, iui.ButtonOptions{
 				Kind: iui.KindQuiet, Size: iui.SizeSmall, Disabled: acting, Tooltip: label, OnClick: st.act.toggleNotify,
@@ -1638,14 +1639,14 @@ func (a *App) publisherProfilePinned(st *publisherProfileState) {
 			))
 			head.OnClick(func() { st.pinnedOpen.Set(!st.pinnedOpen.Peek()) })
 			head.Children(func() {
-				iui.PushPinIcon.Element(18).Style(s.Of(s.Width(18), s.Height(18), s.TextColor(iui.Dim), s.NoShrink(true)))
+				iui.FilledGlyphIcon(icons.MaterialPushPin).Element(18).Style(s.Of(s.Width(18), s.Height(18), s.TextColor(iui.Dim), s.NoShrink(true)))
 				ui.Text(locales.PublisherPinnedPosts()).Style(s.Of(
 					s.Font(iui.FontSans), s.FontSize(14.5), s.FontWeight(s.Semibold),
 					s.TextColor(iui.BaseContent), s.Grow(1), s.MinWidth(0),
 				))
-				chevron := iui.ExpandMoreIcon
+				chevron := iui.GlyphIcon(icons.MaterialExpandMore)
 				if open {
-					chevron = iui.ExpandLessIcon
+					chevron = iui.GlyphIcon(icons.MaterialExpandLess)
 				}
 				chevron.Element(20).Style(s.Of(s.Width(20), s.Height(20), s.TextColor(iui.Dim), s.NoShrink(true)))
 			})
@@ -1685,7 +1686,7 @@ func (a *App) publisherPinnedCard(post network.Post, now time.Time) {
 	card.OnClick(func() { a.openPost(post, false) })
 	card.Children(func() {
 		ui.Row().Style(s.Of(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(6))).Children(func() {
-			iui.PushPinIcon.Element(13).Style(s.Of(s.Width(13), s.Height(13), s.TextColor(iui.Faint), s.NoShrink(true)))
+			iui.FilledGlyphIcon(icons.MaterialPushPin).Element(13).Style(s.Of(s.Width(13), s.Height(13), s.TextColor(iui.Faint), s.NoShrink(true)))
 			ui.Text(relativeTime(locale, now, post.When())).Style(s.Of(
 				s.Font(iui.FontSans), s.FontSize(11.5), s.TextColor(iui.Faint),
 				s.Grow(1), s.MinWidth(0), s.SingleLine(true),
@@ -1730,7 +1731,7 @@ func (a *App) publisherFediverseCards(prof network.PublisherProfile) {
 			))
 			card.Children(func() {
 				ui.Row().Style(s.Of(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(6))).Children(func() {
-					iui.FavoriteIcon.Element(15).Style(s.Of(s.Width(15), s.Height(15), s.TextColor(iui.Primary), s.NoShrink(true)))
+					iui.FilledGlyphIcon(icons.MaterialFavorite).Element(15).Style(s.Of(s.Width(15), s.Height(15), s.TextColor(iui.Primary), s.NoShrink(true)))
 					ui.Text(locales.FediverseProfileHint()).Style(s.Of(
 						s.Font(iui.FontSans), s.FontSize(12), s.FontWeight(s.Semibold), s.TextColor(iui.Primary),
 					))
@@ -1747,7 +1748,7 @@ func (a *App) publisherFediverseCards(prof network.PublisherProfile) {
 				))
 				hint.OnClick(func() { ui.Current().OpenURL(webURL) })
 				hint.Children(func() {
-					iui.PublicIcon.Element(20).Style(s.Of(s.Width(20), s.Height(20), s.TextColor(iui.Primary), s.NoShrink(true)))
+					iui.GlyphIcon(icons.MaterialPublic).Element(20).Style(s.Of(s.Width(20), s.Height(20), s.TextColor(iui.Primary), s.NoShrink(true)))
 					ui.Column().Style(s.Of(s.Grow(1), s.MinWidth(0), s.Gap(1))).Children(func() {
 						ui.Text(locales.FediverseProfileHint()).Style(s.Of(
 							s.Font(iui.FontSans), s.FontSize(12), s.TextColor(iui.Dim), s.SingleLine(true),
@@ -1756,7 +1757,7 @@ func (a *App) publisherFediverseCards(prof network.PublisherProfile) {
 							s.Font(iui.FontSans), s.FontSize(12.5), s.FontWeight(s.Semibold), s.TextColor(iui.Primary),
 						))
 					})
-					iui.ExternalIcon.Element(16).Style(s.Of(s.Width(16), s.Height(16), s.TextColor(iui.Primary), s.NoShrink(true)))
+					iui.GlyphIcon(icons.MaterialOpenInNew).Element(16).Style(s.Of(s.Width(16), s.Height(16), s.TextColor(iui.Primary), s.NoShrink(true)))
 				})
 			}
 		}
@@ -1820,7 +1821,7 @@ func (a *App) publisherFediverseCards(prof network.PublisherProfile) {
 								chip.OnClick(func() { ui.Current().OpenURL(link) })
 							}
 							chip.Children(func() {
-								iui.TagIcon.Element(14).Style(s.Of(s.Width(14), s.Height(14), s.TextColor(iui.Dim), s.NoShrink(true)))
+								iui.GlyphIcon(icons.MaterialSell).Element(14).Style(s.Of(s.Width(14), s.Height(14), s.TextColor(iui.Dim), s.NoShrink(true)))
 								ui.Text(name).Style(s.Of(s.Font(iui.FontSans), s.FontSize(12), s.TextColor(iui.Dim)))
 							})
 						}
@@ -1869,7 +1870,7 @@ func (a *App) publisherFediverseCards(prof network.PublisherProfile) {
 			))
 			row.Children(func() {
 				ui.Row().Style(s.Of(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(8))).Children(func() {
-					iui.ScheduleIcon.Element(16).Style(s.Of(s.Width(16), s.Height(16), s.TextColor(iui.Dim), s.NoShrink(true)))
+					iui.GlyphIcon(icons.MaterialSchedule).Element(16).Style(s.Of(s.Width(16), s.Height(16), s.TextColor(iui.Dim), s.NoShrink(true)))
 					ui.Text(locales.PublisherLastActive(relativeTime(locale, now, *prof.Actor.LastActivityAt))).Style(s.Of(
 						s.Font(iui.FontSans), s.FontSize(12.5), s.TextColor(iui.Dim), s.Grow(1), s.MinWidth(0),
 					))
@@ -1991,7 +1992,7 @@ func (a *App) publisherProfilePostsTab(st *publisherProfileState) {
 		case st.postsErr.Get() != "":
 			msg := st.postsErr.Get()
 			iui.EmptyState(iui.EmptyStateOptions{
-				Icon:  iui.WarningIcon,
+				Icon:  iui.GlyphIcon(icons.MaterialWarning),
 				Title: locales.FailedPublisherPosts(),
 				Body:  msg,
 				Action: func() {
@@ -1999,7 +2000,7 @@ func (a *App) publisherProfilePostsTab(st *publisherProfileState) {
 				},
 			})
 		case len(st.posts.Get()) == 0:
-			iui.EmptyState(iui.EmptyStateOptions{Icon: iui.SunIcon, Title: locales.NoPostsHere()})
+			iui.EmptyState(iui.EmptyStateOptions{Icon: iui.GlyphIcon(icons.MaterialLightMode), Title: locales.NoPostsHere()})
 		default:
 			list := st.posts.Get()
 			ui.Column().Style(s.Of(s.Width(s.Fill), s.Gap(12))).Children(func() {
@@ -2027,7 +2028,7 @@ func (a *App) publisherProfileCollectionsTab(st *publisherProfileState) {
 		case st.collectionsErr.Get() != "":
 			msg := st.collectionsErr.Get()
 			iui.EmptyState(iui.EmptyStateOptions{
-				Icon:  iui.WarningIcon,
+				Icon:  iui.GlyphIcon(icons.MaterialWarning),
 				Title: locales.FailedLoad(),
 				Body:  msg,
 				Action: func() {
@@ -2036,7 +2037,7 @@ func (a *App) publisherProfileCollectionsTab(st *publisherProfileState) {
 			})
 		case len(st.collections.Get()) == 0:
 			iui.EmptyState(iui.EmptyStateOptions{
-				Icon:  iui.FolderIcon,
+				Icon:  iui.GlyphIcon(icons.MaterialFolder),
 				Title: locales.CollectionsEmpty(),
 				Body:  locales.CollectionsEmptyHint(),
 			})
@@ -2082,7 +2083,7 @@ func (a *App) publisherCollectionCard(col network.PostCollection, open func()) {
 						return
 					}
 				}
-				iui.FolderIcon.Element(20).Style(s.Of(s.Width(20), s.Height(20), s.TextColor(iui.Dim)))
+				iui.GlyphIcon(icons.MaterialFolder).Element(20).Style(s.Of(s.Width(20), s.Height(20), s.TextColor(iui.Dim)))
 			})
 			ui.Column().Style(s.Of(s.Grow(1), s.MinWidth(0), s.Gap(2))).Children(func() {
 				ui.Text(col.DisplayName()).Style(s.Of(
@@ -2096,7 +2097,7 @@ func (a *App) publisherCollectionCard(col network.PostCollection, open func()) {
 					))
 				}
 			})
-			iui.ChevronRightIcon.Element(18).Style(s.Of(
+			iui.GlyphIcon(icons.MaterialChevronRight).Element(18).Style(s.Of(
 				s.Width(18), s.Height(18), s.TextColor(iui.Faint), s.NoShrink(true),
 			))
 		})
@@ -2133,7 +2134,7 @@ func (a *App) publisherCollectionDialog(st *publisherProfileState, open *ui.Sign
 					case st.collectionPostsErr.Get() != "":
 						msg := st.collectionPostsErr.Get()
 						iui.EmptyState(iui.EmptyStateOptions{
-							Icon:  iui.WarningIcon,
+							Icon:  iui.GlyphIcon(icons.MaterialWarning),
 							Title: locales.FailedPosts(),
 							Body:  msg,
 							Action: func() {
@@ -2143,7 +2144,7 @@ func (a *App) publisherCollectionDialog(st *publisherProfileState, open *ui.Sign
 							},
 						})
 					case len(st.collectionPosts.Get()) == 0:
-						iui.EmptyState(iui.EmptyStateOptions{Icon: iui.SunIcon, Title: locales.CollectionPostsEmpty()})
+						iui.EmptyState(iui.EmptyStateOptions{Icon: iui.GlyphIcon(icons.MaterialLightMode), Title: locales.CollectionPostsEmpty()})
 					default:
 						posts := st.collectionPosts.Get()
 						ui.Column().Style(s.Of(s.Width(s.Fill), s.Gap(10))).Children(func() {
@@ -2212,7 +2213,7 @@ func (a *App) publisherFediverseStatusCard(status network.FediverseStatus) {
 		if status.Actor != nil {
 			if handle := status.Actor.Handle(); handle != "" {
 				ui.Row().Style(s.Of(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(8))).Children(func() {
-					iui.PublicIcon.Element(16).Style(s.Of(s.Width(16), s.Height(16), s.TextColor(iui.Dim), s.NoShrink(true)))
+					iui.GlyphIcon(icons.MaterialPublic).Element(16).Style(s.Of(s.Width(16), s.Height(16), s.TextColor(iui.Dim), s.NoShrink(true)))
 					ui.Text(handle).Style(s.Of(
 						s.Font(iui.FontSans), s.FontSize(13), s.TextColor(iui.BaseContent), s.Grow(1), s.MinWidth(0),
 					))
@@ -2220,7 +2221,7 @@ func (a *App) publisherFediverseStatusCard(status network.FediverseStatus) {
 			}
 		}
 		ui.Row().Style(s.Of(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(8))).Children(func() {
-			iui.UsersIcon.Element(16).Style(s.Of(s.Width(16), s.Height(16), s.TextColor(iui.Dim), s.NoShrink(true)))
+			iui.GlyphIcon(icons.MaterialGroup).Element(16).Style(s.Of(s.Width(16), s.Height(16), s.TextColor(iui.Dim), s.NoShrink(true)))
 			ui.Text(locales.PublisherFediverseFollowers(status.FollowerCount)).Style(s.Of(
 				s.Font(iui.FontSans), s.FontSize(13), s.TextColor(iui.BaseContent), s.Grow(1), s.MinWidth(0),
 			))
@@ -2241,7 +2242,7 @@ func (a *App) publisherFediverseStatusCard(status network.FediverseStatus) {
 		link := uri
 		open.OnClick(func() { ui.Current().OpenURL(link) })
 		open.Children(func() {
-			iui.ExternalIcon.Element(14).Style(s.Of(s.Width(14), s.Height(14), s.TextColor(iui.Primary), s.NoShrink(true)))
+			iui.GlyphIcon(icons.MaterialOpenInNew).Element(14).Style(s.Of(s.Width(14), s.Height(14), s.TextColor(iui.Primary), s.NoShrink(true)))
 			ui.Text(link).Style(s.Of(
 				s.Font(iui.FontSans), s.FontSize(12), s.TextColor(iui.Primary), s.SingleLine(true), s.Grow(1), s.MinWidth(0),
 			))
@@ -2256,7 +2257,7 @@ func (a *App) publisherProfileSurveysTab(st *publisherProfileState) {
 	ui.Dynamic(func() {
 		if !st.authed {
 			iui.EmptyState(iui.EmptyStateOptions{
-				Icon:  iui.LockIcon,
+				Icon:  iui.GlyphIcon(icons.MaterialLock),
 				Title: locales.SignIn(),
 				Body:  locales.SurveysSignInBody(),
 				Action: func() {
@@ -2266,7 +2267,7 @@ func (a *App) publisherProfileSurveysTab(st *publisherProfileState) {
 			return
 		}
 		if !st.caps.surveys {
-			iui.EmptyState(iui.EmptyStateOptions{Icon: iui.QuizIcon, Title: locales.SurveysEmpty()})
+			iui.EmptyState(iui.EmptyStateOptions{Icon: iui.GlyphIcon(icons.MaterialQuiz), Title: locales.SurveysEmpty()})
 			return
 		}
 		switch {
@@ -2275,7 +2276,7 @@ func (a *App) publisherProfileSurveysTab(st *publisherProfileState) {
 		case st.surveysErr.Get() != "":
 			msg := st.surveysErr.Get()
 			iui.EmptyState(iui.EmptyStateOptions{
-				Icon:  iui.WarningIcon,
+				Icon:  iui.GlyphIcon(icons.MaterialWarning),
 				Title: locales.FailedLoad(),
 				Body:  msg,
 				Action: func() {
@@ -2284,7 +2285,7 @@ func (a *App) publisherProfileSurveysTab(st *publisherProfileState) {
 			})
 		case len(st.surveys.Get()) == 0:
 			iui.EmptyState(iui.EmptyStateOptions{
-				Icon:  iui.QuizIcon,
+				Icon:  iui.GlyphIcon(icons.MaterialQuiz),
 				Title: locales.SurveysEmpty(),
 				Body:  locales.SurveysEmptyHint(),
 			})
@@ -2315,7 +2316,7 @@ func (a *App) publisherSurveyCard(survey network.Survey, now time.Time) {
 			s.Width(40), s.Height(40), s.NoShrink(true), s.Radius(iui.RadiusControl),
 			s.Background(iui.Secondary.Alpha(0.14)), s.Align(s.Center), s.Justify(s.Center),
 		)).Children(func() {
-			iui.QuizIcon.Element(20).Style(s.Of(s.Width(20), s.Height(20), s.TextColor(iui.Secondary)))
+			iui.GlyphIcon(icons.MaterialQuiz).Element(20).Style(s.Of(s.Width(20), s.Height(20), s.TextColor(iui.Secondary)))
 		})
 		ui.Column().Style(s.Of(s.Grow(1), s.MinWidth(0), s.Gap(4))).Children(func() {
 			ui.Text(surveyTitleOr(survey)).Style(s.Of(
@@ -2338,7 +2339,7 @@ func (a *App) publisherSurveyCard(survey network.Survey, now time.Time) {
 				}
 			})
 		})
-		iui.ChevronRightIcon.Element(18).Style(s.Of(
+		iui.GlyphIcon(icons.MaterialChevronRight).Element(18).Style(s.Of(
 			s.Width(18), s.Height(18), s.TextColor(iui.Faint), s.NoShrink(true),
 		))
 	})
@@ -2349,7 +2350,7 @@ func (a *App) publisherSurveyCard(survey network.Survey, now time.Time) {
 func (a *App) publisherProfileStickersTab(st *publisherProfileState) {
 	ui.Dynamic(func() {
 		if !st.caps.stickers {
-			iui.EmptyState(iui.EmptyStateOptions{Icon: iui.StickerIcon, Title: locales.NoStickerPacks()})
+			iui.EmptyState(iui.EmptyStateOptions{Icon: iui.GlyphIcon(icons.MaterialStickyNote2), Title: locales.NoStickerPacks()})
 			return
 		}
 		switch {
@@ -2358,7 +2359,7 @@ func (a *App) publisherProfileStickersTab(st *publisherProfileState) {
 		case st.packsErr.Get() != "" && len(st.packs.Get()) == 0:
 			msg := st.packsErr.Get()
 			iui.EmptyState(iui.EmptyStateOptions{
-				Icon:  iui.WarningIcon,
+				Icon:  iui.GlyphIcon(icons.MaterialWarning),
 				Title: locales.FailedLoad(),
 				Body:  msg,
 				Action: func() {
@@ -2366,7 +2367,7 @@ func (a *App) publisherProfileStickersTab(st *publisherProfileState) {
 				},
 			})
 		case len(st.packs.Get()) == 0:
-			iui.EmptyState(iui.EmptyStateOptions{Icon: iui.StickerIcon, Title: locales.NoStickerPacks()})
+			iui.EmptyState(iui.EmptyStateOptions{Icon: iui.GlyphIcon(icons.MaterialStickyNote2), Title: locales.NoStickerPacks()})
 		default:
 			list := st.packs.Get()
 			ui.Column().Style(s.Of(s.Width(s.Fill), s.Gap(12))).Children(func() {

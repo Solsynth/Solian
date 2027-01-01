@@ -10,6 +10,7 @@ import (
 	"solian/locales"
 
 	"src.solsynth.dev/islandui/iuf/blueprints/iui"
+	"src.solsynth.dev/islandui/iuf/icons"
 	s "src.solsynth.dev/islandui/iuf/style"
 	"src.solsynth.dev/islandui/iuf/ui"
 )
@@ -66,9 +67,9 @@ func publisherTagRow(c *ui.Context, rec network.PublisherTagRecord, now time.Tim
 		ui.Row().Style(s.Of(
 			s.Direction(s.Horizontal), s.Width(s.Fill), s.Align(s.Start), s.Gap(10),
 		)).Children(func() {
-			icon := iui.TagIcon
+			icon := iui.GlyphIcon(icons.MaterialSell)
 			if rec.IsProtected {
-				icon = iui.LockIcon
+				icon = iui.GlyphIcon(icons.MaterialLock)
 			}
 			ui.Box().Style(s.Of(
 				s.Width(28), s.Height(28), s.NoShrink(true), s.Radius(14),
@@ -106,12 +107,12 @@ func publisherTagRow(c *ui.Context, rec network.PublisherTagRecord, now time.Tim
 			ui.Row().Style(s.Of(
 				s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(2), s.NoShrink(true),
 			)).Children(func() {
-				iui.IconButton(locales.EditPublisherTagNamed(rec.Slug), iui.EditIcon, iui.ButtonOptions{
+				iui.IconButton(locales.EditPublisherTagNamed(rec.Slug), iui.GlyphIcon(icons.MaterialEdit), iui.ButtonOptions{
 					Kind:    iui.KindQuiet,
 					Size:    iui.SizeXSmall,
 					OnClick: onEdit,
 				})
-				iui.IconButton(locales.ReleasePublisherTagNamed(rec.Slug), iui.DeleteIcon, iui.ButtonOptions{
+				iui.IconButton(locales.ReleasePublisherTagNamed(rec.Slug), iui.GlyphIcon(icons.MaterialDelete), iui.ButtonOptions{
 					Kind:    iui.KindQuiet,
 					Size:    iui.SizeXSmall,
 					OnClick: onRelease,
@@ -278,8 +279,8 @@ func (a *App) publisherTagsContent(pubName string) {
 		s.Width(s.Fill), s.Height(s.Fill), s.Background(iui.Base100),
 	))
 	page.Children(func() {
-		a.subPageHeader(locales.PublisherTags(), iui.TagIcon, func() {
-			iui.PillButton(locales.CreatePublisherTag(), iui.AddIcon, iui.ButtonOptions{
+		a.subPageHeader(locales.PublisherTags(), iui.GlyphIcon(icons.MaterialSell), func() {
+			iui.PillButton(locales.CreatePublisherTag(), iui.GlyphIcon(icons.MaterialAdd), iui.ButtonOptions{
 				Size:     iui.SizeSmall,
 				Disabled: !canFetch,
 				OnClick:  openCreate,
@@ -301,7 +302,7 @@ func (a *App) publisherTagsContent(pubName string) {
 									Title:       locales.ProtectedTagQuota(),
 									Note:        fmt.Sprintf("%d/%d", q.Used, q.Total),
 									Description: locales.ProtectedTagQuotaDesc(),
-									Icon:        iui.LockIcon,
+									Icon:        iui.GlyphIcon(icons.MaterialLock),
 								}, func() {
 									ui.Column().Style(s.Of(s.Width(s.Fill), s.Gap(8))).Children(func() {
 										ratio := 0.0
@@ -326,7 +327,7 @@ func (a *App) publisherTagsContent(pubName string) {
 							}
 							if msg := errMsg.Get(); msg != "" {
 								iui.EmptyState(iui.EmptyStateOptions{
-									Icon:  iui.WarningIcon,
+									Icon:  iui.GlyphIcon(icons.MaterialWarning),
 									Title: locales.FailedPublisherTags(),
 									Body:  msg,
 									Action: func() {
@@ -344,7 +345,7 @@ func (a *App) publisherTagsContent(pubName string) {
 							}
 							if len(records) == 0 {
 								iui.EmptyState(iui.EmptyStateOptions{
-									Icon:  iui.TagIcon,
+									Icon:  iui.GlyphIcon(icons.MaterialSell),
 									Title: locales.PublisherTagsEmpty(),
 									Body:  locales.PublisherTagsEmptyHint(),
 								})

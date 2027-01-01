@@ -8,6 +8,7 @@ import (
 	"solian/locales"
 
 	"src.solsynth.dev/islandui/iuf/blueprints/iui"
+	"src.solsynth.dev/islandui/iuf/icons"
 	s "src.solsynth.dev/islandui/iuf/style"
 	"src.solsynth.dev/islandui/iuf/ui"
 )
@@ -132,7 +133,7 @@ func (a *App) searchPage(wide func() bool) {
 		s.Width(s.Fill), s.Height(s.Fill), s.Background(iui.Base100),
 	))
 	page.Children(func() {
-		a.subPageHeader(locales.NavSearch(), iui.SearchIcon, nil)
+		a.subPageHeader(locales.NavSearch(), iui.GlyphIcon(icons.MaterialSearch), nil)
 
 		host := ui.Box().Style(s.Of(s.Grow(1), s.Width(s.Fill), s.MinHeight(0), s.Align(s.Center)))
 		host.Children(func() {
@@ -184,7 +185,7 @@ func (a *App) searchPage(wide func() bool) {
 						}
 						if msg := errMsg.Get(); msg != "" {
 							iui.EmptyState(iui.EmptyStateOptions{
-								Icon:  iui.WarningIcon,
+								Icon:  iui.GlyphIcon(icons.MaterialWarning),
 								Title: locales.SearchFailed(),
 								Body:  msg,
 								Action: func() {
@@ -198,7 +199,7 @@ func (a *App) searchPage(wide func() bool) {
 						}
 						if !searched.Get() {
 							iui.EmptyState(iui.EmptyStateOptions{
-								Icon:  iui.SearchIcon,
+								Icon:  iui.GlyphIcon(icons.MaterialSearch),
 								Title: locales.SearchEmptyTitle(),
 								Body:  locales.SearchEmptyBody(),
 							})
@@ -208,7 +209,7 @@ func (a *App) searchPage(wide func() bool) {
 							list := realms.Get()
 							if len(list) == 0 {
 								iui.EmptyState(iui.EmptyStateOptions{
-									Icon:  iui.SearchIcon,
+									Icon:  iui.GlyphIcon(icons.MaterialSearch),
 									Title: locales.SearchNoResults(),
 								})
 								return
@@ -228,7 +229,7 @@ func (a *App) searchPage(wide func() bool) {
 						}
 						if len(posts.Get()) == 0 {
 							iui.EmptyState(iui.EmptyStateOptions{
-								Icon:  iui.SearchIcon,
+								Icon:  iui.GlyphIcon(icons.MaterialSearch),
 								Title: locales.SearchNoResults(),
 							})
 							return

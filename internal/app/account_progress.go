@@ -11,6 +11,7 @@ import (
 	"solian/locales"
 
 	"src.solsynth.dev/islandui/iuf/blueprints/iui"
+	"src.solsynth.dev/islandui/iuf/icons"
 	s "src.solsynth.dev/islandui/iuf/style"
 	"src.solsynth.dev/islandui/iuf/ui"
 )
@@ -37,29 +38,29 @@ type LevelingSource interface {
 func progressIcon(name string) iui.Icon {
 	switch strings.ToLower(strings.TrimSpace(name)) {
 	case "ink", "post", "edit", "draw":
-		return iui.EditIcon
+		return iui.GlyphIcon(icons.MaterialEdit)
 	case "spark", "reaction", "favorite", "recommend":
-		return iui.FavoriteIcon
+		return iui.FilledGlyphIcon(icons.MaterialFavorite)
 	case "message-circle", "chat", "messages-square":
-		return iui.ChatListIcon
+		return iui.GlyphIcon(icons.MaterialChat)
 	case "flag", "publisher":
-		return iui.BadgeIcon
+		return iui.GlyphIcon(icons.MaterialBadge)
 	case "globe", "realm", "public":
-		return iui.PublicIcon
+		return iui.GlyphIcon(icons.MaterialPublic)
 	case "calendar", "calendar_today", "calendar-add-on":
-		return iui.CalendarMonthIcon
+		return iui.GlyphIcon(icons.MaterialCalendarMonth)
 	case "bolt", "bolt-boost":
-		return iui.BoltIcon
+		return iui.GlyphIcon(icons.MaterialBolt)
 	case "whatshot":
-		return iui.FireIcon
+		return iui.GlyphIcon(icons.MaterialLocalFireDepartment)
 	case "moon-stars", "moon":
-		return iui.ClearNightIcon
+		return iui.GlyphIcon(icons.MaterialClearNight)
 	case "shapes":
-		return iui.CategoryIcon
+		return iui.GlyphIcon(icons.MaterialCategory)
 	case "star", "stars":
-		return iui.StarIcon
+		return iui.FilledGlyphIcon(icons.MaterialStar)
 	}
-	return iui.WorkspacePremiumIcon
+	return iui.GlyphIcon(icons.MaterialWorkspacePremium)
 }
 
 func progressHexColor(hex string) (s.Color, bool) {
@@ -97,10 +98,10 @@ func rewardChips(reward *network.ProgressRewardDefinition) ui.Element {
 			return
 		}
 		if reward.Experience > 0 {
-			rewardChip(iui.StarIcon, locales.RewardExperience(fmt.Sprintf("%d", reward.Experience)))
+			rewardChip(iui.FilledGlyphIcon(icons.MaterialStar), locales.RewardExperience(fmt.Sprintf("%d", reward.Experience)))
 		}
 		if reward.SourcePoints > 0 {
-			rewardChip(iui.FavoriteIcon, fmt.Sprintf("+%g", reward.SourcePoints))
+			rewardChip(iui.FilledGlyphIcon(icons.MaterialFavorite), fmt.Sprintf("+%g", reward.SourcePoints))
 		}
 		if reward.Badge != nil {
 			label := strings.TrimSpace(reward.Badge.Label)
@@ -110,7 +111,7 @@ func rewardChips(reward *network.ProgressRewardDefinition) ui.Element {
 			if label == "" {
 				label = locales.TabBadges()
 			}
-			rewardChip(iui.WorkspacePremiumIcon, label)
+			rewardChip(iui.GlyphIcon(icons.MaterialWorkspacePremium), label)
 		}
 	})
 	return wrap
@@ -315,14 +316,14 @@ func (a *App) progressPage(wide func() bool) {
 		s.Width(s.Fill), s.Height(s.Fill), s.Background(iui.Base100),
 	))
 	page.Children(func() {
-		a.subPageHeader(locales.ProgressTitle(), iui.WorkspacePremiumIcon, nil)
+		a.subPageHeader(locales.ProgressTitle(), iui.GlyphIcon(icons.MaterialWorkspacePremium), nil)
 
 		host := ui.Box().Style(s.Of(s.Grow(1), s.Width(s.Fill), s.MinHeight(0), s.Align(s.Center)))
 		host.Children(func() {
 			feedColumn(func() {
 				if !canFetch {
 					iui.EmptyState(iui.EmptyStateOptions{
-						Icon:  iui.WorkspacePremiumIcon,
+						Icon:  iui.GlyphIcon(icons.MaterialWorkspacePremium),
 						Title: locales.SignIn(),
 						Body:  locales.ProgressSignInBody(),
 						Action: func() {
@@ -405,7 +406,7 @@ func (a *App) achievementsTab(
 	list := achievements.Get()
 	if msg := achErr.Get(); msg != "" {
 		iui.EmptyState(iui.EmptyStateOptions{
-			Icon:  iui.WarningIcon,
+			Icon:  iui.GlyphIcon(icons.MaterialWarning),
 			Title: locales.FailedLoad(),
 			Body:  msg,
 		})
@@ -428,7 +429,7 @@ func (a *App) achievementsTab(
 			}
 			if msg := searchErr.Get(); msg != "" {
 				iui.EmptyState(iui.EmptyStateOptions{
-					Icon:  iui.WarningIcon,
+					Icon:  iui.GlyphIcon(icons.MaterialWarning),
 					Title: locales.FailedLoad(),
 					Body:  msg,
 				})
@@ -437,7 +438,7 @@ func (a *App) achievementsTab(
 			results := searchResults.Get()
 			if len(results) == 0 {
 				iui.EmptyState(iui.EmptyStateOptions{
-					Icon:  iui.SearchOffIcon,
+					Icon:  iui.GlyphIcon(icons.MaterialSearchOff),
 					Title: locales.NoSearchResults(),
 				})
 				return
@@ -450,7 +451,7 @@ func (a *App) achievementsTab(
 		}
 		if len(list) == 0 {
 			iui.EmptyState(iui.EmptyStateOptions{
-				Icon:  iui.WorkspacePremiumIcon,
+				Icon:  iui.GlyphIcon(icons.MaterialWorkspacePremium),
 				Title: locales.NoAchievements(),
 			})
 			return
@@ -560,7 +561,7 @@ func (a *App) achievementRow(ach network.AchievementState, onClick func()) {
 			}
 		})
 		if ach.IsCompleted {
-			iui.CheckCircleIcon.Element(20).Style(s.Of(
+			iui.FilledGlyphIcon(icons.MaterialCheckCircle).Element(20).Style(s.Of(
 				s.Width(20), s.Height(20), s.TextColor(iui.Primary), s.NoShrink(true),
 			))
 		} else if ach.TargetCount > 0 {
@@ -576,7 +577,7 @@ func (a *App) achievementRow(ach network.AchievementState, onClick func()) {
 func (a *App) questsTab(quests *ui.Signal[[]network.QuestState], questErr *ui.Signal[string], open func(network.QuestState)) {
 	if msg := questErr.Get(); msg != "" {
 		iui.EmptyState(iui.EmptyStateOptions{
-			Icon:  iui.WarningIcon,
+			Icon:  iui.GlyphIcon(icons.MaterialWarning),
 			Title: locales.FailedLoad(),
 			Body:  msg,
 		})
@@ -585,7 +586,7 @@ func (a *App) questsTab(quests *ui.Signal[[]network.QuestState], questErr *ui.Si
 	list := quests.Get()
 	if len(list) == 0 {
 		iui.EmptyState(iui.EmptyStateOptions{
-			Icon:  iui.ChecklistIcon,
+			Icon:  iui.GlyphIcon(icons.MaterialChecklist),
 			Title: locales.NoQuests(),
 		})
 		return
@@ -674,7 +675,7 @@ func (a *App) questCard(q network.QuestState, onClick func()) {
 				))
 			}
 			if q.IsCompleted {
-				iui.CheckCircleIcon.Element(22).Style(s.Of(s.Width(22), s.Height(22), s.TextColor(iui.Primary)))
+				iui.FilledGlyphIcon(icons.MaterialCheckCircle).Element(22).Style(s.Of(s.Width(22), s.Height(22), s.TextColor(iui.Primary)))
 			}
 		})
 		ui.Row().Style(s.Of(
@@ -737,7 +738,7 @@ func c0Locale() string {
 func (a *App) rewardsTab(grants *ui.Signal[[]network.ProgressRewardGrant], grantsErr *ui.Signal[string]) {
 	if msg := grantsErr.Get(); msg != "" {
 		iui.EmptyState(iui.EmptyStateOptions{
-			Icon:  iui.WarningIcon,
+			Icon:  iui.GlyphIcon(icons.MaterialWarning),
 			Title: locales.FailedLoad(),
 			Body:  msg,
 		})
@@ -746,7 +747,7 @@ func (a *App) rewardsTab(grants *ui.Signal[[]network.ProgressRewardGrant], grant
 	list := grants.Get()
 	if len(list) == 0 {
 		iui.EmptyState(iui.EmptyStateOptions{
-			Icon:  iui.WorkspacePremiumIcon,
+			Icon:  iui.GlyphIcon(icons.MaterialWorkspacePremium),
 			Title: locales.NoRewardsYet(),
 		})
 		return
@@ -756,10 +757,10 @@ func (a *App) rewardsTab(grants *ui.Signal[[]network.ProgressRewardGrant], grant
 		for i := range list {
 			g := list[i]
 			isAch := g.DefinitionType == "achievement"
-			icon := iui.ChecklistIcon
+			icon := iui.GlyphIcon(icons.MaterialChecklist)
 			ink := iui.Info
 			if isAch {
-				icon = iui.WorkspacePremiumIcon
+				icon = iui.GlyphIcon(icons.MaterialWorkspacePremium)
 				ink = iui.Warning
 			}
 			card := ui.Column().Style(s.Of(
@@ -816,7 +817,7 @@ func (a *App) badgesTab(
 ) {
 	if msg := badgesErr.Get(); msg != "" {
 		iui.EmptyState(iui.EmptyStateOptions{
-			Icon:  iui.WarningIcon,
+			Icon:  iui.GlyphIcon(icons.MaterialWarning),
 			Title: locales.FailedLoad(),
 			Body:  msg,
 		})
@@ -825,7 +826,7 @@ func (a *App) badgesTab(
 	list := badges.Get()
 	if len(list) == 0 {
 		iui.EmptyState(iui.EmptyStateOptions{
-			Icon:  iui.WorkspacePremiumIcon,
+			Icon:  iui.GlyphIcon(icons.MaterialWorkspacePremium),
 			Title: locales.NoBadges(),
 		})
 		return
@@ -838,7 +839,7 @@ func (a *App) badgesTab(
 			s.Padding(14, 16), s.Radius(iui.RadiusCard), s.Background(iui.CardBg),
 		))
 		intro.Children(func() {
-			iui.InfoIcon.Element(20).Style(s.Of(s.Width(20), s.Height(20), s.TextColor(iui.Dim), s.NoShrink(true)))
+			iui.GlyphIcon(icons.MaterialInfo).Element(20).Style(s.Of(s.Width(20), s.Height(20), s.TextColor(iui.Dim), s.NoShrink(true)))
 			ui.Text(locales.BadgeInfoDescription()).Style(s.Of(
 				s.Font(iui.FontSans), s.FontSize(13), s.LineHeight(1.35), s.TextColor(iui.Dim), s.Grow(1),
 			))
@@ -848,7 +849,7 @@ func (a *App) badgesTab(
 			name := b.DisplayLabel()
 			desc := b.Caption
 			ink := iui.Dim
-			icon := iui.WorkspacePremiumIcon
+			icon := iui.GlyphIcon(icons.MaterialWorkspacePremium)
 			if m, ok := man[b.Type]; ok {
 				if strings.TrimSpace(m.Label) != "" {
 					name = m.Label
@@ -892,10 +893,10 @@ func (a *App) badgesTab(
 						ui.Box().Style(s.Of(
 							s.Padding(6, 9), s.Radius(10), s.Background(iui.Primary.Alpha(0.12)),
 						)).Children(func() {
-							iui.CheckIcon.Element(17).Style(s.Of(s.Width(17), s.Height(17), s.TextColor(iui.Primary)))
+							iui.GlyphIcon(icons.MaterialCheck).Element(17).Style(s.Of(s.Width(17), s.Height(17), s.TextColor(iui.Primary)))
 						})
 					} else {
-						iui.PillButton(locales.Activate(), iui.CheckIcon, iui.ButtonOptions{
+						iui.PillButton(locales.Activate(), iui.GlyphIcon(icons.MaterialCheck), iui.ButtonOptions{
 							Size:    iui.SizeSmall,
 							OnClick: func() { activate(b.ID) },
 						})
@@ -1007,10 +1008,10 @@ func (a *App) progressDetailHeader(
 			s.Font(iui.FontSans), s.FontSize(13), s.FontWeight(s.Semibold), s.TextColor(iui.BaseContent),
 		))
 		for _, stage := range stages {
-			ic := iui.CheckCircleIcon
+			ic := iui.FilledGlyphIcon(icons.MaterialCheckCircle)
 			ink := iui.Primary
 			if !stage.IsCompleted {
-				ic = iui.RadioButtonUncheckedIcon
+				ic = iui.GlyphIcon(icons.MaterialRadioButtonUnchecked)
 				ink = iui.Dim
 			}
 			ui.Row().Style(s.Of(
@@ -1165,14 +1166,14 @@ func (a *App) levelingPage(wide func() bool) {
 		s.Width(s.Fill), s.Height(s.Fill), s.Background(iui.Base100),
 	))
 	page.Children(func() {
-		a.subPageHeader(locales.LevelingTitle(), iui.TrendingUpIcon, nil)
+		a.subPageHeader(locales.LevelingTitle(), iui.GlyphIcon(icons.MaterialTrendingUp), nil)
 
 		host := ui.Box().Style(s.Of(s.Grow(1), s.Width(s.Fill), s.MinHeight(0), s.Align(s.Center)))
 		host.Children(func() {
 			feedColumn(func() {
 				if !canFetch {
 					iui.EmptyState(iui.EmptyStateOptions{
-						Icon:  iui.TrendingUpIcon,
+						Icon:  iui.GlyphIcon(icons.MaterialTrendingUp),
 						Title: locales.SignIn(),
 						Body:  locales.LevelingSignInBody(),
 						Action: func() {
@@ -1294,7 +1295,7 @@ func (a *App) levelingTab(
 		))
 		if msg := errMsg.Get(); msg != "" {
 			iui.EmptyState(iui.EmptyStateOptions{
-				Icon:  iui.WarningIcon,
+				Icon:  iui.GlyphIcon(icons.MaterialWarning),
 				Title: locales.FailedLoad(),
 				Body:  msg,
 			})
@@ -1303,7 +1304,7 @@ func (a *App) levelingTab(
 		list := records.Get()
 		if len(list) == 0 {
 			iui.EmptyState(iui.EmptyStateOptions{
-				Icon:  iui.TrendingUpIcon,
+				Icon:  iui.GlyphIcon(icons.MaterialTrendingUp),
 				Title: locales.NoHistoryYet(),
 			})
 			return
@@ -1403,7 +1404,7 @@ func (a *App) socialCreditsTab(
 					))
 					btn.OnClick(func() { infoOpen.Set(true) })
 					btn.Children(func() {
-						iui.InfoIcon.Element(18).Style(s.Of(s.Width(18), s.Height(18), s.TextColor(iui.Dim)))
+						iui.GlyphIcon(icons.MaterialInfo).Element(18).Style(s.Of(s.Width(18), s.Height(18), s.TextColor(iui.Dim)))
 					})
 				})
 				ui.Row().Style(s.Of(
@@ -1460,7 +1461,7 @@ func (a *App) socialCreditsTab(
 
 		if msg := errMsg.Get(); msg != "" {
 			iui.EmptyState(iui.EmptyStateOptions{
-				Icon:  iui.WarningIcon,
+				Icon:  iui.GlyphIcon(icons.MaterialWarning),
 				Title: locales.FailedLoad(),
 				Body:  msg,
 			})
@@ -1470,7 +1471,7 @@ func (a *App) socialCreditsTab(
 		list := records.Get()
 		if len(list) == 0 {
 			iui.EmptyState(iui.EmptyStateOptions{
-				Icon:  iui.FavoriteIcon,
+				Icon:  iui.FilledGlyphIcon(icons.MaterialFavorite),
 				Title: locales.NoHistoryYet(),
 			})
 			return

@@ -4,6 +4,7 @@ import (
 	"solian/locales"
 
 	"src.solsynth.dev/islandui/iuf/blueprints/iui"
+	"src.solsynth.dev/islandui/iuf/icons"
 	s "src.solsynth.dev/islandui/iuf/style"
 	"src.solsynth.dev/islandui/iuf/ui"
 )
@@ -46,7 +47,7 @@ func (a *App) nestedAccountPage(wide func() bool, content func()) {
 					content()
 					return
 				}
-				splitPaneEmptyMedallion(iui.UserIcon, locales.NavAccount())
+				splitPaneEmptyMedallion(iui.GlyphIcon(icons.MaterialPerson), locales.NavAccount())
 			})
 		})
 	})

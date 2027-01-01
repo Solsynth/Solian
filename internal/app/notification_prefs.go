@@ -8,6 +8,7 @@ import (
 	"solian/locales"
 
 	"src.solsynth.dev/islandui/iuf/blueprints/iui"
+	"src.solsynth.dev/islandui/iuf/icons"
 	s "src.solsynth.dev/islandui/iuf/style"
 	"src.solsynth.dev/islandui/iuf/ui"
 )
@@ -100,11 +101,11 @@ func notificationPrefInk(pref int) s.Color {
 func notificationPrefIcon(pref int) iui.Icon {
 	switch pref {
 	case 1:
-		return iui.NotificationsOffIcon
+		return iui.GlyphIcon(icons.MaterialNotificationsOff)
 	case 2:
-		return iui.BlockIcon
+		return iui.GlyphIcon(icons.MaterialBlock)
 	}
-	return iui.NotificationsIcon
+	return iui.GlyphIcon(icons.MaterialNotifications)
 }
 
 func (a *App) openNotificationPrefs(ns *notificationPrefsState, c *ui.Context, tab string) {
@@ -170,7 +171,7 @@ func (a *App) notificationPrefsDialog(ns *notificationPrefsState, c *ui.Context)
 					subs := ns.subs.Get()
 					if len(subs) == 0 {
 						iui.EmptyState(iui.EmptyStateOptions{
-							Icon:  iui.NotificationsIcon,
+							Icon:  iui.GlyphIcon(icons.MaterialNotifications),
 							Title: locales.NotificationSubscriptionsEmpty(),
 						})
 						return
@@ -232,7 +233,7 @@ func (a *App) notificationPrefsDialog(ns *notificationPrefsState, c *ui.Context)
 				)
 			}
 			ui.Box().Style(s.Of(s.Width(s.Fill), s.Height(1), s.Background(iui.LineSoft), s.MarginY(4)))
-			a.notificationOptionRow(iui.RefreshIcon, locales.NotificationResetToDefault(),
+			a.notificationOptionRow(iui.GlyphIcon(icons.MaterialRefresh), locales.NotificationResetToDefault(),
 				locales.NotificationResetHint(), iui.Dim, false,
 				func() { a.setNotificationPreference(ns, c, ns.editTopic.Peek(), 0, true) })
 		})
@@ -365,7 +366,7 @@ func (a *App) notificationTopicRow(ns *notificationPrefsState, c *ui.Context, to
 				s.Font(iui.FontSans), s.FontSize(11.5), s.FontWeight(s.Semibold), s.TextColor(ink),
 			))
 		})
-		iui.ChevronRightIcon.Element(18).Style(s.Of(s.Width(18), s.Height(18), s.TextColor(iui.Faint)))
+		iui.GlyphIcon(icons.MaterialChevronRight).Element(18).Style(s.Of(s.Width(18), s.Height(18), s.TextColor(iui.Faint)))
 	})
 }
 
@@ -446,7 +447,7 @@ func (a *App) notificationOptionRow(icon iui.Icon, title, subtitle string, ink s
 			))
 		})
 		if selected {
-			iui.CheckIcon.Element(18).Style(s.Of(s.Width(18), s.Height(18), s.TextColor(iui.Primary)))
+			iui.GlyphIcon(icons.MaterialCheck).Element(18).Style(s.Of(s.Width(18), s.Height(18), s.TextColor(iui.Primary)))
 		}
 	})
 }

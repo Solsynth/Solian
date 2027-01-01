@@ -8,6 +8,7 @@ import (
 	"solian/locales"
 
 	"src.solsynth.dev/islandui/iuf/blueprints/iui"
+	"src.solsynth.dev/islandui/iuf/icons"
 	s "src.solsynth.dev/islandui/iuf/style"
 	"src.solsynth.dev/islandui/iuf/ui"
 )
@@ -350,14 +351,14 @@ func (a *App) relationshipsPage(wide func() bool) {
 		s.Width(s.Fill), s.Height(s.Fill), s.Background(iui.Base100),
 	))
 	page.Children(func() {
-		a.subPageHeader(locales.RelationshipsTitle(), iui.UsersIcon, nil)
+		a.subPageHeader(locales.RelationshipsTitle(), iui.GlyphIcon(icons.MaterialGroup), nil)
 
 		host := ui.Box().Style(s.Of(s.Grow(1), s.Width(s.Fill), s.MinHeight(0), s.Align(s.Center)))
 		host.Children(func() {
 			feedColumn(func() {
 				if !canFetch {
 					iui.EmptyState(iui.EmptyStateOptions{
-						Icon:  iui.UsersIcon,
+						Icon:  iui.GlyphIcon(icons.MaterialGroup),
 						Title: locales.SignIn(),
 						Body:  locales.RelationshipsSignInBody(),
 						Action: func() {
@@ -372,7 +373,7 @@ func (a *App) relationshipsPage(wide func() bool) {
 				sv := iui.ScrollView(iui.ScrollOptions{Extent: 28, Color: iui.Base100}, func() {
 					ui.Column().Style(s.Of(s.Width(s.Fill), s.Padding(4, 0, 28, 0), s.Gap(0))).Children(func() {
 						// Add friend row.
-						a.relationshipActionRow(iui.PersonAddIcon, locales.AddFriend(), locales.AddFriendHint(), func() {
+						a.relationshipActionRow(iui.GlyphIcon(icons.MaterialPersonAdd), locales.AddFriend(), locales.AddFriendHint(), func() {
 							searchQuery.Set("")
 							searchResults.Set(nil)
 							searchEmpty.Set(false)
@@ -384,7 +385,7 @@ func (a *App) relationshipsPage(wide func() bool) {
 							if n == 0 {
 								return
 							}
-							a.relationshipActionRow(iui.SendIcon, locales.FriendRequests(), locales.FriendRequestsHint(n), func() {
+							a.relationshipActionRow(iui.GlyphIcon(icons.MaterialSend), locales.FriendRequests(), locales.FriendRequestsHint(n), func() {
 								requestsOpen.Set(true)
 							})
 						})
@@ -397,7 +398,7 @@ func (a *App) relationshipsPage(wide func() bool) {
 							}
 							if msg := errMsg.Get(); msg != "" {
 								iui.EmptyState(iui.EmptyStateOptions{
-									Icon:  iui.WarningIcon,
+									Icon:  iui.GlyphIcon(icons.MaterialWarning),
 									Title: locales.FailedLoad(),
 									Body:  msg,
 									Action: func() {
@@ -413,7 +414,7 @@ func (a *App) relationshipsPage(wide func() bool) {
 							if len(items) == 0 {
 								ui.Box().Style(s.Of(s.Width(s.Fill), s.PaddingTop(24))).Children(func() {
 									iui.EmptyState(iui.EmptyStateOptions{
-										Icon:  iui.UsersIcon,
+										Icon:  iui.GlyphIcon(icons.MaterialGroup),
 										Title: locales.NoRelationships(),
 									})
 								})
@@ -523,7 +524,7 @@ func (a *App) relationshipsPage(wide func() bool) {
 										s.Font(iui.FontSans), s.FontSize(12), s.TextColor(iui.Dim), s.SingleLine(true),
 									))
 								})
-								iui.PersonAddIcon.Element(18).Style(s.Of(
+								iui.GlyphIcon(icons.MaterialPersonAdd).Element(18).Style(s.Of(
 									s.Width(18), s.Height(18), s.TextColor(iui.Primary), s.NoShrink(true),
 								))
 							})
@@ -585,7 +586,7 @@ func (a *App) relationshipsPage(wide func() bool) {
 				muted := rel.Status == network.RelationshipMuted
 				ui.Column().Style(s.Of(s.Width(s.Fill), s.Padding(6, 8, 12, 8), s.Gap(2))).Children(func() {
 					if isMute && muted {
-						a.expiryOption(iui.NotificationsIcon, locales.UnmuteUser(), "", func() {
+						a.expiryOption(iui.GlyphIcon(icons.MaterialNotifications), locales.UnmuteUser(), "", func() {
 							expiryOpen.Set(false)
 							unmute(*rel)
 						})
@@ -603,7 +604,7 @@ func (a *App) relationshipsPage(wide func() bool) {
 					}
 					for _, d := range durations {
 						opt := d
-						a.expiryOption(iui.ScheduleIcon, opt.label, "", func() {
+						a.expiryOption(iui.GlyphIcon(icons.MaterialSchedule), opt.label, "", func() {
 							expiryOpen.Set(false)
 							if isMute {
 								doMute(*rel, opt.value)
@@ -803,14 +804,14 @@ func (a *App) relationshipRow(rel network.Relationship, myID string, act *relati
 			switch {
 			case isPending:
 				if act.onAccept != nil {
-					headerIcon(locales.AcceptRequest(), iui.CheckIcon, act.onAccept)
+					headerIcon(locales.AcceptRequest(), iui.GlyphIcon(icons.MaterialCheck), act.onAccept)
 				}
 				if act.onDecline != nil {
-					headerIcon(locales.DeclineRequest(), iui.CloseIcon, act.onDecline)
+					headerIcon(locales.DeclineRequest(), iui.GlyphIcon(icons.MaterialClose), act.onDecline)
 				}
 			case isWaiting:
 				if act.onCancel != nil {
-					headerIcon(locales.CancelRequest(), iui.CloseIcon, act.onCancel)
+					headerIcon(locales.CancelRequest(), iui.GlyphIcon(icons.MaterialClose), act.onCancel)
 				}
 			default:
 				if act != nil && (act.onToggleClose != nil || act.onBlock != nil || act.onUnblock != nil || act.onMute != nil || act.onAlias != nil || act.onDelete != nil) {
@@ -853,7 +854,7 @@ func (a *App) relationshipRow(rel network.Relationship, myID string, act *relati
 						}
 					})
 					more.Children(func() {
-						iui.MoreVerticalIcon.Element(20).Style(s.Of(
+						iui.GlyphIcon(icons.MaterialMoreVert).Element(20).Style(s.Of(
 							s.Width(20), s.Height(20), s.TextColor(iui.Dim),
 						))
 					})

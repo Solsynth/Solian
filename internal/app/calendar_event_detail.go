@@ -12,6 +12,7 @@ import (
 
 	"src.solsynth.dev/islandui/iuf/blueprints/iui"
 	"src.solsynth.dev/islandui/iuf/i18n"
+	"src.solsynth.dev/islandui/iuf/icons"
 	s "src.solsynth.dev/islandui/iuf/style"
 	"src.solsynth.dev/islandui/iuf/ui"
 	"src.solsynth.dev/islandui/iuf/ui/netimage"
@@ -127,10 +128,10 @@ func (a *App) calendarEventDetailPage(name, eventID string, wide func() bool) {
 					if _, ok := a.session.source.(CalendarSubscriptionSource); ok {
 						subscribed := slices.Contains(subIDs.Get(), ev.AccountID)
 						label := locales.CalendarEventSubscribe()
-						icon := iui.NotificationsIcon
+						icon := iui.GlyphIcon(icons.MaterialNotifications)
 						if subscribed {
 							label = locales.CalendarEventUnsubscribe()
-							icon = iui.CheckCircleIcon
+							icon = iui.FilledGlyphIcon(icons.MaterialCheckCircle)
 						}
 						calendarHeaderIcon(label, icon, func() {
 							src, ok := a.session.source.(CalendarSubscriptionSource)
@@ -164,10 +165,10 @@ func (a *App) calendarEventDetailPage(name, eventID string, wide func() bool) {
 				}
 				if isOwner(ev) {
 					evCopy := *ev
-					calendarHeaderIcon(locales.Edit(), iui.EditIcon, func() {
+					calendarHeaderIcon(locales.Edit(), iui.GlyphIcon(icons.MaterialEdit), func() {
 						ed.openEditor(&evCopy, evCopy.StartTime.Local())
 					})
-					calendarHeaderIcon(locales.Delete(), iui.DeleteIcon, func() {
+					calendarHeaderIcon(locales.Delete(), iui.GlyphIcon(icons.MaterialDelete), func() {
 						confirmDelete.Set(true)
 					})
 				}
@@ -188,7 +189,7 @@ func (a *App) calendarEventDetailPage(name, eventID string, wide func() bool) {
 							}
 							if errText := errSig.Get(); errText != "" {
 								iui.EmptyState(iui.EmptyStateOptions{
-									Icon:  iui.WarningIcon,
+									Icon:  iui.GlyphIcon(icons.MaterialWarning),
 									Title: locales.CalendarEventUnavailable(),
 									Body:  errText,
 								})
@@ -247,7 +248,7 @@ func (a *App) calendarEventDetailContent(ev *network.UserCalendarEvent) {
 						s.Width(64), s.Height(64), s.Radius(32), s.NoShrink(true),
 						s.Background(iui.PrimarySoft), s.Align(s.Center), s.Justify(s.Center),
 					)).Children(func() {
-						iui.CalendarMonthIcon.Element(32).Style(s.Of(s.Width(32), s.Height(32), s.TextColor(iui.Primary)))
+						iui.GlyphIcon(icons.MaterialCalendarMonth).Element(32).Style(s.Of(s.Width(32), s.Height(32), s.TextColor(iui.Primary)))
 					})
 				}
 				ui.Column().Style(s.Of(s.Grow(1), s.MinWidth(0), s.Gap(4))).Children(func() {
@@ -299,7 +300,7 @@ func (a *App) calendarEventDetailContent(ev *network.UserCalendarEvent) {
 							}
 						}
 						ui.Row().Style(s.Of(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(5))).Children(func() {
-							iui.ScheduleIcon.Element(14).Style(s.Of(s.Width(14), s.Height(14), s.TextColor(iui.Dim)))
+							iui.GlyphIcon(icons.MaterialSchedule).Element(14).Style(s.Of(s.Width(14), s.Height(14), s.TextColor(iui.Dim)))
 							ui.Text(timeText).Style(s.Of(
 								s.Font(iui.FontSans), s.FontSize(12.5), s.TextColor(iui.Dim),
 							))
@@ -316,15 +317,15 @@ func (a *App) calendarEventDetailContent(ev *network.UserCalendarEvent) {
 			// Properties.
 			ui.Column().Style(s.Of(s.Width(s.Fill), s.Gap(8))).Children(func() {
 				if loc := strings.TrimSpace(ev.Location); loc != "" {
-					calendarDetailProperty(iui.LocationIcon, locales.EventLocation(), loc)
+					calendarDetailProperty(iui.GlyphIcon(icons.MaterialLocationOn), locales.EventLocation(), loc)
 				}
 				calendarDetailProperty(calendarVisibilityIcon(ev.Visibility), locales.EventVisibility(),
 					calendarVisibilityLabel(ev.Visibility))
 				if rec := calendarRecurrenceLabel(ev.Recurrence); rec != "" {
-					calendarDetailProperty(iui.BoostIcon, locales.EventRecurrence(), rec)
+					calendarDetailProperty(iui.GlyphIcon(icons.MaterialRepeat), locales.EventRecurrence(), rec)
 				}
 				if ev.Account != nil {
-					calendarDetailProperty(iui.UserIcon, locales.EventUserEvents(), ev.Account.DisplayName())
+					calendarDetailProperty(iui.GlyphIcon(icons.MaterialPerson), locales.EventUserEvents(), ev.Account.DisplayName())
 				}
 				if len(ev.Tags) > 0 {
 					ui.Row().Style(s.Of(s.Direction(s.Horizontal), s.Wrap(true), s.Gap(6))).Children(func() {

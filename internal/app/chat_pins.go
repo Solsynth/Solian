@@ -9,6 +9,7 @@ import (
 	"solian/locales"
 
 	"src.solsynth.dev/islandui/iuf/blueprints/iui"
+	"src.solsynth.dev/islandui/iuf/icons"
 	s "src.solsynth.dev/islandui/iuf/style"
 	"src.solsynth.dev/islandui/iuf/ui"
 )
@@ -140,9 +141,9 @@ func (a *App) chatPinsPage(roomID string, wide func() bool) {
 		s.Width(s.Fill), s.Height(s.Fill), s.Background(iui.Base100),
 	))
 	page.Children(func() {
-		a.subPageHeader(locales.ChatPinnedMessages(), iui.PushPinIcon, func() {
+		a.subPageHeader(locales.ChatPinnedMessages(), iui.FilledGlyphIcon(icons.MaterialPushPin), func() {
 			if canFetch {
-				headerIcon(locales.Refresh(), iui.RefreshIcon, func() { load(false) })
+				headerIcon(locales.Refresh(), iui.GlyphIcon(icons.MaterialRefresh), func() { load(false) })
 			}
 		})
 
@@ -151,7 +152,7 @@ func (a *App) chatPinsPage(roomID string, wide func() bool) {
 			feedColumn(func() {
 				if !canFetch {
 					iui.EmptyState(iui.EmptyStateOptions{
-						Icon:  iui.PushPinIcon,
+						Icon:  iui.FilledGlyphIcon(icons.MaterialPushPin),
 						Title: locales.ChatSignInTitle(),
 						Body:  locales.ChatSignInBody(),
 						Action: func() {
@@ -171,7 +172,7 @@ func (a *App) chatPinsPage(roomID string, wide func() bool) {
 								iui.LoadingSkeleton(iui.SkeletonOptions{Variant: iui.SkeletonFeed, Rows: 4})
 							case loadErr.Get() != "" && len(pins.Get()) == 0:
 								iui.EmptyState(iui.EmptyStateOptions{
-									Icon:  iui.WarningIcon,
+									Icon:  iui.GlyphIcon(icons.MaterialWarning),
 									Title: locales.FailedLoad(),
 									Body:  loadErr.Get(),
 									Action: func() {
@@ -183,7 +184,7 @@ func (a *App) chatPinsPage(roomID string, wide func() bool) {
 								})
 							case len(pins.Get()) == 0:
 								iui.EmptyState(iui.EmptyStateOptions{
-									Icon:  iui.PushPinIcon,
+									Icon:  iui.FilledGlyphIcon(icons.MaterialPushPin),
 									Title: locales.ChatNoPinnedMessages(),
 								})
 							default:
@@ -244,7 +245,7 @@ func (a *App) chatPinRow(c *ui.Context, pin network.ChatMessagePin, busy bool, o
 		})
 
 		unpinLabel := locales.ChatUnpinMessage()
-		iui.IconButton(unpinLabel, iui.PushPinIcon, iui.ButtonOptions{
+		iui.IconButton(unpinLabel, iui.FilledGlyphIcon(icons.MaterialPushPin), iui.ButtonOptions{
 			Size:     iui.SizeSmall,
 			Tooltip:  unpinLabel,
 			Disabled: busy || pin.ID == "",
@@ -266,7 +267,7 @@ func (a *App) chatPinnedMessagePreview(m network.ChatMessage) {
 	content := strings.TrimSpace(m.Content)
 	if content == "" && len(m.Attachments) > 0 {
 		ui.Row().Style(s.Of(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(4))).Children(func() {
-			iui.AttachFileIcon.Element(14).Style(s.Of(s.Width(14), s.Height(14), s.TextColor(iui.Dim)))
+			iui.GlyphIcon(icons.MaterialAttachFile).Element(14).Style(s.Of(s.Width(14), s.Height(14), s.TextColor(iui.Dim)))
 			ui.Text(locales.ChatAttachmentsCount(len(m.Attachments))).Style(s.Of(
 				s.Font(iui.FontSans), s.FontSize(12.5), s.TextColor(iui.Dim),
 			))

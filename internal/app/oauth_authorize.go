@@ -10,6 +10,7 @@ import (
 	"solian/locales"
 
 	"src.solsynth.dev/islandui/iuf/blueprints/iui"
+	"src.solsynth.dev/islandui/iuf/icons"
 	s "src.solsynth.dev/islandui/iuf/style"
 	"src.solsynth.dev/islandui/iuf/ui"
 )
@@ -209,9 +210,9 @@ func oauthAuthorizeScopeList(scopes []string) {
 				s.Direction(s.Horizontal), s.Width(s.Fill), s.Align(s.Start), s.Gap(10),
 			))
 			row.Children(func() {
-				icon, ink := iui.CheckCircleIcon, iui.Dim
+				icon, ink := iui.FilledGlyphIcon(icons.MaterialCheckCircle), iui.Dim
 				if full {
-					icon, ink = iui.WarningIcon, iui.Error
+					icon, ink = iui.GlyphIcon(icons.MaterialWarning), iui.Error
 				}
 				ui.Box().Style(s.Of(s.PaddingTop(2), s.NoShrink(true))).Children(func() {
 					icon.Element(16).Style(s.Of(s.Width(16), s.Height(16), s.TextColor(ink)))
@@ -288,7 +289,7 @@ func oauthAuthorizeFailedView(message string, onRetry func()) {
 		oauthAuthorizeMotion, s.Enter(s.Opacity(0), s.Y(6)),
 	)).Children(func() {
 		ui.Box().Style(s.Of(s.PaddingBottom(8))).Children(func() {
-			iui.ErrorIcon.Element(40).Style(s.Of(
+			iui.GlyphIcon(icons.MaterialError).Element(40).Style(s.Of(
 				s.Width(40), s.Height(40), s.TextColor(iui.Faint),
 			))
 		})
@@ -301,7 +302,7 @@ func oauthAuthorizeFailedView(message string, onRetry func()) {
 			s.TextColor(iui.Dim), s.TextAlign(s.Center),
 		))
 		ui.Box().Style(s.Of(s.Width(s.Fill), s.PaddingTop(16))).Children(func() {
-			oauthAuthorizeButton(locales.Retry(), iui.RefreshIcon, oauthAuthorizeButtonOutline, false, false, onRetry)
+			oauthAuthorizeButton(locales.Retry(), iui.GlyphIcon(icons.MaterialRefresh), oauthAuthorizeButtonOutline, false, false, onRetry)
 		})
 	})
 }
@@ -317,8 +318,8 @@ func oauthAuthorizeSignedOutView(onSignIn func()) {
 			s.Width(s.Fill), s.MaxWidth(380), s.Align(s.Stretch), s.Gap(16),
 			oauthAuthorizeMotion, s.Enter(s.Opacity(0), s.Y(6)),
 		)).Children(func() {
-			authFormHeader(iui.LockIcon, locales.AuthorizeAppSignInTitle(), locales.AuthorizeAppSignInHint())
-			oauthAuthorizeButton(locales.SignIn(), iui.LoginIcon, oauthAuthorizeButtonPrimary, false, false, onSignIn)
+			authFormHeader(iui.GlyphIcon(icons.MaterialLock), locales.AuthorizeAppSignInTitle(), locales.AuthorizeAppSignInHint())
+			oauthAuthorizeButton(locales.SignIn(), iui.GlyphIcon(icons.MaterialLogin), oauthAuthorizeButtonPrimary, false, false, onSignIn)
 		})
 	})
 }
@@ -329,12 +330,12 @@ func oauthAuthorizeSignedOutView(onSignIn func()) {
 func oauthAuthorizeResolvedView(c *ui.Context, name string, device bool, outcome, redirect string, onDone func()) {
 	approved := outcome == oauthAuthorizeApproved
 	expired := outcome == oauthAuthorizeExpired
-	circleBg, ink, icon := iui.PrimarySoft, iui.Primary, iui.CheckCircleIcon
+	circleBg, ink, icon := iui.PrimarySoft, iui.Primary, iui.FilledGlyphIcon(icons.MaterialCheckCircle)
 	switch {
 	case expired:
-		circleBg, ink, icon = iui.NeutralTint, iui.Dim, iui.TimerOffIcon
+		circleBg, ink, icon = iui.NeutralTint, iui.Dim, iui.GlyphIcon(icons.MaterialTimerOff)
 	case !approved:
-		circleBg, ink, icon = iui.ErrorTint, iui.Error, iui.CancelIcon
+		circleBg, ink, icon = iui.ErrorTint, iui.Error, iui.GlyphIcon(icons.MaterialCancel)
 	}
 	var title, hint string
 	switch {
@@ -376,7 +377,7 @@ func oauthAuthorizeResolvedView(c *ui.Context, name string, device bool, outcome
 				s.TextColor(iui.Faint), s.TextAlign(s.Center),
 			))
 			ui.Box().Style(s.Of(s.Width(s.Fill), s.PaddingTop(8))).Children(func() {
-				oauthAuthorizeButton(locales.OpenInBrowser(), iui.ExternalIcon, oauthAuthorizeButtonOutline, false, false, func() {
+				oauthAuthorizeButton(locales.OpenInBrowser(), iui.GlyphIcon(icons.MaterialOpenInNew), oauthAuthorizeButtonOutline, false, false, func() {
 					c.OpenURL(redirect)
 				})
 			})
@@ -460,7 +461,7 @@ func (a *App) oauthAuthorizeRequestBody(
 				))
 				home.OnClick(func() { c.OpenURL(homeURI) })
 				home.Children(func() {
-					iui.ExternalIcon.Element(15).Style(s.Of(s.Width(15), s.Height(15), s.NoShrink(true)))
+					iui.GlyphIcon(icons.MaterialOpenInNew).Element(15).Style(s.Of(s.Width(15), s.Height(15), s.NoShrink(true)))
 					ui.Text(homeURI)
 				})
 			}

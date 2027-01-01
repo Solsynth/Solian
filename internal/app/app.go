@@ -14,6 +14,7 @@ import (
 
 	"src.solsynth.dev/islandui/iuf"
 	"src.solsynth.dev/islandui/iuf/blueprints/iui"
+	"src.solsynth.dev/islandui/iuf/icons"
 	s "src.solsynth.dev/islandui/iuf/style"
 	"src.solsynth.dev/islandui/iuf/ui"
 	"src.solsynth.dev/islandui/iuf/ui/markdown"
@@ -417,19 +418,57 @@ func (a *App) View() {
 	a.taskSheetView()
 }
 
+func (a *App) navActive(key string) bool {
+	cur := a.nav.router.Path()
+	switch key {
+	case "dashboard":
+		return cur == pathDashboard
+	case "explore":
+		return cur == pathExplore
+	case "search":
+		return cur == pathSearch
+	case "realms":
+		return cur == pathRealms || pathIsRealmDetail(cur)
+	case "chat":
+		return cur == pathChat
+	case "account":
+		return pathInAccountSection(cur)
+	case "wallet":
+		return pathIsWallet(cur)
+	case "creators":
+		return pathIsCreatorSection(cur)
+	case "tools":
+		return cur == pathSettings || cur == pathAbout
+	}
+	return false
+}
+
+// railItem builds a navigation destination with the outlined glyph inactive
+// and its filled variant active.
+func (a *App) railItem(key, label string, glyph rune) iui.RailItem {
+	return iui.RailItem{
+		Key:        key,
+		Label:      label,
+		Icon:       iui.GlyphIcon(glyph),
+		ActiveIcon: iui.FilledGlyphIcon(glyph),
+		Active:     a.navActive(key),
+	}
+}
+
 func (a *App) rail() {
 	ui.Dynamic(func() {
-		cur := a.nav.router.Path()
+		chat := a.railItem("chat", locales.NavMessages(), icons.MaterialChat)
+		chat.Badge = a.realtime.chatUnread.Get()
 		items := []iui.RailItem{
-			{Key: "dashboard", Label: locales.NavDashboard(), Icon: iui.GridIcon, Active: cur == pathDashboard},
-			{Key: "explore", Label: locales.NavExplore(), Icon: iui.CompassIcon, Active: cur == pathExplore},
-			{Key: "search", Label: locales.NavSearch(), Icon: iui.SearchIcon, Active: cur == pathSearch},
-			{Key: "realms", Label: locales.TabRealms(), Icon: iui.UsersIcon, Active: cur == pathRealms || pathIsRealmDetail(cur)},
-			{Key: "chat", Label: locales.NavMessages(), Icon: iui.ChatListIcon, Badge: a.realtime.chatUnread.Get(), Active: cur == pathChat},
-			a.accountNavItem(pathInAccountSection(cur)),
-			{Key: "wallet", Label: locales.NavWallet(), Icon: iui.WalletIcon, Active: pathIsWallet(cur)},
-			{Key: "creators", Label: locales.CreatorHubTitle(), Icon: iui.ToolsIcon, Active: pathIsCreatorSection(cur)},
-			{Key: "tools", Label: locales.SettingsTitle(), Icon: iui.SlidersIcon, Active: cur == pathSettings || cur == pathAbout},
+			a.railItem("dashboard", locales.NavDashboard(), icons.MaterialGridView),
+			a.railItem("explore", locales.NavExplore(), icons.MaterialExplore),
+			a.railItem("search", locales.NavSearch(), icons.MaterialSearch),
+			a.railItem("realms", locales.TabRealms(), icons.MaterialGroup),
+			chat,
+			a.accountNavItem(a.navActive("account")),
+			a.railItem("wallet", locales.NavWallet(), icons.MaterialAccountBalanceWallet),
+			a.railItem("creators", locales.CreatorHubTitle(), icons.MaterialBuild),
+			a.railItem("tools", locales.SettingsTitle(), icons.MaterialTune),
 		}
 		iui.NavRail(items, a.onNav, iui.NavRailOptions{Footer: func() {
 			btn := ui.ButtonBase().Label(locales.NavMenu()).Tooltip(locales.NavMenu()).
@@ -444,7 +483,7 @@ func (a *App) rail() {
 				))
 			btn.OnClick(func() { a.onNav(iui.RailItem{Key: "menu", Label: locales.NavMenu()}) })
 			btn.Children(func() {
-				iui.MenuIcon.Element(21).Style(s.Of(s.Width(21), s.Height(21), s.TextColor(iui.BaseContent)))
+				iui.GlyphIcon(icons.MaterialMenu).Element(21).Style(s.Of(s.Width(21), s.Height(21), s.TextColor(iui.BaseContent)))
 			})
 		}})
 	})
@@ -453,11 +492,12 @@ func (a *App) rail() {
 func (a *App) accountNavItem(active bool) iui.RailItem {
 	me := a.session.me.Get()
 	item := iui.RailItem{
-		Key:    "account",
-		Label:  locales.NavAccount(),
-		Icon:   iui.AccountCircleIcon,
-		Badge:  a.realtime.notifUnread.Get(),
-		Active: active,
+		Key:        "account",
+		Label:      locales.NavAccount(),
+		Icon:       iui.GlyphIcon(icons.MaterialAccountCircle),
+		ActiveIcon: iui.FilledGlyphIcon(icons.MaterialAccountCircle),
+		Badge:      a.realtime.notifUnread.Get(),
+		Active:     active,
 	}
 	if me != nil {
 		name := me.DisplayName()
@@ -474,12 +514,13 @@ func (a *App) accountNavItem(active bool) iui.RailItem {
 }
 
 func (a *App) bottomItems() []iui.RailItem {
-	cur := a.nav.router.Path()
+	chat := a.railItem("chat", locales.NavMessages(), icons.MaterialChat)
+	chat.Badge = a.realtime.chatUnread.Get()
 	return []iui.RailItem{
-		{Key: "dashboard", Label: locales.NavDashboard(), Icon: iui.GridIcon, Active: cur == pathDashboard},
-		{Key: "explore", Label: locales.NavExplore(), Icon: iui.CompassIcon, Active: cur == pathExplore},
-		{Key: "chat", Label: locales.NavMessages(), Icon: iui.ChatListIcon, Badge: a.realtime.chatUnread.Get(), Active: cur == pathChat},
-		a.accountNavItem(pathInAccountSection(cur)),
+		a.railItem("dashboard", locales.NavDashboard(), icons.MaterialGridView),
+		a.railItem("explore", locales.NavExplore(), icons.MaterialExplore),
+		chat,
+		a.accountNavItem(a.navActive("account")),
 	}
 }
 
@@ -582,7 +623,7 @@ func (a *App) page(wide func() bool) {
 				navMotion,
 			))
 			fabHost.Children(func() {
-				iui.Fab(locales.Compose(), iui.EditIcon, a.openCompose)
+				iui.Fab(locales.Compose(), iui.GlyphIcon(icons.MaterialEdit), a.openCompose)
 			})
 		})
 
@@ -608,29 +649,35 @@ func (a *App) page(wide func() bool) {
 				ui.Column().Style(s.Of(s.Width(s.Fill), s.Gap(2))).Children(func() {
 					for _, item := range []struct {
 						key, label string
-						icon       iui.Icon
+						glyph      rune
 					}{
-						{"explore", locales.NavExplore(), iui.CompassIcon},
-						{"search", locales.NavSearch(), iui.SearchIcon},
-						{"realms", locales.TabRealms(), iui.UsersIcon},
-						{"categories", locales.CategoriesAndTags(), iui.CategoryIcon},
-						{"creators", locales.CreatorHubTitle(), iui.ToolsIcon},
-						{"tools", locales.SettingsTitle(), iui.SlidersIcon},
+						{"explore", locales.NavExplore(), icons.MaterialExplore},
+						{"search", locales.NavSearch(), icons.MaterialSearch},
+						{"realms", locales.TabRealms(), icons.MaterialGroup},
+						{"categories", locales.CategoriesAndTags(), icons.MaterialCategory},
+						{"creators", locales.CreatorHubTitle(), icons.MaterialBuild},
+						{"tools", locales.SettingsTitle(), icons.MaterialTune},
 					} {
 						it := item
+						active := a.navActive(it.key)
+						icon := iui.GlyphIcon(it.glyph)
+						if active {
+							icon = iui.FilledGlyphIcon(it.glyph)
+						}
 						row := ui.ButtonBase().Label(it.label).Style(s.Of(
 							s.Width(s.Fill), s.Height(40), s.Padding(0, 10), s.Gap(10),
 							s.Direction(s.Horizontal), s.Align(s.Center), s.Justify(s.Start),
 							s.Radius(iui.RadiusControl), s.Background(s.Transparent),
 							s.TextColor(iui.Dim), s.Font(iui.FontSans), s.FontSize(13),
 							s.Hover(s.Background(iui.PillBg), s.TextColor(iui.BaseContent)),
+							s.When(active, s.Background(iui.RailActiveBg), s.TextColor(iui.RailActiveInk)),
 							iui.ButtonMotion,
 						))
 						row.OnClick(func() {
 							a.onNav(iui.RailItem{Key: it.key, Label: it.label})
 						})
 						row.Children(func() {
-							it.icon.Element(18).Style(s.Of(s.Width(18), s.Height(18)))
+							icon.Element(18).Style(s.Of(s.Width(18), s.Height(18)))
 							ui.Text(it.label)
 						})
 					}

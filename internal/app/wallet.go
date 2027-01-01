@@ -9,6 +9,7 @@ import (
 	"solian/locales"
 
 	"src.solsynth.dev/islandui/iuf/blueprints/iui"
+	"src.solsynth.dev/islandui/iuf/icons"
 	s "src.solsynth.dev/islandui/iuf/style"
 	"src.solsynth.dev/islandui/iuf/ui"
 )
@@ -41,14 +42,14 @@ func (a *App) walletPage(wide func() bool) {
 		s.Width(s.Fill), s.Height(s.Fill), s.Background(iui.Base100),
 	))
 	page.Children(func() {
-		a.subPageHeader(locales.NavWallet(), iui.WalletIcon, func() {
+		a.subPageHeader(locales.NavWallet(), iui.GlyphIcon(icons.MaterialAccountBalanceWallet), func() {
 			if authed {
 				ui.Dynamic(func() {
 					label := locales.WalletHideBalance()
 					if !balanceVisible.Get() {
 						label = locales.WalletShowBalance()
 					}
-					headerIcon(label, iui.ViewIcon, func() {
+					headerIcon(label, iui.GlyphIcon(icons.MaterialVisibility), func() {
 						balanceVisible.Set(!balanceVisible.Peek())
 					})
 				})
@@ -60,7 +61,7 @@ func (a *App) walletPage(wide func() bool) {
 			feedColumn(func() {
 				if !authed || !hasSource {
 					iui.EmptyState(iui.EmptyStateOptions{
-						Icon:  iui.WalletIcon,
+						Icon:  iui.GlyphIcon(icons.MaterialAccountBalanceWallet),
 						Title: locales.WalletSignInTitle(),
 						Body:  locales.WalletSignInBody(),
 						Action: func() {
@@ -77,7 +78,7 @@ func (a *App) walletPage(wide func() bool) {
 				sv := iui.ScrollView(iui.ScrollOptions{Extent: 28, Color: iui.Base100}, func() {
 					ui.Errored(func(err error, reset func()) {
 						iui.EmptyState(iui.EmptyStateOptions{
-							Icon:  iui.WarningIcon,
+							Icon:  iui.GlyphIcon(icons.MaterialWarning),
 							Title: locales.NavWallet(),
 							Body:  err.Error(),
 							Action: func() {
@@ -131,7 +132,7 @@ func (a *App) walletPage(wide func() bool) {
 														s.Width(28), s.Height(28), s.Radius(9),
 														s.Background(iui.PrimarySoft), s.Align(s.Center), s.Justify(s.Center),
 													)).Children(func() {
-														iui.WalletIcon.Element(16).Style(s.Of(s.Width(16), s.Height(16), s.TextColor(iui.Primary)))
+														iui.GlyphIcon(icons.MaterialAccountBalanceWallet).Element(16).Style(s.Of(s.Width(16), s.Height(16), s.TextColor(iui.Primary)))
 													})
 													ui.Text(label).Style(s.Of(
 														s.Font(iui.FontSans), s.FontSize(14), s.FontWeight(s.Semibold), s.TextColor(iui.Dim),
@@ -173,7 +174,7 @@ func (a *App) walletPage(wide func() bool) {
 											list := d.Funds
 											if len(list) == 0 {
 												iui.EmptyState(iui.EmptyStateOptions{
-													Icon:  iui.WalletIcon,
+													Icon:  iui.GlyphIcon(icons.MaterialAccountBalanceWallet),
 													Title: locales.WalletEmptyFunds(),
 												})
 												return
@@ -187,7 +188,7 @@ func (a *App) walletPage(wide func() bool) {
 											list := d.Orders
 											if len(list) == 0 {
 												iui.EmptyState(iui.EmptyStateOptions{
-													Icon:  iui.WalletIcon,
+													Icon:  iui.GlyphIcon(icons.MaterialAccountBalanceWallet),
 													Title: locales.WalletEmptyOrders(),
 												})
 												return
@@ -227,7 +228,7 @@ func (a *App) walletPage(wide func() bool) {
 											list := d.Txs
 											if len(list) == 0 {
 												iui.EmptyState(iui.EmptyStateOptions{
-													Icon:  iui.WalletIcon,
+													Icon:  iui.GlyphIcon(icons.MaterialAccountBalanceWallet),
 													Title: locales.WalletEmptyTransactions(),
 												})
 												return
@@ -304,7 +305,7 @@ func (a *App) transactionDetailPage(id string, initial network.Transaction, wide
 		s.Width(s.Fill), s.Height(s.Fill), s.Background(iui.Base100),
 	))
 	page.Children(func() {
-		a.subPageHeader(locales.TransactionDetails(), iui.WalletIcon, nil)
+		a.subPageHeader(locales.TransactionDetails(), iui.GlyphIcon(icons.MaterialAccountBalanceWallet), nil)
 
 		host := ui.Box().Style(s.Of(s.Grow(1), s.Width(s.Fill), s.MinHeight(0), s.Align(s.Center)))
 		host.Children(func() {

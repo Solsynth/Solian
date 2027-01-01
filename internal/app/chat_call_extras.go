@@ -9,6 +9,7 @@ import (
 	"solian/locales"
 
 	"src.solsynth.dev/islandui/iuf/blueprints/iui"
+	"src.solsynth.dev/islandui/iuf/icons"
 	"src.solsynth.dev/islandui/iuf/plugins/screencapture"
 	"src.solsynth.dev/islandui/iuf/plugins/webrtc"
 	"src.solsynth.dev/islandui/iuf/screen"
@@ -98,7 +99,7 @@ func (v *chatCallView) screenSharePickerDialog() {
 					s.Padding(10, 12), s.Radius(iui.RadiusControl),
 					s.Background(iui.WarningTint), s.BorderWidth(1), s.BorderColor(iui.Warning.Alpha(0.45)),
 				)).Children(func() {
-					iui.WarningIcon.Element(18).Style(s.Of(s.Width(18), s.Height(18), s.TextColor(iui.Warning), s.NoShrink(true)))
+					iui.GlyphIcon(icons.MaterialWarning).Element(18).Style(s.Of(s.Width(18), s.Height(18), s.TextColor(iui.Warning), s.NoShrink(true)))
 					ui.Text("Screen recording permission is required to capture displays and windows.").Style(s.Of(
 						s.Grow(1), s.Font(iui.FontSans), s.FontSize(12.5), s.TextColor(iui.BaseContent),
 					))
@@ -195,7 +196,7 @@ func (v *chatCallView) screenSharePickerDialog() {
 								))
 								btn.OnClick(func() { v.startPickedScreenShare(0, 0) })
 								btn.Children(func() {
-									iui.ScreenShareIcon.Element(20).Style(s.Of(s.Width(20), s.Height(20), s.TextColor(iui.Primary)))
+									iui.GlyphIcon(icons.MaterialScreenShare).Element(20).Style(s.Of(s.Width(20), s.Height(20), s.TextColor(iui.Primary)))
 									ui.Text("Primary Display").Style(s.Of(
 										s.Grow(1), s.Font(iui.FontSans), s.FontSize(13.5), s.FontWeight(s.Semibold),
 										s.TextColor(iui.BaseContent),
@@ -224,7 +225,7 @@ func (v *chatCallView) screenSharePickerDialog() {
 										s.Width(36), s.Height(36), s.Radius(10), s.NoShrink(true),
 										s.Background(iui.PrimarySoft), s.Align(s.Center), s.Justify(s.Center),
 									)).Children(func() {
-										iui.ScreenShareIcon.Element(19).Style(s.Of(s.Width(19), s.Height(19), s.TextColor(iui.Primary)))
+										iui.GlyphIcon(icons.MaterialScreenShare).Element(19).Style(s.Of(s.Width(19), s.Height(19), s.TextColor(iui.Primary)))
 									})
 									ui.Column().Style(s.Of(s.Grow(1), s.MinWidth(0), s.Gap(2))).Children(func() {
 										ui.Text(label).Style(s.Of(
@@ -280,7 +281,7 @@ func (v *chatCallView) screenSharePickerDialog() {
 									s.Width(34), s.Height(34), s.Radius(10), s.NoShrink(true),
 									s.Background(iui.Base200), s.Align(s.Center), s.Justify(s.Center),
 								)).Children(func() {
-									iui.ExternalIcon.Element(17).Style(s.Of(s.Width(17), s.Height(17), s.TextColor(iui.Dim)))
+									iui.GlyphIcon(icons.MaterialOpenInNew).Element(17).Style(s.Of(s.Width(17), s.Height(17), s.TextColor(iui.Dim)))
 								})
 								ui.Column().Style(s.Of(s.Grow(1), s.MinWidth(0), s.Gap(1))).Children(func() {
 									ui.Text(title).Style(s.Of(
@@ -297,7 +298,7 @@ func (v *chatCallView) screenSharePickerDialog() {
 						}
 						if shown == 0 {
 							iui.EmptyState(iui.EmptyStateOptions{
-								Icon:  iui.ScreenShareIcon,
+								Icon:  iui.GlyphIcon(icons.MaterialScreenShare),
 								Title: "No shareable windows found",
 							})
 						}
@@ -361,7 +362,7 @@ func (v *chatCallView) toolsDialog() {
 			tools := callToolParticipants(v.app.calls.state.Get())
 			if len(tools) == 0 {
 				iui.EmptyState(iui.EmptyStateOptions{
-					Icon:  iui.TerminalIcon,
+					Icon:  iui.GlyphIcon(icons.MaterialTerminal),
 					Title: "No tools in call",
 				})
 				return
@@ -378,7 +379,7 @@ func (v *chatCallView) toolsDialog() {
 								s.Width(36), s.Height(36), s.Radius(10), s.NoShrink(true),
 								s.Background(iui.PrimarySoft), s.Align(s.Center), s.Justify(s.Center),
 							)).Children(func() {
-								iui.TerminalIcon.Element(18).Style(s.Of(s.Width(18), s.Height(18), s.TextColor(iui.Primary)))
+								iui.GlyphIcon(icons.MaterialTerminal).Element(18).Style(s.Of(s.Width(18), s.Height(18), s.TextColor(iui.Primary)))
 							})
 							ui.Column().Style(s.Of(s.Grow(1), s.MinWidth(0), s.Gap(2))).Children(func() {
 								ui.Text(p.Name).Style(s.Of(
@@ -394,7 +395,7 @@ func (v *chatCallView) toolsDialog() {
 								))
 							})
 							if p.Speaking {
-								iui.SoundIcon.Element(16).Style(s.Of(s.Width(16), s.Height(16), s.TextColor(iui.Primary)))
+								iui.GlyphIcon(icons.MaterialMusicNote).Element(16).Style(s.Of(s.Width(16), s.Height(16), s.TextColor(iui.Primary)))
 							}
 						})
 					}

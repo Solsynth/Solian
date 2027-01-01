@@ -13,6 +13,7 @@ import (
 	"solian/locales"
 
 	"src.solsynth.dev/islandui/iuf/blueprints/iui"
+	"src.solsynth.dev/islandui/iuf/icons"
 	s "src.solsynth.dev/islandui/iuf/style"
 	"src.solsynth.dev/islandui/iuf/ui"
 	"src.solsynth.dev/islandui/iuf/ui/netimage"
@@ -111,7 +112,7 @@ func (a *App) postLinkEmbedsSection(links []network.PostLinkEmbed) {
 		header.OnClick(func() { expanded.Set(!expanded.Peek()) })
 		header.Children(func() {
 			ui.Row().Style(s.Of(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(6))).Children(func() {
-				iui.ExternalIcon.Element(14).Style(s.Of(s.Width(14), s.Height(14), s.TextColor(iui.Dim)))
+				iui.GlyphIcon(icons.MaterialOpenInNew).Element(14).Style(s.Of(s.Width(14), s.Height(14), s.TextColor(iui.Dim)))
 				ui.Text(locales.EmbedLinks(len(links))).Style(s.Of(
 					s.Font(iui.FontSans), s.FontSize(12.5), s.FontWeight(s.Medium), s.TextColor(iui.Dim),
 				))
@@ -274,7 +275,7 @@ func (a *App) postLinkEmbedFullCard(emb network.PostLinkEmbed) {
 					})
 					fav.Style(s.Of(s.Width(12), s.Height(12), s.Radius(2), s.NoShrink(true)))
 				} else {
-					iui.ExternalIcon.Element(12).Style(s.Of(s.Width(12), s.Height(12), s.TextColor(iui.Faint)))
+					iui.GlyphIcon(icons.MaterialOpenInNew).Element(12).Style(s.Of(s.Width(12), s.Height(12), s.TextColor(iui.Faint)))
 				}
 				ui.Text(host).Style(s.Of(
 					s.Font(iui.FontSans), s.FontSize(11), s.TextColor(iui.Faint), s.SingleLine(true),
@@ -329,19 +330,19 @@ func embedFirstArtwork(m map[string]any) string {
 func pulsarDomainIcon(domain string) iui.Icon {
 	switch strings.ToLower(strings.TrimSpace(domain)) {
 	case "music", "audio":
-		return iui.MusicNoteIcon
+		return iui.GlyphIcon(icons.MaterialMusicNote)
 	case "game", "games":
-		return iui.SportsEsportsIcon
+		return iui.GlyphIcon(icons.MaterialSportsEsports)
 	case "book", "books", "reading":
-		return iui.MenuBookIcon
+		return iui.GlyphIcon(icons.MaterialMenuBook)
 	case "movie", "movies", "film":
-		return iui.MovieIcon
+		return iui.GlyphIcon(icons.MaterialMovie)
 	case "anime", "tv", "show":
-		return iui.LiveTvIcon
+		return iui.GlyphIcon(icons.MaterialLiveTv)
 	case "podcast", "podcasts":
-		return iui.PodcastsIcon
+		return iui.GlyphIcon(icons.MaterialPodcasts)
 	default:
-		return iui.AutoStoriesIcon
+		return iui.GlyphIcon(icons.MaterialAutoStories)
 	}
 }
 
@@ -433,7 +434,7 @@ func (a *App) workStatusEmbedCard(emb map[string]any) {
 								s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(3),
 								s.Padding(2, 8), s.Radius(iui.RadiusCapsule), s.Background(iui.PillBg),
 							)).Children(func() {
-								iui.StarIcon.Element(12).Style(s.Of(s.Width(12), s.Height(12), s.TextColor(iui.Primary)))
+								iui.FilledGlyphIcon(icons.MaterialStar).Element(12).Style(s.Of(s.Width(12), s.Height(12), s.TextColor(iui.Primary)))
 								ui.Textf("%d/10", rating).Style(s.Of(
 									s.Font(iui.FontSans), s.FontSize(11), s.FontWeight(s.Semibold), s.TextColor(iui.BaseContent),
 								))
@@ -511,7 +512,7 @@ func (a *App) locationEmbedCard(emb map[string]any) {
 			s.Width(38), s.Height(38), s.Radius(19), s.Background(iui.RailActiveBg),
 			s.Align(s.Center), s.Justify(s.Center), s.NoShrink(true),
 		)).Children(func() {
-			iui.PublicIcon.Element(20).Style(s.Of(s.Width(20), s.Height(20), s.TextColor(iui.RailActiveInk)))
+			iui.GlyphIcon(icons.MaterialPublic).Element(20).Style(s.Of(s.Width(20), s.Height(20), s.TextColor(iui.RailActiveInk)))
 		})
 		ui.Column().Style(s.Of(s.Grow(1), s.MinWidth(0), s.Gap(2))).Children(func() {
 			ui.Text(displayTitle).Style(s.Of(
@@ -530,7 +531,7 @@ func (a *App) locationEmbedCard(emb map[string]any) {
 			}
 		})
 		if hasCoords {
-			iui.ExternalIcon.Element(16).Style(s.Of(s.Width(16), s.Height(16), s.TextColor(iui.Faint), s.NoShrink(true)))
+			iui.GlyphIcon(icons.MaterialOpenInNew).Element(16).Style(s.Of(s.Width(16), s.Height(16), s.TextColor(iui.Faint), s.NoShrink(true)))
 		}
 	})
 }
@@ -578,7 +579,7 @@ func (a *App) surveyEmbedCard(emb map[string]any) {
 				s.Width(38), s.Height(38), s.Radius(19), s.Background(iui.RailActiveBg),
 				s.Align(s.Center), s.Justify(s.Center), s.NoShrink(true),
 			)).Children(func() {
-				iui.ChecklistIcon.Element(20).Style(s.Of(s.Width(20), s.Height(20), s.TextColor(iui.RailActiveInk)))
+				iui.GlyphIcon(icons.MaterialChecklist).Element(20).Style(s.Of(s.Width(20), s.Height(20), s.TextColor(iui.RailActiveInk)))
 			})
 			ui.Column().Style(s.Of(s.Grow(1), s.MinWidth(0), s.Gap(3))).Children(func() {
 				ui.Text(title).Style(s.Of(
@@ -597,7 +598,7 @@ func (a *App) surveyEmbedCard(emb map[string]any) {
 				}
 			})
 			if answered {
-				iui.CheckCircleIcon.Element(18).Style(s.Of(s.Width(18), s.Height(18), s.TextColor(iui.Primary), s.NoShrink(true)))
+				iui.FilledGlyphIcon(icons.MaterialCheckCircle).Element(18).Style(s.Of(s.Width(18), s.Height(18), s.TextColor(iui.Primary), s.NoShrink(true)))
 			}
 		})
 	})
@@ -652,7 +653,7 @@ func (a *App) fundEmbedCard(emb map[string]any) {
 					s.Width(36), s.Height(36), s.Radius(18), s.Background(iui.RailActiveBg),
 					s.Align(s.Center), s.Justify(s.Center), s.NoShrink(true),
 				)).Children(func() {
-					iui.WalletIcon.Element(18).Style(s.Of(s.Width(18), s.Height(18), s.TextColor(iui.RailActiveInk)))
+					iui.GlyphIcon(icons.MaterialAccountBalanceWallet).Element(18).Style(s.Of(s.Width(18), s.Height(18), s.TextColor(iui.RailActiveInk)))
 				})
 				ui.Column().Style(s.Of(s.Grow(1), s.MinWidth(0), s.Gap(2))).Children(func() {
 					ui.Text(title).Style(s.Of(
@@ -721,7 +722,7 @@ func (a *App) calendarEventEmbedCard(emb map[string]any) {
 				s.Width(38), s.Height(38), s.Radius(19), s.Background(iui.RailActiveBg),
 				s.Align(s.Center), s.Justify(s.Center), s.NoShrink(true),
 			)).Children(func() {
-				iui.CalendarMonthIcon.Element(20).Style(s.Of(s.Width(20), s.Height(20), s.TextColor(iui.RailActiveInk)))
+				iui.GlyphIcon(icons.MaterialCalendarMonth).Element(20).Style(s.Of(s.Width(20), s.Height(20), s.TextColor(iui.RailActiveInk)))
 			})
 			ui.Column().Style(s.Of(s.Grow(1), s.MinWidth(0), s.Gap(2))).Children(func() {
 				ui.Text(title).Style(s.Of(
@@ -762,7 +763,7 @@ func (a *App) notableDayEmbedCard(emb map[string]any) {
 			s.Width(38), s.Height(38), s.Radius(19), s.Background(iui.RailActiveBg),
 			s.Align(s.Center), s.Justify(s.Center), s.NoShrink(true),
 		)).Children(func() {
-			iui.PartyIcon.Element(20).Style(s.Of(s.Width(20), s.Height(20), s.TextColor(iui.RailActiveInk)))
+			iui.GlyphIcon(icons.MaterialCelebration).Element(20).Style(s.Of(s.Width(20), s.Height(20), s.TextColor(iui.RailActiveInk)))
 		})
 		ui.Column().Style(s.Of(s.Grow(1), s.MinWidth(0), s.Gap(2))).Children(func() {
 			ui.Text(title).Style(s.Of(
@@ -782,7 +783,7 @@ func (a *App) unavailableEmbedCard(label string) {
 		s.Padding(10, 14), s.Gap(8),
 		s.Radius(iui.RadiusCard), s.Background(iui.Base200),
 	)).Children(func() {
-		iui.InfoIcon.Element(16).Style(s.Of(s.Width(16), s.Height(16), s.TextColor(iui.Faint)))
+		iui.GlyphIcon(icons.MaterialInfo).Element(16).Style(s.Of(s.Width(16), s.Height(16), s.TextColor(iui.Faint)))
 		ui.Text(label + " · " + locales.EmbedUnavailable()).Style(s.Of(
 			s.Font(iui.FontSans), s.FontSize(12.5), s.TextColor(iui.Faint),
 		))
@@ -841,7 +842,7 @@ func (a *App) inlinePostLinkEmbedCard(postID string) {
 						s.Font(iui.FontSans), s.FontSize(11), s.TextColor(iui.Faint), s.SingleLine(true),
 					))
 				})
-				iui.ExternalIcon.Element(14).Style(s.Of(s.Width(14), s.Height(14), s.TextColor(iui.Faint), s.NoShrink(true)))
+				iui.GlyphIcon(icons.MaterialOpenInNew).Element(14).Style(s.Of(s.Width(14), s.Height(14), s.TextColor(iui.Faint), s.NoShrink(true)))
 			})
 			if title := strings.TrimSpace(lp.Title); title != "" {
 				ui.Text(title).Style(s.Of(
@@ -864,7 +865,7 @@ func (a *App) inlinePostLinkEmbedCard(postID string) {
 				ui.Row().Style(s.Of(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(12))).Children(func() {
 					if lp.RepliesCount > 0 {
 						ui.Row().Style(s.Of(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(4))).Children(func() {
-							iui.ReplyIcon.Element(13).Style(s.Of(s.Width(13), s.Height(13), s.TextColor(iui.Faint)))
+							iui.GlyphIcon(icons.MaterialChatBubble).Element(13).Style(s.Of(s.Width(13), s.Height(13), s.TextColor(iui.Faint)))
 							ui.Text(locales.Replies(lp.RepliesCount)).Style(s.Of(
 								s.Font(iui.FontSans), s.FontSize(11.5), s.TextColor(iui.Faint),
 							))
@@ -872,7 +873,7 @@ func (a *App) inlinePostLinkEmbedCard(postID string) {
 					}
 					if totalReactions > 0 {
 						ui.Row().Style(s.Of(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(4))).Children(func() {
-							iui.SmilePlusIcon.Element(13).Style(s.Of(s.Width(13), s.Height(13), s.TextColor(iui.Faint)))
+							iui.GlyphIcon(icons.MaterialAddReaction).Element(13).Style(s.Of(s.Width(13), s.Height(13), s.TextColor(iui.Faint)))
 							ui.Textf("%d", totalReactions).Style(s.Of(
 								s.Font(iui.FontSans), s.FontSize(11.5), s.TextColor(iui.Faint),
 							))

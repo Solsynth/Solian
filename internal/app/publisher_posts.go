@@ -8,6 +8,7 @@ import (
 	"solian/locales"
 
 	"src.solsynth.dev/islandui/iuf/blueprints/iui"
+	"src.solsynth.dev/islandui/iuf/icons"
 	s "src.solsynth.dev/islandui/iuf/style"
 	"src.solsynth.dev/islandui/iuf/ui"
 )
@@ -170,12 +171,12 @@ func (a *App) publisherPostsPage(publisher string, wide func() bool) {
 		s.Width(s.Fill), s.Height(s.Fill), s.Background(iui.Base100),
 	))
 	page.Children(func() {
-		a.subPageHeader(locales.PublisherPosts(), iui.DescriptionIcon, func() {
+		a.subPageHeader(locales.PublisherPosts(), iui.GlyphIcon(icons.MaterialDescription), func() {
 			if !canFetch {
 				return
 			}
 			ui.Row().Style(s.Of(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(6))).Children(func() {
-				headerIcon(locales.Refresh(), iui.RefreshIcon, func() { load(0, false) })
+				headerIcon(locales.Refresh(), iui.GlyphIcon(icons.MaterialRefresh), func() { load(0, false) })
 				if publisher != "" {
 					iui.Button(locales.Collections(), iui.ButtonOptions{
 						Kind:    iui.KindQuiet,
@@ -190,7 +191,7 @@ func (a *App) publisherPostsPage(publisher string, wide func() bool) {
 			feedColumn(func() {
 				if !canFetch {
 					iui.EmptyState(iui.EmptyStateOptions{
-						Icon:  iui.DescriptionIcon,
+						Icon:  iui.GlyphIcon(icons.MaterialDescription),
 						Title: locales.SignIn(),
 						Body:  locales.PublisherPostsSignInBody(),
 					})
@@ -204,7 +205,7 @@ func (a *App) publisherPostsPage(publisher string, wide func() bool) {
 								iui.LoadingSkeleton(iui.SkeletonOptions{Variant: iui.SkeletonFeed, Rows: 4})
 							case errMsg.Get() != "":
 								iui.EmptyState(iui.EmptyStateOptions{
-									Icon:  iui.WarningIcon,
+									Icon:  iui.GlyphIcon(icons.MaterialWarning),
 									Title: locales.FailedLoad(),
 									Body:  errMsg.Get(),
 									Action: func() {
@@ -216,7 +217,7 @@ func (a *App) publisherPostsPage(publisher string, wide func() bool) {
 								})
 							case len(posts.Get()) == 0:
 								iui.EmptyState(iui.EmptyStateOptions{
-									Icon:  iui.DescriptionIcon,
+									Icon:  iui.GlyphIcon(icons.MaterialDescription),
 									Title: locales.PublisherPostsEmpty(),
 								})
 							default:
@@ -246,9 +247,9 @@ func (a *App) publisherPostsPage(publisher string, wide func() bool) {
 													))
 												}
 												ui.Row().Style(s.Of(s.Direction(s.Horizontal), s.Wrap(true), s.Align(s.Center), s.Gap(6))).Children(func() {
-													surveyStatusPill(iui.ScheduleIcon, absoluteTime(c.Locale(), p.When()), iui.Base300, iui.Dim)
+													surveyStatusPill(iui.GlyphIcon(icons.MaterialSchedule), absoluteTime(c.Locale(), p.When()), iui.Base300, iui.Dim)
 													if p.RepliesCount+p.BoostCount+p.Upvotes > 0 {
-														surveyStatusPill(iui.FireIcon, locales.PublisherPostsEngagement(), iui.Base300, iui.Dim)
+														surveyStatusPill(iui.GlyphIcon(icons.MaterialLocalFireDepartment), locales.PublisherPostsEngagement(), iui.Base300, iui.Dim)
 													}
 												})
 											})
@@ -273,7 +274,7 @@ func (a *App) publisherPostsPage(publisher string, wide func() bool) {
 												}
 											})
 											moreBtn.Children(func() {
-												iui.MoreVerticalIcon.Element(20).Style(s.Of(s.Width(20), s.Height(20), s.TextColor(iui.Dim)))
+												iui.GlyphIcon(icons.MaterialMoreVert).Element(20).Style(s.Of(s.Width(20), s.Height(20), s.TextColor(iui.Dim)))
 											})
 										})
 									})

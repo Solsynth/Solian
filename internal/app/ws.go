@@ -11,6 +11,7 @@ import (
 	"solian/locales"
 
 	"src.solsynth.dev/islandui/iuf/blueprints/iui"
+	"src.solsynth.dev/islandui/iuf/icons"
 	s "src.solsynth.dev/islandui/iuf/style"
 	"src.solsynth.dev/islandui/iuf/ui"
 )
@@ -151,18 +152,18 @@ func (r *realtimeStore) statusPill(c *ui.Context) {
 					bg = s.Hex("#009688")
 					fg = s.Hex("#ffffff")
 					label = locales.WsReconnecting()
-					icon = iui.RefreshIcon
+					icon = iui.GlyphIcon(icons.MaterialRefresh)
 				case network.WSStateUnauthorized:
 					bg = iui.Error
 					fg = iui.ErrorContent
 					label = locales.WsUnauthorized()
-					icon = iui.WarningIcon
+					icon = iui.GlyphIcon(icons.MaterialWarning)
 					interactive = true
 				default:
 					bg = iui.Error
 					fg = iui.ErrorContent
 					label = locales.WsDisconnected()
-					icon = iui.WarningIcon
+					icon = iui.GlyphIcon(icons.MaterialWarning)
 					interactive = true
 				}
 

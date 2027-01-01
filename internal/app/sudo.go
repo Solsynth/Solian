@@ -9,6 +9,7 @@ import (
 	"solian/locales"
 
 	"src.solsynth.dev/islandui/iuf/blueprints/iui"
+	"src.solsynth.dev/islandui/iuf/icons"
 	s "src.solsynth.dev/islandui/iuf/style"
 	"src.solsynth.dev/islandui/iuf/ui"
 )
@@ -229,7 +230,7 @@ func (a *App) sudoPromptDialog(sp *sudoPrompt) {
 								s.Font(iui.FontSans), s.FontSize(13.5), s.FontWeight(s.Semibold),
 								s.TextColor(iui.BaseContent), s.Grow(1),
 							))
-							iui.ChevronRightIcon.Element(18).Style(s.Of(s.Width(18), s.Height(18), s.TextColor(iui.Dim)))
+							iui.GlyphIcon(icons.MaterialChevronRight).Element(18).Style(s.Of(s.Width(18), s.Height(18), s.TextColor(iui.Dim)))
 						})
 					}
 					return

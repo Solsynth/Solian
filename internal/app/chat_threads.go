@@ -9,6 +9,7 @@ import (
 	"solian/locales"
 
 	"src.solsynth.dev/islandui/iuf/blueprints/iui"
+	"src.solsynth.dev/islandui/iuf/icons"
 	s "src.solsynth.dev/islandui/iuf/style"
 	"src.solsynth.dev/islandui/iuf/ui"
 )
@@ -149,9 +150,9 @@ func (a *App) chatThreadPage(roomID, messageID string, wide func() bool) {
 		s.Width(s.Fill), s.Height(s.Fill), s.Background(iui.Base100),
 	))
 	page.Children(func() {
-		a.subPageHeader(locales.ChatThread(), iui.ReplyIcon, func() {
+		a.subPageHeader(locales.ChatThread(), iui.GlyphIcon(icons.MaterialChatBubble), func() {
 			if canFetch {
-				headerIcon(locales.Refresh(), iui.RefreshIcon, func() { load(false) })
+				headerIcon(locales.Refresh(), iui.GlyphIcon(icons.MaterialRefresh), func() { load(false) })
 			}
 		})
 
@@ -160,7 +161,7 @@ func (a *App) chatThreadPage(roomID, messageID string, wide func() bool) {
 			feedColumn(func() {
 				if !canFetch {
 					iui.EmptyState(iui.EmptyStateOptions{
-						Icon:  iui.ReplyIcon,
+						Icon:  iui.GlyphIcon(icons.MaterialChatBubble),
 						Title: locales.ChatSignInTitle(),
 						Body:  locales.ChatSignInBody(),
 						Action: func() {
@@ -181,7 +182,7 @@ func (a *App) chatThreadPage(roomID, messageID string, wide func() bool) {
 								iui.LoadingSkeleton(iui.SkeletonOptions{Variant: iui.SkeletonFeed, Rows: 4})
 							case loadErr.Get() != "" && thread.Get() == nil:
 								iui.EmptyState(iui.EmptyStateOptions{
-									Icon:  iui.WarningIcon,
+									Icon:  iui.GlyphIcon(icons.MaterialWarning),
 									Title: locales.ChatThreadLoadFailed(),
 									Body:  loadErr.Get(),
 									Action: func() {
@@ -196,7 +197,7 @@ func (a *App) chatThreadPage(roomID, messageID string, wide func() bool) {
 								a.chatThreadMessageRow(t.Root, 0, true)
 								if len(t.Replies) == 0 {
 									iui.EmptyState(iui.EmptyStateOptions{
-										Icon:  iui.ReplyIcon,
+										Icon:  iui.GlyphIcon(icons.MaterialChatBubble),
 										Title: locales.ChatThreadNoReplies(),
 									})
 									return
@@ -288,7 +289,7 @@ func (a *App) chatThreadMessageRow(m network.ChatMessage, depth int, root bool) 
 				}
 				if !m.IsDeleted() && len(m.Attachments) > 0 {
 					ui.Row().Style(s.Of(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(4))).Children(func() {
-						iui.AttachFileIcon.Element(14).Style(s.Of(s.Width(14), s.Height(14), s.TextColor(iui.Dim)))
+						iui.GlyphIcon(icons.MaterialAttachFile).Element(14).Style(s.Of(s.Width(14), s.Height(14), s.TextColor(iui.Dim)))
 						ui.Text(locales.ChatAttachmentsCount(len(m.Attachments))).Style(s.Of(
 							s.Font(iui.FontSans), s.FontSize(12), s.TextColor(iui.Dim),
 						))

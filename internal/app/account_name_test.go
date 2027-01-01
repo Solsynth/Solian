@@ -6,6 +6,7 @@ import (
 	"solian/internal/network"
 
 	"src.solsynth.dev/islandui/iuf/blueprints/iui"
+	"src.solsynth.dev/islandui/iuf/icons"
 	s "src.solsynth.dev/islandui/iuf/style"
 	"src.solsynth.dev/islandui/iuf/ui"
 )
@@ -117,8 +118,8 @@ func TestAccountNameBadgesAndDefaultMembershipColor(t *testing.T) {
 	// Sponsor badge color lerps from red (level 0) to gold (level 36).
 	icon0, col0 := badgeVisual(network.AccountBadge{Type: "sponsor", Meta: map[string]any{"level": "0"}})
 	icon36, col36 := badgeVisual(network.AccountBadge{Type: "sponsor", Meta: map[string]any{"level": "36"}})
-	if icon0 != iui.FavoriteFillIcon || icon36 != iui.FavoriteFillIcon {
-		t.Fatalf("expected FavoriteFillIcon for sponsor badge")
+	if icon0 != iui.FilledGlyphIcon(icons.MaterialFavorite) || icon36 != iui.FilledGlyphIcon(icons.MaterialFavorite) {
+		t.Fatalf("expected the filled favorite icon for sponsor badge")
 	}
 	if col0 == col36 {
 		t.Fatalf("expected sponsor badge color to change with level: %v == %v", col0, col36)

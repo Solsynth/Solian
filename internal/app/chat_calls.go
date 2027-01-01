@@ -9,6 +9,7 @@ import (
 	"solian/locales"
 
 	"src.solsynth.dev/islandui/iuf/blueprints/iui"
+	"src.solsynth.dev/islandui/iuf/icons"
 	s "src.solsynth.dev/islandui/iuf/style"
 	"src.solsynth.dev/islandui/iuf/ui"
 )
@@ -319,7 +320,7 @@ func (a *App) chatCallRoomBanner(roomID string) {
 				floatMotion, s.Enter(s.Opacity(0), s.Y(-6)), s.Exit(s.Opacity(0), s.Y(-6)),
 			))
 			pill.Children(func() {
-				iui.UsersIcon.Element(18).Style(s.Of(s.Width(18), s.Height(18), s.TextColor(iui.Primary)))
+				iui.GlyphIcon(icons.MaterialGroup).Element(18).Style(s.Of(s.Width(18), s.Height(18), s.TextColor(iui.Primary)))
 				ui.Text(locales.ChatCallOngoingCount(active.ParticipantCount)).Style(s.Of(
 					s.Font(iui.FontSans), s.FontSize(12.5), s.FontWeight(s.Semibold),
 					s.TextColor(iui.BaseContent), s.SingleLine(true),

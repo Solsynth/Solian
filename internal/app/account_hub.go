@@ -14,6 +14,7 @@ import (
 	"solian/locales"
 
 	"src.solsynth.dev/islandui/iuf/blueprints/iui"
+	"src.solsynth.dev/islandui/iuf/icons"
 	s "src.solsynth.dev/islandui/iuf/style"
 	"src.solsynth.dev/islandui/iuf/ui"
 	"src.solsynth.dev/islandui/iuf/ui/netimage"
@@ -203,7 +204,7 @@ func (a *App) loginPage(wide func() bool) {
 		s.Width(s.Fill), s.Height(s.Fill), s.Background(iui.Base100),
 	))
 	page.Children(func() {
-		a.subPageHeader(locales.LoginTitle(), iui.LoginIcon, nil)
+		a.subPageHeader(locales.LoginTitle(), iui.GlyphIcon(icons.MaterialLogin), nil)
 		a.loginContent(ctx)
 	})
 }
@@ -384,7 +385,7 @@ func (a *App) accountHubPageMode(wide func() bool, embedded bool) {
 
 			bgURL := network.CurrentAccountBackgroundURL(a.session.server, me)
 			if bgURL == "" {
-				a.subPageHeaderMode(locales.NavAccount(), iui.UserIcon, nil, !embedded)
+				a.subPageHeaderMode(locales.NavAccount(), iui.GlyphIcon(icons.MaterialPerson), nil, !embedded)
 			}
 
 			sv := iui.ScrollView(iui.ScrollOptions{State: scroll, Extent: 28, Color: iui.Base100}, func() {
@@ -426,53 +427,53 @@ func (a *App) accountHubPageMode(wide func() bool, embedded bool) {
 								unread := a.realtime.notifUnread.Get()
 								iui.SegmentedList([]iui.SegmentedListItem{
 									{
-										Icon:    iui.NotificationsIcon,
+										Icon:    iui.GlyphIcon(icons.MaterialNotifications),
 										Title:   locales.NotificationsTitle(),
 										Badge:   unread,
 										OnClick: a.openNotifications,
 									},
 									{
-										Icon:    iui.WorkspacePremiumIcon,
+										Icon:    iui.GlyphIcon(icons.MaterialWorkspacePremium),
 										Title:   locales.AccountProgress(),
 										OnClick: a.openProgress,
 									},
 									{
-										Icon:    iui.TrendingUpIcon,
+										Icon:    iui.GlyphIcon(icons.MaterialTrendingUp),
 										Title:   locales.AccountLeveling(),
 										OnClick: a.openLeveling,
 									},
 									{
-										Icon:    iui.StarIcon,
+										Icon:    iui.FilledGlyphIcon(icons.MaterialStar),
 										Title:   locales.SocialCreditsTitle(),
 										OnClick: a.openCredits,
 									},
 									{
-										Icon:    iui.StorefrontIcon,
+										Icon:    iui.GlyphIcon(icons.MaterialStorefront),
 										Title:   locales.AccountStore(),
 										OnClick: a.openStore,
 									},
 									{
-										Icon:    iui.CloudIcon,
+										Icon:    iui.GlyphIcon(icons.MaterialCloud),
 										Title:   locales.Drive(),
 										OnClick: a.openDrive,
 									},
 									{
-										Icon:    iui.QRCodeIcon,
+										Icon:    iui.GlyphIcon(icons.MaterialQrCode2),
 										Title:   locales.AccountQrCodeTitle(),
 										OnClick: a.openAccountQR,
 									},
 									{
-										Icon:    iui.UsersIcon,
+										Icon:    iui.GlyphIcon(icons.MaterialGroup),
 										Title:   locales.AccountRelationships(),
 										OnClick: a.openRelationships,
 									},
 									{
-										Icon:    iui.StickerIcon,
+										Icon:    iui.GlyphIcon(icons.MaterialStickyNote2),
 										Title:   locales.AccountStickers(),
 										OnClick: a.openStickerMarketplace,
 									},
 									{
-										Icon:    iui.PodcastsIcon,
+										Icon:    iui.GlyphIcon(icons.MaterialPodcasts),
 										Title:   locales.AccountPulsar(),
 										OnClick: a.openPulsarManage,
 									},
@@ -482,17 +483,17 @@ func (a *App) accountHubPageMode(wide func() bool, embedded bool) {
 							// Segmented List Section 2: Settings & About.
 							iui.SegmentedList([]iui.SegmentedListItem{
 								{
-									Icon:    iui.SettingsIcon,
+									Icon:    iui.GlyphIcon(icons.MaterialSettings),
 									Title:   locales.AccountAppSettings(),
 									OnClick: a.openSettings,
 								},
 								{
-									Icon:    iui.ManageAccountsIcon,
+									Icon:    iui.GlyphIcon(icons.MaterialManageAccounts),
 									Title:   locales.AccountSettings(),
 									OnClick: a.openAccountSettings,
 								},
 								{
-									Icon:    iui.InfoIcon,
+									Icon:    iui.GlyphIcon(icons.MaterialInfo),
 									Title:   locales.AboutTitle(),
 									OnClick: a.openAbout,
 								},
@@ -501,7 +502,7 @@ func (a *App) accountHubPageMode(wide func() bool, embedded bool) {
 							// Segmented List Section 3: Logout.
 							iui.SegmentedList([]iui.SegmentedListItem{
 								{
-									Icon:    iui.LogoutIcon,
+									Icon:    iui.GlyphIcon(icons.MaterialLogout),
 									Title:   locales.SignOut(),
 									Danger:  true,
 									OnClick: func() { a.signOut(c) },
@@ -540,10 +541,10 @@ func (a *App) accountHubPageMode(wide func() bool, embedded bool) {
 				})
 			}
 			ui.Show(canPop, func() {
-				navBtn(locales.Back(), iui.ArrowBackIcon, a.popRoute)
+				navBtn(locales.Back(), iui.GlyphIcon(icons.MaterialArrowBack), a.popRoute)
 			})
 			ui.Show(func() bool { return !canPop() }, func() {
-				navBtn(locales.OpenNavigation(), iui.MenuIcon, a.toggleMenu)
+				navBtn(locales.OpenNavigation(), iui.GlyphIcon(icons.MaterialMenu), a.toggleMenu)
 			})
 		})
 	})
@@ -552,7 +553,7 @@ func (a *App) accountHubPageMode(wide func() bool, embedded bool) {
 // unauthorizedAccountView is a 1:1 port of Solian's _UnauthorizedAccountScreen
 // (lib/accounts/account_screen.dart).
 func (a *App) unauthorizedAccountView(scroll *ui.ScrollState) {
-	a.subPageHeader(locales.NavAccount(), iui.UserIcon, nil)
+	a.subPageHeader(locales.NavAccount(), iui.GlyphIcon(icons.MaterialPerson), nil)
 
 	c := ui.Current()
 	sv := iui.ScrollView(iui.ScrollOptions{State: scroll, Extent: 28, Color: iui.Base100}, func() {
@@ -566,7 +567,7 @@ func (a *App) unauthorizedAccountView(scroll *ui.ScrollState) {
 			)).Children(func() {
 				// Create Account Card.
 				unauthActionCard(
-					iui.PersonAddIcon,
+					iui.GlyphIcon(icons.MaterialPersonAdd),
 					locales.CreateAccount(),
 					locales.CreateAccountDescription(),
 					a.openCreateAccount,
@@ -574,7 +575,7 @@ func (a *App) unauthorizedAccountView(scroll *ui.ScrollState) {
 
 				// Login Card.
 				unauthActionCard(
-					iui.LoginIcon,
+					iui.GlyphIcon(icons.MaterialLogin),
 					locales.LoginTitle(),
 					locales.LoginDescription(),
 					a.openLogin,
@@ -585,8 +586,8 @@ func (a *App) unauthorizedAccountView(scroll *ui.ScrollState) {
 					s.Direction(s.Horizontal), s.Width(s.Fill),
 					s.Justify(s.Center), s.Align(s.Center), s.Gap(8), s.PaddingTop(4),
 				)).Children(func() {
-					unauthFooterIcon(locales.AboutTitle(), iui.InfoIcon, a.openAbout)
-					unauthFooterIcon(locales.AccountAppSettings(), iui.SettingsIcon, a.openSettings)
+					unauthFooterIcon(locales.AboutTitle(), iui.GlyphIcon(icons.MaterialInfo), a.openAbout)
+					unauthFooterIcon(locales.AccountAppSettings(), iui.GlyphIcon(icons.MaterialSettings), a.openSettings)
 				})
 			})
 		})
@@ -742,7 +743,7 @@ func (a *App) accountUnactivatedCard(c *ui.Context) {
 		s.Width(s.Fill), s.Padding(16, 24), s.Gap(6),
 		s.Radius(iui.RadiusCard), s.Background(iui.CardBg),
 	)).Children(func() {
-		iui.WarningIcon.Element(40).Style(s.Of(s.Width(40), s.Height(40), s.TextColor(iui.Warning)))
+		iui.GlyphIcon(icons.MaterialWarning).Element(40).Style(s.Of(s.Width(40), s.Height(40), s.TextColor(iui.Warning)))
 		ui.Text(locales.AccountActivationAlert()).Style(s.Of(
 			s.Font(iui.FontSans), s.FontSize(16), s.FontWeight(s.Bold), s.TextColor(iui.BaseContent),
 		))
@@ -801,7 +802,7 @@ func (a *App) accountStatusCard(statusSig *ui.Signal[*network.AccountStatus], on
 				return
 			}
 			ui.Row().Style(s.Of(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(4))).Children(func() {
-				iui.KeyboardArrowUpIcon.Element(20).Style(s.Of(s.Width(20), s.Height(20), s.TextColor(iui.BaseContent)))
+				iui.GlyphIcon(icons.MaterialKeyboardArrowUp).Element(20).Style(s.Of(s.Width(20), s.Height(20), s.TextColor(iui.BaseContent)))
 				ui.Text(locales.StatusCreate()).Style(s.Of(
 					s.Font(iui.FontSans), s.FontSize(14), s.FontWeight(s.Medium), s.TextColor(iui.BaseContent),
 				))
@@ -977,7 +978,7 @@ func (a *App) accountCheckInCard(
 		case result != nil:
 			bm = assets.CheckInStamp(result.Level)
 			title = checkInLevelTitle(result.Level)
-			actionIcon = iui.TempleIcon
+			actionIcon = iui.GlyphIcon(icons.MaterialTempleBuddhist)
 			if result.FortuneReport != nil && strings.TrimSpace(result.FortuneReport.Summary) != "" {
 				body = result.FortuneReport.Summary
 			} else if result.FortuneReport != nil && strings.TrimSpace(result.FortuneReport.Poem) != "" {
@@ -989,12 +990,12 @@ func (a *App) accountCheckInCard(
 			bm = assets.ConfuseSticker()
 			title = locales.CheckIn()
 			body = errMsg
-			actionIcon = iui.ErrorIcon
+			actionIcon = iui.GlyphIcon(icons.MaterialError)
 		default:
 			bm = assets.ConfuseSticker()
 			title = locales.CheckInNone()
 			body = locales.CheckInNoneHint()
-			actionIcon = iui.FireIcon
+			actionIcon = iui.GlyphIcon(icons.MaterialLocalFireDepartment)
 		}
 
 		dashCard(nil, func() {
@@ -1046,7 +1047,7 @@ func (a *App) accountCheckInCard(
 						a.openCalendar("me")
 					})
 					calBtn.Children(func() {
-						iui.EventIcon.Element(20).Style(s.Of(s.Width(20), s.Height(20), s.TextColor(iui.BaseContent)))
+						iui.GlyphIcon(icons.MaterialEvent).Element(20).Style(s.Of(s.Width(20), s.Height(20), s.TextColor(iui.BaseContent)))
 					})
 				})
 			})
@@ -1057,7 +1058,7 @@ func (a *App) accountCheckInCard(
 func (a *App) accountCountdownCard(countdownsSig *ui.Signal[[]network.EventCountdownItem]) {
 	ui.Dynamic(func() {
 		items := countdownsSig.Get()
-		icon := iui.CalendarTodayIcon
+		icon := iui.GlyphIcon(icons.MaterialCalendarToday)
 		title := locales.EventCalendar()
 		subtitle := locales.CountdownEmpty()
 		trailingText := ""
@@ -1066,9 +1067,9 @@ func (a *App) accountCountdownCard(countdownsSig *ui.Signal[[]network.EventCount
 		if len(items) > 0 {
 			it := items[0]
 			if it.EventType == network.EventCountdownUserEvent {
-				icon = iui.EventIcon
+				icon = iui.GlyphIcon(icons.MaterialEvent)
 			} else {
-				icon = iui.PartyIcon
+				icon = iui.GlyphIcon(icons.MaterialCelebration)
 			}
 			title = it.Title
 			subtitle = it.StartTime.Local().Format("Jan 2")
@@ -1127,7 +1128,7 @@ func (a *App) accountCountdownCard(countdownsSig *ui.Signal[[]network.EventCount
 						))
 					})
 				}
-				iui.ChevronRightIcon.Element(18).Style(s.Of(s.Width(18), s.Height(18), s.TextColor(iui.Faint), s.NoShrink(true)))
+				iui.GlyphIcon(icons.MaterialChevronRight).Element(18).Style(s.Of(s.Width(18), s.Height(18), s.TextColor(iui.Faint), s.NoShrink(true)))
 			})
 		})
 	})

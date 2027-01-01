@@ -10,6 +10,7 @@ import (
 	"solian/locales"
 
 	"src.solsynth.dev/islandui/iuf/blueprints/iui"
+	"src.solsynth.dev/islandui/iuf/icons"
 	"src.solsynth.dev/islandui/iuf/plugins/screencapture"
 	"src.solsynth.dev/islandui/iuf/screen"
 	s "src.solsynth.dev/islandui/iuf/style"
@@ -342,12 +343,12 @@ func (a *App) chatCallPage(roomID string, wide func() bool) {
 		ui.Dynamic(func() {
 			if !canFetch {
 				ui.Column().Style(s.Of(s.Width(s.Fill), s.Height(s.Fill))).Children(func() {
-					a.subPageHeader(locales.ChatCallTitle(), iui.CallIcon, nil)
+					a.subPageHeader(locales.ChatCallTitle(), iui.GlyphIcon(icons.MaterialCall), nil)
 					ui.Box().Style(s.Of(
 						s.Grow(1), s.Width(s.Fill), s.Align(s.Center), s.Justify(s.Center),
 					)).Children(func() {
 						iui.EmptyState(iui.EmptyStateOptions{
-							Icon:  iui.LiveTvIcon,
+							Icon:  iui.GlyphIcon(icons.MaterialLiveTv),
 							Title: locales.ChatSignInTitle(),
 							Body:  locales.ChatSignInBody(),
 							Action: func() {
@@ -369,9 +370,9 @@ func (a *App) chatCallPage(roomID string, wide func() bool) {
 				return
 			}
 			ui.Column().Style(s.Of(s.Width(s.Fill), s.Height(s.Fill), s.MinHeight(0))).Children(func() {
-				a.subPageHeader(locales.ChatCallTitle(), iui.CallIcon, func() {
-					headerIcon(locales.ChatCallInvite(), iui.PersonAddIcon, v.openInvite)
-					headerIcon(locales.Refresh(), iui.RefreshIcon, func() { v.load(true) })
+				a.subPageHeader(locales.ChatCallTitle(), iui.GlyphIcon(icons.MaterialCall), func() {
+					headerIcon(locales.ChatCallInvite(), iui.GlyphIcon(icons.MaterialPersonAdd), v.openInvite)
+					headerIcon(locales.Refresh(), iui.GlyphIcon(icons.MaterialRefresh), func() { v.load(true) })
 				})
 				ui.Box().Style(s.Of(s.Grow(1), s.Width(s.Fill), s.MinHeight(0))).Children(func() {
 					v.landing()
@@ -415,7 +416,7 @@ func (v *chatCallView) landing() {
 								iui.LoadingSkeleton(iui.SkeletonOptions{Variant: iui.SkeletonFeed, Rows: 4})
 							case v.loadErr.Get() != "" && v.call.Get() == nil:
 								iui.EmptyState(iui.EmptyStateOptions{
-									Icon:  iui.WarningIcon,
+									Icon:  iui.GlyphIcon(icons.MaterialWarning),
 									Title: locales.FailedLoad(),
 									Body:  v.loadErr.Get(),
 									Action: func() {
@@ -473,9 +474,9 @@ func (v *chatCallView) preJoinToggles() {
 				iui.Switch(sig, iui.SwitchOptions{Label: label})
 			})
 		}
-		toggleRow(locales.KindVideo(), iui.VideocamIcon, iui.VideocamOffIcon, v.preJoinCam)
+		toggleRow(locales.KindVideo(), iui.GlyphIcon(icons.MaterialVideocam), iui.GlyphIcon(icons.MaterialVideocamOff), v.preJoinCam)
 		ui.Box().Style(s.Of(s.Width(s.Fill), s.Height(1), s.Background(iui.LineSoft)))
-		toggleRow(locales.KindAudio(), iui.MicIcon, iui.MicOffIcon, v.preJoinMic)
+		toggleRow(locales.KindAudio(), iui.GlyphIcon(icons.MaterialMic), iui.GlyphIcon(icons.MaterialMicOff), v.preJoinMic)
 	})
 }
 
@@ -566,7 +567,7 @@ func (v *chatCallView) participantSection() {
 
 	if len(rows) == 0 {
 		iui.EmptyState(iui.EmptyStateOptions{
-			Icon: iui.UsersIcon,
+			Icon: iui.GlyphIcon(icons.MaterialGroup),
 			Body: locales.ChatCallEmptyBody(),
 		})
 		return
@@ -644,7 +645,7 @@ func (v *chatCallView) inviteDialog() {
 				inviting := v.inviting.Get()
 				if len(candidates) == 0 {
 					iui.EmptyState(iui.EmptyStateOptions{
-						Icon:  iui.SearchOffIcon,
+						Icon:  iui.GlyphIcon(icons.MaterialSearchOff),
 						Title: locales.ChatCallNoInviteCandidates(),
 					})
 					return

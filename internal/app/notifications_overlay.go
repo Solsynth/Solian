@@ -10,6 +10,7 @@ import (
 	"solian/locales"
 
 	"src.solsynth.dev/islandui/iuf/blueprints/iui"
+	"src.solsynth.dev/islandui/iuf/icons"
 	s "src.solsynth.dev/islandui/iuf/style"
 	"src.solsynth.dev/islandui/iuf/ui"
 )
@@ -650,7 +651,7 @@ func (a *App) noticeCapsule(c *ui.Context, n *overlayNotice) ui.Element {
 						s.Hover(s.Background(iui.LineSoft.Alpha(0.6))),
 						iui.ButtonMotion,
 					)).Children(func() {
-					iui.CloseIcon.Element(15).Style(s.Of(
+					iui.GlyphIcon(icons.MaterialClose).Element(15).Style(s.Of(
 						s.Width(15), s.Height(15), s.TextColor(iui.Dim.Alpha(0.75)),
 					))
 				})
@@ -700,25 +701,25 @@ func (a *App) noticeWindowView(ow *overlayWindow) {
 func noticeTopicIcon(topic string) iui.Icon {
 	switch topic {
 	case "post.replies":
-		return iui.ReplyArrowIcon
+		return iui.GlyphIcon(icons.MaterialReply)
 	case "wallet.transactions":
-		return iui.WalletIcon
+		return iui.GlyphIcon(icons.MaterialAccountBalanceWallet)
 	case "relationships.friends.request":
-		return iui.PersonAddIcon
+		return iui.GlyphIcon(icons.MaterialPersonAdd)
 	case "invites.chat":
-		return iui.ChatListIcon
+		return iui.GlyphIcon(icons.MaterialChat)
 	case "invites.realm":
-		return iui.PublicIcon
+		return iui.GlyphIcon(icons.MaterialPublic)
 	case "auth.login":
-		return iui.LoginIcon
+		return iui.GlyphIcon(icons.MaterialLogin)
 	case "posts.new":
-		return iui.PostAddIcon
+		return iui.GlyphIcon(icons.MaterialPostAdd)
 	case "wallet.orders.paid":
-		return iui.StorefrontIcon
+		return iui.GlyphIcon(icons.MaterialStorefront)
 	case "posts.reactions.new":
-		return iui.SmilePlusIcon
+		return iui.GlyphIcon(icons.MaterialAddReaction)
 	}
-	return iui.NotificationsIcon
+	return iui.GlyphIcon(icons.MaterialNotifications)
 }
 
 // noticeTone is _SystemNotificationCapsule._tone.

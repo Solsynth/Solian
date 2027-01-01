@@ -12,6 +12,7 @@ import (
 
 	"src.solsynth.dev/islandui/iuf"
 	"src.solsynth.dev/islandui/iuf/blueprints/iui"
+	"src.solsynth.dev/islandui/iuf/icons"
 	s "src.solsynth.dev/islandui/iuf/style"
 	"src.solsynth.dev/islandui/iuf/ui"
 	"src.solsynth.dev/islandui/iuf/ui/netimage"
@@ -73,10 +74,10 @@ func (a *App) chatPage(wide func() bool) {
 			s.Width(s.Fill), s.Height(s.Fill), s.Background(iui.Base100),
 		))
 		page.Children(func() {
-			a.subPageHeader(locales.NavMessages(), iui.ChatListIcon, nil)
+			a.subPageHeader(locales.NavMessages(), iui.GlyphIcon(icons.MaterialChat), nil)
 			ui.Box().Style(s.Of(s.Grow(1), s.Width(s.Fill), s.Align(s.Center), s.Justify(s.Center))).Children(func() {
 				iui.EmptyState(iui.EmptyStateOptions{
-					Icon:  iui.ChatListIcon,
+					Icon:  iui.GlyphIcon(icons.MaterialChat),
 					Title: locales.ChatSignInTitle(),
 					Body:  locales.ChatSignInBody(),
 					Action: func() {
@@ -328,7 +329,7 @@ func (a *App) chatSidebar(st *chatStore) {
 						case chatSidebarItemError:
 							ui.Box().Style(s.Of(s.Padding(16))).Children(func() {
 								iui.EmptyState(iui.EmptyStateOptions{
-									Icon:  iui.WarningIcon,
+									Icon:  iui.GlyphIcon(icons.MaterialWarning),
 									Title: locales.NavMessages(),
 									Body:  item.errMsg,
 									Action: func() {
@@ -342,7 +343,7 @@ func (a *App) chatSidebar(st *chatStore) {
 						case chatSidebarItemEmpty:
 							ui.Box().Style(s.Of(s.Padding(20))).Children(func() {
 								iui.EmptyState(iui.EmptyStateOptions{
-									Icon:  iui.ChatListIcon,
+									Icon:  iui.GlyphIcon(icons.MaterialChat),
 									Title: locales.ChatEmptyRooms(),
 								})
 							})
@@ -389,7 +390,7 @@ func (a *App) chatSidebar(st *chatStore) {
 		))
 		fab.OnClick(func() { st.createMenuOpen.Set(true) })
 		fab.Children(func() {
-			iui.AddIcon.Element(24).Style(s.Of(s.Width(24), s.Height(24), s.TextColor(iui.FabInk)))
+			iui.GlyphIcon(icons.MaterialAdd).Element(24).Style(s.Of(s.Width(24), s.Height(24), s.TextColor(iui.FabInk)))
 		})
 	})
 }
@@ -425,10 +426,10 @@ func (a *App) chatSidebarFloatingHeader(st *chatStore) {
 						})
 					}
 					ui.Show(canPop, func() {
-						navBtn(locales.Back(), iui.ArrowBackIcon, a.popRoute)
+						navBtn(locales.Back(), iui.GlyphIcon(icons.MaterialArrowBack), a.popRoute)
 					})
 					ui.Show(func() bool { return !canPop() }, func() {
-						navBtn(locales.OpenNavigation(), iui.MenuIcon, a.toggleMenu)
+						navBtn(locales.OpenNavigation(), iui.GlyphIcon(icons.MaterialMenu), a.toggleMenu)
 					})
 				})
 			},
@@ -445,7 +446,7 @@ func (a *App) chatSidebarFloatingHeader(st *chatStore) {
 						))
 						markBtn.OnClick(st.markAllRead)
 						markBtn.Children(func() {
-							iui.DoneAllIcon.Element(22).Style(s.Of(s.Width(22), s.Height(22)))
+							iui.GlyphIcon(icons.MaterialDoneAll).Element(22).Style(s.Of(s.Width(22), s.Height(22)))
 						})
 					}
 				})
@@ -509,7 +510,7 @@ func (a *App) chatFilterMenu(st *chatStore) {
 						icon.Element(17).Style(s.Of(s.Width(17), s.Height(17), s.TextColor(iui.Dim)))
 						ui.Text(label).Style(s.Of(s.Grow(1)))
 						if selected {
-							iui.CheckIcon.Element(16).Style(s.Of(s.Width(16), s.Height(16), s.TextColor(iui.Primary)))
+							iui.GlyphIcon(icons.MaterialCheck).Element(16).Style(s.Of(s.Width(16), s.Height(16), s.TextColor(iui.Primary)))
 						}
 					})
 				}
@@ -710,7 +711,7 @@ func (a *App) chatGroupHeader(item chatSidebarItem, unread int, open func() bool
 				))
 			})
 		}
-		iui.ChevronIcon.Element(18).Style(s.Of(
+		iui.GlyphIcon(icons.MaterialExpandMore).Element(18).Style(s.Of(
 			s.Width(18), s.Height(18), s.TextColor(iui.Faint), s.NoShrink(true),
 			s.Dynamic(func() s.Attr {
 				if open() {
@@ -749,17 +750,17 @@ func chatGroupMark(colorHex, icon string) {
 func chatGroupIcon(id string) iui.Icon {
 	switch id {
 	case "work":
-		return iui.BadgeIcon
+		return iui.GlyphIcon(icons.MaterialBadge)
 	case "favorite":
-		return iui.FavoriteIcon
+		return iui.FilledGlyphIcon(icons.MaterialFavorite)
 	case "forum":
-		return iui.ChatListIcon
+		return iui.GlyphIcon(icons.MaterialChat)
 	case "school":
-		return iui.MenuBookIcon
+		return iui.GlyphIcon(icons.MaterialMenuBook)
 	case "bolt":
-		return iui.BoltIcon
+		return iui.GlyphIcon(icons.MaterialBolt)
 	}
-	return iui.FolderIcon
+	return iui.GlyphIcon(icons.MaterialFolder)
 }
 
 // chatGroupEmoji reports whether a group's icon field holds a custom glyph
@@ -857,10 +858,10 @@ func (a *App) chatRoomTile(
 						s.FontWeight(weight), s.TextColor(titleColor), s.SingleLine(true),
 					))
 					if room.EncryptionMode != 0 {
-						iui.LockIcon.Element(12.5).Style(s.Of(s.Width(12.5), s.Height(12.5), s.TextColor(iui.Faint), s.NoShrink(true)))
+						iui.GlyphIcon(icons.MaterialLock).Element(12.5).Style(s.Of(s.Width(12.5), s.Height(12.5), s.TextColor(iui.Faint), s.NoShrink(true)))
 					}
 					if room.IsPublic {
-						iui.GlobeIcon.Element(12.5).Style(s.Of(s.Width(12.5), s.Height(12.5), s.TextColor(iui.Faint), s.NoShrink(true)))
+						iui.GlyphIcon(icons.MaterialTravelExplore).Element(12.5).Style(s.Of(s.Width(12.5), s.Height(12.5), s.TextColor(iui.Faint), s.NoShrink(true)))
 					}
 					if sm.LastMessage != nil && !sm.LastMessage.CreatedAt.IsZero() {
 						timeColor := iui.Faint
@@ -1009,7 +1010,7 @@ func (a *App) chatRoomPane(st *chatStore, showBack bool) {
 						s.Background(iui.PrimarySoft),
 						s.Align(s.Center), s.Justify(s.Center),
 					)).Children(func() {
-						iui.ChatListIcon.Element(28).Style(s.Of(s.Width(28), s.Height(28), s.TextColor(iui.Primary)))
+						iui.GlyphIcon(icons.MaterialChat).Element(28).Style(s.Of(s.Width(28), s.Height(28), s.TextColor(iui.Primary)))
 					})
 					ui.Text(locales.ChatSelectRoom()).Style(s.Of(
 						s.Font(iui.FontSans), s.FontSize(15), s.FontWeight(s.Semibold),
@@ -1057,7 +1058,7 @@ func (a *App) chatRoomPane(st *chatStore, showBack bool) {
 								s.Width(s.Fill), s.Padding(48, 16), s.Align(s.Center), s.Justify(s.Center),
 							)).Children(func() {
 								iui.EmptyState(iui.EmptyStateOptions{
-									Icon:  iui.ChatListIcon,
+									Icon:  iui.GlyphIcon(icons.MaterialChat),
 									Title: locales.ChatEmptyMessages(),
 								})
 							})
@@ -1235,7 +1236,7 @@ func (a *App) chatRoomPane(st *chatStore, showBack bool) {
 				)).Tooltip(locales.ChatJumpToLatest())
 				fab.OnClick(func() { st.scrollToBottom(true) })
 				fab.Children(func() {
-					iui.ChevronIcon.Element(20).Style(s.Of(s.Width(20), s.Height(20)))
+					iui.GlyphIcon(icons.MaterialExpandMore).Element(20).Style(s.Of(s.Width(20), s.Height(20)))
 				})
 			})
 
@@ -1264,7 +1265,7 @@ func (a *App) chatRoomHeaderPill(st *chatStore, room network.ChatRoom, roomTitle
 				))
 				back.OnClick(func() { st.selectRoom("") })
 				back.Children(func() {
-					iui.ChevronLeftIcon.Element(22).Style(s.Of(s.Width(22), s.Height(22)))
+					iui.GlyphIcon(icons.MaterialChevronLeft).Element(22).Style(s.Of(s.Width(22), s.Height(22)))
 				})
 			}
 
@@ -1288,7 +1289,7 @@ func (a *App) chatRoomHeaderPill(st *chatStore, room network.ChatRoom, roomTitle
 							s.LineHeight(1.2), s.TextColor(iui.BaseContent), s.SingleLine(true),
 						))
 						if room.EncryptionMode != 0 {
-							iui.LockIcon.Element(13).Style(s.Of(s.Width(13), s.Height(13), s.TextColor(iui.Faint), s.NoShrink(true)))
+							iui.GlyphIcon(icons.MaterialLock).Element(13).Style(s.Of(s.Width(13), s.Height(13), s.TextColor(iui.Faint), s.NoShrink(true)))
 						}
 					})
 
@@ -1349,8 +1350,8 @@ func (a *App) chatRoomHeaderPill(st *chatStore, room network.ChatRoom, roomTitle
 						icon.Element(20).Style(s.Of(s.Width(20), s.Height(20)))
 					})
 				}
-				action(locales.ChatCallTitle(), iui.CallIcon, func() { a.openChatCall(room.ID) })
-				action(locales.ChatRoomInfo(), iui.MoreVerticalIcon, func() {
+				action(locales.ChatCallTitle(), iui.GlyphIcon(icons.MaterialCall), func() { a.openChatCall(room.ID) })
+				action(locales.ChatRoomInfo(), iui.GlyphIcon(icons.MaterialMoreVert), func() {
 					st.infoOpen.Set(!st.infoOpen.Peek())
 				})
 			})
@@ -1391,7 +1392,7 @@ func (a *App) chatRoomInfoPopover(st *chatStore, room network.ChatRoom, roomTitl
 				))
 				closeBtn.OnClick(func() { st.infoOpen.Set(false) })
 				closeBtn.Children(func() {
-					iui.CloseIcon.Element(16).Style(s.Of(s.Width(16), s.Height(16)))
+					iui.GlyphIcon(icons.MaterialClose).Element(16).Style(s.Of(s.Width(16), s.Height(16)))
 				})
 			})
 			if desc := strings.TrimSpace(room.Description); desc != "" {
@@ -1436,7 +1437,7 @@ func (a *App) chatRoomInfoPopover(st *chatStore, room network.ChatRoom, roomTitl
 						s.Font(iui.FontSans), s.FontSize(11.5), s.TextColor(iui.Dim), s.SingleLine(true),
 					))
 				})
-				iui.ChevronRightIcon.Element(18).Style(s.Of(s.Width(18), s.Height(18), s.TextColor(iui.Dim)))
+				iui.GlyphIcon(icons.MaterialChevronRight).Element(18).Style(s.Of(s.Width(18), s.Height(18), s.TextColor(iui.Dim)))
 			})
 			popRow := func(label string, icon iui.Icon, onClick func()) {
 				row := ui.ButtonBase().Label(label).Style(s.Of(
@@ -1456,14 +1457,14 @@ func (a *App) chatRoomInfoPopover(st *chatStore, room network.ChatRoom, roomTitl
 				})
 			}
 			if room.AccountID != nil && *room.AccountID == myID {
-				popRow(locales.EditChatRoom(), iui.EditIcon, func() { a.openChatRoomForm(room.ID) })
+				popRow(locales.EditChatRoom(), iui.GlyphIcon(icons.MaterialEdit), func() { a.openChatRoomForm(room.ID) })
 			}
-			popRow(locales.Refresh(), iui.RefreshIcon, func() { st.syncLatestMessages(room.ID) })
-			popRow(locales.ChatCallTitle(), iui.CallIcon, func() { a.openChatCall(room.ID) })
-			popRow(locales.ChatPinnedMessages(), iui.PushPinIcon, func() { a.openChatPins(room.ID) })
-			popRow(locales.ChatSearchTitle(), iui.SearchIcon, func() { a.openChatSearch(room.ID) })
-			popRow(locales.SettingsChatRoomStorage(), iui.CloudIcon, a.openChatStorage)
-			popRow(locales.ChatGroups(), iui.FolderIcon, a.openChatGroups)
+			popRow(locales.Refresh(), iui.GlyphIcon(icons.MaterialRefresh), func() { st.syncLatestMessages(room.ID) })
+			popRow(locales.ChatCallTitle(), iui.GlyphIcon(icons.MaterialCall), func() { a.openChatCall(room.ID) })
+			popRow(locales.ChatPinnedMessages(), iui.FilledGlyphIcon(icons.MaterialPushPin), func() { a.openChatPins(room.ID) })
+			popRow(locales.ChatSearchTitle(), iui.GlyphIcon(icons.MaterialSearch), func() { a.openChatSearch(room.ID) })
+			popRow(locales.SettingsChatRoomStorage(), iui.GlyphIcon(icons.MaterialCloud), a.openChatStorage)
+			popRow(locales.ChatGroups(), iui.GlyphIcon(icons.MaterialFolder), a.openChatGroups)
 		})
 	})
 }
@@ -1721,7 +1722,7 @@ func (a *App) chatMessageBubbleStore(
 								}
 								band.Children(func() {
 									ui.Row().Style(s.Of(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(5))).Children(func() {
-										iui.ReplyArrowIcon.Element(13).Style(s.Of(s.Width(13), s.Height(13), s.TextColor(quoteInk.Alpha(0.75)), s.NoShrink(true)))
+										iui.GlyphIcon(icons.MaterialReply).Element(13).Style(s.Of(s.Width(13), s.Height(13), s.TextColor(quoteInk.Alpha(0.75)), s.NoShrink(true)))
 										ui.Text(locales.ChatReplyingTo(quoted.SenderName())).Style(s.Of(
 											s.Font(iui.FontSans), s.FontSize(11.5), s.FontWeight(s.Medium),
 											s.TextColor(quoteInk.Alpha(0.85)), s.SingleLine(true),
@@ -1790,7 +1791,7 @@ func (a *App) chatMessageBubbleStore(
 										))
 									case m.IsEncrypted && strings.TrimSpace(m.Content) == "":
 										ui.Row().Style(s.Of(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(5))).Children(func() {
-											iui.LockIcon.Element(14).Style(s.Of(s.Width(14), s.Height(14), s.TextColor(iui.Faint)))
+											iui.GlyphIcon(icons.MaterialLock).Element(14).Style(s.Of(s.Width(14), s.Height(14), s.TextColor(iui.Faint)))
 											ui.Text(locales.ChatMessageEncrypted()).Style(s.Of(
 												s.Font(iui.FontSans), s.FontSize(13.5), s.TextColor(iui.Faint),
 											))
@@ -1883,19 +1884,19 @@ func (a *App) chatMessageBubbleStore(
 						b.OnClick(onClick)
 						b.Children(func() { icon.Element(16).Style(s.Of(s.Width(16), s.Height(16))) })
 					}
-					quickBtn(locales.ChatReply(), iui.ReplyArrowIcon, func() { st.startReply(m) })
+					quickBtn(locales.ChatReply(), iui.GlyphIcon(icons.MaterialReply), func() { st.startReply(m) })
 					if st.rich != nil && m.ID != "" {
-						quickBtn(locales.React(), iui.SmilePlusIcon, func() {
+						quickBtn(locales.React(), iui.GlyphIcon(icons.MaterialAddReaction), func() {
 							st.openReactionSheet(roomID, m.ID, "overview", "")
 						})
 					}
 					if m.ID != "" {
-						quickBtn(locales.ChatThread(), iui.ReplyIcon, func() {
+						quickBtn(locales.ChatThread(), iui.GlyphIcon(icons.MaterialChatBubble), func() {
 							a.openChatThread(roomID, m.ID)
 						})
 					}
 					if isOwn && st.rich != nil {
-						quickBtn(locales.ChatEdit(), iui.EditIcon, func() { st.startEdit(m) })
+						quickBtn(locales.ChatEdit(), iui.GlyphIcon(icons.MaterialEdit), func() { st.startEdit(m) })
 					}
 				})
 			})
@@ -1985,7 +1986,7 @@ func (a *App) chatMessageAttachments(atts []network.Attachment, hasBodyBlock boo
 					}
 				})
 				row.Children(func() {
-					iui.ExternalIcon.Element(14).Style(s.Of(s.Width(14), s.Height(14), s.TextColor(iui.Dim)))
+					iui.GlyphIcon(icons.MaterialOpenInNew).Element(14).Style(s.Of(s.Width(14), s.Height(14), s.TextColor(iui.Dim)))
 					name := file.Name
 					if name == "" {
 						name = locales.ChatAttachment()
@@ -2265,14 +2266,14 @@ func (a *App) chatComposerCard(st *chatStore, roomID, roomTitle string) {
 				if reply == nil && editing == nil {
 					return
 				}
-				icon := iui.ReplyArrowIcon
+				icon := iui.GlyphIcon(icons.MaterialReply)
 				title := ""
 				snippet := ""
 				if reply != nil {
 					title = locales.ChatReplyingTo(reply.SenderName())
 					snippet = strings.TrimSpace(reply.Content)
 				} else if editing != nil {
-					icon = iui.EditIcon
+					icon = iui.GlyphIcon(icons.MaterialEdit)
 					title = locales.ChatEditing()
 					snippet = strings.TrimSpace(editing.Content)
 				}
@@ -2302,7 +2303,7 @@ func (a *App) chatComposerCard(st *chatStore, roomID, roomTitle string) {
 					))
 					closeBtn.OnClick(st.cancelComposerAction)
 					closeBtn.Children(func() {
-						iui.CloseIcon.Element(15).Style(s.Of(s.Width(15), s.Height(15)))
+						iui.GlyphIcon(icons.MaterialClose).Element(15).Style(s.Of(s.Width(15), s.Height(15)))
 					})
 				})
 			})
@@ -2333,10 +2334,10 @@ func (a *App) chatComposerCard(st *chatStore, roomID, roomTitle string) {
 				addBtn.Children(func() {
 					ui.Dynamic(func() {
 						if st.composerExpanded.Get() {
-							iui.CloseIcon.Element(20).Style(s.Of(s.Width(20), s.Height(20)))
+							iui.GlyphIcon(icons.MaterialClose).Element(20).Style(s.Of(s.Width(20), s.Height(20)))
 							return
 						}
-						iui.AddIcon.Element(20).Style(s.Of(s.Width(20), s.Height(20)))
+						iui.GlyphIcon(icons.MaterialAdd).Element(20).Style(s.Of(s.Width(20), s.Height(20)))
 					})
 				})
 
@@ -2375,7 +2376,7 @@ func (a *App) chatComposerCard(st *chatStore, roomID, roomTitle string) {
 				))
 				sendBtn.OnClick(st.submitComposer)
 				sendBtn.Children(func() {
-					iui.SendIcon.Element(19).Style(s.Of(s.Width(19), s.Height(19)))
+					iui.GlyphIcon(icons.MaterialSend).Element(19).Style(s.Of(s.Width(19), s.Height(19)))
 				})
 			})
 
@@ -2535,10 +2536,10 @@ func (a *App) chatComposerFeaturesTab(insertDraft func(string)) {
 		icon    iui.Icon
 		snippet string
 	}{
-		{locales.ChatComposerCode(), iui.CodeIcon, "```\n\n```"},
-		{locales.ChatComposerQuote(), iui.ReplyArrowIcon, "> "},
-		{locales.ChatComposerLink(), iui.ExternalIcon, "[title](https://)"},
-		{locales.ChatComposerBold(), iui.EditIcon, "**text**"},
+		{locales.ChatComposerCode(), iui.GlyphIcon(icons.MaterialCode), "```\n\n```"},
+		{locales.ChatComposerQuote(), iui.GlyphIcon(icons.MaterialReply), "> "},
+		{locales.ChatComposerLink(), iui.GlyphIcon(icons.MaterialOpenInNew), "[title](https://)"},
+		{locales.ChatComposerBold(), iui.GlyphIcon(icons.MaterialEdit), "**text**"},
 	}
 	emojis := []string{
 		"👍", "❤️", "😂", "🎉", "🙏", "✨", "🔥", "👀",
@@ -2572,10 +2573,10 @@ func (a *App) chatComposerAttachmentsTab(st *chatStore) {
 		icon    iui.Icon
 		filters []iuf.FileFilter
 	}{
-		{locales.ChatAttachImage(), iui.ImageIcon, []iuf.FileFilter{{Name: locales.ChatAttachImage(), MIMETypes: []string{"image/*"}}}},
-		{locales.ChatAttachVideo(), iui.MovieIcon, []iuf.FileFilter{{Name: locales.ChatAttachVideo(), MIMETypes: []string{"video/*"}}}},
-		{locales.ChatAttachAudio(), iui.SoundIcon, []iuf.FileFilter{{Name: locales.ChatAttachAudio(), MIMETypes: []string{"audio/*"}}}},
-		{locales.ChatAttachFile(), iui.AttachFileIcon, nil},
+		{locales.ChatAttachImage(), iui.GlyphIcon(icons.MaterialImage), []iuf.FileFilter{{Name: locales.ChatAttachImage(), MIMETypes: []string{"image/*"}}}},
+		{locales.ChatAttachVideo(), iui.GlyphIcon(icons.MaterialMovie), []iuf.FileFilter{{Name: locales.ChatAttachVideo(), MIMETypes: []string{"video/*"}}}},
+		{locales.ChatAttachAudio(), iui.GlyphIcon(icons.MaterialMusicNote), []iuf.FileFilter{{Name: locales.ChatAttachAudio(), MIMETypes: []string{"audio/*"}}}},
+		{locales.ChatAttachFile(), iui.GlyphIcon(icons.MaterialAttachFile), nil},
 	}
 	chatComposerGrid(func() {
 		for _, act := range actions {
@@ -2588,11 +2589,11 @@ func (a *App) chatComposerAttachmentsTab(st *chatStore) {
 func chatFilterMeta(tab int) (string, iui.Icon) {
 	switch tab {
 	case chatFilterDirect:
-		return locales.ChatTabDirect(), iui.UserIcon
+		return locales.ChatTabDirect(), iui.GlyphIcon(icons.MaterialPerson)
 	case chatFilterGroup:
-		return locales.ChatTabGroup(), iui.UsersIcon
+		return locales.ChatTabGroup(), iui.GlyphIcon(icons.MaterialGroup)
 	default:
-		return locales.ChatTabAll(), iui.InboxIcon
+		return locales.ChatTabAll(), iui.GlyphIcon(icons.MaterialInbox)
 	}
 }
 

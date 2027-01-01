@@ -10,6 +10,7 @@ import (
 
 	"src.solsynth.dev/islandui/iuf"
 	"src.solsynth.dev/islandui/iuf/blueprints/iui"
+	"src.solsynth.dev/islandui/iuf/icons"
 	s "src.solsynth.dev/islandui/iuf/style"
 	"src.solsynth.dev/islandui/iuf/ui"
 	"src.solsynth.dev/islandui/iuf/ui/netimage"
@@ -869,7 +870,7 @@ func (a *App) realmManagePage(slug string, wide func() bool) {
 					ui.Row().Style(s.Of(
 						s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(2), s.NoShrink(true),
 					)).Children(func() {
-						iui.IconButton(locales.ChangeRole(), iui.EditIcon, iui.ButtonOptions{
+						iui.IconButton(locales.ChangeRole(), iui.GlyphIcon(icons.MaterialEdit), iui.ButtonOptions{
 							Size: iui.SizeSmall, Disabled: !canWrite,
 							OnClick: func() {
 								roleAccountID.Set(m.AccountID)
@@ -880,7 +881,7 @@ func (a *App) realmManagePage(slug string, wide func() bool) {
 							},
 						})
 						if len(lbs) > 0 {
-							iui.IconButton(locales.AssignLabel(), iui.TagIcon, iui.ButtonOptions{
+							iui.IconButton(locales.AssignLabel(), iui.GlyphIcon(icons.MaterialSell), iui.ButtonOptions{
 								Size: iui.SizeSmall, Disabled: !canWrite,
 								OnClick: func() {
 									assignAccountID.Set(m.AccountID)
@@ -889,7 +890,7 @@ func (a *App) realmManagePage(slug string, wide func() bool) {
 								},
 							})
 						}
-						iui.IconButton(locales.RemoveRealmMember(), iui.DeleteIcon, iui.ButtonOptions{
+						iui.IconButton(locales.RemoveRealmMember(), iui.GlyphIcon(icons.MaterialDelete), iui.ButtonOptions{
 							Size: iui.SizeSmall, Disabled: !canWrite,
 							OnClick: func() {
 								removeAccountID.Set(m.AccountID)
@@ -952,7 +953,7 @@ func (a *App) realmManagePage(slug string, wide func() bool) {
 				}
 				if msg := membersErr.Get(); msg != "" {
 					iui.EmptyState(iui.EmptyStateOptions{
-						Icon:  iui.WarningIcon,
+						Icon:  iui.GlyphIcon(icons.MaterialWarning),
 						Title: locales.FailedLoad(),
 						Body:  msg,
 						Action: func() {
@@ -967,7 +968,7 @@ func (a *App) realmManagePage(slug string, wide func() bool) {
 				list := members.Get()
 				if len(list) == 0 {
 					iui.EmptyState(iui.EmptyStateOptions{
-						Icon:  iui.UsersIcon,
+						Icon:  iui.GlyphIcon(icons.MaterialGroup),
 						Title: locales.NoMembers(),
 					})
 					return
@@ -1005,7 +1006,7 @@ func (a *App) realmManagePage(slug string, wide func() bool) {
 						s.Font(iui.FontSans), s.FontSize(14), s.FontWeight(s.Bold), s.TextColor(iui.BaseContent),
 					))
 					ui.Row().Style(s.Of(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(6))).Children(func() {
-						iui.IconButton(locales.ActionRefreshLabels(), iui.RefreshIcon, iui.ButtonOptions{
+						iui.IconButton(locales.ActionRefreshLabels(), iui.GlyphIcon(icons.MaterialRefresh), iui.ButtonOptions{
 							Size:    iui.SizeSmall,
 							OnClick: reloadLabels,
 						})
@@ -1042,7 +1043,7 @@ func (a *App) realmManagePage(slug string, wide func() bool) {
 				}
 				if msg := labelsErr.Get(); msg != "" {
 					iui.EmptyState(iui.EmptyStateOptions{
-						Icon:  iui.WarningIcon,
+						Icon:  iui.GlyphIcon(icons.MaterialWarning),
 						Title: locales.FailedLoad(),
 						Body:  msg,
 						Action: func() {
@@ -1057,7 +1058,7 @@ func (a *App) realmManagePage(slug string, wide func() bool) {
 				list := labels.Get()
 				if len(list) == 0 {
 					iui.EmptyState(iui.EmptyStateOptions{
-						Icon:  iui.TagIcon,
+						Icon:  iui.GlyphIcon(icons.MaterialSell),
 						Title: locales.NoLabelsCreated(),
 					})
 					return
@@ -1099,11 +1100,11 @@ func (a *App) realmManagePage(slug string, wide func() bool) {
 										))
 									}
 								})
-								iui.IconButton(locales.ActionEditLabel(), iui.EditIcon, iui.ButtonOptions{
+								iui.IconButton(locales.ActionEditLabel(), iui.GlyphIcon(icons.MaterialEdit), iui.ButtonOptions{
 									Size: iui.SizeSmall, Disabled: locked,
 									OnClick: func() { openLabelEditor(&label) },
 								})
-								iui.IconButton(locales.ActionDeleteLabel(), iui.DeleteIcon, iui.ButtonOptions{
+								iui.IconButton(locales.ActionDeleteLabel(), iui.GlyphIcon(icons.MaterialDelete), iui.ButtonOptions{
 									Size: iui.SizeSmall, Disabled: locked,
 									OnClick: func() {
 										labelDeleteID.Set(label.ID)
@@ -1125,7 +1126,7 @@ func (a *App) realmManagePage(slug string, wide func() bool) {
 		s.Width(s.Fill), s.Height(s.Fill), s.Background(iui.Base100),
 	))
 	page.Children(func() {
-		a.subPageHeader(locales.RealmManage(), iui.SettingsIcon, nil)
+		a.subPageHeader(locales.RealmManage(), iui.GlyphIcon(icons.MaterialSettings), nil)
 		host := ui.Box().Style(s.Of(s.Grow(1), s.Width(s.Fill), s.MinHeight(0), s.Align(s.Center)))
 		host.Children(func() {
 			sv := iui.ScrollView(iui.ScrollOptions{Extent: 28, Color: iui.Base100}, func() {
@@ -1140,7 +1141,7 @@ func (a *App) realmManagePage(slug string, wide func() bool) {
 						ui.Dynamic(func() {
 							if !hasSrc {
 								iui.EmptyState(iui.EmptyStateOptions{
-									Icon:  iui.LockIcon,
+									Icon:  iui.GlyphIcon(icons.MaterialLock),
 									Title: locales.FailedLoad(),
 								})
 								return
@@ -1151,7 +1152,7 @@ func (a *App) realmManagePage(slug string, wide func() bool) {
 							}
 							if msg := loadErr.Get(); msg != "" {
 								iui.EmptyState(iui.EmptyStateOptions{
-									Icon:  iui.WarningIcon,
+									Icon:  iui.GlyphIcon(icons.MaterialWarning),
 									Title: locales.FailedLoad(),
 									Body:  msg,
 									Action: func() {
@@ -1312,7 +1313,7 @@ func (a *App) realmManagePage(slug string, wide func() bool) {
 								s.Font(iui.FontSans), s.FontSize(13), s.TextColor(iui.BaseContent),
 							))
 							if selected {
-								iui.CheckIcon.Element(16).Style(s.Of(s.Width(16), s.Height(16), s.TextColor(iui.Primary)))
+								iui.GlyphIcon(icons.MaterialCheck).Element(16).Style(s.Of(s.Width(16), s.Height(16), s.TextColor(iui.Primary)))
 							}
 						})
 					}

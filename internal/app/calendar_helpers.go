@@ -11,6 +11,7 @@ import (
 
 	"src.solsynth.dev/islandui/iuf/blueprints/iui"
 	"src.solsynth.dev/islandui/iuf/i18n"
+	"src.solsynth.dev/islandui/iuf/icons"
 	s "src.solsynth.dev/islandui/iuf/style"
 	"src.solsynth.dev/islandui/iuf/ui"
 	"src.solsynth.dev/islandui/iuf/ui/netimage"
@@ -165,11 +166,11 @@ func calendarCheckInShortLabel(level int) string {
 func calendarVisibilityIcon(visibility int) iui.Icon {
 	switch visibility {
 	case network.EventVisibilityPublic:
-		return iui.PublicIcon
+		return iui.GlyphIcon(icons.MaterialPublic)
 	case network.EventVisibilityFriends:
-		return iui.UsersIcon
+		return iui.GlyphIcon(icons.MaterialGroup)
 	default:
-		return iui.LockIcon
+		return iui.GlyphIcon(icons.MaterialLock)
 	}
 }
 

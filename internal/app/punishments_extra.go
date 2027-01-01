@@ -13,6 +13,7 @@ import (
 	"solian/locales"
 
 	"src.solsynth.dev/islandui/iuf/blueprints/iui"
+	"src.solsynth.dev/islandui/iuf/icons"
 	s "src.solsynth.dev/islandui/iuf/style"
 	"src.solsynth.dev/islandui/iuf/ui"
 )
@@ -708,7 +709,7 @@ func (a *App) punishmentCreateDialogBody(pd *punishmentDialogs, c *ui.Context) {
 								ui.Text(perm).Style(s.Of(
 									s.Font(iui.FontMono), s.FontSize(11.5), s.TextColor(iui.Error),
 								))
-								iui.IconButton(punishmentText("removePermission"), iui.CloseIcon, iui.ButtonOptions{
+								iui.IconButton(punishmentText("removePermission"), iui.GlyphIcon(icons.MaterialClose), iui.ButtonOptions{
 									Size:    iui.SizeXSmall,
 									OnClick: func() { removeBlockedPermission(pd, perm) },
 								})
@@ -801,7 +802,7 @@ func (a *App) punishmentUserSheetBody(pd *punishmentDialogs, c *ui.Context) {
 				return
 			}
 			ui.Row().Style(s.Of(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(6))).Children(func() {
-				iui.UserIcon.Element(15).Style(s.Of(s.Width(15), s.Height(15), s.TextColor(iui.Dim)))
+				iui.GlyphIcon(icons.MaterialPerson).Element(15).Style(s.Of(s.Width(15), s.Height(15), s.TextColor(iui.Dim)))
 				ui.Text("@" + name).Style(s.Of(
 					s.Font(iui.FontSans), s.FontSize(12.5), s.FontWeight(s.Medium), s.TextColor(iui.Dim),
 				))
@@ -868,7 +869,7 @@ func (a *App) punishmentUserSheetBody(pd *punishmentDialogs, c *ui.Context) {
 				})
 			case len(items) == 0:
 				iui.EmptyState(iui.EmptyStateOptions{
-					Icon:  iui.VerifiedIcon,
+					Icon:  iui.FilledGlyphIcon(icons.MaterialVerified),
 					Title: locales.NoPunishmentsFound(),
 				})
 			default:
@@ -947,14 +948,14 @@ func (a *App) punishmentSheetCard(c *ui.Context, now time.Time, p network.Punish
 					ui.Text("#" + shortID).Style(s.Of(
 						s.Font(iui.FontMono), s.FontSize(10.5), s.TextColor(iui.Dim),
 					))
-					iui.CopyIcon.Element(11).Style(s.Of(s.Width(11), s.Height(11), s.TextColor(iui.Dim)))
+					iui.GlyphIcon(icons.MaterialContentCopy).Element(11).Style(s.Of(s.Width(11), s.Height(11), s.TextColor(iui.Dim)))
 				})
 				ui.Text(absoluteTime(c.Locale(), p.CreatedAt)).Style(s.Of(
 					s.Font(iui.FontSans), s.FontSize(12), s.TextColor(iui.Dim),
 				))
 			})
 			if canDelete && onDelete != nil {
-				iui.IconButton(punishmentText("deletePunishment"), iui.DeleteIcon, iui.ButtonOptions{
+				iui.IconButton(punishmentText("deletePunishment"), iui.GlyphIcon(icons.MaterialDelete), iui.ButtonOptions{
 					Size:    iui.SizeXSmall,
 					OnClick: onDelete,
 				})
@@ -987,7 +988,7 @@ func (a *App) punishmentSheetCard(c *ui.Context, now time.Time, p network.Punish
 					text = locales.LessThanHourRemaining()
 				}
 			}
-			punishmentSheetMeta(iui.ScheduleIcon, text, ink2)
+			punishmentSheetMeta(iui.GlyphIcon(icons.MaterialSchedule), text, ink2)
 			if !expired {
 				ui.Text(locales.PunishmentExpiresAtTime(absoluteTime(c.Locale(), *p.ExpiredAt))).Style(s.Of(
 					s.Font(iui.FontSans), s.FontSize(11), s.TextColor(iui.Dim), s.Padding(0, 16),

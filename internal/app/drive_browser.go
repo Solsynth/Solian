@@ -9,6 +9,7 @@ import (
 	"solian/locales"
 
 	"src.solsynth.dev/islandui/iuf/blueprints/iui"
+	"src.solsynth.dev/islandui/iuf/icons"
 	s "src.solsynth.dev/islandui/iuf/style"
 	"src.solsynth.dev/islandui/iuf/ui"
 )
@@ -61,20 +62,20 @@ func driveDisplayName(f network.DriveFile) string {
 // driveFileIcon picks the row/preview glyph for a file's kind.
 func driveFileIcon(f network.DriveFile) iui.Icon {
 	if f.IsDirectory() {
-		return iui.FolderIcon
+		return iui.GlyphIcon(icons.MaterialFolder)
 	}
 	mime := strings.ToLower(strings.TrimSpace(f.MimeType))
 	switch {
 	case strings.HasPrefix(mime, "image/"):
-		return iui.ImageIcon
+		return iui.GlyphIcon(icons.MaterialImage)
 	case strings.HasPrefix(mime, "video/"):
-		return iui.MovieIcon
+		return iui.GlyphIcon(icons.MaterialMovie)
 	case strings.HasPrefix(mime, "audio/"):
-		return iui.SoundIcon
+		return iui.GlyphIcon(icons.MaterialMusicNote)
 	case strings.HasPrefix(mime, "text/"), mime == "application/pdf":
-		return iui.DescriptionIcon
+		return iui.GlyphIcon(icons.MaterialDescription)
 	default:
-		return iui.AttachFileIcon
+		return iui.GlyphIcon(icons.MaterialAttachFile)
 	}
 }
 
@@ -156,7 +157,7 @@ func (a *App) driveFileRow(locale string, now time.Time, f network.DriveFile, on
 				))
 			}
 		})
-		iui.ChevronRightIcon.Element(16).Style(s.Of(
+		iui.GlyphIcon(icons.MaterialChevronRight).Element(16).Style(s.Of(
 			s.Width(16), s.Height(16), s.NoShrink(true), s.TextColor(iui.Faint),
 		))
 	})
@@ -343,8 +344,8 @@ func (a *App) driveBrowserPage(wide func() bool) {
 		s.Width(s.Fill), s.Height(s.Fill), s.Background(iui.Base100),
 	))
 	page.Children(func() {
-		a.subPageHeader(driveText("drive"), iui.FolderIcon, func() {
-			headerIcon(locales.Refresh(), iui.RefreshIcon, func() { fetch(true) })
+		a.subPageHeader(driveText("drive"), iui.GlyphIcon(icons.MaterialFolder), func() {
+			headerIcon(locales.Refresh(), iui.GlyphIcon(icons.MaterialRefresh), func() { fetch(true) })
 		})
 
 		host := ui.Box().Style(s.Of(s.Grow(1), s.Width(s.Fill), s.MinHeight(0), s.Align(s.Center)))
@@ -352,7 +353,7 @@ func (a *App) driveBrowserPage(wide func() bool) {
 			feedColumn(func() {
 				if !canFetch {
 					iui.EmptyState(iui.EmptyStateOptions{
-						Icon:  iui.FolderIcon,
+						Icon:  iui.GlyphIcon(icons.MaterialFolder),
 						Title: locales.SignIn(),
 						Body:  driveText("driveSignInBody"),
 						Action: func() {
@@ -445,7 +446,7 @@ func (a *App) driveBrowserPage(wide func() bool) {
 						))
 						root.OnClick(func() { mode.Set("all") })
 						root.Children(func() {
-							iui.FolderIcon.Element(14).Style(s.Of(
+							iui.GlyphIcon(icons.MaterialFolder).Element(14).Style(s.Of(
 								s.Width(14), s.Height(14), s.TextColor(iui.Dim),
 							))
 							ui.Text(driveText("rootFolder")).Style(s.Of(
@@ -459,7 +460,7 @@ func (a *App) driveBrowserPage(wide func() bool) {
 							if entryName == "" {
 								entryName = driveText("untitled")
 							}
-							iui.ChevronRightIcon.Element(14).Style(s.Of(
+							iui.GlyphIcon(icons.MaterialChevronRight).Element(14).Style(s.Of(
 								s.Width(14), s.Height(14), s.TextColor(iui.Faint),
 							))
 							crumb := ui.ButtonBase().Label(entryName).Style(s.Of(
@@ -491,7 +492,7 @@ func (a *App) driveBrowserPage(wide func() bool) {
 								iui.LoadingSkeleton(iui.SkeletonOptions{Variant: iui.SkeletonFeed, Rows: 4})
 							case errMsg.Get() != "":
 								iui.EmptyState(iui.EmptyStateOptions{
-									Icon:  iui.WarningIcon,
+									Icon:  iui.GlyphIcon(icons.MaterialWarning),
 									Title: locales.FailedLoad(),
 									Body:  errMsg.Get(),
 									Action: func() {
@@ -503,7 +504,7 @@ func (a *App) driveBrowserPage(wide func() bool) {
 								})
 							case len(items.Get()) == 0:
 								iui.EmptyState(iui.EmptyStateOptions{
-									Icon:  iui.FolderIcon,
+									Icon:  iui.GlyphIcon(icons.MaterialFolder),
 									Title: driveText("noFiles"),
 									Body:  driveText("noFilesHint"),
 									Action: func() {

@@ -14,6 +14,7 @@ import (
 	"solian/locales"
 
 	"src.solsynth.dev/islandui/iuf/blueprints/iui"
+	"src.solsynth.dev/islandui/iuf/icons"
 	s "src.solsynth.dev/islandui/iuf/style"
 	"src.solsynth.dev/islandui/iuf/ui"
 )
@@ -242,9 +243,9 @@ func (a *App) chatStoragePage(wide func() bool) {
 		s.Width(s.Fill), s.Height(s.Fill), s.Background(iui.Base100),
 	))
 	page.Children(func() {
-		a.subPageHeader(locales.SettingsChatRoomStorage(), iui.CloudIcon, func() {
+		a.subPageHeader(locales.SettingsChatRoomStorage(), iui.GlyphIcon(icons.MaterialCloud), func() {
 			if canFetch {
-				headerIcon(locales.Refresh(), iui.RefreshIcon, func() { load(false) })
+				headerIcon(locales.Refresh(), iui.GlyphIcon(icons.MaterialRefresh), func() { load(false) })
 			}
 		})
 
@@ -253,7 +254,7 @@ func (a *App) chatStoragePage(wide func() bool) {
 			feedColumn(func() {
 				if !canFetch {
 					iui.EmptyState(iui.EmptyStateOptions{
-						Icon:  iui.CloudIcon,
+						Icon:  iui.GlyphIcon(icons.MaterialCloud),
 						Title: locales.ChatSignInTitle(),
 						Body:  locales.ChatSignInBody(),
 						Action: func() {
@@ -273,7 +274,7 @@ func (a *App) chatStoragePage(wide func() bool) {
 								iui.LoadingSkeleton(iui.SkeletonOptions{Variant: iui.SkeletonFeed, Rows: 4})
 							case loadErr.Get() != "":
 								iui.EmptyState(iui.EmptyStateOptions{
-									Icon:  iui.WarningIcon,
+									Icon:  iui.GlyphIcon(icons.MaterialWarning),
 									Title: locales.FailedLoad(),
 									Body:  loadErr.Get(),
 									Action: func() {
@@ -303,7 +304,7 @@ func (a *App) chatStoragePage(wide func() bool) {
 								})
 								if len(stats) == 0 {
 									iui.EmptyState(iui.EmptyStateOptions{
-										Icon:  iui.ChatListIcon,
+										Icon:  iui.GlyphIcon(icons.MaterialChat),
 										Title: locales.SettingsNoChatMessages(),
 									})
 									return
@@ -352,7 +353,7 @@ func (a *App) chatStoragePage(wide func() bool) {
 													s.TextColor(iui.BaseContent), s.SingleLine(true),
 												))
 												if st.room.EncryptionMode != 0 {
-													iui.LockIcon.Element(13).Style(s.Of(
+													iui.GlyphIcon(icons.MaterialLock).Element(13).Style(s.Of(
 														s.Width(13), s.Height(13), s.TextColor(iui.Primary),
 														s.NoShrink(true),
 													))
@@ -363,7 +364,7 @@ func (a *App) chatStoragePage(wide func() bool) {
 											))
 										})
 										exportLabel := locales.SettingsExportChat() + " · " + title
-										iui.IconButton(exportLabel, iui.DownloadIcon, iui.ButtonOptions{
+										iui.IconButton(exportLabel, iui.GlyphIcon(icons.MaterialDownload), iui.ButtonOptions{
 											Size:     iui.SizeSmall,
 											Tooltip:  exportLabel,
 											Disabled: exporting.Get() != "",
@@ -428,7 +429,7 @@ func exportOption(title, description string, onClick func()) {
 				s.Font(iui.FontSans), s.FontSize(12), s.TextColor(iui.Dim),
 			))
 		})
-		iui.DownloadIcon.Element(18).Style(s.Of(
+		iui.GlyphIcon(icons.MaterialDownload).Element(18).Style(s.Of(
 			s.Width(18), s.Height(18), s.TextColor(iui.Dim), s.NoShrink(true),
 		))
 	})

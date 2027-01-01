@@ -11,6 +11,7 @@ import (
 	"solian/locales"
 
 	"src.solsynth.dev/islandui/iuf/blueprints/iui"
+	"src.solsynth.dev/islandui/iuf/icons"
 	s "src.solsynth.dev/islandui/iuf/style"
 	"src.solsynth.dev/islandui/iuf/ui"
 )
@@ -75,11 +76,11 @@ func surveyStatusLabel(status int) string {
 func surveyStatusIcon(status int) iui.Icon {
 	switch status {
 	case network.SurveyStatusPublished:
-		return iui.CheckCircleIcon
+		return iui.FilledGlyphIcon(icons.MaterialCheckCircle)
 	case network.SurveyStatusArchived:
-		return iui.InboxIcon
+		return iui.GlyphIcon(icons.MaterialInbox)
 	default:
-		return iui.EditIcon
+		return iui.GlyphIcon(icons.MaterialEdit)
 	}
 }
 
@@ -114,15 +115,15 @@ func surveyQuestionTypeLabel(kind int) string {
 func surveyQuestionTypeIcon(kind int) iui.Icon {
 	switch kind {
 	case network.SurveyQuestionMultipleChoice:
-		return iui.CheckCircleIcon
+		return iui.FilledGlyphIcon(icons.MaterialCheckCircle)
 	case network.SurveyQuestionYesNo:
-		return iui.ChecklistIcon
+		return iui.GlyphIcon(icons.MaterialChecklist)
 	case network.SurveyQuestionRating:
-		return iui.StarIcon
+		return iui.FilledGlyphIcon(icons.MaterialStar)
 	case network.SurveyQuestionFreeText:
-		return iui.DescriptionIcon
+		return iui.GlyphIcon(icons.MaterialDescription)
 	default:
-		return iui.RadioButtonCheckedIcon
+		return iui.FilledGlyphIcon(icons.MaterialRadioButtonChecked)
 	}
 }
 
@@ -290,12 +291,12 @@ func (a *App) surveysPage(publisher string, wide func() bool) {
 		s.Width(s.Fill), s.Height(s.Fill), s.Background(iui.Base100),
 	))
 	page.Children(func() {
-		a.subPageHeader(locales.Surveys(), iui.QuizIcon, func() {
+		a.subPageHeader(locales.Surveys(), iui.GlyphIcon(icons.MaterialQuiz), func() {
 			if !canFetch {
 				return
 			}
 			ui.Row().Style(s.Of(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(6))).Children(func() {
-				headerIcon(locales.Refresh(), iui.RefreshIcon, func() { load(0, false) })
+				headerIcon(locales.Refresh(), iui.GlyphIcon(icons.MaterialRefresh), func() { load(0, false) })
 				iui.ButtonPrimary(locales.SurveyCreate(), iui.ButtonOptions{
 					Size:    iui.SizeSmall,
 					OnClick: func() { a.openNewSurvey(publisher) },
@@ -307,7 +308,7 @@ func (a *App) surveysPage(publisher string, wide func() bool) {
 			feedColumn(func() {
 				if !canFetch {
 					iui.EmptyState(iui.EmptyStateOptions{
-						Icon:  iui.QuizIcon,
+						Icon:  iui.GlyphIcon(icons.MaterialQuiz),
 						Title: locales.SignIn(),
 						Body:  locales.SurveysSignInBody(),
 					})
@@ -321,7 +322,7 @@ func (a *App) surveysPage(publisher string, wide func() bool) {
 								iui.LoadingSkeleton(iui.SkeletonOptions{Variant: iui.SkeletonFeed, Rows: 4})
 							case errMsg.Get() != "":
 								iui.EmptyState(iui.EmptyStateOptions{
-									Icon:  iui.WarningIcon,
+									Icon:  iui.GlyphIcon(icons.MaterialWarning),
 									Title: locales.FailedLoad(),
 									Body:  errMsg.Get(),
 									Action: func() {
@@ -333,7 +334,7 @@ func (a *App) surveysPage(publisher string, wide func() bool) {
 								})
 							case len(surveys.Get()) == 0:
 								iui.EmptyState(iui.EmptyStateOptions{
-									Icon:  iui.QuizIcon,
+									Icon:  iui.GlyphIcon(icons.MaterialQuiz),
 									Title: locales.SurveysEmpty(),
 									Body:  locales.SurveysEmptyHint(),
 									Action: func() {
@@ -388,11 +389,11 @@ func (a *App) surveysPage(publisher string, wide func() bool) {
 														if !ended {
 															label = locales.SurveyEnds()
 														}
-														surveyStatusPill(iui.ScheduleIcon, label+" "+date, iui.Base300, iui.Dim)
+														surveyStatusPill(iui.GlyphIcon(icons.MaterialSchedule), label+" "+date, iui.Base300, iui.Dim)
 													}
-													surveyStatusPill(iui.QuizIcon, strconv.Itoa(len(item.Questions))+" "+locales.SurveyQuestionsUnit(), iui.Base300, iui.Dim)
+													surveyStatusPill(iui.GlyphIcon(icons.MaterialQuiz), strconv.Itoa(len(item.Questions))+" "+locales.SurveyQuestionsUnit(), iui.Base300, iui.Dim)
 													if item.IsAnonymous {
-														surveyStatusPill(iui.LockIcon, locales.SurveyAnonymous(), iui.Base300, iui.Dim)
+														surveyStatusPill(iui.GlyphIcon(icons.MaterialLock), locales.SurveyAnonymous(), iui.Base300, iui.Dim)
 													}
 												})
 											})
@@ -440,7 +441,7 @@ func (a *App) surveysPage(publisher string, wide func() bool) {
 												})
 											})
 											moreBtn.Children(func() {
-												iui.MoreVerticalIcon.Element(20).Style(s.Of(s.Width(20), s.Height(20), s.TextColor(iui.Dim)))
+												iui.GlyphIcon(icons.MaterialMoreVert).Element(20).Style(s.Of(s.Width(20), s.Height(20), s.TextColor(iui.Dim)))
 											})
 										})
 									})
@@ -872,12 +873,12 @@ func (a *App) surveyDetailPage(id string, wide func() bool) {
 		s.Width(s.Fill), s.Height(s.Fill), s.Background(iui.Base100),
 	))
 	page.Children(func() {
-		a.subPageHeader(headerTitle(), iui.QuizIcon, func() {
+		a.subPageHeader(headerTitle(), iui.GlyphIcon(icons.MaterialQuiz), func() {
 			if survey.Peek() == nil {
 				return
 			}
 			ui.Row().Style(s.Of(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(6))).Children(func() {
-				headerIcon(locales.Refresh(), iui.RefreshIcon, func() {
+				headerIcon(locales.Refresh(), iui.GlyphIcon(icons.MaterialRefresh), func() {
 					loadSurvey()
 					if feedbackLoaded.Peek() {
 						loadFeedback(0, false)
@@ -888,7 +889,7 @@ func (a *App) surveyDetailPage(id string, wide func() bool) {
 					if sv == nil || !sv.IsDraft() {
 						return
 					}
-					headerIcon(locales.Edit(), iui.EditIcon, func() { a.openSurveyEditor(sv.ID) })
+					headerIcon(locales.Edit(), iui.GlyphIcon(icons.MaterialEdit), func() { a.openSurveyEditor(sv.ID) })
 				})
 			})
 		})
@@ -897,7 +898,7 @@ func (a *App) surveyDetailPage(id string, wide func() bool) {
 			feedColumn(func() {
 				if !canFetch {
 					iui.EmptyState(iui.EmptyStateOptions{
-						Icon:  iui.QuizIcon,
+						Icon:  iui.GlyphIcon(icons.MaterialQuiz),
 						Title: locales.SignIn(),
 						Body:  locales.SurveysSignInBody(),
 					})
@@ -911,7 +912,7 @@ func (a *App) surveyDetailPage(id string, wide func() bool) {
 								iui.LoadingSkeleton(iui.SkeletonOptions{Variant: iui.SkeletonFeed, Rows: 4})
 							case errMsg.Get() != "" && survey.Get() == nil:
 								iui.EmptyState(iui.EmptyStateOptions{
-									Icon:  iui.WarningIcon,
+									Icon:  iui.GlyphIcon(icons.MaterialWarning),
 									Title: locales.FailedLoad(),
 									Body:  errMsg.Get(),
 									Action: func() {
@@ -942,15 +943,15 @@ func (a *App) surveyDetailPage(id string, wide func() bool) {
 											if !ended {
 												label = locales.SurveyEnds()
 											}
-											surveyStatusPill(iui.ScheduleIcon, label+" "+date, iui.Base300, iui.Dim)
+											surveyStatusPill(iui.GlyphIcon(icons.MaterialSchedule), label+" "+date, iui.Base300, iui.Dim)
 										}
 										if sv.IsAnonymous {
-											surveyStatusPill(iui.LockIcon, locales.SurveyAnonymous(), iui.Base300, iui.Dim)
+											surveyStatusPill(iui.GlyphIcon(icons.MaterialLock), locales.SurveyAnonymous(), iui.Base300, iui.Dim)
 										}
 										if sv.NotifySubscribers {
-											surveyStatusPill(iui.NotificationsIcon, locales.SurveyNotifySubscribers(), iui.Base300, iui.Dim)
+											surveyStatusPill(iui.GlyphIcon(icons.MaterialNotifications), locales.SurveyNotifySubscribers(), iui.Base300, iui.Dim)
 										}
-										surveyStatusPill(iui.QuizIcon, strconv.Itoa(sv.TotalAnswers)+" "+locales.SurveyAnswersUnit(), iui.Base300, iui.Dim)
+										surveyStatusPill(iui.GlyphIcon(icons.MaterialQuiz), strconv.Itoa(sv.TotalAnswers)+" "+locales.SurveyAnswersUnit(), iui.Base300, iui.Dim)
 									})
 									ui.Text(surveyTitleOr(sv)).Style(s.Of(
 										s.Font(iui.FontSans), s.FontSize(19), s.FontWeight(s.Bold),
@@ -965,7 +966,7 @@ func (a *App) surveyDetailPage(id string, wide func() bool) {
 									if sv.Publisher != nil {
 										if name := sv.Publisher.DisplayName(); name != "" {
 											ui.Row().Style(s.Of(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(6))).Children(func() {
-												iui.UserIcon.Element(14).Style(s.Of(s.Width(14), s.Height(14), s.TextColor(iui.Dim)))
+												iui.GlyphIcon(icons.MaterialPerson).Element(14).Style(s.Of(s.Width(14), s.Height(14), s.TextColor(iui.Dim)))
 												ui.Text(name).Style(s.Of(
 													s.Font(iui.FontSans), s.FontSize(12.5), s.TextColor(iui.Dim),
 												))
@@ -991,7 +992,7 @@ func (a *App) surveyDetailPage(id string, wide func() bool) {
 								})
 							default:
 								iui.EmptyState(iui.EmptyStateOptions{
-									Icon:  iui.QuizIcon,
+									Icon:  iui.GlyphIcon(icons.MaterialQuiz),
 									Title: locales.SurveyNotFound(),
 								})
 							}
@@ -1054,7 +1055,7 @@ func (a *App) surveyAnswerForm(sv network.Survey, fields map[string]*surveyAnswe
 				ui.Row().Style(s.Of(s.Direction(s.Horizontal), s.Wrap(true), s.Gap(6))).Children(func() {
 					for _, opt := range q.Options {
 						o := opt
-						calendarChoiceChip(o.Label, iui.RadioButtonCheckedIcon,
+						calendarChoiceChip(o.Label, iui.FilledGlyphIcon(icons.MaterialRadioButtonChecked),
 							func() bool { return f.single.Get() == o.ID },
 							func() {
 								if canAnswer {
@@ -1071,7 +1072,7 @@ func (a *App) surveyAnswerForm(sv network.Survey, fields map[string]*surveyAnswe
 				ui.Row().Style(s.Of(s.Direction(s.Horizontal), s.Wrap(true), s.Gap(6))).Children(func() {
 					for _, opt := range q.Options {
 						o := opt
-						calendarChoiceChip(o.Label, iui.CheckCircleIcon,
+						calendarChoiceChip(o.Label, iui.FilledGlyphIcon(icons.MaterialCheckCircle),
 							func() bool { return surveyContains(f.multi.Get(), o.ID) },
 							func() {
 								if canAnswer {
@@ -1082,14 +1083,14 @@ func (a *App) surveyAnswerForm(sv network.Survey, fields map[string]*surveyAnswe
 				})
 			case network.SurveyQuestionYesNo:
 				ui.Row().Style(s.Of(s.Direction(s.Horizontal), s.Wrap(true), s.Gap(6))).Children(func() {
-					calendarChoiceChip(locales.SurveyYes(), iui.CheckCircleIcon,
+					calendarChoiceChip(locales.SurveyYes(), iui.FilledGlyphIcon(icons.MaterialCheckCircle),
 						func() bool { return f.yesNo.Get() == "true" },
 						func() {
 							if canAnswer {
 								f.yesNo.Set("true")
 							}
 						})
-					calendarChoiceChip(locales.SurveyNo(), iui.CancelIcon,
+					calendarChoiceChip(locales.SurveyNo(), iui.GlyphIcon(icons.MaterialCancel),
 						func() bool { return f.yesNo.Get() == "false" },
 						func() {
 							if canAnswer {
@@ -1112,7 +1113,7 @@ func (a *App) surveyAnswerForm(sv network.Survey, fields map[string]*surveyAnswe
 				ui.Row().Style(s.Of(s.Direction(s.Horizontal), s.Wrap(true), s.Gap(6))).Children(func() {
 					for v := minRating; v <= maxRating; v++ {
 						score := v
-						calendarChoiceChip(strconv.Itoa(score), iui.StarIcon,
+						calendarChoiceChip(strconv.Itoa(score), iui.FilledGlyphIcon(icons.MaterialStar),
 							func() bool { return f.rating.Get() == score },
 							func() {
 								if canAnswer {
@@ -1215,7 +1216,7 @@ func (a *App) surveyFeedbackSection(sv network.Survey, feedback *ui.Signal[[]net
 					iui.LoadingSkeleton(iui.SkeletonOptions{Variant: iui.SkeletonFeed, Rows: 2})
 				case errMsg.Get() != "":
 					iui.EmptyState(iui.EmptyStateOptions{
-						Icon:  iui.WarningIcon,
+						Icon:  iui.GlyphIcon(icons.MaterialWarning),
 						Title: locales.SurveyFeedbackUnavailable(),
 						Body:  errMsg.Get(),
 						Action: func() {
@@ -1227,7 +1228,7 @@ func (a *App) surveyFeedbackSection(sv network.Survey, feedback *ui.Signal[[]net
 					})
 				case len(feedback.Get()) == 0:
 					iui.EmptyState(iui.EmptyStateOptions{
-						Icon:  iui.QuizIcon,
+						Icon:  iui.GlyphIcon(icons.MaterialQuiz),
 						Title: locales.SurveyFeedbackEmpty(),
 					})
 				default:
@@ -1625,7 +1626,7 @@ func (a *App) surveyEditorPage(id, publisher string, wide func() bool) {
 		s.Width(s.Fill), s.Height(s.Fill), s.Background(iui.Base100),
 	))
 	page.Children(func() {
-		a.subPageHeader(editorTitle, iui.EditIcon, func() {
+		a.subPageHeader(editorTitle, iui.GlyphIcon(icons.MaterialEdit), func() {
 			if !canFetch {
 				return
 			}
@@ -1642,7 +1643,7 @@ func (a *App) surveyEditorPage(id, publisher string, wide func() bool) {
 			feedColumn(func() {
 				if !canFetch {
 					iui.EmptyState(iui.EmptyStateOptions{
-						Icon:  iui.EditIcon,
+						Icon:  iui.GlyphIcon(icons.MaterialEdit),
 						Title: locales.SignIn(),
 						Body:  locales.SurveysSignInBody(),
 					})
@@ -1656,7 +1657,7 @@ func (a *App) surveyEditorPage(id, publisher string, wide func() bool) {
 								iui.LoadingSkeleton(iui.SkeletonOptions{Variant: iui.SkeletonFeed, Rows: 4})
 							case loadErr.Get() != "":
 								iui.EmptyState(iui.EmptyStateOptions{
-									Icon:  iui.WarningIcon,
+									Icon:  iui.GlyphIcon(icons.MaterialWarning),
 									Title: locales.FailedLoad(),
 									Body:  loadErr.Get(),
 									Action: func() {
@@ -1700,7 +1701,7 @@ func (a *App) surveyEditorPage(id, publisher string, wide func() bool) {
 												ui.Row().Style(s.Of(s.Direction(s.Horizontal), s.Wrap(true), s.Gap(6))).Children(func() {
 													for _, pub := range pubs {
 														p := pub
-														calendarChoiceChip(p.DisplayName(), iui.UserIcon,
+														calendarChoiceChip(p.DisplayName(), iui.GlyphIcon(icons.MaterialPerson),
 															func() bool { return cur == p.Name },
 															func() { publisherSig.Set(p.Name) })
 													}
@@ -1752,7 +1753,7 @@ func (a *App) surveyEditorPage(id, publisher string, wide func() bool) {
 										rev.Get()
 										if len(questions) == 0 {
 											iui.EmptyState(iui.EmptyStateOptions{
-												Icon:  iui.QuizIcon,
+												Icon:  iui.GlyphIcon(icons.MaterialQuiz),
 												Title: locales.SurveyNoQuestionsYet(),
 												Body:  locales.SurveyNoQuestionsHint(),
 											})

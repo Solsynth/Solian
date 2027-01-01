@@ -16,6 +16,7 @@ import (
 	"solian/locales"
 
 	"src.solsynth.dev/islandui/iuf/blueprints/iui"
+	"src.solsynth.dev/islandui/iuf/icons"
 	s "src.solsynth.dev/islandui/iuf/style"
 	"src.solsynth.dev/islandui/iuf/ui"
 )
@@ -205,7 +206,7 @@ func accountQRDataStrip(label, value, detail string, onCopy func()) ui.Element {
 				))
 			}
 		})
-		iui.IconButton(locales.Copy(), iui.CopyIcon, iui.ButtonOptions{
+		iui.IconButton(locales.Copy(), iui.GlyphIcon(icons.MaterialContentCopy), iui.ButtonOptions{
 			Size:    iui.SizeSmall,
 			Tooltip: locales.Copy(),
 			OnClick: onCopy,
@@ -332,13 +333,13 @@ func (a *App) accountQRIdentityHero(me *network.CurrentAccount, profileURL strin
 				s.Padding(5, 10), s.Radius(iui.RadiusCapsule), s.Background(iui.Raised),
 			))
 			badge.Children(func() {
-				iui.QRCodeIcon.Element(15).Style(s.Of(s.Width(15), s.Height(15), s.TextColor(iui.BaseContent)))
+				iui.GlyphIcon(icons.MaterialQrCode2).Element(15).Style(s.Of(s.Width(15), s.Height(15), s.TextColor(iui.BaseContent)))
 				ui.Text("SOLARPASS").Style(s.Of(
 					s.Font(iui.FontSans), s.FontSize(10.5), s.FontWeight(s.Bold),
 					s.LetterSpacing(1.2), s.TextColor(iui.BaseContent),
 				))
 			})
-			iui.VerifiedIcon.Element(18).Style(s.Of(s.Width(18), s.Height(18), s.TextColor(iui.Primary)))
+			iui.FilledGlyphIcon(icons.MaterialVerified).Element(18).Style(s.Of(s.Width(18), s.Height(18), s.TextColor(iui.Primary)))
 		})
 		ui.Row().Style(s.Of(
 			s.Direction(s.Horizontal), s.Width(s.Fill), s.Align(s.Center), s.Gap(12),
@@ -365,12 +366,12 @@ func (a *App) accountQRIdentityHero(me *network.CurrentAccount, profileURL strin
 			showSnackbar(c, locales.LinkCopied())
 		})
 		link.Children(func() {
-			iui.LinkIcon.Element(16).Style(s.Of(s.Width(16), s.Height(16), s.TextColor(iui.Dim), s.NoShrink(true)))
+			iui.GlyphIcon(icons.MaterialLink).Element(16).Style(s.Of(s.Width(16), s.Height(16), s.TextColor(iui.Dim), s.NoShrink(true)))
 			ui.Text(profileURL).Style(s.Of(
 				s.Font(iui.FontMono), s.FontSize(11.5), s.TextColor(iui.BaseContent),
 				s.Grow(1), s.MinWidth(0), s.SingleLine(true),
 			))
-			iui.CopyIcon.Element(15).Style(s.Of(s.Width(15), s.Height(15), s.TextColor(iui.Dim), s.NoShrink(true)))
+			iui.GlyphIcon(icons.MaterialContentCopy).Element(15).Style(s.Of(s.Width(15), s.Height(15), s.TextColor(iui.Dim), s.NoShrink(true)))
 		})
 	})
 	return card
@@ -724,9 +725,9 @@ func (a *App) accountQRPage(wide func() bool) {
 		s.Width(s.Fill), s.Height(s.Fill), s.Background(iui.Base100),
 	))
 	page.Children(func() {
-		a.subPageHeader(locales.AccountQrCodeTitle(), iui.QRCodeIcon, func() {
+		a.subPageHeader(locales.AccountQrCodeTitle(), iui.GlyphIcon(icons.MaterialQrCode2), func() {
 			if canFetch {
-				headerIcon(locales.AccountQrScannerTitle(), iui.QRCodeIcon, openScanner)
+				headerIcon(locales.AccountQrScannerTitle(), iui.GlyphIcon(icons.MaterialQrCode2), openScanner)
 			}
 		})
 
@@ -736,7 +737,7 @@ func (a *App) accountQRPage(wide func() bool) {
 		host.Children(func() {
 			if !authed && !canFetch {
 				iui.EmptyState(iui.EmptyStateOptions{
-					Icon:  iui.QRCodeIcon,
+					Icon:  iui.GlyphIcon(icons.MaterialQrCode2),
 					Title: locales.AccountQrCodeTitle(),
 					Body:  locales.AccountQrCodeSubtitle(),
 					Action: func() {
@@ -810,7 +811,7 @@ func (a *App) accountQRPage(wide func() bool) {
 										handle := strings.TrimSpace(me.Name)
 										if handle == "" {
 											iui.EmptyState(iui.EmptyStateOptions{
-												Icon:  iui.QRCodeIcon,
+												Icon:  iui.GlyphIcon(icons.MaterialQrCode2),
 												Title: locales.AccountQrCodeTitle(),
 												Body:  locales.AccountQrCodeSubtitle(),
 											})
@@ -822,12 +823,12 @@ func (a *App) accountQRPage(wide func() bool) {
 											ui.Row().Style(s.Of(
 												s.Direction(s.Horizontal), s.Width(s.Fill), s.Gap(8),
 											)).Children(func() {
-												iui.PillButton(locales.CopyLink(), iui.CopyIcon, iui.ButtonOptions{
+												iui.PillButton(locales.CopyLink(), iui.GlyphIcon(icons.MaterialContentCopy), iui.ButtonOptions{
 													OnClick: func() {
 														copyText(profileURL, locales.LinkCopied())
 													},
 												})
-												iui.PillButton(locales.Save(), iui.DownloadIcon, iui.ButtonOptions{
+												iui.PillButton(locales.Save(), iui.GlyphIcon(icons.MaterialDownload), iui.ButtonOptions{
 													OnClick: func() {
 														saveQR("profile-qr", profileURL)
 													},
@@ -913,12 +914,12 @@ func (a *App) accountQRPage(wide func() bool) {
 											ui.Row().Style(s.Of(
 												s.Direction(s.Horizontal), s.Width(s.Fill), s.Gap(8),
 											)).Children(func() {
-												iui.PillButton(locales.CopyLink(), iui.CopyIcon, iui.ButtonOptions{
+												iui.PillButton(locales.CopyLink(), iui.GlyphIcon(icons.MaterialContentCopy), iui.ButtonOptions{
 													OnClick: func() {
 														copyText(data, locales.LinkCopied())
 													},
 												})
-												iui.PillButton(locales.Save(), iui.DownloadIcon, iui.ButtonOptions{
+												iui.PillButton(locales.Save(), iui.GlyphIcon(icons.MaterialDownload), iui.ButtonOptions{
 													OnClick: func() {
 														saveQR(saveName, data)
 													},

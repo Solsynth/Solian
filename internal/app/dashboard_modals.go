@@ -12,6 +12,7 @@ import (
 	"solian/locales"
 
 	"src.solsynth.dev/islandui/iuf/blueprints/iui"
+	"src.solsynth.dev/islandui/iuf/icons"
 	s "src.solsynth.dev/islandui/iuf/style"
 	"src.solsynth.dev/islandui/iuf/ui"
 )
@@ -23,14 +24,14 @@ type dashCardMeta struct {
 }
 
 var dashCardCatalog = []dashCardMeta{
-	{"checkIn", locales.DashCardCheckIn, iui.CheckCircleIcon},
-	{"weather", locales.DashCardWeather, iui.PartlyCloudyDayIcon},
-	{"fortuneCard", locales.DashCardFortune, iui.LightbulbIcon},
-	{"postFeatured", locales.DashCardFeaturedPosts, iui.HighlightIcon},
-	{"friendsOverview", locales.DashCardFriends, iui.UsersIcon},
-	{"notifications", locales.DashCardNotifications, iui.NotificationsIcon},
-	{"chatList", locales.DashCardChats, iui.ChatListIcon},
-	{"fortuneGraph", locales.DashCardFortuneGraph, iui.TempleIcon},
+	{"checkIn", locales.DashCardCheckIn, iui.FilledGlyphIcon(icons.MaterialCheckCircle)},
+	{"weather", locales.DashCardWeather, iui.GlyphIcon(icons.MaterialPartlyCloudyDay)},
+	{"fortuneCard", locales.DashCardFortune, iui.GlyphIcon(icons.MaterialLightbulb)},
+	{"postFeatured", locales.DashCardFeaturedPosts, iui.GlyphIcon(icons.MaterialHighlight)},
+	{"friendsOverview", locales.DashCardFriends, iui.GlyphIcon(icons.MaterialGroup)},
+	{"notifications", locales.DashCardNotifications, iui.GlyphIcon(icons.MaterialNotifications)},
+	{"chatList", locales.DashCardChats, iui.GlyphIcon(icons.MaterialChat)},
+	{"fortuneGraph", locales.DashCardFortuneGraph, iui.GlyphIcon(icons.MaterialTempleBuddhist)},
 }
 
 func dashCardMetaByID(id string) dashCardMeta {
@@ -39,7 +40,7 @@ func dashCardMetaByID(id string) dashCardMeta {
 			return m
 		}
 	}
-	return dashCardMeta{id: id, name: func() string { return id }, icon: iui.QuestionMarkIcon}
+	return dashCardMeta{id: id, name: func() string { return id }, icon: iui.GlyphIcon(icons.MaterialQuestionMark)}
 }
 
 // ---------------------------------------------------------------------------
@@ -163,7 +164,7 @@ func (a *App) dashboardCustomizeModal(st *dashboardState) {
 								}
 							})
 							upBtn.Children(func() {
-								iui.UpvoteIcon.Element(16).Style(s.Of(s.Width(16), s.Height(16), s.TextColor(iui.Dim)))
+								iui.GlyphIcon(icons.MaterialArrowUpward).Element(16).Style(s.Of(s.Width(16), s.Height(16), s.TextColor(iui.Dim)))
 							})
 							// Move down.
 							dnBtn := ui.ButtonBase().Disabled(idx == len(cur)-1).Style(s.Of(
@@ -178,7 +179,7 @@ func (a *App) dashboardCustomizeModal(st *dashboardState) {
 								}
 							})
 							dnBtn.Children(func() {
-								iui.ArrowDownIcon.Element(16).Style(s.Of(s.Width(16), s.Height(16), s.TextColor(iui.Dim)))
+								iui.GlyphIcon(icons.MaterialArrowDownward).Element(16).Style(s.Of(s.Width(16), s.Height(16), s.TextColor(iui.Dim)))
 							})
 							// Remove.
 							rmBtn := ui.ButtonBase().Label(locales.Close()).Style(s.Of(
@@ -195,7 +196,7 @@ func (a *App) dashboardCustomizeModal(st *dashboardState) {
 								curSig.Set(next)
 							})
 							rmBtn.Children(func() {
-								iui.CloseIcon.Element(16).Style(s.Of(s.Width(16), s.Height(16), s.TextColor(iui.Error)))
+								iui.GlyphIcon(icons.MaterialClose).Element(16).Style(s.Of(s.Width(16), s.Height(16), s.TextColor(iui.Error)))
 							})
 						})
 					}
@@ -261,7 +262,7 @@ func (a *App) dashboardCustomizeModal(st *dashboardState) {
 							s.Align(s.Center), s.Justify(s.Center),
 						)).Children(func() {
 							if checked {
-								iui.CheckIcon.Element(14).Style(s.Of(s.Width(14), s.Height(14), s.TextColor(iui.PrimaryContent)))
+								iui.GlyphIcon(icons.MaterialCheck).Element(14).Style(s.Of(s.Width(14), s.Height(14), s.TextColor(iui.PrimaryContent)))
 							}
 						})
 					})
@@ -280,7 +281,7 @@ func (a *App) dashboardCustomizeModal(st *dashboardState) {
 					showClock.Set(def.ShowClockAndCountdown)
 				})
 				resetBtn.Children(func() {
-					iui.RestoreIcon.Element(20).Style(s.Of(s.Width(20), s.Height(20), s.TextColor(iui.Primary)))
+					iui.GlyphIcon(icons.MaterialRestore).Element(20).Style(s.Of(s.Width(20), s.Height(20), s.TextColor(iui.Primary)))
 					ui.Column().Style(s.Of(s.Grow(1), s.MinWidth(0), s.Gap(2))).Children(func() {
 						ui.Text(locales.DashResetToDefaults()).Style(s.Of(
 							s.Font(iui.FontSans), s.FontSize(13.5), s.FontWeight(s.Semibold), s.TextColor(iui.BaseContent),
@@ -289,7 +290,7 @@ func (a *App) dashboardCustomizeModal(st *dashboardState) {
 							s.Font(iui.FontSans), s.FontSize(12), s.TextColor(iui.Dim),
 						))
 					})
-					iui.ChevronRightIcon.Element(18).Style(s.Of(s.Width(18), s.Height(18), s.TextColor(iui.Dim)))
+					iui.GlyphIcon(icons.MaterialChevronRight).Element(18).Style(s.Of(s.Width(18), s.Height(18), s.TextColor(iui.Dim)))
 				})
 			})
 		})
@@ -313,7 +314,7 @@ func (a *App) dashboardWeatherDetailModal(st *dashboardState) {
 			))
 			refBtn.OnClick(st.fetchWeather)
 			refBtn.Children(func() {
-				iui.RefreshIcon.Element(18).Style(s.Of(s.Width(18), s.Height(18), s.TextColor(iui.Dim)))
+				iui.GlyphIcon(icons.MaterialRefresh).Element(18).Style(s.Of(s.Width(18), s.Height(18), s.TextColor(iui.Dim)))
 			})
 		},
 	}, func() {
@@ -337,7 +338,7 @@ func (a *App) dashboardWeatherDetailModal(st *dashboardState) {
 							s.Font(iui.FontSans), s.FontSize(15), s.FontWeight(s.Medium), s.TextColor(iui.Dim),
 						))
 						ui.Row().Style(s.Of(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(4))).Children(func() {
-							iui.LocationIcon.Element(14).Style(s.Of(s.Width(14), s.Height(14), s.TextColor(iui.Dim)))
+							iui.GlyphIcon(icons.MaterialLocationOn).Element(14).Style(s.Of(s.Width(14), s.Height(14), s.TextColor(iui.Dim)))
 							ui.Text(snap.LocationLabel).Style(s.Of(s.Font(iui.FontSans), s.FontSize(12.5), s.TextColor(iui.Dim)))
 						})
 					})
@@ -507,13 +508,13 @@ func (a *App) dashboardOracleModal(st *dashboardState) {
 					}
 					ui.Row().Style(s.Of(s.Direction(s.Horizontal), s.Wrap(true), s.Justify(s.Center), s.Gap(8))).Children(func() {
 						if r.LuckyColor != "" {
-							oracleMetaChip(iui.PaletteIcon, r.LuckyColor)
+							oracleMetaChip(iui.GlyphIcon(icons.MaterialPalette), r.LuckyColor)
 						}
 						if r.LuckyTime != "" {
-							oracleMetaChip(iui.ScheduleIcon, r.LuckyTime)
+							oracleMetaChip(iui.GlyphIcon(icons.MaterialSchedule), r.LuckyTime)
 						}
 						if r.LuckyDirection != "" {
-							oracleMetaChip(iui.CompassIcon, r.LuckyDirection)
+							oracleMetaChip(iui.GlyphIcon(icons.MaterialExplore), r.LuckyDirection)
 						}
 					})
 					if r.LuckyAction != "" || r.AvoidAction != "" {
@@ -522,10 +523,10 @@ func (a *App) dashboardOracleModal(st *dashboardState) {
 							s.Background(iui.CardBg), s.Gap(8),
 						)).Children(func() {
 							if r.LuckyAction != "" {
-								oracleActionRow(iui.TaskAltIcon, r.LuckyAction, iui.Primary)
+								oracleActionRow(iui.FilledGlyphIcon(icons.MaterialTaskAlt), r.LuckyAction, iui.Primary)
 							}
 							if r.AvoidAction != "" {
-								oracleActionRow(iui.BlockIcon, r.AvoidAction, iui.Error)
+								oracleActionRow(iui.GlyphIcon(icons.MaterialBlock), r.AvoidAction, iui.Error)
 							}
 						})
 					}

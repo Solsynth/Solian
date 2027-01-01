@@ -7,6 +7,7 @@ import (
 	"solian/locales"
 
 	"src.solsynth.dev/islandui/iuf/blueprints/iui"
+	"src.solsynth.dev/islandui/iuf/icons"
 	s "src.solsynth.dev/islandui/iuf/style"
 	"src.solsynth.dev/islandui/iuf/ui"
 )
@@ -134,7 +135,7 @@ func (a *App) callOverlayWindowContent(ow *overlayWindow) {
 						))
 						closeBtn.OnClick(a.closeCallOverlay)
 						closeBtn.Children(func() {
-							iui.CloseIcon.Element(14).Style(s.Of(s.Width(14), s.Height(14)))
+							iui.GlyphIcon(icons.MaterialClose).Element(14).Style(s.Of(s.Width(14), s.Height(14)))
 						})
 					})
 				})
@@ -171,7 +172,7 @@ func (a *App) callOverlayWindowContent(ow *overlayWindow) {
 									s.TextColor(s.Hex("#ffffff")), s.SingleLine(true),
 								))
 								if p.Muted {
-									iui.MicOffIcon.Element(12).Style(s.Of(s.Width(12), s.Height(12), s.TextColor(s.Hex("#ff8a80"))))
+									iui.GlyphIcon(icons.MaterialMicOff).Element(12).Style(s.Of(s.Width(12), s.Height(12), s.TextColor(s.Hex("#ff8a80"))))
 								}
 							})
 						})
@@ -188,19 +189,19 @@ func (a *App) callOverlayWindowContent(ow *overlayWindow) {
 						s.Exit(s.Opacity(0), s.Y(4)),
 					)).Children(func() {
 						micLabel := locales.ChatCallMicrophoneOn()
-						micIcon := iui.MicIcon
+						micIcon := iui.GlyphIcon(icons.MaterialMic)
 						micBg, micFg := iui.Base200, iui.BaseContent
 						if !snap.MicOn {
 							micLabel = locales.ChatCallMicrophoneOff()
-							micIcon = iui.MicOffIcon
+							micIcon = iui.GlyphIcon(icons.MaterialMicOff)
 							micBg, micFg = iui.Error.Alpha(0.16), iui.Error
 						}
 						a.chatCallDockButtonSize(micLabel, micIcon, micBg, micFg, 32, 16, snap.Phase == callConnected, a.calls.ToggleMicrophone)
-						a.chatCallDockButtonSize(locales.ChatCallReturn(), iui.ExternalIcon, iui.Base200, iui.BaseContent, 32, 16, true, func() {
+						a.chatCallDockButtonSize(locales.ChatCallReturn(), iui.GlyphIcon(icons.MaterialOpenInNew), iui.Base200, iui.BaseContent, 32, 16, true, func() {
 							a.closeCallOverlay()
 							a.openChatCall(snap.RoomID)
 						})
-						a.chatCallDockButtonSize(locales.ChatCallLeave(), iui.CallEndIcon, iui.Error, iui.ErrorContent, 32, 16, true, func() {
+						a.chatCallDockButtonSize(locales.ChatCallLeave(), iui.GlyphIcon(icons.MaterialCallEnd), iui.Error, iui.ErrorContent, 32, 16, true, func() {
 							a.closeCallOverlay()
 							a.calls.Leave(true)
 						})

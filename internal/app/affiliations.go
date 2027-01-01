@@ -10,6 +10,7 @@ import (
 	"solian/locales"
 
 	"src.solsynth.dev/islandui/iuf/blueprints/iui"
+	"src.solsynth.dev/islandui/iuf/icons"
 	s "src.solsynth.dev/islandui/iuf/style"
 	"src.solsynth.dev/islandui/iuf/ui"
 )
@@ -237,15 +238,15 @@ func (a *App) affiliationsPage(wide func() bool) {
 		s.Width(s.Fill), s.Height(s.Fill), s.Background(iui.Base100),
 	))
 	page.Children(func() {
-		a.subPageHeader(locales.Affiliations(), iui.AutoFixHighIcon, func() {
-			headerIcon(locales.Refresh(), iui.RefreshIcon, func() { load(0, false) })
+		a.subPageHeader(locales.Affiliations(), iui.GlyphIcon(icons.MaterialAutoFixHigh), func() {
+			headerIcon(locales.Refresh(), iui.GlyphIcon(icons.MaterialRefresh), func() { load(0, false) })
 		})
 		host := ui.Box().Style(s.Of(s.Grow(1), s.Width(s.Fill), s.MinHeight(0), s.Align(s.Center)))
 		host.Children(func() {
 			feedColumn(func() {
 				if !canFetch {
 					iui.EmptyState(iui.EmptyStateOptions{
-						Icon:  iui.AutoFixHighIcon,
+						Icon:  iui.GlyphIcon(icons.MaterialAutoFixHigh),
 						Title: locales.SignIn(),
 						Body:  locales.AffiliationsSignInBody(),
 						Action: func() {
@@ -272,7 +273,7 @@ func (a *App) affiliationsPage(wide func() bool) {
 								iui.LoadingSkeleton(iui.SkeletonOptions{Variant: iui.SkeletonFeed, Rows: 4})
 							case errMsg.Get() != "":
 								iui.EmptyState(iui.EmptyStateOptions{
-									Icon:  iui.WarningIcon,
+									Icon:  iui.GlyphIcon(icons.MaterialWarning),
 									Title: locales.FailedLoad(),
 									Body:  errMsg.Get(),
 									Action: func() {
@@ -284,7 +285,7 @@ func (a *App) affiliationsPage(wide func() bool) {
 								})
 							case len(items.Get()) == 0:
 								iui.EmptyState(iui.EmptyStateOptions{
-									Icon:  iui.AutoFixHighIcon,
+									Icon:  iui.GlyphIcon(icons.MaterialAutoFixHigh),
 									Title: locales.AffiliationEmpty(),
 								})
 							default:
@@ -321,10 +322,10 @@ func (a *App) affiliationsPage(wide func() bool) {
 		// invite otherwise.
 		ui.Show(func() bool { return canFetch }, func() {
 			label := locales.AffiliationPurchase()
-			icon := iui.CardGiftcardIcon
+			icon := iui.GlyphIcon(icons.MaterialCardGiftcard)
 			if a.affiliationCanManage() {
 				label = locales.AffiliationCreate()
-				icon = iui.AddIcon
+				icon = iui.GlyphIcon(icons.MaterialAdd)
 			}
 			fab := ui.ButtonBase().Label(label).Style(s.Of(
 				s.Position(s.Absolute), s.Right(20),
@@ -410,7 +411,7 @@ func (a *App) affiliationsPage(wide func() bool) {
 									if skipTests.Get() {
 										box.Style(s.Of(s.Background(iui.Primary)))
 										box.Children(func() {
-											iui.CheckIcon.Element(15).Style(s.Of(s.Width(15), s.Height(15), s.TextColor(iui.PrimaryContent)))
+											iui.GlyphIcon(icons.MaterialCheck).Element(15).Style(s.Of(s.Width(15), s.Height(15), s.TextColor(iui.PrimaryContent)))
 										})
 									} else {
 										box.Style(s.Of(s.Background(s.Transparent), s.BorderWidth(1.5), s.BorderColor(iui.Base300)))
@@ -590,10 +591,10 @@ func (a *App) affiliationInfoLine(label, value string) {
 func (a *App) affiliationRow(c *ui.Context, sp network.AffiliationSpell, now time.Time, onCopy, onDelete, onOpen func(network.AffiliationSpell)) {
 	statusLabel, statusInk, statusBg := affiliationStatusLabel(sp, now)
 	isInvite := sp.IsRegistrationInvite()
-	icon := iui.AutoFixHighIcon
+	icon := iui.GlyphIcon(icons.MaterialAutoFixHigh)
 	typeLabel := locales.AffiliationKindTracking()
 	if isInvite {
-		icon = iui.CardGiftcardIcon
+		icon = iui.GlyphIcon(icons.MaterialCardGiftcard)
 		typeLabel = locales.AffiliationTypeInvite()
 	}
 	active := statusLabel == locales.AffiliationStatusActive()
@@ -639,7 +640,7 @@ func (a *App) affiliationRow(c *ui.Context, sp network.AffiliationSpell, now tim
 				ui.Text(typeLabel).Style(s.Of(
 					s.Font(iui.FontSans), s.FontSize(12), s.TextColor(iui.Dim), s.SingleLine(true),
 				))
-				a.actionLogMeta(iui.ScheduleIcon, absoluteTime(c.Locale(), sp.CreatedAt))
+				a.actionLogMeta(iui.GlyphIcon(icons.MaterialSchedule), absoluteTime(c.Locale(), sp.CreatedAt))
 			})
 		})
 		copyBtn := ui.ButtonBase().Label(locales.AffiliationCopy()).Tooltip(locales.AffiliationCopy()).Style(s.Of(
@@ -648,7 +649,7 @@ func (a *App) affiliationRow(c *ui.Context, sp network.AffiliationSpell, now tim
 		))
 		copyBtn.OnClick(func() { onCopy(sp) })
 		copyBtn.Children(func() {
-			iui.CopyIcon.Element(19).Style(s.Of(s.Width(19), s.Height(19), s.TextColor(iui.Dim)))
+			iui.GlyphIcon(icons.MaterialContentCopy).Element(19).Style(s.Of(s.Width(19), s.Height(19), s.TextColor(iui.Dim)))
 		})
 		if a.affiliationCanManage() {
 			more := ui.ButtonBase().Label(locales.MoreActions()).Tooltip(locales.MoreActions()).Style(s.Of(
@@ -659,7 +660,7 @@ func (a *App) affiliationRow(c *ui.Context, sp network.AffiliationSpell, now tim
 				m.Item(locales.AffiliationDelete()).OnClick(func() { onDelete(sp) })
 			})
 			more.Children(func() {
-				iui.MoreVerticalIcon.Element(20).Style(s.Of(s.Width(20), s.Height(20), s.TextColor(iui.Dim)))
+				iui.GlyphIcon(icons.MaterialMoreVert).Element(20).Style(s.Of(s.Width(20), s.Height(20), s.TextColor(iui.Dim)))
 			})
 		}
 	})
@@ -754,14 +755,14 @@ func (a *App) affiliationDetailPage(id string, wide func() bool) {
 		s.Width(s.Fill), s.Height(s.Fill), s.Background(iui.Base100),
 	))
 	page.Children(func() {
-		a.subPageHeader(locales.AffiliationDetail(), iui.AutoFixHighIcon, func() {
+		a.subPageHeader(locales.AffiliationDetail(), iui.GlyphIcon(icons.MaterialAutoFixHigh), func() {
 			ui.Dynamic(func() {
 				sp := spell.Get()
 				if sp == nil {
 					return
 				}
 				ui.Row().Style(s.Of(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(2))).Children(func() {
-					headerIcon(locales.AffiliationCopyWord(), iui.CopyIcon, func() {
+					headerIcon(locales.AffiliationCopyWord(), iui.GlyphIcon(icons.MaterialContentCopy), func() {
 						c.WriteClipboard(sp.Spell)
 						showSnackbar(c, locales.AffiliationCopied())
 					})
@@ -774,7 +775,7 @@ func (a *App) affiliationDetailPage(id string, wide func() bool) {
 							m.Item(locales.AffiliationDelete()).OnClick(func() { deleteOpen.Set(true) })
 						})
 						more.Children(func() {
-							iui.MoreVerticalIcon.Element(20).Style(s.Of(s.Width(20), s.Height(20), s.TextColor(iui.BaseContent)))
+							iui.GlyphIcon(icons.MaterialMoreVert).Element(20).Style(s.Of(s.Width(20), s.Height(20), s.TextColor(iui.BaseContent)))
 						})
 					}
 				})
@@ -785,7 +786,7 @@ func (a *App) affiliationDetailPage(id string, wide func() bool) {
 			feedColumn(func() {
 				if !canFetch {
 					iui.EmptyState(iui.EmptyStateOptions{
-						Icon:  iui.AutoFixHighIcon,
+						Icon:  iui.GlyphIcon(icons.MaterialAutoFixHigh),
 						Title: locales.SignIn(),
 						Body:  locales.AffiliationsSignInBody(),
 					})
@@ -799,7 +800,7 @@ func (a *App) affiliationDetailPage(id string, wide func() bool) {
 								iui.LoadingSkeleton(iui.SkeletonOptions{Variant: iui.SkeletonFeed, Rows: 3})
 							case loadErr.Get() != "":
 								iui.EmptyState(iui.EmptyStateOptions{
-									Icon:  iui.WarningIcon,
+									Icon:  iui.GlyphIcon(icons.MaterialWarning),
 									Title: locales.FailedLoad(),
 									Body:  loadErr.Get(),
 									Action: func() {
@@ -814,10 +815,10 @@ func (a *App) affiliationDetailPage(id string, wide func() bool) {
 								now := c.Now()
 								statusLabel, statusInk, statusBg := affiliationStatusLabel(sp, now)
 								isInvite := sp.IsRegistrationInvite()
-								icon := iui.AutoFixHighIcon
+								icon := iui.GlyphIcon(icons.MaterialAutoFixHigh)
 								typeLabel := locales.AffiliationKindTracking()
 								if isInvite {
-									icon = iui.CardGiftcardIcon
+									icon = iui.GlyphIcon(icons.MaterialCardGiftcard)
 									typeLabel = locales.AffiliationTypeInvite()
 								}
 								hero := ui.Column().Style(s.Of(
@@ -857,7 +858,7 @@ func (a *App) affiliationDetailPage(id string, wide func() bool) {
 											s.Font(iui.FontSans), s.FontSize(22), s.FontWeight(s.Bold),
 											s.TextColor(iui.BaseContent), s.Grow(1), s.SingleLine(true),
 										))
-										iui.CopyIcon.Element(20).Style(s.Of(s.Width(20), s.Height(20), s.TextColor(iui.Dim)))
+										iui.GlyphIcon(icons.MaterialContentCopy).Element(20).Style(s.Of(s.Width(20), s.Height(20), s.TextColor(iui.Dim)))
 									})
 									ui.Text(locales.AffiliationTapToCopy()).Style(s.Of(
 										s.Font(iui.FontSans), s.FontSize(11), s.TextColor(iui.Dim),
@@ -869,17 +870,17 @@ func (a *App) affiliationDetailPage(id string, wide func() bool) {
 									s.TextColor(iui.Dim), s.Padding(4, 0),
 								))
 								rows := []iui.SegmentedListItem{
-									{Icon: iui.ScheduleIcon, Title: locales.AffiliationCreatedAt(), Subtitle: absoluteTime(c.Locale(), sp.CreatedAt)},
+									{Icon: iui.GlyphIcon(icons.MaterialSchedule), Title: locales.AffiliationCreatedAt(), Subtitle: absoluteTime(c.Locale(), sp.CreatedAt)},
 								}
 								if sp.AffectedAt != nil {
 									rows = append(rows, iui.SegmentedListItem{
-										Icon: iui.CheckCircleIcon, Title: locales.AffiliationUsedAt(),
+										Icon: iui.FilledGlyphIcon(icons.MaterialCheckCircle), Title: locales.AffiliationUsedAt(),
 										Subtitle: absoluteTime(c.Locale(), *sp.AffectedAt),
 									})
 								}
 								if sp.ExpiresAt != nil {
 									rows = append(rows, iui.SegmentedListItem{
-										Icon: iui.TimerOffIcon, Title: locales.AffiliationExpiresAt(),
+										Icon: iui.GlyphIcon(icons.MaterialTimerOff), Title: locales.AffiliationExpiresAt(),
 										Subtitle: absoluteTime(c.Locale(), *sp.ExpiresAt),
 									})
 								}
@@ -907,7 +908,7 @@ func (a *App) affiliationDetailPage(id string, wide func() bool) {
 										ui.Row().Style(s.Of(
 											s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(8),
 										)).Children(func() {
-											iui.WarningIcon.Element(18).Style(s.Of(s.Width(18), s.Height(18), s.TextColor(iui.Error)))
+											iui.GlyphIcon(icons.MaterialWarning).Element(18).Style(s.Of(s.Width(18), s.Height(18), s.TextColor(iui.Error)))
 											ui.Text(locales.AffiliationInviteNoticeTitle()).Style(s.Of(
 												s.Font(iui.FontSans), s.FontSize(13.5), s.FontWeight(s.Bold),
 												s.TextColor(iui.Error), s.Grow(1),
@@ -930,7 +931,7 @@ func (a *App) affiliationDetailPage(id string, wide func() bool) {
 									iui.LoadingSkeleton(iui.SkeletonOptions{Variant: iui.SkeletonRows, Rows: 3})
 								case resultsErr.Get() != "":
 									iui.EmptyState(iui.EmptyStateOptions{
-										Icon:  iui.WarningIcon,
+										Icon:  iui.GlyphIcon(icons.MaterialWarning),
 										Title: locales.FailedLoad(),
 										Body:  resultsErr.Get(),
 										Action: func() {
@@ -942,7 +943,7 @@ func (a *App) affiliationDetailPage(id string, wide func() bool) {
 									})
 								case len(results.Get()) == 0:
 									iui.EmptyState(iui.EmptyStateOptions{
-										Icon:  iui.CardGiftcardIcon,
+										Icon:  iui.GlyphIcon(icons.MaterialCardGiftcard),
 										Title: locales.AffiliationNoResults(),
 									})
 								default:
@@ -958,7 +959,7 @@ func (a *App) affiliationDetailPage(id string, wide func() bool) {
 												s.Background(iui.Secondary.Alpha(0.16)), s.Align(s.Center), s.Justify(s.Center),
 											))
 											box.Children(func() {
-												iui.AccountCircleIcon.Element(19).Style(s.Of(s.Width(19), s.Height(19), s.TextColor(iui.Secondary)))
+												iui.GlyphIcon(icons.MaterialAccountCircle).Element(19).Style(s.Of(s.Width(19), s.Height(19), s.TextColor(iui.Secondary)))
 											})
 											ui.Column().Style(s.Of(s.Grow(1), s.MinWidth(0), s.Gap(2))).Children(func() {
 												ui.Text(res.ResourceIdentifier).Style(s.Of(

@@ -10,6 +10,7 @@ import (
 	"solian/locales"
 
 	"src.solsynth.dev/islandui/iuf/blueprints/iui"
+	"src.solsynth.dev/islandui/iuf/icons"
 	s "src.solsynth.dev/islandui/iuf/style"
 	"src.solsynth.dev/islandui/iuf/ui"
 )
@@ -36,13 +37,13 @@ func (a *App) publisherDomainsPage(pubName string, wide func() bool) {
 func publisherDomainStatus(status int) (iui.Icon, s.Color, string) {
 	switch status {
 	case network.PublisherDomainVerified:
-		return iui.VerifiedIcon, iui.Success, locales.DomainStatusVerified()
+		return iui.FilledGlyphIcon(icons.MaterialVerified), iui.Success, locales.DomainStatusVerified()
 	case network.PublisherDomainFailed:
-		return iui.ErrorIcon, iui.Error, locales.DomainStatusFailed()
+		return iui.GlyphIcon(icons.MaterialError), iui.Error, locales.DomainStatusFailed()
 	case network.PublisherDomainRevoked:
-		return iui.BlockIcon, iui.Dim, locales.DomainStatusRevoked()
+		return iui.GlyphIcon(icons.MaterialBlock), iui.Dim, locales.DomainStatusRevoked()
 	default:
-		return iui.ScheduleIcon, iui.Primary, locales.DomainStatusPending()
+		return iui.GlyphIcon(icons.MaterialSchedule), iui.Primary, locales.DomainStatusPending()
 	}
 }
 
@@ -190,8 +191,8 @@ func (a *App) publisherDomainsContent(pubName string) {
 		s.Width(s.Fill), s.Height(s.Fill), s.Background(iui.Base100),
 	))
 	page.Children(func() {
-		a.subPageHeader(locales.VerifiedDomains(), iui.PublicIcon, func() {
-			iui.PillButton(locales.AddDomain(), iui.AddIcon, iui.ButtonOptions{
+		a.subPageHeader(locales.VerifiedDomains(), iui.GlyphIcon(icons.MaterialPublic), func() {
+			iui.PillButton(locales.AddDomain(), iui.GlyphIcon(icons.MaterialAdd), iui.ButtonOptions{
 				Size:     iui.SizeSmall,
 				Disabled: !canFetch,
 				OnClick:  openAdd,
@@ -210,7 +211,7 @@ func (a *App) publisherDomainsContent(pubName string) {
 							iui.ConsolePanel(iui.PanelOptions{
 								Title:       locales.DomainVerificationTitle(),
 								Description: locales.DomainVerificationHint(pubName),
-								Icon:        iui.DnsIcon,
+								Icon:        iui.GlyphIcon(icons.MaterialDns),
 							}, nil)
 							if loading.Get() {
 								iui.LoadingSkeleton(iui.SkeletonOptions{Variant: iui.SkeletonFeed, Rows: 2})
@@ -218,7 +219,7 @@ func (a *App) publisherDomainsContent(pubName string) {
 							}
 							if msg := errMsg.Get(); msg != "" {
 								iui.EmptyState(iui.EmptyStateOptions{
-									Icon:  iui.WarningIcon,
+									Icon:  iui.GlyphIcon(icons.MaterialWarning),
 									Title: locales.FailedDomains(),
 									Body:  msg,
 									Action: func() {
@@ -233,7 +234,7 @@ func (a *App) publisherDomainsContent(pubName string) {
 							items := domains.Get()
 							if len(items) == 0 {
 								iui.EmptyState(iui.EmptyStateOptions{
-									Icon:  iui.PublicIcon,
+									Icon:  iui.GlyphIcon(icons.MaterialPublic),
 									Title: locales.DomainEmpty(),
 									Body:  locales.DomainEmptyHint(),
 								})
@@ -382,13 +383,13 @@ func (a *App) publisherDomainRow(c *ui.Context, pubName string, d network.Publis
 					Label:       locales.CopyDomainRecord(d.Domain),
 					CopiedLabel: locales.CopiedToClipboard(),
 				})
-				iui.IconButton(locales.RecheckDomainNamed(d.Domain), iui.RefreshIcon, iui.ButtonOptions{
+				iui.IconButton(locales.RecheckDomainNamed(d.Domain), iui.GlyphIcon(icons.MaterialRefresh), iui.ButtonOptions{
 					Kind:     iui.KindQuiet,
 					Size:     iui.SizeXSmall,
 					Disabled: rechecking,
 					OnClick:  onRecheck,
 				})
-				iui.IconButton(locales.RemoveDomainNamed(d.Domain), iui.DeleteIcon, iui.ButtonOptions{
+				iui.IconButton(locales.RemoveDomainNamed(d.Domain), iui.GlyphIcon(icons.MaterialDelete), iui.ButtonOptions{
 					Kind:    iui.KindQuiet,
 					Size:    iui.SizeXSmall,
 					OnClick: onDelete,

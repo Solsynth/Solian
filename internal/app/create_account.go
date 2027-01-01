@@ -12,6 +12,7 @@ import (
 	"solian/locales"
 
 	"src.solsynth.dev/islandui/iuf/blueprints/iui"
+	"src.solsynth.dev/islandui/iuf/icons"
 	s "src.solsynth.dev/islandui/iuf/style"
 	"src.solsynth.dev/islandui/iuf/ui"
 )
@@ -293,7 +294,7 @@ func (a *App) createAccountPage(wide func() bool) {
 			s.Width(s.Fill), s.Padding(24), s.Gap(16), s.Align(s.Stretch),
 		)).Children(func() {
 			ui.Box().Style(s.Of(s.Width(s.Fill), s.Align(s.Center))).Children(func() {
-				iui.PartyIcon.Element(48).Style(s.Of(s.Width(48), s.Height(48), s.TextColor(iui.Primary)))
+				iui.GlyphIcon(icons.MaterialCelebration).Element(48).Style(s.Of(s.Width(48), s.Height(48), s.TextColor(iui.Primary)))
 			})
 			ui.Text(locales.PostCreateAccountTitle()).Style(s.Of(
 				s.Font(iui.FontSans), s.FontSize(22), s.FontWeight(s.Semibold),
@@ -332,7 +333,7 @@ func (a *App) createAccountPage(wide func() bool) {
 				a.openLogin()
 			})
 			loginBtn.Children(func() {
-				iui.LoginIcon.Element(18).Style(s.Of(s.Width(18), s.Height(18)))
+				iui.GlyphIcon(icons.MaterialLogin).Element(18).Style(s.Of(s.Width(18), s.Height(18)))
 				ui.Text(locales.LoginTitle())
 			})
 		})
@@ -342,7 +343,7 @@ func (a *App) createAccountPage(wide func() bool) {
 		s.Width(s.Fill), s.Height(s.Fill), s.Background(iui.Base100),
 	))
 	page.Children(func() {
-		a.subPageHeader(locales.CreateAccount(), iui.PersonAddIcon, nil)
+		a.subPageHeader(locales.CreateAccount(), iui.GlyphIcon(icons.MaterialPersonAdd), nil)
 
 		// Top 4 DIP linear progress bar matching CreateAccountContent (period / 5).
 		ui.Box().Style(s.Of(
@@ -385,7 +386,7 @@ func (a *App) createAccountPage(wide func() bool) {
 							case createStagePassword:
 								authFormColumn(func() {
 									authFormHeader(
-										iui.PasswordIcon,
+										iui.GlyphIcon(icons.MaterialPassword),
 										locales.LoginPassword(),
 										locales.LoginFactorPasswordDesc(),
 									)
@@ -411,10 +412,10 @@ func (a *App) createAccountPage(wide func() bool) {
 													}
 												})
 												tip := locales.CreateAccountShowPassword()
-												icon := iui.ViewIcon
+												icon := iui.GlyphIcon(icons.MaterialVisibility)
 												if vis {
 													tip = locales.CreateAccountHidePassword()
-													icon = iui.VisibilityOffIcon
+													icon = iui.GlyphIcon(icons.MaterialVisibilityOff)
 												}
 												toggleBtn := ui.ButtonBase().Label(tip).Tooltip(tip).Style(s.Of(
 													s.Width(40), s.Height(40), s.Radius(20), s.NoShrink(true),
@@ -496,7 +497,7 @@ func (a *App) createAccountPage(wide func() bool) {
 							case createStageProfile:
 								authFormColumn(func() {
 									authFormHeader(
-										iui.UserIcon,
+										iui.GlyphIcon(icons.MaterialPerson),
 										locales.CreateAccountProfile(),
 										locales.CreateAccountProfileDesc(),
 									)
@@ -551,7 +552,7 @@ func (a *App) createAccountPage(wide func() bool) {
 								hasEmail := strings.TrimSpace(emailDraft.Peek()) != ""
 								authFormColumn(func() {
 									authFormHeader(
-										iui.DescriptionIcon,
+										iui.GlyphIcon(icons.MaterialDescription),
 										locales.CreateAccountToS(),
 										locales.CreateAccountNotice(),
 									)
@@ -580,7 +581,7 @@ func (a *App) createAccountPage(wide func() bool) {
 											termsLink.OnClick(func() { c.OpenURL(solianTermsURL) })
 											termsLink.Children(func() {
 												ui.Text(locales.LoginTermsLink())
-												iui.ExternalIcon.Element(15).Style(s.Of(s.Width(15), s.Height(15)))
+												iui.GlyphIcon(icons.MaterialOpenInNew).Element(15).Style(s.Of(s.Width(15), s.Height(15)))
 											})
 										})
 										if hasEmail {
@@ -622,7 +623,7 @@ func (a *App) createAccountPage(wide func() bool) {
 												cardMotion,
 											)).Children(func() {
 												if checked {
-													iui.CheckIcon.Element(14).Style(s.Of(s.Width(14), s.Height(14), s.TextColor(iui.PrimaryContent)))
+													iui.GlyphIcon(icons.MaterialCheck).Element(14).Style(s.Of(s.Width(14), s.Height(14), s.TextColor(iui.PrimaryContent)))
 												}
 											})
 											ui.Text(locales.CreateAccountAgreeTerms()).Style(s.Of(
@@ -647,7 +648,7 @@ func (a *App) createAccountPage(wide func() bool) {
 							case createStageComplete:
 								authFormColumn(func() {
 									authFormHeader(
-										iui.CheckCircleIcon,
+										iui.FilledGlyphIcon(icons.MaterialCheckCircle),
 										locales.CreateAccountAlmostThere(),
 										locales.CreateAccountAlmostThereHint(),
 									)
@@ -688,7 +689,7 @@ func (a *App) createAccountPage(wide func() bool) {
 											))
 											backBtn.OnClick(func() { goStage(createStageTerms, -1) })
 											backBtn.Children(func() {
-												iui.ChevronLeftIcon.Element(18).Style(s.Of(s.Width(18), s.Height(18)))
+												iui.GlyphIcon(icons.MaterialChevronLeft).Element(18).Style(s.Of(s.Width(18), s.Height(18)))
 												ui.Text(locales.Back())
 											})
 
@@ -704,7 +705,7 @@ func (a *App) createAccountPage(wide func() bool) {
 											))
 											submitBtn.OnClick(submitCreateAccount)
 											submitBtn.Children(func() {
-												iui.PersonAddIcon.Element(18).Style(s.Of(s.Width(18), s.Height(18)))
+												iui.GlyphIcon(icons.MaterialPersonAdd).Element(18).Style(s.Of(s.Width(18), s.Height(18)))
 												ui.Text(locales.CreateAccount())
 											})
 										})
@@ -714,7 +715,7 @@ func (a *App) createAccountPage(wide func() bool) {
 							default: // createStageEmail
 								authFormColumn(func() {
 									authFormHeader(
-										iui.MailIcon,
+										iui.GlyphIcon(icons.MaterialMail),
 										locales.CreateAccount(),
 										locales.CreateAccountDescription(),
 									)

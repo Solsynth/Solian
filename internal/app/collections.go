@@ -8,6 +8,7 @@ import (
 	"solian/locales"
 
 	"src.solsynth.dev/islandui/iuf/blueprints/iui"
+	"src.solsynth.dev/islandui/iuf/icons"
 	s "src.solsynth.dev/islandui/iuf/style"
 	"src.solsynth.dev/islandui/iuf/ui"
 )
@@ -353,22 +354,22 @@ func (a *App) postCollectionsPage(publisher string, wide func() bool) {
 		s.Width(s.Fill), s.Height(s.Fill), s.Background(iui.Base100),
 	))
 	page.Children(func() {
-		a.subPageHeader(headerTitle(), iui.FolderIcon, func() {
+		a.subPageHeader(headerTitle(), iui.GlyphIcon(icons.MaterialFolder), func() {
 			if !canFetch {
 				return
 			}
 			ui.Row().Style(s.Of(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(6))).Children(func() {
 				ui.Dynamic(func() {
 					if cur := selected.Get(); cur != nil {
-						headerIcon(locales.Edit(), iui.EditIcon, func() { openEditor(cur) })
-						headerIcon(locales.Delete(), iui.DeleteIcon, func() {
+						headerIcon(locales.Edit(), iui.GlyphIcon(icons.MaterialEdit), func() { openEditor(cur) })
+						headerIcon(locales.Delete(), iui.GlyphIcon(icons.MaterialDelete), func() {
 							cp := *cur
 							deleteTarget.Set(&cp)
 							deleteOpen.Set(true)
 						})
 						return
 					}
-					headerIcon(locales.Refresh(), iui.RefreshIcon, loadCollections)
+					headerIcon(locales.Refresh(), iui.GlyphIcon(icons.MaterialRefresh), loadCollections)
 					if strings.TrimSpace(publisherSig.Get()) != "" {
 						iui.ButtonPrimary(locales.CollectionNew(), iui.ButtonOptions{
 							Size:    iui.SizeSmall,
@@ -383,7 +384,7 @@ func (a *App) postCollectionsPage(publisher string, wide func() bool) {
 			feedColumn(func() {
 				if !canFetch {
 					iui.EmptyState(iui.EmptyStateOptions{
-						Icon:  iui.FolderIcon,
+						Icon:  iui.GlyphIcon(icons.MaterialFolder),
 						Title: locales.SignIn(),
 						Body:  locales.CollectionsSignInBody(),
 					})
@@ -408,7 +409,7 @@ func (a *App) postCollectionsPage(publisher string, wide func() bool) {
 											s.TextColor(iui.Dim), s.Grow(1), s.MaxLines(2),
 										))
 									}
-									surveyStatusPill(iui.LinkIcon, coll.Slug, iui.Base300, iui.Dim)
+									surveyStatusPill(iui.GlyphIcon(icons.MaterialLink), coll.Slug, iui.Base300, iui.Dim)
 								})
 								ui.Column().Style(s.Of(
 									s.Width(s.Fill), s.Gap(8), s.Padding(14, 16),
@@ -440,7 +441,7 @@ func (a *App) postCollectionsPage(publisher string, wide func() bool) {
 										iui.LoadingSkeleton(iui.SkeletonOptions{Variant: iui.SkeletonFeed, Rows: 3})
 									case postsErr.Get() != "":
 										iui.EmptyState(iui.EmptyStateOptions{
-											Icon:  iui.WarningIcon,
+											Icon:  iui.GlyphIcon(icons.MaterialWarning),
 											Title: locales.FailedLoad(),
 											Body:  postsErr.Get(),
 											Action: func() {
@@ -452,7 +453,7 @@ func (a *App) postCollectionsPage(publisher string, wide func() bool) {
 										})
 									case len(posts.Get()) == 0:
 										iui.EmptyState(iui.EmptyStateOptions{
-											Icon:  iui.FolderIcon,
+											Icon:  iui.GlyphIcon(icons.MaterialFolder),
 											Title: locales.CollectionPostsEmpty(),
 											Body:  locales.CollectionPostsEmptyHint(),
 										})
@@ -519,7 +520,7 @@ func (a *App) postCollectionsPage(publisher string, wide func() bool) {
 								iui.LoadingSkeleton(iui.SkeletonOptions{Variant: iui.SkeletonFeed, Rows: 4})
 							case errMsg.Get() != "":
 								iui.EmptyState(iui.EmptyStateOptions{
-									Icon:  iui.WarningIcon,
+									Icon:  iui.GlyphIcon(icons.MaterialWarning),
 									Title: locales.FailedLoad(),
 									Body:  errMsg.Get(),
 									Action: func() {
@@ -540,7 +541,7 @@ func (a *App) postCollectionsPage(publisher string, wide func() bool) {
 									ui.Row().Style(s.Of(s.Direction(s.Horizontal), s.Wrap(true), s.Gap(6))).Children(func() {
 										for _, pub := range pubs {
 											p := pub
-											calendarChoiceChip(p.DisplayName(), iui.UserIcon,
+											calendarChoiceChip(p.DisplayName(), iui.GlyphIcon(icons.MaterialPerson),
 												func() bool { return cur == p.Name },
 												func() {
 													publisherSig.Set(p.Name)
@@ -552,7 +553,7 @@ func (a *App) postCollectionsPage(publisher string, wide func() bool) {
 								})
 								if len(collections.Get()) == 0 {
 									iui.EmptyState(iui.EmptyStateOptions{
-										Icon:  iui.FolderIcon,
+										Icon:  iui.GlyphIcon(icons.MaterialFolder),
 										Title: locales.CollectionsEmpty(),
 										Body:  locales.CollectionsEmptyHint(),
 										Action: func() {
@@ -592,7 +593,7 @@ func (a *App) postCollectionsPage(publisher string, wide func() bool) {
 													))
 												}
 												ui.Row().Style(s.Of(s.Direction(s.Horizontal), s.Wrap(true), s.Align(s.Center), s.Gap(6))).Children(func() {
-													surveyStatusPill(iui.LinkIcon, item.Slug, iui.Base300, iui.Dim)
+													surveyStatusPill(iui.GlyphIcon(icons.MaterialLink), item.Slug, iui.Base300, iui.Dim)
 												})
 											})
 											moreBtn := ui.ButtonBase().Label(locales.MoreActions()).Tooltip(locales.MoreActions()).Style(s.Of(
@@ -612,7 +613,7 @@ func (a *App) postCollectionsPage(publisher string, wide func() bool) {
 												})
 											})
 											moreBtn.Children(func() {
-												iui.MoreVerticalIcon.Element(20).Style(s.Of(s.Width(20), s.Height(20), s.TextColor(iui.Dim)))
+												iui.GlyphIcon(icons.MaterialMoreVert).Element(20).Style(s.Of(s.Width(20), s.Height(20), s.TextColor(iui.Dim)))
 											})
 										})
 									})

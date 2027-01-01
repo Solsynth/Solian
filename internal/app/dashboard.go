@@ -15,6 +15,7 @@ import (
 	"solian/locales"
 
 	"src.solsynth.dev/islandui/iuf/blueprints/iui"
+	"src.solsynth.dev/islandui/iuf/icons"
 	s "src.solsynth.dev/islandui/iuf/style"
 	"src.solsynth.dev/islandui/iuf/ui"
 )
@@ -605,7 +606,7 @@ func (a *App) dashboardPage(wide func() bool) {
 			))
 			btn.OnClick(func() { a.shell.menuOpen.Set(!a.shell.menuOpen.Peek()) })
 			btn.Children(func() {
-				iui.MenuIcon.Element(22).Style(s.Of(s.Width(22), s.Height(22), s.TextColor(iui.BaseContent)))
+				iui.GlyphIcon(icons.MaterialMenu).Element(22).Style(s.Of(s.Width(22), s.Height(22), s.TextColor(iui.BaseContent)))
 			})
 		})
 	})
@@ -627,7 +628,7 @@ func (a *App) dashCustomizeButton(st *dashboardState, floating bool) {
 	btn := ui.ButtonBase().Label(locales.DashCustomize()).Style(base)
 	btn.OnClick(func() { st.customizeOpen.Set(true) })
 	btn.Children(func() {
-		iui.SlidersIcon.Element(18).Style(s.Of(s.Width(18), s.Height(18), s.TextColor(iui.Primary)))
+		iui.GlyphIcon(icons.MaterialTune).Element(18).Style(s.Of(s.Width(18), s.Height(18), s.TextColor(iui.Primary)))
 		ui.Text(locales.DashCustomize()).Style(s.Of(
 			s.Font(iui.FontSans), s.FontSize(13.5), s.FontWeight(s.Semibold),
 			s.TextColor(iui.BaseContent), s.NoWrap(true),
@@ -767,7 +768,7 @@ func (a *App) dashboardUnauthorizedCard(wide func() bool) {
 		))
 		btn.OnClick(func() { a.replaceRoute(pathAccountHub) })
 		btn.Children(func() {
-			iui.LoginIcon.Element(20).Style(s.Of(s.Width(20), s.Height(20), s.TextColor(iui.PrimaryContent)))
+			iui.GlyphIcon(icons.MaterialLogin).Element(20).Style(s.Of(s.Width(20), s.Height(20), s.TextColor(iui.PrimaryContent)))
 			ui.Text(locales.SignIn()).Style(s.Of(
 				s.Font(iui.FontSans), s.FontSize(14.5), s.FontWeight(s.Semibold),
 				s.TextColor(iui.PrimaryContent), s.NoWrap(true),
@@ -811,9 +812,9 @@ func (a *App) clockCard(st *dashboardState, compact bool) {
 		now := st.now.Get().Local()
 		locale := st.c.Locale()
 		hour := now.Hour()
-		icon := iui.MoonIcon
+		icon := iui.GlyphIcon(icons.MaterialDarkMode)
 		if hour >= 6 && hour < 18 {
-			icon = iui.SunIcon
+			icon = iui.GlyphIcon(icons.MaterialLightMode)
 		}
 		hhmm := fmt.Sprintf("%02d:%02d", hour, now.Minute())
 		ss := fmt.Sprintf(":%02d", now.Second())
@@ -871,25 +872,25 @@ func (a *App) clockCard(st *dashboardState, compact bool) {
 			pill.Children(func() {
 				switch {
 				case loading:
-					iui.CalendarTodayIcon.Element(14).Style(s.Of(s.Width(14), s.Height(14), s.TextColor(iui.Dim)))
+					iui.GlyphIcon(icons.MaterialCalendarToday).Element(14).Style(s.Of(s.Width(14), s.Height(14), s.TextColor(iui.Dim)))
 					ui.Text(locales.EventCalendar()).Style(s.Of(
 						s.Font(iui.FontSans), s.FontSize(12.5), s.TextColor(iui.Dim), s.NoWrap(true),
 					))
 				case errMsg != "":
-					iui.CalendarTodayIcon.Element(14).Style(s.Of(s.Width(14), s.Height(14), s.TextColor(iui.Dim)))
+					iui.GlyphIcon(icons.MaterialCalendarToday).Element(14).Style(s.Of(s.Width(14), s.Height(14), s.TextColor(iui.Dim)))
 					ui.Text(locales.EventCalendar()).Style(s.Of(
 						s.Font(iui.FontSans), s.FontSize(12.5), s.TextColor(iui.Dim), s.NoWrap(true),
 					))
 				case len(items) == 0:
-					iui.CalendarTodayIcon.Element(14).Style(s.Of(s.Width(14), s.Height(14), s.TextColor(iui.Dim)))
+					iui.GlyphIcon(icons.MaterialCalendarToday).Element(14).Style(s.Of(s.Width(14), s.Height(14), s.TextColor(iui.Dim)))
 					ui.Text(locales.CountdownEmpty()).Style(s.Of(
 						s.Font(iui.FontSans), s.FontSize(12.5), s.TextColor(iui.Dim), s.NoWrap(true),
 					))
 				default:
 					item := items[0]
-					evIcon := iui.PartyIcon
+					evIcon := iui.GlyphIcon(icons.MaterialCelebration)
 					if item.EventType == network.EventCountdownUserEvent {
-						evIcon = iui.EventIcon
+						evIcon = iui.GlyphIcon(icons.MaterialEvent)
 					}
 					evIcon.Element(14).Style(s.Of(s.Width(14), s.Height(14), s.TextColor(iui.Primary)))
 					ui.Text(item.Title).Style(s.Of(
@@ -913,7 +914,7 @@ func (a *App) clockCard(st *dashboardState, compact bool) {
 						))
 					}
 				}
-				iui.ChevronRightIcon.Element(15).Style(s.Of(s.Width(15), s.Height(15), s.TextColor(iui.Faint)))
+				iui.GlyphIcon(icons.MaterialChevronRight).Element(15).Style(s.Of(s.Width(15), s.Height(15), s.TextColor(iui.Faint)))
 			})
 		}
 

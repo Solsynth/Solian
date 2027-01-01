@@ -10,6 +10,7 @@ import (
 	"solian/internal/network"
 
 	"src.solsynth.dev/islandui/iuf/blueprints/iui"
+	"src.solsynth.dev/islandui/iuf/icons"
 	s "src.solsynth.dev/islandui/iuf/style"
 	"src.solsynth.dev/islandui/iuf/ui"
 )
@@ -156,25 +157,25 @@ func membershipTierLabel(identifier string) string {
 
 func verificationMarkVisual(mark *network.VerificationMark) (iui.Icon, s.Color) {
 	if mark == nil {
-		return iui.VerifiedFillIcon, s.RGB(0x21, 0x96, 0xF3)
+		return iui.FilledGlyphIcon(icons.MaterialVerified), s.RGB(0x21, 0x96, 0xF3)
 	}
 	switch mark.Type {
 	case 0:
-		return iui.BuildCircleFillIcon, s.RGB(0x00, 0x96, 0x88) // teal
+		return iui.FilledGlyphIcon(icons.MaterialBuildCircle), s.RGB(0x00, 0x96, 0x88) // teal
 	case 1:
-		return iui.VerifiedFillIcon, s.RGB(0x03, 0xA9, 0xF4) // lightBlue
+		return iui.FilledGlyphIcon(icons.MaterialVerified), s.RGB(0x03, 0xA9, 0xF4) // lightBlue
 	case 2:
-		return iui.VerifiedFillIcon, s.RGB(0x3F, 0x51, 0xB5) // indigo
+		return iui.FilledGlyphIcon(icons.MaterialVerified), s.RGB(0x3F, 0x51, 0xB5) // indigo
 	case 3:
-		return iui.AccountBalanceFillIcon, s.RGB(0xF4, 0x43, 0x36) // red
+		return iui.FilledGlyphIcon(icons.MaterialAccountBalance), s.RGB(0xF4, 0x43, 0x36) // red
 	case 4:
-		return iui.PaletteFillIcon, s.RGB(0xFF, 0x98, 0x00) // orange
+		return iui.FilledGlyphIcon(icons.MaterialPalette), s.RGB(0xFF, 0x98, 0x00) // orange
 	case 5:
-		return iui.CodeIcon, s.RGB(0x21, 0x96, 0xF3) // blue
+		return iui.GlyphIcon(icons.MaterialCode), s.RGB(0x21, 0x96, 0xF3) // blue
 	case 6:
-		return iui.MasksFillIcon, s.RGB(0x44, 0x8A, 0xFF) // blueAccent
+		return iui.FilledGlyphIcon(icons.MaterialMasks), s.RGB(0x44, 0x8A, 0xFF) // blueAccent
 	default:
-		return iui.VerifiedFillIcon, s.RGB(0x21, 0x96, 0xF3)
+		return iui.FilledGlyphIcon(icons.MaterialVerified), s.RGB(0x21, 0x96, 0xF3)
 	}
 }
 
@@ -203,17 +204,17 @@ func badgeVisual(b network.AccountBadge) (iui.Icon, s.Color) {
 		}
 		t := float64(level) / 36.0
 		col := interpolateGradientRGB([]rgbColor{{0xF4, 0x43, 0x36}, {0xDA, 0xA5, 0x20}}, t)
-		return iui.FavoriteFillIcon, col
+		return iui.FilledGlyphIcon(icons.MaterialFavorite), col
 	case "special.contributor":
-		return iui.StarFillIcon, s.RGB(0x9C, 0x27, 0xB0) // purple
+		return iui.FilledGlyphIcon(icons.MaterialStar), s.RGB(0x9C, 0x27, 0xB0) // purple
 	case "special.founder":
-		return iui.WorkspacePremiumFillIcon, s.RGB(0x67, 0x3A, 0xB7) // deepPurple
+		return iui.FilledGlyphIcon(icons.MaterialWorkspacePremium), s.RGB(0x67, 0x3A, 0xB7) // deepPurple
 	case "special.developer":
-		return iui.CodeIcon, s.RGB(0x3F, 0x51, 0xB5) // indigo
+		return iui.GlyphIcon(icons.MaterialCode), s.RGB(0x3F, 0x51, 0xB5) // indigo
 	case "special.translator":
-		return iui.CodeIcon, s.RGB(0x9E, 0x9E, 0x9E) // grey
+		return iui.GlyphIcon(icons.MaterialCode), s.RGB(0x9E, 0x9E, 0x9E) // grey
 	default:
-		return iui.StarFillIcon, s.RGB(0x21, 0x96, 0xF3) // blue
+		return iui.FilledGlyphIcon(icons.MaterialStar), s.RGB(0x21, 0x96, 0xF3) // blue
 	}
 }
 
@@ -287,7 +288,7 @@ func renderAccountNameWithMarks(name string, meta accountNameMeta, baseStyle s.A
 		if meta.perkSubscription.Active() {
 			tier := membershipTierLabel(meta.perkSubscription.Identifier)
 			col := membershipMarkColor(meta.perkSubscription.Identifier)
-			iui.KidStarFillIcon.Element(16).Style(s.Of(s.Width(16), s.Height(16), s.TextColor(col), s.NoShrink(true))).Tooltip(fmt.Sprintf("Stellar Membership · %s", tier))
+			iui.FilledGlyphIcon(icons.MaterialKidStar).Element(16).Style(s.Of(s.Width(16), s.Height(16), s.TextColor(col), s.NoShrink(true))).Tooltip(fmt.Sprintf("Stellar Membership · %s", tier))
 		}
 
 		if meta.verification != nil {
@@ -319,7 +320,7 @@ func renderAccountNameWithMarks(name string, meta accountNameMeta, baseStyle s.A
 		}
 
 		if meta.automated {
-			iui.SmartToyFillIcon.Element(16).Style(s.Of(s.Width(16), s.Height(16), s.TextColor(iui.Dim), s.NoShrink(true))).Tooltip("Automated")
+			iui.FilledGlyphIcon(icons.MaterialSmartToy).Element(16).Style(s.Of(s.Width(16), s.Height(16), s.TextColor(iui.Dim), s.NoShrink(true))).Tooltip("Automated")
 		}
 	})
 	return row

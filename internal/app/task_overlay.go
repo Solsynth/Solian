@@ -9,6 +9,7 @@ import (
 	"solian/locales"
 
 	"src.solsynth.dev/islandui/iuf/blueprints/iui"
+	"src.solsynth.dev/islandui/iuf/icons"
 	s "src.solsynth.dev/islandui/iuf/style"
 	"src.solsynth.dev/islandui/iuf/ui"
 )
@@ -275,7 +276,7 @@ func (a *App) taskPill(c *ui.Context, snap func() taskOverlaySnapshot, unfolded 
 					))
 				})
 				ui.Box().Style(s.Of(s.Width(2), s.NoShrink(true)))
-				iui.ExpandLessIcon.Element(18).Style(s.Of(
+				iui.GlyphIcon(icons.MaterialExpandLess).Element(18).Style(s.Of(
 					s.Width(18), s.Height(18), s.TextColor(iui.Dim), s.NoShrink(true),
 				))
 			})

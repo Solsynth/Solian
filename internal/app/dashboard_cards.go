@@ -13,6 +13,7 @@ import (
 	"solian/locales"
 
 	"src.solsynth.dev/islandui/iuf/blueprints/iui"
+	"src.solsynth.dev/islandui/iuf/icons"
 	s "src.solsynth.dev/islandui/iuf/style"
 	"src.solsynth.dev/islandui/iuf/ui"
 	"src.solsynth.dev/islandui/iuf/ui/netimage"
@@ -138,7 +139,7 @@ func (a *App) dashCheckInCard(st *dashboardState) {
 	case result != nil:
 		bm = assets.CheckInStamp(result.Level)
 		title = checkInLevelTitle(result.Level)
-		actionIcon = iui.TempleIcon
+		actionIcon = iui.GlyphIcon(icons.MaterialTempleBuddhist)
 		if result.FortuneReport != nil && strings.TrimSpace(result.FortuneReport.Summary) != "" {
 			body = result.FortuneReport.Summary
 		} else if result.FortuneReport != nil && strings.TrimSpace(result.FortuneReport.Poem) != "" {
@@ -150,12 +151,12 @@ func (a *App) dashCheckInCard(st *dashboardState) {
 		bm = assets.ConfuseSticker()
 		title = locales.CheckIn()
 		body = errMsg
-		actionIcon = iui.ErrorIcon
+		actionIcon = iui.GlyphIcon(icons.MaterialError)
 	default:
 		bm = assets.ConfuseSticker()
 		title = locales.CheckInNone()
 		body = locales.CheckInNoneHint()
-		actionIcon = iui.FireIcon
+		actionIcon = iui.GlyphIcon(icons.MaterialLocalFireDepartment)
 	}
 
 	dashCard(nil, func() {
@@ -207,7 +208,7 @@ func (a *App) dashCheckInCard(st *dashboardState) {
 					st.app.openCalendar("me")
 				})
 				calBtn.Children(func() {
-					iui.EventIcon.Element(20).Style(s.Of(s.Width(20), s.Height(20), s.TextColor(iui.BaseContent)))
+					iui.GlyphIcon(icons.MaterialEvent).Element(20).Style(s.Of(s.Width(20), s.Height(20), s.TextColor(iui.BaseContent)))
 				})
 			})
 		})
@@ -239,39 +240,39 @@ func weatherCodeInfo(code int, isDay bool) weatherCodeMeta {
 	switch code {
 	case 0:
 		if isDay {
-			return weatherCodeMeta{iui.SunIcon, locales.WeatherClear(), weatherSunColor}
+			return weatherCodeMeta{iui.GlyphIcon(icons.MaterialLightMode), locales.WeatherClear(), weatherSunColor}
 		}
-		return weatherCodeMeta{iui.ClearNightIcon, locales.WeatherClear(), weatherMoonColor}
+		return weatherCodeMeta{iui.GlyphIcon(icons.MaterialClearNight), locales.WeatherClear(), weatherMoonColor}
 	case 1:
 		if isDay {
-			return weatherCodeMeta{iui.PartlyCloudyDayIcon, locales.WeatherMainlyClear(), weatherSunColor}
+			return weatherCodeMeta{iui.GlyphIcon(icons.MaterialPartlyCloudyDay), locales.WeatherMainlyClear(), weatherSunColor}
 		}
-		return weatherCodeMeta{iui.PartlyCloudyNightIcon, locales.WeatherMainlyClear(), weatherMoonColor}
+		return weatherCodeMeta{iui.GlyphIcon(icons.MaterialPartlyCloudyNight), locales.WeatherMainlyClear(), weatherMoonColor}
 	case 2:
 		if isDay {
-			return weatherCodeMeta{iui.PartlyCloudyDayIcon, locales.WeatherPartlyCloudy(), weatherSkyColor}
+			return weatherCodeMeta{iui.GlyphIcon(icons.MaterialPartlyCloudyDay), locales.WeatherPartlyCloudy(), weatherSkyColor}
 		}
-		return weatherCodeMeta{iui.PartlyCloudyNightIcon, locales.WeatherPartlyCloudy(), weatherSkyColor}
+		return weatherCodeMeta{iui.GlyphIcon(icons.MaterialPartlyCloudyNight), locales.WeatherPartlyCloudy(), weatherSkyColor}
 	case 3:
-		return weatherCodeMeta{iui.CloudIcon, locales.WeatherOvercast(), weatherCloudColor}
+		return weatherCodeMeta{iui.GlyphIcon(icons.MaterialCloud), locales.WeatherOvercast(), weatherCloudColor}
 	case 45, 48:
-		return weatherCodeMeta{iui.FoggyIcon, locales.WeatherFog(), weatherFogColor}
+		return weatherCodeMeta{iui.GlyphIcon(icons.MaterialFoggy), locales.WeatherFog(), weatherFogColor}
 	case 51, 53, 55, 56, 57:
-		return weatherCodeMeta{iui.GrainIcon, locales.WeatherDrizzle(), weatherSkyColor}
+		return weatherCodeMeta{iui.GlyphIcon(icons.MaterialGrain), locales.WeatherDrizzle(), weatherSkyColor}
 	case 61, 63, 65, 66, 67:
-		return weatherCodeMeta{iui.RainyIcon, locales.WeatherRain(), weatherRainColor}
+		return weatherCodeMeta{iui.GlyphIcon(icons.MaterialRainy), locales.WeatherRain(), weatherRainColor}
 	case 71, 73, 75, 77:
-		return weatherCodeMeta{iui.SnowyIcon, locales.WeatherSnow(), weatherSnowColor}
+		return weatherCodeMeta{iui.GlyphIcon(icons.MaterialWeatherSnowy), locales.WeatherSnow(), weatherSnowColor}
 	case 80, 81, 82:
-		return weatherCodeMeta{iui.RainyIcon, locales.WeatherShowers(), weatherRainColor}
+		return weatherCodeMeta{iui.GlyphIcon(icons.MaterialRainy), locales.WeatherShowers(), weatherRainColor}
 	case 85, 86:
-		return weatherCodeMeta{iui.SnowyIcon, locales.WeatherSnowShowers(), weatherSnowColor}
+		return weatherCodeMeta{iui.GlyphIcon(icons.MaterialWeatherSnowy), locales.WeatherSnowShowers(), weatherSnowColor}
 	case 95:
-		return weatherCodeMeta{iui.ThunderstormIcon, locales.WeatherThunderstorm(), weatherStormColor}
+		return weatherCodeMeta{iui.GlyphIcon(icons.MaterialThunderstorm), locales.WeatherThunderstorm(), weatherStormColor}
 	case 96, 99:
-		return weatherCodeMeta{iui.ThunderstormIcon, locales.WeatherThunderstormHail(), weatherStormColor}
+		return weatherCodeMeta{iui.GlyphIcon(icons.MaterialThunderstorm), locales.WeatherThunderstormHail(), weatherStormColor}
 	default:
-		return weatherCodeMeta{iui.ThermostatIcon, locales.WeatherUnknown(), iui.Dim}
+		return weatherCodeMeta{iui.GlyphIcon(icons.MaterialThermostat), locales.WeatherUnknown(), iui.Dim}
 	}
 }
 
@@ -281,9 +282,9 @@ func (a *App) dashWeatherCard(st *dashboardState) {
 	errMsg := st.weatherErr.Get()
 
 	dashCard(nil, func() {
-		dashCardHeader(iui.PartlyCloudyDayIcon, locales.WeatherTitle(), func() {
+		dashCardHeader(iui.GlyphIcon(icons.MaterialPartlyCloudyDay), locales.WeatherTitle(), func() {
 			if snap != nil {
-				iui.ChevronRightIcon.Element(18).Style(s.Of(s.Width(18), s.Height(18), s.TextColor(iui.Dim)))
+				iui.GlyphIcon(icons.MaterialChevronRight).Element(18).Style(s.Of(s.Width(18), s.Height(18), s.TextColor(iui.Dim)))
 			}
 			refBtn := ui.ButtonBase().Label(locales.WeatherRefresh()).Tooltip(locales.WeatherRefresh()).Style(s.Of(
 				s.Width(32), s.Height(32), s.Radius(16),
@@ -292,7 +293,7 @@ func (a *App) dashWeatherCard(st *dashboardState) {
 			))
 			refBtn.OnClick(st.fetchWeather)
 			refBtn.Children(func() {
-				iui.RefreshIcon.Element(18).Style(s.Of(s.Width(18), s.Height(18), s.TextColor(iui.Dim)))
+				iui.GlyphIcon(icons.MaterialRefresh).Element(18).Style(s.Of(s.Width(18), s.Height(18), s.TextColor(iui.Dim)))
 			})
 		})
 
@@ -363,7 +364,7 @@ func (a *App) dashWeatherCard(st *dashboardState) {
 				s.Direction(s.Horizontal), s.Width(s.Fill),
 				s.Padding(4, 20, 20, 20), s.Align(s.Center), s.Gap(12),
 			)).Children(func() {
-				iui.CloudOffIcon.Element(28).Style(s.Of(s.Width(28), s.Height(28), s.TextColor(iui.Dim), s.NoShrink(true)))
+				iui.GlyphIcon(icons.MaterialCloudOff).Element(28).Style(s.Of(s.Width(28), s.Height(28), s.TextColor(iui.Dim), s.NoShrink(true)))
 				ui.Box().Style(s.Of(s.Grow(1), s.MinWidth(0))).Children(func() {
 					ui.Text(locales.WeatherLoadFailed()).Style(s.Of(
 						s.Font(iui.FontSans), s.FontSize(12.5), s.TextColor(iui.Dim),
@@ -401,7 +402,7 @@ func (a *App) dashFortuneSayingCard(st *dashboardState) {
 				iui.LoadingSkeleton(iui.SkeletonOptions{Variant: iui.SkeletonFeed, Rows: 1})
 			case saying != nil:
 				ui.Row().Style(s.Of(s.Direction(s.Horizontal), s.Width(s.Fill), s.Justify(s.Start))).Children(func() {
-					iui.FormatQuoteIcon.Element(24).Style(s.Of(s.Width(24), s.Height(24), s.TextColor(iui.Primary.Alpha(0.45))))
+					iui.GlyphIcon(icons.MaterialFormatQuote).Element(24).Style(s.Of(s.Width(24), s.Height(24), s.TextColor(iui.Primary.Alpha(0.45))))
 				})
 				ui.Text(saying.Content).Style(s.Of(
 					s.Font(iui.FontSans), s.FontSize(15.5), s.LineHeight(1.55),
@@ -418,7 +419,7 @@ func (a *App) dashFortuneSayingCard(st *dashboardState) {
 					s.Font(iui.FontSans), s.FontSize(12.5), s.TextColor(iui.Dim), s.MaxLines(2),
 				))
 			default:
-				iui.FormatQuoteIcon.Element(24).Style(s.Of(s.Width(24), s.Height(24), s.TextColor(iui.Primary.Alpha(0.45))))
+				iui.GlyphIcon(icons.MaterialFormatQuote).Element(24).Style(s.Of(s.Width(24), s.Height(24), s.TextColor(iui.Primary.Alpha(0.45))))
 			}
 		})
 	})
@@ -456,7 +457,7 @@ func (a *App) dashFeaturedCard(st *dashboardState) {
 	}
 
 	dashCard(nil, func() {
-		dashCardHeader(iui.HighlightIcon, locales.FeaturedPosts(), func() {
+		dashCardHeader(iui.GlyphIcon(icons.MaterialHighlight), locales.FeaturedPosts(), func() {
 			prevBtn := ui.ButtonBase().Label(locales.ScrollFeaturedPrev()).Disabled(idx <= 0).Style(s.Of(
 				s.Width(28), s.Height(28), s.Radius(14),
 				s.Align(s.Center), s.Justify(s.Center),
@@ -472,7 +473,7 @@ func (a *App) dashFeaturedCard(st *dashboardState) {
 				if idx <= 0 {
 					col = iui.Faint
 				}
-				iui.ArrowLeftIcon.Element(20).Style(s.Of(s.Width(20), s.Height(20), s.TextColor(col)))
+				iui.GlyphIcon(icons.MaterialArrowLeft).Element(20).Style(s.Of(s.Width(20), s.Height(20), s.TextColor(col)))
 			})
 
 			nextBtn := ui.ButtonBase().Label(locales.ScrollFeaturedNext()).Disabled(idx >= len(posts)-1).Style(s.Of(
@@ -490,7 +491,7 @@ func (a *App) dashFeaturedCard(st *dashboardState) {
 				if idx >= len(posts)-1 {
 					col = iui.Faint
 				}
-				iui.ArrowRightIcon.Element(20).Style(s.Of(s.Width(20), s.Height(20), s.TextColor(col)))
+				iui.GlyphIcon(icons.MaterialArrowRight).Element(20).Style(s.Of(s.Width(20), s.Height(20), s.TextColor(col)))
 			})
 		})
 
@@ -543,7 +544,7 @@ func (a *App) dashFeaturedCard(st *dashboardState) {
 							s.Font(iui.FontSans), s.FontSize(11.5), s.TextColor(iui.Faint),
 						))
 					})
-					iui.MoreHorizIcon.Element(18).Style(s.Of(s.Width(18), s.Height(18), s.TextColor(iui.Dim), s.NoShrink(true)))
+					iui.GlyphIcon(icons.MaterialMoreHoriz).Element(18).Style(s.Of(s.Width(18), s.Height(18), s.TextColor(iui.Dim), s.NoShrink(true)))
 				})
 
 				if title := strings.TrimSpace(p.Title); title != "" {
@@ -568,7 +569,7 @@ func (a *App) dashFeaturedCard(st *dashboardState) {
 							ui.Text("··· " + locales.PostTruncated()).Style(s.Of(
 								s.Font(iui.FontSans), s.FontSize(11.5), s.TextColor(iui.Dim), s.SingleLine(true),
 							))
-							iui.ArrowForwardIcon.Element(14).Style(s.Of(s.Width(14), s.Height(14), s.TextColor(iui.Dim), s.NoShrink(true)))
+							iui.GlyphIcon(icons.MaterialArrowForward).Element(14).Style(s.Of(s.Width(14), s.Height(14), s.TextColor(iui.Dim), s.NoShrink(true)))
 						})
 					}
 				}
@@ -621,7 +622,7 @@ func (a *App) dashFriendsCard(st *dashboardState) {
 	}
 
 	dashCard(func() { st.friendsSheetOpen.Set(true) }, func() {
-		dashCardHeader(iui.UsersIcon, locales.OnlineFriends(), func() {
+		dashCardHeader(iui.GlyphIcon(icons.MaterialGroup), locales.OnlineFriends(), func() {
 			if loaded {
 				ui.Box().Style(s.Of(
 					s.Padding(3, 9), s.Radius(iui.RadiusCapsule),
@@ -632,7 +633,7 @@ func (a *App) dashFriendsCard(st *dashboardState) {
 						s.TextColor(iui.RailActiveInk), s.NoWrap(true),
 					))
 				})
-				iui.ChevronRightIcon.Element(18).Style(s.Of(s.Width(18), s.Height(18), s.TextColor(iui.Dim)))
+				iui.GlyphIcon(icons.MaterialChevronRight).Element(18).Style(s.Of(s.Width(18), s.Height(18), s.TextColor(iui.Dim)))
 			}
 		})
 
@@ -703,19 +704,19 @@ func (a *App) dashFriendsCard(st *dashboardState) {
 func notificationTopicIcon(topic string) iui.Icon {
 	switch topic {
 	case "post.replies":
-		return iui.ReplyArrowIcon
+		return iui.GlyphIcon(icons.MaterialReply)
 	case "wallet.transactions":
-		return iui.WalletIcon
+		return iui.GlyphIcon(icons.MaterialAccountBalanceWallet)
 	case "relationships.friends.request":
-		return iui.GroupAddIcon
+		return iui.GlyphIcon(icons.MaterialGroupAdd)
 	case "invites.chat":
-		return iui.ChatListIcon
+		return iui.GlyphIcon(icons.MaterialChat)
 	case "auth.login":
-		return iui.LoginIcon
+		return iui.GlyphIcon(icons.MaterialLogin)
 	case "posts.reactions.new":
-		return iui.SmilePlusIcon
+		return iui.GlyphIcon(icons.MaterialAddReaction)
 	default:
-		return iui.NotificationsIcon
+		return iui.GlyphIcon(icons.MaterialNotifications)
 	}
 }
 
@@ -726,7 +727,7 @@ func (a *App) dashNotificationsCard(st *dashboardState) {
 	unread := st.notifUnread.Get()
 
 	dashCard(func() { a.replaceRoute(pathNotifications) }, func() {
-		dashCardHeader(iui.NotificationsIcon, locales.NotificationsTitle(), func() {
+		dashCardHeader(iui.GlyphIcon(icons.MaterialNotifications), locales.NotificationsTitle(), func() {
 			dashUnreadBadge(unread)
 		})
 
@@ -798,7 +799,7 @@ func (a *App) dashNotificationsCard(st *dashboardState) {
 				s.Font(iui.FontSans), s.FontSize(12), s.FontWeight(s.Medium),
 				s.TextColor(iui.Dim),
 			))
-			iui.ChevronRightIcon.Element(16).Style(s.Of(s.Width(16), s.Height(16), s.TextColor(iui.Dim)))
+			iui.GlyphIcon(icons.MaterialChevronRight).Element(16).Style(s.Of(s.Width(16), s.Height(16), s.TextColor(iui.Dim)))
 		})
 	})
 }
@@ -819,7 +820,7 @@ func (a *App) dashChatCard(st *dashboardState) {
 	}
 
 	dashCard(nil, func() {
-		dashCardHeader(iui.ChatListIcon, locales.RecentChats(), func() {
+		dashCardHeader(iui.GlyphIcon(icons.MaterialChat), locales.RecentChats(), func() {
 			dashUnreadBadge(totalUnread)
 		})
 
@@ -958,7 +959,7 @@ func (a *App) dashTodayOracleCard(st *dashboardState) {
 	errMsg := st.checkInErr.Get()
 
 	dashCard(nil, func() {
-		dashCardHeader(iui.TempleIcon, locales.CheckInTodayOracle(), func() {
+		dashCardHeader(iui.GlyphIcon(icons.MaterialTempleBuddhist), locales.CheckInTodayOracle(), func() {
 			calBtn := ui.ButtonBase().Label(locales.EventCalendar()).Tooltip(locales.EventCalendar()).Style(s.Of(
 				s.Width(32), s.Height(32), s.Radius(16),
 				s.Align(s.Center), s.Justify(s.Center),
@@ -968,7 +969,7 @@ func (a *App) dashTodayOracleCard(st *dashboardState) {
 				st.app.openCalendar("me")
 			})
 			calBtn.Children(func() {
-				iui.CalendarMonthIcon.Element(19).Style(s.Of(s.Width(19), s.Height(19), s.TextColor(iui.Dim)))
+				iui.GlyphIcon(icons.MaterialCalendarMonth).Element(19).Style(s.Of(s.Width(19), s.Height(19), s.TextColor(iui.Dim)))
 			})
 		})
 
@@ -1016,13 +1017,13 @@ func (a *App) dashTodayOracleCard(st *dashboardState) {
 					// Meta chips: luckyColor, luckyTime, luckyDirection.
 					ui.Row().Style(s.Of(s.Direction(s.Horizontal), s.Wrap(true), s.Gap(8))).Children(func() {
 						if report.LuckyColor != "" {
-							oracleMetaChip(iui.PaletteIcon, report.LuckyColor)
+							oracleMetaChip(iui.GlyphIcon(icons.MaterialPalette), report.LuckyColor)
 						}
 						if report.LuckyTime != "" {
-							oracleMetaChip(iui.ScheduleIcon, report.LuckyTime)
+							oracleMetaChip(iui.GlyphIcon(icons.MaterialSchedule), report.LuckyTime)
 						}
 						if report.LuckyDirection != "" {
-							oracleMetaChip(iui.CompassIcon, report.LuckyDirection)
+							oracleMetaChip(iui.GlyphIcon(icons.MaterialExplore), report.LuckyDirection)
 						}
 					})
 
@@ -1034,7 +1035,7 @@ func (a *App) dashTodayOracleCard(st *dashboardState) {
 						)).Children(func() {
 							if len(posTips) > 0 {
 								ui.Row().Style(s.Of(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(8))).Children(func() {
-									iui.ThumbUpIcon.Element(14).Style(s.Of(s.Width(14), s.Height(14), s.TextColor(iui.Primary), s.NoShrink(true)))
+									iui.GlyphIcon(icons.MaterialThumbUp).Element(14).Style(s.Of(s.Width(14), s.Height(14), s.TextColor(iui.Primary), s.NoShrink(true)))
 									ui.Text(strings.Join(posTips, " · ")).Style(s.Of(
 										s.Font(iui.FontSans), s.FontSize(12.5), s.TextColor(iui.BaseContent), s.SingleLine(true),
 									))
@@ -1042,7 +1043,7 @@ func (a *App) dashTodayOracleCard(st *dashboardState) {
 							}
 							if len(negTips) > 0 {
 								ui.Row().Style(s.Of(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(8))).Children(func() {
-									iui.ThumbDownIcon.Element(14).Style(s.Of(s.Width(14), s.Height(14), s.TextColor(iui.Error), s.NoShrink(true)))
+									iui.GlyphIcon(icons.MaterialThumbDown).Element(14).Style(s.Of(s.Width(14), s.Height(14), s.TextColor(iui.Error), s.NoShrink(true)))
 									ui.Text(strings.Join(negTips, " · ")).Style(s.Of(
 										s.Font(iui.FontSans), s.FontSize(12.5), s.TextColor(iui.BaseContent), s.SingleLine(true),
 									))
@@ -1053,10 +1054,10 @@ func (a *App) dashTodayOracleCard(st *dashboardState) {
 
 					// Lucky action & avoid action rows.
 					if report.LuckyAction != "" {
-						oracleActionRow(iui.TaskAltIcon, report.LuckyAction, iui.Primary)
+						oracleActionRow(iui.FilledGlyphIcon(icons.MaterialTaskAlt), report.LuckyAction, iui.Primary)
 					}
 					if report.AvoidAction != "" {
-						oracleActionRow(iui.BlockIcon, report.AvoidAction, iui.Error)
+						oracleActionRow(iui.GlyphIcon(icons.MaterialBlock), report.AvoidAction, iui.Error)
 					}
 				}
 			})

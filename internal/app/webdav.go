@@ -10,6 +10,7 @@ import (
 
 	"src.solsynth.dev/islandui/iuf/blueprints/iui"
 	"src.solsynth.dev/islandui/iuf/i18n"
+	"src.solsynth.dev/islandui/iuf/icons"
 	s "src.solsynth.dev/islandui/iuf/style"
 	"src.solsynth.dev/islandui/iuf/ui"
 )
@@ -87,9 +88,9 @@ func webdavTokenCard(c *ui.Context, token network.WebDAVToken, onRevoke func()) 
 	}
 	verb := webdavText("webdavTokenRevoke")
 	securityCard(func() {
-		securityRowHead(iui.KeyIcon, iui.Primary, title, meta, nil)
+		securityRowHead(iui.GlyphIcon(icons.MaterialKey), iui.Primary, title, meta, nil)
 		securityActions(func() {
-			securityActionButton(securityActionLabel(verb, title), verb, iui.DeleteIcon, true, onRevoke)
+			securityActionButton(securityActionLabel(verb, title), verb, iui.GlyphIcon(icons.MaterialDelete), true, onRevoke)
 		})
 	})
 }
@@ -108,9 +109,9 @@ func webdavS3TokenCard(c *ui.Context, token network.S3Token, onDelete func()) {
 	}
 	verb := webdavText("s3TokenDelete")
 	securityCard(func() {
-		securityRowHead(iui.CloudIcon, iui.Secondary, title, meta, trailing)
+		securityRowHead(iui.GlyphIcon(icons.MaterialCloud), iui.Secondary, title, meta, trailing)
 		securityActions(func() {
-			securityActionButton(securityActionLabel(verb, title), verb, iui.DeleteIcon, true, onDelete)
+			securityActionButton(securityActionLabel(verb, title), verb, iui.GlyphIcon(icons.MaterialDelete), true, onDelete)
 		})
 	})
 }
@@ -444,7 +445,7 @@ func (a *App) webdavPage(wide func() bool) {
 	webdavList := func() {
 		securityListBody(func() (bool, string, bool, func()) {
 			return webdavLoading.Get(), webdavErr.Get(), len(webdavTokens.Get()) == 0, loadWebDAV
-		}, iui.KeyOffIcon, webdavText("webdavTokensEmpty"), webdavText("webdavTokensEmptyHint"), func() {
+		}, iui.GlyphIcon(icons.MaterialKeyOff), webdavText("webdavTokensEmpty"), webdavText("webdavTokensEmptyHint"), func() {
 			for _, item := range webdavTokens.Get() {
 				token := item
 				title := webdavTokenTitle(token.Label, token.ID)
@@ -458,7 +459,7 @@ func (a *App) webdavPage(wide func() bool) {
 	s3List := func() {
 		securityListBody(func() (bool, string, bool, func()) {
 			return s3Loading.Get(), s3Err.Get(), len(s3Tokens.Get()) == 0, loadS3
-		}, iui.CloudOffIcon, webdavText("s3TokensEmpty"), webdavText("s3TokensEmptyHint"), func() {
+		}, iui.GlyphIcon(icons.MaterialCloudOff), webdavText("s3TokensEmpty"), webdavText("s3TokensEmptyHint"), func() {
 			for _, item := range s3Tokens.Get() {
 				token := item
 				title := webdavTokenTitle(token.Label, token.ID)
@@ -470,14 +471,14 @@ func (a *App) webdavPage(wide func() bool) {
 	}
 
 	title := webdavText("storageSettings")
-	a.securityShell(title, iui.CloudSyncIcon, func() {
-		headerIcon(locales.Refresh(), iui.RefreshIcon, loadActive)
+	a.securityShell(title, iui.GlyphIcon(icons.MaterialCloudSync), func() {
+		headerIcon(locales.Refresh(), iui.GlyphIcon(icons.MaterialRefresh), loadActive)
 		if canFetch {
-			headerIcon(locales.Create(), iui.AddIcon, openCreate)
+			headerIcon(locales.Create(), iui.GlyphIcon(icons.MaterialAdd), openCreate)
 		}
 	}, func() {
 		if !canFetch {
-			a.securitySignIn(iui.CloudSyncIcon, webdavText("storageSettingsDescription"))
+			a.securitySignIn(iui.GlyphIcon(icons.MaterialCloudSync), webdavText("storageSettingsDescription"))
 			return
 		}
 		ui.Column().Style(s.Of(

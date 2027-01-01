@@ -9,6 +9,7 @@ import (
 	"solian/locales"
 
 	"src.solsynth.dev/islandui/iuf/blueprints/iui"
+	"src.solsynth.dev/islandui/iuf/icons"
 	s "src.solsynth.dev/islandui/iuf/style"
 	"src.solsynth.dev/islandui/iuf/ui"
 )
@@ -162,8 +163,8 @@ func (a *App) draftsPage(wide func() bool) {
 		s.Width(s.Fill), s.Height(s.Fill), s.Background(iui.Base100),
 	))
 	page.Children(func() {
-		a.subPageHeader(locales.DraftBox(), iui.DescriptionIcon, func() {
-			headerIcon(locales.Refresh(), iui.RefreshIcon, load)
+		a.subPageHeader(locales.DraftBox(), iui.GlyphIcon(icons.MaterialDescription), func() {
+			headerIcon(locales.Refresh(), iui.GlyphIcon(icons.MaterialRefresh), load)
 		})
 
 		host := ui.Box().Style(s.Of(s.Grow(1), s.Width(s.Fill), s.MinHeight(0), s.Align(s.Center)))
@@ -171,7 +172,7 @@ func (a *App) draftsPage(wide func() bool) {
 			feedColumn(func() {
 				if !canFetch {
 					iui.EmptyState(iui.EmptyStateOptions{
-						Icon:  iui.DescriptionIcon,
+						Icon:  iui.GlyphIcon(icons.MaterialDescription),
 						Title: locales.SignIn(),
 						Body:  locales.DraftsSignInBody(),
 						Action: func() {
@@ -221,7 +222,7 @@ func (a *App) draftsPage(wide func() bool) {
 								iui.LoadingSkeleton(iui.SkeletonOptions{Variant: iui.SkeletonFeed, Rows: 4})
 							case errMsg.Get() != "":
 								iui.EmptyState(iui.EmptyStateOptions{
-									Icon:  iui.WarningIcon,
+									Icon:  iui.GlyphIcon(icons.MaterialWarning),
 									Title: locales.FailedLoad(),
 									Body:  errMsg.Get(),
 									Action: func() {
@@ -236,7 +237,7 @@ func (a *App) draftsPage(wide func() bool) {
 								list := filtered(now)
 								if len(list) == 0 {
 									iui.EmptyState(iui.EmptyStateOptions{
-										Icon:  iui.DescriptionIcon,
+										Icon:  iui.GlyphIcon(icons.MaterialDescription),
 										Title: locales.DraftBoxEmpty(),
 									})
 									return
@@ -322,22 +323,22 @@ func (a *App) draftRow(c *ui.Context, now time.Time, p network.Post, act *draftR
 	if updated.IsZero() {
 		updated = p.CreatedAt
 	}
-	icon := iui.EditIcon
+	icon := iui.GlyphIcon(icons.MaterialEdit)
 	switch p.Type {
 	case 1:
-		icon = iui.ArticleIcon
+		icon = iui.GlyphIcon(icons.MaterialArticle)
 	case 2:
-		icon = iui.GlobeIcon
+		icon = iui.GlyphIcon(icons.MaterialTravelExplore)
 		if scheduled {
-			icon = iui.EventIcon
+			icon = iui.GlyphIcon(icons.MaterialEvent)
 		}
 	case 0:
 		if scheduled {
-			icon = iui.EventIcon
+			icon = iui.GlyphIcon(icons.MaterialEvent)
 		}
 	default:
 		if scheduled {
-			icon = iui.EventIcon
+			icon = iui.GlyphIcon(icons.MaterialEvent)
 		}
 	}
 	badgeBg := iui.Base300
@@ -405,7 +406,7 @@ func (a *App) draftRow(c *ui.Context, now time.Time, p network.Post, act *draftR
 						}
 						a.draftChip(icon, chipLabel, badgeBg, badgeInk)
 						if len(p.Attachments) > 0 {
-							a.draftChip(iui.AttachFileIcon, strconvItoa(len(p.Attachments)), iui.Base300, iui.Dim)
+							a.draftChip(iui.GlyphIcon(icons.MaterialAttachFile), strconvItoa(len(p.Attachments)), iui.Base300, iui.Dim)
 						}
 						if p.Publisher != nil {
 							name := p.Publisher.Nick
@@ -413,11 +414,11 @@ func (a *App) draftRow(c *ui.Context, now time.Time, p network.Post, act *draftR
 								name = p.Publisher.Name
 							}
 							if strings.TrimSpace(name) != "" {
-								a.draftChip(iui.UserIcon, name, iui.Base300, iui.Dim)
+								a.draftChip(iui.GlyphIcon(icons.MaterialPerson), name, iui.Base300, iui.Dim)
 							}
 						}
 						if !updated.IsZero() {
-							a.draftChip(iui.ScheduleIcon, absoluteTime(c.Locale(), updated), iui.Base300, iui.Dim)
+							a.draftChip(iui.GlyphIcon(icons.MaterialSchedule), absoluteTime(c.Locale(), updated), iui.Base300, iui.Dim)
 						}
 					})
 				})
@@ -441,7 +442,7 @@ func (a *App) draftRow(c *ui.Context, now time.Time, p network.Post, act *draftR
 				m.Item(locales.DeleteDraft()).OnClick(act.onDelete)
 			})
 			more.Children(func() {
-				iui.MoreVerticalIcon.Element(20).Style(s.Of(s.Width(20), s.Height(20), s.TextColor(iui.Dim)))
+				iui.GlyphIcon(icons.MaterialMoreVert).Element(20).Style(s.Of(s.Width(20), s.Height(20), s.TextColor(iui.Dim)))
 			})
 		})
 	})

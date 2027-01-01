@@ -8,6 +8,7 @@ import (
 	"solian/locales"
 
 	"src.solsynth.dev/islandui/iuf/blueprints/iui"
+	"src.solsynth.dev/islandui/iuf/icons"
 	s "src.solsynth.dev/islandui/iuf/style"
 	"src.solsynth.dev/islandui/iuf/ui"
 )
@@ -80,14 +81,14 @@ func (a *App) notificationsPage(wide func() bool) {
 		s.Width(s.Fill), s.Height(s.Fill), s.Background(iui.Base100),
 	))
 	page.Children(func() {
-		a.subPageHeader(locales.NotificationsTitle(), iui.PartyIcon, nil)
+		a.subPageHeader(locales.NotificationsTitle(), iui.GlyphIcon(icons.MaterialCelebration), nil)
 
 		host := ui.Box().Style(s.Of(s.Grow(1), s.Width(s.Fill), s.MinHeight(0), s.Align(s.Center)))
 		host.Children(func() {
 			feedColumn(func() {
 				if !authed || !hasSource {
 					iui.EmptyState(iui.EmptyStateOptions{
-						Icon:  iui.PartyIcon,
+						Icon:  iui.GlyphIcon(icons.MaterialCelebration),
 						Title: locales.NotificationsSignInTitle(),
 						Body:  locales.NotificationsSignInBody(),
 						Action: func() {
@@ -108,7 +109,7 @@ func (a *App) notificationsPage(wide func() bool) {
 						}
 						if msg := errMsg.Get(); msg != "" {
 							iui.EmptyState(iui.EmptyStateOptions{
-								Icon:  iui.WarningIcon,
+								Icon:  iui.GlyphIcon(icons.MaterialWarning),
 								Title: locales.NotificationsTitle(),
 								Body:  msg,
 							})
@@ -117,7 +118,7 @@ func (a *App) notificationsPage(wide func() bool) {
 						items := listSig.Get()
 						if len(items) == 0 {
 							iui.EmptyState(iui.EmptyStateOptions{
-								Icon:  iui.PartyIcon,
+								Icon:  iui.GlyphIcon(icons.MaterialCelebration),
 								Title: locales.NotificationsEmpty(),
 							})
 							return

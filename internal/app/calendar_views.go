@@ -11,6 +11,7 @@ import (
 	"solian/locales"
 
 	"src.solsynth.dev/islandui/iuf/blueprints/iui"
+	"src.solsynth.dev/islandui/iuf/icons"
 	s "src.solsynth.dev/islandui/iuf/style"
 	"src.solsynth.dev/islandui/iuf/ui"
 )
@@ -166,7 +167,7 @@ func (st *calendarState) searchResultsView() {
 		}
 		if errText := st.searchErr.Get(); errText != "" {
 			iui.EmptyState(iui.EmptyStateOptions{
-				Icon:  iui.WarningIcon,
+				Icon:  iui.GlyphIcon(icons.MaterialWarning),
 				Title: locales.EventHubSearchFailed(),
 				Body:  errText,
 			})
@@ -176,7 +177,7 @@ func (st *calendarState) searchResultsView() {
 		if len(results) == 0 {
 			if st.searchSearched.Get() {
 				iui.EmptyState(iui.EmptyStateOptions{
-					Icon:  iui.SearchOffIcon,
+					Icon:  iui.GlyphIcon(icons.MaterialSearchOff),
 					Title: locales.SearchNoResults(),
 					Body:  locales.EventHubNoResultsHint(),
 				})
@@ -243,7 +244,7 @@ func (st *calendarState) notableResultCard(day network.NotableDay) {
 		}
 	})
 	btn.Children(func() {
-		iui.PartyIcon.Element(18).Style(s.Of(s.Width(18), s.Height(18), s.TextColor(iui.Warning), s.NoShrink(true)))
+		iui.GlyphIcon(icons.MaterialCelebration).Element(18).Style(s.Of(s.Width(18), s.Height(18), s.TextColor(iui.Warning), s.NoShrink(true)))
 		ui.Column().Style(s.Of(s.Grow(1), s.MinWidth(0), s.Gap(2))).Children(func() {
 			ui.Text(name).Style(s.Of(
 				s.Font(iui.FontSans), s.FontSize(13.5), s.FontWeight(s.Semibold),
@@ -262,7 +263,7 @@ func (st *calendarState) notableResultCard(day network.NotableDay) {
 				})
 			}
 		})
-		iui.ChevronRightIcon.Element(18).Style(s.Of(s.Width(18), s.Height(18), s.TextColor(iui.Faint), s.NoShrink(true)))
+		iui.GlyphIcon(icons.MaterialChevronRight).Element(18).Style(s.Of(s.Width(18), s.Height(18), s.TextColor(iui.Faint), s.NoShrink(true)))
 	})
 }
 
@@ -320,7 +321,7 @@ func (st *calendarState) filterModal() {
 					} {
 						opt := m
 						ui.Box().Style(s.Of(s.Grow(1))).Children(func() {
-							calendarChoiceChip(opt.label, iui.CalendarMonthIcon,
+							calendarChoiceChip(opt.label, iui.GlyphIcon(icons.MaterialCalendarMonth),
 								func() bool { return mode == opt.key },
 								func() { st.mode.Set(opt.key) })
 						})
@@ -344,7 +345,7 @@ func (st *calendarState) filterModal() {
 
 				// Include notable days toggle.
 				ui.Column().Style(s.Of(s.Width(s.Fill), s.Gap(2))).Children(func() {
-					calendarChoiceChip(locales.EventHubIncludeNotableDays(), iui.PartyIcon,
+					calendarChoiceChip(locales.EventHubIncludeNotableDays(), iui.GlyphIcon(icons.MaterialCelebration),
 						func() bool { return includeNotable },
 						func() { st.includeNotable.Set(!st.includeNotable.Peek()) })
 					ui.Text(locales.EventHubIncludeNotableDaysDesc()).Style(s.Of(
@@ -367,7 +368,7 @@ func (st *calendarState) filterModal() {
 							sort.Strings(all)
 							for _, tag := range all {
 								t := tag
-								calendarChoiceChip(t, iui.TagIcon,
+								calendarChoiceChip(t, iui.GlyphIcon(icons.MaterialSell),
 									func() bool { return slices.Contains(selectedTags, t) },
 									func() { st.toggleTag(t) })
 							}
@@ -382,7 +383,7 @@ func (st *calendarState) filterModal() {
 					ui.Row().Style(s.Of(s.Direction(s.Horizontal), s.Wrap(true), s.Gap(6))).Children(func() {
 						for tag := 0; tag <= 4; tag++ {
 							value := tag
-							calendarChoiceChip(calendarNotableTagLabel(value), iui.PartyIcon,
+							calendarChoiceChip(calendarNotableTagLabel(value), iui.GlyphIcon(icons.MaterialCelebration),
 								func() bool { return notableTag == value },
 								func() { st.setNotableTag(value) })
 						}
@@ -442,7 +443,7 @@ func (st *calendarState) notableModal() {
 			}
 			if errText := st.notableErr.Get(); errText != "" {
 				iui.EmptyState(iui.EmptyStateOptions{
-					Icon:  iui.WarningIcon,
+					Icon:  iui.GlyphIcon(icons.MaterialWarning),
 					Title: locales.EventHubFailedToLoadNotableDay(),
 					Body:  errText,
 				})
@@ -456,7 +457,7 @@ func (st *calendarState) notableModal() {
 			name := calendarNotableName(locale, *detail)
 			ui.Column().Style(s.Of(s.Width(s.Fill), s.Padding(20), s.Gap(10))).Children(func() {
 				ui.Row().Style(s.Of(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(10))).Children(func() {
-					iui.PartyIcon.Element(24).Style(s.Of(s.Width(24), s.Height(24), s.TextColor(iui.Warning)))
+					iui.GlyphIcon(icons.MaterialCelebration).Element(24).Style(s.Of(s.Width(24), s.Height(24), s.TextColor(iui.Warning)))
 					ui.Text(name).Style(s.Of(
 						s.Font(iui.FontSans), s.FontSize(18), s.FontWeight(s.Bold),
 						s.TextColor(iui.BaseContent), s.Grow(1), s.MinWidth(0),

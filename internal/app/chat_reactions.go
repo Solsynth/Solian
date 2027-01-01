@@ -9,6 +9,7 @@ import (
 	"solian/locales"
 
 	"src.solsynth.dev/islandui/iuf/blueprints/iui"
+	"src.solsynth.dev/islandui/iuf/icons"
 	s "src.solsynth.dev/islandui/iuf/style"
 	"src.solsynth.dev/islandui/iuf/ui"
 )
@@ -118,7 +119,7 @@ func (a *App) chatReactionSheet(st *chatStore) {
 			}
 			if !found {
 				iui.EmptyState(iui.EmptyStateOptions{
-					Icon:  iui.SmilePlusIcon,
+					Icon:  iui.GlyphIcon(icons.MaterialAddReaction),
 					Title: locales.NoReactionsYet(),
 				})
 				return
@@ -173,11 +174,11 @@ func (a *App) chatReactionOverviewContent(st *chatStore, roomID, msgID string, c
 
 	ui.Column().Style(s.Of(s.Width(s.Fill), s.Gap(16))).Children(func() {
 		if len(customSyms) > 0 {
-			a.reactionSection(iui.EmojiSymbolsIcon, locales.CustomReactions(), customSyms, 1, counts, made, reactionLabel, onPick, onWho)
+			a.reactionSection(iui.GlyphIcon(icons.MaterialEmojiSymbols), locales.CustomReactions(), customSyms, 1, counts, made, reactionLabel, onPick, onWho)
 		}
-		a.reactionSection(iui.MoodIcon, locales.ReactionPositive(), templatesByAttitude(0), 0, counts, made, reactionLabel, onPick, onWho)
-		a.reactionSection(iui.SmilePlusIcon, locales.ReactionNeutral(), templatesByAttitude(1), 1, counts, made, reactionLabel, onPick, onWho)
-		a.reactionSection(iui.HeartBrokenIcon, locales.ReactionNegative(), templatesByAttitude(2), 2, counts, made, reactionLabel, onPick, onWho)
+		a.reactionSection(iui.GlyphIcon(icons.MaterialMood), locales.ReactionPositive(), templatesByAttitude(0), 0, counts, made, reactionLabel, onPick, onWho)
+		a.reactionSection(iui.GlyphIcon(icons.MaterialAddReaction), locales.ReactionNeutral(), templatesByAttitude(1), 1, counts, made, reactionLabel, onPick, onWho)
+		a.reactionSection(iui.GlyphIcon(icons.MaterialHeartBroken), locales.ReactionNegative(), templatesByAttitude(2), 2, counts, made, reactionLabel, onPick, onWho)
 	})
 }
 
@@ -249,7 +250,7 @@ func (a *App) chatReactionHistoryContent(
 		items := list.Get()
 		if len(items) == 0 {
 			iui.EmptyState(iui.EmptyStateOptions{
-				Icon:  iui.SmilePlusIcon,
+				Icon:  iui.GlyphIcon(icons.MaterialAddReaction),
 				Title: locales.NoReactionsYet(),
 			})
 			return

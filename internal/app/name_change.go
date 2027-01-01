@@ -8,6 +8,7 @@ import (
 	"solian/locales"
 
 	"src.solsynth.dev/islandui/iuf/blueprints/iui"
+	"src.solsynth.dev/islandui/iuf/icons"
 	s "src.solsynth.dev/islandui/iuf/style"
 	"src.solsynth.dev/islandui/iuf/ui"
 )
@@ -132,7 +133,7 @@ func (a *App) nameChangeCardDialog(ns *nameChangeState, c *ui.Context) {
 					iui.LoadingSkeleton(iui.SkeletonOptions{Variant: iui.SkeletonRows, Rows: 3})
 				case len(ns.cards.Get()) == 0:
 					iui.EmptyState(iui.EmptyStateOptions{
-						Icon:  iui.BadgeIcon,
+						Icon:  iui.GlyphIcon(icons.MaterialBadge),
 						Title: locales.NameChangeCardNoCards(),
 					})
 				default:

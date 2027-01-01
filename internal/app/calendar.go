@@ -13,6 +13,7 @@ import (
 	"solian/locales"
 
 	"src.solsynth.dev/islandui/iuf/blueprints/iui"
+	"src.solsynth.dev/islandui/iuf/icons"
 	s "src.solsynth.dev/islandui/iuf/style"
 	"src.solsynth.dev/islandui/iuf/ui"
 	"src.solsynth.dev/islandui/iuf/ui/netimage"
@@ -420,21 +421,21 @@ func (a *App) calendarPage(name string, wide func() bool) {
 	page.Children(func() {
 		a.subPageHeader(locales.EventCalendar(), iui.Icon{}, func() {
 			ui.Show(func() bool { return !st.searchOpen.Get() }, func() {
-				calendarHeaderIcon(locales.SearchEvents(), iui.SearchIcon, func() {
+				calendarHeaderIcon(locales.SearchEvents(), iui.GlyphIcon(icons.MaterialSearch), func() {
 					st.searchOpen.Set(true)
 				})
 			})
 			ui.Show(func() bool { return st.searchOpen.Get() }, func() {
-				calendarHeaderIcon(locales.EventHubSearchClose(), iui.SearchOffIcon, func() {
+				calendarHeaderIcon(locales.EventHubSearchClose(), iui.GlyphIcon(icons.MaterialSearchOff), func() {
 					st.clearSearch()
 					st.searchOpen.Set(false)
 				})
 			})
-			calendarHeaderIcon(locales.EventHubFilters(), iui.SlidersIcon, func() {
+			calendarHeaderIcon(locales.EventHubFilters(), iui.GlyphIcon(icons.MaterialTune), func() {
 				st.filtersOpen.Set(true)
 			})
 			ui.Show(func() bool { return st.isSelf }, func() {
-				calendarHeaderIcon(locales.CalendarEventAdd(), iui.AddIcon, func() {
+				calendarHeaderIcon(locales.CalendarEventAdd(), iui.GlyphIcon(icons.MaterialAdd), func() {
 					st.editor.openEditor(nil, st.selected.Peek())
 				})
 			})
@@ -491,7 +492,7 @@ func (st *calendarState) calendarBody() {
 	}
 	if errText != "" && len(entries) == 0 {
 		iui.EmptyState(iui.EmptyStateOptions{
-			Icon:  iui.WarningIcon,
+			Icon:  iui.GlyphIcon(icons.MaterialWarning),
 			Title: locales.EventCalendar(),
 			Body:  errText,
 			Action: func() {
@@ -619,10 +620,10 @@ func calendarPeriodHeader(title string, onPrev, onNext, onToday func(), showToda
 				})
 			}
 			if onPrev != nil {
-				calendarIconAction(locales.PreviousMonth(), iui.ChevronLeftIcon, onPrev)
+				calendarIconAction(locales.PreviousMonth(), iui.GlyphIcon(icons.MaterialChevronLeft), onPrev)
 			}
 			if onNext != nil {
-				calendarIconAction(locales.NextMonth(), iui.ChevronRightIcon, onNext)
+				calendarIconAction(locales.NextMonth(), iui.GlyphIcon(icons.MaterialChevronRight), onNext)
 			}
 		})
 	})
@@ -720,7 +721,7 @@ func (st *calendarState) dayCell(day, focused, selected, today time.Time, entrie
 						calendarFileImage(st.app.session.server, first.Icon, 12)
 					})
 				} else {
-					iui.EventIcon.Element(11).Style(s.Of(s.Width(11), s.Height(11), s.TextColor(iui.Primary), s.NoShrink(true)))
+					iui.GlyphIcon(icons.MaterialEvent).Element(11).Style(s.Of(s.Width(11), s.Height(11), s.TextColor(iui.Primary), s.NoShrink(true)))
 				}
 				ui.Box().Style(s.Of(s.Grow(1), s.MinWidth(0))).Children(func() {
 					ui.Text(first.Title).Style(s.Of(
@@ -755,12 +756,12 @@ func calendarStatusIcon(status network.AccountStatus, muted bool) {
 	if muted {
 		color = iui.Faint
 	}
-	icon := iui.MoodIcon
+	icon := iui.GlyphIcon(icons.MaterialMood)
 	switch status.Attitude {
 	case 0:
-		icon = iui.ThumbUpIcon
+		icon = iui.GlyphIcon(icons.MaterialThumbUp)
 	case 2:
-		icon = iui.ThumbDownIcon
+		icon = iui.GlyphIcon(icons.MaterialThumbDown)
 	}
 	icon.Element(14).Style(s.Of(s.Width(14), s.Height(14), s.TextColor(color), s.NoShrink(true)))
 }
@@ -807,7 +808,7 @@ func (st *calendarState) agendaView() {
 					day := selected
 					btn.OnClick(func() { st.editor.openEditor(nil, day) })
 					btn.Children(func() {
-						iui.AddIcon.Element(19).Style(s.Of(s.Width(19), s.Height(19), s.TextColor(iui.Primary)))
+						iui.GlyphIcon(icons.MaterialAdd).Element(19).Style(s.Of(s.Width(19), s.Height(19), s.TextColor(iui.Primary)))
 					})
 				}
 			})
@@ -818,31 +819,31 @@ func (st *calendarState) agendaView() {
 			hasStatuses := entry != nil && len(entry.Statuses) > 0
 			if !hasNotable && !hasEvents && !hasCheckIn && !hasStatuses {
 				ui.Column().Style(s.Of(s.Width(s.Fill), s.Padding(16, 12), s.Align(s.Center), s.Gap(10))).Children(func() {
-					iui.CalendarMonthIcon.Element(38).Style(s.Of(s.Width(38), s.Height(38), s.TextColor(iui.Faint)))
+					iui.GlyphIcon(icons.MaterialCalendarMonth).Element(38).Style(s.Of(s.Width(38), s.Height(38), s.TextColor(iui.Faint)))
 					ui.Text(locales.EventCalendarEmpty()).Style(s.Of(
 						s.Font(iui.FontSans), s.FontSize(13.5), s.TextColor(iui.Dim), s.TextAlign(s.Center),
 					))
 				})
 			}
 			if hasNotable {
-				calendarSectionTitle(iui.PartyIcon, locales.EventNotableDays(), iui.Warning)
+				calendarSectionTitle(iui.GlyphIcon(icons.MaterialCelebration), locales.EventNotableDays(), iui.Warning)
 				for _, nd := range entry.NotableDays {
 					st.notableDayCard(nd, locale)
 				}
 			}
 			if hasEvents {
-				calendarSectionTitle(iui.EventIcon, locales.EventUserEvents(), iui.Primary)
+				calendarSectionTitle(iui.GlyphIcon(icons.MaterialEvent), locales.EventUserEvents(), iui.Primary)
 				for _, ev := range events {
 					event := ev
 					st.eventTile(event, false)
 				}
 			}
 			if hasCheckIn {
-				calendarSectionTitle(iui.TempleIcon, locales.EventCheckIn(), iui.Secondary)
+				calendarSectionTitle(iui.GlyphIcon(icons.MaterialTempleBuddhist), locales.EventCheckIn(), iui.Secondary)
 				st.checkInCard(*entry.CheckIn)
 			}
 			if hasStatuses {
-				calendarSectionTitle(iui.MoodIcon, locales.EventStatuses(), iui.Primary)
+				calendarSectionTitle(iui.GlyphIcon(icons.MaterialMood), locales.EventStatuses(), iui.Primary)
 				for _, status := range entry.Statuses {
 					st.statusCard(status)
 				}
@@ -874,7 +875,7 @@ func (st *calendarState) notableDayCard(day network.NotableDay, locale string) {
 	})
 	btn.Children(func() {
 		ui.Row().Style(s.Of(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(8))).Children(func() {
-			iui.PartyIcon.Element(16).Style(s.Of(s.Width(16), s.Height(16), s.TextColor(iui.Warning), s.NoShrink(true)))
+			iui.GlyphIcon(icons.MaterialCelebration).Element(16).Style(s.Of(s.Width(16), s.Height(16), s.TextColor(iui.Warning), s.NoShrink(true)))
 			ui.Box().Style(s.Of(s.Grow(1), s.MinWidth(0))).Children(func() {
 				ui.Text(name).Style(s.Of(
 					s.Font(iui.FontSans), s.FontSize(13.5), s.FontWeight(s.Semibold),
@@ -908,7 +909,7 @@ func (st *calendarState) checkInCard(result network.CheckInResult) {
 		s.Background(iui.RailActiveBg),
 	)).Children(func() {
 		ui.Row().Style(s.Of(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(6))).Children(func() {
-			iui.TempleIcon.Element(16).Style(s.Of(s.Width(16), s.Height(16), s.TextColor(iui.RailActiveInk)))
+			iui.GlyphIcon(icons.MaterialTempleBuddhist).Element(16).Style(s.Of(s.Width(16), s.Height(16), s.TextColor(iui.RailActiveInk)))
 			ui.Text(checkInLevelTitle(result.Level)).Style(s.Of(
 				s.Font(iui.FontSans), s.FontSize(13.5), s.FontWeight(s.Bold), s.TextColor(iui.RailActiveInk),
 			))
@@ -916,9 +917,9 @@ func (st *calendarState) checkInCard(result network.CheckInResult) {
 		if len(result.Tips) > 0 {
 			ui.Column().Style(s.Of(s.Width(s.Fill), s.Gap(6))).Children(func() {
 				for _, tip := range result.Tips {
-					ic := iui.ThumbDownIcon
+					ic := iui.GlyphIcon(icons.MaterialThumbDown)
 					if tip.IsPositive {
-						ic = iui.ThumbUpIcon
+						ic = iui.GlyphIcon(icons.MaterialThumbUp)
 					}
 					ui.Row().Style(s.Of(s.Direction(s.Horizontal), s.Align(s.Start), s.Gap(6))).Children(func() {
 						ic.Element(14).Style(s.Of(s.Width(14), s.Height(14), s.TextColor(iui.RailActiveInk), s.NoShrink(true)))
@@ -954,7 +955,7 @@ func (st *calendarState) statusCard(status network.AccountStatus) {
 		s.Background(iui.Base200),
 	)).Children(func() {
 		ui.Row().Style(s.Of(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(10))).Children(func() {
-			iui.MoodIcon.Element(18).Style(s.Of(s.Width(18), s.Height(18), s.TextColor(iui.Primary), s.NoShrink(true)))
+			iui.GlyphIcon(icons.MaterialMood).Element(18).Style(s.Of(s.Width(18), s.Height(18), s.TextColor(iui.Primary), s.NoShrink(true)))
 			ui.Column().Style(s.Of(s.Grow(1), s.MinWidth(0), s.Gap(2))).Children(func() {
 				ui.Text(title).Style(s.Of(
 					s.Font(iui.FontSans), s.FontSize(13), s.FontWeight(s.Semibold),
@@ -1014,7 +1015,7 @@ func (st *calendarState) eventTile(event network.UserCalendarEvent, compact bool
 						s.Width(34), s.Height(34), s.NoShrink(true), s.Radius(9),
 						s.Background(iui.PrimarySoft), s.Align(s.Center), s.Justify(s.Center),
 					)).Children(func() {
-						iui.EventIcon.Element(18).Style(s.Of(s.Width(18), s.Height(18), s.TextColor(iui.Primary)))
+						iui.GlyphIcon(icons.MaterialEvent).Element(18).Style(s.Of(s.Width(18), s.Height(18), s.TextColor(iui.Primary)))
 					})
 				}
 				ui.Column().Style(s.Of(s.Grow(1), s.MinWidth(0), s.Gap(3))).Children(func() {
@@ -1029,18 +1030,18 @@ func (st *calendarState) eventTile(event network.UserCalendarEvent, compact bool
 							s.Width(14), s.Height(14), s.TextColor(calendarVisibilityColor(event.Visibility)), s.NoShrink(true),
 						))
 						if event.Recurrence != nil && event.Recurrence.Frequency != network.RecurrenceNone {
-							iui.BoostIcon.Element(14).Style(s.Of(s.Width(14), s.Height(14), s.TextColor(iui.Dim), s.NoShrink(true)))
+							iui.GlyphIcon(icons.MaterialRepeat).Element(14).Style(s.Of(s.Width(14), s.Height(14), s.TextColor(iui.Dim), s.NoShrink(true)))
 						}
 					})
 					ui.Row().Style(s.Of(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(4))).Children(func() {
-						iui.ScheduleIcon.Element(13).Style(s.Of(s.Width(13), s.Height(13), s.TextColor(iui.Dim), s.NoShrink(true)))
+						iui.GlyphIcon(icons.MaterialSchedule).Element(13).Style(s.Of(s.Width(13), s.Height(13), s.TextColor(iui.Dim), s.NoShrink(true)))
 						ui.Text(calendarEventTimeText(locale, event)).Style(s.Of(
 							s.Font(iui.FontSans), s.FontSize(11.5), s.TextColor(iui.Dim), s.SingleLine(true),
 						))
 					})
 					if loc := strings.TrimSpace(event.Location); loc != "" {
 						ui.Row().Style(s.Of(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(4))).Children(func() {
-							iui.LocationIcon.Element(13).Style(s.Of(s.Width(13), s.Height(13), s.TextColor(iui.Dim), s.NoShrink(true)))
+							iui.GlyphIcon(icons.MaterialLocationOn).Element(13).Style(s.Of(s.Width(13), s.Height(13), s.TextColor(iui.Dim), s.NoShrink(true)))
 							ui.Text(loc).Style(s.Of(
 								s.Font(iui.FontSans), s.FontSize(11.5), s.TextColor(iui.Dim), s.SingleLine(true),
 							))
@@ -1048,7 +1049,7 @@ func (st *calendarState) eventTile(event network.UserCalendarEvent, compact bool
 					}
 					if event.Account != nil && !st.isSelf && !strings.EqualFold(event.Account.Name, st.name) {
 						ui.Row().Style(s.Of(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(4))).Children(func() {
-							iui.UserIcon.Element(13).Style(s.Of(s.Width(13), s.Height(13), s.TextColor(iui.Dim), s.NoShrink(true)))
+							iui.GlyphIcon(icons.MaterialPerson).Element(13).Style(s.Of(s.Width(13), s.Height(13), s.TextColor(iui.Dim), s.NoShrink(true)))
 							ui.Text(event.Account.DisplayName()).Style(s.Of(
 								s.Font(iui.FontSans), s.FontSize(11.5), s.TextColor(iui.Dim), s.SingleLine(true),
 							))
@@ -1072,7 +1073,7 @@ func (st *calendarState) eventTile(event network.UserCalendarEvent, compact bool
 				))
 				btn.OnClick(func() { st.editor.openEditor(&ev, ev.StartTime.Local()) })
 				btn.Children(func() {
-					iui.EditIcon.Element(16).Style(s.Of(s.Width(16), s.Height(16), s.TextColor(iui.Dim)))
+					iui.GlyphIcon(icons.MaterialEdit).Element(16).Style(s.Of(s.Width(16), s.Height(16), s.TextColor(iui.Dim)))
 				})
 			}
 		})

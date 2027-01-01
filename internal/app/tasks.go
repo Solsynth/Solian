@@ -12,6 +12,7 @@ import (
 	"solian/locales"
 
 	"src.solsynth.dev/islandui/iuf/blueprints/iui"
+	"src.solsynth.dev/islandui/iuf/icons"
 	s "src.solsynth.dev/islandui/iuf/style"
 	"src.solsynth.dev/islandui/iuf/ui"
 )
@@ -642,32 +643,32 @@ func averageTaskProgress(tasks []appTask) float64 {
 
 func taskStatusIcon(t *appTask) iui.Icon {
 	if t == nil {
-		return iui.RefreshIcon
+		return iui.GlyphIcon(icons.MaterialRefresh)
 	}
 	switch t.Status {
 	case taskPending:
-		return iui.ScheduleIcon
+		return iui.GlyphIcon(icons.MaterialSchedule)
 	case taskInProgress:
 		switch t.Type {
 		case taskTypeDriveDownload:
-			return iui.DownloadIcon
+			return iui.GlyphIcon(icons.MaterialDownload)
 		case taskTypeAccountCheckIn:
-			return iui.FireIcon
+			return iui.GlyphIcon(icons.MaterialLocalFireDepartment)
 		default:
-			return iui.UploadIcon
+			return iui.GlyphIcon(icons.MaterialUpload)
 		}
 	case taskPaused:
-		return iui.PauseIcon
+		return iui.GlyphIcon(icons.MaterialPause)
 	case taskCompleted:
-		return iui.CheckIcon
+		return iui.GlyphIcon(icons.MaterialCheck)
 	case taskFailed:
-		return iui.ErrorIcon
+		return iui.GlyphIcon(icons.MaterialError)
 	case taskCancelled:
-		return iui.CancelIcon
+		return iui.GlyphIcon(icons.MaterialCancel)
 	case taskExpired:
-		return iui.TimerOffIcon
+		return iui.GlyphIcon(icons.MaterialTimerOff)
 	}
-	return iui.RefreshIcon
+	return iui.GlyphIcon(icons.MaterialRefresh)
 }
 
 func taskStatusColor(t *appTask) s.Color {
@@ -734,7 +735,7 @@ func (a *App) taskSheetView() {
 				clearDone.Disabled(!hasFinished)
 				clearDone.OnClick(a.tasks.clearFinished)
 				clearDone.Children(func() {
-					iui.DoneAllIcon.Element(18).Style(s.Of(s.Width(18), s.Height(18)))
+					iui.GlyphIcon(icons.MaterialDoneAll).Element(18).Style(s.Of(s.Width(18), s.Height(18)))
 				})
 				clearAll := ui.ButtonBase().Label(locales.TasksClearAll()).Tooltip(locales.TasksClearAll()).Style(s.Of(
 					s.Width(32), s.Height(32), s.Radius(16), s.Align(s.Center), s.Justify(s.Center),
@@ -755,7 +756,7 @@ func (a *App) taskSheetView() {
 					a.tasks.clearAll()
 				})
 				clearAll.Children(func() {
-					iui.DeleteSweepIcon.Element(18).Style(s.Of(s.Width(18), s.Height(18)))
+					iui.GlyphIcon(icons.MaterialDeleteSweep).Element(18).Style(s.Of(s.Width(18), s.Height(18)))
 				})
 			})
 
@@ -765,7 +766,7 @@ func (a *App) taskSheetView() {
 						s.Width(s.Fill), s.Height(s.Fill), s.Align(s.Center), s.Justify(s.Center),
 					)).Children(func() {
 						iui.EmptyState(iui.EmptyStateOptions{
-							Icon:  iui.InboxIcon,
+							Icon:  iui.GlyphIcon(icons.MaterialInbox),
 							Title: locales.TasksEmpty(),
 						})
 					})
@@ -875,9 +876,9 @@ func (a *App) taskTile(t appTask) {
 				}
 			})
 			if expanded {
-				iui.ExpandLessIcon.Element(20).Style(s.Of(s.Width(20), s.Height(20), s.TextColor(iui.Dim)))
+				iui.GlyphIcon(icons.MaterialExpandLess).Element(20).Style(s.Of(s.Width(20), s.Height(20), s.TextColor(iui.Dim)))
 			} else {
-				iui.ExpandMoreIcon.Element(20).Style(s.Of(s.Width(20), s.Height(20), s.TextColor(iui.Dim)))
+				iui.GlyphIcon(icons.MaterialExpandMore).Element(20).Style(s.Of(s.Width(20), s.Height(20), s.TextColor(iui.Dim)))
 			}
 		})
 
@@ -925,7 +926,7 @@ func (a *App) taskDetails(task appTask) {
 					s.Padding(8, 10), s.Radius(9),
 					s.Background(iui.Error.Alpha(0.16)),
 				)).Children(func() {
-					iui.ErrorIcon.Element(15).Style(s.Of(s.Width(15), s.Height(15), s.TextColor(iui.Error), s.NoShrink(true)))
+					iui.GlyphIcon(icons.MaterialError).Element(15).Style(s.Of(s.Width(15), s.Height(15), s.TextColor(iui.Error), s.NoShrink(true)))
 					ui.Text(strings.TrimSpace(task.ErrorMessage)).Style(s.Of(
 						s.Font(iui.FontSans), s.FontSize(11.5), s.TextColor(iui.Error), s.Grow(1),
 					))
@@ -953,7 +954,7 @@ func (a *App) taskDetails(task appTask) {
 					}
 				})
 				btn.Children(func() {
-					iui.CloseIcon.Element(15).Style(s.Of(s.Width(15), s.Height(15)))
+					iui.GlyphIcon(icons.MaterialClose).Element(15).Style(s.Of(s.Width(15), s.Height(15)))
 					ui.Text(locales.TasksCancel()).Style(s.Of(
 						s.Font(iui.FontSans), s.FontSize(12), s.FontWeight(s.Semibold),
 					))

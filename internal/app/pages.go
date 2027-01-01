@@ -9,6 +9,7 @@ import (
 	"solian/locales"
 
 	"src.solsynth.dev/islandui/iuf/blueprints/iui"
+	"src.solsynth.dev/islandui/iuf/icons"
 	s "src.solsynth.dev/islandui/iuf/style"
 	"src.solsynth.dev/islandui/iuf/ui"
 )
@@ -55,12 +56,12 @@ func (a *App) subPageHeaderMode(title string, icon iui.Icon, trailing func(), al
 		))
 		left.Children(func() {
 			ui.Show(canPop, func() {
-				headerIcon(locales.Back(), iui.ArrowBackIcon, a.popRoute)
+				headerIcon(locales.Back(), iui.GlyphIcon(icons.MaterialArrowBack), a.popRoute)
 			})
 			ui.Show(func() bool {
 				return !canPop() && c != nil && c.Size().Get().Width < wideBreakpoint
 			}, func() {
-				headerIcon(locales.OpenNavigation(), iui.MenuIcon, a.toggleMenu)
+				headerIcon(locales.OpenNavigation(), iui.GlyphIcon(icons.MaterialMenu), a.toggleMenu)
 			})
 			if icon != (iui.Icon{}) {
 				ui.Box().Style(s.Of(
@@ -112,11 +113,11 @@ func (a *App) detailPaneView(p network.Post) {
 					s.TextColor(iui.BaseContent), s.NoWrap(true),
 				))
 				ui.Row().Style(s.Of(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(2))).Children(func() {
-					headerIcon(locales.OpenInNewPage(), iui.ExternalIcon, func() {
+					headerIcon(locales.OpenInNewPage(), iui.GlyphIcon(icons.MaterialOpenInNew), func() {
 						a.nav.panePost.Set(nil)
 						a.openPost(p, true)
 					})
-					headerIcon(locales.Close(), iui.CloseIcon, func() {
+					headerIcon(locales.Close(), iui.GlyphIcon(icons.MaterialClose), func() {
 						a.nav.panePost.Set(nil)
 					})
 				})
@@ -134,11 +135,11 @@ func (a *App) postDetailPage(p network.Post, wide func() bool) {
 	page.Children(func() {
 		link := network.PostWebURL(p)
 		a.subPageHeader(locales.PostDetails(), iui.Icon{}, func() {
-			headerIcon(locales.CopyLink(), iui.CopyIcon, func() {
+			headerIcon(locales.CopyLink(), iui.GlyphIcon(icons.MaterialContentCopy), func() {
 				ui.Current().WriteClipboard(link)
 				showSnackbar(ui.Current(), locales.LinkCopied())
 			})
-			headerIcon(locales.OpenInBrowser(), iui.ExternalIcon, func() {
+			headerIcon(locales.OpenInBrowser(), iui.GlyphIcon(icons.MaterialOpenInNew), func() {
 				ui.Current().OpenURL(link)
 			})
 		})
@@ -217,7 +218,7 @@ func (a *App) postDetailBody(initial network.Post, embedded bool) {
 				s.Direction(s.Horizontal), s.Width(s.Fill), s.Align(s.Center),
 				s.Gap(6), s.Padding(6, 4, 2, 4),
 			)).Children(func() {
-				iui.ReplyIcon.Element(16).Style(s.Of(s.Width(16), s.Height(16), s.TextColor(iui.Dim)))
+				iui.GlyphIcon(icons.MaterialChatBubble).Element(16).Style(s.Of(s.Width(16), s.Height(16), s.TextColor(iui.Dim)))
 				ui.Dynamic(func() {
 					n := postSig.Get().RepliesCount
 					if r := replies.Get(); len(r) > n {
@@ -299,7 +300,7 @@ func (a *App) categoriesPage(wide func() bool) {
 		s.Width(s.Fill), s.Height(s.Fill), s.Background(iui.Base100),
 	))
 	page.Children(func() {
-		a.subPageHeader(locales.CategoriesAndTags(), iui.CategoryIcon, nil)
+		a.subPageHeader(locales.CategoriesAndTags(), iui.GlyphIcon(icons.MaterialCategory), nil)
 
 		// Centered tab strip + list (maxWidth 640 matching Solian).
 		host := ui.Box().Style(s.Of(s.Grow(1), s.Width(s.Fill), s.MinHeight(0), s.Align(s.Center)))
@@ -322,7 +323,7 @@ func (a *App) categoriesPage(wide func() bool) {
 						}
 						if msg := errMsg.Get(); msg != "" {
 							iui.EmptyState(iui.EmptyStateOptions{
-								Icon:  iui.WarningIcon,
+								Icon:  iui.GlyphIcon(icons.MaterialWarning),
 								Title: locales.FailedTaxonomy(),
 								Body:  msg,
 							})
@@ -332,7 +333,7 @@ func (a *App) categoriesPage(wide func() bool) {
 							list := cats.Get()
 							if len(list) == 0 {
 								iui.EmptyState(iui.EmptyStateOptions{
-									Icon:  iui.CategoryIcon,
+									Icon:  iui.GlyphIcon(icons.MaterialCategory),
 									Title: locales.NoCategories(),
 								})
 								return
@@ -344,7 +345,7 @@ func (a *App) categoriesPage(wide func() bool) {
 									if title == "" {
 										title = cat.Slug
 									}
-									a.taxonomyRow(title, cat.Usage, iui.CategoryIcon, func() {
+									a.taxonomyRow(title, cat.Usage, iui.GlyphIcon(icons.MaterialCategory), func() {
 										a.openCategory(cat)
 									})
 								}
@@ -354,7 +355,7 @@ func (a *App) categoriesPage(wide func() bool) {
 						list := tags.Get()
 						if len(list) == 0 {
 							iui.EmptyState(iui.EmptyStateOptions{
-								Icon:  iui.TagIcon,
+								Icon:  iui.GlyphIcon(icons.MaterialSell),
 								Title: locales.NoTags(),
 							})
 							return
@@ -368,7 +369,7 @@ func (a *App) categoriesPage(wide func() bool) {
 								} else if !strings.HasPrefix(title, "#") {
 									title = "#" + title
 								}
-								a.taxonomyRow(title, tag.Usage, iui.TagIcon, func() {
+								a.taxonomyRow(title, tag.Usage, iui.GlyphIcon(icons.MaterialSell), func() {
 									a.openTag(tag)
 								})
 							}
@@ -403,7 +404,7 @@ func (a *App) taxonomyRow(title string, usage int, icon iui.Icon, onClick func()
 				))
 			}
 		})
-		iui.ChevronRightIcon.Element(18).Style(s.Of(s.Width(18), s.Height(18), s.TextColor(iui.Faint), s.NoShrink(true)))
+		iui.GlyphIcon(icons.MaterialChevronRight).Element(18).Style(s.Of(s.Width(18), s.Height(18), s.TextColor(iui.Faint), s.NoShrink(true)))
 	})
 }
 
@@ -496,11 +497,11 @@ func (a *App) filteredFeedPage(title string, icon iui.Icon, base network.Query, 
 	page.Children(func() {
 		a.subPageHeader(title, icon, func() {
 			if base.Shuffle {
-				iui.PillButton(locales.ShuffleAgain(), iui.ShuffleIcon, iui.ButtonOptions{
+				iui.PillButton(locales.ShuffleAgain(), iui.GlyphIcon(icons.MaterialShuffle), iui.ButtonOptions{
 					OnClick: func() { load(0, false) },
 				})
 			} else {
-				headerIcon(locales.Refresh(), iui.RefreshIcon, func() { load(0, false) })
+				headerIcon(locales.Refresh(), iui.GlyphIcon(icons.MaterialRefresh), func() { load(0, false) })
 			}
 		})
 
@@ -514,7 +515,7 @@ func (a *App) filteredFeedPage(title string, icon iui.Icon, base network.Query, 
 					}
 					if msg := errMsg.Get(); msg != "" {
 						iui.EmptyState(iui.EmptyStateOptions{
-							Icon:  iui.WarningIcon,
+							Icon:  iui.GlyphIcon(icons.MaterialWarning),
 							Title: locales.FailedPosts(),
 							Body:  msg,
 							Action: func() {
@@ -528,7 +529,7 @@ func (a *App) filteredFeedPage(title string, icon iui.Icon, base network.Query, 
 					}
 					if len(posts.Get()) == 0 {
 						iui.EmptyState(iui.EmptyStateOptions{
-							Icon:  iui.SunIcon,
+							Icon:  iui.GlyphIcon(icons.MaterialLightMode),
 							Title: locales.NoPostsHere(),
 						})
 						return

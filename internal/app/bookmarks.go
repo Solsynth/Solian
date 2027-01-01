@@ -8,6 +8,7 @@ import (
 	"solian/locales"
 
 	"src.solsynth.dev/islandui/iuf/blueprints/iui"
+	"src.solsynth.dev/islandui/iuf/icons"
 	s "src.solsynth.dev/islandui/iuf/style"
 	"src.solsynth.dev/islandui/iuf/ui"
 )
@@ -177,14 +178,14 @@ func (a *App) bookmarksPage(wide func() bool) {
 		s.Width(s.Fill), s.Height(s.Fill), s.Background(iui.Base100),
 	))
 	page.Children(func() {
-		a.subPageHeader(locales.BrowseFootprints(), iui.BookmarkIcon, nil)
+		a.subPageHeader(locales.BrowseFootprints(), iui.FilledGlyphIcon(icons.MaterialBookmark), nil)
 
 		host := ui.Box().Style(s.Of(s.Grow(1), s.Width(s.Fill), s.MinHeight(0), s.Align(s.Center)))
 		host.Children(func() {
 			feedColumn(func() {
 				if !canFetch {
 					iui.EmptyState(iui.EmptyStateOptions{
-						Icon:  iui.BookmarkIcon,
+						Icon:  iui.FilledGlyphIcon(icons.MaterialBookmark),
 						Title: locales.SignIn(),
 						Body:  locales.BookmarksSignInBody(),
 						Action: func() {
@@ -210,7 +211,7 @@ func (a *App) bookmarksPage(wide func() bool) {
 								iui.LoadingSkeleton(iui.SkeletonOptions{Variant: iui.SkeletonFeed, Rows: 4})
 							case bookErr.Get() != "":
 								iui.EmptyState(iui.EmptyStateOptions{
-									Icon:  iui.WarningIcon,
+									Icon:  iui.GlyphIcon(icons.MaterialWarning),
 									Title: locales.FailedLoad(),
 									Body:  bookErr.Get(),
 									Action: func() {
@@ -222,7 +223,7 @@ func (a *App) bookmarksPage(wide func() bool) {
 								})
 							case len(bookRows.Get()) == 0:
 								iui.EmptyState(iui.EmptyStateOptions{
-									Icon:  iui.BookmarkIcon,
+									Icon:  iui.FilledGlyphIcon(icons.MaterialBookmark),
 									Title: locales.NoBookmarks(),
 								})
 							default:
@@ -247,7 +248,7 @@ func (a *App) bookmarksPage(wide func() bool) {
 								iui.LoadingSkeleton(iui.SkeletonOptions{Variant: iui.SkeletonFeed, Rows: 4})
 							case reactErr.Get() != "":
 								iui.EmptyState(iui.EmptyStateOptions{
-									Icon:  iui.WarningIcon,
+									Icon:  iui.GlyphIcon(icons.MaterialWarning),
 									Title: locales.FailedLoad(),
 									Body:  reactErr.Get(),
 									Action: func() {
@@ -259,7 +260,7 @@ func (a *App) bookmarksPage(wide func() bool) {
 								})
 							case len(reactRows.Get()) == 0:
 								iui.EmptyState(iui.EmptyStateOptions{
-									Icon:  iui.SmilePlusIcon,
+									Icon:  iui.GlyphIcon(icons.MaterialAddReaction),
 									Title: locales.NoReactedPosts(),
 								})
 							default:

@@ -12,6 +12,7 @@ import (
 	"solian/locales"
 
 	"src.solsynth.dev/islandui/iuf/blueprints/iui"
+	"src.solsynth.dev/islandui/iuf/icons"
 	s "src.solsynth.dev/islandui/iuf/style"
 	"src.solsynth.dev/islandui/iuf/ui"
 	"src.solsynth.dev/islandui/iuf/ui/netimage"
@@ -319,10 +320,10 @@ func (a *App) postDetailCard(p network.Post, now time.Time, embedded bool) {
 						ui.Textf("%d", n).Style(s.Of(s.Font(iui.FontSans), s.FontSize(12.5), s.TextColor(iui.Faint)))
 					})
 				}
-				stat(iui.ReplyIcon, p.RepliesCount)
-				stat(iui.BoostIcon, p.BoostCount)
-				stat(iui.UpvoteIcon, p.Upvotes)
-				stat(iui.ViewIcon, p.ViewsTotal)
+				stat(iui.GlyphIcon(icons.MaterialChatBubble), p.RepliesCount)
+				stat(iui.GlyphIcon(icons.MaterialRepeat), p.BoostCount)
+				stat(iui.GlyphIcon(icons.MaterialArrowUpward), p.Upvotes)
+				stat(iui.GlyphIcon(icons.MaterialVisibility), p.ViewsTotal)
 			})
 		}
 	})
@@ -399,7 +400,7 @@ func (a *App) sponsoredBadge() {
 		s.Background(iui.RailActiveBg),
 	)).Children(func() {
 		ui.Row().Style(s.Of(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(4))).Children(func() {
-			iui.HighlightIcon.Element(12).Style(s.Of(s.Width(12), s.Height(12), s.TextColor(iui.RailActiveInk)))
+			iui.GlyphIcon(icons.MaterialHighlight).Element(12).Style(s.Of(s.Width(12), s.Height(12), s.TextColor(iui.RailActiveInk)))
 			ui.Text(locales.PostSponsored()).Style(s.Of(
 				s.Font(iui.FontSans), s.FontSize(11), s.FontWeight(s.Semibold),
 				s.TextColor(iui.RailActiveInk),
@@ -425,7 +426,7 @@ func (a *App) postHeader(p network.Post, now time.Time, isFullPost bool) {
 			ui.Row().Style(s.Of(
 				s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(5), s.PaddingLeft(2),
 			)).Children(func() {
-				iui.BoostIcon.Element(13).Style(s.Of(s.Width(13), s.Height(13), s.TextColor(iui.Dim)))
+				iui.GlyphIcon(icons.MaterialRepeat).Element(13).Style(s.Of(s.Width(13), s.Height(13), s.TextColor(iui.Dim)))
 				ui.Text(locales.BoostedBy(boosterHandle)).Style(s.Of(
 					s.Font(iui.FontSans), s.FontSize(11.5), s.TextColor(iui.Dim), s.SingleLine(true),
 				))
@@ -456,7 +457,7 @@ func (a *App) postHeader(p network.Post, now time.Time, isFullPost bool) {
 					})
 					if p.Realm != nil {
 						realm := *p.Realm
-						iui.ChevronRightIcon.Element(14).Style(s.Of(s.Width(14), s.Height(14), s.TextColor(iui.Faint), s.NoShrink(true)))
+						iui.GlyphIcon(icons.MaterialChevronRight).Element(14).Style(s.Of(s.Width(14), s.Height(14), s.TextColor(iui.Faint), s.NoShrink(true)))
 						realmBtn := ui.ButtonBase().Label(realm.DisplayName()).Style(s.Of(
 							s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(5),
 							s.Padding(2, 8), s.Radius(iui.RadiusCapsule),
@@ -491,7 +492,7 @@ func (a *App) postHeader(p network.Post, now time.Time, isFullPost bool) {
 					s.Font(iui.FontSans), s.FontSize(11.5), s.TextColor(iui.Faint),
 				)).Tooltip(absoluteTime(locale, when))
 			})
-			moreBtn := iui.IconButton(locales.More(), iui.MoreHorizIcon, iui.ButtonOptions{
+			moreBtn := iui.IconButton(locales.More(), iui.GlyphIcon(icons.MaterialMoreHoriz), iui.ButtonOptions{
 				Kind: iui.KindQuiet,
 				Size: iui.SizeXSmall,
 			})
@@ -584,11 +585,11 @@ func (a *App) postTruncateHint() {
 		s.Direction(s.Horizontal), s.Width(s.Fill), s.Align(s.Center), s.Gap(6),
 		s.Padding(5, 10), s.Radius(iui.RadiusCapsule), s.Background(iui.PillBg.Alpha(0.75)),
 	)).Children(func() {
-		iui.MoreHorizIcon.Element(15).Style(s.Of(s.Width(15), s.Height(15), s.TextColor(iui.Dim)))
+		iui.GlyphIcon(icons.MaterialMoreHoriz).Element(15).Style(s.Of(s.Width(15), s.Height(15), s.TextColor(iui.Dim)))
 		ui.Text(locales.PostTruncated()).Style(s.Of(
 			s.Font(iui.FontSans), s.FontSize(11.5), s.TextColor(iui.Dim), s.Grow(1), s.SingleLine(true),
 		))
-		iui.ChevronRightIcon.Element(14).Style(s.Of(s.Width(14), s.Height(14), s.TextColor(iui.Dim)))
+		iui.GlyphIcon(icons.MaterialChevronRight).Element(14).Style(s.Of(s.Width(14), s.Height(14), s.TextColor(iui.Dim)))
 	})
 }
 
@@ -685,7 +686,7 @@ func (a *App) postBlogPreviewCard(p network.Post) {
 					s.Font(iui.FontSans), s.FontSize(11), s.FontWeight(s.Semibold),
 					s.LetterSpacing(0.8), s.TextColor(iui.Dim),
 				))
-				iui.ExternalIcon.Element(14).Style(s.Of(s.Width(14), s.Height(14), s.TextColor(iui.Faint)))
+				iui.GlyphIcon(icons.MaterialOpenInNew).Element(14).Style(s.Of(s.Width(14), s.Height(14), s.TextColor(iui.Faint)))
 			})
 			if title != "" {
 				ui.Text(title).Style(s.Of(
@@ -735,12 +736,12 @@ func (a *App) referencedReplySection(p network.Post, now time.Time) {
 		toggle.OnClick(func() { collapsed.Set(!collapsed.Peek()) })
 		toggle.Children(func() {
 			ui.Row().Style(s.Of(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(6))).Children(func() {
-				iui.ReplyArrowIcon.Element(14).Style(s.Of(s.Width(14), s.Height(14), s.TextColor(iui.Dim)))
+				iui.GlyphIcon(icons.MaterialReply).Element(14).Style(s.Of(s.Width(14), s.Height(14), s.TextColor(iui.Dim)))
 				ui.Text(locales.RepliedTo()).Style(s.Of(
 					s.Font(iui.FontSans), s.FontSize(12), s.FontWeight(s.Medium), s.TextColor(iui.Dim),
 				))
 			})
-			iui.KeyboardArrowUpIcon.Element(16).Style(s.Of(
+			iui.GlyphIcon(icons.MaterialKeyboardArrowUp).Element(16).Style(s.Of(
 				s.Width(16), s.Height(16), s.TextColor(iui.Dim),
 				s.When(collapsed.Get, s.Rotate(180)),
 				iui.ButtonMotion,
@@ -762,7 +763,7 @@ func (a *App) referencedReplySection(p network.Post, now time.Time) {
 							s.Width(26), s.Height(26), s.Radius(13), s.Background(iui.Base200),
 							s.Align(s.Center), s.Justify(s.Center),
 						)).Children(func() {
-							iui.VisibilityOffIcon.Element(13).Style(s.Of(s.Width(13), s.Height(13), s.TextColor(iui.Faint)))
+							iui.GlyphIcon(icons.MaterialVisibilityOff).Element(13).Style(s.Of(s.Width(13), s.Height(13), s.TextColor(iui.Faint)))
 						})
 					} else {
 						a.avatar(ref.Publisher, 28)
@@ -836,14 +837,14 @@ func (a *App) forwardedReferenceCard(p network.Post, now time.Time) {
 	))
 	box.Children(func() {
 		ui.Row().Style(s.Of(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(6))).Children(func() {
-			iui.BoostIcon.Element(13).Style(s.Of(s.Width(13), s.Height(13), s.TextColor(iui.Dim)))
+			iui.GlyphIcon(icons.MaterialRepeat).Element(13).Style(s.Of(s.Width(13), s.Height(13), s.TextColor(iui.Dim)))
 			ui.Text(locales.Forwarded()).Style(s.Of(
 				s.Font(iui.FontSans), s.FontSize(12), s.FontWeight(s.Medium), s.TextColor(iui.Dim),
 			))
 		})
 		if isGone || ref == nil {
 			ui.Row().Style(s.Of(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(6))).Children(func() {
-				iui.VisibilityOffIcon.Element(15).Style(s.Of(s.Width(15), s.Height(15), s.TextColor(iui.Faint)))
+				iui.GlyphIcon(icons.MaterialVisibilityOff).Element(15).Style(s.Of(s.Width(15), s.Height(15), s.TextColor(iui.Faint)))
 				ui.Text(locales.PostReferenceUnavailable()).Style(s.Of(
 					s.Font(iui.FontSans), s.FontSize(13), s.TextColor(iui.Faint),
 				))
@@ -975,7 +976,7 @@ func (a *App) postChainedHeadAndChildren(p network.Post, now time.Time, isFullPo
 					))
 					btn.OnClick(func() { expanded.Set(true) })
 					btn.Children(func() {
-						iui.ChevronIcon.Element(16).Style(s.Of(s.Width(16), s.Height(16), s.TextColor(iui.Primary)))
+						iui.GlyphIcon(icons.MaterialExpandMore).Element(16).Style(s.Of(s.Width(16), s.Height(16), s.TextColor(iui.Primary)))
 						ui.Text(locales.ShowMoreChainedPosts(hiddenCount)).Style(s.Of(
 							s.Font(iui.FontSans), s.FontSize(12.5), s.FontWeight(s.Semibold), s.TextColor(iui.Primary),
 						))
@@ -1049,7 +1050,7 @@ func (a *App) postHeaderWithoutAvatar(p network.Post, now time.Time, isFullPost 
 			ui.Row().Style(s.Of(
 				s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(5),
 			)).Children(func() {
-				iui.BoostIcon.Element(13).Style(s.Of(s.Width(13), s.Height(13), s.TextColor(iui.Dim)))
+				iui.GlyphIcon(icons.MaterialRepeat).Element(13).Style(s.Of(s.Width(13), s.Height(13), s.TextColor(iui.Dim)))
 				ui.Text(locales.BoostedBy(boosterHandle)).Style(s.Of(
 					s.Font(iui.FontSans), s.FontSize(11.5), s.TextColor(iui.Dim), s.SingleLine(true),
 				))
@@ -1075,7 +1076,7 @@ func (a *App) postHeaderWithoutAvatar(p network.Post, now time.Time, isFullPost 
 					})
 					if p.Realm != nil {
 						realm := *p.Realm
-						iui.ChevronRightIcon.Element(14).Style(s.Of(s.Width(14), s.Height(14), s.TextColor(iui.Faint), s.NoShrink(true)))
+						iui.GlyphIcon(icons.MaterialChevronRight).Element(14).Style(s.Of(s.Width(14), s.Height(14), s.TextColor(iui.Faint), s.NoShrink(true)))
 						realmBtn := ui.ButtonBase().Label(realm.DisplayName()).Style(s.Of(
 							s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(5),
 							s.Padding(2, 8), s.Radius(iui.RadiusCapsule),
@@ -1110,7 +1111,7 @@ func (a *App) postHeaderWithoutAvatar(p network.Post, now time.Time, isFullPost 
 					s.Font(iui.FontSans), s.FontSize(11.5), s.TextColor(iui.Faint),
 				)).Tooltip(absoluteTime(locale, when))
 			})
-			moreBtn := iui.IconButton(locales.More(), iui.MoreHorizIcon, iui.ButtonOptions{
+			moreBtn := iui.IconButton(locales.More(), iui.GlyphIcon(icons.MaterialMoreHoriz), iui.ButtonOptions{
 				Kind: iui.KindQuiet,
 				Size: iui.SizeXSmall,
 			})
@@ -1132,13 +1133,13 @@ func (a *App) postReplyPreviewFooter(p network.Post) {
 	btn.OnClick(func() { a.openPost(p, false) })
 	btn.Children(func() {
 		ui.Row().Style(s.Of(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(6))).Children(func() {
-			iui.ReplyIcon.Element(14).Style(s.Of(s.Width(14), s.Height(14), s.TextColor(iui.Dim)))
+			iui.GlyphIcon(icons.MaterialChatBubble).Element(14).Style(s.Of(s.Width(14), s.Height(14), s.TextColor(iui.Dim)))
 			ui.Text(locales.Replies(p.RepliesCount)).Style(s.Of(
 				s.Font(iui.FontSans), s.FontSize(12.5), s.FontWeight(s.Semibold),
 				s.TextColor(iui.BaseContent),
 			))
 		})
-		iui.ChevronRightIcon.Element(16).Style(s.Of(s.Width(16), s.Height(16), s.TextColor(iui.Faint)))
+		iui.GlyphIcon(icons.MaterialChevronRight).Element(16).Style(s.Of(s.Width(16), s.Height(16), s.TextColor(iui.Faint)))
 	})
 }
 
@@ -1362,7 +1363,7 @@ func (a *App) postMeta(p network.Post, now time.Time, isFullPost bool) {
 	}
 
 	if p.PinMode != nil {
-		metaRow(iui.StarIcon, locales.PinnedPost())
+		metaRow(iui.FilledGlyphIcon(icons.MaterialStar), locales.PinnedPost())
 	}
 
 	if len(p.Tags) > 0 {
@@ -1376,7 +1377,7 @@ func (a *App) postMeta(p network.Post, now time.Time, isFullPost bool) {
 			s.Direction(s.Horizontal), s.Width(s.Fill), s.Wrap(true),
 			s.Align(s.Center), s.GapX(8), s.GapY(4),
 		)).Children(func() {
-			iui.TagIcon.Element(14).Style(s.Of(s.Width(14), s.Height(14), s.TextColor(iui.Dim)))
+			iui.GlyphIcon(icons.MaterialSell).Element(14).Style(s.Of(s.Width(14), s.Height(14), s.TextColor(iui.Dim)))
 			for _, tag := range shown {
 				tg := tag
 				label := strings.TrimSpace(tg.Name)
@@ -1418,7 +1419,7 @@ func (a *App) postMeta(p network.Post, now time.Time, isFullPost bool) {
 			s.Direction(s.Horizontal), s.Width(s.Fill), s.Wrap(true),
 			s.Align(s.Center), s.GapX(8), s.GapY(4),
 		)).Children(func() {
-			iui.CategoryIcon.Element(14).Style(s.Of(s.Width(14), s.Height(14), s.TextColor(iui.Dim)))
+			iui.GlyphIcon(icons.MaterialCategory).Element(14).Style(s.Of(s.Width(14), s.Height(14), s.TextColor(iui.Dim)))
 			for _, catItem := range shown {
 				cat := catItem
 				label := strings.TrimSpace(cat.Name)
@@ -1453,18 +1454,18 @@ func (a *App) postMeta(p network.Post, now time.Time, isFullPost bool) {
 		if isFullPost {
 			when = absoluteTime(c.Locale(), *p.EditedAt)
 		}
-		metaRow(iui.EditIcon, locales.EditedAt(when))
+		metaRow(iui.GlyphIcon(icons.MaterialEdit), locales.EditedAt(when))
 	}
 	if p.Visibility != 0 {
 		if label := visibilityLabel(p.Visibility); label != "" {
-			metaRow(iui.LockIcon, label)
+			metaRow(iui.GlyphIcon(icons.MaterialLock), label)
 		}
 	}
 	if p.AwardedScore != 0 {
-		metaRow(iui.WorkspacePremiumIcon, locales.AwardPoints(p.AwardedScore))
+		metaRow(iui.GlyphIcon(icons.MaterialWorkspacePremium), locales.AwardPoints(p.AwardedScore))
 	}
 	if p.ViewsTotal != 0 && isFullPost {
-		metaRow(iui.ViewIcon, locales.PostViewsCount(p.ViewsTotal))
+		metaRow(iui.GlyphIcon(icons.MaterialVisibility), locales.PostViewsCount(p.ViewsTotal))
 	}
 	if len(p.FeaturedRecords) > 0 {
 		dates := make([]string, 0, len(p.FeaturedRecords))
@@ -1478,10 +1479,10 @@ func (a *App) postMeta(p network.Post, now time.Time, isFullPost bool) {
 			}
 		}
 		if len(dates) > 0 {
-			metaRow(iui.HighlightIcon, locales.PostFeaturedOn(strings.Join(dates, ", ")))
+			metaRow(iui.GlyphIcon(icons.MaterialHighlight), locales.PostFeaturedOn(strings.Join(dates, ", ")))
 		}
 	}
 	if p.FediverseURI != nil && strings.TrimSpace(*p.FediverseURI) != "" {
-		metaRow(iui.GlobeIcon, locales.FediversePostDescribe())
+		metaRow(iui.GlyphIcon(icons.MaterialTravelExplore), locales.FediversePostDescribe())
 	}
 }

@@ -17,6 +17,7 @@ import (
 
 	"src.solsynth.dev/islandui/iuf"
 	"src.solsynth.dev/islandui/iuf/blueprints/iui"
+	"src.solsynth.dev/islandui/iuf/icons"
 	s "src.solsynth.dev/islandui/iuf/style"
 	"src.solsynth.dev/islandui/iuf/transfer"
 	"src.solsynth.dev/islandui/iuf/ui"
@@ -418,13 +419,13 @@ func (a composerAttachment) kind() string {
 func (a composerAttachment) icon() iui.Icon {
 	switch a.kind() {
 	case "image":
-		return iui.ImageIcon
+		return iui.GlyphIcon(icons.MaterialImage)
 	case "video":
-		return iui.MovieIcon
+		return iui.GlyphIcon(icons.MaterialMovie)
 	case "audio":
-		return iui.SoundIcon
+		return iui.GlyphIcon(icons.MaterialMusicNote)
 	}
-	return iui.DescriptionIcon
+	return iui.GlyphIcon(icons.MaterialDescription)
 }
 
 // ratio is the picture's width/height when known, zero otherwise.
@@ -879,7 +880,7 @@ func (a *App) attachmentChip(sig *ui.Signal[[]*composerAttachment], att *compose
 			))
 			remove.OnClick(func() { a.removeAttachment(sig, att.ID) })
 			remove.Children(func() {
-				iui.CloseIcon.Element(14).Style(s.Of(s.Width(14), s.Height(14)))
+				iui.GlyphIcon(icons.MaterialClose).Element(14).Style(s.Of(s.Width(14), s.Height(14)))
 			})
 		})
 	})
@@ -977,7 +978,7 @@ func (a *App) attachmentStatusChip(sig *ui.Signal[[]*composerAttachment], att *c
 			s.Background(iui.Success), s.TextColor(s.RGB(255, 255, 255)),
 		))
 		chip.Children(func() {
-			iui.CloudDoneIcon.Element(13).Style(s.Of(s.Width(13), s.Height(13)))
+			iui.GlyphIcon(icons.MaterialCloudDone).Element(13).Style(s.Of(s.Width(13), s.Height(13)))
 			if !compact {
 				ui.Text(locales.AttachmentOnCloud()).Style(s.Of(
 					s.Font(iui.FontSans), s.FontSize(10.5), s.FontWeight(s.Semibold),
@@ -996,7 +997,7 @@ func (a *App) attachmentStatusChip(sig *ui.Signal[[]*composerAttachment], att *c
 				s.Background(iui.Success), s.TextColor(s.RGB(255, 255, 255)),
 			))
 			chip.Children(func() {
-				iui.CloudDoneIcon.Element(13).Style(s.Of(s.Width(13), s.Height(13)))
+				iui.GlyphIcon(icons.MaterialCloudDone).Element(13).Style(s.Of(s.Width(13), s.Height(13)))
 				if !compact {
 					ui.Text(locales.AttachmentOnCloud()).Style(s.Of(
 						s.Font(iui.FontSans), s.FontSize(10.5), s.FontWeight(s.Semibold),
@@ -1016,7 +1017,7 @@ func (a *App) attachmentStatusChip(sig *ui.Signal[[]*composerAttachment], att *c
 				}
 			})
 			cancelBtn.Children(func() {
-				iui.CloseIcon.Element(13).Style(s.Of(s.Width(13), s.Height(13)))
+				iui.GlyphIcon(icons.MaterialClose).Element(13).Style(s.Of(s.Width(13), s.Height(13)))
 				if !compact {
 					ui.Text(locales.CancelUpload()).Style(s.Of(
 						s.Font(iui.FontSans), s.FontSize(10.5), s.FontWeight(s.Semibold),
@@ -1033,7 +1034,7 @@ func (a *App) attachmentStatusChip(sig *ui.Signal[[]*composerAttachment], att *c
 				a.retryAttachment(ui.Current(), sig, att.ID, usage)
 			})
 			retry.Children(func() {
-				iui.RefreshIcon.Element(13).Style(s.Of(s.Width(13), s.Height(13)))
+				iui.GlyphIcon(icons.MaterialRefresh).Element(13).Style(s.Of(s.Width(13), s.Height(13)))
 				if !compact {
 					ui.Text(locales.RetryUpload()).Style(s.Of(
 						s.Font(iui.FontSans), s.FontSize(10.5), s.FontWeight(s.Semibold),

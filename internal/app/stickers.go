@@ -12,6 +12,7 @@ import (
 	"solian/locales"
 
 	"src.solsynth.dev/islandui/iuf/blueprints/iui"
+	"src.solsynth.dev/islandui/iuf/icons"
 	s "src.solsynth.dev/islandui/iuf/style"
 	"src.solsynth.dev/islandui/iuf/ui"
 	"src.solsynth.dev/islandui/iuf/ui/markdown"
@@ -483,13 +484,13 @@ func (a *App) stickerPackSheetView() {
 				iui.LoadingSkeleton(iui.SkeletonOptions{Variant: iui.SkeletonFeed, Rows: 3})
 			case errMsg != "":
 				iui.EmptyState(iui.EmptyStateOptions{
-					Icon:  iui.WarningIcon,
+					Icon:  iui.GlyphIcon(icons.MaterialWarning),
 					Title: locales.StickerPackTitle(),
 					Body:  errMsg,
 				})
 			case pack == nil:
 				iui.EmptyState(iui.EmptyStateOptions{
-					Icon:  iui.StickerIcon,
+					Icon:  iui.GlyphIcon(icons.MaterialStickyNote2),
 					Title: locales.StickerPackNotFound(),
 				})
 			default:
@@ -541,8 +542,8 @@ func (a *App) stickerPackDetailBody(
 				ui.Row().Style(s.Of(
 					s.Direction(s.Horizontal), s.Wrap(true), s.Align(s.Center), s.GapX(6), s.GapY(4),
 				)).Children(func() {
-					a.stickerMetaChip(iui.TagIcon, pack.Prefix)
-					a.stickerMetaChip(iui.StickerIcon, locales.StickerPackCount(len(list)))
+					a.stickerMetaChip(iui.GlyphIcon(icons.MaterialSell), pack.Prefix)
+					a.stickerMetaChip(iui.GlyphIcon(icons.MaterialStickyNote2), locales.StickerPackCount(len(list)))
 				})
 			})
 		})
@@ -584,9 +585,9 @@ func (a *App) stickerPackDetailBody(
 		})
 		btn.Style(s.Of(s.Width(s.Fill)))
 		btn.Children(func() {
-			icon := iui.AddCircleIcon
+			icon := iui.GlyphIcon(icons.MaterialAddCircle)
 			if owned {
-				icon = iui.DeleteIcon
+				icon = iui.GlyphIcon(icons.MaterialDelete)
 			}
 			icon.Element(18).Style(s.Of(s.Width(18), s.Height(18)))
 			ui.Text(label)
@@ -620,7 +621,7 @@ func (a *App) stickerPackIcon(pack network.StickerPack, size, radius float32) {
 			}).Style(s.Of(s.Width(s.Fill), s.Height(s.Fill)))
 			return
 		}
-		iui.FolderIcon.Element(size * 0.5).Style(s.Of(
+		iui.GlyphIcon(icons.MaterialFolder).Element(size * 0.5).Style(s.Of(
 			s.Width(size*0.5), s.Height(size*0.5), s.TextColor(iui.Faint),
 		))
 	})
@@ -652,15 +653,15 @@ func (a *App) stickerTile(pack network.StickerPack, sticker network.Sticker, siz
 				Placeholder: s.Transparent, Fit: ui.Contain, MaxSide: int(size * 2),
 			}).Style(s.Of(s.Width(s.Fill), s.Height(s.Fill), s.Padding(5)))
 		} else {
-			iui.StickerIcon.Element(size * 0.45).Style(s.Of(
+			iui.GlyphIcon(icons.MaterialStickyNote2).Element(size * 0.45).Style(s.Of(
 				s.Width(size*0.45), s.Height(size*0.45), s.TextColor(iui.Faint),
 			))
 		}
 		bg := iui.Primary
-		icon := iui.StickerIcon
+		icon := iui.GlyphIcon(icons.MaterialStickyNote2)
 		if sticker.Mode == network.StickerModeEmote {
 			bg = iui.Accent
-			icon = iui.MoodIcon
+			icon = iui.GlyphIcon(icons.MaterialMood)
 		}
 		badge := ui.Box().Style(s.Of(
 			s.Position(s.Absolute), s.Top(4), s.Right(4),
@@ -709,7 +710,7 @@ func (a *App) stickerPackChip(pack network.StickerPack, selected bool, onClick f
 				}).Style(s.Of(s.Width(s.Fill), s.Height(s.Fill)))
 				return
 			}
-			iui.StickerIcon.Element(11).Style(s.Of(
+			iui.GlyphIcon(icons.MaterialStickyNote2).Element(11).Style(s.Of(
 				s.Width(11), s.Height(11), s.TextColor(iui.Dim),
 			))
 		})
@@ -750,7 +751,7 @@ func (a *App) stickerPicker(opts stickerPickerOptions) ui.Element {
 				s.Padding(2, 10, 0, 10),
 			))
 			head.Children(func() {
-				iui.StickerIcon.Element(19).Style(s.Of(s.Width(19), s.Height(19), s.TextColor(iui.BaseContent)))
+				iui.GlyphIcon(icons.MaterialStickyNote2).Element(19).Style(s.Of(s.Width(19), s.Height(19), s.TextColor(iui.BaseContent)))
 				ui.Text(locales.Stickers()).Style(s.Of(
 					s.Font(iui.FontSans), s.FontSize(15), s.FontWeight(s.Bold), s.TextColor(iui.BaseContent),
 				))
@@ -764,7 +765,7 @@ func (a *App) stickerPicker(opts stickerPickerOptions) ui.Element {
 					))
 					closeBtn.OnClick(opts.OnClose)
 					closeBtn.Children(func() {
-						iui.CloseIcon.Element(16).Style(s.Of(s.Width(16), s.Height(16)))
+						iui.GlyphIcon(icons.MaterialClose).Element(16).Style(s.Of(s.Width(16), s.Height(16)))
 					})
 				}
 			})
@@ -804,7 +805,7 @@ func (a *App) stickerPicker(opts stickerPickerOptions) ui.Element {
 				}
 				if len(packs) == 0 {
 					ui.Column().Style(s.Of(s.Width(s.Fill), s.Align(s.Center), s.Justify(s.Center), s.Gap(10), s.Padding(16))).Children(func() {
-						iui.EmojiSymbolsIcon.Element(26).Style(s.Of(s.Width(26), s.Height(26), s.TextColor(iui.Faint)))
+						iui.GlyphIcon(icons.MaterialEmojiSymbols).Element(26).Style(s.Of(s.Width(26), s.Height(26), s.TextColor(iui.Faint)))
 						ui.Text(locales.NoStickerPacks()).Style(s.Of(
 							s.Font(iui.FontSans), s.FontSize(13), s.TextColor(iui.Dim),
 						))
@@ -994,16 +995,16 @@ func (a *App) stickersPage(wide func() bool) {
 		s.Width(s.Fill), s.Height(s.Fill), s.Background(iui.Base100),
 	))
 	page.Children(func() {
-		a.subPageHeader(locales.Stickers(), iui.StickerIcon, func() {
+		a.subPageHeader(locales.Stickers(), iui.GlyphIcon(icons.MaterialStickyNote2), func() {
 			ui.Dynamic(func() {
 				if tab.Get() != "marketplace" {
 					return
 				}
 				label := locales.OrderByReleaseDate()
-				icon := iui.ScheduleIcon
+				icon := iui.GlyphIcon(icons.MaterialSchedule)
 				if sortByUsage.Get() {
 					label = locales.OrderByPopularity()
-					icon = iui.FireIcon
+					icon = iui.GlyphIcon(icons.MaterialLocalFireDepartment)
 				}
 				headerIcon(label, icon, func() {
 					sortByUsage.Set(!sortByUsage.Peek())
@@ -1016,7 +1017,7 @@ func (a *App) stickersPage(wide func() bool) {
 			feedColumn(func() {
 				if !hasSource {
 					iui.EmptyState(iui.EmptyStateOptions{
-						Icon:  iui.StickerIcon,
+						Icon:  iui.GlyphIcon(icons.MaterialStickyNote2),
 						Title: locales.Stickers(),
 						Body:  locales.StickerPackUnavailable(),
 					})
@@ -1065,7 +1066,7 @@ func (a *App) marketplaceStickersTab(
 				}
 				if msg := errMsg.Get(); msg != "" && len(packs.Get()) == 0 {
 					iui.EmptyState(iui.EmptyStateOptions{
-						Icon:  iui.WarningIcon,
+						Icon:  iui.GlyphIcon(icons.MaterialWarning),
 						Title: locales.Stickers(),
 						Body:  msg,
 						Action: func() {
@@ -1077,7 +1078,7 @@ func (a *App) marketplaceStickersTab(
 				list := packs.Get()
 				if len(list) == 0 {
 					iui.EmptyState(iui.EmptyStateOptions{
-						Icon:  iui.StickerIcon,
+						Icon:  iui.GlyphIcon(icons.MaterialStickyNote2),
 						Title: locales.NoStickerPacks(),
 					})
 					return
@@ -1161,7 +1162,7 @@ func (a *App) marketplacePackCard(pack network.StickerPack) {
 					))
 				}
 			})
-			iui.ChevronRightIcon.Element(18).Style(s.Of(
+			iui.GlyphIcon(icons.MaterialChevronRight).Element(18).Style(s.Of(
 				s.Width(18), s.Height(18), s.TextColor(iui.Faint), s.NoShrink(true),
 			))
 		})
@@ -1176,7 +1177,7 @@ func (a *App) ownedStickersTab(
 ) {
 	if !authed {
 		iui.EmptyState(iui.EmptyStateOptions{
-			Icon:  iui.StickerIcon,
+			Icon:  iui.GlyphIcon(icons.MaterialStickyNote2),
 			Title: locales.StickerSignInTitle(),
 			Body:  locales.StickerSignInBody(),
 			Action: func() {
@@ -1202,7 +1203,7 @@ func (a *App) ownedStickersTab(
 		}
 		if errMsg != "" && len(list) == 0 {
 			iui.EmptyState(iui.EmptyStateOptions{
-				Icon:  iui.WarningIcon,
+				Icon:  iui.GlyphIcon(icons.MaterialWarning),
 				Title: locales.MyStickers(),
 				Body:  errMsg,
 				Action: func() {
@@ -1215,7 +1216,7 @@ func (a *App) ownedStickersTab(
 		ordered := sortedOwnedPacks(list)
 		if len(ordered) == 0 {
 			iui.EmptyState(iui.EmptyStateOptions{
-				Icon:  iui.StickerIcon,
+				Icon:  iui.GlyphIcon(icons.MaterialStickyNote2),
 				Title: locales.NoStickerPacks(),
 			})
 			return
@@ -1290,13 +1291,13 @@ func (a *App) ownedPackCard(
 					icon.Element(17).Style(s.Of(s.Width(17), s.Height(17)))
 				})
 			}
-			iconBtn(locales.MoveUp(), iui.UpvoteIcon, idx == 0, func() {
+			iconBtn(locales.MoveUp(), iui.GlyphIcon(icons.MaterialArrowUpward), idx == 0, func() {
 				a.moveOwnedStickerPack(c, ordered, idx, idx-1)
 			})
-			iconBtn(locales.MoveDown(), iui.ArrowDownIcon, idx >= len(ordered)-1, func() {
+			iconBtn(locales.MoveDown(), iui.GlyphIcon(icons.MaterialArrowDownward), idx >= len(ordered)-1, func() {
 				a.moveOwnedStickerPack(c, ordered, idx, idx+1)
 			})
-			iconBtn(locales.StickerPackRemove(), iui.DeleteIcon, false, func() {
+			iconBtn(locales.StickerPackRemove(), iui.GlyphIcon(icons.MaterialDelete), false, func() {
 				cp := own
 				removeTarget.Set(&cp)
 				removeOpen.Set(true)
@@ -1428,7 +1429,7 @@ func (a *App) stickerPackDetailPage(packID string, wide func() bool) {
 		s.Width(s.Fill), s.Height(s.Fill), s.Background(iui.Base100),
 	))
 	page.Children(func() {
-		a.subPageHeader(locales.StickerPackTitle(), iui.StickerIcon, nil)
+		a.subPageHeader(locales.StickerPackTitle(), iui.GlyphIcon(icons.MaterialStickyNote2), nil)
 		host := ui.Box().Style(s.Of(s.Grow(1), s.Width(s.Fill), s.MinHeight(0), s.Align(s.Center)))
 		host.Children(func() {
 			feedColumn(func() {
@@ -1440,7 +1441,7 @@ func (a *App) stickerPackDetailPage(packID string, wide func() bool) {
 						}
 						if msg := errMsg.Get(); msg != "" {
 							iui.EmptyState(iui.EmptyStateOptions{
-								Icon:  iui.WarningIcon,
+								Icon:  iui.GlyphIcon(icons.MaterialWarning),
 								Title: locales.StickerPackTitle(),
 								Body:  msg,
 								Action: func() {
@@ -1452,7 +1453,7 @@ func (a *App) stickerPackDetailPage(packID string, wide func() bool) {
 						pack := packSig.Get()
 						if pack == nil {
 							iui.EmptyState(iui.EmptyStateOptions{
-								Icon:  iui.StickerIcon,
+								Icon:  iui.GlyphIcon(icons.MaterialStickyNote2),
 								Title: locales.StickerPackNotFound(),
 							})
 							return

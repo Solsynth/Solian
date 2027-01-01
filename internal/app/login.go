@@ -8,6 +8,7 @@ import (
 	"solian/locales"
 
 	"src.solsynth.dev/islandui/iuf/blueprints/iui"
+	"src.solsynth.dev/islandui/iuf/icons"
 	s "src.solsynth.dev/islandui/iuf/style"
 	"src.solsynth.dev/islandui/iuf/ui"
 )
@@ -51,17 +52,17 @@ var authProgressMotion = ui.Animate(&ui.Transition{
 func factorIcon(factorType int) iui.Icon {
 	switch factorType {
 	case network.FactorPassword:
-		return iui.PasswordIcon
+		return iui.GlyphIcon(icons.MaterialPassword)
 	case network.FactorEmail:
-		return iui.MailIcon
+		return iui.GlyphIcon(icons.MaterialMail)
 	case network.FactorTOTP:
-		return iui.TimerIcon
+		return iui.GlyphIcon(icons.MaterialTimer)
 	case network.FactorSMS:
-		return iui.LockIcon
+		return iui.GlyphIcon(icons.MaterialLock)
 	case network.FactorRecovery:
-		return iui.KeyIcon
+		return iui.GlyphIcon(icons.MaterialKey)
 	default:
-		return iui.LockIcon
+		return iui.GlyphIcon(icons.MaterialLock)
 	}
 }
 
@@ -379,7 +380,7 @@ func (a *App) loginContent(ctx context.Context) {
 
 									authFormColumn(func() {
 										authFormHeader(
-											iui.LockIcon,
+											iui.GlyphIcon(icons.MaterialLock),
 											locales.LoginPickFactor(),
 											locales.LoginTrustPointsRequired(stepRemain),
 										)
@@ -392,7 +393,7 @@ func (a *App) loginContent(ctx context.Context) {
 												s.Padding(16), s.Gap(12), s.Align(s.Center),
 												s.Radius(iui.RadiusCard), s.Background(iui.CardBg),
 											)).Children(func() {
-												iui.TimerIcon.Element(20).Style(s.Of(s.Width(20), s.Height(20), s.TextColor(iui.Primary), s.NoShrink(true)))
+												iui.GlyphIcon(icons.MaterialTimer).Element(20).Style(s.Of(s.Width(20), s.Height(20), s.TextColor(iui.Primary), s.NoShrink(true)))
 												ui.Text(locales.LoginWaitingOtherDevice()).Style(s.Of(
 													s.Font(iui.FontSans), s.FontSize(13.5), s.LineHeight(1.45),
 													s.TextColor(iui.BaseContent), s.Grow(1), s.MinWidth(0),
@@ -428,7 +429,7 @@ func (a *App) loginContent(ctx context.Context) {
 									isSending := sendingCode.Get()
 									if f == nil {
 										authFormColumn(func() {
-											authFormHeader(iui.LockIcon, locales.LoginInProgress(), "")
+											authFormHeader(iui.GlyphIcon(icons.MaterialLock), locales.LoginInProgress(), "")
 										})
 										return
 									}
@@ -449,10 +450,10 @@ func (a *App) loginContent(ctx context.Context) {
 												s.Justify(s.End), s.Align(s.Center), s.Wrap(true), s.Gap(authGapSm),
 											)).Children(func() {
 												if f.Type == network.FactorEmail {
-													authInlineAction(locales.LoginResendCode(), iui.MailIcon, !isBusy && !isSending, requestCode)
+													authInlineAction(locales.LoginResendCode(), iui.GlyphIcon(icons.MaterialMail), !isBusy && !isSending, requestCode)
 												}
 												if canTryAnotherWay {
-													authInlineAction(locales.LoginUseAnotherMethod(), iui.SwapHorizIcon, !isBusy, func() {
+													authInlineAction(locales.LoginUseAnotherMethod(), iui.GlyphIcon(icons.MaterialSwapHoriz), !isBusy, func() {
 														activeFactorSig.Set(nil)
 														errSig.Set("")
 														goStage(loginStagePickFactor, -1)
@@ -500,7 +501,7 @@ func (a *App) loginContent(ctx context.Context) {
 
 							default:
 								authFormColumn(func() {
-									authFormHeader(iui.LoginIcon, locales.LoginGreeting(), "")
+									authFormHeader(iui.GlyphIcon(icons.MaterialLogin), locales.LoginGreeting(), "")
 
 									authErrorBanner(errSig)
 
@@ -516,13 +517,13 @@ func (a *App) loginContent(ctx context.Context) {
 										isBusy := busy.Get()
 										ui.Column().Style(s.Of(s.Width(s.Fill), s.Align(s.Stretch), s.Gap(authGap))).Children(func() {
 											authAltMethodsRow(locales.LoginOr(), func() {
-												authMethodIconButton(locales.LoginQrCode(), iui.QRCodeIcon, isBusy, func() {
+												authMethodIconButton(locales.LoginQrCode(), iui.GlyphIcon(icons.MaterialQrCode2), isBusy, func() {
 													showSnackbar(c, locales.ComingSoon(locales.LoginQrCode()))
 												})
-												authMethodIconButton(locales.LoginPasskey(), iui.FingerprintIcon, isBusy, func() {
+												authMethodIconButton(locales.LoginPasskey(), iui.GlyphIcon(icons.MaterialFingerprint), isBusy, func() {
 													showSnackbar(c, locales.ComingSoon(locales.LoginPasskey()))
 												})
-												authMethodIconButton(locales.LoginOverWeb(), iui.GlobeIcon, isBusy, func() {
+												authMethodIconButton(locales.LoginOverWeb(), iui.GlyphIcon(icons.MaterialTravelExplore), isBusy, func() {
 													showSnackbar(c, locales.ComingSoon(locales.LoginOverWeb()))
 												})
 											})
@@ -535,10 +536,10 @@ func (a *App) loginContent(ctx context.Context) {
 
 											// Secondary actions + terms acceptance footer.
 											ui.Column().Style(s.Of(s.Width(s.Fill), s.Gap(authGapSm), s.Align(s.End))).Children(func() {
-												authSecondaryAction(locales.LoginForgotPassword(), iui.KeyOffIcon, !isBusy, func() {
+												authSecondaryAction(locales.LoginForgotPassword(), iui.GlyphIcon(icons.MaterialKeyOff), !isBusy, func() {
 													showSnackbar(c, locales.ComingSoon(locales.LoginForgotPassword()))
 												})
-												authSecondaryAction(locales.LoginUseRecoveryCode(), iui.KeyIcon, !isBusy, func() {
+												authSecondaryAction(locales.LoginUseRecoveryCode(), iui.GlyphIcon(icons.MaterialKey), !isBusy, func() {
 													showSnackbar(c, locales.ComingSoon(locales.LoginUseRecoveryCode()))
 												})
 												ui.Column().Style(s.Of(
@@ -559,7 +560,7 @@ func (a *App) loginContent(ctx context.Context) {
 													termsBtn.OnClick(func() { c.OpenURL(solianTermsURL) })
 													termsBtn.Children(func() {
 														ui.Text(locales.LoginTermsLink())
-														iui.ExternalIcon.Element(16).Style(s.Of(s.Width(16), s.Height(16), s.NoShrink(true)))
+														iui.GlyphIcon(icons.MaterialOpenInNew).Element(16).Style(s.Of(s.Width(16), s.Height(16), s.NoShrink(true)))
 													})
 												})
 											})
@@ -695,7 +696,7 @@ func authFormActions(o authActionsOptions) {
 				backBtn.OnClick(o.OnBack)
 			}
 			backBtn.Children(func() {
-				iui.ChevronLeftIcon.Element(18).Style(s.Of(s.Width(18), s.Height(18), s.NoShrink(true)))
+				iui.GlyphIcon(icons.MaterialChevronLeft).Element(18).Style(s.Of(s.Width(18), s.Height(18), s.NoShrink(true)))
 				ui.Text(o.BackLabel)
 			})
 		} else {
@@ -720,7 +721,7 @@ func authFormActions(o authActionsOptions) {
 		}
 		nextBtn.Children(func() {
 			ui.Text(o.NextLabel)
-			iui.ChevronRightIcon.Element(18).Style(s.Of(s.Width(18), s.Height(18), s.NoShrink(true)))
+			iui.GlyphIcon(icons.MaterialChevronRight).Element(18).Style(s.Of(s.Width(18), s.Height(18), s.NoShrink(true)))
 		})
 	})
 }
@@ -787,7 +788,7 @@ func authErrorBanner(errSig *ui.Signal[string]) {
 			s.Enter(s.Opacity(0), s.Y(-4)),
 			s.Exit(s.Opacity(0), s.Y(-4)),
 		)).Children(func() {
-			iui.ErrorIcon.Element(20).Style(s.Of(s.Width(20), s.Height(20), s.TextColor(iui.Error), s.NoShrink(true)))
+			iui.GlyphIcon(icons.MaterialError).Element(20).Style(s.Of(s.Width(20), s.Height(20), s.TextColor(iui.Error), s.NoShrink(true)))
 			ui.Text(errSig).Style(s.Of(
 				s.Font(iui.FontSans), s.FontSize(13), s.LineHeight(1.45),
 				s.TextColor(iui.Error), s.Grow(1), s.MinWidth(0),

@@ -10,6 +10,7 @@ import (
 	"solian/locales"
 
 	"src.solsynth.dev/islandui/iuf/blueprints/iui"
+	"src.solsynth.dev/islandui/iuf/icons"
 	s "src.solsynth.dev/islandui/iuf/style"
 	"src.solsynth.dev/islandui/iuf/ui"
 )
@@ -173,7 +174,7 @@ func securityListBody(state func() (loading bool, errMsg string, empty bool, ret
 			iui.LoadingSkeleton(iui.SkeletonOptions{Variant: iui.SkeletonFeed, Rows: 4})
 		case errMsg != "":
 			iui.EmptyState(iui.EmptyStateOptions{
-				Icon:  iui.WarningIcon,
+				Icon:  iui.GlyphIcon(icons.MaterialWarning),
 				Title: locales.FailedLoad(),
 				Body:  errMsg,
 				Action: func() {
@@ -405,25 +406,25 @@ func securityFormFoot(errMsg *ui.Signal[string], busy *ui.Signal[bool], cancelLa
 func authFactorVisual(t int) (iui.Icon, s.Color) {
 	switch t {
 	case network.AuthFactorTypePassword:
-		return iui.PasswordIcon, iui.Primary
+		return iui.GlyphIcon(icons.MaterialPassword), iui.Primary
 	case network.AuthFactorTypeEmail:
-		return iui.MailIcon, iui.Info
+		return iui.GlyphIcon(icons.MaterialMail), iui.Info
 	case network.AuthFactorTypeInApp:
-		return iui.NotificationsIcon, iui.Secondary
+		return iui.GlyphIcon(icons.MaterialNotifications), iui.Secondary
 	case network.AuthFactorTypeTOTP:
-		return iui.TimerIcon, iui.Primary
+		return iui.GlyphIcon(icons.MaterialTimer), iui.Primary
 	case network.AuthFactorTypePin:
-		return iui.PasswordIcon, iui.Secondary
+		return iui.GlyphIcon(icons.MaterialPassword), iui.Secondary
 	case network.AuthFactorTypeRecovery:
-		return iui.KeyIcon, iui.Warning
+		return iui.GlyphIcon(icons.MaterialKey), iui.Warning
 	case network.AuthFactorTypeNFCTag:
-		return iui.BadgeIcon, iui.Info
+		return iui.GlyphIcon(icons.MaterialBadge), iui.Info
 	case network.AuthFactorTypePasskey:
-		return iui.FingerprintIcon, iui.Success
+		return iui.GlyphIcon(icons.MaterialFingerprint), iui.Success
 	case network.AuthFactorTypeQRLogin:
-		return iui.QRCodeIcon, iui.Secondary
+		return iui.GlyphIcon(icons.MaterialQrCode2), iui.Secondary
 	}
-	return iui.SecurityIcon, iui.Dim
+	return iui.GlyphIcon(icons.MaterialSecurity), iui.Dim
 }
 
 // authFactorTitle names one factor type in the account language.
@@ -510,17 +511,17 @@ func authFactorCard(f network.AuthFactorRecord, onEnable, onDisable, onDelete fu
 			if f.IsEnabled() {
 				securityActionButton(
 					securityActionLabel(locales.AuthFactorDisable(), title),
-					locales.AuthFactorDisable(), iui.LockIcon, false, onDisable,
+					locales.AuthFactorDisable(), iui.GlyphIcon(icons.MaterialLock), false, onDisable,
 				)
 			} else {
 				securityActionButton(
 					securityActionLabel(locales.AuthFactorEnable(), title),
-					locales.AuthFactorEnable(), iui.CheckCircleIcon, false, onEnable,
+					locales.AuthFactorEnable(), iui.FilledGlyphIcon(icons.MaterialCheckCircle), false, onEnable,
 				)
 			}
 			securityActionButton(
 				securityActionLabel(locales.AuthFactorDelete(), title),
-				locales.AuthFactorDelete(), iui.DeleteIcon, true, onDelete,
+				locales.AuthFactorDelete(), iui.GlyphIcon(icons.MaterialDelete), true, onDelete,
 			)
 		})
 	})
@@ -782,20 +783,20 @@ func (a *App) authFactorsPage(wide func() bool) {
 		load()
 	}
 
-	a.securityShell(locales.AccountAuthFactor(), iui.SecurityIcon, func() {
-		headerIcon(locales.Refresh(), iui.RefreshIcon, load)
+	a.securityShell(locales.AccountAuthFactor(), iui.GlyphIcon(icons.MaterialSecurity), func() {
+		headerIcon(locales.Refresh(), iui.GlyphIcon(icons.MaterialRefresh), load)
 		if canFetch {
-			headerIcon(locales.Create(), iui.AddIcon, openNew)
+			headerIcon(locales.Create(), iui.GlyphIcon(icons.MaterialAdd), openNew)
 		}
 	}, func() {
 		if !canFetch {
-			a.securitySignIn(iui.SecurityIcon, locales.AccountAuthFactorDescription())
+			a.securitySignIn(iui.GlyphIcon(icons.MaterialSecurity), locales.AccountAuthFactorDescription())
 			return
 		}
 		securityScroll(func() {
 			securityListBody(func() (bool, string, bool, func()) {
 				return loading.Get(), errMsg.Get(), len(factors.Get()) == 0, load
-			}, iui.SecurityIcon, locales.AuthFactorsEmpty(), locales.AccountAuthFactorDescription(), func() {
+			}, iui.GlyphIcon(icons.MaterialSecurity), locales.AuthFactorsEmpty(), locales.AccountAuthFactorDescription(), func() {
 				for _, f := range factors.Get() {
 					factor := f
 					authFactorCard(factor,
@@ -813,7 +814,7 @@ func (a *App) authFactorsPage(wide func() bool) {
 					return
 				}
 				iui.SegmentedList([]iui.SegmentedListItem{{
-					Icon:     iui.PasswordIcon,
+					Icon:     iui.GlyphIcon(icons.MaterialPassword),
 					Title:    locales.AccountPasswordChange(),
 					Subtitle: locales.AccountPasswordChangeDescription(),
 					OnClick: func() {
@@ -991,13 +992,13 @@ func sessionTitle(s network.AuthSession) string {
 func authSessionVisual(t int) (iui.Icon, s.Color) {
 	switch t {
 	case network.SessionTypeOAuth:
-		return iui.PlugIcon, iui.Info
+		return iui.GlyphIcon(icons.MaterialExtension), iui.Info
 	case network.SessionTypeOidc:
-		return iui.AccountCircleIcon, iui.Secondary
+		return iui.GlyphIcon(icons.MaterialAccountCircle), iui.Secondary
 	case network.SessionTypeAPIKey:
-		return iui.KeyIcon, iui.Warning
+		return iui.GlyphIcon(icons.MaterialKey), iui.Warning
 	}
-	return iui.LoginIcon, iui.Primary
+	return iui.GlyphIcon(icons.MaterialLogin), iui.Primary
 }
 
 // authSessionTypeLabel names one session type.
@@ -1055,13 +1056,13 @@ func authSessionCard(
 			if sess.ChildrenCount != nil && *sess.ChildrenCount > 0 {
 				securityActionButton(
 					securityActionLabel(locales.AuthSessionChildren(), title),
-					"+"+strconv.Itoa(*sess.ChildrenCount), iui.ChevronRightIcon, false, onToggleChildren,
+					"+"+strconv.Itoa(*sess.ChildrenCount), iui.GlyphIcon(icons.MaterialChevronRight), false, onToggleChildren,
 				)
 			}
 			if !sess.IsCurrent {
 				securityActionButton(
 					securityActionLabel(locales.AuthSessionLogout(), title),
-					locales.AuthSessionLogout(), iui.LogoutIcon, true, onRevoke,
+					locales.AuthSessionLogout(), iui.GlyphIcon(icons.MaterialLogout), true, onRevoke,
 				)
 			}
 		})
@@ -1239,11 +1240,11 @@ func (a *App) authSessionsPage(wide func() bool) {
 		)
 	}
 
-	a.securityShell(locales.AuthSessions(), iui.KeyIcon, func() {
-		headerIcon(locales.Refresh(), iui.RefreshIcon, func() { load(0, false) })
+	a.securityShell(locales.AuthSessions(), iui.GlyphIcon(icons.MaterialKey), func() {
+		headerIcon(locales.Refresh(), iui.GlyphIcon(icons.MaterialRefresh), func() { load(0, false) })
 	}, func() {
 		if !canFetch {
-			a.securitySignIn(iui.KeyIcon, locales.AuthSessionsDescription())
+			a.securitySignIn(iui.GlyphIcon(icons.MaterialKey), locales.AuthSessionsDescription())
 			return
 		}
 		ui.Row().Style(s.Of(
@@ -1269,7 +1270,7 @@ func (a *App) authSessionsPage(wide func() bool) {
 			})
 			securityListBody(func() (bool, string, bool, func()) {
 				return loading.Get(), errMsg.Get(), len(items.Get()) == 0, func() { load(0, false) }
-			}, iui.KeyIcon, locales.AuthSessionsEmpty(), locales.AuthSessionsDescription(), func() {
+			}, iui.GlyphIcon(icons.MaterialKey), locales.AuthSessionsEmpty(), locales.AuthSessionsDescription(), func() {
 				for _, s := range items.Get() {
 					sess := s
 					authSessionCard(c, sess,
@@ -1337,13 +1338,13 @@ func devicePlatformLabel(platform int) string {
 func devicePlatformIcon(platform int) (iui.Icon, s.Color) {
 	switch platform {
 	case 1:
-		return iui.GlobeIcon, iui.Primary
+		return iui.GlyphIcon(icons.MaterialTravelExplore), iui.Primary
 	case 2, 3:
-		return iui.DnsIcon, iui.Secondary
+		return iui.GlyphIcon(icons.MaterialDns), iui.Secondary
 	case 4, 5, 6:
-		return iui.DnsIcon, iui.Info
+		return iui.GlyphIcon(icons.MaterialDns), iui.Info
 	}
-	return iui.DnsIcon, iui.Dim
+	return iui.GlyphIcon(icons.MaterialDns), iui.Dim
 }
 
 // authDeviceMeta builds the one-line summary of a device.
@@ -1389,16 +1390,16 @@ func authDeviceCard(
 				}
 				securityActionButton(
 					securityActionLabel(locales.AuthSessions(), name),
-					text, iui.ChevronRightIcon, false, onToggleSessions,
+					text, iui.GlyphIcon(icons.MaterialChevronRight), false, onToggleSessions,
 				)
 			}
 			securityActionButton(
 				securityActionLabel(locales.AuthDeviceEditLabel(), name),
-				locales.AuthDeviceEditLabel(), iui.EditIcon, false, onRename,
+				locales.AuthDeviceEditLabel(), iui.GlyphIcon(icons.MaterialEdit), false, onRename,
 			)
 			securityActionButton(
 				securityActionLabel(locales.AuthDeviceLogout(), name),
-				locales.AuthDeviceLogout(), iui.LogoutIcon, true, onRevoke,
+				locales.AuthDeviceLogout(), iui.GlyphIcon(icons.MaterialLogout), true, onRevoke,
 			)
 		})
 		if sessionsOpen && len(d.Sessions) > 0 {
@@ -1568,17 +1569,17 @@ func (a *App) authDevicesPage(wide func() bool) {
 		)
 	}
 
-	a.securityShell(locales.AuthDevicesTab(), iui.DnsIcon, func() {
-		headerIcon(locales.Refresh(), iui.RefreshIcon, func() { load(0, false) })
+	a.securityShell(locales.AuthDevicesTab(), iui.GlyphIcon(icons.MaterialDns), func() {
+		headerIcon(locales.Refresh(), iui.GlyphIcon(icons.MaterialRefresh), func() { load(0, false) })
 	}, func() {
 		if !canFetch {
-			a.securitySignIn(iui.DnsIcon, locales.AuthSessionsDescription())
+			a.securitySignIn(iui.GlyphIcon(icons.MaterialDns), locales.AuthSessionsDescription())
 			return
 		}
 		securityScroll(func() {
 			securityListBody(func() (bool, string, bool, func()) {
 				return loading.Get(), errMsg.Get(), len(items.Get()) == 0, func() { load(0, false) }
-			}, iui.DnsIcon, locales.DataEmpty(), locales.AuthSessionsDescription(), func() {
+			}, iui.GlyphIcon(icons.MaterialDns), locales.DataEmpty(), locales.AuthSessionsDescription(), func() {
 				for _, d := range items.Get() {
 					device := d
 					authDeviceCard(c, device, expanded.Get()[device.ID],
@@ -1650,11 +1651,11 @@ func (a *App) authDevicesPage(wide func() bool) {
 func contactTypeIcon(t int) (iui.Icon, s.Color) {
 	switch t {
 	case network.ContactTypeEmail:
-		return iui.MailIcon, iui.Primary
+		return iui.GlyphIcon(icons.MaterialMail), iui.Primary
 	case network.ContactTypePhone:
-		return iui.ContactMailIcon, iui.Info
+		return iui.GlyphIcon(icons.MaterialContactMail), iui.Info
 	}
-	return iui.LocationIcon, iui.Secondary
+	return iui.GlyphIcon(icons.MaterialLocationOn), iui.Secondary
 }
 
 // contactTypeLabel names one contact method type.
@@ -1714,30 +1715,30 @@ func contactCard(cm network.ContactMethod, onVerify, onPrimary, onVisibility, on
 			if cm.VerifiedAt == nil {
 				securityActionButton(
 					securityActionLabel(locales.ContactMethodVerify(), cm.Content),
-					locales.ContactMethodVerify(), iui.VerifiedIcon, false, onVerify,
+					locales.ContactMethodVerify(), iui.FilledGlyphIcon(icons.MaterialVerified), false, onVerify,
 				)
 			}
 			if cm.VerifiedAt != nil && !cm.IsPrimary {
 				securityActionButton(
 					securityActionLabel(locales.ContactMethodSetPrimary(), cm.Content),
-					locales.ContactMethodSetPrimary(), iui.StarIcon, false, onPrimary,
+					locales.ContactMethodSetPrimary(), iui.FilledGlyphIcon(icons.MaterialStar), false, onPrimary,
 				)
 			}
 			switch {
 			case cm.VerifiedAt != nil && !cm.IsPublic:
 				securityActionButton(
 					securityActionLabel(locales.ContactMethodMakePublic(), cm.Content),
-					locales.ContactMethodMakePublic(), iui.PublicIcon, false, onVisibility,
+					locales.ContactMethodMakePublic(), iui.GlyphIcon(icons.MaterialPublic), false, onVisibility,
 				)
 			case cm.VerifiedAt != nil && cm.IsPublic:
 				securityActionButton(
 					securityActionLabel(locales.ContactMethodMakePrivate(), cm.Content),
-					locales.ContactMethodMakePrivate(), iui.VisibilityOffIcon, false, onVisibility,
+					locales.ContactMethodMakePrivate(), iui.GlyphIcon(icons.MaterialVisibilityOff), false, onVisibility,
 				)
 			}
 			securityActionButton(
 				securityActionLabel(locales.ContactMethodDelete(), cm.Content),
-				locales.ContactMethodDelete(), iui.DeleteIcon, true, onDelete,
+				locales.ContactMethodDelete(), iui.GlyphIcon(icons.MaterialDelete), true, onDelete,
 			)
 		})
 	})
@@ -1831,20 +1832,20 @@ func (a *App) contactsPage(wide func() bool) {
 		)
 	}
 
-	a.securityShell(locales.AccountContactMethod(), iui.ContactMailIcon, func() {
-		headerIcon(locales.Refresh(), iui.RefreshIcon, load)
+	a.securityShell(locales.AccountContactMethod(), iui.GlyphIcon(icons.MaterialContactMail), func() {
+		headerIcon(locales.Refresh(), iui.GlyphIcon(icons.MaterialRefresh), load)
 		if canFetch {
-			headerIcon(locales.Create(), iui.AddIcon, openNew)
+			headerIcon(locales.Create(), iui.GlyphIcon(icons.MaterialAdd), openNew)
 		}
 	}, func() {
 		if !canFetch {
-			a.securitySignIn(iui.ContactMailIcon, locales.AccountContactMethodDescription())
+			a.securitySignIn(iui.GlyphIcon(icons.MaterialContactMail), locales.AccountContactMethodDescription())
 			return
 		}
 		securityScroll(func() {
 			securityListBody(func() (bool, string, bool, func()) {
 				return loading.Get(), errMsg.Get(), len(items.Get()) == 0, load
-			}, iui.ContactMailIcon, locales.ContactsEmpty(), locales.AccountContactMethodDescription(), func() {
+			}, iui.GlyphIcon(icons.MaterialContactMail), locales.ContactsEmpty(), locales.AccountContactMethodDescription(), func() {
 				for _, cm := range items.Get() {
 					contact := cm
 					contactCard(contact,
@@ -2011,7 +2012,7 @@ func connectionCard(cn network.AccountConnection, onVisibility, onDelete func())
 		subtitle += locales.AccountConnectionRegisteredImmutable()
 	}
 	securityCard(func() {
-		securityRowHead(iui.GlobeIcon, iui.Primary, title, subtitle, nil)
+		securityRowHead(iui.GlyphIcon(icons.MaterialTravelExplore), iui.Primary, title, subtitle, nil)
 		securityBadges(func() {
 			if cn.IsPublic {
 				securityBadge(locales.AccountConnectionPublic(), iui.Primary, iui.Primary.Alpha(0.14))
@@ -2023,18 +2024,18 @@ func connectionCard(cn network.AccountConnection, onVisibility, onDelete func())
 			if cn.IsPublic {
 				securityActionButton(
 					securityActionLabel(locales.AccountConnectionMakePrivate(), title),
-					locales.AccountConnectionMakePrivate(), iui.VisibilityOffIcon, false, onVisibility,
+					locales.AccountConnectionMakePrivate(), iui.GlyphIcon(icons.MaterialVisibilityOff), false, onVisibility,
 				)
 			} else {
 				securityActionButton(
 					securityActionLabel(locales.AccountConnectionMakePublic(), title),
-					locales.AccountConnectionMakePublic(), iui.PublicIcon, false, onVisibility,
+					locales.AccountConnectionMakePublic(), iui.GlyphIcon(icons.MaterialPublic), false, onVisibility,
 				)
 			}
 			if cn.RegisteredAt == nil {
 				securityActionButton(
 					securityActionLabel(locales.AccountConnectionDelete(), title),
-					locales.AccountConnectionDelete(), iui.DeleteIcon, true, onDelete,
+					locales.AccountConnectionDelete(), iui.GlyphIcon(icons.MaterialDelete), true, onDelete,
 				)
 			}
 		})
@@ -2085,17 +2086,17 @@ func (a *App) connectionsPage(wide func() bool) {
 		a.runWithSudo(c, sp, action, onOK, func(err error) { showSnackbar(c, err.Error()) })
 	}
 
-	a.securityShell(locales.AccountConnections(), iui.GlobeIcon, func() {
-		headerIcon(locales.Refresh(), iui.RefreshIcon, load)
+	a.securityShell(locales.AccountConnections(), iui.GlyphIcon(icons.MaterialTravelExplore), func() {
+		headerIcon(locales.Refresh(), iui.GlyphIcon(icons.MaterialRefresh), load)
 	}, func() {
 		if !canFetch {
-			a.securitySignIn(iui.GlobeIcon, locales.AccountConnectionsDescription())
+			a.securitySignIn(iui.GlyphIcon(icons.MaterialTravelExplore), locales.AccountConnectionsDescription())
 			return
 		}
 		securityScroll(func() {
 			securityListBody(func() (bool, string, bool, func()) {
 				return loading.Get(), errMsg.Get(), len(items.Get()) == 0, load
-			}, iui.GlobeIcon, locales.AccountConnectionsEmpty(), locales.AccountConnectionsDescription(), func() {
+			}, iui.GlyphIcon(icons.MaterialTravelExplore), locales.AccountConnectionsEmpty(), locales.AccountConnectionsDescription(), func() {
 				for _, cn := range items.Get() {
 					conn := cn
 					connectionCard(conn,
@@ -2161,9 +2162,9 @@ type securityModeOption struct {
 // securityModeOptions lists the three security modes with their copy.
 func securityModeOptions() []securityModeOption {
 	return []securityModeOption{
-		{network.SecurityModeDefault, iui.SecurityIcon, locales.SecurityModeDefault(), locales.SecurityModeDefaultDescription()},
-		{network.SecurityModeLockdown, iui.LockIcon, locales.SecurityModeLockdown(), locales.SecurityModeLockdownDescription()},
-		{network.SecurityModeLockoff, iui.KeyOffIcon, locales.SecurityModeLockoff(), locales.SecurityModeLockoffDescription()},
+		{network.SecurityModeDefault, iui.GlyphIcon(icons.MaterialSecurity), locales.SecurityModeDefault(), locales.SecurityModeDefaultDescription()},
+		{network.SecurityModeLockdown, iui.GlyphIcon(icons.MaterialLock), locales.SecurityModeLockdown(), locales.SecurityModeLockdownDescription()},
+		{network.SecurityModeLockoff, iui.GlyphIcon(icons.MaterialKeyOff), locales.SecurityModeLockoff(), locales.SecurityModeLockoffDescription()},
 	}
 }
 
@@ -2226,11 +2227,11 @@ func (a *App) securityPreferencesPage(wide func() bool) {
 		)
 	}
 
-	a.securityShell(locales.SecurityMode(), iui.SecurityIcon, func() {
-		headerIcon(locales.Refresh(), iui.RefreshIcon, load)
+	a.securityShell(locales.SecurityMode(), iui.GlyphIcon(icons.MaterialSecurity), func() {
+		headerIcon(locales.Refresh(), iui.GlyphIcon(icons.MaterialRefresh), load)
 	}, func() {
 		if !canFetch {
-			a.securitySignIn(iui.SecurityIcon, locales.SecurityModeDescription())
+			a.securitySignIn(iui.GlyphIcon(icons.MaterialSecurity), locales.SecurityModeDescription())
 			return
 		}
 		securityScroll(func() {
@@ -2239,7 +2240,7 @@ func (a *App) securityPreferencesPage(wide func() bool) {
 			))
 			securityListBody(func() (bool, string, bool, func()) {
 				return loading.Get(), errMsg.Get(), false, load
-			}, iui.SecurityIcon, locales.SecurityMode(), locales.SecurityModeDescription(), func() {
+			}, iui.GlyphIcon(icons.MaterialSecurity), locales.SecurityMode(), locales.SecurityModeDescription(), func() {
 				ui.Dynamic(func() {
 					cur := mode.Get()
 					busy := saving.Get()
@@ -2256,7 +2257,7 @@ func (a *App) securityPreferencesPage(wide func() bool) {
 								if cur != o.key {
 									return
 								}
-								iui.CheckCircleIcon.Element(20).Style(s.Of(
+								iui.FilledGlyphIcon(icons.MaterialCheckCircle).Element(20).Style(s.Of(
 									s.Width(20), s.Height(20), s.TextColor(iui.Primary),
 								))
 							},
@@ -2285,9 +2286,9 @@ func authorizedAppTitle(app network.AuthorizedApp) string {
 // authorizedAppVisual picks the glyph and ink for one authorized app type.
 func authorizedAppVisual(t int) (iui.Icon, s.Color) {
 	if t == network.AuthorizedAppTypeOidc {
-		return iui.VerifiedIcon, iui.Primary
+		return iui.FilledGlyphIcon(icons.MaterialVerified), iui.Primary
 	}
-	return iui.KeyIcon, iui.Info
+	return iui.GlyphIcon(icons.MaterialKey), iui.Info
 }
 
 // authorizedAppMeta describes the app's last activity.
@@ -2330,7 +2331,7 @@ func authorizedAppCard(c *ui.Context, app network.AuthorizedApp, onRevoke func()
 		securityActions(func() {
 			securityActionButton(
 				securityActionLabel(locales.Deauthorize(), title),
-				locales.Deauthorize(), iui.LogoutIcon, true, onRevoke,
+				locales.Deauthorize(), iui.GlyphIcon(icons.MaterialLogout), true, onRevoke,
 			)
 		})
 	})
@@ -2412,11 +2413,11 @@ func (a *App) authorizedAppsPage(wide func() bool) {
 		)
 	}
 
-	a.securityShell(locales.AuthorizedApps(), iui.VerifiedIcon, func() {
-		headerIcon(locales.Refresh(), iui.RefreshIcon, func() { load(0, false) })
+	a.securityShell(locales.AuthorizedApps(), iui.FilledGlyphIcon(icons.MaterialVerified), func() {
+		headerIcon(locales.Refresh(), iui.GlyphIcon(icons.MaterialRefresh), func() { load(0, false) })
 	}, func() {
 		if !canFetch {
-			a.securitySignIn(iui.VerifiedIcon, locales.AuthorizedAppsDescription())
+			a.securitySignIn(iui.FilledGlyphIcon(icons.MaterialVerified), locales.AuthorizedAppsDescription())
 			return
 		}
 		securityScroll(func() {
@@ -2429,7 +2430,7 @@ func (a *App) authorizedAppsPage(wide func() bool) {
 			})
 			securityListBody(func() (bool, string, bool, func()) {
 				return loading.Get(), errMsg.Get(), len(items.Get()) == 0, func() { load(0, false) }
-			}, iui.VerifiedIcon, locales.AuthorizedAppsEmpty(), locales.AuthorizedAppsDescription(), func() {
+			}, iui.FilledGlyphIcon(icons.MaterialVerified), locales.AuthorizedAppsEmpty(), locales.AuthorizedAppsDescription(), func() {
 				for _, app := range items.Get() {
 					grant := app
 					authorizedAppCard(c, grant, func() {
@@ -2490,15 +2491,15 @@ func apiKeyMeta(c *ui.Context, k network.APIKey) string {
 func apiKeyCard(c *ui.Context, k network.APIKey, onRotate, onRevoke func()) {
 	title := apiKeyTitle(k)
 	securityCard(func() {
-		securityRowHead(iui.KeyIcon, iui.Secondary, title, apiKeyMeta(c, k), nil)
+		securityRowHead(iui.GlyphIcon(icons.MaterialKey), iui.Secondary, title, apiKeyMeta(c, k), nil)
 		securityActions(func() {
 			securityActionButton(
 				securityActionLabel(locales.ApiKeyRotate(), title),
-				locales.ApiKeyRotate(), iui.SyncAltIcon, false, onRotate,
+				locales.ApiKeyRotate(), iui.GlyphIcon(icons.MaterialSyncAlt), false, onRotate,
 			)
 			securityActionButton(
 				securityActionLabel(locales.ApiKeyRevoke(), title),
-				locales.ApiKeyRevoke(), iui.KeyOffIcon, true, onRevoke,
+				locales.ApiKeyRevoke(), iui.GlyphIcon(icons.MaterialKeyOff), true, onRevoke,
 			)
 		})
 	})
@@ -2629,20 +2630,20 @@ func (a *App) apiKeysPage(wide func() bool) {
 		)
 	}
 
-	a.securityShell(locales.ApiKeys(), iui.KeyIcon, func() {
-		headerIcon(locales.Refresh(), iui.RefreshIcon, load)
+	a.securityShell(locales.ApiKeys(), iui.GlyphIcon(icons.MaterialKey), func() {
+		headerIcon(locales.Refresh(), iui.GlyphIcon(icons.MaterialRefresh), load)
 		if canFetch {
-			headerIcon(locales.Create(), iui.AddIcon, openNew)
+			headerIcon(locales.Create(), iui.GlyphIcon(icons.MaterialAdd), openNew)
 		}
 	}, func() {
 		if !canFetch {
-			a.securitySignIn(iui.KeyIcon, locales.ApiKeysDescription())
+			a.securitySignIn(iui.GlyphIcon(icons.MaterialKey), locales.ApiKeysDescription())
 			return
 		}
 		securityScroll(func() {
 			securityListBody(func() (bool, string, bool, func()) {
 				return loading.Get(), errMsg.Get(), len(items.Get()) == 0, load
-			}, iui.KeyIcon, locales.ApiKeysEmpty(), locales.ApiKeysDescription(), func() {
+			}, iui.GlyphIcon(icons.MaterialKey), locales.ApiKeysEmpty(), locales.ApiKeysDescription(), func() {
 				for _, key := range items.Get() {
 					k := key
 					apiKeyCard(c, k,

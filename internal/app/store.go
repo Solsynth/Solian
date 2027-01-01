@@ -12,6 +12,7 @@ import (
 	"solian/locales"
 
 	"src.solsynth.dev/islandui/iuf/blueprints/iui"
+	"src.solsynth.dev/islandui/iuf/icons"
 	s "src.solsynth.dev/islandui/iuf/style"
 	"src.solsynth.dev/islandui/iuf/ui"
 )
@@ -428,10 +429,10 @@ func (a *App) storePage(wide func() bool) {
 		s.Width(s.Fill), s.Height(s.Fill), s.Background(iui.Base100),
 	))
 	page.Children(func() {
-		a.subPageHeader(locales.StoreTitle(), iui.StorefrontIcon, func() {
+		a.subPageHeader(locales.StoreTitle(), iui.GlyphIcon(icons.MaterialStorefront), func() {
 			ui.Show(func() bool { return canFetch }, func() {
 				ui.Row().Style(s.Of(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(2))).Children(func() {
-					headerIcon(locales.GiftSubscriptions(), iui.CardGiftcardIcon, func() {
+					headerIcon(locales.GiftSubscriptions(), iui.GlyphIcon(icons.MaterialCardGiftcard), func() {
 						if g := group.Peek(); g != nil {
 							tiers := storeWalletTiers(*g, true)
 							if len(tiers) > 0 {
@@ -445,8 +446,8 @@ func (a *App) storePage(wide func() bool) {
 						giftMessage.Set("")
 						giftOpen.Set(true)
 					})
-					headerIcon(locales.StoreBilling(), iui.DescriptionIcon, openBilling)
-					headerIcon(locales.Refresh(), iui.RefreshIcon, load)
+					headerIcon(locales.StoreBilling(), iui.GlyphIcon(icons.MaterialDescription), openBilling)
+					headerIcon(locales.Refresh(), iui.GlyphIcon(icons.MaterialRefresh), load)
 				})
 			})
 		})
@@ -458,7 +459,7 @@ func (a *App) storePage(wide func() bool) {
 					ui.Column().Style(s.Of(s.Width(s.Fill), s.Padding(4, 0, 32, 24), s.Gap(14))).Children(func() {
 						if !canFetch {
 							iui.EmptyState(iui.EmptyStateOptions{
-								Icon:  iui.StorefrontIcon,
+								Icon:  iui.GlyphIcon(icons.MaterialStorefront),
 								Title: locales.SignIn(),
 								Body:  locales.StellarProgramAbout(),
 								Action: func() {
@@ -476,7 +477,7 @@ func (a *App) storePage(wide func() bool) {
 								iui.LoadingSkeleton(iui.SkeletonOptions{Variant: iui.SkeletonFeed, Rows: 4})
 							case errMsg.Get() != "" && group.Get() == nil:
 								iui.EmptyState(iui.EmptyStateOptions{
-									Icon:  iui.WarningIcon,
+									Icon:  iui.GlyphIcon(icons.MaterialWarning),
 									Title: locales.FailedLoad(),
 									Body:  errMsg.Get(),
 									Action: func() {
@@ -558,7 +559,7 @@ func (a *App) storePage(wide func() bool) {
 								}
 								// Utility tiles.
 								ui.Column().Style(s.Of(s.Width(s.Fill), s.Gap(8))).Children(func() {
-									a.storeUtilityRow(iui.CardGiftcardIcon, locales.GiftSubscriptions(), locales.PurchaseAGift(), func() {
+									a.storeUtilityRow(iui.GlyphIcon(icons.MaterialCardGiftcard), locales.GiftSubscriptions(), locales.PurchaseAGift(), func() {
 										tiers := storeWalletTiers(g, true)
 										if len(tiers) > 0 {
 											giftTier.Set(tiers[0].Identifier)
@@ -570,7 +571,7 @@ func (a *App) storePage(wide func() bool) {
 										giftMessage.Set("")
 										giftOpen.Set(true)
 									})
-									a.storeUtilityRow(iui.DescriptionIcon, locales.StoreBilling(), locales.StoreBillingDescription(), openBilling)
+									a.storeUtilityRow(iui.GlyphIcon(icons.MaterialDescription), locales.StoreBilling(), locales.StoreBillingDescription(), openBilling)
 								})
 							}
 						})
@@ -976,7 +977,7 @@ func (a *App) storeMembershipCard(g network.SubscriptionGroup, now time.Time, ca
 				s.Background(iui.Primary.Alpha(0.16)), s.Align(s.Center), s.Justify(s.Center),
 			))
 			box.Children(func() {
-				iui.WorkspacePremiumIcon.Element(24).Style(s.Of(s.Width(24), s.Height(24), s.TextColor(iui.Primary)))
+				iui.GlyphIcon(icons.MaterialWorkspacePremium).Element(24).Style(s.Of(s.Width(24), s.Height(24), s.TextColor(iui.Primary)))
 			})
 			ui.Column().Style(s.Of(s.Grow(1), s.MinWidth(0), s.Gap(2))).Children(func() {
 				ui.Text(locales.StellarProgram()).Style(s.Of(
@@ -1004,7 +1005,7 @@ func (a *App) storeMembershipCard(g network.SubscriptionGroup, now time.Time, ca
 				meta = locales.StoreExpiresAt(absoluteTime(ui.Current().Locale(), *cur.Subscription.EndedAt))
 			}
 			if meta != "" {
-				a.actionLogMeta(iui.ScheduleIcon, meta)
+				a.actionLogMeta(iui.GlyphIcon(icons.MaterialSchedule), meta)
 			}
 			wallet := cur.Subscription.PaymentMethod == nil || *cur.Subscription.PaymentMethod == "solian.wallet"
 			if wallet {
@@ -1205,7 +1206,7 @@ func (a *App) storeBillingRow(c *ui.Context, rec network.BillingRecord) {
 				ui.Text(locales.Details()).Style(s.Of(
 					s.Font(iui.FontSans), s.FontSize(12), s.FontWeight(s.Semibold), s.TextColor(iui.Primary),
 				))
-				iui.ChevronRightIcon.Element(14).Style(s.Of(s.Width(14), s.Height(14), s.TextColor(iui.Primary)))
+				iui.GlyphIcon(icons.MaterialChevronRight).Element(14).Style(s.Of(s.Width(14), s.Height(14), s.TextColor(iui.Primary)))
 			})
 		}
 	})

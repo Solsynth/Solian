@@ -9,6 +9,7 @@ import (
 	"solian/locales"
 
 	"src.solsynth.dev/islandui/iuf/blueprints/iui"
+	"src.solsynth.dev/islandui/iuf/icons"
 	s "src.solsynth.dev/islandui/iuf/style"
 	"src.solsynth.dev/islandui/iuf/ui"
 )
@@ -259,12 +260,12 @@ func (a *App) chatGroupsPage(wide func() bool) {
 		s.Width(s.Fill), s.Height(s.Fill), s.Background(iui.Base100),
 	))
 	page.Children(func() {
-		a.subPageHeader(locales.ChatGroups(), iui.FolderIcon, func() {
+		a.subPageHeader(locales.ChatGroups(), iui.GlyphIcon(icons.MaterialFolder), func() {
 			if !canFetch {
 				return
 			}
-			headerIcon(locales.ChatGroupCreate(), iui.AddIcon, func() { openEditor(nil) })
-			headerIcon(locales.Refresh(), iui.RefreshIcon, func() { load(false) })
+			headerIcon(locales.ChatGroupCreate(), iui.GlyphIcon(icons.MaterialAdd), func() { openEditor(nil) })
+			headerIcon(locales.Refresh(), iui.GlyphIcon(icons.MaterialRefresh), func() { load(false) })
 		})
 
 		host := ui.Box().Style(s.Of(s.Grow(1), s.Width(s.Fill), s.MinHeight(0), s.Align(s.Center)))
@@ -272,7 +273,7 @@ func (a *App) chatGroupsPage(wide func() bool) {
 			feedColumn(func() {
 				if !canFetch {
 					iui.EmptyState(iui.EmptyStateOptions{
-						Icon:  iui.FolderIcon,
+						Icon:  iui.GlyphIcon(icons.MaterialFolder),
 						Title: locales.ChatSignInTitle(),
 						Body:  locales.ChatSignInBody(),
 						Action: func() {
@@ -292,7 +293,7 @@ func (a *App) chatGroupsPage(wide func() bool) {
 								iui.LoadingSkeleton(iui.SkeletonOptions{Variant: iui.SkeletonFeed, Rows: 3})
 							case loadErr.Get() != "":
 								iui.EmptyState(iui.EmptyStateOptions{
-									Icon:  iui.WarningIcon,
+									Icon:  iui.GlyphIcon(icons.MaterialWarning),
 									Title: locales.FailedLoad(),
 									Body:  loadErr.Get(),
 									Action: func() {
@@ -306,7 +307,7 @@ func (a *App) chatGroupsPage(wide func() bool) {
 								groupList := sortedChatGroups(groups.Get())
 								if len(groupList) == 0 {
 									iui.EmptyState(iui.EmptyStateOptions{
-										Icon:  iui.FolderIcon,
+										Icon:  iui.GlyphIcon(icons.MaterialFolder),
 										Title: locales.ChatGroupsEmpty(),
 										Action: func() {
 											iui.ButtonPrimary(locales.ChatGroupCreate(), iui.ButtonOptions{
@@ -337,13 +338,13 @@ func (a *App) chatGroupsPage(wide func() bool) {
 											s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(2), s.NoShrink(true),
 										)).Children(func() {
 											editLabel := locales.Edit() + " · " + g.Name
-											iui.IconButton(editLabel, iui.EditIcon, iui.ButtonOptions{
+											iui.IconButton(editLabel, iui.GlyphIcon(icons.MaterialEdit), iui.ButtonOptions{
 												Size:    iui.SizeSmall,
 												Tooltip: editLabel,
 												OnClick: func() { openEditor(&g) },
 											})
 											deleteLabel := locales.Delete() + " · " + g.Name
-											iui.IconButton(deleteLabel, iui.DeleteIcon, iui.ButtonOptions{
+											iui.IconButton(deleteLabel, iui.GlyphIcon(icons.MaterialDelete), iui.ButtonOptions{
 												Size:    iui.SizeSmall,
 												Tooltip: deleteLabel,
 												OnClick: func() {
@@ -459,7 +460,7 @@ func (a *App) chatGroupsPage(wide func() bool) {
 								swatch.OnClick(func() { editorColor.Set(colorHex) })
 								swatch.Children(func() {
 									if selected {
-										iui.CheckIcon.Element(16).Style(s.Of(
+										iui.GlyphIcon(icons.MaterialCheck).Element(16).Style(s.Of(
 											s.Width(16), s.Height(16), s.TextColor(s.Hex("#ffffff")),
 										))
 									}
@@ -593,7 +594,7 @@ func moveOption(label string, group *network.ChatGroup, selected bool, onClick f
 				s.Align(s.Center), s.Justify(s.Center), s.Background(iui.Base200.Alpha(0.70)),
 			))
 			mark.Children(func() {
-				iui.FolderIcon.Element(17).Style(s.Of(
+				iui.GlyphIcon(icons.MaterialFolder).Element(17).Style(s.Of(
 					s.Width(17), s.Height(17), s.TextColor(iui.Dim),
 				))
 			})
@@ -603,7 +604,7 @@ func moveOption(label string, group *network.ChatGroup, selected bool, onClick f
 			s.TextColor(iui.BaseContent), s.Grow(1), s.SingleLine(true),
 		))
 		if selected {
-			iui.CheckIcon.Element(18).Style(s.Of(
+			iui.GlyphIcon(icons.MaterialCheck).Element(18).Style(s.Of(
 				s.Width(18), s.Height(18), s.TextColor(iui.Primary),
 			))
 		}

@@ -11,6 +11,7 @@ import (
 	"solian/locales"
 
 	"src.solsynth.dev/islandui/iuf/blueprints/iui"
+	"src.solsynth.dev/islandui/iuf/icons"
 	s "src.solsynth.dev/islandui/iuf/style"
 	"src.solsynth.dev/islandui/iuf/ui"
 	"src.solsynth.dev/islandui/iuf/ui/richtext"
@@ -96,14 +97,14 @@ func composeToolbarActions(a *App, st *composeState) []iui.RichTextToolbarAction
 	return []iui.RichTextToolbarAction{
 		{
 			Label: locales.AttachFiles(),
-			Icon:  iui.AttachFileIcon,
+			Icon:  iui.GlyphIcon(icons.MaterialAttachFile),
 			OnClick: func() {
 				a.pickAndAttach(ui.Current(), st.attachments, "post", nil)
 			},
 		},
 		{
 			Label:  locales.Stickers(),
-			Icon:   iui.StickerIcon,
+			Icon:   iui.GlyphIcon(icons.MaterialStickyNote2),
 			Active: func() bool { return st.stickersOpen.Get() },
 			OnClick: func() {
 				st.stickersOpen.Set(!st.stickersOpen.Peek())
@@ -463,11 +464,11 @@ func (a *App) articleComposePage(wide func() bool) {
 	))
 	page.Children(func() {
 		ui.Show(func() bool { return !zen.Get() }, func() {
-			a.subPageHeader(locales.ComposeArticleTitle(), iui.ArticleIcon, func() {
-				headerIcon(locales.ComposePreview(), iui.PreviewIcon, func() {
+			a.subPageHeader(locales.ComposeArticleTitle(), iui.GlyphIcon(icons.MaterialArticle), func() {
+				headerIcon(locales.ComposePreview(), iui.GlyphIcon(icons.MaterialPreview), func() {
 					preview.Set(!preview.Peek())
 				})
-				headerIcon(locales.ComposeArticleZen(), iui.OpenInFullIcon, func() {
+				headerIcon(locales.ComposeArticleZen(), iui.GlyphIcon(icons.MaterialOpenInFull), func() {
 					zen.Set(true)
 				})
 				a.composePublishButton(st, locales.ComposePublish(), iui.SizeSmall, func() { a.popRoute() })
@@ -544,7 +545,7 @@ func (a *App) articleComposePage(wide func() bool) {
 					s.Enter(s.Opacity(0), s.Y(-8)), s.Exit(s.Opacity(0), s.Y(-8)),
 				))
 				floating.Children(func() {
-					headerIcon(locales.ComposePreview(), iui.PreviewIcon, func() {
+					headerIcon(locales.ComposePreview(), iui.GlyphIcon(icons.MaterialPreview), func() {
 						preview.Set(!preview.Peek())
 					})
 					exit := iui.Button(locales.ComposeArticleExitZen(), iui.ButtonOptions{
@@ -552,7 +553,7 @@ func (a *App) articleComposePage(wide func() bool) {
 						OnClick: func() { zen.Set(false) },
 					})
 					exit.Children(func() {
-						iui.CloseFullscreenIcon.Element(16).Style(s.Of(s.Width(16), s.Height(16)))
+						iui.GlyphIcon(icons.MaterialCloseFullscreen).Element(16).Style(s.Of(s.Width(16), s.Height(16)))
 						ui.Text(locales.ComposeArticleExitZen())
 					})
 				})
@@ -593,7 +594,7 @@ func (a *App) articlePreviewPane(st *composeState, card bool) {
 					md := strings.TrimSpace(st.doc.Text().Markdown())
 					if md == "" {
 						iui.EmptyState(iui.EmptyStateOptions{
-							Icon:  iui.PreviewIcon,
+							Icon:  iui.GlyphIcon(icons.MaterialPreview),
 							Title: locales.ComposePreviewEmpty(),
 						})
 						return
@@ -661,9 +662,9 @@ func (a *App) composeMenuView(c *ui.Context) {
 						})
 					})
 				}
-				option(locales.ComposeOptionPost(), locales.ComposeOptionPostDesc(), iui.EditIcon, a.openMomentCompose)
-				option(locales.ComposeOptionLink(), locales.ComposeOptionLinkDesc(), iui.LinkIcon, a.openLinkCompose)
-				option(locales.ComposeOptionArticle(), locales.ComposeOptionArticleDesc(), iui.ArticleIcon, a.openArticleCompose)
+				option(locales.ComposeOptionPost(), locales.ComposeOptionPostDesc(), iui.GlyphIcon(icons.MaterialEdit), a.openMomentCompose)
+				option(locales.ComposeOptionLink(), locales.ComposeOptionLinkDesc(), iui.GlyphIcon(icons.MaterialLink), a.openLinkCompose)
+				option(locales.ComposeOptionArticle(), locales.ComposeOptionArticleDesc(), iui.GlyphIcon(icons.MaterialArticle), a.openArticleCompose)
 			})
 		})
 	})
@@ -687,7 +688,7 @@ func (a *App) composePostPage(wide func() bool) {
 		s.Width(s.Fill), s.Height(s.Fill), s.Background(iui.Base100),
 	))
 	page.Children(func() {
-		a.subPageHeader(locales.ComposeMomentTitle(), iui.NotesIcon, func() {
+		a.subPageHeader(locales.ComposeMomentTitle(), iui.GlyphIcon(icons.MaterialNotes), func() {
 			a.composePublishButton(st, locales.ComposePublish(), iui.SizeSmall, func() {
 				a.popRoute()
 			})
@@ -798,12 +799,12 @@ func (a *App) momentOverlay() {
 					s.Background(iui.Base200),
 				))
 				head.Children(func() {
-					iui.NotesIcon.Element(18).Style(s.Of(s.Width(18), s.Height(18), s.TextColor(iui.Primary), s.NoShrink(true)))
+					iui.GlyphIcon(icons.MaterialNotes).Element(18).Style(s.Of(s.Width(18), s.Height(18), s.TextColor(iui.Primary), s.NoShrink(true)))
 					ui.Text(locales.ComposeMomentTitle()).Style(s.Of(
 						s.Font(iui.FontSans), s.FontSize(14), s.FontWeight(s.Semibold),
 						s.TextColor(iui.BaseContent), s.Grow(1), s.MinWidth(0), s.SingleLine(true),
 					))
-					composeCompactIcon(locales.ComposeMinimize(), iui.MinimizeIcon, func() {
+					composeCompactIcon(locales.ComposeMinimize(), iui.GlyphIcon(icons.MaterialMinimize), func() {
 						a.compose.momentMin.Set(!a.compose.momentMin.Peek())
 					})
 					expand := ui.ButtonBase().Label(locales.ComposeExpand()).Tooltip(locales.ComposeExpand()).
@@ -822,9 +823,9 @@ func (a *App) momentOverlay() {
 					})
 					expand.Children(func() {
 						ui.Dynamic(func() {
-							icon := iui.OpenInFullIcon
+							icon := iui.GlyphIcon(icons.MaterialOpenInFull)
 							if a.compose.momentExpanded.Get() {
-								icon = iui.CloseFullscreenIcon
+								icon = iui.GlyphIcon(icons.MaterialCloseFullscreen)
 							}
 							icon.Element(18).Style(s.Of(s.Width(18), s.Height(18), s.TextColor(iui.BaseContent)))
 						})
@@ -832,7 +833,7 @@ func (a *App) momentOverlay() {
 					a.composePublishButton(st, locales.ComposePublish(), iui.SizeXSmall, func() {
 						a.compose.momentOpen.Set(false)
 					})
-					composeCompactIcon(locales.Close(), iui.CloseIcon, func() {
+					composeCompactIcon(locales.Close(), iui.GlyphIcon(icons.MaterialClose), func() {
 						a.compose.momentOpen.Set(false)
 					})
 				})
@@ -900,11 +901,11 @@ func (a *App) linkComposeView() {
 				s.Align(s.Center),
 			))
 			head.Children(func() {
-				iui.LinkIcon.Element(19).Style(s.Of(s.Width(19), s.Height(19), s.TextColor(iui.Primary), s.NoShrink(true)))
+				iui.GlyphIcon(icons.MaterialLink).Element(19).Style(s.Of(s.Width(19), s.Height(19), s.TextColor(iui.Primary), s.NoShrink(true)))
 				ui.Text(locales.ComposeLinkTitle()).Style(s.Of(
 					s.FontSize(15), s.FontWeight(s.Semibold), s.TextColor(iui.BaseContent), s.Grow(1),
 				))
-				composeCompactIcon(locales.Close(), iui.CloseIcon, func() { a.compose.linkOpen.Set(false) })
+				composeCompactIcon(locales.Close(), iui.GlyphIcon(icons.MaterialClose), func() { a.compose.linkOpen.Set(false) })
 			})
 			body := ui.Column().Style(s.Of(
 				s.Width(s.Fill), s.Padding(16, 20), s.Gap(12),

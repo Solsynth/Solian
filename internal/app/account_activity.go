@@ -9,6 +9,7 @@ import (
 	"solian/locales"
 
 	"src.solsynth.dev/islandui/iuf/blueprints/iui"
+	"src.solsynth.dev/islandui/iuf/icons"
 	s "src.solsynth.dev/islandui/iuf/style"
 	"src.solsynth.dev/islandui/iuf/ui"
 )
@@ -26,41 +27,41 @@ func actionLogStyle(action string) (iui.Icon, s.Color) {
 	a := strings.ToLower(action)
 	switch {
 	case strings.Contains(a, "login"):
-		return iui.LoginIcon, iui.Primary
+		return iui.GlyphIcon(icons.MaterialLogin), iui.Primary
 	case strings.Contains(a, "logout"):
-		return iui.LogoutIcon, iui.Secondary
+		return iui.GlyphIcon(icons.MaterialLogout), iui.Secondary
 	case strings.Contains(a, "register"):
-		return iui.PersonAddIcon, iui.Info
+		return iui.GlyphIcon(icons.MaterialPersonAdd), iui.Info
 	case strings.Contains(a, "password"):
-		return iui.PasswordIcon, iui.Secondary
+		return iui.GlyphIcon(icons.MaterialPassword), iui.Secondary
 	case strings.Contains(a, "email"):
-		return iui.MailIcon, iui.Primary
+		return iui.GlyphIcon(icons.MaterialMail), iui.Primary
 	case strings.Contains(a, "sms"):
-		return iui.NotificationsIcon, iui.Primary
+		return iui.GlyphIcon(icons.MaterialNotifications), iui.Primary
 	case strings.Contains(a, "totp") || strings.Contains(a, "auth"):
-		return iui.LockIcon, iui.Primary
+		return iui.GlyphIcon(icons.MaterialLock), iui.Primary
 	case strings.Contains(a, "delete"):
-		return iui.DeleteIcon, iui.Error
+		return iui.GlyphIcon(icons.MaterialDelete), iui.Error
 	case strings.Contains(a, "error") || strings.Contains(a, "fail"):
-		return iui.WarningIcon, iui.Error
+		return iui.GlyphIcon(icons.MaterialWarning), iui.Error
 	case strings.Contains(a, "update") || strings.Contains(a, "edit"):
-		return iui.EditIcon, iui.Dim
+		return iui.GlyphIcon(icons.MaterialEdit), iui.Dim
 	case strings.Contains(a, "create"):
-		return iui.AddCircleIcon, iui.Info
+		return iui.GlyphIcon(icons.MaterialAddCircle), iui.Info
 	case strings.Contains(a, "device"):
-		return iui.KeyIcon, iui.Secondary
+		return iui.GlyphIcon(icons.MaterialKey), iui.Secondary
 	case strings.Contains(a, "session"):
-		return iui.ViewIcon, iui.Secondary
+		return iui.GlyphIcon(icons.MaterialVisibility), iui.Secondary
 	case strings.Contains(a, "oauth") || strings.Contains(a, "connect"):
-		return iui.LinkIcon, iui.Primary
+		return iui.GlyphIcon(icons.MaterialLink), iui.Primary
 	case strings.Contains(a, "revoke"):
-		return iui.CloseIcon, iui.Error
+		return iui.GlyphIcon(icons.MaterialClose), iui.Error
 	case strings.Contains(a, "verify") || strings.Contains(a, "enable"):
-		return iui.VerifiedIcon, iui.Success
+		return iui.FilledGlyphIcon(icons.MaterialVerified), iui.Success
 	case strings.Contains(a, "disable"):
-		return iui.LockIcon, iui.Warning
+		return iui.GlyphIcon(icons.MaterialLock), iui.Warning
 	}
-	return iui.ScheduleIcon, iui.Dim
+	return iui.GlyphIcon(icons.MaterialSchedule), iui.Dim
 }
 
 // actionLogsPage renders Solian's ActionLogsScreen: the account activity log
@@ -143,8 +144,8 @@ func (a *App) actionLogsPage(wide func() bool) {
 		s.Width(s.Fill), s.Height(s.Fill), s.Background(iui.Base100),
 	))
 	page.Children(func() {
-		a.subPageHeader(locales.ActionLogs(), iui.ScheduleIcon, func() {
-			headerIcon(locales.Refresh(), iui.RefreshIcon, func() { load(0, false) })
+		a.subPageHeader(locales.ActionLogs(), iui.GlyphIcon(icons.MaterialSchedule), func() {
+			headerIcon(locales.Refresh(), iui.GlyphIcon(icons.MaterialRefresh), func() { load(0, false) })
 		})
 
 		host := ui.Box().Style(s.Of(s.Grow(1), s.Width(s.Fill), s.MinHeight(0), s.Align(s.Center)))
@@ -152,7 +153,7 @@ func (a *App) actionLogsPage(wide func() bool) {
 			feedColumn(func() {
 				if !canFetch {
 					iui.EmptyState(iui.EmptyStateOptions{
-						Icon:  iui.ScheduleIcon,
+						Icon:  iui.GlyphIcon(icons.MaterialSchedule),
 						Title: locales.SignIn(),
 						Body:  locales.ActionLogsSignInBody(),
 						Action: func() {
@@ -180,7 +181,7 @@ func (a *App) actionLogsPage(wide func() bool) {
 								iui.LoadingSkeleton(iui.SkeletonOptions{Variant: iui.SkeletonFeed, Rows: 4})
 							case errMsg.Get() != "":
 								iui.EmptyState(iui.EmptyStateOptions{
-									Icon:  iui.WarningIcon,
+									Icon:  iui.GlyphIcon(icons.MaterialWarning),
 									Title: locales.FailedLoad(),
 									Body:  errMsg.Get(),
 									Action: func() {
@@ -192,7 +193,7 @@ func (a *App) actionLogsPage(wide func() bool) {
 								})
 							case len(items.Get()) == 0:
 								iui.EmptyState(iui.EmptyStateOptions{
-									Icon:  iui.ScheduleIcon,
+									Icon:  iui.GlyphIcon(icons.MaterialSchedule),
 									Title: locales.NoActionLogs(),
 								})
 							default:
@@ -253,12 +254,12 @@ func (a *App) actionLogCard(c *ui.Context, now time.Time, log network.ActionLog)
 						parts = append(parts, log.Location.Country)
 					}
 					if len(parts) > 0 {
-						a.actionLogMeta(iui.LocationIcon, strings.Join(parts, ", "))
+						a.actionLogMeta(iui.GlyphIcon(icons.MaterialLocationOn), strings.Join(parts, ", "))
 					}
 				}
-				a.actionLogMeta(iui.ScheduleIcon, absoluteTime(c.Locale(), log.CreatedAt))
+				a.actionLogMeta(iui.GlyphIcon(icons.MaterialSchedule), absoluteTime(c.Locale(), log.CreatedAt))
 				if ip := strings.TrimSpace(derefString(log.IPAddress)); ip != "" {
-					a.actionLogMeta(iui.GlobeIcon, ip)
+					a.actionLogMeta(iui.GlyphIcon(icons.MaterialTravelExplore), ip)
 				}
 			})
 		})
@@ -287,15 +288,15 @@ func derefString(p *string) string {
 func punishmentStyle(t int) (iui.Icon, s.Color, string) {
 	switch t {
 	case network.PunishmentTypeBlockLogin:
-		return iui.LockIcon, iui.Error, locales.PunishmentTypeBlockLogin()
+		return iui.GlyphIcon(icons.MaterialLock), iui.Error, locales.PunishmentTypeBlockLogin()
 	case network.PunishmentTypeDisableAccount:
-		return iui.AccountCircleIcon, iui.Accent, locales.PunishmentTypeDisableAccount()
+		return iui.GlyphIcon(icons.MaterialAccountCircle), iui.Accent, locales.PunishmentTypeDisableAccount()
 	case network.PunishmentTypeStrike:
-		return iui.WarningIcon, iui.Warning, locales.PunishmentTypeStrike()
+		return iui.GlyphIcon(icons.MaterialWarning), iui.Warning, locales.PunishmentTypeStrike()
 	case network.PunishmentTypePermissionModification:
-		return iui.BlockIcon, iui.Info, locales.PunishmentTypePermissionModification()
+		return iui.GlyphIcon(icons.MaterialBlock), iui.Info, locales.PunishmentTypePermissionModification()
 	default:
-		return iui.WarningIcon, iui.Warning, locales.Punishment()
+		return iui.GlyphIcon(icons.MaterialWarning), iui.Warning, locales.Punishment()
 	}
 }
 
@@ -343,20 +344,20 @@ func (a *App) punishmentsPage(wide func() bool) {
 		s.Width(s.Fill), s.Height(s.Fill), s.Background(iui.Base100),
 	))
 	page.Children(func() {
-		a.subPageHeader(locales.Punishments(), iui.BlockIcon, func() {
+		a.subPageHeader(locales.Punishments(), iui.GlyphIcon(icons.MaterialBlock), func() {
 			if a.punishmentAdminAllowed() {
-				headerIcon(punishmentText("createPunishment"), iui.AddIcon, func() {
+				headerIcon(punishmentText("createPunishment"), iui.GlyphIcon(icons.MaterialAdd), func() {
 					a.openPunishmentCreate(pd, c, "")
 				})
 			}
-			headerIcon(locales.Refresh(), iui.RefreshIcon, load)
+			headerIcon(locales.Refresh(), iui.GlyphIcon(icons.MaterialRefresh), load)
 		})
 		host := ui.Box().Style(s.Of(s.Grow(1), s.Width(s.Fill), s.MinHeight(0), s.Align(s.Center)))
 		host.Children(func() {
 			feedColumn(func() {
 				if !canFetch {
 					iui.EmptyState(iui.EmptyStateOptions{
-						Icon:  iui.BlockIcon,
+						Icon:  iui.GlyphIcon(icons.MaterialBlock),
 						Title: locales.SignIn(),
 						Body:  locales.PunishmentsSignInBody(),
 						Action: func() {
@@ -376,7 +377,7 @@ func (a *App) punishmentsPage(wide func() bool) {
 								iui.LoadingSkeleton(iui.SkeletonOptions{Variant: iui.SkeletonFeed, Rows: 4})
 							case errMsg.Get() != "":
 								iui.EmptyState(iui.EmptyStateOptions{
-									Icon:  iui.WarningIcon,
+									Icon:  iui.GlyphIcon(icons.MaterialWarning),
 									Title: locales.FailedLoad(),
 									Body:  errMsg.Get(),
 									Action: func() {
@@ -388,7 +389,7 @@ func (a *App) punishmentsPage(wide func() bool) {
 								})
 							case len(items.Get()) == 0:
 								iui.EmptyState(iui.EmptyStateOptions{
-									Icon:  iui.BlockIcon,
+									Icon:  iui.GlyphIcon(icons.MaterialBlock),
 									Title: locales.NoPunishmentsFound(),
 								})
 							default:
@@ -444,7 +445,7 @@ func (a *App) punishmentCard(c *ui.Context, now time.Time, p network.Punishment)
 					ui.Text("#" + shortID).Style(s.Of(
 						s.Font(iui.FontMono), s.FontSize(10.5), s.TextColor(iui.Dim),
 					))
-					iui.CopyIcon.Element(11).Style(s.Of(s.Width(11), s.Height(11), s.TextColor(iui.Dim)))
+					iui.GlyphIcon(icons.MaterialContentCopy).Element(11).Style(s.Of(s.Width(11), s.Height(11), s.TextColor(iui.Dim)))
 				})
 				ui.Text(absoluteTime(c.Locale(), p.CreatedAt)).Style(s.Of(
 					s.Font(iui.FontSans), s.FontSize(12), s.TextColor(iui.Dim),
@@ -477,7 +478,7 @@ func (a *App) punishmentCard(c *ui.Context, now time.Time, p network.Punishment)
 					text = locales.LessThanHourRemaining()
 				}
 			}
-			a.actionLogMeta(iui.ScheduleIcon, text)
+			a.actionLogMeta(iui.GlyphIcon(icons.MaterialSchedule), text)
 			if !expired {
 				ui.Text(locales.PunishmentExpiresAtTime(absoluteTime(c.Locale(), *p.ExpiredAt))).Style(s.Of(
 					s.Font(iui.FontSans), s.FontSize(11), s.TextColor(iui.Dim), s.Padding(0, 16),
@@ -539,7 +540,7 @@ func (a *App) accountSettingsPage(wide func() bool) {
 		s.Width(s.Fill), s.Height(s.Fill), s.Background(iui.Base100),
 	))
 	page.Children(func() {
-		a.subPageHeader(locales.AccountSettings(), iui.ManageAccountsIcon, nil)
+		a.subPageHeader(locales.AccountSettings(), iui.GlyphIcon(icons.MaterialManageAccounts), nil)
 		host := ui.Box().Style(s.Of(s.Grow(1), s.Width(s.Fill), s.MinHeight(0), s.Align(s.Center)))
 		host.Children(func() {
 			col := ui.Column().Style(s.Of(
@@ -551,7 +552,7 @@ func (a *App) accountSettingsPage(wide func() bool) {
 					ui.Column().Style(s.Of(s.Width(s.Fill), s.Gap(16), s.Padding(4, 0, 32, 0))).Children(func() {
 						if !authed {
 							iui.EmptyState(iui.EmptyStateOptions{
-								Icon:  iui.ManageAccountsIcon,
+								Icon:  iui.GlyphIcon(icons.MaterialManageAccounts),
 								Title: locales.SignIn(),
 								Body:  locales.AccountSettingsDescription(),
 								Action: func() {
@@ -590,7 +591,7 @@ func (a *App) accountSettingsPage(wide func() bool) {
 						settingsSection(locales.AccountPublishingTitle(), func() {
 							iui.SegmentedList([]iui.SegmentedListItem{
 								{
-									Icon:     iui.EditIcon,
+									Icon:     iui.GlyphIcon(icons.MaterialEdit),
 									Title:    locales.DefaultPublisher(),
 									Subtitle: locales.DefaultPublisherDescription(),
 									OnClick:  func() { a.openPublishingDialog(ps, c) },

@@ -9,6 +9,7 @@ import (
 
 	"src.solsynth.dev/islandui/iuf"
 	"src.solsynth.dev/islandui/iuf/blueprints/iui"
+	"src.solsynth.dev/islandui/iuf/icons"
 	"src.solsynth.dev/islandui/iuf/plugins/webrtc"
 	s "src.solsynth.dev/islandui/iuf/style"
 	"src.solsynth.dev/islandui/iuf/ui"
@@ -52,7 +53,7 @@ func (v *chatCallView) callStage(snap *callSnapshot) {
 					s.Enter(s.Opacity(0), s.Y(-6)),
 					s.Exit(s.Opacity(0), s.Y(-6)),
 				)).Children(func() {
-					iui.WarningIcon.Element(14).Style(s.Of(s.Width(14), s.Height(14), s.TextColor(iui.Warning)))
+					iui.GlyphIcon(icons.MaterialWarning).Element(14).Style(s.Of(s.Width(14), s.Height(14), s.TextColor(iui.Warning)))
 					ui.Text(callParticipantStatusLabel(snap)).Style(s.Of(
 						s.Font(iui.FontSans), s.FontSize(12.5), s.FontWeight(s.Semibold),
 						s.TextColor(iui.BaseContent), s.SingleLine(true),
@@ -85,7 +86,7 @@ func (v *chatCallView) callHeaderPill(snap *callSnapshot) {
 			))
 			back.OnClick(v.app.popRoute)
 			back.Children(func() {
-				iui.ArrowBackIcon.Element(20).Style(s.Of(s.Width(20), s.Height(20), s.TextColor(iui.BaseContent)))
+				iui.GlyphIcon(icons.MaterialArrowBack).Element(20).Style(s.Of(s.Width(20), s.Height(20), s.TextColor(iui.BaseContent)))
 			})
 
 			ui.Column().Style(s.Of(s.Grow(1), s.MinWidth(0), s.Gap(1))).Children(func() {
@@ -128,24 +129,24 @@ func (v *chatCallView) callHeaderPill(snap *callSnapshot) {
 			}
 
 			viewLabel := locales.ChatCallStage()
-			viewIcon := iui.ViewListIcon
+			viewIcon := iui.GlyphIcon(icons.MaterialViewList)
 			if snap.ViewMode == callViewStage {
 				viewLabel = locales.ChatCallGrid()
-				viewIcon = iui.GridIcon
+				viewIcon = iui.GlyphIcon(icons.MaterialGridView)
 			}
 			pillAction(viewLabel, viewIcon, v.app.calls.ToggleViewMode)
 			if tools := callToolParticipants(snap); len(tools) > 0 {
-				pillAction("Tools in call", iui.TerminalIcon, func() {
+				pillAction("Tools in call", iui.GlyphIcon(icons.MaterialTerminal), func() {
 					v.toolsOpen.Set(true)
 				})
 			}
 			if overlayWindowsSupported {
-				pillAction("Call overlay", iui.ExternalIcon, v.app.toggleCallOverlay)
+				pillAction("Call overlay", iui.GlyphIcon(icons.MaterialOpenInNew), v.app.toggleCallOverlay)
 			}
-			pillAction(locales.ChatCallParticipants(), iui.UsersIcon, func() {
+			pillAction(locales.ChatCallParticipants(), iui.GlyphIcon(icons.MaterialGroup), func() {
 				v.participantsOpen.Set(true)
 			})
-			pillAction(locales.ChatCallInvite(), iui.PersonAddIcon, v.openInvite)
+			pillAction(locales.ChatCallInvite(), iui.GlyphIcon(icons.MaterialPersonAdd), v.openInvite)
 		})
 	})
 }
@@ -158,7 +159,7 @@ func (v *chatCallView) callErrorState(snap *callSnapshot) {
 		ui.Column().Style(s.Of(
 			s.Width(s.Fill), s.MaxWidth(380), s.Align(s.Center), s.Justify(s.Center), s.Gap(12),
 		)).Children(func() {
-			iui.ErrorIcon.Element(38).Style(s.Of(s.Width(38), s.Height(38), s.TextColor(iui.Error)))
+			iui.GlyphIcon(icons.MaterialError).Element(38).Style(s.Of(s.Width(38), s.Height(38), s.TextColor(iui.Error)))
 			ui.Text(snap.Error).Style(s.Of(
 				s.Font(iui.FontSans), s.FontSize(13.5), s.LineHeight(1.45),
 				s.TextColor(iui.Dim), s.AlignSelf(s.Center),
@@ -293,7 +294,7 @@ func (v *chatCallView) audioParticipantTile(snap *callSnapshot, p callParticipan
 					s.Background(iui.Error), s.BorderWidth(2), s.BorderColor(iui.Base100),
 					s.Align(s.Center), s.Justify(s.Center),
 				)).Children(func() {
-					iui.MicOffIcon.Element(14).Style(s.Of(s.Width(14), s.Height(14), s.TextColor(iui.ErrorContent)))
+					iui.GlyphIcon(icons.MaterialMicOff).Element(14).Style(s.Of(s.Width(14), s.Height(14), s.TextColor(iui.ErrorContent)))
 				})
 			}
 			if p.ScreenSharing {
@@ -303,7 +304,7 @@ func (v *chatCallView) audioParticipantTile(snap *callSnapshot, p callParticipan
 					s.Background(iui.Primary), s.BorderWidth(2), s.BorderColor(iui.Base100),
 					s.Align(s.Center), s.Justify(s.Center),
 				)).Children(func() {
-					iui.ScreenShareIcon.Element(13).Style(s.Of(s.Width(13), s.Height(13), s.TextColor(iui.PrimaryContent)))
+					iui.GlyphIcon(icons.MaterialScreenShare).Element(13).Style(s.Of(s.Width(13), s.Height(13), s.TextColor(iui.PrimaryContent)))
 				})
 			} else if p.CameraOn {
 				ui.Box().Style(s.Of(
@@ -312,7 +313,7 @@ func (v *chatCallView) audioParticipantTile(snap *callSnapshot, p callParticipan
 					s.Background(iui.Primary), s.BorderWidth(2), s.BorderColor(iui.Base100),
 					s.Align(s.Center), s.Justify(s.Center),
 				)).Children(func() {
-					iui.VideocamIcon.Element(13).Style(s.Of(s.Width(13), s.Height(13), s.TextColor(iui.PrimaryContent)))
+					iui.GlyphIcon(icons.MaterialVideocam).Element(13).Style(s.Of(s.Width(13), s.Height(13), s.TextColor(iui.PrimaryContent)))
 				})
 			}
 		})
@@ -497,7 +498,7 @@ func (v *chatCallView) videoTileWithClick(snap *callSnapshot, p callParticipantS
 				id := p.Identity
 				rotBtn.OnClick(func() { v.rotateParticipantVideo(id) })
 				rotBtn.Children(func() {
-					iui.RotateRightIcon.Element(15).Style(s.Of(s.Width(15), s.Height(15), s.TextColor(s.Hex("#ffffff"))))
+					iui.GlyphIcon(icons.MaterialRotateRight).Element(15).Style(s.Of(s.Width(15), s.Height(15), s.TextColor(s.Hex("#ffffff"))))
 				})
 			} else {
 				avSize := w * 0.32
@@ -526,12 +527,12 @@ func (v *chatCallView) videoTileWithClick(snap *callSnapshot, p callParticipantS
 					s.TextColor(s.Hex("#ffffff")), s.SingleLine(true),
 				))
 				if p.ScreenSharing {
-					iui.ScreenShareIcon.Element(14).Style(s.Of(s.Width(14), s.Height(14), s.TextColor(iui.Primary), s.NoShrink(true)))
+					iui.GlyphIcon(icons.MaterialScreenShare).Element(14).Style(s.Of(s.Width(14), s.Height(14), s.TextColor(iui.Primary), s.NoShrink(true)))
 				} else if p.CameraOn && !hasVideo {
-					iui.VideocamIcon.Element(14).Style(s.Of(s.Width(14), s.Height(14), s.TextColor(iui.Primary), s.NoShrink(true)))
+					iui.GlyphIcon(icons.MaterialVideocam).Element(14).Style(s.Of(s.Width(14), s.Height(14), s.TextColor(iui.Primary), s.NoShrink(true)))
 				}
 				if p.Muted {
-					iui.MicOffIcon.Element(14).Style(s.Of(s.Width(14), s.Height(14), s.TextColor(s.Hex("#ff8a80")), s.NoShrink(true)))
+					iui.GlyphIcon(icons.MaterialMicOff).Element(14).Style(s.Of(s.Width(14), s.Height(14), s.TextColor(s.Hex("#ff8a80")), s.NoShrink(true)))
 				}
 			})
 		})
@@ -573,11 +574,11 @@ func (v *chatCallView) callControls(snap *callSnapshot) {
 	))
 	bar.Children(func() {
 		camLabel := locales.ChatCallCameraOn()
-		camIcon := iui.VideocamIcon
+		camIcon := iui.GlyphIcon(icons.MaterialVideocam)
 		camBg, camFg := iui.CardBg, iui.BaseContent
 		if !snap.CameraOn {
 			camLabel = locales.ChatCallCameraOff()
-			camIcon = iui.VideocamOffIcon
+			camIcon = iui.GlyphIcon(icons.MaterialVideocamOff)
 			camBg, camFg = mutedBg, iui.Error
 		}
 		v.callControlButton(camLabel, camIcon, camBg, camFg, !connected, v.app.calls.ToggleCamera)
@@ -588,7 +589,7 @@ func (v *chatCallView) callControls(snap *callSnapshot) {
 			screenLabel = locales.ChatCallScreenShareOn()
 			screenBg, screenFg = iui.Primary, iui.PrimaryContent
 		}
-		v.callControlButton(screenLabel, iui.ScreenShareIcon, screenBg, screenFg, !connected, func() {
+		v.callControlButton(screenLabel, iui.GlyphIcon(icons.MaterialScreenShare), screenBg, screenFg, !connected, func() {
 			if snap.ScreenOn {
 				v.app.calls.StopScreenShare()
 				return
@@ -601,16 +602,16 @@ func (v *chatCallView) callControls(snap *callSnapshot) {
 		})
 
 		micLabel := locales.ChatCallMicrophoneOn()
-		micIcon := iui.MicIcon
+		micIcon := iui.GlyphIcon(icons.MaterialMic)
 		micBg, micFg := iui.CardBg, iui.BaseContent
 		if !snap.MicOn {
 			micLabel = locales.ChatCallMicrophoneOff()
-			micIcon = iui.MicOffIcon
+			micIcon = iui.GlyphIcon(icons.MaterialMicOff)
 			micBg, micFg = mutedBg, iui.Error
 		}
 		v.callControlButton(micLabel, micIcon, micBg, micFg, !connected, v.app.calls.ToggleMicrophone)
 
-		v.callControlButton(locales.ChatCallLeave(), iui.CallEndIcon, iui.Error, iui.ErrorContent, false, v.leave)
+		v.callControlButton(locales.ChatCallLeave(), iui.GlyphIcon(icons.MaterialCallEnd), iui.Error, iui.ErrorContent, false, v.leave)
 	})
 }
 
@@ -627,7 +628,7 @@ func (v *chatCallView) participantDialog() {
 			snap := v.app.calls.state.Get()
 			if snap == nil || snap.RoomID != v.roomID || len(snap.Participants) == 0 {
 				iui.EmptyState(iui.EmptyStateOptions{
-					Icon: iui.UsersIcon,
+					Icon: iui.GlyphIcon(icons.MaterialGroup),
 					Body: locales.ChatCallWaiting(),
 				})
 				return
@@ -722,7 +723,7 @@ func (v *chatCallView) participantDialog() {
 										}
 									})
 									muteBtn.Children(func() {
-										iui.SoundIcon.Element(14).Style(s.Of(s.Width(14), s.Height(14)))
+										iui.GlyphIcon(icons.MaterialMusicNote).Element(14).Style(s.Of(s.Width(14), s.Height(14)))
 									})
 									sl := ui.Slider(volSig, 0, 2).Step(0.05).OnChange(func() {
 										v.app.calls.SetParticipantVolume(p.Identity, volSig.Peek())

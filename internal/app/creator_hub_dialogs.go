@@ -7,6 +7,7 @@ import (
 	"solian/locales"
 
 	"src.solsynth.dev/islandui/iuf/blueprints/iui"
+	"src.solsynth.dev/islandui/iuf/icons"
 	s "src.solsynth.dev/islandui/iuf/style"
 	"src.solsynth.dev/islandui/iuf/ui"
 )
@@ -30,7 +31,7 @@ func (a *App) creatorSelectorDialog(open *ui.Signal[bool], pubs *ui.Signal[[]net
 			))
 			clear.OnClick(func() { onPick("") })
 			clear.Children(func() {
-				iui.CloseIcon.Element(20).Style(s.Of(s.Width(20), s.Height(20), s.TextColor(iui.BaseContent)))
+				iui.GlyphIcon(icons.MaterialClose).Element(20).Style(s.Of(s.Width(20), s.Height(20), s.TextColor(iui.BaseContent)))
 				ui.Text(locales.ClearSelection()).Style(s.Of(
 					s.Font(iui.FontSans), s.FontSize(14), s.TextColor(iui.BaseContent), s.Grow(1),
 				))
@@ -61,7 +62,7 @@ func (a *App) creatorSelectorDialog(open *ui.Signal[bool], pubs *ui.Signal[[]net
 							}
 						})
 						if strings.EqualFold(selected, pub.Name) {
-							iui.CheckIcon.Element(18).Style(s.Of(s.Width(18), s.Height(18), s.TextColor(iui.Primary)))
+							iui.GlyphIcon(icons.MaterialCheck).Element(18).Style(s.Of(s.Width(18), s.Height(18), s.TextColor(iui.Primary)))
 						}
 					})
 				}
@@ -122,7 +123,7 @@ func (a *App) creatorInvitesDialog(open *ui.Signal[bool], invites *ui.Signal[[]n
 						))
 						approve.OnClick(func() { onAccept(pub.Name) })
 						approve.Children(func() {
-							iui.CheckIcon.Element(18).Style(s.Of(s.Width(18), s.Height(18), s.TextColor(iui.Success)))
+							iui.GlyphIcon(icons.MaterialCheck).Element(18).Style(s.Of(s.Width(18), s.Height(18), s.TextColor(iui.Success)))
 						})
 						decline := ui.ButtonBase().Label(locales.Decline()).Style(s.Of(
 							s.Width(34), s.Height(34), s.Radius(17), s.Align(s.Center), s.Justify(s.Center),
@@ -132,7 +133,7 @@ func (a *App) creatorInvitesDialog(open *ui.Signal[bool], invites *ui.Signal[[]n
 						))
 						decline.OnClick(func() { onDecline(pub.Name) })
 						decline.Children(func() {
-							iui.CloseIcon.Element(18).Style(s.Of(s.Width(18), s.Height(18), s.TextColor(iui.Error)))
+							iui.GlyphIcon(icons.MaterialClose).Element(18).Style(s.Of(s.Width(18), s.Height(18), s.TextColor(iui.Error)))
 						})
 					})
 				}
@@ -156,7 +157,7 @@ func (a *App) creatorMembersDialog(open *ui.Signal[bool], members *ui.Signal[[]n
 					iui.LoadingSkeleton(iui.SkeletonOptions{Variant: iui.SkeletonFeed, Rows: 3})
 				case errMsg.Get() != "":
 					iui.EmptyState(iui.EmptyStateOptions{
-						Icon:  iui.WarningIcon,
+						Icon:  iui.GlyphIcon(icons.MaterialWarning),
 						Title: locales.FailedLoad(),
 						Body:  errMsg.Get(),
 						Action: func() {
@@ -184,7 +185,7 @@ func (a *App) creatorMembersDialog(open *ui.Signal[bool], members *ui.Signal[[]n
 									remoteAvatar(name, avatarURL, iui.AvatarOptions{Size: iui.AvatarSm})
 								})
 							} else {
-								iui.UsersIcon.Element(22).Style(s.Of(s.Width(22), s.Height(22), s.TextColor(iui.Dim)))
+								iui.GlyphIcon(icons.MaterialGroup).Element(22).Style(s.Of(s.Width(22), s.Height(22), s.TextColor(iui.Dim)))
 							}
 							ui.Column().Style(s.Of(s.Grow(1), s.MinWidth(0), s.Gap(2))).Children(func() {
 								title := member.AccountID
@@ -226,7 +227,7 @@ func (a *App) creatorSubscribersDialog(open *ui.Signal[bool], subscribers *ui.Si
 					iui.LoadingSkeleton(iui.SkeletonOptions{Variant: iui.SkeletonFeed, Rows: 3})
 				case errMsg.Get() != "":
 					iui.EmptyState(iui.EmptyStateOptions{
-						Icon:  iui.WarningIcon,
+						Icon:  iui.GlyphIcon(icons.MaterialWarning),
 						Title: locales.FailedLoad(),
 						Body:  errMsg.Get(),
 						Action: func() {
@@ -293,7 +294,7 @@ func (a *App) creatorSubscribersDialog(open *ui.Signal[bool], subscribers *ui.Si
 								}
 								remove.OnClick(func() { onRemove(accountID) })
 								remove.Children(func() {
-									iui.DeleteIcon.Element(18).Style(s.Of(s.Width(18), s.Height(18), s.TextColor(iui.Error)))
+									iui.GlyphIcon(icons.MaterialDelete).Element(18).Style(s.Of(s.Width(18), s.Height(18), s.TextColor(iui.Error)))
 								})
 							}
 						})
@@ -320,7 +321,7 @@ func (a *App) creatorFediverseDialog(open *ui.Signal[bool], status *ui.Signal[*n
 					iui.LoadingSkeleton(iui.SkeletonOptions{Variant: iui.SkeletonFeed, Rows: 2})
 				case errMsg.Get() != "":
 					iui.EmptyState(iui.EmptyStateOptions{
-						Icon:  iui.WarningIcon,
+						Icon:  iui.GlyphIcon(icons.MaterialWarning),
 						Title: locales.FailedLoad(),
 						Body:  errMsg.Get(),
 						Action: func() {

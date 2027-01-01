@@ -8,6 +8,7 @@ import (
 	"solian/locales"
 
 	"src.solsynth.dev/islandui/iuf/blueprints/iui"
+	"src.solsynth.dev/islandui/iuf/icons"
 	"src.solsynth.dev/islandui/iuf/ui"
 )
 
@@ -305,18 +306,18 @@ func (a *App) routePage(r *ui.Route, wide func() bool) {
 		slug := r.Param("slug")
 		title := routeTitle(r, slug)
 		r.Title(title)
-		a.filteredFeedPage(title, iui.CategoryIcon, network.Query{Order: network.OrderLatest, Category: slug}, wide)
+		a.filteredFeedPage(title, iui.GlyphIcon(icons.MaterialCategory), network.Query{Order: network.OrderLatest, Category: slug}, wide)
 	case r.Match("/posts/tags/{slug}"):
 		slug := r.Param("slug")
 		title := routeTitle(r, "#"+slug)
 		r.Title(title)
-		a.filteredFeedPage(title, iui.TagIcon, network.Query{Order: network.OrderLatest, Tag: slug}, wide)
+		a.filteredFeedPage(title, iui.GlyphIcon(icons.MaterialSell), network.Query{Order: network.OrderLatest, Tag: slug}, wide)
 	case r.Match(pathCategories):
 		r.Title(locales.CategoriesAndTags())
 		a.categoriesPage(wide)
 	case r.Match(pathShuffle):
 		r.Title(locales.RandomWalk())
-		a.filteredFeedPage(locales.RandomWalk(), iui.ShuffleIcon, network.Query{Shuffle: true}, wide)
+		a.filteredFeedPage(locales.RandomWalk(), iui.GlyphIcon(icons.MaterialShuffle), network.Query{Shuffle: true}, wide)
 	case r.Match("/posts/{id}"):
 		r.Title(locales.PostDetails())
 		a.postDetailPage(routePost(r), wide)

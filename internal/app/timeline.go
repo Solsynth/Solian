@@ -8,6 +8,7 @@ import (
 	"solian/locales"
 
 	"src.solsynth.dev/islandui/iuf/blueprints/iui"
+	"src.solsynth.dev/islandui/iuf/icons"
 	s "src.solsynth.dev/islandui/iuf/style"
 	"src.solsynth.dev/islandui/iuf/ui"
 	"src.solsynth.dev/islandui/iuf/ui/netimage"
@@ -273,12 +274,12 @@ func (t *timeline) entrancesMenu() {
 					ui.Text(label)
 				})
 			}
-			menuRow(locales.CategoriesAndTags(), iui.CategoryIcon, func() { t.owner.openCategories() })
-			menuRow(locales.CommunityRealms(), iui.UsersIcon, func() { t.owner.openRealms() })
-			menuRow(locales.RandomWalk(), iui.ShuffleIcon, func() { t.owner.openShuffle() })
-			menuRow(locales.BrowseFootprints(), iui.BookmarkIcon, func() { t.owner.openBookmarks() })
-			menuRow(locales.DraftBox(), iui.DescriptionIcon, func() { t.owner.openDrafts() })
-			menuRow(locales.SettingsTitle(), iui.SlidersIcon, func() { t.owner.openSettings() })
+			menuRow(locales.CategoriesAndTags(), iui.GlyphIcon(icons.MaterialCategory), func() { t.owner.openCategories() })
+			menuRow(locales.CommunityRealms(), iui.GlyphIcon(icons.MaterialGroup), func() { t.owner.openRealms() })
+			menuRow(locales.RandomWalk(), iui.GlyphIcon(icons.MaterialShuffle), func() { t.owner.openShuffle() })
+			menuRow(locales.BrowseFootprints(), iui.FilledGlyphIcon(icons.MaterialBookmark), func() { t.owner.openBookmarks() })
+			menuRow(locales.DraftBox(), iui.GlyphIcon(icons.MaterialDescription), func() { t.owner.openDrafts() })
+			menuRow(locales.SettingsTitle(), iui.GlyphIcon(icons.MaterialTune), func() { t.owner.openSettings() })
 		})
 	})
 }
@@ -379,13 +380,13 @@ func (t *timeline) featuredSection(posts []network.Post) {
 		))
 		btn.OnClick(func() { t.featuredOpen.Set(!t.featuredOpen.Peek()) })
 		btn.Children(func() {
-			iui.HighlightIcon.Element(20).Style(s.Of(s.Width(20), s.Height(20), s.TextColor(iui.Primary)))
+			iui.GlyphIcon(icons.MaterialHighlight).Element(20).Style(s.Of(s.Width(20), s.Height(20), s.TextColor(iui.Primary)))
 			ui.Text(locales.FeaturedPosts()).Style(s.Of(
 				s.Font(iui.FontSans), s.FontSize(15.5), s.FontWeight(s.Bold),
 				s.TextColor(iui.BaseContent), s.NoWrap(true),
 			))
 			ui.Box().Style(s.Grow(1))
-			iui.ChevronIcon.Element(20).Style(s.Of(s.Width(20), s.Height(20), s.TextColor(iui.BaseContent),
+			iui.GlyphIcon(icons.MaterialExpandMore).Element(20).Style(s.Of(s.Width(20), s.Height(20), s.TextColor(iui.BaseContent),
 				s.Dynamic(func() s.Attr {
 					if t.featuredOpen.Get() {
 						return s.Rotate(180)
@@ -466,7 +467,7 @@ func onlineTile(count int) {
 				s.Align(s.Center), s.Justify(s.Center), s.TextColor(iui.FabInk),
 			))
 			circle.Children(func() {
-				iui.UsersIcon.Element(22).Style(s.Of(s.Width(22), s.Height(22), s.TextColor(iui.FabInk)))
+				iui.GlyphIcon(icons.MaterialGroup).Element(22).Style(s.Of(s.Width(22), s.Height(22), s.TextColor(iui.FabInk)))
 			})
 			if count > 0 {
 				badge := ui.Box().Style(s.Of(
@@ -594,7 +595,7 @@ func (t *timeline) header(wide func() bool) {
 						t.owner.shell.menuOpen.Set(!t.owner.shell.menuOpen.Peek())
 					})
 					btn.Children(func() {
-						iui.MenuIcon.Element(22).Style(s.Of(s.Width(22), s.Height(22), s.TextColor(iui.BaseContent)))
+						iui.GlyphIcon(icons.MaterialMenu).Element(22).Style(s.Of(s.Width(22), s.Height(22), s.TextColor(iui.BaseContent)))
 					})
 				})
 
@@ -609,7 +610,7 @@ func (t *timeline) header(wide func() bool) {
 					headerMotion,
 				))
 				title.Children(func() {
-					iui.CompassIcon.Element(20).Style(s.Of(s.Width(20), s.Height(20), s.NoShrink(true), s.TextColor(iui.BaseContent)))
+					iui.GlyphIcon(icons.MaterialExplore).Element(20).Style(s.Of(s.Width(20), s.Height(20), s.NoShrink(true), s.TextColor(iui.BaseContent)))
 					ui.Text(locales.NavExplore()).Style(s.Of(
 						s.Font(iui.FontSans), s.FontSize(16), s.FontWeight(s.Semibold),
 						s.LineHeight(1.2), s.LetterSpacing(-0.1), s.TextColor(iui.BaseContent),
@@ -626,10 +627,10 @@ func (t *timeline) header(wide func() bool) {
 				headerMotion,
 			))
 			right.Children(func() {
-				headerIcon(locales.MoreOptions(), iui.MoreVerticalIcon, func() {
+				headerIcon(locales.MoreOptions(), iui.GlyphIcon(icons.MaterialMoreVert), func() {
 					t.moreOpen.Set(!t.moreOpen.Peek())
 				})
-				headerIcon(locales.Filter(), iui.SlidersIcon, func() {
+				headerIcon(locales.Filter(), iui.GlyphIcon(icons.MaterialTune), func() {
 					t.owner.openCategories()
 				})
 			})
@@ -668,7 +669,7 @@ func (t *timeline) empty() {
 		ui.Dynamic(func() {
 			if err := t.pages.Err(); err != nil {
 				iui.EmptyState(iui.EmptyStateOptions{
-					Icon:  iui.WarningIcon,
+					Icon:  iui.GlyphIcon(icons.MaterialWarning),
 					Title: locales.FailedExplore(),
 					Body:  err.Error(),
 					Action: func() {
@@ -681,7 +682,7 @@ func (t *timeline) empty() {
 				return
 			}
 			iui.EmptyState(iui.EmptyStateOptions{
-				Icon:  iui.SunIcon,
+				Icon:  iui.GlyphIcon(icons.MaterialLightMode),
 				Title: locales.EmptyExploreTitle(),
 				Body:  locales.EmptyExploreBody(),
 				Action: func() {
@@ -702,7 +703,7 @@ func (t *timeline) errorState(err error, reset func()) {
 		contentMotion, s.Enter(s.Opacity(0)), s.Exit(s.Opacity(0)),
 	)).Children(func() {
 		iui.EmptyState(iui.EmptyStateOptions{
-			Icon:  iui.WarningIcon,
+			Icon:  iui.GlyphIcon(icons.MaterialWarning),
 			Title: locales.FailedExplore(),
 			Body:  err.Error(),
 			Action: func() {

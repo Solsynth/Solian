@@ -9,6 +9,7 @@ import (
 	"solian/locales"
 
 	"src.solsynth.dev/islandui/iuf/blueprints/iui"
+	"src.solsynth.dev/islandui/iuf/icons"
 	s "src.solsynth.dev/islandui/iuf/style"
 	"src.solsynth.dev/islandui/iuf/ui"
 )
@@ -90,7 +91,7 @@ func (a *App) creatorAuthed() bool {
 // creatorSignInEmpty renders the page body shown when the app has no session.
 func (a *App) creatorSignInEmpty() {
 	iui.EmptyState(iui.EmptyStateOptions{
-		Icon:  iui.LockIcon,
+		Icon:  iui.GlyphIcon(icons.MaterialLock),
 		Title: locales.SignIn(),
 		Body:  locales.CreatorSignInHint(),
 	})
@@ -137,7 +138,7 @@ func (a *App) creatorSplitPage(wide func() bool, selected string, content func()
 					content()
 					return
 				}
-				splitPaneEmptyMedallion(iui.ToolsIcon, locales.CreatorHubTitle())
+				splitPaneEmptyMedallion(iui.GlyphIcon(icons.MaterialBuild), locales.CreatorHubTitle())
 			})
 		})
 	})
@@ -615,12 +616,12 @@ func (a *App) creatorSelectorPill(selected string, pub *network.Publisher, onCli
 		))
 		left.Children(func() {
 			ui.Show(canPop, func() {
-				headerIcon(locales.Back(), iui.ArrowBackIcon, a.popRoute)
+				headerIcon(locales.Back(), iui.GlyphIcon(icons.MaterialArrowBack), a.popRoute)
 			})
 			ui.Show(func() bool {
 				return !canPop() && ui.Current().Size().Get().Width < wideBreakpoint
 			}, func() {
-				headerIcon(locales.OpenNavigation(), iui.MenuIcon, a.toggleMenu)
+				headerIcon(locales.OpenNavigation(), iui.GlyphIcon(icons.MaterialMenu), a.toggleMenu)
 			})
 			ui.Text(locales.CreatorHubTitle()).Style(s.Of(
 				s.Font(iui.FontSans), s.FontSize(16), s.FontWeight(s.Semibold),
@@ -665,7 +666,7 @@ func (a *App) creatorHubRootBody(canFetch, canOverview, loading bool, errMsg str
 		iui.LoadingSkeleton(iui.SkeletonOptions{Variant: iui.SkeletonFeed, Rows: 3})
 	case errMsg != "":
 		iui.EmptyState(iui.EmptyStateOptions{
-			Icon:  iui.WarningIcon,
+			Icon:  iui.GlyphIcon(icons.MaterialWarning),
 			Title: locales.PublisherLoadFailed(),
 			Body:  errMsg,
 			Action: func() {
@@ -681,7 +682,7 @@ func (a *App) creatorHubRootBody(canFetch, canOverview, loading bool, errMsg str
 			s.Radius(iui.RadiusCard), s.Background(iui.CardBg), s.Align(s.Center),
 		))
 		card.Children(func() {
-			iui.InfoIcon.Element(28).Style(s.Of(s.Width(28), s.Height(28), s.TextColor(iui.Dim)))
+			iui.GlyphIcon(icons.MaterialInfo).Element(28).Style(s.Of(s.Width(28), s.Height(28), s.TextColor(iui.Dim)))
 			ui.Text(locales.CreatorHubUnselectedHint()).Style(s.Of(
 				s.Font(iui.FontSans), s.FontSize(14), s.LineHeight(1.4),
 				s.TextColor(iui.Dim), s.TextAlign(s.Center),
@@ -719,13 +720,13 @@ func (a *App) creatorHubRootBody(canFetch, canOverview, loading bool, errMsg str
 	}
 	iui.SegmentedList([]iui.SegmentedListItem{
 		{
-			Icon:     iui.MailIcon,
+			Icon:     iui.GlyphIcon(icons.MaterialMail),
 			Title:    locales.PublisherCollabInvitation(),
 			Subtitle: locales.PublisherCollabInvitationCount(len(invites)),
 			OnClick:  onInvites,
 		},
 		{
-			Icon:     iui.AddIcon,
+			Icon:     iui.GlyphIcon(icons.MaterialAdd),
 			Title:    locales.CreatePublisher(),
 			Subtitle: locales.CreatePublisherHint(),
 			OnClick:  onCreate,
@@ -771,7 +772,7 @@ func (a *App) creatorQuotaCard(quota *network.PublisherQuota, infoOpen *ui.Signa
 			))
 			infoBtn.OnClick(func() { infoOpen.Set(!infoOpen.Peek()) })
 			infoBtn.Children(func() {
-				iui.InfoIcon.Element(18).Style(s.Of(s.Width(18), s.Height(18), s.TextColor(iui.Dim)))
+				iui.GlyphIcon(icons.MaterialInfo).Element(18).Style(s.Of(s.Width(18), s.Height(18), s.TextColor(iui.Dim)))
 			})
 		})
 		ui.Text(locales.PublisherQuotaSlotUsed()).Style(s.Of(
@@ -815,46 +816,46 @@ func (a *App) creatorHubSelectedBody(c *ui.Context, canFetch, canOverview, canMa
 		a.creatorRatingCard(rating)
 	}
 	iui.SegmentedList([]iui.SegmentedListItem{
-		{Icon: iui.StickerIcon, Title: locales.Stickers(), OnClick: actions.stickers},
-		{Icon: iui.DescriptionIcon, Title: locales.PublisherPosts(), OnClick: actions.posts},
-		{Icon: iui.FolderIcon, Title: locales.Collections(), OnClick: actions.collections},
-		{Icon: iui.ChecklistIcon, Title: locales.Surveys(), OnClick: actions.surveys},
-		{Icon: iui.TagIcon, Title: locales.PublisherTags(), OnClick: actions.tags},
+		{Icon: iui.GlyphIcon(icons.MaterialStickyNote2), Title: locales.Stickers(), OnClick: actions.stickers},
+		{Icon: iui.GlyphIcon(icons.MaterialDescription), Title: locales.PublisherPosts(), OnClick: actions.posts},
+		{Icon: iui.GlyphIcon(icons.MaterialFolder), Title: locales.Collections(), OnClick: actions.collections},
+		{Icon: iui.GlyphIcon(icons.MaterialChecklist), Title: locales.Surveys(), OnClick: actions.surveys},
+		{Icon: iui.GlyphIcon(icons.MaterialSell), Title: locales.PublisherTags(), OnClick: actions.tags},
 	})
 	items := []iui.SegmentedListItem{
-		{Icon: iui.UsersIcon, Title: locales.PublisherMembers(), OnClick: actions.members},
-		{Icon: iui.PersonAddIcon, Title: locales.PublisherSubscribers(), OnClick: actions.subscribers},
+		{Icon: iui.GlyphIcon(icons.MaterialGroup), Title: locales.PublisherMembers(), OnClick: actions.members},
+		{Icon: iui.GlyphIcon(icons.MaterialPersonAdd), Title: locales.PublisherSubscribers(), OnClick: actions.subscribers},
 	}
 	if canOverview {
 		items = append(items, iui.SegmentedListItem{
-			Icon:    iui.BoltIcon,
+			Icon:    iui.GlyphIcon(icons.MaterialBolt),
 			Title:   locales.PublisherFeatures(),
 			OnClick: func() { featuresExpanded.Set(!featuresExpanded.Peek()) },
 			Trailing: func() {
 				ui.Dynamic(func() {
 					if featuresExpanded.Get() {
-						iui.KeyboardArrowUpIcon.Element(18).Style(s.TextColor(iui.Faint), s.NoShrink(true))
+						iui.GlyphIcon(icons.MaterialKeyboardArrowUp).Element(18).Style(s.TextColor(iui.Faint), s.NoShrink(true))
 					} else {
-						iui.ChevronRightIcon.Element(18).Style(s.TextColor(iui.Faint), s.NoShrink(true))
+						iui.GlyphIcon(icons.MaterialChevronRight).Element(18).Style(s.TextColor(iui.Faint), s.NoShrink(true))
 					}
 				})
 			},
 		})
 	}
 	items = append(items, iui.SegmentedListItem{
-		Icon: iui.EditIcon, Title: locales.EditPublisher(), OnClick: actions.edit,
+		Icon: iui.GlyphIcon(icons.MaterialEdit), Title: locales.EditPublisher(), OnClick: actions.edit,
 	})
 	if canOverview {
 		items = append(items, iui.SegmentedListItem{
-			Icon: iui.PublicIcon, Title: locales.PublisherFediverse(), OnClick: actions.fediverse,
+			Icon: iui.GlyphIcon(icons.MaterialPublic), Title: locales.PublisherFediverse(), OnClick: actions.fediverse,
 		})
 	}
 	items = append(items, iui.SegmentedListItem{
-		Icon: iui.VerifiedIcon, Title: locales.VerifiedDomains(), OnClick: actions.domains,
+		Icon: iui.FilledGlyphIcon(icons.MaterialVerified), Title: locales.VerifiedDomains(), OnClick: actions.domains,
 	})
 	if canManage {
 		items = append(items, iui.SegmentedListItem{
-			Icon: iui.DeleteIcon, Title: locales.DeletePublisher(), Danger: true,
+			Icon: iui.GlyphIcon(icons.MaterialDelete), Title: locales.DeletePublisher(), Danger: true,
 			OnClick: func() { deleteOpen.Set(true) },
 		})
 	}
@@ -887,11 +888,11 @@ func (a *App) creatorStatsCard(stats *network.PublisherStats) {
 			s.TextColor(iui.BaseContent),
 		))
 		creatorMetricGrid([]creatorMetric{
-			{icon: iui.DescriptionIcon, label: locales.PostsCreatedCount(), value: creatorCount(stats.PostsCreated)},
-			{icon: iui.StickerIcon, label: locales.StickerPacksCreatedCount(), value: creatorCount(stats.StickerPacksCreated)},
-			{icon: iui.StickerIcon, label: locales.StickersCreatedCount(), value: creatorCount(stats.StickersCreated)},
-			{icon: iui.ThumbUpIcon, label: locales.UpvoteReceived(), value: creatorCount(stats.UpvoteReceived)},
-			{icon: iui.ThumbDownIcon, label: locales.DownvoteReceived(), value: creatorCount(stats.DownvoteReceived)},
+			{icon: iui.GlyphIcon(icons.MaterialDescription), label: locales.PostsCreatedCount(), value: creatorCount(stats.PostsCreated)},
+			{icon: iui.GlyphIcon(icons.MaterialStickyNote2), label: locales.StickerPacksCreatedCount(), value: creatorCount(stats.StickerPacksCreated)},
+			{icon: iui.GlyphIcon(icons.MaterialStickyNote2), label: locales.StickersCreatedCount(), value: creatorCount(stats.StickersCreated)},
+			{icon: iui.GlyphIcon(icons.MaterialThumbUp), label: locales.UpvoteReceived(), value: creatorCount(stats.UpvoteReceived)},
+			{icon: iui.GlyphIcon(icons.MaterialThumbDown), label: locales.DownvoteReceived(), value: creatorCount(stats.DownvoteReceived)},
 		}, 2)
 	})
 }
@@ -909,11 +910,11 @@ func (a *App) creatorContentStatsCard(c *ui.Context, stats *network.PublisherCon
 			s.TextColor(iui.BaseContent),
 		))
 		creatorMetricGrid([]creatorMetric{
-			{icon: iui.DescriptionIcon, label: locales.PublisherContentStatsPosts(), value: creatorCount(stats.PostsCount)},
-			{icon: iui.DescriptionIcon, label: locales.PublisherContentStatsWords(), value: creatorCount(stats.WordsCount)},
-			{icon: iui.FolderIcon, label: locales.PublisherContentStatsAttachments(), value: creatorCount(stats.AttachmentsCount)},
-			{icon: iui.CalendarMonthIcon, label: locales.PublisherContentStatsDaysPosted(), value: creatorCount(stats.DaysPostedCount)},
-			{icon: iui.FireIcon, label: locales.PublisherContentStatsLongestStreak(), value: creatorCount(stats.LongestStreakDays)},
+			{icon: iui.GlyphIcon(icons.MaterialDescription), label: locales.PublisherContentStatsPosts(), value: creatorCount(stats.PostsCount)},
+			{icon: iui.GlyphIcon(icons.MaterialDescription), label: locales.PublisherContentStatsWords(), value: creatorCount(stats.WordsCount)},
+			{icon: iui.GlyphIcon(icons.MaterialFolder), label: locales.PublisherContentStatsAttachments(), value: creatorCount(stats.AttachmentsCount)},
+			{icon: iui.GlyphIcon(icons.MaterialCalendarMonth), label: locales.PublisherContentStatsDaysPosted(), value: creatorCount(stats.DaysPostedCount)},
+			{icon: iui.GlyphIcon(icons.MaterialLocalFireDepartment), label: locales.PublisherContentStatsLongestStreak(), value: creatorCount(stats.LongestStreakDays)},
 		}, 2)
 		if stats.FirstPostedAt != nil || stats.LastPostedAt != nil {
 			ui.Row().Style(s.Of(
@@ -971,7 +972,7 @@ func (a *App) creatorRatingCard(overview *network.PublisherRatingOverview) {
 	card.Children(func() {
 		ui.Column().Style(s.Of(s.Grow(1), s.MinWidth(0), s.Gap(6))).Children(func() {
 			ui.Row().Style(s.Of(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(6))).Children(func() {
-				iui.WorkspacePremiumIcon.Element(22).Style(s.Of(s.Width(22), s.Height(22), s.TextColor(ink), s.NoShrink(true)))
+				iui.GlyphIcon(icons.MaterialWorkspacePremium).Element(22).Style(s.Of(s.Width(22), s.Height(22), s.TextColor(ink), s.NoShrink(true)))
 				ui.Text(overview.Grade).Style(s.Of(
 					s.Font(iui.FontSans), s.FontSize(22), s.FontWeight(s.Bold),
 					s.TextColor(ink), s.SingleLine(true),

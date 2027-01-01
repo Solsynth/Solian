@@ -10,6 +10,7 @@ import (
 	"solian/locales"
 
 	"src.solsynth.dev/islandui/iuf/blueprints/iui"
+	"src.solsynth.dev/islandui/iuf/icons"
 	s "src.solsynth.dev/islandui/iuf/style"
 	"src.solsynth.dev/islandui/iuf/ui"
 )
@@ -160,7 +161,7 @@ func (a *App) chatDetailDialog(st *chatStore) {
 		ui.Dynamic(func() {
 			if msg := st.detailErr.Get(); msg != "" && st.detailRoom.Get() == nil {
 				iui.EmptyState(iui.EmptyStateOptions{
-					Icon:  iui.WarningIcon,
+					Icon:  iui.GlyphIcon(icons.MaterialWarning),
 					Title: locales.FailedLoad(),
 					Body:  msg,
 					Action: func() {
@@ -205,7 +206,7 @@ func (a *App) chatDetailDialog(st *chatStore) {
 								s.TextColor(iui.BaseContent), s.SingleLine(true),
 							))
 							if room.EncryptionMode != 0 {
-								iui.LockIcon.Element(14).Style(s.Of(s.Width(14), s.Height(14), s.TextColor(iui.Faint)))
+								iui.GlyphIcon(icons.MaterialLock).Element(14).Style(s.Of(s.Width(14), s.Height(14), s.TextColor(iui.Faint)))
 							}
 						})
 						if room.Slug != "" {
@@ -248,7 +249,7 @@ func (a *App) chatDetailDialog(st *chatStore) {
 							showSnackbar(c, locales.LinkCopied())
 						})
 						share.Children(func() {
-							iui.LinkIcon.Element(18).Style(s.Of(s.Width(18), s.Height(18), s.TextColor(iui.Primary)))
+							iui.GlyphIcon(icons.MaterialLink).Element(18).Style(s.Of(s.Width(18), s.Height(18), s.TextColor(iui.Primary)))
 							ui.Column().Style(s.Of(s.Grow(1), s.MinWidth(0), s.Gap(2))).Children(func() {
 								ui.Text(locales.ShareChatRoom()).Style(s.Of(
 									s.Font(iui.FontSans), s.FontSize(13), s.FontWeight(s.Semibold),
@@ -258,7 +259,7 @@ func (a *App) chatDetailDialog(st *chatStore) {
 									s.Font(iui.FontSans), s.FontSize(11.5), s.TextColor(iui.Dim), s.SingleLine(true),
 								))
 							})
-							iui.CopyIcon.Element(16).Style(s.Of(s.Width(16), s.Height(16), s.TextColor(iui.Dim)))
+							iui.GlyphIcon(icons.MaterialContentCopy).Element(16).Style(s.Of(s.Width(16), s.Height(16), s.TextColor(iui.Dim)))
 						})
 					}
 				}
@@ -477,13 +478,13 @@ func (a *App) chatDetailDialog(st *chatStore) {
 
 				// Dangerous actions.
 				if canManage {
-					a.chatDetailAction(iui.DeleteIcon, locales.DeleteChatRoom(), "", iui.Error, func() {
+					a.chatDetailAction(iui.GlyphIcon(icons.MaterialDelete), locales.DeleteChatRoom(), "", iui.Error, func() {
 						st.detailConfirmKind.Set("delete")
 						st.detailConfirmTarget.Set(nil)
 						st.detailConfirmOpen.Set(true)
 					})
 				} else {
-					a.chatDetailAction(iui.LogoutIcon, locales.LeaveChatRoom(), "", iui.Error, func() {
+					a.chatDetailAction(iui.GlyphIcon(icons.MaterialLogout), locales.LeaveChatRoom(), "", iui.Error, func() {
 						st.detailConfirmKind.Set("leave")
 						st.detailConfirmTarget.Set(nil)
 						st.detailConfirmOpen.Set(true)
@@ -705,7 +706,7 @@ func (a *App) chatDetailCheckbox(on bool) {
 	if on {
 		box.Style(s.Of(s.Background(iui.Primary)))
 		box.Children(func() {
-			iui.CheckIcon.Element(15).Style(s.Of(s.Width(15), s.Height(15), s.TextColor(iui.PrimaryContent)))
+			iui.GlyphIcon(icons.MaterialCheck).Element(15).Style(s.Of(s.Width(15), s.Height(15), s.TextColor(iui.PrimaryContent)))
 		})
 	} else {
 		box.Style(s.Of(s.Background(s.Transparent), s.BorderWidth(1.5), s.BorderColor(iui.Base300)))
@@ -782,7 +783,7 @@ func (a *App) chatDetailMemberRow(st *chatStore, c *ui.Context, room network.Cha
 				})
 			})
 			more.Children(func() {
-				iui.MoreVerticalIcon.Element(18).Style(s.Of(s.Width(18), s.Height(18), s.TextColor(iui.Dim)))
+				iui.GlyphIcon(icons.MaterialMoreVert).Element(18).Style(s.Of(s.Width(18), s.Height(18), s.TextColor(iui.Dim)))
 			})
 		}
 	})

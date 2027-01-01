@@ -10,6 +10,7 @@ import (
 
 	"src.solsynth.dev/islandui/iuf"
 	"src.solsynth.dev/islandui/iuf/blueprints/iui"
+	"src.solsynth.dev/islandui/iuf/icons"
 	s "src.solsynth.dev/islandui/iuf/style"
 	"src.solsynth.dev/islandui/iuf/ui"
 )
@@ -229,10 +230,10 @@ func (a *App) chatRoomFormPage(editID string, wide func() bool) {
 	}
 
 	title := locales.CreateChatRoom()
-	icon := iui.GroupAddIcon
+	icon := iui.GlyphIcon(icons.MaterialGroupAdd)
 	if editing {
 		title = locales.EditChatRoom()
-		icon = iui.EditIcon
+		icon = iui.GlyphIcon(icons.MaterialEdit)
 	}
 
 	page := ui.Column().Style(s.Of(
@@ -246,7 +247,7 @@ func (a *App) chatRoomFormPage(editID string, wide func() bool) {
 			feedColumn(func() {
 				if !canFetch {
 					iui.EmptyState(iui.EmptyStateOptions{
-						Icon:  iui.GroupAddIcon,
+						Icon:  iui.GlyphIcon(icons.MaterialGroupAdd),
 						Title: locales.ChatSignInTitle(),
 						Body:  locales.ChatSignInBody(),
 						Action: func() {
@@ -264,7 +265,7 @@ func (a *App) chatRoomFormPage(editID string, wide func() bool) {
 						iui.LoadingSkeleton(iui.SkeletonOptions{Variant: iui.SkeletonFeed, Rows: 4})
 					case loadErr.Get() != "":
 						iui.EmptyState(iui.EmptyStateOptions{
-							Icon:  iui.WarningIcon,
+							Icon:  iui.GlyphIcon(icons.MaterialWarning),
 							Title: locales.FailedLoad(),
 							Body:  loadErr.Get(),
 							Action: func() {
@@ -325,7 +326,7 @@ func (a *App) chatRoomFormPage(editID string, wide func() bool) {
 										})
 										ui.Dynamic(func() {
 											if pictureID.Get() != "" {
-												iui.CheckIcon.Element(16).Style(s.Of(
+												iui.GlyphIcon(icons.MaterialCheck).Element(16).Style(s.Of(
 													s.Width(16), s.Height(16), s.TextColor(iui.Success),
 												))
 											}
@@ -338,7 +339,7 @@ func (a *App) chatRoomFormPage(editID string, wide func() bool) {
 										})
 										ui.Dynamic(func() {
 											if backgroundID.Get() != "" {
-												iui.CheckIcon.Element(16).Style(s.Of(
+												iui.GlyphIcon(icons.MaterialCheck).Element(16).Style(s.Of(
 													s.Width(16), s.Height(16), s.TextColor(iui.Success),
 												))
 											}
@@ -502,9 +503,9 @@ func (a *App) chatInvitesPage(wide func() bool) {
 		s.Width(s.Fill), s.Height(s.Fill), s.Background(iui.Base100),
 	))
 	page.Children(func() {
-		a.subPageHeader(locales.Invites(), iui.GroupAddIcon, func() {
+		a.subPageHeader(locales.Invites(), iui.GlyphIcon(icons.MaterialGroupAdd), func() {
 			if canFetch {
-				headerIcon(locales.Refresh(), iui.RefreshIcon, func() { load(false) })
+				headerIcon(locales.Refresh(), iui.GlyphIcon(icons.MaterialRefresh), func() { load(false) })
 			}
 		})
 
@@ -513,7 +514,7 @@ func (a *App) chatInvitesPage(wide func() bool) {
 			feedColumn(func() {
 				if !canFetch {
 					iui.EmptyState(iui.EmptyStateOptions{
-						Icon:  iui.GroupAddIcon,
+						Icon:  iui.GlyphIcon(icons.MaterialGroupAdd),
 						Title: locales.ChatSignInTitle(),
 						Body:  locales.ChatSignInBody(),
 						Action: func() {
@@ -533,7 +534,7 @@ func (a *App) chatInvitesPage(wide func() bool) {
 								iui.LoadingSkeleton(iui.SkeletonOptions{Variant: iui.SkeletonFeed, Rows: 3})
 							case loadErr.Get() != "":
 								iui.EmptyState(iui.EmptyStateOptions{
-									Icon:  iui.WarningIcon,
+									Icon:  iui.GlyphIcon(icons.MaterialWarning),
 									Title: locales.FailedLoad(),
 									Body:  loadErr.Get(),
 									Action: func() {
@@ -545,7 +546,7 @@ func (a *App) chatInvitesPage(wide func() bool) {
 								})
 							case len(invites.Get()) == 0:
 								iui.EmptyState(iui.EmptyStateOptions{
-									Icon:  iui.MailIcon,
+									Icon:  iui.GlyphIcon(icons.MaterialMail),
 									Title: locales.InvitesEmpty(),
 								})
 							default:

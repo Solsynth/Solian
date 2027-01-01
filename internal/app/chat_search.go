@@ -9,6 +9,7 @@ import (
 	"solian/locales"
 
 	"src.solsynth.dev/islandui/iuf/blueprints/iui"
+	"src.solsynth.dev/islandui/iuf/icons"
 	s "src.solsynth.dev/islandui/iuf/style"
 	"src.solsynth.dev/islandui/iuf/ui"
 )
@@ -194,9 +195,9 @@ func (a *App) chatSearchPage(roomID string, wide func() bool) {
 		s.Width(s.Fill), s.Height(s.Fill), s.Background(iui.Base100),
 	))
 	page.Children(func() {
-		a.subPageHeader(locales.ChatSearchTitle(), iui.SearchIcon, func() {
+		a.subPageHeader(locales.ChatSearchTitle(), iui.GlyphIcon(icons.MaterialSearch), func() {
 			if canFetch {
-				headerIcon(locales.Refresh(), iui.RefreshIcon, func() { runSearch(0, false) })
+				headerIcon(locales.Refresh(), iui.GlyphIcon(icons.MaterialRefresh), func() { runSearch(0, false) })
 			}
 		})
 
@@ -205,7 +206,7 @@ func (a *App) chatSearchPage(roomID string, wide func() bool) {
 			feedColumn(func() {
 				if !canFetch {
 					iui.EmptyState(iui.EmptyStateOptions{
-						Icon:  iui.SearchIcon,
+						Icon:  iui.GlyphIcon(icons.MaterialSearch),
 						Title: locales.ChatSignInTitle(),
 						Body:  locales.ChatSignInBody(),
 						Action: func() {
@@ -273,7 +274,7 @@ func (a *App) chatSearchPage(roomID string, wide func() bool) {
 								iui.LoadingSkeleton(iui.SkeletonOptions{Variant: iui.SkeletonFeed, Rows: 4})
 							case errMsg.Get() != "":
 								iui.EmptyState(iui.EmptyStateOptions{
-									Icon:  iui.WarningIcon,
+									Icon:  iui.GlyphIcon(icons.MaterialWarning),
 									Title: locales.SearchError(),
 									Body:  errMsg.Get(),
 									Action: func() {
@@ -285,13 +286,13 @@ func (a *App) chatSearchPage(roomID string, wide func() bool) {
 								})
 							case !searched.Get():
 								iui.EmptyState(iui.EmptyStateOptions{
-									Icon:  iui.SearchIcon,
+									Icon:  iui.GlyphIcon(icons.MaterialSearch),
 									Title: locales.ChatSearchIdleTitle(),
 									Body:  locales.ChatSearchIdleBody(),
 								})
 							case len(groups.Get()) == 0:
 								iui.EmptyState(iui.EmptyStateOptions{
-									Icon:  iui.SearchOffIcon,
+									Icon:  iui.GlyphIcon(icons.MaterialSearchOff),
 									Title: locales.NoMessagesFound(),
 									Body:  locales.ChatSearchNoResultsBody(),
 								})

@@ -12,6 +12,7 @@ import (
 	"solian/locales"
 
 	"src.solsynth.dev/islandui/iuf/blueprints/iui"
+	"src.solsynth.dev/islandui/iuf/icons"
 	s "src.solsynth.dev/islandui/iuf/style"
 	"src.solsynth.dev/islandui/iuf/ui"
 )
@@ -607,7 +608,7 @@ func (e *realmDetailExtras) boostCard() {
 						s.Padding(3, 9), s.Radius(iui.RadiusCapsule), s.Background(iui.Primary.Alpha(0.14)),
 						s.NoShrink(true),
 					)).Children(func() {
-						iui.BoostIcon.Element(15).Style(s.Of(s.Width(15), s.Height(15), s.TextColor(iui.Primary)))
+						iui.GlyphIcon(icons.MaterialRepeat).Element(15).Style(s.Of(s.Width(15), s.Height(15), s.TextColor(iui.Primary)))
 						ui.Text(realmDetailText("boost")).Style(s.Of(
 							s.Font(iui.FontSans), s.FontSize(12), s.FontWeight(s.Semibold), s.TextColor(iui.Primary),
 						))
@@ -625,17 +626,17 @@ func (e *realmDetailExtras) boostCard() {
 					))
 				})
 			}
-			boostLine(iui.RocketLaunchIcon, locales.RealmBoostLevel(level), iui.Primary)
-			boostLine(iui.TagIcon,
+			boostLine(iui.GlyphIcon(icons.MaterialRocketLaunch), locales.RealmBoostLevel(level), iui.Primary)
+			boostLine(iui.GlyphIcon(icons.MaterialSell),
 				realmDetailFormat("realmBoostLabelCap", map[string]any{"cap": strconv.Itoa(st.LabelCap)}),
 				iui.Dim)
 			if hasNext {
-				boostLine(iui.FireIcon, realmDetailFormat("realmBoostProgress", map[string]any{
+				boostLine(iui.GlyphIcon(icons.MaterialLocalFireDepartment), realmDetailFormat("realmBoostProgress", map[string]any{
 					"points": realmBoostFormatPoints(points),
 					"next":   realmBoostFormatPoints(next),
 				}), iui.Dim)
 			} else {
-				boostLine(iui.FireIcon, realmDetailText("boostMax"), iui.Dim)
+				boostLine(iui.GlyphIcon(icons.MaterialLocalFireDepartment), realmDetailText("boostMax"), iui.Dim)
 			}
 
 			ui.ProgressBar(func() float64 { return progress }).Style(s.Of(
@@ -695,7 +696,7 @@ func (e *realmDetailExtras) boostSignInBody() {
 	ui.Column().Style(s.Of(
 		s.Width(s.Fill), s.Padding(18, 20, 20, 20), s.Gap(10), s.Align(s.Center),
 	)).Children(func() {
-		iui.WalletIcon.Element(34).Style(s.Of(s.Width(34), s.Height(34), s.TextColor(iui.Primary)))
+		iui.GlyphIcon(icons.MaterialAccountBalanceWallet).Element(34).Style(s.Of(s.Width(34), s.Height(34), s.TextColor(iui.Primary)))
 		ui.Text(realmDetailText("realmBoostSignInTitle")).Style(s.Of(
 			s.Font(iui.FontSans), s.FontSize(16), s.FontWeight(s.Bold),
 			s.TextColor(iui.BaseContent), s.TextAlign(s.Center), s.Width(s.Fill),
@@ -809,7 +810,7 @@ func (e *realmDetailExtras) boostSummary() {
 					s.Font(iui.FontSans), s.FontSize(13), s.TextColor(iui.BaseContent),
 				))
 			})
-			iui.WalletIcon.Element(24).Style(s.Of(s.Width(24), s.Height(24), s.TextColor(iui.Primary)))
+			iui.GlyphIcon(icons.MaterialAccountBalanceWallet).Element(24).Style(s.Of(s.Width(24), s.Height(24), s.TextColor(iui.Primary)))
 		})
 
 		switch {
@@ -859,7 +860,7 @@ func (e *realmDetailExtras) leaderboardDialog() {
 					iui.LoadingSkeleton(iui.SkeletonOptions{Variant: iui.SkeletonRows, Rows: 4})
 				case e.leaderErr.Get() != "":
 					iui.EmptyState(iui.EmptyStateOptions{
-						Icon:  iui.WarningIcon,
+						Icon:  iui.GlyphIcon(icons.MaterialWarning),
 						Title: realmDetailText("realmBoostLeaderboardFailed"),
 						Body:  e.leaderErr.Get(),
 						Action: func() {
@@ -873,7 +874,7 @@ func (e *realmDetailExtras) leaderboardDialog() {
 					leaders := e.leaders.Get()
 					if len(leaders) == 0 {
 						iui.EmptyState(iui.EmptyStateOptions{
-							Icon:  iui.TrendingUpIcon,
+							Icon:  iui.GlyphIcon(icons.MaterialTrendingUp),
 							Title: realmDetailText("realmBoostLeaderboardEmpty"),
 						})
 						return

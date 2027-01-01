@@ -13,6 +13,7 @@ import (
 	"solian/locales"
 
 	"src.solsynth.dev/islandui/iuf/blueprints/iui"
+	"src.solsynth.dev/islandui/iuf/icons"
 	s "src.solsynth.dev/islandui/iuf/style"
 	"src.solsynth.dev/islandui/iuf/ui"
 )
@@ -1475,8 +1476,8 @@ func (we *walletExtra) statsRow() {
 		}
 		cur := strings.ToUpper(we.cur.Get())
 		ui.Row().Style(s.Of(s.Direction(s.Horizontal), s.Width(s.Fill), s.Gap(12))).Children(func() {
-			we.statCard(locales.Income(), fmt.Sprintf("%.2f %s", stats.TotalIncome, cur), iui.ArrowDownIcon)
-			we.statCard(locales.Expense(), fmt.Sprintf("%.2f %s", stats.TotalOutgoing, cur), iui.UpvoteIcon)
+			we.statCard(locales.Income(), fmt.Sprintf("%.2f %s", stats.TotalIncome, cur), iui.GlyphIcon(icons.MaterialArrowDownward))
+			we.statCard(locales.Expense(), fmt.Sprintf("%.2f %s", stats.TotalOutgoing, cur), iui.GlyphIcon(icons.MaterialArrowUpward))
 		})
 	})
 }
@@ -1508,9 +1509,9 @@ func (we *walletExtra) quickActions() {
 		return
 	}
 	ui.Row().Style(s.Of(s.Direction(s.Horizontal), s.Width(s.Fill), s.Gap(8))).Children(func() {
-		we.actionTile(locales.Transfer(), iui.SendIcon, we.openTransfer)
-		we.actionTile(locales.CreateFund(), iui.CardGiftcardIcon, we.openFund)
-		we.actionTile(locales.WalletExchangeTitle(), iui.SwapHorizIcon, we.openExchange)
+		we.actionTile(locales.Transfer(), iui.GlyphIcon(icons.MaterialSend), we.openTransfer)
+		we.actionTile(locales.CreateFund(), iui.GlyphIcon(icons.MaterialCardGiftcard), we.openFund)
+		we.actionTile(locales.WalletExchangeTitle(), iui.GlyphIcon(icons.MaterialSwapHoriz), we.openExchange)
 	})
 }
 
@@ -1557,11 +1558,11 @@ func (we *walletExtra) publicIDPill() {
 			showSnackbar(we.c, locales.WalletPublicIdCopied())
 		})
 		btn.Children(func() {
-			iui.TagIcon.Element(13).Style(s.Of(s.Width(13), s.Height(13), s.TextColor(iui.Dim)))
+			iui.GlyphIcon(icons.MaterialSell).Element(13).Style(s.Of(s.Width(13), s.Height(13), s.TextColor(iui.Dim)))
 			ui.Text(publicID).Style(s.Of(
 				s.Font(iui.FontMono), s.FontSize(12), s.FontWeight(s.Semibold), s.TextColor(iui.Dim),
 			))
-			iui.CopyIcon.Element(12).Style(s.Of(s.Width(12), s.Height(12), s.TextColor(iui.Faint)))
+			iui.GlyphIcon(icons.MaterialContentCopy).Element(12).Style(s.Of(s.Width(12), s.Height(12), s.TextColor(iui.Faint)))
 		})
 	})
 }
@@ -1653,7 +1654,7 @@ func (we *walletExtra) invoicesTab() {
 			list := we.invItems.Get()
 			if len(list) == 0 {
 				iui.EmptyState(iui.EmptyStateOptions{
-					Icon:  iui.WalletIcon,
+					Icon:  iui.GlyphIcon(icons.MaterialAccountBalanceWallet),
 					Title: locales.WalletInvoiceEmpty(),
 					Body:  locales.WalletInvoiceEmptyHint(),
 				})

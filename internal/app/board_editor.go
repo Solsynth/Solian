@@ -9,6 +9,7 @@ import (
 
 	"src.solsynth.dev/islandui/iuf"
 	"src.solsynth.dev/islandui/iuf/blueprints/iui"
+	"src.solsynth.dev/islandui/iuf/icons"
 	s "src.solsynth.dev/islandui/iuf/style"
 	"src.solsynth.dev/islandui/iuf/ui"
 )
@@ -28,27 +29,27 @@ var boardPrebuiltOrder = []string{
 func boardPrebuiltInfo(key string) (iui.Icon, string, string) {
 	switch key {
 	case "activity":
-		return iui.PodcastsIcon, locales.ActivityPresence(), locales.ActivityBoardDescription()
+		return iui.GlyphIcon(icons.MaterialPodcasts), locales.ActivityPresence(), locales.ActivityBoardDescription()
 	case "badges":
-		return iui.WorkspacePremiumIcon, locales.Badges(), locales.BadgesBoardDescription()
+		return iui.GlyphIcon(icons.MaterialWorkspacePremium), locales.Badges(), locales.BadgesBoardDescription()
 	case "leveling":
-		return iui.TrendingUpIcon, locales.Leveling(), locales.LevelingBoardDescription()
+		return iui.GlyphIcon(icons.MaterialTrendingUp), locales.Leveling(), locales.LevelingBoardDescription()
 	case "social_credits":
-		return iui.ThumbUpIcon, locales.BoardSocialCredits(), locales.SocialCreditsBoardDescription()
+		return iui.GlyphIcon(icons.MaterialThumbUp), locales.BoardSocialCredits(), locales.SocialCreditsBoardDescription()
 	case "contacts":
-		return iui.ContactMailIcon, locales.ContactMethod(), locales.ContactsBoardDescription()
+		return iui.GlyphIcon(icons.MaterialContactMail), locales.ContactMethod(), locales.ContactsBoardDescription()
 	case "connections":
-		return iui.LinkIcon, locales.AccountConnections(), locales.AccountConnectionsDescription()
+		return iui.GlyphIcon(icons.MaterialLink), locales.AccountConnections(), locales.AccountConnectionsDescription()
 	case "publishers":
-		return iui.StorefrontIcon, locales.Publishers(), locales.PublishersBoardDescription()
+		return iui.GlyphIcon(icons.MaterialStorefront), locales.Publishers(), locales.PublishersBoardDescription()
 	case "notable_days":
-		return iui.CalendarMonthIcon, locales.NotableDay(), locales.NotableDaysBoardDescription()
+		return iui.GlyphIcon(icons.MaterialCalendarMonth), locales.NotableDay(), locales.NotableDaysBoardDescription()
 	case "verification":
-		return iui.VerifiedIcon, locales.Verification(), locales.VerificationBoardDescription()
+		return iui.FilledGlyphIcon(icons.MaterialVerified), locales.Verification(), locales.VerificationBoardDescription()
 	case "fortune":
-		return iui.BoltIcon, locales.FortuneGraph(), locales.FortuneBoardDescription()
+		return iui.GlyphIcon(icons.MaterialBolt), locales.FortuneGraph(), locales.FortuneBoardDescription()
 	}
-	return iui.DescriptionIcon, key, ""
+	return iui.GlyphIcon(icons.MaterialDescription), key, ""
 }
 
 func boardIsCustom(item network.AccountBoardItem) bool {
@@ -245,9 +246,9 @@ func (a *App) accountBoardEditorPage(wide func() bool) {
 		s.Width(s.Fill), s.Height(s.Fill), s.Background(iui.Base100),
 	))
 	page.Children(func() {
-		a.subPageHeader(locales.EditBoard(), iui.DashboardCustomizeIcon, func() {
+		a.subPageHeader(locales.EditBoard(), iui.GlyphIcon(icons.MaterialDashboardCustomize), func() {
 			ui.Dynamic(func() {
-				headerIcon(locales.SaveChanges(), iui.CheckIcon, save)
+				headerIcon(locales.SaveChanges(), iui.GlyphIcon(icons.MaterialCheck), save)
 			})
 		})
 		host := ui.Box().Style(s.Of(s.Grow(1), s.Width(s.Fill), s.MinHeight(0), s.Align(s.Center)))
@@ -258,7 +259,7 @@ func (a *App) accountBoardEditorPage(wide func() bool) {
 					ui.Column().Style(s.Of(s.Width(s.Fill), s.Padding(4, 0, 32, 24), s.Gap(12))).Children(func() {
 						if !canSave {
 							iui.EmptyState(iui.EmptyStateOptions{
-								Icon:  iui.DashboardCustomizeIcon,
+								Icon:  iui.GlyphIcon(icons.MaterialDashboardCustomize),
 								Title: locales.SignIn(),
 								Body:  locales.EditBoardDescription(),
 							})
@@ -308,11 +309,11 @@ func (a *App) accountBoardEditorPage(wide func() bool) {
 		MaxWidth:   420,
 	}, func() {
 		ui.Column().Style(s.Of(s.Width(s.Fill), s.Padding(10, 10, 14, 12), s.Gap(6))).Children(func() {
-			a.boardAddOption(iui.DescriptionIcon, locales.BoardTextWidgetTitle(), locales.BoardTextWidgetDescription(), func() {
+			a.boardAddOption(iui.GlyphIcon(icons.MaterialDescription), locales.BoardTextWidgetTitle(), locales.BoardTextWidgetDescription(), func() {
 				addOpen.Set(false)
 				openTextEditor(-1)
 			})
-			a.boardAddOption(iui.ImageIcon, locales.BoardImageWidgetTitle(), locales.BoardImageWidgetDescription(), func() {
+			a.boardAddOption(iui.GlyphIcon(icons.MaterialImage), locales.BoardImageWidgetTitle(), locales.BoardImageWidgetDescription(), func() {
 				addOpen.Set(false)
 				addImage()
 			})
@@ -398,20 +399,20 @@ func (a *App) boardItemRow(
 	editText func(index int),
 	toggle func(index int),
 ) {
-	icon := iui.DescriptionIcon
+	icon := iui.GlyphIcon(icons.MaterialDescription)
 	title := it.WidgetKey
 	subtitle := ""
 	enabled := it.IsEnabled
 	custom := boardIsCustom(it)
 	switch {
 	case boardIsCustom(it) && it.WidgetKey == "text":
-		icon = iui.DescriptionIcon
+		icon = iui.GlyphIcon(icons.MaterialDescription)
 		title = locales.BoardTextWidgetTitle()
 		if content, ok := it.Payload["content"].(string); ok {
 			subtitle = content
 		}
 	case boardIsCustom(it) && it.WidgetKey == "image":
-		icon = iui.ImageIcon
+		icon = iui.GlyphIcon(icons.MaterialImage)
 		title = locales.BoardImageWidgetTitle()
 		if id, ok := it.Payload["file_id"].(string); ok && id != "" {
 			subtitle = id
@@ -419,7 +420,7 @@ func (a *App) boardItemRow(
 			subtitle = locales.BoardImageWidgetDescription()
 		}
 	case boardIsCustom(it):
-		icon = iui.ConstructionIcon
+		icon = iui.GlyphIcon(icons.MaterialConstruction)
 		title = locales.BoardCustomAppWidget()
 		subtitle = locales.BoardCustomAppWidgetDescription()
 	default:
@@ -481,7 +482,7 @@ func (a *App) boardItemRow(
 		))
 		up.OnClick(func() { move(index, -1) })
 		up.Children(func() {
-			iui.KeyboardArrowUpIcon.Element(18).Style(s.Of(s.Width(18), s.Height(18), s.TextColor(iui.Dim)))
+			iui.GlyphIcon(icons.MaterialKeyboardArrowUp).Element(18).Style(s.Of(s.Width(18), s.Height(18), s.TextColor(iui.Dim)))
 		})
 		down := ui.ButtonBase().Label(locales.BoardDown()).Tooltip(locales.BoardDown()).Style(s.Of(
 			s.Width(32), s.Height(32), s.NoShrink(true), s.Radius(16), s.Align(s.Center),
@@ -489,7 +490,7 @@ func (a *App) boardItemRow(
 		))
 		down.OnClick(func() { move(index, 1) })
 		down.Children(func() {
-			iui.ChevronIcon.Element(18).Style(s.Of(s.Width(18), s.Height(18), s.TextColor(iui.Dim)))
+			iui.GlyphIcon(icons.MaterialExpandMore).Element(18).Style(s.Of(s.Width(18), s.Height(18), s.TextColor(iui.Dim)))
 		})
 		if custom {
 			del := ui.ButtonBase().Label(locales.Delete()).Tooltip(locales.Delete()).Style(s.Of(
@@ -498,7 +499,7 @@ func (a *App) boardItemRow(
 			))
 			del.OnClick(func() { remove(index) })
 			del.Children(func() {
-				iui.DeleteIcon.Element(17).Style(s.Of(s.Width(17), s.Height(17), s.TextColor(iui.Error)))
+				iui.GlyphIcon(icons.MaterialDelete).Element(17).Style(s.Of(s.Width(17), s.Height(17), s.TextColor(iui.Error)))
 			})
 		}
 	})

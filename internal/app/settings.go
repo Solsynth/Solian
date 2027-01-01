@@ -4,6 +4,7 @@ import (
 	"solian/locales"
 
 	"src.solsynth.dev/islandui/iuf/blueprints/iui"
+	"src.solsynth.dev/islandui/iuf/icons"
 	s "src.solsynth.dev/islandui/iuf/style"
 	"src.solsynth.dev/islandui/iuf/ui"
 	"src.solsynth.dev/islandui/iuf/ui/netimage"
@@ -23,7 +24,7 @@ func (a *App) settingsPage(wide func() bool) {
 		s.Width(s.Fill), s.Height(s.Fill), s.Background(iui.Base100),
 	))
 	page.Children(func() {
-		a.subPageHeader(locales.SettingsTitle(), iui.SlidersIcon, nil)
+		a.subPageHeader(locales.SettingsTitle(), iui.GlyphIcon(icons.MaterialTune), nil)
 
 		host := ui.Box().Style(s.Of(s.Grow(1), s.Width(s.Fill), s.MinHeight(0), s.Align(s.Center)))
 		host.Children(func() {
@@ -38,10 +39,10 @@ func (a *App) settingsPage(wide func() bool) {
 
 						// Quick links.
 						settingsSection(locales.NavTools(), func() {
-							settingsLinkRow(locales.CommunityRealms(), iui.UsersIcon, a.openRealms)
-							settingsLinkRow(locales.NotificationsTitle(), iui.PartyIcon, a.openNotifications)
-							settingsLinkRow(locales.CategoriesAndTags(), iui.CategoryIcon, a.openCategories)
-							settingsLinkRow(locales.AboutTitle(), iui.ExternalIcon, a.openAbout)
+							settingsLinkRow(locales.CommunityRealms(), iui.GlyphIcon(icons.MaterialGroup), a.openRealms)
+							settingsLinkRow(locales.NotificationsTitle(), iui.GlyphIcon(icons.MaterialCelebration), a.openNotifications)
+							settingsLinkRow(locales.CategoriesAndTags(), iui.GlyphIcon(icons.MaterialCategory), a.openCategories)
+							settingsLinkRow(locales.AboutTitle(), iui.GlyphIcon(icons.MaterialOpenInNew), a.openAbout)
 						})
 
 						a.languageSettingsSection()
@@ -109,7 +110,7 @@ func (a *App) aboutPage(wide func() bool) {
 
 				settingsSection(locales.AboutTitle(), func() {
 					infoRow(locales.AboutServer(), a.session.server)
-					settingsLinkRow(locales.AboutWebsite(), iui.ExternalIcon, func() {
+					settingsLinkRow(locales.AboutWebsite(), iui.GlyphIcon(icons.MaterialOpenInNew), func() {
 						c.OpenURL("https://solian.app")
 					})
 				})
@@ -162,7 +163,7 @@ func settingsLinkRowSub(label, subtitle string, icon iui.Icon, onClick func()) {
 				))
 			}
 		})
-		iui.ChevronRightIcon.Element(18).Style(s.Of(s.Width(18), s.Height(18), s.TextColor(iui.Faint), s.NoShrink(true)))
+		iui.GlyphIcon(icons.MaterialChevronRight).Element(18).Style(s.Of(s.Width(18), s.Height(18), s.TextColor(iui.Faint), s.NoShrink(true)))
 	})
 }
 

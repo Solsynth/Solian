@@ -12,6 +12,7 @@ import (
 	"solian/locales"
 
 	"src.solsynth.dev/islandui/iuf/blueprints/iui"
+	"src.solsynth.dev/islandui/iuf/icons"
 	s "src.solsynth.dev/islandui/iuf/style"
 	"src.solsynth.dev/islandui/iuf/ui"
 	"src.solsynth.dev/islandui/iuf/ui/netimage"
@@ -335,7 +336,7 @@ func (a *App) postReactionList(p network.Post) {
 			))
 			reactBtn.OnClick(func() { a.openReactionDialog(p, "") })
 			reactBtn.Children(func() {
-				iui.SmilePlusIcon.Element(15).Style(s.Of(s.Width(15), s.Height(15)))
+				iui.GlyphIcon(icons.MaterialAddReaction).Element(15).Style(s.Of(s.Width(15), s.Height(15)))
 				ui.Text(locales.React())
 			})
 
@@ -503,7 +504,7 @@ func (a *App) reactionCustomForm(symbol *ui.Signal[string], attitude *ui.Signal[
 		))
 		info.Children(func() {
 			ui.Row().Style(s.Of(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(6))).Children(func() {
-				iui.InfoIcon.Element(16).Style(s.Of(s.Width(16), s.Height(16), s.TextColor(iui.Primary)))
+				iui.GlyphIcon(icons.MaterialInfo).Element(16).Style(s.Of(s.Width(16), s.Height(16), s.TextColor(iui.Primary)))
 				ui.Text(locales.CustomReaction()).Style(s.Of(
 					s.Font(iui.FontSans), s.FontSize(13.5), s.FontWeight(s.Semibold), s.TextColor(iui.Primary),
 				))
@@ -538,9 +539,9 @@ func (a *App) reactionCustomForm(symbol *ui.Signal[string], attitude *ui.Signal[
 				label string
 				icon  iui.Icon
 			}{
-				{0, locales.AttitudePositive(), iui.MoodIcon},
-				{1, locales.AttitudeNeutral(), iui.SmilePlusIcon},
-				{2, locales.AttitudeNegative(), iui.HeartBrokenIcon},
+				{0, locales.AttitudePositive(), iui.GlyphIcon(icons.MaterialMood)},
+				{1, locales.AttitudeNeutral(), iui.GlyphIcon(icons.MaterialAddReaction)},
+				{2, locales.AttitudeNegative(), iui.GlyphIcon(icons.MaterialHeartBroken)},
 			}
 			ui.Dynamic(func() {
 				cur := attitude.Get()
@@ -608,11 +609,11 @@ func (a *App) reactionOverviewContent(p network.Post, counts map[string]int, mad
 	}
 	ui.Column().Style(s.Of(s.Width(s.Fill), s.Gap(16))).Children(func() {
 		if len(customSyms) > 0 {
-			a.reactionSection(iui.StarIcon, locales.CustomReactions(), customSyms, 1, counts, made, reactionLabel, onPick, onWho)
+			a.reactionSection(iui.FilledGlyphIcon(icons.MaterialStar), locales.CustomReactions(), customSyms, 1, counts, made, reactionLabel, onPick, onWho)
 		}
-		a.reactionSection(iui.MoodIcon, locales.ReactionPositive(), templatesByAttitude(0), 0, counts, made, reactionLabel, onPick, onWho)
-		a.reactionSection(iui.SmilePlusIcon, locales.ReactionNeutral(), templatesByAttitude(1), 1, counts, made, reactionLabel, onPick, onWho)
-		a.reactionSection(iui.HeartBrokenIcon, locales.ReactionNegative(), templatesByAttitude(2), 2, counts, made, reactionLabel, onPick, onWho)
+		a.reactionSection(iui.GlyphIcon(icons.MaterialMood), locales.ReactionPositive(), templatesByAttitude(0), 0, counts, made, reactionLabel, onPick, onWho)
+		a.reactionSection(iui.GlyphIcon(icons.MaterialAddReaction), locales.ReactionNeutral(), templatesByAttitude(1), 1, counts, made, reactionLabel, onPick, onWho)
+		a.reactionSection(iui.GlyphIcon(icons.MaterialHeartBroken), locales.ReactionNegative(), templatesByAttitude(2), 2, counts, made, reactionLabel, onPick, onWho)
 	})
 }
 
@@ -769,7 +770,7 @@ func (a *App) reactionWhoContent(
 		items := whoList.Get()
 		if len(items) == 0 {
 			iui.EmptyState(iui.EmptyStateOptions{
-				Icon:  iui.SmilePlusIcon,
+				Icon:  iui.GlyphIcon(icons.MaterialAddReaction),
 				Title: locales.NoReactionsYet(),
 			})
 			return

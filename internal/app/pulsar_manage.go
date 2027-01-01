@@ -12,6 +12,7 @@ import (
 	"solian/locales"
 
 	"src.solsynth.dev/islandui/iuf/blueprints/iui"
+	"src.solsynth.dev/islandui/iuf/icons"
 	s "src.solsynth.dev/islandui/iuf/style"
 	"src.solsynth.dev/islandui/iuf/ui"
 	"src.solsynth.dev/islandui/iuf/ui/netimage"
@@ -421,17 +422,17 @@ func pulsarStatusLabel(status string) string {
 func pulsarStatusIcon(status string) iui.Icon {
 	switch status {
 	case network.PulsarStatusWatching:
-		return iui.PlayCircleIcon
+		return iui.FilledGlyphIcon(icons.MaterialPlayCircle)
 	case network.PulsarStatusPlanToWatch:
-		return iui.BookmarkAddedIcon
+		return iui.FilledGlyphIcon(icons.MaterialBookmarkAdded)
 	case network.PulsarStatusCompleted:
-		return iui.CheckCircleIcon
+		return iui.FilledGlyphIcon(icons.MaterialCheckCircle)
 	case network.PulsarStatusOnHold:
-		return iui.PauseCircleIcon
+		return iui.FilledGlyphIcon(icons.MaterialPauseCircle)
 	case network.PulsarStatusDropped:
-		return iui.CancelIcon
+		return iui.GlyphIcon(icons.MaterialCancel)
 	default:
-		return iui.RadioButtonUncheckedIcon
+		return iui.GlyphIcon(icons.MaterialRadioButtonUnchecked)
 	}
 }
 
@@ -472,17 +473,17 @@ func pulsarKindLabel(kind string) string {
 func pulsarKindIcon(kind string) iui.Icon {
 	switch kind {
 	case network.PulsarKindPlaylist:
-		return iui.MusicNoteIcon
+		return iui.GlyphIcon(icons.MaterialMusicNote)
 	case network.PulsarKindWatchlist:
-		return iui.BookmarkIcon
+		return iui.FilledGlyphIcon(icons.MaterialBookmark)
 	case network.PulsarKindBacklog:
-		return iui.InboxIcon
+		return iui.GlyphIcon(icons.MaterialInbox)
 	case network.PulsarKindReading:
-		return iui.AutoStoriesIcon
+		return iui.GlyphIcon(icons.MaterialAutoStories)
 	case network.PulsarKindFavorites:
-		return iui.FavoriteIcon
+		return iui.FilledGlyphIcon(icons.MaterialFavorite)
 	default:
-		return iui.FolderIcon
+		return iui.GlyphIcon(icons.MaterialFolder)
 	}
 }
 
@@ -622,7 +623,7 @@ func pulsarCheckRow(label, desc string, value *ui.Signal[bool]) ui.Element {
 			if value.Get() {
 				box.Style(s.Of(s.Background(iui.Primary)))
 				box.Children(func() {
-					iui.CheckIcon.Element(15).Style(s.Of(s.Width(15), s.Height(15), s.TextColor(iui.PrimaryContent)))
+					iui.GlyphIcon(icons.MaterialCheck).Element(15).Style(s.Of(s.Width(15), s.Height(15), s.TextColor(iui.PrimaryContent)))
 				})
 			} else {
 				box.Style(s.Of(s.Background(s.Transparent), s.BorderWidth(1.5), s.BorderColor(iui.Base300)))
@@ -687,7 +688,7 @@ func pulsarToggleRow(label, desc string, on func() bool, onClick func()) ui.Elem
 			if on() {
 				box.Style(s.Of(s.Background(iui.Primary)))
 				box.Children(func() {
-					iui.CheckIcon.Element(15).Style(s.Of(s.Width(15), s.Height(15), s.TextColor(iui.PrimaryContent)))
+					iui.GlyphIcon(icons.MaterialCheck).Element(15).Style(s.Of(s.Width(15), s.Height(15), s.TextColor(iui.PrimaryContent)))
 				})
 			} else {
 				box.Style(s.Of(s.Background(s.Transparent), s.BorderWidth(1.5), s.BorderColor(iui.Base300)))
@@ -996,8 +997,8 @@ func (a *App) pulsarManagePage(wide func() bool) {
 		s.Width(s.Fill), s.Height(s.Fill), s.Background(iui.Base100),
 	))
 	page.Children(func() {
-		a.subPageHeader(locales.AccountPulsar(), iui.CloudSyncIcon, func() {
-			headerIcon(locales.Refresh(), iui.RefreshIcon, refreshAll)
+		a.subPageHeader(locales.AccountPulsar(), iui.GlyphIcon(icons.MaterialCloudSync), func() {
+			headerIcon(locales.Refresh(), iui.GlyphIcon(icons.MaterialRefresh), refreshAll)
 		})
 
 		host := ui.Box().Style(s.Of(s.Grow(1), s.Width(s.Fill), s.MinHeight(0), s.Align(s.Center)))
@@ -1005,7 +1006,7 @@ func (a *App) pulsarManagePage(wide func() bool) {
 			feedColumn(func() {
 				if !canFetch {
 					iui.EmptyState(iui.EmptyStateOptions{
-						Icon:  iui.LockIcon,
+						Icon:  iui.GlyphIcon(icons.MaterialLock),
 						Title: locales.SignIn(),
 						Body:  locales.PulsarSignInHint(),
 						Action: func() {
@@ -1070,8 +1071,8 @@ func (a *App) pulsarCollectionsSection(st *pulsarManageState, c *ui.Context, src
 		st.colEditOpen.Set(true)
 	}
 	pulsarCard(func() {
-		pulsarSectionHeader(iui.FolderIcon, locales.PulsarCollections(), func() {
-			iui.PillButton(locales.PulsarCreateCollection(), iui.AddIcon, iui.ButtonOptions{
+		pulsarSectionHeader(iui.GlyphIcon(icons.MaterialFolder), locales.PulsarCollections(), func() {
+			iui.PillButton(locales.PulsarCreateCollection(), iui.GlyphIcon(icons.MaterialAdd), iui.ButtonOptions{
 				Size:    iui.SizeXSmall,
 				OnClick: openCreate,
 			})
@@ -1130,7 +1131,7 @@ func (a *App) pulsarCollectionRow(st *pulsarManageState, c *ui.Context, src Puls
 				iui.Chip(visibility)
 			})
 		})
-		iui.ChevronRightIcon.Element(18).Style(s.Of(s.Width(18), s.Height(18), s.TextColor(iui.Faint), s.NoShrink(true)))
+		iui.GlyphIcon(icons.MaterialChevronRight).Element(18).Style(s.Of(s.Width(18), s.Height(18), s.TextColor(iui.Faint), s.NoShrink(true)))
 	})
 }
 
@@ -1179,8 +1180,8 @@ func (a *App) pulsarFavouritesSection(st *pulsarManageState, c *ui.Context, src 
 		st.favOpen.Set(true)
 	}
 	pulsarCard(func() {
-		pulsarSectionHeader(iui.FavoriteIcon, locales.PulsarFavorites(), func() {
-			iui.PillButton(locales.PulsarAddFavorite(), iui.AddIcon, iui.ButtonOptions{
+		pulsarSectionHeader(iui.FilledGlyphIcon(icons.MaterialFavorite), locales.PulsarFavorites(), func() {
+			iui.PillButton(locales.PulsarAddFavorite(), iui.GlyphIcon(icons.MaterialAdd), iui.ButtonOptions{
 				Size:    iui.SizeXSmall,
 				OnClick: openAdd,
 			})
@@ -1241,7 +1242,7 @@ func (a *App) pulsarFavouriteRow(st *pulsarManageState, c *ui.Context, src Pulsa
 			})
 		})
 		if catalogID := pulsarItemCatalogID(item); catalogID != "" {
-			iui.IconButton(locales.PulsarRemoveFavorite(), iui.DeleteIcon, iui.ButtonOptions{
+			iui.IconButton(locales.PulsarRemoveFavorite(), iui.GlyphIcon(icons.MaterialDelete), iui.ButtonOptions{
 				Kind: iui.KindQuiet,
 				Size: iui.SizeXSmall,
 				OnClick: func() {
@@ -1304,8 +1305,8 @@ func (a *App) pulsarAddFavouriteFromScrobble(st *pulsarManageState, c *ui.Contex
 
 func (a *App) pulsarWorkStatusesSection(st *pulsarManageState, c *ui.Context, src PulsarSource) {
 	pulsarCard(func() {
-		pulsarSectionHeader(iui.ChecklistIcon, locales.PulsarWorkStatuses(), func() {
-			iui.PillButton(locales.PulsarTrackWork(), iui.AddIcon, iui.ButtonOptions{
+		pulsarSectionHeader(iui.GlyphIcon(icons.MaterialChecklist), locales.PulsarWorkStatuses(), func() {
+			iui.PillButton(locales.PulsarTrackWork(), iui.GlyphIcon(icons.MaterialAdd), iui.ButtonOptions{
 				Size: iui.SizeXSmall,
 				OnClick: func() {
 					a.pulsarOpenTrackDialog(st, "", "", "", "", network.PulsarDomainAnime)
@@ -1396,7 +1397,7 @@ func (a *App) pulsarWorkStatusRow(st *pulsarManageState, c *ui.Context, src Puls
 				}
 			})
 		})
-		iui.ChevronRightIcon.Element(18).Style(s.Of(s.Width(18), s.Height(18), s.TextColor(iui.Faint), s.NoShrink(true)))
+		iui.GlyphIcon(icons.MaterialChevronRight).Element(18).Style(s.Of(s.Width(18), s.Height(18), s.TextColor(iui.Faint), s.NoShrink(true)))
 	})
 }
 
@@ -1415,7 +1416,7 @@ func pulsarStatusChip(status string) ui.Element {
 
 func (a *App) pulsarBangumiSection(st *pulsarManageState, c *ui.Context, src PulsarSource, ctx context.Context) {
 	pulsarCard(func() {
-		pulsarSectionHeader(iui.CloudSyncIcon, locales.PulsarBangumiSync(), nil)
+		pulsarSectionHeader(iui.GlyphIcon(icons.MaterialCloudSync), locales.PulsarBangumiSync(), nil)
 		ui.Dynamic(func() {
 			switch {
 			case st.bangumiLoading.Get():
@@ -1501,7 +1502,7 @@ func (a *App) pulsarBangumiSection(st *pulsarManageState, c *ui.Context, src Pul
 					if st.bangumiBusy.Get() {
 						label = locales.Processing()
 					}
-					iui.PillButton(label, iui.SyncAltIcon, iui.ButtonOptions{
+					iui.PillButton(label, iui.GlyphIcon(icons.MaterialSyncAlt), iui.ButtonOptions{
 						Size:     iui.SizeXSmall,
 						Disabled: st.bangumiBusy.Get(),
 						OnClick: func() {
@@ -1563,7 +1564,7 @@ func (a *App) pulsarActivitySection(st *pulsarManageState, c *ui.Context, src Pu
 			return
 		case st.actErr.Get() != "":
 			iui.EmptyState(iui.EmptyStateOptions{
-				Icon:  iui.WarningIcon,
+				Icon:  iui.GlyphIcon(icons.MaterialWarning),
 				Title: locales.FailedLoad(),
 				Body:  st.actErr.Get(),
 				Action: func() {
@@ -1586,7 +1587,7 @@ func (a *App) pulsarActivitySection(st *pulsarManageState, c *ui.Context, src Pu
 func (a *App) pulsarNowPlayingCard(st *pulsarManageState) {
 	sessions := st.sessions.Get()
 	pulsarCard(func() {
-		pulsarSectionHeader(iui.PlayCircleIcon, locales.PulsarNowPlaying(), nil)
+		pulsarSectionHeader(iui.FilledGlyphIcon(icons.MaterialPlayCircle), locales.PulsarNowPlaying(), nil)
 		if len(sessions) == 0 {
 			pulsarHint(locales.PulsarNowPlayingEmpty())
 			return
@@ -1629,7 +1630,7 @@ func (a *App) pulsarNowPlayingCard(st *pulsarManageState) {
 					iui.Chip(locales.PulsarNowPlayingPaused())
 				}
 				if id := pulsarFirstNonEmpty(sess.CatalogID, pulsarCatalogID(sess.CatalogItem)); id != "" {
-					iui.IconButton(locales.PulsarOpenWork(), iui.ChevronRightIcon, iui.ButtonOptions{
+					iui.IconButton(locales.PulsarOpenWork(), iui.GlyphIcon(icons.MaterialChevronRight), iui.ButtonOptions{
 						Kind: iui.KindQuiet,
 						Size: iui.SizeXSmall,
 						OnClick: func() {
@@ -1653,7 +1654,7 @@ func pulsarClock(seconds int) string {
 func (a *App) pulsarStatsCard(st *pulsarManageState) {
 	stats := st.stats.Get()
 	pulsarCard(func() {
-		pulsarSectionHeader(iui.TrendingUpIcon, locales.PulsarStats(), nil)
+		pulsarSectionHeader(iui.GlyphIcon(icons.MaterialTrendingUp), locales.PulsarStats(), nil)
 		if stats == nil || stats.TotalScrobbles == 0 {
 			pulsarHint(locales.PulsarStatsEmpty())
 			return
@@ -1759,8 +1760,8 @@ func (a *App) pulsarHistorySection(st *pulsarManageState, c *ui.Context, src Pul
 		st.scrubOpen.Set(true)
 	}
 	pulsarCard(func() {
-		pulsarSectionHeader(iui.HistoryIcon, locales.PulsarHistory(), func() {
-			iui.PillButton(locales.PulsarManualScrobble(), iui.AddIcon, iui.ButtonOptions{
+		pulsarSectionHeader(iui.GlyphIcon(icons.MaterialHistory), locales.PulsarHistory(), func() {
+			iui.PillButton(locales.PulsarManualScrobble(), iui.GlyphIcon(icons.MaterialAdd), iui.ButtonOptions{
 				Size:    iui.SizeXSmall,
 				OnClick: openManual,
 			})
@@ -1850,14 +1851,14 @@ func (a *App) pulsarHistoryRow(st *pulsarManageState, c *ui.Context, src PulsarS
 				))
 			})
 			ui.Row().Style(s.Of(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(2), s.NoShrink(true))).Children(func() {
-				iui.IconButton(locales.PulsarAddFavorite(), iui.FavoriteIcon, iui.ButtonOptions{
+				iui.IconButton(locales.PulsarAddFavorite(), iui.FilledGlyphIcon(icons.MaterialFavorite), iui.ButtonOptions{
 					Kind: iui.KindQuiet,
 					Size: iui.SizeXSmall,
 					OnClick: func() {
 						a.pulsarAddFavouriteFromScrobble(st, c, src, ctx, sc)
 					},
 				})
-				iui.IconButton(locales.PulsarTrackWork(), iui.BookmarkAddedIcon, iui.ButtonOptions{
+				iui.IconButton(locales.PulsarTrackWork(), iui.FilledGlyphIcon(icons.MaterialBookmarkAdded), iui.ButtonOptions{
 					Kind: iui.KindQuiet,
 					Size: iui.SizeXSmall,
 					OnClick: func() {
@@ -1865,7 +1866,7 @@ func (a *App) pulsarHistoryRow(st *pulsarManageState, c *ui.Context, src PulsarS
 							pulsarScrobbleCatalogID(sc), sc.Title, sc.Subtitle, artwork, sc.Domain)
 					},
 				})
-				iui.IconButton(locales.Delete(), iui.DeleteIcon, iui.ButtonOptions{
+				iui.IconButton(locales.Delete(), iui.GlyphIcon(icons.MaterialDelete), iui.ButtonOptions{
 					Kind: iui.KindQuiet,
 					Size: iui.SizeXSmall,
 					OnClick: func() {
@@ -2141,7 +2142,7 @@ func (a *App) pulsarCollectionDetailDialog(st *pulsarManageState, c *ui.Context,
 					} else {
 						iui.Chip(locales.PulsarCollectionPrivate())
 					}
-					iui.PillButton(locales.PulsarAddCollectionItem(), iui.AddIcon, iui.ButtonOptions{
+					iui.PillButton(locales.PulsarAddCollectionItem(), iui.GlyphIcon(icons.MaterialAdd), iui.ButtonOptions{
 						Size: iui.SizeXSmall,
 						OnClick: func() {
 							a.pulsarOpenItemEditor(st, c, src, *coll, nil)
@@ -2213,7 +2214,7 @@ func (a *App) pulsarCollectionItemRow(st *pulsarManageState, c *ui.Context, src 
 				}
 			})
 			ui.Row().Style(s.Of(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(2), s.NoShrink(true))).Children(func() {
-				iui.IconButton(locales.Edit(), iui.EditIcon, iui.ButtonOptions{
+				iui.IconButton(locales.Edit(), iui.GlyphIcon(icons.MaterialEdit), iui.ButtonOptions{
 					Kind: iui.KindQuiet,
 					Size: iui.SizeXSmall,
 					OnClick: func() {
@@ -2221,7 +2222,7 @@ func (a *App) pulsarCollectionItemRow(st *pulsarManageState, c *ui.Context, src 
 						a.pulsarOpenItemEditor(st, c, src, *coll, &item)
 					},
 				})
-				iui.IconButton(locales.PulsarRemoveItem(), iui.DeleteIcon, iui.ButtonOptions{
+				iui.IconButton(locales.PulsarRemoveItem(), iui.GlyphIcon(icons.MaterialDelete), iui.ButtonOptions{
 					Kind: iui.KindQuiet,
 					Size: iui.SizeXSmall,
 					OnClick: func() {
@@ -2436,7 +2437,7 @@ func (a *App) pulsarItemEditorDialog(st *pulsarManageState, c *ui.Context, src P
 									))
 								}
 							})
-							iui.PillButton(locales.ClearSearch(), iui.CloseIcon, iui.ButtonOptions{
+							iui.PillButton(locales.ClearSearch(), iui.GlyphIcon(icons.MaterialClose), iui.ButtonOptions{
 								Size: iui.SizeXSmall,
 								OnClick: func() {
 									st.itemCatalogID.Set("")
@@ -2454,7 +2455,7 @@ func (a *App) pulsarItemEditorDialog(st *pulsarManageState, c *ui.Context, src P
 							Label: locales.PulsarSearchMetadata(), Placeholder: locales.PulsarSearchHint(), Size: iui.FieldSmall,
 						})
 						queryFe.Style(s.Of(s.Grow(1), s.MinWidth(0)))
-						iui.PillButton(locales.PulsarSearch(), iui.SearchIcon, iui.ButtonOptions{
+						iui.PillButton(locales.PulsarSearch(), iui.GlyphIcon(icons.MaterialSearch), iui.ButtonOptions{
 							Size:    iui.SizeXSmall,
 							OnClick: search,
 						})
@@ -3033,8 +3034,8 @@ func (a *App) pulsarWorkDetailPage(id string, wide func() bool) {
 		s.Width(s.Fill), s.Height(s.Fill), s.Background(iui.Base100),
 	))
 	page.Children(func() {
-		a.subPageHeader(locales.WorkDetailTitle(), iui.AutoStoriesIcon, func() {
-			headerIcon(locales.Refresh(), iui.RefreshIcon, func() {
+		a.subPageHeader(locales.WorkDetailTitle(), iui.GlyphIcon(icons.MaterialAutoStories), func() {
+			headerIcon(locales.Refresh(), iui.GlyphIcon(icons.MaterialRefresh), func() {
 				if canFetch {
 					a.pulsarWorkLoad(st, c, src, ctx, id)
 				}
@@ -3045,7 +3046,7 @@ func (a *App) pulsarWorkDetailPage(id string, wide func() bool) {
 			feedColumn(func() {
 				if !canFetch {
 					iui.EmptyState(iui.EmptyStateOptions{
-						Icon:  iui.LockIcon,
+						Icon:  iui.GlyphIcon(icons.MaterialLock),
 						Title: locales.SignIn(),
 						Body:  locales.PulsarSignInHint(),
 						Action: func() {
@@ -3068,7 +3069,7 @@ func (a *App) pulsarWorkDetailPage(id string, wide func() bool) {
 							}
 							if msg := st.errMsg.Get(); msg != "" && st.work.Get() == nil {
 								iui.EmptyState(iui.EmptyStateOptions{
-									Icon:  iui.WarningIcon,
+									Icon:  iui.GlyphIcon(icons.MaterialWarning),
 									Title: locales.FailedLoad(),
 									Body:  msg,
 									Action: func() {
@@ -3288,14 +3289,14 @@ func (a *App) pulsarWorkHeroCard(st *pulsarWorkState, c *ui.Context, src PulsarS
 			if st.favourited.Get() {
 				favLabel = locales.PulsarRemoveFavorite()
 			}
-			iui.PillButton(favLabel, iui.FavoriteIcon, iui.ButtonOptions{
+			iui.PillButton(favLabel, iui.FilledGlyphIcon(icons.MaterialFavorite), iui.ButtonOptions{
 				Size:     iui.SizeXSmall,
 				Disabled: st.favBusy.Get(),
 				OnClick: func() {
 					a.pulsarWorkToggleFavourite(st, c, src, ctx, id)
 				},
 			})
-			iui.PillButton(locales.PulsarTrackWork(), iui.BookmarkAddedIcon, iui.ButtonOptions{
+			iui.PillButton(locales.PulsarTrackWork(), iui.FilledGlyphIcon(icons.MaterialBookmarkAdded), iui.ButtonOptions{
 				Size: iui.SizeXSmall,
 				OnClick: func() {
 					a.pulsarWorkOpenTrackDialog(st, id)
@@ -3322,7 +3323,7 @@ func (a *App) pulsarWorkTrackCard(st *pulsarWorkState, c *ui.Context, src Pulsar
 		activeStatus = tracked.Status
 	}
 	pulsarCard(func() {
-		pulsarSectionHeader(iui.ChecklistIcon, locales.PulsarWorkStatuses(), func() {
+		pulsarSectionHeader(iui.GlyphIcon(icons.MaterialChecklist), locales.PulsarWorkStatuses(), func() {
 			iui.Button(locales.Edit(), iui.ButtonOptions{
 				Size: iui.SizeXSmall,
 				OnClick: func() {
@@ -3360,7 +3361,7 @@ func (a *App) pulsarWorkTrackCard(st *pulsarWorkState, c *ui.Context, src Pulsar
 		}
 
 		ui.Box().Style(s.Of(s.Width(s.Fill), s.Height(1), s.Background(iui.LineSoft), s.MarginY(4)))
-		pulsarSectionHeader(iui.RateReviewIcon, locales.WorkDetailYourReview(), nil)
+		pulsarSectionHeader(iui.GlyphIcon(icons.MaterialRateReview), locales.WorkDetailYourReview(), nil)
 		pulsarChipGroup(st.rating, pulsarRatingOptions())
 		bodyFe := iui.TextArea(st.body, iui.FieldOptions{
 			Label: locales.WorkDetailReviewHint(), Size: iui.FieldMedium,
@@ -3397,7 +3398,7 @@ func (a *App) pulsarWorkTrackCard(st *pulsarWorkState, c *ui.Context, src Pulsar
 func (a *App) pulsarWorkStatsCard(st *pulsarWorkState) {
 	stats := st.stats.Get()
 	pulsarCard(func() {
-		pulsarSectionHeader(iui.TrendingUpIcon, locales.WorkDetailOverview(), nil)
+		pulsarSectionHeader(iui.GlyphIcon(icons.MaterialTrendingUp), locales.WorkDetailOverview(), nil)
 		if stats == nil || (stats.Count == 0 && stats.ReviewCount == 0 && stats.TrackerCount == 0 && stats.ScrobbleCount == 0) {
 			pulsarHint(locales.WorkDetailNoReviews())
 			return
@@ -3472,7 +3473,7 @@ func (a *App) pulsarWorkStatsCard(st *pulsarWorkState) {
 func (a *App) pulsarWorkReviewsCard(st *pulsarWorkState, c *ui.Context) {
 	reviews := st.reviews.Get()
 	pulsarCard(func() {
-		pulsarSectionHeader(iui.RateReviewIcon, locales.WorkDetailAllReviews(), nil)
+		pulsarSectionHeader(iui.GlyphIcon(icons.MaterialRateReview), locales.WorkDetailAllReviews(), nil)
 		if len(reviews) == 0 {
 			pulsarHint(locales.WorkDetailNoReviewsHint())
 			return

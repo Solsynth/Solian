@@ -9,6 +9,7 @@ import (
 	"solian/locales"
 
 	"src.solsynth.dev/islandui/iuf/blueprints/iui"
+	"src.solsynth.dev/islandui/iuf/icons"
 	s "src.solsynth.dev/islandui/iuf/style"
 	"src.solsynth.dev/islandui/iuf/ui"
 )
@@ -149,7 +150,7 @@ func (a *App) appearanceSettingsSection() {
 			func(p Preferences) string { return p.ThemeMode },
 			func(p *Preferences, v string) { p.ThemeMode = v },
 		)
-		settingsChoiceCard(iui.MoonIcon, locales.SettingsThemeMode(), locales.SettingsThemeHint(), themeSel, []iui.Tab{
+		settingsChoiceCard(iui.GlyphIcon(icons.MaterialDarkMode), locales.SettingsThemeMode(), locales.SettingsThemeHint(), themeSel, []iui.Tab{
 			{Key: ThemeModeSystem, Label: locales.SettingsThemeModeSystem()},
 			{Key: ThemeModeLight, Label: locales.SettingsThemeModeLight()},
 			{Key: ThemeModeDark, Label: locales.SettingsThemeModeDark()},
@@ -157,12 +158,12 @@ func (a *App) appearanceSettingsSection() {
 		a.settingsSeedRow()
 		a.settingsOpacityRow()
 		a.settingsToggleRow(
-			iui.ConstructionIcon, locales.SettingsDisableAnimation(), "",
+			iui.GlyphIcon(icons.MaterialConstruction), locales.SettingsDisableAnimation(), "",
 			func(p Preferences) bool { return p.DisableAnimation },
 			func(p *Preferences, v bool) { p.DisableAnimation = v },
 		)
 		a.settingsToggleRow(
-			iui.SwapHorizIcon, locales.SettingsBottomNavHideOnScroll(), locales.SettingsBottomNavHideOnScrollHelper(),
+			iui.GlyphIcon(icons.MaterialSwapHoriz), locales.SettingsBottomNavHideOnScroll(), locales.SettingsBottomNavHideOnScrollHelper(),
 			func(p Preferences) bool { return p.BottomNavHideOnScroll },
 			func(p *Preferences, v bool) { p.BottomNavHideOnScroll = v },
 		)
@@ -173,7 +174,7 @@ func (a *App) appearanceSettingsSection() {
 func (a *App) chatSettingsSection() {
 	settingsSection(locales.SettingsCategoryChat(), func() {
 		a.settingsToggleRow(
-			iui.SendIcon, locales.SettingsEnterToSend(), locales.SettingsEnterToSendDesktopHint(),
+			iui.GlyphIcon(icons.MaterialSend), locales.SettingsEnterToSend(), locales.SettingsEnterToSendDesktopHint(),
 			func(p Preferences) bool { return p.EnterToSend },
 			func(p *Preferences, v bool) { p.EnterToSend = v },
 		)
@@ -219,11 +220,11 @@ func (a *App) settingsSeedRow() {
 			s.Justify(s.SpaceBetween), s.Gap(12),
 		)).Children(func() {
 			ui.Row().Style(s.Of(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(12))).Children(func() {
-				iui.PaletteIcon.Element(20).Style(s.Of(s.Width(20), s.Height(20), s.TextColor(iui.Primary), s.NoShrink(true)))
+				iui.GlyphIcon(icons.MaterialPalette).Element(20).Style(s.Of(s.Width(20), s.Height(20), s.TextColor(iui.Primary), s.NoShrink(true)))
 				ui.Text(locales.SeedColor()).Style(settingsRowTitleStyle)
 			})
 			ui.Show(func() bool { return a.prefs.Get().Accent != "" }, func() {
-				iui.PillButton(locales.SettingsReset(), iui.ResetIcon, iui.ButtonOptions{
+				iui.PillButton(locales.SettingsReset(), iui.GlyphIcon(icons.MaterialRestartAlt), iui.ButtonOptions{
 					Size:    iui.SizeXSmall,
 					OnClick: func() { a.setAccent("") },
 				})
@@ -249,7 +250,7 @@ func (a *App) settingsSeedRow() {
 					btn.OnClick(func() { a.setAccent(choice.hex()) })
 					if selected {
 						btn.Children(func() {
-							iui.CheckIcon.Element(15).Style(s.Of(
+							iui.GlyphIcon(icons.MaterialCheck).Element(15).Style(s.Of(
 								s.Width(15), s.Height(15), s.TextColor(choice.Ink),
 							))
 						})
@@ -281,7 +282,7 @@ func (a *App) settingsOpacityRow() {
 			s.Justify(s.SpaceBetween), s.Gap(12),
 		)).Children(func() {
 			ui.Row().Style(s.Of(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(12))).Children(func() {
-				iui.SlidersIcon.Element(20).Style(s.Of(s.Width(20), s.Height(20), s.TextColor(iui.Primary), s.NoShrink(true)))
+				iui.GlyphIcon(icons.MaterialTune).Element(20).Style(s.Of(s.Width(20), s.Height(20), s.TextColor(iui.Primary), s.NoShrink(true)))
 				ui.Text(locales.SettingsWindowOpacity()).Style(settingsRowTitleStyle)
 			})
 			ui.Text(func() string {
@@ -368,7 +369,7 @@ func (a *App) connectionSettingsSection(c *ui.Context, serverDraft *ui.Signal[st
 				})
 			})
 		})
-		settingsLinkRow(locales.ConnectivitySelfCheck(), iui.DnsIcon, a.openConnectivity)
+		settingsLinkRow(locales.ConnectivitySelfCheck(), iui.GlyphIcon(icons.MaterialDns), a.openConnectivity)
 	})
 }
 
@@ -380,7 +381,7 @@ func (a *App) generalSettingsSection() {
 			func(p Preferences) string { return p.DefaultScreen },
 			func(p *Preferences, v string) { p.DefaultScreen = v },
 		)
-		settingsChoiceCard(iui.ScheduleIcon, locales.SettingsDefaultScreen(), "", screenSel, []iui.Tab{
+		settingsChoiceCard(iui.GlyphIcon(icons.MaterialSchedule), locales.SettingsDefaultScreen(), "", screenSel, []iui.Tab{
 			{Key: DefaultScreenExplore, Label: locales.NavExplore()},
 			{Key: DefaultScreenDashboard, Label: locales.NavDashboard()},
 			{Key: DefaultScreenChat, Label: locales.NavMessages()},
@@ -390,7 +391,7 @@ func (a *App) generalSettingsSection() {
 			func(p Preferences) string { return p.ExploreMode },
 			func(p *Preferences, v string) { p.ExploreMode = v },
 		)
-		settingsChoiceCard(iui.CompassIcon, locales.ExplorePreferred(), "", exploreSel, []iui.Tab{
+		settingsChoiceCard(iui.GlyphIcon(icons.MaterialExplore), locales.ExplorePreferred(), "", exploreSel, []iui.Tab{
 			{Key: string(network.TimelinePersonalized), Label: locales.ExploreModePersonalized()},
 			{Key: string(network.TimelineTop), Label: locales.ExploreModeTop()},
 			{Key: string(network.TimelineLatest), Label: locales.ExploreModeLatest()},
@@ -399,7 +400,7 @@ func (a *App) generalSettingsSection() {
 			func(p Preferences) string { return p.LinkCollapseMode },
 			func(p *Preferences, v string) { p.LinkCollapseMode = v },
 		)
-		settingsChoiceCard(iui.LinkIcon, locales.SettingsLinkCollapseMode(), "", linkSel, []iui.Tab{
+		settingsChoiceCard(iui.GlyphIcon(icons.MaterialLink), locales.SettingsLinkCollapseMode(), "", linkSel, []iui.Tab{
 			{Key: "expand", Label: locales.SettingsLinkCollapseModeExpand()},
 			{Key: "collapse", Label: locales.SettingsLinkCollapseModeCollapse()},
 		})
@@ -410,7 +411,7 @@ func (a *App) generalSettingsSection() {
 // live with the signed-in account.
 func (a *App) notificationsSettingsSection() {
 	settingsSection(locales.NotificationsTitle(), func() {
-		settingsLinkRow(locales.NotificationPreferences(), iui.NotificationsIcon, a.openAccountSettings)
+		settingsLinkRow(locales.NotificationPreferences(), iui.GlyphIcon(icons.MaterialNotifications), a.openAccountSettings)
 	})
 }
 
@@ -418,7 +419,7 @@ func (a *App) notificationsSettingsSection() {
 // app's query and sticker caches and the image cache.
 func (a *App) storageSettingsSection(clearOpen *ui.Signal[bool]) {
 	settingsSection(locales.SettingsStorage(), func() {
-		settingsLinkRowSub(locales.SettingsClearCache(), locales.SettingsStorageDescription(), iui.DeleteSweepIcon, func() {
+		settingsLinkRowSub(locales.SettingsClearCache(), locales.SettingsStorageDescription(), iui.GlyphIcon(icons.MaterialDeleteSweep), func() {
 			clearOpen.Set(true)
 		})
 	})

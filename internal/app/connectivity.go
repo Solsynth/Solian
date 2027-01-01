@@ -21,6 +21,7 @@ import (
 	"solian/locales"
 
 	"src.solsynth.dev/islandui/iuf/blueprints/iui"
+	"src.solsynth.dev/islandui/iuf/icons"
 	s "src.solsynth.dev/islandui/iuf/style"
 	"src.solsynth.dev/islandui/iuf/ui"
 )
@@ -984,7 +985,7 @@ func (st *connectivityPageState) render() {
 		s.Width(s.Fill), s.Height(s.Fill), s.Background(iui.Base100),
 	))
 	page.Children(func() {
-		st.app.subPageHeader(locales.ConnectivitySelfCheck(), iui.DnsIcon, nil)
+		st.app.subPageHeader(locales.ConnectivitySelfCheck(), iui.GlyphIcon(icons.MaterialDns), nil)
 		host := ui.Box().Style(s.Of(s.Grow(1), s.Width(s.Fill), s.MinHeight(0), s.Align(s.Center)))
 		host.Children(func() {
 			col := ui.Column().Style(s.Of(
@@ -1010,7 +1011,7 @@ func (st *connectivityPageState) selfCheckPanel() {
 	iui.ConsolePanel(iui.PanelOptions{
 		Title:       locales.ConnectivitySelfCheck(),
 		Description: locales.ConnectivitySelfCheckSubtitle(),
-		Icon:        iui.DnsIcon,
+		Icon:        iui.GlyphIcon(icons.MaterialDns),
 		Tone:        iui.TonePrimary,
 	}, func() {
 		ui.Column().Style(s.Of(s.Width(s.Fill), s.Gap(12))).Children(func() {
@@ -1046,7 +1047,7 @@ func (st *connectivityPageState) selfCheckPanel() {
 				results := st.selfResults.Get()
 				if len(results) == 0 {
 					iui.EmptyState(iui.EmptyStateOptions{
-						Icon:  iui.DnsIcon,
+						Icon:  iui.GlyphIcon(icons.MaterialDns),
 						Title: locales.ConnectivitySelfCheckEmptyTitle(),
 						Body:  locales.ConnectivitySelfCheckEmptyHelper(),
 					})
@@ -1065,10 +1066,10 @@ func (st *connectivityPageState) selfCheckPanel() {
 func connectivitySelfCheckCard(res connectivitySelfCheckResult) {
 	ok := res.Successes > 0
 	ink := iui.Error
-	icon := iui.ErrorIcon
+	icon := iui.GlyphIcon(icons.MaterialError)
 	if ok {
 		ink = iui.Success
-		icon = iui.CheckCircleIcon
+		icon = iui.FilledGlyphIcon(icons.MaterialCheckCircle)
 	}
 	avgText := "-"
 	if ok {
@@ -1108,7 +1109,7 @@ func (st *connectivityPageState) speedTestPanel() {
 	iui.ConsolePanel(iui.PanelOptions{
 		Title:       locales.CfIpSpeedTest(),
 		Description: locales.CfIpSpeedTestDesc(),
-		Icon:        iui.CloudSyncIcon,
+		Icon:        iui.GlyphIcon(icons.MaterialCloudSync),
 		Tone:        iui.ToneInfo,
 	}, func() {
 		ui.Column().Style(s.Of(s.Width(s.Fill), s.Gap(12))).Children(func() {
@@ -1212,7 +1213,7 @@ func (st *connectivityPageState) speedTestBody() {
 			s.Width(s.Fill), s.Align(s.Center), s.Justify(s.Center),
 			s.Padding(18, 0), s.Gap(8),
 		)).Children(func() {
-			iui.CloudSyncIcon.Element(32).Style(s.Of(
+			iui.GlyphIcon(icons.MaterialCloudSync).Element(32).Style(s.Of(
 				s.Width(32), s.Height(32), s.TextColor(iui.Faint),
 			))
 			ui.Text(locales.CfIpSpeedTestDesc()).Style(s.Of(
@@ -1241,7 +1242,7 @@ func connectivityCFResultRow(rank int, res connectivityCFResult) {
 				s.Font(iui.FontMono), s.FontSize(12.5), s.FontWeight(s.Semibold),
 				s.TextColor(iui.BaseContent), s.Grow(1), s.SingleLine(true),
 			))
-			iui.CheckCircleIcon.Element(16).Style(s.Of(
+			iui.FilledGlyphIcon(icons.MaterialCheckCircle).Element(16).Style(s.Of(
 				s.Width(16), s.Height(16), s.TextColor(iui.Success), s.NoShrink(true),
 			))
 		})

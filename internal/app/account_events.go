@@ -10,6 +10,7 @@ import (
 	"solian/locales"
 
 	"src.solsynth.dev/islandui/iuf/blueprints/iui"
+	"src.solsynth.dev/islandui/iuf/icons"
 	s "src.solsynth.dev/islandui/iuf/style"
 	"src.solsynth.dev/islandui/iuf/ui"
 )
@@ -156,9 +157,9 @@ func (a *App) checkInPage(wide func() bool) {
 		s.Width(s.Fill), s.Height(s.Fill), s.Background(iui.Base100),
 	))
 	page.Children(func() {
-		a.subPageHeader(locales.CheckIn(), iui.TempleIcon, func() {
+		a.subPageHeader(locales.CheckIn(), iui.GlyphIcon(icons.MaterialTempleBuddhist), func() {
 			if canFetch {
-				headerIcon(locales.Refresh(), iui.RefreshIcon, func() {
+				headerIcon(locales.Refresh(), iui.GlyphIcon(icons.MaterialRefresh), func() {
 					reload.Set(reload.Peek() + 1)
 				})
 			}
@@ -173,7 +174,7 @@ func (a *App) checkInPage(wide func() bool) {
 						title = locales.CheckIn()
 					}
 					iui.EmptyState(iui.EmptyStateOptions{
-						Icon:  iui.TempleIcon,
+						Icon:  iui.GlyphIcon(icons.MaterialTempleBuddhist),
 						Title: title,
 						Body:  locales.CheckInNoneHint(),
 						Action: func() {
@@ -199,7 +200,7 @@ func (a *App) checkInPage(wide func() bool) {
 								iui.LoadingSkeleton(iui.SkeletonOptions{Variant: iui.SkeletonFeed, Rows: 3})
 							case errMsg.Get() != "" && result.Get() == nil:
 								iui.EmptyState(iui.EmptyStateOptions{
-									Icon:  iui.WarningIcon,
+									Icon:  iui.GlyphIcon(icons.MaterialWarning),
 									Title: locales.FailedLoad(),
 									Body:  errMsg.Get(),
 									Action: func() {
@@ -213,7 +214,7 @@ func (a *App) checkInPage(wide func() bool) {
 								res := result.Get()
 								if res == nil {
 									iui.EmptyState(iui.EmptyStateOptions{
-										Icon:  iui.FireIcon,
+										Icon:  iui.GlyphIcon(icons.MaterialLocalFireDepartment),
 										Title: locales.CheckInNone(),
 										Body:  locales.CheckInNoneHint(),
 										Action: func() {
@@ -294,12 +295,12 @@ func (a *App) checkInResultCard(c *ui.Context, res network.CheckInResult) {
 			}
 
 			ui.Column().Style(s.Of(s.Width(s.Fill), s.Gap(8))).Children(func() {
-				checkInReportLine(iui.PaletteIcon, strings.TrimSpace(report.LuckyColor))
-				checkInReportLine(iui.LocationIcon, strings.TrimSpace(report.LuckyDirection))
-				checkInReportLine(iui.ScheduleIcon, strings.TrimSpace(report.LuckyTime))
-				checkInReportLine(iui.KeyIcon, strings.TrimSpace(report.LuckyItem))
-				checkInReportLine(iui.AutoFixHighIcon, strings.TrimSpace(report.LuckyAction))
-				checkInReportLine(iui.BlockIcon, strings.TrimSpace(report.AvoidAction))
+				checkInReportLine(iui.GlyphIcon(icons.MaterialPalette), strings.TrimSpace(report.LuckyColor))
+				checkInReportLine(iui.GlyphIcon(icons.MaterialLocationOn), strings.TrimSpace(report.LuckyDirection))
+				checkInReportLine(iui.GlyphIcon(icons.MaterialSchedule), strings.TrimSpace(report.LuckyTime))
+				checkInReportLine(iui.GlyphIcon(icons.MaterialKey), strings.TrimSpace(report.LuckyItem))
+				checkInReportLine(iui.GlyphIcon(icons.MaterialAutoFixHigh), strings.TrimSpace(report.LuckyAction))
+				checkInReportLine(iui.GlyphIcon(icons.MaterialBlock), strings.TrimSpace(report.AvoidAction))
 			})
 			if ritual := strings.TrimSpace(report.Ritual); ritual != "" {
 				ui.Column().Style(s.Of(
@@ -331,10 +332,10 @@ func (a *App) checkInResultCard(c *ui.Context, res network.CheckInResult) {
 					if title == "" && content == "" {
 						continue
 					}
-					icon := iui.ThumbDownIcon
+					icon := iui.GlyphIcon(icons.MaterialThumbDown)
 					ink := iui.Error
 					if tip.IsPositive {
-						icon = iui.ThumbUpIcon
+						icon = iui.GlyphIcon(icons.MaterialThumbUp)
 						ink = iui.Success
 					}
 					ui.Row().Style(s.Of(
@@ -519,9 +520,9 @@ func (a *App) creditsPage(wide func() bool) {
 		s.Width(s.Fill), s.Height(s.Fill), s.Background(iui.Base100),
 	))
 	page.Children(func() {
-		a.subPageHeader(locales.SocialCreditsTitle(), iui.StarIcon, func() {
+		a.subPageHeader(locales.SocialCreditsTitle(), iui.FilledGlyphIcon(icons.MaterialStar), func() {
 			if canFetch {
-				headerIcon(locales.Refresh(), iui.RefreshIcon, func() {
+				headerIcon(locales.Refresh(), iui.GlyphIcon(icons.MaterialRefresh), func() {
 					reload.Set(reload.Peek() + 1)
 				})
 			}
@@ -536,7 +537,7 @@ func (a *App) creditsPage(wide func() bool) {
 						title = locales.SocialCreditsTitle()
 					}
 					iui.EmptyState(iui.EmptyStateOptions{
-						Icon:  iui.StarIcon,
+						Icon:  iui.FilledGlyphIcon(icons.MaterialStar),
 						Title: title,
 						Body:  locales.SocialCreditsDescription(),
 						Action: func() {
@@ -598,7 +599,7 @@ func creditsSummaryCard(
 	}
 	if msg := errMsg.Get(); msg != "" && score.Get() == nil {
 		iui.EmptyState(iui.EmptyStateOptions{
-			Icon:  iui.WarningIcon,
+			Icon:  iui.GlyphIcon(icons.MaterialWarning),
 			Title: locales.FailedLoad(),
 			Body:  msg,
 			Action: func() {
@@ -637,7 +638,7 @@ func creditsSummaryCard(
 			))
 			btn.OnClick(onInfo)
 			btn.Children(func() {
-				iui.InfoIcon.Element(18).Style(s.Of(s.Width(18), s.Height(18), s.TextColor(iui.Dim)))
+				iui.GlyphIcon(icons.MaterialInfo).Element(18).Style(s.Of(s.Width(18), s.Height(18), s.TextColor(iui.Dim)))
 			})
 		})
 		ui.Row().Style(s.Of(
@@ -709,7 +710,7 @@ func creditsHistoryList(
 		return
 	case errMsg.Get() != "" && len(list) == 0:
 		iui.EmptyState(iui.EmptyStateOptions{
-			Icon:  iui.WarningIcon,
+			Icon:  iui.GlyphIcon(icons.MaterialWarning),
 			Title: locales.FailedLoad(),
 			Body:  errMsg.Get(),
 			Action: func() {
@@ -722,7 +723,7 @@ func creditsHistoryList(
 		return
 	case len(list) == 0:
 		iui.EmptyState(iui.EmptyStateOptions{
-			Icon:  iui.HistoryIcon,
+			Icon:  iui.GlyphIcon(icons.MaterialHistory),
 			Title: locales.NoHistoryYet(),
 		})
 		return

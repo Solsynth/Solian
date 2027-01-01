@@ -9,6 +9,7 @@ import (
 	"solian/locales"
 
 	"src.solsynth.dev/islandui/iuf/blueprints/iui"
+	"src.solsynth.dev/islandui/iuf/icons"
 	s "src.solsynth.dev/islandui/iuf/style"
 	"src.solsynth.dev/islandui/iuf/ui"
 	"src.solsynth.dev/islandui/iuf/ui/netimage"
@@ -149,7 +150,7 @@ func (a *App) driveDetailPreview(f network.DriveFile) {
 		))
 		box.Children(func() {
 			if url == "" {
-				iui.ImageIcon.Element(36).Style(s.Of(
+				iui.GlyphIcon(icons.MaterialImage).Element(36).Style(s.Of(
 					s.Width(36), s.Height(36), s.TextColor(iui.Dim),
 				))
 				return
@@ -179,7 +180,7 @@ func (a *App) driveDetailPreview(f network.DriveFile) {
 				s.Position(s.Absolute), s.Left(0), s.Top(0), s.Right(0), s.Bottom(0),
 				s.Align(s.Center), s.Justify(s.Center),
 			)).Children(func() {
-				iui.PlayCircleIcon.Element(48).Style(s.Of(
+				iui.FilledGlyphIcon(icons.MaterialPlayCircle).Element(48).Style(s.Of(
 					s.Width(48), s.Height(48), s.TextColor(iui.BaseContent),
 				))
 			})
@@ -239,7 +240,7 @@ func (a *App) driveDetailReferenceRow(ref network.DriveFile) {
 				ui.Text(id).Style(s.Of(iui.MonoStyle, s.SingleLine(true)))
 			}
 		})
-		iui.ChevronRightIcon.Element(16).Style(s.Of(
+		iui.GlyphIcon(icons.MaterialChevronRight).Element(16).Style(s.Of(
 			s.Width(16), s.Height(16), s.NoShrink(true), s.TextColor(iui.Faint),
 		))
 	})
@@ -262,7 +263,7 @@ func driveDetailPermissionRow(p network.FilePermission) {
 		s.Direction(s.Horizontal), s.Width(s.Fill), s.Align(s.Center), s.Gap(10),
 		s.Padding(8, 10), s.Radius(iui.RadiusInput), s.Background(iui.CardBg),
 	)).Children(func() {
-		iui.LockIcon.Element(16).Style(s.Of(
+		iui.GlyphIcon(icons.MaterialLock).Element(16).Style(s.Of(
 			s.Width(16), s.Height(16), s.NoShrink(true), s.TextColor(iui.Dim),
 		))
 		ui.Text(subject).Style(s.Of(
@@ -302,7 +303,7 @@ func (a *App) driveDetailContent(c *ui.Context, f network.DriveFile, refs []netw
 	})
 
 	// Share link.
-	driveDetailPanel(driveText("shareFileLink"), iui.ShareIcon, func() {
+	driveDetailPanel(driveText("shareFileLink"), iui.GlyphIcon(icons.MaterialShare), func() {
 		ui.Text(shareURL).Style(s.Of(
 			iui.MonoStyle, s.TextColor(iui.BaseContent), s.Width(s.Fill),
 		))
@@ -326,7 +327,7 @@ func (a *App) driveDetailContent(c *ui.Context, f network.DriveFile, refs []netw
 	})
 
 	// File metadata.
-	driveDetailPanel(driveText("fileInfoTitle"), iui.InfoIcon, func() {
+	driveDetailPanel(driveText("fileInfoTitle"), iui.GlyphIcon(icons.MaterialInfo), func() {
 		driveDetailRow(driveText("fileName"), driveDisplayName(f), false)
 		if size := f.FileSize(); size > 0 {
 			driveDetailRow(driveText("fileSize"), formatFileSize(size), true)
@@ -355,7 +356,7 @@ func (a *App) driveDetailContent(c *ui.Context, f network.DriveFile, refs []netw
 	})
 
 	// Effective and direct permissions.
-	driveDetailPanel(driveText("permissions"), iui.SecurityIcon, func() {
+	driveDetailPanel(driveText("permissions"), iui.GlyphIcon(icons.MaterialSecurity), func() {
 		if ps := f.PermissionStatus; ps != nil {
 			ui.Row().Style(s.Of(
 				s.Direction(s.Horizontal), s.Wrap(true), s.GapX(6), s.GapY(6),
@@ -391,7 +392,7 @@ func (a *App) driveDetailContent(c *ui.Context, f network.DriveFile, refs []netw
 	})
 
 	// Files sharing the same storage object.
-	driveDetailPanel(driveText("references"), iui.AttachFileIcon, func() {
+	driveDetailPanel(driveText("references"), iui.GlyphIcon(icons.MaterialAttachFile), func() {
 		if refsErr != "" {
 			ui.Text(refsErr).Style(s.Of(
 				s.Font(iui.FontSans), s.FontSize(12), s.TextColor(iui.Error), s.LineHeight(1.45),
@@ -584,8 +585,8 @@ func (a *App) driveFileDetailPage(fileID string, wide func() bool) {
 		if f := file.Get(); f != nil && strings.TrimSpace(f.Name) != "" {
 			title = f.Name
 		}
-		a.subPageHeader(title, iui.DescriptionIcon, func() {
-			headerIcon(locales.Refresh(), iui.RefreshIcon, func() { load(true) })
+		a.subPageHeader(title, iui.GlyphIcon(icons.MaterialDescription), func() {
+			headerIcon(locales.Refresh(), iui.GlyphIcon(icons.MaterialRefresh), func() { load(true) })
 		})
 
 		host := ui.Box().Style(s.Of(s.Grow(1), s.Width(s.Fill), s.MinHeight(0), s.Align(s.Center)))
@@ -593,7 +594,7 @@ func (a *App) driveFileDetailPage(fileID string, wide func() bool) {
 			feedColumn(func() {
 				if !canFetch {
 					iui.EmptyState(iui.EmptyStateOptions{
-						Icon:  iui.DescriptionIcon,
+						Icon:  iui.GlyphIcon(icons.MaterialDescription),
 						Title: locales.SignIn(),
 						Body:  driveText("driveSignInBody"),
 						Action: func() {
@@ -615,7 +616,7 @@ func (a *App) driveFileDetailPage(fileID string, wide func() bool) {
 								iui.LoadingSkeleton(iui.SkeletonOptions{Variant: iui.SkeletonFeed, Rows: 4})
 							case errMsg.Get() != "":
 								iui.EmptyState(iui.EmptyStateOptions{
-									Icon:  iui.WarningIcon,
+									Icon:  iui.GlyphIcon(icons.MaterialWarning),
 									Title: locales.FailedLoad(),
 									Body:  driveFormat("failedToFetchFile", map[string]any{"error": errMsg.Get()}),
 									Action: func() {
@@ -627,7 +628,7 @@ func (a *App) driveFileDetailPage(fileID string, wide func() bool) {
 								})
 							case file.Get() == nil:
 								iui.EmptyState(iui.EmptyStateOptions{
-									Icon:  iui.DescriptionIcon,
+									Icon:  iui.GlyphIcon(icons.MaterialDescription),
 									Title: driveText("fileInfoTitle"),
 								})
 							default:

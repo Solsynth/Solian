@@ -10,6 +10,7 @@ import (
 	"solian/locales"
 
 	"src.solsynth.dev/islandui/iuf/blueprints/iui"
+	"src.solsynth.dev/islandui/iuf/icons"
 	s "src.solsynth.dev/islandui/iuf/style"
 	"src.solsynth.dev/islandui/iuf/ui"
 )
@@ -320,7 +321,7 @@ func (ed *calendarEditor) modal() {
 								{network.RecurrenceYearly, locales.RecurrenceYearly()},
 							} {
 								o := opt
-								calendarChoiceChip(o.label, iui.BoostIcon,
+								calendarChoiceChip(o.label, iui.GlyphIcon(icons.MaterialRepeat),
 									func() bool { return freq == o.value },
 									func() {
 										ed.recFreq.Set(o.value)
@@ -350,7 +351,7 @@ func (ed *calendarEditor) modal() {
 												on = true
 											}
 										}
-										calendarChoiceChip(label, iui.CalendarMonthIcon,
+										calendarChoiceChip(label, iui.GlyphIcon(icons.MaterialCalendarMonth),
 											func() bool { return on },
 											func() { ed.toggleWeekday(n) })
 									}
@@ -393,7 +394,7 @@ func (ed *calendarEditor) modal() {
 									{2, locales.RecurrenceEndsAfter()},
 								} {
 									o := opt
-									calendarChoiceChip(o.label, iui.TodayIcon,
+									calendarChoiceChip(o.label, iui.GlyphIcon(icons.MaterialToday),
 										func() bool { return endMode == o.value },
 										func() { ed.recEndMode.Set(o.value) })
 								}
