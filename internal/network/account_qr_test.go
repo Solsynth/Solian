@@ -219,12 +219,12 @@ func TestAccountQRPayloadHelpers(t *testing.T) {
 	}
 
 	for raw, want := range map[string]string{
-		"solian://auth/qr/qr-1":                   "qr-1",
-		"https://solian.app/auth/qr/qr-2":         "qr-2",
-		"https://cdn.solian.app/auth/qr/qr-3?x=1": "qr-3",
-		"https://solian.app/accounts/alice":       "",
-		"solian://stargate/transfer?publicId=ABCD":  "",
-		"":                                        "",
+		"solian://auth/qr/qr-1":                    "qr-1",
+		"https://solian.app/auth/qr/qr-2":          "qr-2",
+		"https://cdn.solian.app/auth/qr/qr-3?x=1":  "qr-3",
+		"https://solian.app/accounts/alice":        "",
+		"solian://stargate/transfer?publicId=ABCD": "",
+		"": "",
 	} {
 		if got := ParseAuthQRChallengeID(raw); got != want {
 			t.Fatalf("ParseAuthQRChallengeID(%q) = %q, want %q", raw, got, want)

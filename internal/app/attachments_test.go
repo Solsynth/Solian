@@ -38,6 +38,9 @@ func TestPostImagesCarouselAndLightbox(t *testing.T) {
 	if first.W >= 664-1 || first.W < 400 {
 		t.Errorf("first carousel card W=%.1f, want 75%% of the body width (~498)", first.W)
 	}
+	if _, ok := tt.Find("Scroll fade end"); !ok {
+		t.Error("carousel is missing the right edge scroll fade")
+	}
 
 	// Clicking a card opens the lightbox on that picture instead of opening
 	// the post.
@@ -94,6 +97,40 @@ func TestSingleImageOpensLightbox(t *testing.T) {
 	}
 	tt.Key(0, ui.KeyEscape)
 	pumpUntil(t, tt, "the lightbox to close", func() bool { return !tt.HasText("Image · 500 KB") })
+}
+
+// TestSingleVerticalImageFitsContentLeftAligned proves a portrait preview
+// takes its aspect-ratio width up to the max height, flush with the post
+// body's left edge, instead of stretching across the whole body.
+func TestSingleVerticalImageFitsContentLeftAligned(t *testing.T) {
+	src := &fakeSource{}
+	portrait := makePost("p3", "Portrait post", "Portrait body", 7*time.Minute)
+	portrait.Attachments = []network.Attachment{
+		{ID: "v", Name: "portrait.jpg", MimeType: "image/jpeg", URL: "http://127.0.0.1:1/v.jpg", Width: 1000, Height: 1500, Size: 512000},
+	}
+	src.setList(func(q network.Query) (network.Page, error) {
+		return network.Page{Posts: []network.Post{portrait}, Total: 1}, nil
+	})
+	_, tt := newTestApp(src, 1510, 949)
+	defer tt.Close()
+
+	var card, body ui.Rect
+	pumpUntil(t, tt, "the portrait preview", func() bool {
+		var okCard, okBody bool
+		card, okCard = tt.Find("View image portrait.jpg")
+		body, okBody = tt.Find("Portrait body")
+		return okCard && okBody && card.W > 0
+	})
+	if d := card.X - body.X; d < -1 || d > 1 {
+		t.Errorf("portrait card X=%.1f, want the body's left edge %.1f", card.X, body.X)
+	}
+	if card.H < 379 || card.H > 381 {
+		t.Errorf("portrait card H=%.1f, want the 380 max height", card.H)
+	}
+	wantW := 380 * 1000.0 / 1500.0
+	if d := float64(card.W) - wantW; d < -2 || d > 2 {
+		t.Errorf("portrait card W=%.1f, want %.1f (aspect-fitted to 380)", card.W, wantW)
+	}
 }
 
 func TestCarouselRatio(t *testing.T) {

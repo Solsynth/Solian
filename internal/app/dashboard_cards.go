@@ -24,13 +24,12 @@ import (
 var dashTonalWell = iui.Base300.Alpha(0.45)
 
 // dashCard renders Solian's _DashboardCard: CardBg surface, RadiusCard (20),
-// subtle 1px hairline border, clipped, optional click handler.
+// clipped, optional click handler.
 func dashCard(onClick func(), body func()) {
 	if onClick != nil {
 		btn := ui.ButtonBase().Style(s.Of(
 			s.Direction(s.Vertical), s.Align(s.Stretch), s.Width(s.Fill),
 			s.Radius(iui.RadiusCard), s.Background(iui.CardBg),
-			s.BorderWidth(1), s.BorderColor(chatCanvasBorder),
 			s.Overflow(s.Clip),
 			s.Hover(s.Background(iui.CardBgHover)),
 			s.Pressed(s.Scale(0.99)),
@@ -43,7 +42,6 @@ func dashCard(onClick func(), body func()) {
 	}
 	ui.Column().Style(s.Of(
 		s.Width(s.Fill), s.Radius(iui.RadiusCard), s.Background(iui.CardBg),
-		s.BorderWidth(1), s.BorderColor(chatCanvasBorder),
 		s.Overflow(s.Clip),
 		iui.ContentMotion,
 		s.Enter(s.Opacity(0), s.Y(8)),

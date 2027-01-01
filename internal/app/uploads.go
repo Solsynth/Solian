@@ -849,8 +849,13 @@ func (a *App) attachmentChip(sig *ui.Signal[[]*composerAttachment], att *compose
 				s.Align(s.Center), s.Justify(s.Center), s.Gap(4),
 			)).Children(func() {
 				if att.Entry.indeterminate.Get() {
-					ui.Box().Style(s.Of(s.Width(18), s.Height(18))).Children(func() {
-						ui.Spinner().Style(s.Of(s.TextColor(s.RGB(255, 255, 255)))).Label(locales.UploadingPercent(""))
+					iui.ProgressRing(iui.ProgressRingOptions{
+						Size:   18,
+						Stroke: 2,
+						Color:  s.RGB(255, 255, 255),
+						Track:  s.Transparent,
+						Value:  func() float32 { return -1 },
+						Label:  locales.UploadingPercent(""),
 					})
 				} else {
 					ui.ProgressBar(func() float64 { return att.Entry.progress.Get() }).Style(s.Of(

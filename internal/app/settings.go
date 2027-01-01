@@ -127,7 +127,6 @@ func settingsSection(title string, body func()) {
 		))
 		ui.Column().Style(s.Of(
 			s.Width(s.Fill), s.Radius(iui.RadiusCard), s.Background(iui.CardBg),
-			s.BorderWidth(1), s.BorderColor(chatCanvasBorder),
 			s.Overflow(s.Clip),
 		)).Children(body)
 	})
