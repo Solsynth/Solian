@@ -607,25 +607,6 @@ func (a *App) dashFriendsCard(st *dashboardState) {
 // 6. NotificationsCard
 // ---------------------------------------------------------------------------
 
-func notificationTopicIcon(topic string) iui.Icon {
-	switch topic {
-	case "post.replies":
-		return iui.GlyphIcon(icons.MaterialReply)
-	case "wallet.transactions":
-		return iui.GlyphIcon(icons.MaterialAccountBalanceWallet)
-	case "relationships.friends.request":
-		return iui.GlyphIcon(icons.MaterialGroupAdd)
-	case "invites.chat":
-		return iui.GlyphIcon(icons.MaterialChat)
-	case "auth.login":
-		return iui.GlyphIcon(icons.MaterialLogin)
-	case "posts.reactions.new":
-		return iui.GlyphIcon(icons.MaterialAddReaction)
-	default:
-		return iui.GlyphIcon(icons.MaterialNotifications)
-	}
-}
-
 func (a *App) dashNotificationsCard(st *dashboardState) {
 	items := st.notifs.Get()
 	loading := st.notifsLoading.Get()

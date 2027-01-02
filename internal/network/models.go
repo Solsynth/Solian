@@ -1227,12 +1227,14 @@ type SendChatMessageRequest struct {
 
 // Notification is a user notification.
 type Notification struct {
-	ID        string     `json:"id"`
-	Topic     string     `json:"topic"`
-	Title     string     `json:"title"`
-	Body      string     `json:"body"`
-	ViewedAt  *time.Time `json:"viewed_at"`
-	CreatedAt time.Time  `json:"created_at"`
+	ID        string         `json:"id"`
+	Topic     string         `json:"topic"`
+	Title     string         `json:"title"`
+	Subtitle  string         `json:"subtitle"`
+	Body      string         `json:"content"`
+	Meta      map[string]any `json:"meta"`
+	ViewedAt  *time.Time     `json:"viewed_at"`
+	CreatedAt time.Time      `json:"created_at"`
 }
 
 // CreatePostRequest is the JSON payload for creating a new post.

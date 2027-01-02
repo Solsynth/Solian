@@ -1,6 +1,9 @@
 package network
 
-import "testing"
+import (
+	"encoding/json"
+	"testing"
+)
 
 func TestFileURLs(t *testing.T) {
 	if got := FileURL("https://api.solian.app/", "abc", ""); got != "https://api.solian.app/drive/files/abc" {
@@ -66,6 +69,28 @@ func TestPublisherFallbacks(t *testing.T) {
 	}
 	if got := (&Publisher{}).DisplayName(); got != "Unknown" {
 		t.Errorf("empty DisplayName = %q", got)
+	}
+}
+
+func TestNotificationJSON(t *testing.T) {
+	var n Notification
+	if err := json.Unmarshal([]byte(`{
+		"id":"n1","topic":"post.replies","title":"New reply","subtitle":"Alice replied",
+		"content":"Replied to your post","meta":{"pfp":"file-1","action_uri":"/posts/p1","images":["img-1"]},
+		"created_at":"2026-12-31T12:00:00Z"
+	}`), &n); err != nil {
+		t.Fatalf("unmarshal Notification: %v", err)
+	}
+	if n.ID != "n1" || n.Topic != "post.replies" || n.Title != "New reply" ||
+		n.Subtitle != "Alice replied" || n.Body != "Replied to your post" {
+		t.Errorf("notification = %+v", n)
+	}
+	if n.Meta["pfp"] != "file-1" || n.Meta["action_uri"] != "/posts/p1" {
+		t.Errorf("meta = %+v", n.Meta)
+	}
+	images, ok := n.Meta["images"].([]any)
+	if !ok || len(images) != 1 || images[0] != "img-1" {
+		t.Errorf("meta images = %#v", n.Meta["images"])
 	}
 }
 

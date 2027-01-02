@@ -700,29 +700,10 @@ func (a *App) noticeWindowView(ow *overlayWindow) {
 	})
 }
 
-// noticeTopicIcon is _SystemNotificationCapsule._topicIcon.
+// noticeTopicIcon is _SystemNotificationCapsule._topicIcon, the same topic
+// glyphs as NotificationTile.
 func noticeTopicIcon(topic string) iui.Icon {
-	switch topic {
-	case "post.replies":
-		return iui.GlyphIcon(icons.MaterialReply)
-	case "wallet.transactions":
-		return iui.GlyphIcon(icons.MaterialAccountBalanceWallet)
-	case "relationships.friends.request":
-		return iui.GlyphIcon(icons.MaterialPersonAdd)
-	case "invites.chat":
-		return iui.GlyphIcon(icons.MaterialChat)
-	case "invites.realm":
-		return iui.GlyphIcon(icons.MaterialPublic)
-	case "auth.login":
-		return iui.GlyphIcon(icons.MaterialLogin)
-	case "posts.new":
-		return iui.GlyphIcon(icons.MaterialPostAdd)
-	case "wallet.orders.paid":
-		return iui.GlyphIcon(icons.MaterialStorefront)
-	case "posts.reactions.new":
-		return iui.GlyphIcon(icons.MaterialAddReaction)
-	}
-	return iui.GlyphIcon(icons.MaterialNotifications)
+	return notificationTopicIcon(topic)
 }
 
 // noticeTone is _SystemNotificationCapsule._tone.
