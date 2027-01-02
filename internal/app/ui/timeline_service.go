@@ -26,6 +26,7 @@ type servicePayload struct {
 	Rating          flexibleInt `json:"rating"`
 	Body            string      `json:"body"`
 	Slug            string      `json:"slug"`
+	RealmID         string      `json:"realm_id"`
 	Name            string      `json:"name"`
 	WorkTitle       string      `json:"work_title"`
 	WorkSubtitle    string      `json:"work_subtitle"`

@@ -2,7 +2,9 @@ package ui
 
 import (
 	"context"
+	"maps"
 	"strconv"
+	"time"
 
 	"solian/internal/app/store"
 	"solian/internal/network"
@@ -86,6 +88,7 @@ type timeline struct {
 	list   *ui.ListElement[feedRow, string]
 	c      *ui.Context
 
+	lookup     timelineLookup
 	auxStarted bool
 }
 
@@ -142,6 +145,75 @@ type feedRow struct {
 	service   *timelineServiceEvent
 }
 
+// Equal avoids ui.List's reflect.DeepEqual fallback over full network.Post graphs.
+func (r feedRow) Equal(other feedRow) bool {
+	if r.key != other.key || r.kind != other.kind {
+		return false
+	}
+	switch r.kind {
+	case feedSpacer:
+		return r.spacer == other.spacer
+	case feedFriends:
+		if r.online != other.online || len(r.friends) != len(other.friends) {
+			return false
+		}
+		for i := range r.friends {
+			a, b := r.friends[i], other.friends[i]
+			if a.Online != b.Online || (a.Publisher == nil) != (b.Publisher == nil) {
+				return false
+			}
+			if a.Publisher != nil && a.Publisher.ID != b.Publisher.ID {
+				return false
+			}
+		}
+		return true
+	case feedFeatured:
+		if len(r.featured) != len(other.featured) {
+			return false
+		}
+		for i := range r.featured {
+			if r.featured[i].ID != other.featured[i].ID || !equalTimePtr(r.featured[i].EditedAt, other.featured[i].EditedAt) {
+				return false
+			}
+		}
+		return true
+	case feedPost:
+		a, b := r.post, other.post
+		return a.ID == b.ID &&
+			a.RepliesCount == b.RepliesCount &&
+			a.IsBookmarked == b.IsBookmarked &&
+			a.Content == b.Content &&
+			len(a.Attachments) == len(b.Attachments) &&
+			equalTimePtr(a.EditedAt, b.EditedAt) &&
+			maps.Equal(a.ReactionsCount, b.ReactionsCount)
+	case feedDiscovery:
+		return r.discovery == other.discovery
+	case feedPresence:
+		return r.presence == other.presence
+	case feedStatus:
+		return r.status == other.status
+	case feedService:
+		if r.service == other.service {
+			return true
+		}
+		if r.service == nil || other.service == nil {
+			return false
+		}
+		return r.service.accountID == other.service.accountID &&
+			r.service.eventType == other.service.eventType &&
+			r.service.totalCount() == other.service.totalCount()
+	default:
+		return false
+	}
+}
+
+func equalTimePtr(a, b *time.Time) bool {
+	if a == nil || b == nil {
+		return a == b
+	}
+	return a.Equal(*b)
+}
+
 // view makes the Explore page. It fills the Frame's page panel: the feed
 // scrolls under the floating header, whose parts turn into pills as the feed
 // moves.
@@ -161,12 +233,12 @@ func (t *timeline) view() {
 }
 
 func (t *timeline) pageView(c *ui.Context) {
-	wide := func() bool { return c.Size().Get().Width >= wideBreakpoint }
+	wide := ui.NewMemo(func() bool { return c.Size().Get().Width >= wideBreakpoint })
 	replyPreviews := newReplyPreviewCache()
+	rowCache := newTimelineEventRowCache()
 
 	rows := ui.NewMemoFunc(func() []feedRow {
-		width := t.c.Size().Get().Width
-		isWide := width >= wideBreakpoint
+		isWide := wide.Get()
 		events := timelineFeedEvents(t.pages.Get())
 		events = filterExcludedTimelineEvents(events, t.owner.Preferences().ExploreExcludedEvents)
 		featured := t.featured.Get()
@@ -186,7 +258,7 @@ func (t *timeline) pageView(c *ui.Context) {
 		if isWide && len(featured) > 0 {
 			out = append(out, feedRow{key: "__featured__", kind: feedFeatured, featured: featured})
 		}
-		out = append(out, timelineEventRows(events)...)
+		out = append(out, timelineEventRowsCached(events, rowCache)...)
 		if !isWide {
 			// Room to scroll the last card above the floating bottom
 			// navigation.
@@ -224,7 +296,7 @@ func (t *timeline) pageView(c *ui.Context) {
 				})
 			})
 
-			t.header(wide)
+			t.header(wide.Get)
 		})
 
 		iui.RefreshableView(body, iui.RefreshableOptions{

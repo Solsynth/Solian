@@ -1,6 +1,7 @@
 package ui
 
 import (
+	"bytes"
 	"encoding/json"
 	"strconv"
 	"strings"
@@ -13,29 +14,81 @@ import (
 // the feed cannot draw are skipped; contiguous runs of the same user's service
 // events merge into one row, as Solian's coalesceExploreTimelineEvents does.
 func timelineEventRows(events []network.TimelineEvent) []feedRow {
+	return timelineEventRowsCached(events, nil)
+}
+
+type cachedFeedRow struct {
+	raw json.RawMessage
+	row feedRow
+}
+
+// timelineEventRowCache memoizes decoded non-coalesced timeline rows by event
+// ID so pagination, refreshes, and preference changes do not re-unmarshal JSON
+// for rows already decoded.
+type timelineEventRowCache struct {
+	rows map[string]cachedFeedRow
+}
+
+func newTimelineEventRowCache() *timelineEventRowCache {
+	return &timelineEventRowCache{rows: map[string]cachedFeedRow{}}
+}
+
+func timelineEventRowsCached(events []network.TimelineEvent, cache *timelineEventRowCache) []feedRow {
 	rows := make([]feedRow, 0, len(events))
 	activeService := map[string]int{}
 	for _, ev := range events {
 		if ev.Type != "service.event" {
 			activeService = map[string]int{}
 		}
+		if cache != nil && ev.Type != "service.event" {
+			if entry, ok := cache.rows[ev.ID]; ok && bytes.Equal(entry.raw, ev.Data) {
+				if entry.row.key != "" {
+					rows = append(rows, entry.row)
+				}
+				continue
+			}
+		}
 		switch ev.Type {
 		case "posts.new", "posts.new.replies":
 			var post network.Post
 			if json.Unmarshal(ev.Data, &post) == nil && post.ID != "" {
-				rows = append(rows, feedRow{key: "event:" + ev.ID, kind: feedPost, post: post})
+				row := feedRow{key: "event:" + ev.ID, kind: feedPost, post: post}
+				if cache != nil {
+					cache.rows[ev.ID] = cachedFeedRow{raw: ev.Data, row: row}
+				}
+				rows = append(rows, row)
+			} else if cache != nil {
+				cache.rows[ev.ID] = cachedFeedRow{raw: ev.Data}
 			}
 		case "discovery", "discovery.v2":
 			if discovery, ok := decodeDiscovery(ev); ok {
-				rows = append(rows, feedRow{key: "event:" + ev.ID, kind: feedDiscovery, discovery: discovery})
+				row := feedRow{key: "event:" + ev.ID, kind: feedDiscovery, discovery: discovery}
+				if cache != nil {
+					cache.rows[ev.ID] = cachedFeedRow{raw: ev.Data, row: row}
+				}
+				rows = append(rows, row)
+			} else if cache != nil {
+				cache.rows[ev.ID] = cachedFeedRow{raw: ev.Data}
 			}
 		case "presence.friend":
 			if presence, ok := decodePresence(ev); ok {
-				rows = append(rows, feedRow{key: "event:" + ev.ID, kind: feedPresence, presence: presence})
+				row := feedRow{key: "event:" + ev.ID, kind: feedPresence, presence: presence}
+				if cache != nil {
+					cache.rows[ev.ID] = cachedFeedRow{raw: ev.Data, row: row}
+				}
+				rows = append(rows, row)
+			} else if cache != nil {
+				cache.rows[ev.ID] = cachedFeedRow{raw: ev.Data}
 			}
 		case "status.friend":
 			if status, ok := decodeStatus(ev); ok {
-				rows = append(rows, feedRow{key: "event:" + ev.ID, kind: feedStatus, status: status})
+				row := feedRow{key: "event:" + ev.ID, kind: feedStatus, status: status}
+				if cache != nil {
+					cache.rows[ev.ID] = cachedFeedRow{raw: ev.Data, row: row}
+				}
+				rows = append(rows, row)
+			} else if cache != nil {
+				cache.rows[ev.ID] = cachedFeedRow{raw: ev.Data}
 			}
 		case "service.event":
 			raw, ok := decodeServiceEvent(ev)

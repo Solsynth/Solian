@@ -221,7 +221,7 @@ func serviceDetails(svc *timelineServiceEvent) []serviceDetail {
 
 func (t *timeline) serviceEventCard(svc *timelineServiceEvent) {
 	now := ui.Current().Now()
-	account := t.resolveAccount(svc.accountID, nil)
+	accountSig := t.accountLookupSignal(svc.accountID)
 	payload := svc.payload
 	color := serviceEventAccentColor(svc.eventType, payload.Status)
 	icon := serviceEventIcon(svc.eventType, payload.Status)
@@ -231,49 +231,62 @@ func (t *timeline) serviceEventCard(svc *timelineServiceEvent) {
 	card := timelineEventCard()
 	card.Role(ui.RoleArticle).Label(label)
 	card.Children(func() {
-		ui.Row().Style(s.Of(
-			s.Direction(s.Horizontal), s.Width(s.Fill), s.Align(s.Start), s.Gap(10),
-		)).Children(func() {
-			t.avatarWithOverlay(account, 36, icon, color, icon)
-			ui.Column().Style(s.Of(s.Grow(1), s.MinWidth(0), s.Gap(2))).Children(func() {
-				ui.Row().Style(s.Of(
-					s.Direction(s.Horizontal), s.Width(s.Fill), s.Align(s.Center), s.Gap(4), s.MinWidth(0),
-				)).Children(func() {
-					if account != nil {
-						t.accountNameEl(account)
-					} else {
-						ui.Text("…").Style(s.Of(
-							s.Font(iui.FontSans), s.FontSize(14), s.TextColor(iui.Faint),
-						))
-					}
-					timelineDot()
-					timelineTimeEl(now, svc.event.CreatedAt)
-				})
-				ui.Row().Style(s.Of(
-					s.Direction(s.Horizontal), s.Width(s.Fill), s.Wrap(true), s.Align(s.Center), s.Gap(6),
-				)).Children(func() {
-					ui.Text(label).Style(s.Of(
-						s.Font(iui.FontSans), s.FontSize(13), s.TextColor(iui.Dim), s.SingleLine(true),
-					))
-					if extra > 0 {
-						badge := ui.Box().Style(s.Of(
-							s.Padding(1, 6), s.Radius(iui.RadiusCapsule),
-							s.Background(color.Alpha(0.14)),
-						))
-						badge.Children(func() {
-							ui.Text("+" + strconv.Itoa(extra)).Style(s.Of(
-								s.Font(iui.FontSans), s.FontSize(11), s.FontWeight(s.Bold), s.TextColor(color),
+		header := func() {
+			account := t.resolveAccount(svc.accountID, nil)
+			if accountSig != nil {
+				if fetched := accountSig.Get(); fetched != nil {
+					account = fetched
+				}
+			}
+			ui.Row().Style(s.Of(
+				s.Direction(s.Horizontal), s.Width(s.Fill), s.Align(s.Start), s.Gap(10),
+			)).Children(func() {
+				t.avatarWithOverlay(account, 36, icon, color, icon)
+				ui.Column().Style(s.Of(s.Grow(1), s.MinWidth(0), s.Gap(2))).Children(func() {
+					ui.Row().Style(s.Of(
+						s.Direction(s.Horizontal), s.Width(s.Fill), s.Align(s.Center), s.Gap(4), s.MinWidth(0),
+					)).Children(func() {
+						if account != nil {
+							t.accountNameEl(account)
+						} else {
+							ui.Text("…").Style(s.Of(
+								s.Font(iui.FontSans), s.FontSize(14), s.TextColor(iui.Faint),
 							))
-						})
-					}
-					if len(details) == 0 && svc.eventType == "work.status_updated" {
-						if statusLabel := workStatusLabel(payload.Status); statusLabel != "" {
-							t.workStatusPill(payload.Status, statusLabel)
 						}
-					}
+						timelineDot()
+						timelineTimeEl(now, svc.event.CreatedAt)
+					})
+					ui.Row().Style(s.Of(
+						s.Direction(s.Horizontal), s.Width(s.Fill), s.Wrap(true), s.Align(s.Center), s.Gap(6),
+					)).Children(func() {
+						ui.Text(label).Style(s.Of(
+							s.Font(iui.FontSans), s.FontSize(13), s.TextColor(iui.Dim), s.SingleLine(true),
+						))
+						if extra > 0 {
+							badge := ui.Box().Style(s.Of(
+								s.Padding(1, 6), s.Radius(iui.RadiusCapsule),
+								s.Background(color.Alpha(0.14)),
+							))
+							badge.Children(func() {
+								ui.Text("+" + strconv.Itoa(extra)).Style(s.Of(
+									s.Font(iui.FontSans), s.FontSize(11), s.FontWeight(s.Bold), s.TextColor(color),
+								))
+							})
+						}
+						if len(details) == 0 && svc.eventType == "work.status_updated" {
+							if statusLabel := workStatusLabel(payload.Status); statusLabel != "" {
+								t.workStatusPill(payload.Status, statusLabel)
+							}
+						}
+					})
 				})
 			})
-		})
+		}
+		if accountSig != nil {
+			ui.Dynamic(header)
+		} else {
+			header()
+		}
 		if len(details) == 1 {
 			t.serviceDetailEl(details[0])
 		} else if len(details) > 1 {
@@ -309,10 +322,23 @@ func (t *timeline) serviceDetailEl(detail serviceDetail) {
 }
 
 func (t *timeline) workEventCard(eventType string, payload servicePayload) {
-	card := ui.Column().Style(s.Of(
-		s.Width(s.Fill), s.Padding(12), s.Gap(8),
-		s.Radius(iui.RadiusInput), s.Background(iui.Base100),
-	))
+	catalogID := strings.TrimSpace(payload.CatalogID)
+	var card ui.Element
+	if catalogID != "" {
+		btn := ui.ButtonBase().Label(payload.WorkTitle).Style(s.Of(
+			s.Direction(s.Vertical), s.Align(s.Stretch),
+			s.Width(s.Fill), s.Padding(12), s.Gap(8),
+			s.Radius(iui.RadiusInput), s.Background(iui.Base100),
+			s.Hover(s.Background(iui.CardBgHover)), cardMotion,
+		))
+		btn.OnClick(func() { t.owner.openPulsarWork(catalogID) })
+		card = btn
+	} else {
+		card = ui.Column().Style(s.Of(
+			s.Width(s.Fill), s.Padding(12), s.Gap(8),
+			s.Radius(iui.RadiusInput), s.Background(iui.Base100),
+		))
+	}
 	card.Children(func() {
 		ui.Row().Style(s.Of(
 			s.Direction(s.Horizontal), s.Width(s.Fill), s.Align(s.Start), s.Gap(10),
@@ -363,6 +389,11 @@ func (t *timeline) workEventCard(eventType string, payload servicePayload) {
 					}
 				}
 			})
+			if catalogID != "" {
+				iui.GlyphIcon(icons.MaterialChevronRight).Element(18).Style(s.Of(
+					s.Width(18), s.Height(18), s.TextColor(iui.Faint), s.NoShrink(true),
+				))
+			}
 		})
 		if body := strings.TrimSpace(payload.Body); body != "" && eventType == "work.reviewed" {
 			ui.Text(body).Style(s.Of(
@@ -402,37 +433,102 @@ func (t *timeline) workStatusPill(status, label string) {
 	})
 }
 
+func realmFromServicePayload(payload servicePayload, fetched *network.Realm) network.Realm {
+	realm := network.Realm{
+		ID:   strings.TrimSpace(payload.RealmID),
+		Slug: strings.TrimSpace(payload.Slug),
+		Name: strings.TrimSpace(payload.Name),
+	}
+	if fetched != nil {
+		if id := strings.TrimSpace(fetched.ID); id != "" {
+			realm.ID = id
+		}
+		if slug := strings.TrimSpace(fetched.Slug); slug != "" {
+			realm.Slug = slug
+		}
+		if name := strings.TrimSpace(fetched.Name); name != "" {
+			realm.Name = name
+		}
+		realm.Description = fetched.Description
+		realm.IsCommunity = fetched.IsCommunity
+		realm.IsPublic = fetched.IsPublic
+		realm.Picture = fetched.Picture
+		realm.Background = fetched.Background
+		if accountID := strings.TrimSpace(fetched.AccountID); accountID != "" {
+			realm.AccountID = accountID
+		}
+		realm.BoostPoints = fetched.BoostPoints
+		realm.BoostLevel = fetched.BoostLevel
+	}
+	if realm.Name == "" {
+		realm.Name = realm.Slug
+	}
+	return realm
+}
+
 func (t *timeline) realmEventCard(payload servicePayload) {
 	slug := strings.TrimSpace(payload.Slug)
-	name := strings.TrimSpace(payload.Name)
-	if name == "" {
-		name = slug
-	}
-	realm := network.Realm{Slug: slug, Name: name}
-	card := ui.ButtonBase().Label(name).Style(s.Of(
-		s.Direction(s.Horizontal), s.Width(s.Fill), s.Align(s.Center), s.Justify(s.Start),
-		s.Gap(10), s.Padding(12), s.Radius(iui.RadiusInput),
-		s.Background(iui.Base100), s.Hover(s.Background(iui.CardBgHover)),
-		cardMotion,
-	))
-	card.OnClick(func() { t.owner.openRealm(realm) })
-	card.Children(func() {
-		avatar := ui.Box().Style(s.Of(
-			s.Width(40), s.Height(40), s.NoShrink(true), s.Radius(20),
-			s.Background(iui.Primary.Alpha(0.12)), s.Align(s.Center), s.Justify(s.Center),
+	realmSig := t.realmLookupSignal(slug)
+	render := func() {
+		var fetched *network.Realm
+		if realmSig != nil {
+			fetched = realmSig.Get()
+		}
+		realm := realmFromServicePayload(payload, fetched)
+		name := realm.DisplayName()
+		if name == "" {
+			name = "…"
+		}
+		handle := strings.TrimSpace(realm.Slug)
+		card := ui.ButtonBase().Label(name).Style(s.Of(
+			s.Direction(s.Horizontal), s.Width(s.Fill), s.Align(s.Center), s.Justify(s.Start),
+			s.Gap(10), s.Padding(12), s.Radius(iui.RadiusInput),
+			s.Background(iui.Base100), s.Hover(s.Background(iui.CardBgHover)),
+			cardMotion,
 		))
-		avatar.Children(func() {
-			iui.GlyphIcon(icons.MaterialGroup).Element(20).Style(s.Of(s.Width(20), s.Height(20), s.TextColor(iui.Primary)))
-		})
-		ui.Column().Style(s.Of(s.Grow(1), s.MinWidth(0), s.Gap(1))).Children(func() {
-			ui.Text(name).Style(s.Of(
-				s.Font(iui.FontSans), s.FontSize(14), s.FontWeight(s.Semibold),
-				s.TextColor(iui.BaseContent), s.SingleLine(true),
+		card.OnClick(func() { t.owner.openRealm(realm) })
+		card.Children(func() {
+			avatar := ui.Box().Style(s.Of(
+				s.Width(40), s.Height(40), s.NoShrink(true), s.Radius(20), s.Overflow(s.Clip),
+				s.Background(iui.Primary.Alpha(0.12)), s.Align(s.Center), s.Justify(s.Center),
 			))
-			ui.Text("@" + slug).Style(s.Of(
-				s.Font(iui.FontSans), s.FontSize(11.5), s.TextColor(iui.Faint), s.SingleLine(true),
-			))
+			if picURL := network.RealmPictureURL(t.owner.session.Server, &realm); picURL != "" {
+				avatar.Children(func() {
+					remoteAvatar(name, picURL, iui.AvatarOptions{Size: iui.AvatarMd})
+				})
+			} else {
+				avatar.Children(func() {
+					iui.GlyphIcon(icons.MaterialGroup).Element(20).Style(s.Of(s.Width(20), s.Height(20), s.TextColor(iui.Primary)))
+				})
+			}
+			ui.Column().Style(s.Of(s.Grow(1), s.MinWidth(0), s.Gap(2))).Children(func() {
+				ui.Row().Style(s.Of(
+					s.Direction(s.Horizontal), s.Width(s.Fill), s.Align(s.Center), s.Gap(6), s.MinWidth(0),
+				)).Children(func() {
+					ui.Text(name).Style(s.Of(
+						s.Font(iui.FontSans), s.FontSize(14), s.FontWeight(s.Semibold),
+						s.TextColor(iui.BaseContent), s.SingleLine(true), s.Shrink(1),
+					))
+					if handle != "" {
+						ui.Text("@" + handle).Style(s.Of(
+							s.Font(iui.FontSans), s.FontSize(11.5), s.TextColor(iui.Faint),
+							s.SingleLine(true), s.NoShrink(true),
+						))
+					}
+				})
+				if desc := strings.TrimSpace(realm.Description); desc != "" {
+					ui.Text(desc).Style(s.Of(
+						s.Font(iui.FontSans), s.FontSize(12.5), s.LineHeight(1.4),
+						s.TextColor(iui.Dim), s.MaxLines(2),
+					))
+				}
+			})
+			iui.GlyphIcon(icons.MaterialChevronRight).Element(18).Style(s.Of(s.Width(18), s.Height(18), s.NoShrink(true), s.TextColor(iui.Faint)))
 		})
-		iui.GlyphIcon(icons.MaterialChevronRight).Element(18).Style(s.Of(s.Width(18), s.Height(18), s.TextColor(iui.Faint)))
-	})
+	}
+	if realmSig != nil {
+		ui.Dynamic(render)
+	} else {
+		render()
+	}
 }

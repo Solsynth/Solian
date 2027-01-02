@@ -1,7 +1,9 @@
 package ui
 
 import (
+	"context"
 	"encoding/json"
+	"sync"
 	"testing"
 	"time"
 
@@ -157,5 +159,106 @@ func TestExploreRendersAndCoalescesServiceEvents(t *testing.T) {
 	}
 	if tt.HasText("Updated a work's status") {
 		t.Errorf("upgraded work status row stayed visible: %q", tt.Texts())
+	}
+}
+
+type serviceLookupSource struct {
+	*fakeSource
+
+	mu         sync.Mutex
+	account    network.PublicAccount
+	realm      network.Realm
+	accountIDs []string
+	realmSlugs []string
+}
+
+func (s *serviceLookupSource) GetAccountByID(ctx context.Context, id string) (network.PublicAccount, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.accountIDs = append(s.accountIDs, id)
+	return s.account, nil
+}
+
+func (s *serviceLookupSource) GetRealm(ctx context.Context, slug string) (network.Realm, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.realmSlugs = append(s.realmSlugs, slug)
+	return s.realm, nil
+}
+
+func (s *serviceLookupSource) ListPublicRealms(ctx context.Context, query string, offset, take int) (network.RealmPage, error) {
+	return network.RealmPage{}, nil
+}
+
+func (s *serviceLookupSource) lookups() ([]string, []string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return append([]string(nil), s.accountIDs...), append([]string(nil), s.realmSlugs...)
+}
+
+func TestExploreHydratesServiceEventActorAndRealm(t *testing.T) {
+	at := testNow.Add(-10 * time.Minute)
+	automated := "bot-1"
+	src := &serviceLookupSource{
+		fakeSource: &fakeSource{},
+		account: network.PublicAccount{
+			ID:          "acc-lingyun",
+			Name:        "lingyun",
+			Nick:        "灵云",
+			AutomatedID: &automated,
+			Profile:     &network.PublicAccountProfile{Bio: "A bot"},
+		},
+		realm: network.Realm{
+			ID:          "realm-solsynth",
+			Slug:        "solsynth",
+			Name:        "Solsynth",
+			Description: "Solsynth 官方 Solar Network 领域\n在这里了解我们的最近动向",
+			IsCommunity: true,
+		},
+	}
+	events := []network.TimelineEvent{
+		makeEvent(t, "r1", "service.event", at, map[string]any{
+			"source":     "stargate",
+			"event_type": "realm.joined",
+			"account_id": "acc-lingyun",
+			"payload": map[string]any{
+				"realm_id": "realm-solsynth",
+				"slug":     "solsynth",
+				"name":     "Solsynth",
+			},
+		}),
+		makeEvent(t, "r2", "service.event", at.Add(-time.Minute), map[string]any{
+			"source":     "stargate",
+			"event_type": "realm.joined",
+			"account_id": "acc-lingyun",
+			"payload": map[string]any{
+				"realm_id": "realm-solsynth",
+				"slug":     "solsynth",
+				"name":     "Solsynth",
+			},
+		}),
+	}
+	src.setTimeline(func(q network.TimelineQuery) (network.TimelinePage, error) {
+		return network.TimelinePage{Items: events}, nil
+	})
+	_, tt := newTestApp(src, 1510, 949)
+	defer tt.Close()
+
+	pumpUntil(t, tt, "hydrated service actor and realm", func() bool {
+		return tt.HasText("灵云") && tt.HasText("Solsynth 官方 Solar Network 领域")
+	})
+	for _, want := range []string{
+		"灵云", "Joined a realm", "Solsynth", "@solsynth", "Solsynth 官方 Solar Network 领域",
+	} {
+		if !tt.HasText(want) {
+			t.Errorf("missing %q; texts = %q", want, tt.Texts())
+		}
+	}
+	accountIDs, realmSlugs := src.lookups()
+	if len(accountIDs) != 1 || accountIDs[0] != "acc-lingyun" {
+		t.Errorf("account lookups = %v, want one for acc-lingyun", accountIDs)
+	}
+	if len(realmSlugs) != 1 || realmSlugs[0] != "solsynth" {
+		t.Errorf("realm lookups = %v, want one for solsynth", realmSlugs)
 	}
 }

@@ -242,6 +242,17 @@ func (c *Client) GetAccountByUsername(ctx context.Context, name string) (PublicA
 	return acc, nil
 }
 
+// GetAccountByID fetches an account's public record by id
+// (GET /stargate/accounts/id/{id}).
+func (c *Client) GetAccountByID(ctx context.Context, id string) (PublicAccount, error) {
+	var acc PublicAccount
+	path := "/stargate/accounts/id/" + url.PathEscape(strings.TrimSpace(id))
+	if _, err := c.getJSON(ctx, path, nil, &acc); err != nil {
+		return PublicAccount{}, err
+	}
+	return acc, nil
+}
+
 // GetAccountPublishers lists the publishers owned by an account
 // (GET /sphere/publishers/of/{accountId}).
 func (c *Client) GetAccountPublishers(ctx context.Context, accountID string) ([]Publisher, error) {

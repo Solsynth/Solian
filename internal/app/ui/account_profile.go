@@ -27,6 +27,12 @@ type AccountProfileSource interface {
 	GetAccountPublishers(ctx context.Context, accountID string) ([]network.Publisher, error)
 }
 
+// AccountLookupSource optionally fetches a public account record by id for
+// events that only carry the actor's account id. *network.Client implements it.
+type AccountLookupSource interface {
+	GetAccountByID(ctx context.Context, id string) (network.PublicAccount, error)
+}
+
 // AccountRelationshipSource optionally reads the viewer's relationship with
 // one account in addition to the RelationshipSource mutations.
 // *network.Client implements it.
@@ -63,6 +69,7 @@ type AccountPulsarSource interface {
 var (
 	_ AccountRelationshipSource    = (*network.Client)(nil)
 	_ AccountProfileSource         = (*network.Client)(nil)
+	_ AccountLookupSource          = (*network.Client)(nil)
 	_ AccountProfileTimelineSource = (*network.Client)(nil)
 	_ AccountPresenceSource        = (*network.Client)(nil)
 	_ AccountPulsarSource          = (*network.Client)(nil)

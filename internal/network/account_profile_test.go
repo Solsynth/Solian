@@ -11,7 +11,7 @@ func TestPublicAccountAndProfileEndpoints(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		switch r.URL.Path {
-		case "/stargate/accounts/icat":
+		case "/stargate/accounts/icat", "/stargate/accounts/id/acc-1":
 			w.Write([]byte(`{
 				"id":"acc-1",
 				"name":"icat",
@@ -59,6 +59,13 @@ func TestPublicAccountAndProfileEndpoints(t *testing.T) {
 	}
 	if acc.ID != "acc-1" || acc.DisplayName() != "iCat" || acc.Profile == nil {
 		t.Fatalf("unexpected account: %+v", acc)
+	}
+	byID, err := c.GetAccountByID(context.Background(), "acc-1")
+	if err != nil {
+		t.Fatalf("GetAccountByID: %v", err)
+	}
+	if byID.ID != "acc-1" || byID.DisplayName() != "iCat" || byID.Profile == nil {
+		t.Fatalf("unexpected account by id: %+v", byID)
 	}
 	p := acc.Profile
 	if p.Bio == "" || p.Pronouns != "they/them" || p.Location != "Earth" || p.TimeZone != "UTC+8" {
