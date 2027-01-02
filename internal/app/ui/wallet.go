@@ -39,7 +39,7 @@ func (a *App) walletPage(wide func() bool) {
 	we := newWalletExtra(a, c, extra, hasExtra, authed, selectedTab, currency)
 
 	page := ui.Column().Style(s.Of(
-		s.Width(s.Fill), s.Height(s.Fill), s.Background(iui.Base100),
+		s.Width(s.Fill), s.Height(s.Fill),
 	))
 	page.Children(func() {
 		a.subPageHeader(locales.NavWallet(), iui.GlyphIcon(icons.MaterialAccountBalanceWallet), func() {
@@ -301,7 +301,7 @@ func (a *App) transactionDetailPage(id string, initial network.Transaction, wide
 	}
 
 	page := ui.Column().Style(s.Of(
-		s.Width(s.Fill), s.Height(s.Fill), s.Background(iui.Base100),
+		s.Width(s.Fill), s.Height(s.Fill),
 	))
 	page.Children(func() {
 		a.subPageHeader(locales.TransactionDetails(), iui.GlyphIcon(icons.MaterialAccountBalanceWallet), nil)

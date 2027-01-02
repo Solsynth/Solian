@@ -24,7 +24,7 @@ func (a *App) blogDetailStage(p network.Post) {
 	}
 
 	ui.ZStack().Style(s.Of(
-		s.Width(s.Fill), s.Height(s.Fill), s.Background(iui.Base100), s.Overflow(s.Clip),
+		s.Width(s.Fill), s.Height(s.Fill), s.Overflow(s.Clip),
 	)).Children(func() {
 		if blogURL == "" {
 			ui.Box().Style(s.Of(
@@ -159,7 +159,7 @@ func (a *App) blogPostDetailPage(p network.Post, wide func() bool) {
 	link := network.PostWebURL(p)
 
 	page := ui.Box().Style(s.Of(
-		s.Width(s.Fill), s.Height(s.Fill), s.Background(iui.Base100),
+		s.Width(s.Fill), s.Height(s.Fill),
 	))
 	page.Children(func() {
 		iui.DraggableOverlaySheet(iui.OverlaySheetOptions{

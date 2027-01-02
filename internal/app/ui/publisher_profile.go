@@ -980,7 +980,7 @@ func (a *App) publisherProfileView(name string, seed *network.PublisherProfile, 
 	st.activeTab = ui.NewSignal(publisherTabPosts)
 
 	page := ui.Column().Style(s.Of(
-		s.Width(s.Fill), s.Height(s.Fill), s.Background(iui.Base100),
+		s.Width(s.Fill), s.Height(s.Fill),
 	))
 	page.Children(func() {
 		a.subPageHeader(title, iui.GlyphIcon(icons.MaterialPerson), func() {
@@ -999,11 +999,11 @@ func (a *App) publisherProfileView(name string, seed *network.PublisherProfile, 
 						// Wide layout: tabs and posts on the left, the header
 						// card and activity widgets on the right.
 						ui.Box().Style(s.Of(
-							s.Width(s.Fill), s.Padding(4, 16, 32, 16), s.Align(s.Center),
+							s.Width(s.Fill), s.Padding(4, 12, 32, 12),
 						)).Children(func() {
 							ui.Row().Style(s.Of(
-								s.Direction(s.Horizontal), s.Width(s.Fill), s.MaxWidth(1200),
-								s.Align(s.Start), s.Gap(16),
+								s.Direction(s.Horizontal), s.Width(s.Fill),
+								s.Align(s.Start), s.Gap(12),
 							)).Children(func() {
 								ui.Box().Style(s.Of(s.Grow(4), s.Basis(0), s.MinWidth(0))).Children(func() {
 									a.publisherProfileMain(st, *prof)

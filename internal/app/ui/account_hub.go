@@ -201,7 +201,7 @@ func (a *App) loginPage(wide func() bool) {
 	ui.OnCleanup(cancel)
 
 	page := ui.Column().Style(s.Of(
-		s.Width(s.Fill), s.Height(s.Fill), s.Background(iui.Base100),
+		s.Width(s.Fill), s.Height(s.Fill),
 	))
 	page.Children(func() {
 		a.subPageHeader(locales.LoginTitle(), iui.GlyphIcon(icons.MaterialLogin), nil)
@@ -357,7 +357,7 @@ func (a *App) accountHubPageMode(wide func() bool, embedded bool) {
 	a.checkInDialog(c, checkInDialogOpen, loadCheckInCard)
 
 	page := ui.Column().Style(s.Of(
-		s.Width(s.Fill), s.Height(s.Fill), s.Background(iui.Base100),
+		s.Width(s.Fill), s.Height(s.Fill),
 	))
 	page.Children(func() {
 		ui.Dynamic(func() {

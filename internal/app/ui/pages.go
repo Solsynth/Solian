@@ -97,7 +97,7 @@ func (a *App) postDetailPage(p network.Post, wide func() bool) {
 		return
 	}
 	page := ui.Column().Style(s.Of(
-		s.Width(s.Fill), s.Height(s.Fill), s.Background(iui.Base100),
+		s.Width(s.Fill), s.Height(s.Fill),
 	))
 	page.Children(func() {
 		link := network.PostWebURL(p)
@@ -149,7 +149,7 @@ func (a *App) categoriesPage(wide func() bool) {
 	}
 
 	page := ui.Column().Style(s.Of(
-		s.Width(s.Fill), s.Height(s.Fill), s.Background(iui.Base100),
+		s.Width(s.Fill), s.Height(s.Fill),
 	))
 	page.Children(func() {
 		a.subPageHeader(locales.CategoriesAndTags(), iui.GlyphIcon(icons.MaterialCategory), nil)
@@ -344,7 +344,7 @@ func (a *App) filteredFeedPage(title string, icon iui.Icon, base network.Query, 
 	rows := ui.NewMemoFunc(func() []network.Post { return posts.Get() }, nil)
 
 	page := ui.Column().Style(s.Of(
-		s.Width(s.Fill), s.Height(s.Fill), s.Background(iui.Base100),
+		s.Width(s.Fill), s.Height(s.Fill),
 	))
 	page.Children(func() {
 		a.subPageHeader(title, icon, func() {

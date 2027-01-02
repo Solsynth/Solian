@@ -574,7 +574,7 @@ func (a *App) articleComposePage(wide func() bool) {
 	preview := ui.NewSignal(false)
 
 	page := ui.Column().Style(s.Of(
-		s.Width(s.Fill), s.Height(s.Fill), s.Background(iui.Base100),
+		s.Width(s.Fill), s.Height(s.Fill),
 	))
 	page.Children(func() {
 		ui.Show(func() bool { return !zen.Get() }, func() {
@@ -803,7 +803,7 @@ func (a *App) composePostPage(wide func() bool) {
 	}
 	ui.OnCleanup(func() { a.clearAttachments(st.attachments) })
 	page := ui.Column().Style(s.Of(
-		s.Width(s.Fill), s.Height(s.Fill), s.Background(iui.Base100),
+		s.Width(s.Fill), s.Height(s.Fill),
 	))
 	page.Children(func() {
 		a.subPageHeader(locales.ComposeMomentTitle(), iui.GlyphIcon(icons.MaterialNotes), func() {

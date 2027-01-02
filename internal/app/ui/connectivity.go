@@ -982,7 +982,7 @@ func (st *connectivityPageState) render() {
 		maxWidth = 920
 	}
 	page := ui.Column().Style(s.Of(
-		s.Width(s.Fill), s.Height(s.Fill), s.Background(iui.Base100),
+		s.Width(s.Fill), s.Height(s.Fill),
 	))
 	page.Children(func() {
 		st.app.subPageHeader(locales.ConnectivitySelfCheck(), iui.GlyphIcon(icons.MaterialDns), nil)

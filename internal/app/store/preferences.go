@@ -82,6 +82,9 @@ type Preferences struct {
 	DisableAnimation bool `json:"disable_animation"`
 	// WindowOpacity is the host window's opacity, 0.1 to 1.
 	WindowOpacity float64 `json:"window_opacity"`
+	// ShowBackgroundImage draws the custom background image picked in
+	// Settings behind the app's pages. It stays on when no image is set.
+	ShowBackgroundImage bool `json:"show_background_image"`
 	// DefaultScreen is the tab the app opens on: explore, dashboard, chat or
 	// account.
 	DefaultScreen string `json:"default_screen"`
@@ -115,6 +118,25 @@ func DefaultPreferencesPath() string {
 	return filepath.Join(dir, "SolianNext", "preferences.json")
 }
 
+// BackgroundImageFileName is the file Solian's app background lives in: the
+// picked picture is copied here, beside the preferences it survives with.
+const BackgroundImageFileName = "island_app_background"
+
+// BackgroundImagePath returns where the custom background image is kept
+// beside the preferences file at preferencesPath. Without a preferences
+// path it uses the default config directory.
+func BackgroundImagePath(preferencesPath string) string {
+	preferencesPath = strings.TrimSpace(preferencesPath)
+	if preferencesPath == "" {
+		dir, err := os.UserConfigDir()
+		if err != nil || strings.TrimSpace(dir) == "" {
+			return ""
+		}
+		return filepath.Join(dir, "SolianNext", BackgroundImageFileName)
+	}
+	return filepath.Join(filepath.Dir(preferencesPath), BackgroundImageFileName)
+}
+
 // DefaultPreferences returns the preferences the app starts with for server.
 func DefaultPreferences(server string) Preferences {
 	server = strings.TrimRight(strings.TrimSpace(server), "/")
@@ -127,6 +149,7 @@ func DefaultPreferences(server string) Preferences {
 		Language:              DefaultLanguage,
 		ThemeMode:             ThemeModeSystem,
 		WindowOpacity:         1,
+		ShowBackgroundImage:   true,
 		DefaultScreen:         DefaultScreenExplore,
 		BottomNavHideOnScroll: true,
 		EnterToSend:           true,

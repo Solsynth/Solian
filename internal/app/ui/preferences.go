@@ -68,6 +68,7 @@ func (a *App) EnablePreferencesPersistence(path string) {
 		p.Server = a.session.Server
 	}
 	a.prefs.Set(p)
+	a.background.setPath(store.BackgroundImagePath(a.prefs.Path))
 	a.applyStartScreen(p)
 }
 

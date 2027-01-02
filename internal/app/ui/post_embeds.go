@@ -65,7 +65,9 @@ func (a *App) postEmbeds(p network.Post) {
 // meta["embeds"] (link cards, surveys, funds, locations, calendar events,
 // notable days, work statuses) plus standalone post link cards.
 func (a *App) chatMessageEmbeds(m network.ChatMessage) {
-	a.embedList(m.LinkEmbeds(), m.RawEmbeds(), m.Content, "")
+	ui.Box().Style(s.Of(s.Width(s.Fill), s.MaxWidth(480))).Children(func() {
+		a.embedList(m.LinkEmbeds(), m.RawEmbeds(), m.Content, "")
+	})
 }
 
 func (a *App) embedList(links []network.PostLinkEmbed, rawEmbeds []map[string]any, content, selfPostID string) {
@@ -120,7 +122,7 @@ func (a *App) postLinkEmbedsSection(links []network.PostLinkEmbed) {
 		header.OnClick(func() { expanded.Set(!expanded.Peek()) })
 		header.Children(func() {
 			ui.Row().Style(s.Of(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(6))).Children(func() {
-				iui.GlyphIcon(icons.MaterialOpenInNew).Element(14).Style(s.Of(s.Width(14), s.Height(14), s.TextColor(iui.Dim)))
+				iui.GlyphIcon(icons.MaterialLink).Element(15).Style(s.Of(s.Width(15), s.Height(15), s.TextColor(iui.Dim)))
 				ui.Text(locales.EmbedLinks(len(links))).Style(s.Of(
 					s.Font(iui.FontSans), s.FontSize(12.5), s.FontWeight(s.Medium), s.TextColor(iui.Dim),
 				))
@@ -239,56 +241,129 @@ func (a *App) postLinkEmbedFullCard(emb network.PostLinkEmbed) {
 		return
 	}
 	host := uriHost(linkURL)
-	title := strings.TrimSpace(emb.Title)
-	if title == "" {
-		title = host
+	siteName := strings.TrimSpace(emb.SiteName)
+	if siteName == "" {
+		siteName = host
 	}
+	title := strings.TrimSpace(emb.Title)
+	desc := strings.TrimSpace(emb.Description)
 	imgURL := strings.TrimSpace(emb.ImageURL)
 	if imgURL == strings.TrimSpace(emb.FaviconURL) {
 		imgURL = ""
 	}
 	favURL := resolveFaviconURL(linkURL, emb.FaviconURL)
 
-	btn := ui.ButtonBase().Label(title).Style(s.Of(
-		s.Direction(s.Vertical), s.Align(s.Stretch), s.Width(s.Fill),
-		s.Radius(iui.RadiusCard), s.Background(iui.Base200), s.Overflow(s.Clip),
-		s.Padding(0), s.Hover(s.Background(iui.Base300)), cardMotion,
-	))
-	btn.OnClick(func() { ui.Current().OpenURL(linkURL) })
-	btn.Children(func() {
-		if imgURL != "" {
-			img := netimage.Image(imgURL, netimage.Options{
-				Placeholder: iui.Base300,
-				Fit:         ui.Cover,
-				MaxSide:     1000,
-			})
-			img.Style(s.Of(s.Width(s.Fill), s.Height(140)))
+	// Probe natural image aspect ratio (matching Solian's EmbedLinkWidget
+	// _checkIfSquare: 0.9..1.1 renders as a 100×100 leading thumbnail, while
+	// landscape/OG images render full-bleed at 2:1 capped at 320 DIP).
+	var probe ui.Reader[ui.ImageSource]
+	if imgURL != "" {
+		probe = netimage.Load(imgURL, netimage.Options{MaxSide: 64})
+	}
+	isSquare := func() bool {
+		if probe == nil {
+			return false
 		}
-		ui.Column().Style(s.Of(s.Width(s.Fill), s.Padding(10, 14), s.Gap(4))).Children(func() {
-			ui.Text(title).Style(s.Of(
-				s.Font(iui.FontSans), s.FontSize(13.5), s.FontWeight(s.Semibold),
-				s.TextColor(iui.BaseContent), s.MaxLines(2),
-			))
-			if desc := strings.TrimSpace(emb.Description); desc != "" {
-				ui.Text(desc).Style(s.Of(
-					s.Font(iui.FontSans), s.FontSize(12), s.TextColor(iui.Dim), s.MaxLines(2),
-				))
+		if bm, ok := probe.Get().(*ui.Bitmap); ok && bm != nil {
+			w, h := bm.Size()
+			if w > 0 && h > 0 {
+				ar := float64(w) / float64(h)
+				return ar >= 0.9 && ar <= 1.1
 			}
-			ui.Row().Style(s.Of(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(5))).Children(func() {
+		}
+		return false
+	}
+
+	label := title
+	if label == "" {
+		label = siteName
+	}
+
+	renderBody := func(square bool) {
+		titleLines := 2
+		descLines := 2
+		if square {
+			titleLines = 1
+			descLines = 1
+		}
+		ui.Column().Style(s.Of(s.Width(s.Fill), s.Padding(12), s.Gap(6))).Children(func() {
+			// Site row: 16px favicon (or link icon) + site name + open-in-new icon.
+			ui.Row().Style(s.Of(
+				s.Direction(s.Horizontal), s.Width(s.Fill), s.Align(s.Center), s.Gap(8),
+			)).Children(func() {
 				if favURL != "" {
 					fav := netimage.Image(favURL, netimage.Options{
 						Placeholder: iui.Base300,
 						Fit:         ui.Cover,
 						MaxSide:     48,
 					})
-					fav.Style(s.Of(s.Width(12), s.Height(12), s.Radius(2), s.NoShrink(true)))
+					fav.Style(s.Of(s.Width(16), s.Height(16), s.Radius(4), s.NoShrink(true)))
 				} else {
-					iui.GlyphIcon(icons.MaterialOpenInNew).Element(12).Style(s.Of(s.Width(12), s.Height(12), s.TextColor(iui.Faint)))
+					iui.GlyphIcon(icons.MaterialLink).Element(16).Style(s.Of(s.Width(16), s.Height(16), s.TextColor(iui.Dim), s.NoShrink(true)))
 				}
-				ui.Text(host).Style(s.Of(
-					s.Font(iui.FontSans), s.FontSize(11), s.TextColor(iui.Faint), s.SingleLine(true),
+				ui.Text(siteName).Style(s.Of(
+					s.Grow(1), s.MinWidth(0), s.Font(iui.FontSans), s.FontSize(12),
+					s.TextColor(iui.Dim), s.SingleLine(true),
+				))
+				iui.GlyphIcon(icons.MaterialOpenInNew).Element(14).Style(s.Of(
+					s.Width(14), s.Height(14), s.TextColor(iui.Dim), s.NoShrink(true),
 				))
 			})
+
+			if title != "" {
+				ui.Text(title).Style(s.Of(
+					s.Font(iui.FontSans), s.FontSize(14), s.FontWeight(s.Semibold),
+					s.LineHeight(1.3), s.TextColor(iui.BaseContent), s.MaxLines(titleLines),
+				))
+			}
+			if desc != "" {
+				ui.Text(desc).Style(s.Of(
+					s.Font(iui.FontSans), s.FontSize(12), s.LineHeight(1.4),
+					s.TextColor(iui.Dim), s.MaxLines(descLines),
+				))
+			}
+			ui.Text(linkURL).Style(s.Of(
+				s.Font(iui.FontSans), s.FontSize(12), s.TextColor(iui.Primary),
+				s.Underline(true), s.SingleLine(true),
+			))
+		})
+	}
+
+	ui.DynamicOn(isSquare, func(square bool) {
+		dir := s.Vertical
+		align := s.Stretch
+		if square {
+			dir = s.Horizontal
+			align = s.Center
+		}
+		btn := ui.ButtonBase().Label(label).Style(s.Of(
+			s.Direction(dir), s.Align(align), s.Width(s.Fill),
+			s.Radius(iui.RadiusCard), s.Background(iui.Base100), s.Overflow(s.Clip),
+			s.Padding(0), s.Hover(s.Background(iui.Base200)), cardMotion,
+		))
+		btn.OnClick(func() { ui.Current().OpenURL(linkURL) })
+		btn.Children(func() {
+			if square && imgURL != "" {
+				pic := netimage.Image(imgURL, netimage.Options{
+					Placeholder: iui.Base300,
+					Fit:         ui.Cover,
+					MaxSide:     300,
+				})
+				pic.Style(s.Of(s.Width(100), s.Height(100), s.NoShrink(true)))
+				ui.Box().Style(s.Of(s.Grow(1), s.MinWidth(0))).Children(func() {
+					renderBody(true)
+				})
+				return
+			}
+			if imgURL != "" {
+				img := netimage.Image(imgURL, netimage.Options{
+					Placeholder: iui.Base300,
+					Fit:         ui.Cover,
+					MaxSide:     1200,
+				})
+				img.Style(s.Of(s.Width(s.Fill), s.AspectRatio(2), s.MaxHeight(320)))
+			}
+			renderBody(false)
 		})
 	})
 }

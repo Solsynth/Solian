@@ -115,7 +115,7 @@ func (a *App) creatorSplitPage(wide func() bool, selected string, content func()
 				return
 			}
 			page := ui.Column().Style(s.Of(
-				s.Width(s.Fill), s.Height(s.Fill), s.Background(iui.Base100),
+				s.Width(s.Fill), s.Height(s.Fill),
 			))
 			page.Children(func() {
 				a.creatorHubContent(selected, false)
@@ -514,7 +514,7 @@ func (a *App) creatorHubContent(selected string, embedded bool) {
 		a.observeBottomNavScroll(scroll)
 	}
 	page := ui.Column().Style(s.Of(
-		s.Width(s.Fill), s.Height(s.Fill), s.Background(iui.Base100),
+		s.Width(s.Fill), s.Height(s.Fill),
 	))
 	page.Children(func() {
 		ui.Dynamic(func() {

@@ -138,7 +138,7 @@ func (a *App) chatShell(r *ui.Route, wide func() bool, section func(*ui.Route, *
 	})
 
 	page := ui.Box().Style(s.Of(
-		s.Width(s.Fill), s.Height(s.Fill), s.Background(iui.Base100),
+		s.Width(s.Fill), s.Height(s.Fill),
 	))
 	page.Children(func() {
 		ui.Dynamic(func() {
@@ -187,7 +187,7 @@ func (a *App) chatShell(r *ui.Route, wide func() bool, section func(*ui.Route, *
 
 func (a *App) chatSignInEmpty() {
 	page := ui.Column().Style(s.Of(
-		s.Width(s.Fill), s.Height(s.Fill), s.Background(iui.Base100),
+		s.Width(s.Fill), s.Height(s.Fill),
 	))
 	page.Children(func() {
 		a.subPageHeader(locales.NavMessages(), iui.GlyphIcon(icons.MaterialChat), nil)

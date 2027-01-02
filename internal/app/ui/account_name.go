@@ -70,6 +70,54 @@ func parseUsernameColorToken(raw string) (rgbColor, bool) {
 	}, true
 }
 
+func usernameGradientAngle(direction string) float32 {
+	switch strings.ToLower(strings.TrimSpace(direction)) {
+	case "to top":
+		return 0
+	case "to top right":
+		return 45
+	case "to bottom right":
+		return 135
+	case "to bottom":
+		return 180
+	case "to bottom left":
+		return 225
+	case "to left":
+		return 270
+	case "to top left":
+		return 315
+	default: // "to right"
+		return 90
+	}
+}
+
+func usernameGradient(uc *network.UsernameColor) (ui.LinearGradient, bool) {
+	if uc == nil || uc.Type != "gradient" || len(uc.Colors) == 0 {
+		return ui.LinearGradient{}, false
+	}
+	parsed := make([]rgbColor, 0, len(uc.Colors))
+	for _, raw := range uc.Colors {
+		if c, ok := parseUsernameColorToken(raw); ok {
+			parsed = append(parsed, c)
+		}
+	}
+	if len(parsed) < 2 {
+		return ui.LinearGradient{}, false
+	}
+	stops := make([]ui.GradientStop, len(parsed))
+	denom := float32(len(parsed) - 1)
+	for i, c := range parsed {
+		stops[i] = ui.GradientStop{
+			Color: c.toStyleColor(),
+			At:    float32(i) / denom,
+		}
+	}
+	return ui.LinearGradient{
+		Angle: usernameGradientAngle(uc.Direction),
+		Stops: stops,
+	}, true
+}
+
 func gradientStopsForUsernameColor(uc *network.UsernameColor) []rgbColor {
 	if uc == nil || uc.Type != "gradient" || len(uc.Colors) == 0 {
 		return nil
@@ -237,24 +285,12 @@ func accountNameText(name string, uc *network.UsernameColor, baseStyle s.Attr) u
 				return ui.Text(name).Style(s.Of(baseStyle, s.TextColor(c.toStyleColor())))
 			}
 		case "gradient":
+			if grad, ok := usernameGradient(uc); ok {
+				return ui.Text(name).Style(s.Of(baseStyle, ui.TextGradient(grad)))
+			}
 			stops := gradientStopsForUsernameColor(uc)
 			if len(stops) == 1 {
 				return ui.Text(name).Style(s.Of(baseStyle, s.TextColor(stops[0].toStyleColor())))
-			}
-			if len(stops) >= 2 {
-				runes := []rune(name)
-				if len(runes) == 1 {
-					return ui.Text(name).Style(s.Of(baseStyle, s.TextColor(stops[0].toStyleColor())))
-				}
-				if len(runes) > 1 {
-					return ui.RichText(func() {
-						denom := float64(len(runes) - 1)
-						for i, r := range runes {
-							c := interpolateGradientRGB(stops, float64(i)/denom)
-							ui.Text(string(r)).Style(s.TextColor(c))
-						}
-					}).Style(baseStyle)
-				}
 			}
 		}
 	}

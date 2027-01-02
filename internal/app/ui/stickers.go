@@ -258,7 +258,7 @@ func (a *App) stickerInlineElement(name string, standalone bool) ui.Element {
 			label = n
 		}
 	}
-	box := ui.Box().Style(s.Of(s.Width(s.Fill), s.Height(s.Fill), s.Radius(4)))
+	box := ui.Box().Style(s.Of(s.Width(s.Fill), s.Height(s.Fill)))
 	if !standalone {
 		box.Style(s.Of(s.Padding(0, 3)))
 	}
@@ -278,7 +278,7 @@ func (a *App) stickerInlineElement(name string, standalone bool) ui.Element {
 				}
 			})
 		})
-		img.Style(s.Of(s.Width(s.Fill), s.Height(s.Fill)))
+		img.Style(s.Of(s.Width(s.Fill), s.Height(s.Fill), s.Radius(4)))
 	})
 	return box
 }
@@ -1005,7 +1005,7 @@ func (a *App) stickersPage(wide func() bool) {
 	})
 
 	page := ui.Column().Style(s.Of(
-		s.Width(s.Fill), s.Height(s.Fill), s.Background(iui.Base100),
+		s.Width(s.Fill), s.Height(s.Fill),
 	))
 	page.Children(func() {
 		a.subPageHeader(locales.Stickers(), iui.GlyphIcon(icons.MaterialStickyNote2), func() {
@@ -1440,7 +1440,7 @@ func (a *App) stickerPackDetailPage(packID string, wide func() bool) {
 	})
 
 	page := ui.Column().Style(s.Of(
-		s.Width(s.Fill), s.Height(s.Fill), s.Background(iui.Base100),
+		s.Width(s.Fill), s.Height(s.Fill),
 	))
 	page.Children(func() {
 		a.subPageHeader(locales.StickerPackTitle(), iui.GlyphIcon(icons.MaterialStickyNote2), nil)

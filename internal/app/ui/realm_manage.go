@@ -1131,7 +1131,7 @@ func (a *App) realmManagePage(slug string, wide func() bool) {
 	// ── page ────────────────────────────────────────────────────────────
 
 	page := ui.Column().Style(s.Of(
-		s.Width(s.Fill), s.Height(s.Fill), s.Background(iui.Base100),
+		s.Width(s.Fill), s.Height(s.Fill),
 	))
 	page.Children(func() {
 		a.subPageHeader(locales.RealmManage(), iui.GlyphIcon(icons.MaterialSettings), nil)

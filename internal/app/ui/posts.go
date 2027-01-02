@@ -1308,9 +1308,6 @@ func (a *App) postMeta(p network.Post, now time.Time, isFullPost bool) {
 	if p.AwardedScore != 0 {
 		metaRow(iui.GlyphIcon(icons.MaterialWorkspacePremium), locales.AwardPoints(p.AwardedScore))
 	}
-	if p.ViewsTotal != 0 && isFullPost {
-		metaRow(iui.GlyphIcon(icons.MaterialVisibility), locales.PostViewsCount(p.ViewsTotal))
-	}
 	if len(p.FeaturedRecords) > 0 {
 		dates := make([]string, 0, len(p.FeaturedRecords))
 		for _, rec := range p.FeaturedRecords {

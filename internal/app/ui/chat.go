@@ -3,7 +3,6 @@ package ui
 import (
 	"fmt"
 	"reflect"
-	"sort"
 	"strings"
 	"time"
 
@@ -24,7 +23,7 @@ const (
 	chatBubbleAvatarGp float32 = 8
 	chatBubbleGutter           = chatBubbleAvatarSz + chatBubbleAvatarGp
 	chatBubbleRadius   float32 = 16
-	chatBubbleFontSize float32 = 13
+	chatBubbleFontSize float32 = 14
 	chatGroupWindow            = 5 * time.Minute
 	// chatStickyAvatarTop holds a pinned sender avatar below the floating room
 	// header pill (top gutter + pill + rest gap), matching Solian's
@@ -605,7 +604,7 @@ func (a *App) chatRoomPane(st *chatStore, showBack bool) {
 									}
 
 									initGroup := groupItem.Peek()
-									groupStyle := []s.Attr{s.Width(s.Fill)}
+									groupStyle := []s.Attr{s.Width(s.Fill), s.Padding(5, 0)}
 									if len(initGroup.rows) > 0 {
 										if stagger, ok := st.messageEnterStagger(roomID, initGroup.rows[0].key); ok {
 											groupStyle = append(groupStyle,
@@ -642,7 +641,7 @@ func (a *App) chatRoomPane(st *chatStore, showBack bool) {
 											}
 											ui.Row().Style(s.Of(
 												s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(6),
-												s.Padding(0, 0, 0, chatBubbleGutter),
+												s.Padding(0, 0, 4, chatBubbleGutter),
 											)).Children(func() {
 												var senderAcc *network.Account
 												if m.Sender != nil {
@@ -1356,13 +1355,13 @@ func (a *App) chatMessageBubbleStore(
 			if item.Get().connectsAbove {
 				return 1
 			}
-			return 5
+			return 0
 		}),
 		s.PaddingBottom(func() float32 {
 			if item.Get().connectsBelow {
 				return 1
 			}
-			return 5
+			return 0
 		}),
 	))
 	wrapper.OnHover(func(in bool) { hovered.Set(in) })
@@ -1416,12 +1415,6 @@ func (a *App) chatMessageBubbleStore(
 						menu.Item(locales.React()).OnClick(func() {
 							st.openReactionSheet(roomID, m.ID, "overview", "")
 						})
-						for _, r := range defaultChatReactions {
-							sym := r.symbol
-							menu.Item(r.emoji + " " + r.label).OnClick(func() {
-								st.toggleReaction(roomID, m.ID, sym, reactionAttitude(sym))
-							})
-						}
 					}
 					if isOwn && !m.IsDeleted() && entry.state == chatStateSent && st.rich != nil {
 						menu.Item(locales.ChatEdit()).OnClick(func() { st.startEdit(m) })
@@ -1538,8 +1531,9 @@ func (a *App) chatMessageBubbleStore(
 								if st.isOwnMessage(m) {
 									bodyInk = iui.ChatBubbleOwnInk
 								}
-								// Compact bubble padding matching Solian's MessageItemDisplayBubble.
-								ui.Column().Style(s.Of(s.Padding(7, 12), s.Gap(4))).Children(func() {
+								// Compact bubble padding matching Solian's MessageItemDisplayBubble
+								// (EdgeInsets.fromLTRB(10, 6, 10, 6)).
+								ui.Column().Style(s.Of(s.Padding(6, 10), s.Gap(4))).Children(func() {
 									switch {
 									case m.IsDeleted():
 										ui.Text(locales.ChatMessageDeleted()).Style(s.Of(
@@ -1754,51 +1748,24 @@ func (a *App) chatMessageAttachments(atts []network.Attachment, hasBodyBlock boo
 }
 
 func (a *App) chatMessageReactions(st *chatStore, roomID string, m network.ChatMessage) {
-	keys := make([]string, 0, len(m.ReactionsCount))
-	for k, n := range m.ReactionsCount {
-		if n > 0 {
-			keys = append(keys, k)
-		}
-	}
-	if len(keys) == 0 {
+	entries := sortedReactions(m.ReactionsCount)
+	if len(entries) == 0 {
 		return
 	}
-	sort.Strings(keys)
 
-	ui.Row().Style(s.Of(s.Direction(s.Horizontal), s.Wrap(true), s.Gap(6), s.PaddingTop(4))).Children(func() {
-		for _, k := range keys {
-			sym := k
-			count := m.ReactionsCount[sym]
-			mine := m.ReactionsMade[sym]
-			bg := iui.Base100
-			fg := iui.Dim
-			if mine {
-				bg = iui.PrimaryContainer
-				fg = iui.PrimaryContainerContent
-			}
-			chip := ui.ButtonBase().Label(sym).Style(s.Of(
-				s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(5),
-				s.Height(26), s.Padding(0, 10), s.Radius(iui.RadiusCapsule),
-				s.Background(bg),
-				s.Hover(s.Background(iui.PillBg)),
-				iui.ButtonMotion,
-			))
-			chip.OnClick(func() { st.toggleReaction(roomID, m.ID, sym, reactionAttitude(sym)) })
-			chip.ContextMenu(func(menu *ui.Menu) {
-				menu.Item(locales.ViewWhoReacted()).OnClick(func() {
-					st.openReactionSheet(roomID, m.ID, "history", sym)
-				})
-			})
-			chip.Children(func() {
-				if strings.Contains(sym, "+") {
-					a.reactionIcon(sym, 16)
-				} else {
-					ui.Text(reactionDisplaySymbol(sym)).Style(s.Of(s.FontSize(12)))
-				}
-				ui.Textf("%d", count).Style(s.Of(
-					s.Font(iui.FontSans), s.FontSize(11), s.FontWeight(s.Semibold), s.TextColor(fg),
-				))
-			})
+	ui.Row().Style(s.Of(
+		s.Direction(s.Horizontal), s.Wrap(true), s.Align(s.Center),
+		s.GapX(6), s.GapY(6), s.PaddingTop(4),
+	)).Children(func() {
+		for _, entry := range entries {
+			sym := entry.symbol
+			a.reactionChip(
+				sym,
+				entry.count,
+				m.ReactionsMade[sym],
+				func() { st.toggleReaction(roomID, m.ID, sym, reactionAttitude(sym)) },
+				func() { st.openReactionSheet(roomID, m.ID, "history", sym) },
+			)
 		}
 	})
 }
@@ -2476,43 +2443,4 @@ func resolveQuotedMessage(m network.ChatMessage, byID map[string]network.ChatMes
 
 func looksLikeMarkdown(s string) bool {
 	return strings.ContainsAny(s, "*_`[]#>") || strings.Contains(s, "http://") || strings.Contains(s, "https://")
-}
-
-type chatReactionOption struct {
-	symbol string
-	emoji  string
-	label  string
-}
-
-var defaultChatReactions = []chatReactionOption{
-	{symbol: "thumb_up", emoji: "👍", label: "Like"},
-	{symbol: "heart", emoji: "❤️", label: "Love"},
-	{symbol: "laugh", emoji: "😂", label: "Laugh"},
-	{symbol: "party", emoji: "🎉", label: "Party"},
-	{symbol: "pray", emoji: "🙏", label: "Thanks"},
-}
-
-func reactionDisplaySymbol(sym string) string {
-	switch sym {
-	case "thumb_up":
-		return "👍"
-	case "thumb_down":
-		return "👎"
-	case "laugh":
-		return "😂"
-	case "surprised":
-		return "😮"
-	case "cry":
-		return "😢"
-	case "angry":
-		return "😠"
-	case "party":
-		return "🎉"
-	case "pray":
-		return "🙏"
-	case "heart":
-		return "❤️"
-	default:
-		return sym
-	}
 }

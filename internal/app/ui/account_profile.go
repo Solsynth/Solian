@@ -288,7 +288,7 @@ func (a *App) accountProfilePage(name string, wide func() bool) {
 	st.initialLoad()
 
 	page := ui.Column().Style(s.Of(
-		s.Width(s.Fill), s.Height(s.Fill), s.Background(iui.Base100),
+		s.Width(s.Fill), s.Height(s.Fill),
 	))
 	page.Children(func() {
 		link := network.AccountWebURL(cleanName)

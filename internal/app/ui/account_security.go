@@ -128,7 +128,7 @@ func securityActionLabel(action, subject string) string {
 // scrolling feed column hosting body.
 func (a *App) securityShell(title string, icon iui.Icon, trailing func(), body func()) {
 	page := ui.Column().Style(s.Of(
-		s.Width(s.Fill), s.Height(s.Fill), s.Background(iui.Base100),
+		s.Width(s.Fill), s.Height(s.Fill),
 	))
 	page.Children(func() {
 		a.subPageHeader(title, icon, trailing)

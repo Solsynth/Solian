@@ -343,42 +343,53 @@ func (a *App) postReactionList(p network.Post) {
 			for _, entry := range entries {
 				sym := entry.symbol
 				cnt := entry.count
-				isMine := made[sym]
-				bg := iui.PillBg.Alpha(0.75)
-				fg := iui.BaseContent
-				if isMine {
-					bg = iui.RailActiveBg
-					fg = iui.RailActiveInk
-				}
-				lbl := reactionLabel(sym)
-				chip := ui.ButtonBase().Label(fmt.Sprintf("%s x%d", lbl, cnt)).Tooltip(lbl).Style(s.Of(
-					s.Direction(s.Horizontal), s.Align(s.Center), s.Justify(s.Center), s.Gap(5),
-					s.Width(s.Fit), s.Height(30), s.Padding(0, 10), s.NoShrink(true),
-					s.Radius(iui.RadiusCapsule), s.Background(bg), s.TextColor(fg),
-					s.Font(iui.FontSans), s.FontSize(12.5),
-					s.Hover(s.Background(iui.Base300), s.TextColor(iui.BaseContent)),
-					s.Pressed(s.Background(iui.Base300)),
-					cardMotion,
-				))
-				chip.OnClick(func() {
-					a.toggleReaction(p, sym, reactionAttitude(sym))
-				})
-				chip.ContextMenu(func(m *ui.Menu) {
-					m.Item(locales.ViewWhoReacted()).OnClick(func() {
-						a.openReactionDialog(p, sym)
-					})
-				})
-				chip.Children(func() {
-					a.reactionIcon(sym, 18)
-					ui.Text(lbl).Style(s.Of(
-						s.Font(iui.FontSans), s.FontSize(12.5), s.NoWrap(true),
-					))
-					ui.Textf("x%d", cnt).Style(s.Of(
-						s.Font(iui.FontSans), s.FontSize(12.5), s.FontWeight(s.Bold), s.NoWrap(true),
-					))
-				})
+				a.reactionChip(
+					sym,
+					cnt,
+					made[sym],
+					func() { a.toggleReaction(p, sym, reactionAttitude(sym)) },
+					func() { a.openReactionDialog(p, sym) },
+				)
 			}
 		})
+	})
+}
+
+// reactionChip renders the shared interactive reaction pill used by both posts
+// (posts.go / post_detail.go) and chat messages (chat.go).
+func (a *App) reactionChip(sym string, count int, mine bool, onToggle, onWho func()) {
+	bg := iui.PillBg.Alpha(0.75)
+	fg := iui.BaseContent
+	if mine {
+		bg = iui.RailActiveBg
+		fg = iui.RailActiveInk
+	}
+	lbl := reactionLabel(sym)
+	chip := ui.ButtonBase().Label(fmt.Sprintf("%s x%d", lbl, count)).Tooltip(lbl).Style(s.Of(
+		s.Direction(s.Horizontal), s.Align(s.Center), s.Justify(s.Center), s.Gap(5),
+		s.Width(s.Fit), s.Height(30), s.Padding(0, 10), s.NoShrink(true),
+		s.Radius(iui.RadiusCapsule), s.Background(bg), s.TextColor(fg),
+		s.Font(iui.FontSans), s.FontSize(12.5),
+		s.Hover(s.Background(iui.Base300), s.TextColor(iui.BaseContent)),
+		s.Pressed(s.Background(iui.Base300)),
+		cardMotion,
+	))
+	if onToggle != nil {
+		chip.OnClick(onToggle)
+	}
+	if onWho != nil {
+		chip.ContextMenu(func(m *ui.Menu) {
+			m.Item(locales.ViewWhoReacted()).OnClick(onWho)
+		})
+	}
+	chip.Children(func() {
+		a.reactionIcon(sym, 18)
+		ui.Text(lbl).Style(s.Of(
+			s.Font(iui.FontSans), s.FontSize(12.5), s.NoWrap(true),
+		))
+		ui.Textf("x%d", count).Style(s.Of(
+			s.Font(iui.FontSans), s.FontSize(12.5), s.FontWeight(s.Bold), s.NoWrap(true),
+		))
 	})
 }
 

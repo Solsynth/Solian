@@ -341,7 +341,7 @@ func (a *App) driveBrowserPage(wide func() bool) {
 	}
 
 	page := ui.Column().Style(s.Of(
-		s.Width(s.Fill), s.Height(s.Fill), s.Background(iui.Base100),
+		s.Width(s.Fill), s.Height(s.Fill),
 	))
 	page.Children(func() {
 		a.subPageHeader(driveText("drive"), iui.GlyphIcon(icons.MaterialFolder), func() {

@@ -13,15 +13,16 @@ import (
 const appVersion = "0.1.0"
 
 // settingsPage renders the Settings screen: appearance (theme mode, accent
-// seed, window opacity, reduced motion), quick links, interface language,
-// server and connection controls, the default screen, and cache storage.
+// seed, window opacity, reduced motion), background image, quick links,
+// interface language, server and connection controls, the default screen,
+// and cache storage.
 func (a *App) settingsPage(wide func() bool) {
 	c := ui.Current()
 	serverDraft := ui.NewSignal(a.session.Server)
 	clearOpen := ui.NewSignal(false)
 
 	page := ui.Column().Style(s.Of(
-		s.Width(s.Fill), s.Height(s.Fill), s.Background(iui.Base100),
+		s.Width(s.Fill), s.Height(s.Fill),
 	))
 	page.Children(func() {
 		a.subPageHeader(locales.SettingsTitle(), iui.GlyphIcon(icons.MaterialTune), nil)
@@ -36,6 +37,7 @@ func (a *App) settingsPage(wide func() bool) {
 				sv := iui.ScrollView(iui.ScrollOptions{Extent: 24, Color: iui.Base100}, func() {
 					ui.Column().Style(s.Of(s.Width(s.Fill), s.Gap(16), s.Padding(8, 0, 32+a.bottomNavClearance(c), 0))).Children(func() {
 						a.appearanceSettingsSection()
+						a.backgroundSettingsSection()
 
 						// Quick links.
 						settingsSection(locales.NavTools(), func() {
@@ -82,7 +84,7 @@ func (a *App) settingsPage(wide func() bool) {
 func (a *App) aboutPage(wide func() bool) {
 	c := ui.Current()
 	page := ui.Column().Style(s.Of(
-		s.Width(s.Fill), s.Height(s.Fill), s.Background(iui.Base100),
+		s.Width(s.Fill), s.Height(s.Fill),
 	))
 	page.Children(func() {
 		a.subPageHeader(locales.AboutTitle(), iui.Icon{}, nil)

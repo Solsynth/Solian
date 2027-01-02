@@ -141,7 +141,7 @@ func (a *App) actionLogsPage(wide func() bool) {
 	})
 
 	page := ui.Column().Style(s.Of(
-		s.Width(s.Fill), s.Height(s.Fill), s.Background(iui.Base100),
+		s.Width(s.Fill), s.Height(s.Fill),
 	))
 	page.Children(func() {
 		a.subPageHeader(locales.ActionLogs(), iui.GlyphIcon(icons.MaterialSchedule), func() {
@@ -338,7 +338,7 @@ func (a *App) punishmentsPage(wide func() bool) {
 	}
 
 	page := ui.Column().Style(s.Of(
-		s.Width(s.Fill), s.Height(s.Fill), s.Background(iui.Base100),
+		s.Width(s.Fill), s.Height(s.Fill),
 	))
 	page.Children(func() {
 		a.subPageHeader(locales.Punishments(), iui.GlyphIcon(icons.MaterialBlock), func() {
@@ -534,7 +534,7 @@ func (a *App) accountSettingsPage(wide func() bool) {
 	dangerOpen := ui.NewSignal(false)
 	authed := strings.TrimSpace(a.session.Token) != "" || (a.session.Source != nil && isStubSource(a.session.Source))
 	page := ui.Column().Style(s.Of(
-		s.Width(s.Fill), s.Height(s.Fill), s.Background(iui.Base100),
+		s.Width(s.Fill), s.Height(s.Fill),
 	))
 	page.Children(func() {
 		a.subPageHeader(locales.AccountSettings(), iui.GlyphIcon(icons.MaterialManageAccounts), nil)

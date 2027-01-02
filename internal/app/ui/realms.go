@@ -57,7 +57,7 @@ func (a *App) realmsPage(wide func() bool) {
 	}
 
 	page := ui.Column().Style(s.Of(
-		s.Width(s.Fill), s.Height(s.Fill), s.Background(iui.Base100),
+		s.Width(s.Fill), s.Height(s.Fill),
 	))
 	page.Children(func() {
 		a.subPageHeader(locales.CommunityRealms(), iui.GlyphIcon(icons.MaterialGroup), func() {
@@ -351,7 +351,7 @@ func (a *App) realmDetailPage(initial network.Realm, wide func() bool) {
 	}()
 
 	page := ui.Column().Style(s.Of(
-		s.Width(s.Fill), s.Height(s.Fill), s.Background(iui.Base100),
+		s.Width(s.Fill), s.Height(s.Fill),
 	))
 	page.Children(func() {
 		link := network.RealmWebURL(initial)

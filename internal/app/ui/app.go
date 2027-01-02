@@ -65,6 +65,7 @@ type ChatUnreadCountSource interface {
 type App struct {
 	session     *store.Session
 	prefs       *store.PreferencesStore
+	background  *backgroundStore
 	shell       *shellStore
 	nav         *store.NavStore
 	queries     *store.Queries
@@ -108,6 +109,7 @@ func NewApp(source Source, server string) *App {
 		ResetRealtimeSeen: func() { a.realtime.resetSeen() },
 	})
 	a.prefs = store.NewPreferencesStore(server)
+	a.background = newBackgroundStore()
 	a.shell = newShellStore()
 	a.shell.md = &markdown.Options{
 		Theme:              &mdTheme,
@@ -457,9 +459,12 @@ func (a *App) View() {
 	wide := func() bool { return c.Size().Get().Width >= wideBreakpoint }
 	a.snackbar()
 	iui.Frame(iui.FrameOptions{
-		Title:   "Solar Network",
-		Wide:    wide,
-		Rail:    a.rail,
+		Title: "Solar Network",
+		Wide:  wide,
+		Rail:  a.rail,
+		Background: func() ui.ImageSource {
+			return a.background.backdrop(a.prefs.Get().ShowBackgroundImage)
+		},
 		Content: func() { a.page(wide) },
 	})
 	a.navigationDrawer()

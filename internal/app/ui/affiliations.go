@@ -235,7 +235,7 @@ func (a *App) affiliationsPage(wide func() bool) {
 
 	var page ui.Element
 	page = ui.Box().Style(s.Of(
-		s.Width(s.Fill), s.Height(s.Fill), s.Background(iui.Base100),
+		s.Width(s.Fill), s.Height(s.Fill),
 	))
 	page.Children(func() {
 		a.subPageHeader(locales.Affiliations(), iui.GlyphIcon(icons.MaterialAutoFixHigh), func() {
@@ -749,7 +749,7 @@ func (a *App) affiliationDetailPage(id string, wide func() bool) {
 	}
 
 	page := ui.Box().Style(s.Of(
-		s.Width(s.Fill), s.Height(s.Fill), s.Background(iui.Base100),
+		s.Width(s.Fill), s.Height(s.Fill),
 	))
 	page.Children(func() {
 		a.subPageHeader(locales.AffiliationDetail(), iui.GlyphIcon(icons.MaterialAutoFixHigh), func() {

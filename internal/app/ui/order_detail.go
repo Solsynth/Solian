@@ -483,7 +483,7 @@ func (a *App) orderDetailPage(id string, wide func() bool) {
 	}
 
 	page := ui.Box().Style(s.Of(
-		s.Width(s.Fill), s.Height(s.Fill), s.Background(iui.Base100),
+		s.Width(s.Fill), s.Height(s.Fill),
 	))
 	page.Children(func() {
 		a.subPageHeader(locales.WalletOrder(), iui.GlyphIcon(icons.MaterialAccountBalanceWallet), func() {

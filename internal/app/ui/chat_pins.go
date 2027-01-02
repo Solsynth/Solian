@@ -138,7 +138,7 @@ func (a *App) chatPinsPage(roomID string, wide func() bool) {
 	}
 
 	page := ui.Column().Style(s.Of(
-		s.Width(s.Fill), s.Height(s.Fill), s.Background(iui.Base100),
+		s.Width(s.Fill), s.Height(s.Fill),
 	))
 	page.Children(func() {
 		a.subPageHeader(locales.ChatPinnedMessages(), iui.FilledGlyphIcon(icons.MaterialPushPin), func() {

@@ -495,7 +495,7 @@ func (a *App) creatorStickersContent(pubName string) {
 	}
 
 	page := ui.Column().Style(s.Of(
-		s.Width(s.Fill), s.Height(s.Fill), s.Background(iui.Base100),
+		s.Width(s.Fill), s.Height(s.Fill),
 	))
 	page.Children(func() {
 		a.subPageHeader(locales.CreatorStickers(), iui.GlyphIcon(icons.MaterialStickyNote2), func() {
@@ -1091,7 +1091,7 @@ func (a *App) creatorStickerPackContent(pubName, packID string) {
 	}
 
 	page := ui.Column().Style(s.Of(
-		s.Width(s.Fill), s.Height(s.Fill), s.Background(iui.Base100),
+		s.Width(s.Fill), s.Height(s.Fill),
 	))
 	page.Children(func() {
 		a.subPageHeader(locales.StickerPackTitle(), iui.GlyphIcon(icons.MaterialStickyNote2), func() {

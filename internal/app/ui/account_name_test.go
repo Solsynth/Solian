@@ -68,6 +68,14 @@ func TestAccountNameRendersPlainAndGradient(t *testing.T) {
 		t.Fatalf("unexpected reversed gradient stops: %+v", stops)
 	}
 
+	if grad, ok := usernameGradient(&network.UsernameColor{
+		Type:      "gradient",
+		Direction: "to bottom right",
+		Colors:    []string{"#ff0080", "#7928ca"},
+	}); !ok || grad.Angle != 135 || len(grad.Stops) != 2 || grad.Stops[0].At != 0 || grad.Stops[1].At != 1 {
+		t.Fatalf("unexpected linear gradient: ok=%v grad=%+v", ok, grad)
+	}
+
 	tt := ui.NewTester(func() {
 		ui.Column().Style(s.Of(s.Gap(8))).Children(func() {
 			accountNameForAccount(&network.Account{

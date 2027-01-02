@@ -748,7 +748,7 @@ func (a *App) accountQRPage(wide func() bool) {
 
 	// ── page ─────────────────────────────────────────────────────────────
 	page := ui.Column().Style(s.Of(
-		s.Width(s.Fill), s.Height(s.Fill), s.Background(iui.Base100),
+		s.Width(s.Fill), s.Height(s.Fill),
 	))
 	page.Children(func() {
 		a.subPageHeader(locales.AccountQrCodeTitle(), iui.GlyphIcon(icons.MaterialQrCode2), func() {

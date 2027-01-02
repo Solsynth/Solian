@@ -243,7 +243,7 @@ func (a *App) accountBoardEditorPage(wide func() bool) {
 	}
 
 	page := ui.Column().Style(s.Of(
-		s.Width(s.Fill), s.Height(s.Fill), s.Background(iui.Base100),
+		s.Width(s.Fill), s.Height(s.Fill),
 	))
 	page.Children(func() {
 		a.subPageHeader(locales.EditBoard(), iui.GlyphIcon(icons.MaterialDashboardCustomize), func() {

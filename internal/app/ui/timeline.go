@@ -198,7 +198,7 @@ func (t *timeline) pageView(c *ui.Context) {
 		return out
 	}, nil)
 
-	page := ui.Box().Style(s.Of(s.Width(s.Fill), s.Height(s.Fill), s.Background(iui.Base100)))
+	page := ui.Box().Style(s.Of(s.Width(s.Fill), s.Height(s.Fill)))
 	page.Children(func() {
 		body := ui.Box().Style(s.Of(s.Width(s.Fill), s.Height(s.Fill)))
 		body.Children(func() {

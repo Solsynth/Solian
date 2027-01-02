@@ -992,7 +992,7 @@ func (a *App) pulsarManagePage(wide func() bool) {
 	}
 
 	page := ui.Column().Style(s.Of(
-		s.Width(s.Fill), s.Height(s.Fill), s.Background(iui.Base100),
+		s.Width(s.Fill), s.Height(s.Fill),
 	))
 	page.Children(func() {
 		a.subPageHeader(locales.AccountPulsar(), iui.GlyphIcon(icons.MaterialCloudSync), func() {
@@ -3031,7 +3031,7 @@ func (a *App) pulsarWorkDetailPage(id string, wide func() bool) {
 	}
 
 	page := ui.Column().Style(s.Of(
-		s.Width(s.Fill), s.Height(s.Fill), s.Background(iui.Base100),
+		s.Width(s.Fill), s.Height(s.Fill),
 	))
 	page.Children(func() {
 		a.subPageHeader(locales.WorkDetailTitle(), iui.GlyphIcon(icons.MaterialAutoStories), func() {

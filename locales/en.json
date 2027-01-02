@@ -4876,6 +4876,26 @@
   "@settingsBackgroundImage": {
     "description": "Solian i18n: settingsBackgroundImage"
   },
+  "settingsCategoryBackground": "Background",
+  "@settingsCategoryBackground": {
+    "description": "App settings."
+  },
+  "settingsBackgroundImageEnable": "Show Background Image",
+  "@settingsBackgroundImageEnable": {
+    "description": "App settings."
+  },
+  "settingsBackgroundImageClear": "Clear Background Image",
+  "@settingsBackgroundImageClear": {
+    "description": "App settings."
+  },
+  "settingsBackgroundGenerateColor": "Generate color scheme from Background Image",
+  "@settingsBackgroundGenerateColor": {
+    "description": "App settings."
+  },
+  "settingsBackgroundGenerateColorFailed": "Unable to read a color from the background image.",
+  "@settingsBackgroundGenerateColorFailed": {
+    "description": "App settings."
+  },
   "timeZone": "Time Zone",
   "@timeZone": {
     "description": "Solian i18n: timeZone"

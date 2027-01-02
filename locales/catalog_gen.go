@@ -17290,6 +17290,86 @@ func (msgs Messages) SettingsBackgroundImage() string {
 	return Catalog.Format(msgs.locale, "settingsBackgroundImage", nil)
 }
 
+// SettingsCategoryBackground says "Background"
+// in the language the app shows.
+//
+// App settings.
+func SettingsCategoryBackground() string {
+	return Catalog.Say("settingsCategoryBackground", nil)
+}
+
+// SettingsCategoryBackground says "Background"
+// in the language of msgs.
+//
+// App settings.
+func (msgs Messages) SettingsCategoryBackground() string {
+	return Catalog.Format(msgs.locale, "settingsCategoryBackground", nil)
+}
+
+// SettingsBackgroundImageEnable says "Show Background Image"
+// in the language the app shows.
+//
+// App settings.
+func SettingsBackgroundImageEnable() string {
+	return Catalog.Say("settingsBackgroundImageEnable", nil)
+}
+
+// SettingsBackgroundImageEnable says "Show Background Image"
+// in the language of msgs.
+//
+// App settings.
+func (msgs Messages) SettingsBackgroundImageEnable() string {
+	return Catalog.Format(msgs.locale, "settingsBackgroundImageEnable", nil)
+}
+
+// SettingsBackgroundImageClear says "Clear Background Image"
+// in the language the app shows.
+//
+// App settings.
+func SettingsBackgroundImageClear() string {
+	return Catalog.Say("settingsBackgroundImageClear", nil)
+}
+
+// SettingsBackgroundImageClear says "Clear Background Image"
+// in the language of msgs.
+//
+// App settings.
+func (msgs Messages) SettingsBackgroundImageClear() string {
+	return Catalog.Format(msgs.locale, "settingsBackgroundImageClear", nil)
+}
+
+// SettingsBackgroundGenerateColor says "Generate color scheme from Background Image"
+// in the language the app shows.
+//
+// App settings.
+func SettingsBackgroundGenerateColor() string {
+	return Catalog.Say("settingsBackgroundGenerateColor", nil)
+}
+
+// SettingsBackgroundGenerateColor says "Generate color scheme from Background Image"
+// in the language of msgs.
+//
+// App settings.
+func (msgs Messages) SettingsBackgroundGenerateColor() string {
+	return Catalog.Format(msgs.locale, "settingsBackgroundGenerateColor", nil)
+}
+
+// SettingsBackgroundGenerateColorFailed says "Unable to read a color from the background image."
+// in the language the app shows.
+//
+// App settings.
+func SettingsBackgroundGenerateColorFailed() string {
+	return Catalog.Say("settingsBackgroundGenerateColorFailed", nil)
+}
+
+// SettingsBackgroundGenerateColorFailed says "Unable to read a color from the background image."
+// in the language of msgs.
+//
+// App settings.
+func (msgs Messages) SettingsBackgroundGenerateColorFailed() string {
+	return Catalog.Format(msgs.locale, "settingsBackgroundGenerateColorFailed", nil)
+}
+
 // TimeZone says "Time Zone"
 // in the language the app shows.
 //

@@ -19,7 +19,6 @@ func (a *App) splitShell(wide func() bool, sidebar, content func()) {
 		shell := ui.Row().Style(s.Of(
 			s.Direction(s.Horizontal), s.Width(s.Fill), s.Height(s.Fill),
 			s.Align(s.Stretch), s.Gap(10), s.Padding(8, 10, 10, 0),
-			s.Background(iui.Base100),
 		))
 		shell.Children(func() {
 			left := ui.Box().Style(s.Of(

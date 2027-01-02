@@ -175,7 +175,7 @@ func (a *App) bookmarksPage(wide func() bool) {
 	reactRows := ui.NewMemoFunc(func() []network.UserReactionListItem { return reactions.Get() }, nil)
 
 	page := ui.Column().Style(s.Of(
-		s.Width(s.Fill), s.Height(s.Fill), s.Background(iui.Base100),
+		s.Width(s.Fill), s.Height(s.Fill),
 	))
 	page.Children(func() {
 		a.subPageHeader(locales.BrowseFootprints(), iui.FilledGlyphIcon(icons.MaterialBookmark), nil)

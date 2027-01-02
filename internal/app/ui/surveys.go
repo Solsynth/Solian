@@ -288,7 +288,7 @@ func (a *App) surveysPage(publisher string, wide func() bool) {
 	}
 
 	page := ui.Column().Style(s.Of(
-		s.Width(s.Fill), s.Height(s.Fill), s.Background(iui.Base100),
+		s.Width(s.Fill), s.Height(s.Fill),
 	))
 	page.Children(func() {
 		a.subPageHeader(locales.Surveys(), iui.GlyphIcon(icons.MaterialQuiz), func() {
@@ -866,7 +866,7 @@ func (a *App) surveyDetailPage(id string, wide func() bool) {
 	}
 
 	page := ui.Column().Style(s.Of(
-		s.Width(s.Fill), s.Height(s.Fill), s.Background(iui.Base100),
+		s.Width(s.Fill), s.Height(s.Fill),
 	))
 	page.Children(func() {
 		a.subPageHeader(headerTitle(), iui.GlyphIcon(icons.MaterialQuiz), func() {
@@ -1617,7 +1617,7 @@ func (a *App) surveyEditorPage(id, publisher string, wide func() bool) {
 	}
 
 	page := ui.Column().Style(s.Of(
-		s.Width(s.Fill), s.Height(s.Fill), s.Background(iui.Base100),
+		s.Width(s.Fill), s.Height(s.Fill),
 	))
 	page.Children(func() {
 		a.subPageHeader(editorTitle, iui.GlyphIcon(icons.MaterialEdit), func() {

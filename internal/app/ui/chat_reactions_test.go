@@ -60,6 +60,9 @@ func TestChatReactionSheetOverviewHistoryAndCustom(t *testing.T) {
 		t.Fatalf("message context menu: %v", err)
 	}
 	pumpUntil(t, tt, "react menu item", func() bool { return tt.HasText(locales.React()) })
+	if tt.HasText("👍 Like") || tt.HasText("❤️ Love") {
+		t.Fatal("message context menu should not list quick reactions")
+	}
 	if err := tt.Click(locales.React()); err != nil {
 		t.Fatalf("open reaction sheet: %v", err)
 	}
