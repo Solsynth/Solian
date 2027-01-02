@@ -81,14 +81,19 @@ type pulsarManageState struct {
 	tab *ui.Signal[string]
 
 	// Shelves and favourites.
-	colLoading  *ui.Signal[bool]
-	colErr      *ui.Signal[string]
-	collections *ui.Signal[[]network.PulsarCollection]
-	workFilter  *ui.Signal[string]
-	favDomain   *ui.Signal[string]
-	favLoading  *ui.Signal[bool]
-	favErr      *ui.Signal[string]
-	favourites  *ui.Signal[[]network.PulsarCollectionItem]
+	colLoading      *ui.Signal[bool]
+	colErr          *ui.Signal[string]
+	collections     *ui.Signal[[]network.PulsarCollection]
+	colDomainFilter *ui.Signal[string]
+	colSeeAllOpen   *ui.Signal[bool]
+	workFilter      *ui.Signal[string]
+	workSeeAllOpen  *ui.Signal[bool]
+	workSeeAllColID *ui.Signal[string]
+	favDomain       *ui.Signal[string]
+	favLoading      *ui.Signal[bool]
+	favErr          *ui.Signal[string]
+	favourites      *ui.Signal[[]network.PulsarCollectionItem]
+	favSeeAllOpen   *ui.Signal[bool]
 
 	// Bangumi sync settings.
 	bangumiLoading *ui.Signal[bool]
@@ -106,6 +111,7 @@ type pulsarManageState struct {
 	historyTotal  *ui.Signal[int]
 	historyBusy   *ui.Signal[bool]
 	historyErr    *ui.Signal[string]
+	historyGen    int
 
 	// Collection editor.
 	colEditOpen    *ui.Signal[bool]
@@ -197,14 +203,19 @@ func newPulsarManageState(canFetch bool) *pulsarManageState {
 	return &pulsarManageState{
 		tab: ui.NewSignal(pulsarTabManage),
 
-		colLoading:  ui.NewSignal(false),
-		colErr:      ui.NewSignal(""),
-		collections: ui.NewSignalFunc[[]network.PulsarCollection](nil, nil),
-		workFilter:  ui.NewSignal(""),
-		favDomain:   ui.NewSignal(network.PulsarDomainMusic),
-		favLoading:  ui.NewSignal(false),
-		favErr:      ui.NewSignal(""),
-		favourites:  ui.NewSignalFunc[[]network.PulsarCollectionItem](nil, nil),
+		colLoading:      ui.NewSignal(false),
+		colErr:          ui.NewSignal(""),
+		collections:     ui.NewSignalFunc[[]network.PulsarCollection](nil, nil),
+		colDomainFilter: ui.NewSignal(""),
+		colSeeAllOpen:   ui.NewSignal(false),
+		workFilter:      ui.NewSignal(""),
+		workSeeAllOpen:  ui.NewSignal(false),
+		workSeeAllColID: ui.NewSignal(""),
+		favDomain:       ui.NewSignal(network.PulsarDomainMusic),
+		favLoading:      ui.NewSignal(false),
+		favErr:          ui.NewSignal(""),
+		favourites:      ui.NewSignalFunc[[]network.PulsarCollectionItem](nil, nil),
+		favSeeAllOpen:   ui.NewSignal(false),
 
 		bangumiLoading: ui.NewSignal(false),
 		bangumiErr:     ui.NewSignal(""),
@@ -303,16 +314,18 @@ func newPulsarManageState(canFetch bool) *pulsarManageState {
 
 // pulsarWorkState holds the signals of pulsarWorkDetailPage.
 type pulsarWorkState struct {
-	loading     *ui.Signal[bool]
-	errMsg      *ui.Signal[string]
-	work        *ui.Signal[*network.PulsarCatalogItem]
-	stats       *ui.Signal[*network.PulsarReviewStats]
-	reviews     *ui.Signal[[]network.PulsarReview]
-	myReview    *ui.Signal[*network.PulsarReview]
-	collections *ui.Signal[[]network.PulsarCollection]
-	favourited  *ui.Signal[bool]
-	favBusy     *ui.Signal[bool]
-	trackBusy   *ui.Signal[bool]
+	loading        *ui.Signal[bool]
+	errMsg         *ui.Signal[string]
+	work           *ui.Signal[*network.PulsarCatalogItem]
+	stats          *ui.Signal[*network.PulsarReviewStats]
+	reviews        *ui.Signal[[]network.PulsarReview]
+	friendReviews  *ui.Signal[[]network.PulsarReview]
+	myReview       *ui.Signal[*network.PulsarReview]
+	collections    *ui.Signal[[]network.PulsarCollection]
+	favourited     *ui.Signal[bool]
+	favBusy        *ui.Signal[bool]
+	trackBusy      *ui.Signal[bool]
+	reviewAccounts map[string]*ui.Signal[*network.PublicAccount]
 
 	rating            *ui.Signal[string]
 	body              *ui.Signal[string]
@@ -332,16 +345,18 @@ type pulsarWorkState struct {
 
 func newPulsarWorkState() *pulsarWorkState {
 	return &pulsarWorkState{
-		loading:     ui.NewSignal(false),
-		errMsg:      ui.NewSignal(""),
-		work:        ui.NewSignalFunc[*network.PulsarCatalogItem](nil, nil),
-		stats:       ui.NewSignalFunc[*network.PulsarReviewStats](nil, nil),
-		reviews:     ui.NewSignalFunc[[]network.PulsarReview](nil, nil),
-		myReview:    ui.NewSignalFunc[*network.PulsarReview](nil, nil),
-		collections: ui.NewSignalFunc[[]network.PulsarCollection](nil, nil),
-		favourited:  ui.NewSignal(false),
-		favBusy:     ui.NewSignal(false),
-		trackBusy:   ui.NewSignal(false),
+		loading:        ui.NewSignal(false),
+		errMsg:         ui.NewSignal(""),
+		work:           ui.NewSignalFunc[*network.PulsarCatalogItem](nil, nil),
+		stats:          ui.NewSignalFunc[*network.PulsarReviewStats](nil, nil),
+		reviews:        ui.NewSignalFunc[[]network.PulsarReview](nil, nil),
+		friendReviews:  ui.NewSignalFunc[[]network.PulsarReview](nil, nil),
+		myReview:       ui.NewSignalFunc[*network.PulsarReview](nil, nil),
+		collections:    ui.NewSignalFunc[[]network.PulsarCollection](nil, nil),
+		favourited:     ui.NewSignal(false),
+		favBusy:        ui.NewSignal(false),
+		trackBusy:      ui.NewSignal(false),
+		reviewAccounts: map[string]*ui.Signal[*network.PublicAccount]{},
 
 		rating:            ui.NewSignal(""),
 		body:              ui.NewSignal(""),
@@ -903,7 +918,7 @@ func (a *App) pulsarManageLoadActivity(st *pulsarManageState, c *ui.Context, src
 }
 
 func (a *App) pulsarManageLoadHistory(st *pulsarManageState, c *ui.Context, src PulsarSource, ctx context.Context, appendMode bool) {
-	if st.historyBusy.Peek() {
+	if appendMode && st.historyBusy.Peek() {
 		return
 	}
 	domain := st.historyDomain.Peek()
@@ -913,11 +928,13 @@ func (a *App) pulsarManageLoadHistory(st *pulsarManageState, c *ui.Context, src 
 	} else {
 		st.historyErr.Set("")
 	}
+	st.historyGen++
+	gen := st.historyGen
 	st.historyBusy.Set(true)
 	go func() {
 		list, total, err := src.ListPulsarMyHistory(ctx, domain, offset, pulsarHistoryPageSize)
 		c.Post(func() {
-			if st.historyDomain.Peek() != domain {
+			if st.historyGen != gen || st.historyDomain.Peek() != domain {
 				return
 			}
 			st.historyBusy.Set(false)
@@ -953,6 +970,7 @@ func (a *App) pulsarManagePage(wide func() bool) {
 	if canFetch {
 		a.pulsarManageLoadShelves(st, c, src, ctx)
 		a.pulsarManageLoadFavourites(st, c, src, ctx, st.favDomain.Peek())
+		a.pulsarManageLoadHistory(st, c, src, ctx, false)
 		a.pulsarManageLoadBangumi(st, c, src, ctx)
 	}
 
@@ -960,7 +978,7 @@ func (a *App) pulsarManagePage(wide func() bool) {
 		if tab == prev || !canFetch {
 			return
 		}
-		if tab == pulsarTabActivity && !st.actLoading.Peek() && st.stats.Peek() == nil && st.sessions.Peek() == nil && len(st.history.Peek()) == 0 {
+		if tab == pulsarTabActivity && !st.actLoading.Peek() && st.stats.Peek() == nil && st.sessions.Peek() == nil {
 			a.pulsarManageLoadActivity(st, c, src, ctx)
 		}
 	})
@@ -974,9 +992,7 @@ func (a *App) pulsarManagePage(wide func() bool) {
 		if domain == prev || !canFetch {
 			return
 		}
-		if st.tab.Peek() == pulsarTabActivity {
-			a.pulsarManageLoadHistory(st, c, src, ctx, false)
-		}
+		a.pulsarManageLoadHistory(st, c, src, ctx, false)
 	})
 
 	refreshAll := func() {
@@ -985,6 +1001,7 @@ func (a *App) pulsarManagePage(wide func() bool) {
 		}
 		a.pulsarManageLoadShelves(st, c, src, ctx)
 		a.pulsarManageLoadFavourites(st, c, src, ctx, st.favDomain.Peek())
+		a.pulsarManageLoadHistory(st, c, src, ctx, false)
 		a.pulsarManageLoadBangumi(st, c, src, ctx)
 		if st.tab.Peek() == pulsarTabActivity {
 			a.pulsarManageLoadActivity(st, c, src, ctx)
@@ -1032,6 +1049,7 @@ func (a *App) pulsarManagePage(wide func() bool) {
 							a.pulsarCollectionsSection(st, c, src, ctx)
 							a.pulsarFavouritesSection(st, c, src, ctx)
 							a.pulsarWorkStatusesSection(st, c, src)
+							a.pulsarManageHistorySection(st, c, src, ctx)
 							a.pulsarBangumiSection(st, c, src, ctx)
 						})
 						ui.Show(func() bool { return st.tab.Get() == pulsarTabActivity }, func() {
@@ -1043,6 +1061,9 @@ func (a *App) pulsarManagePage(wide func() bool) {
 			})
 		})
 
+		a.pulsarCollectionsSeeAllDialog(st, c, src, ctx)
+		a.pulsarFavouritesSeeAllDialog(st, c, src, ctx)
+		a.pulsarWorkStatusesSeeAllDialog(st, c, src)
 		a.pulsarCollectionEditorDialog(st, c, src, ctx)
 		a.pulsarCollectionDetailDialog(st, c, src, ctx)
 		a.pulsarItemEditorDialog(st, c, src, ctx)
@@ -1070,11 +1091,22 @@ func (a *App) pulsarCollectionsSection(st *pulsarManageState, c *ui.Context, src
 	}
 	pulsarCard(func() {
 		pulsarSectionHeader(iui.GlyphIcon(icons.MaterialFolder), locales.PulsarCollections(), func() {
-			iui.PillButton(locales.PulsarCreateCollection(), iui.GlyphIcon(icons.MaterialAdd), iui.ButtonOptions{
-				Size:    iui.SizeXSmall,
-				OnClick: openCreate,
+			ui.Row().Style(s.Of(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(4), s.NoShrink(true))).Children(func() {
+				ui.Show(func() bool { return len(st.collections.Get()) > 0 }, func() {
+					iui.Button(locales.PulsarSeeAll(), iui.ButtonOptions{
+						Kind:    iui.KindQuiet,
+						Size:    iui.SizeXSmall,
+						OnClick: func() { st.colSeeAllOpen.Set(true) },
+					})
+				})
+				iui.PillButton(locales.PulsarCreateCollection(), iui.GlyphIcon(icons.MaterialAdd), iui.ButtonOptions{
+					Size:    iui.SizeXSmall,
+					OnClick: openCreate,
+				})
 			})
 		})
+		options := append([][2]string{{"", locales.PulsarAll()}}, pulsarDomainOptions()...)
+		pulsarScrollChipGroup(st.colDomainFilter, options)
 		ui.Dynamic(func() {
 			switch {
 			case st.colLoading.Get():
@@ -1089,13 +1121,47 @@ func (a *App) pulsarCollectionsSection(st *pulsarManageState, c *ui.Context, src
 						},
 					})
 				})
-			case len(st.collections.Get()) == 0:
-				pulsarHint(locales.PulsarCollectionsEmpty())
 			default:
+				filter := st.colDomainFilter.Get()
+				var filtered []network.PulsarCollection
 				for _, coll := range st.collections.Get() {
-					coll := coll
-					a.pulsarCollectionRow(st, c, src, ctx, coll)
+					if filter != "" && pulsarCollectionDomain(coll) != filter {
+						continue
+					}
+					filtered = append(filtered, coll)
 				}
+				if len(filtered) == 0 {
+					pulsarHint(locales.PulsarCollectionsEmpty())
+					return
+				}
+				entries := make([]pulsarShelfEntry, 0, len(filtered))
+				for _, coll := range filtered {
+					coll := coll
+					domain := pulsarCollectionDomain(coll)
+					badge := locales.PulsarCollectionPrivate()
+					badgeColor := iui.Dim
+					if coll.IsPublic {
+						badge = locales.PulsarCollectionPublic()
+						badgeColor = iui.Success
+					}
+					entries = append(entries, pulsarShelfEntry{
+						Title:        coll.Name,
+						Subtitle:     fmt.Sprintf("%s · %s · %d", pulsarDomainLabel(domain), pulsarKindLabel(coll.Kind), len(coll.Items)),
+						Artwork:      pulsarArtworkSlice(coll.ArtworkURL),
+						FallbackIcon: pulsarKindIcon(coll.Kind),
+						Badge:        badge,
+						BadgeColor:   badgeColor,
+						CornerLabel:  strconv.Itoa(len(coll.Items)),
+						OnTap: func() {
+							a.pulsarOpenCollectionDetail(st, c, src, ctx, coll.ID)
+						},
+					})
+				}
+				pulsarShelf(pulsarShelfOptions{
+					Entries:     entries,
+					TileWidth:   124,
+					AspectRatio: 1.0,
+				})
 			}
 		})
 	})
@@ -1179,12 +1245,21 @@ func (a *App) pulsarFavouritesSection(st *pulsarManageState, c *ui.Context, src 
 	}
 	pulsarCard(func() {
 		pulsarSectionHeader(iui.FilledGlyphIcon(icons.MaterialFavorite), locales.PulsarFavorites(), func() {
-			iui.PillButton(locales.PulsarAddFavorite(), iui.GlyphIcon(icons.MaterialAdd), iui.ButtonOptions{
-				Size:    iui.SizeXSmall,
-				OnClick: openAdd,
+			ui.Row().Style(s.Of(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(4), s.NoShrink(true))).Children(func() {
+				ui.Show(func() bool { return len(st.favourites.Get()) > 0 }, func() {
+					iui.Button(locales.PulsarSeeAll(), iui.ButtonOptions{
+						Kind:    iui.KindQuiet,
+						Size:    iui.SizeXSmall,
+						OnClick: func() { st.favSeeAllOpen.Set(true) },
+					})
+				})
+				iui.PillButton(locales.PulsarAddFavorite(), iui.GlyphIcon(icons.MaterialAdd), iui.ButtonOptions{
+					Size:    iui.SizeXSmall,
+					OnClick: openAdd,
+				})
 			})
 		})
-		pulsarChipGroup(st.favDomain, pulsarDomainOptions())
+		pulsarScrollChipGroup(st.favDomain, pulsarDomainOptions())
 		ui.Dynamic(func() {
 			switch {
 			case st.favLoading.Get():
@@ -1203,9 +1278,37 @@ func (a *App) pulsarFavouritesSection(st *pulsarManageState, c *ui.Context, src 
 				pulsarHint(locales.PulsarFavoritesEmpty())
 			default:
 				domain := st.favDomain.Get()
-				for _, item := range st.favourites.Get() {
-					a.pulsarFavouriteRow(st, c, src, ctx, domain, item)
+				items := st.favourites.Get()
+				entries := make([]pulsarShelfEntry, 0, len(items))
+				for _, item := range items {
+					item := item
+					catalogID := pulsarItemCatalogID(item)
+					itemDomain := item.DisplayDomain()
+					if itemDomain == network.PulsarDomainCustom {
+						itemDomain = domain
+					}
+					entry := pulsarShelfEntry{
+						Title:        pulsarFirstNonEmpty(item.DisplayTitle(), item.CatalogID, locales.PulsarCollectionItem()),
+						Subtitle:     item.DisplaySubtitle(),
+						Artwork:      pulsarArtworkSlice(item.DisplayArtwork()),
+						FallbackIcon: pulsarDomainIcon(itemDomain),
+						CornerLabel:  pulsarFavouriteKindLabel(item.Kind),
+					}
+					if catalogID != "" {
+						entry.OnTap = func() { a.openPulsarWork(catalogID) }
+						entry.ActionLabel = locales.PulsarRemoveFavorite()
+						entry.ActionIcon = pulsarIconPtr(iui.FilledGlyphIcon(icons.MaterialFavorite))
+						entry.OnAction = func() {
+							a.pulsarUnsetFavourite(st, c, src, ctx, domain, catalogID)
+						}
+					}
+					entries = append(entries, entry)
 				}
+				pulsarShelf(pulsarShelfOptions{
+					Entries:     entries,
+					TileWidth:   pulsarShelfTileWidth(domain),
+					AspectRatio: pulsarShelfAspect(domain),
+				})
 			}
 		})
 	})
@@ -1311,7 +1414,7 @@ func (a *App) pulsarWorkStatusesSection(st *pulsarManageState, c *ui.Context, sr
 				},
 			})
 		})
-		pulsarChipGroup(st.workFilter, append([][2]string{{"", locales.PulsarAll()}}, pulsarStatusOptions()...))
+		pulsarScrollChipGroup(st.workFilter, append([][2]string{{"", locales.PulsarAll()}}, pulsarStatusOptions()...))
 		ui.Dynamic(func() {
 			switch {
 			case st.colLoading.Get():
@@ -1345,15 +1448,48 @@ func (a *App) pulsarWorkStatusesSection(st *pulsarManageState, c *ui.Context, sr
 					pulsarHint(locales.PulsarWorkStatusesEmpty())
 					return
 				}
-				for _, shelf := range shelves {
-					ui.Text(shelf.coll.Name).Style(s.Of(
-						s.Font(iui.FontSans), s.FontSize(12), s.FontWeight(s.Semibold),
-						s.TextColor(iui.Dim), s.MarginTop(4),
-					))
-					for _, item := range shelf.items {
-						a.pulsarWorkStatusRow(st, c, src, shelf.coll, item)
+				ui.Column().Style(s.Of(s.Width(s.Fill), s.Gap(16))).Children(func() {
+					for _, shelf := range shelves {
+						shelf := shelf
+						domain := pulsarCollectionDomain(shelf.coll)
+						entries := make([]pulsarShelfEntry, 0, len(shelf.items))
+						for _, item := range shelf.items {
+							item := item
+							entry := pulsarShelfEntry{
+								Title:        pulsarItemTitle(item),
+								Subtitle:     item.DisplaySubtitle(),
+								Artwork:      pulsarArtworkSlice(item.DisplayArtwork()),
+								FallbackIcon: pulsarDomainIcon(item.DisplayDomain()),
+								OnTap: func() {
+									a.pulsarOpenItemEditor(st, c, src, shelf.coll, &item)
+								},
+							}
+							if item.Status != "" {
+								entry.Badge = pulsarStatusLabel(item.Status)
+								entry.BadgeColor = pulsarStatusInk(item.Status)
+							}
+							if item.Rating != nil && *item.Rating > 0 {
+								entry.CornerLabel = strconv.Itoa(*item.Rating)
+								entry.CornerIcon = pulsarIconPtr(iui.FilledGlyphIcon(icons.MaterialStar))
+							}
+							entries = append(entries, entry)
+						}
+						shelfID := shelf.coll.ID
+						pulsarShelf(pulsarShelfOptions{
+							Title:       shelf.coll.Name,
+							Icon:        pulsarIconPtr(pulsarDomainIcon(domain)),
+							Count:       len(shelf.items),
+							ShowCount:   true,
+							Entries:     entries,
+							TileWidth:   pulsarShelfTileWidth(domain),
+							AspectRatio: pulsarShelfAspect(domain),
+							OnSeeAll: func() {
+								st.workSeeAllColID.Set(shelfID)
+								st.workSeeAllOpen.Set(true)
+							},
+						})
 					}
-				}
+				})
 			}
 		})
 	})
@@ -1488,12 +1624,19 @@ func (a *App) pulsarBangumiSection(st *pulsarManageState, c *ui.Context, src Pul
 					ui.Text(locales.PulsarBangumiCollections()).Style(s.Of(
 						s.Font(iui.FontSans), s.FontSize(12), s.FontWeight(s.Semibold), s.TextColor(iui.Dim),
 					))
-					for _, col := range conn.Collections {
-						name := pulsarFirstNonEmpty(col.Name, pulsarDomainLabel(col.Domain))
-						ui.Text(fmt.Sprintf("%s · %d", name, col.Items)).Style(s.Of(
-							s.Font(iui.FontSans), s.FontSize(12.5), s.TextColor(iui.BaseContent), s.SingleLine(true),
-						))
-					}
+					iui.HScroll(iui.HScrollOptions{
+						Extent:          20,
+						Color:           iui.CardBg,
+						Gap:             6,
+						PaddingY:        2,
+						NoScrollButtons: true,
+						Content: func() {
+							for _, col := range conn.Collections {
+								name := pulsarFirstNonEmpty(col.Name, pulsarDomainLabel(col.Domain))
+								iui.Chip(fmt.Sprintf("%s · %d", name, col.Items)).Style(s.Of(s.NoShrink(true)))
+							}
+						},
+					})
 				}
 				ui.Box().Style(s.Of(s.Width(s.Fill), s.Align(s.Start))).Children(func() {
 					label := locales.PulsarBangumiSyncNow()
@@ -1607,7 +1750,9 @@ func (a *App) pulsarNowPlayingCard(st *pulsarManageState) {
 			pulsarHint(locales.PulsarNowPlayingEmpty())
 			return
 		}
+		entries := make([]pulsarShelfEntry, 0, len(sessions))
 		for _, sess := range sessions {
+			sess := sess
 			artwork := sess.ArtworkURL
 			if artwork == "" {
 				artwork = sess.LargeImage
@@ -1615,46 +1760,35 @@ func (a *App) pulsarNowPlayingCard(st *pulsarManageState) {
 			if artwork == "" && sess.CatalogItem != nil {
 				artwork = sess.CatalogItem.ArtworkURL
 			}
-			row := ui.Row().Style(s.Of(
-				s.Direction(s.Horizontal), s.Width(s.Fill), s.Align(s.Center), s.Gap(10),
-				s.Padding(8, 10), s.Radius(iui.RadiusControl), s.Background(iui.Base100),
-			))
-			row.Children(func() {
-				pulsarThumb(artwork, pulsarDomainIcon(sess.Domain), 44)
-				ui.Column().Style(s.Of(s.Grow(1), s.MinWidth(0), s.Gap(2))).Children(func() {
-					ui.Text(pulsarFirstNonEmpty(sess.Title, locales.PulsarCollectionItem())).Style(s.Of(
-						s.Font(iui.FontSans), s.FontSize(14), s.FontWeight(s.Semibold),
-						s.TextColor(iui.BaseContent), s.SingleLine(true),
-					))
-					if subtitle := strings.TrimSpace(sess.Subtitle); subtitle != "" {
-						ui.Text(subtitle).Style(s.Of(
-							s.Font(iui.FontSans), s.FontSize(12), s.TextColor(iui.Dim), s.SingleLine(true),
-						))
-					}
-					meta := pulsarDomainLabel(pulsarFirstNonEmpty(sess.Domain, network.PulsarDomainCustom))
-					if sess.DurationSeconds > 0 {
-						meta += fmt.Sprintf(" · %s / %s", pulsarClock(sess.ProgressSeconds), pulsarClock(sess.DurationSeconds))
-					} else if sess.ProgressSeconds > 0 {
-						meta += " · " + pulsarClock(sess.ProgressSeconds)
-					}
-					ui.Text(meta).Style(s.Of(
-						s.Font(iui.FontSans), s.FontSize(11.5), s.TextColor(iui.Faint),
-					))
-				})
-				if sess.IsPaused {
-					iui.Chip(locales.PulsarNowPlayingPaused())
+			meta := strings.TrimSpace(sess.Subtitle)
+			if meta == "" {
+				meta = pulsarDomainLabel(pulsarFirstNonEmpty(sess.Domain, network.PulsarDomainCustom))
+				if sess.DurationSeconds > 0 {
+					meta += fmt.Sprintf(" · %s / %s", pulsarClock(sess.ProgressSeconds), pulsarClock(sess.DurationSeconds))
+				} else if sess.ProgressSeconds > 0 {
+					meta += " · " + pulsarClock(sess.ProgressSeconds)
 				}
-				if id := pulsarFirstNonEmpty(sess.CatalogID, pulsarCatalogID(sess.CatalogItem)); id != "" {
-					iui.IconButton(locales.PulsarOpenWork(), iui.GlyphIcon(icons.MaterialChevronRight), iui.ButtonOptions{
-						Kind: iui.KindQuiet,
-						Size: iui.SizeXSmall,
-						OnClick: func() {
-							a.openPulsarWork(id)
-						},
-					})
-				}
-			})
+			}
+			entry := pulsarShelfEntry{
+				Title:        pulsarFirstNonEmpty(sess.Title, locales.PulsarCollectionItem()),
+				Subtitle:     meta,
+				Artwork:      pulsarArtworkSlice(artwork),
+				FallbackIcon: pulsarDomainIcon(sess.Domain),
+			}
+			if sess.IsPaused {
+				entry.Badge = locales.PulsarNowPlayingPaused()
+				entry.BadgeColor = iui.Warning
+			}
+			if id := pulsarFirstNonEmpty(sess.CatalogID, pulsarCatalogID(sess.CatalogItem)); id != "" {
+				entry.OnTap = func() { a.openPulsarWork(id) }
+			}
+			entries = append(entries, entry)
 		}
+		pulsarShelf(pulsarShelfOptions{
+			Entries:     entries,
+			TileWidth:   112,
+			AspectRatio: 1.0,
+		})
 	})
 }
 
@@ -1680,47 +1814,52 @@ func (a *App) pulsarStatsCard(st *pulsarManageState) {
 			pulsarMetricTile(locales.PulsarDaysActive(), strconv.Itoa(stats.DaysActive))
 		})
 		if len(stats.DomainBreakdown) > 0 {
-			ui.Row().Style(s.Of(s.Direction(s.Horizontal), s.Wrap(true), s.Gap(6), s.Align(s.Center))).Children(func() {
-				for _, domain := range pulsarBreakdownOrder(stats.DomainBreakdown) {
-					iui.Chip(fmt.Sprintf("%s · %d", pulsarDomainLabel(domain), stats.DomainBreakdown[domain]))
-				}
+			iui.HScroll(iui.HScrollOptions{
+				Extent:          20,
+				Color:           iui.CardBg,
+				Gap:             6,
+				PaddingY:        2,
+				NoScrollButtons: true,
+				Content: func() {
+					for _, domain := range pulsarBreakdownOrder(stats.DomainBreakdown) {
+						iui.Chip(fmt.Sprintf("%s · %d", pulsarDomainLabel(domain), stats.DomainBreakdown[domain])).Style(s.Of(s.NoShrink(true)))
+					}
+				},
 			})
 		}
 		if len(stats.TopItems) > 0 {
-			ui.Text(locales.PulsarTopWorks()).Style(s.Of(
-				s.Font(iui.FontSans), s.FontSize(12), s.FontWeight(s.Semibold), s.TextColor(iui.Dim),
-			))
+			entries := make([]pulsarShelfEntry, 0, len(stats.TopItems))
 			for _, item := range stats.TopItems {
-				row := ui.Row().Style(s.Of(
-					s.Direction(s.Horizontal), s.Width(s.Fill), s.Align(s.Center), s.Gap(10),
-				))
-				row.Children(func() {
-					pulsarThumb(item.ArtworkURL, pulsarDomainIcon(stats.Domain), 34)
-					ui.Column().Style(s.Of(s.Grow(1), s.MinWidth(0), s.Gap(1))).Children(func() {
-						ui.Text(item.Name).Style(s.Of(
-							s.Font(iui.FontSans), s.FontSize(13), s.FontWeight(s.Semibold),
-							s.TextColor(iui.BaseContent), s.SingleLine(true),
-						))
-						if strings.TrimSpace(item.Subtitle) != "" {
-							ui.Text(item.Subtitle).Style(s.Of(
-								s.Font(iui.FontSans), s.FontSize(11.5), s.TextColor(iui.Dim), s.SingleLine(true),
-							))
-						}
-					})
-					ui.Text(fmt.Sprintf("%d×", item.Count)).Style(s.Of(
-						s.Font(iui.FontSans), s.FontSize(12), s.FontWeight(s.Semibold), s.TextColor(iui.Dim),
-					))
+				entries = append(entries, pulsarShelfEntry{
+					Title:        item.Name,
+					Subtitle:     item.Subtitle,
+					Artwork:      pulsarArtworkSlice(item.ArtworkURL),
+					FallbackIcon: pulsarDomainIcon(stats.Domain),
+					CornerLabel:  fmt.Sprintf("%d×", item.Count),
 				})
 			}
+			pulsarShelf(pulsarShelfOptions{
+				Title:       locales.PulsarTopWorks(),
+				Entries:     entries,
+				TileWidth:   104,
+				AspectRatio: 1.0,
+			})
 		}
 		if len(stats.TopCreators) > 0 {
 			ui.Text(locales.PulsarTopCreators()).Style(s.Of(
 				s.Font(iui.FontSans), s.FontSize(12), s.FontWeight(s.Semibold), s.TextColor(iui.Dim),
 			))
-			ui.Row().Style(s.Of(s.Direction(s.Horizontal), s.Wrap(true), s.Gap(6), s.Align(s.Center))).Children(func() {
-				for _, creator := range stats.TopCreators {
-					iui.Chip(fmt.Sprintf("%s (%d)", creator.Name, creator.Count))
-				}
+			iui.HScroll(iui.HScrollOptions{
+				Extent:          20,
+				Color:           iui.CardBg,
+				Gap:             6,
+				PaddingY:        2,
+				NoScrollButtons: true,
+				Content: func() {
+					for _, creator := range stats.TopCreators {
+						iui.Chip(fmt.Sprintf("%s (%d)", creator.Name, creator.Count)).Style(s.Of(s.NoShrink(true)))
+					}
+				},
 			})
 		}
 	})
@@ -1782,7 +1921,7 @@ func (a *App) pulsarHistorySection(st *pulsarManageState, c *ui.Context, src Pul
 			})
 		})
 		options := append([][2]string{{"", locales.PulsarAll()}}, pulsarDomainOptions()...)
-		pulsarChipGroup(st.historyDomain, options)
+		pulsarScrollChipGroup(st.historyDomain, options)
 		ui.Dynamic(func() {
 			if msg := st.historyErr.Get(); msg != "" && len(st.history.Get()) == 0 {
 				pulsarErrorText(msg)
@@ -2136,6 +2275,35 @@ func (a *App) pulsarCollectionDetailDialog(st *pulsarManageState, c *ui.Context,
 						}
 					})
 				})
+				pulsarToggleRow(locales.PulsarCollectionPublic(), locales.PulsarCollectionPublicHint(), func() bool {
+					cur := st.detail.Get()
+					return cur != nil && cur.IsPublic
+				}, func() {
+					cur := st.detail.Peek()
+					if cur == nil {
+						return
+					}
+					next := !cur.IsPublic
+					collID := cur.ID
+					name := cur.Name
+					go func() {
+						updated, err := src.UpdatePulsarCollection(ctx, collID, network.PulsarCollectionUpdate{
+							Name:     name,
+							IsPublic: &next,
+						})
+						c.Post(func() {
+							if err != nil {
+								showSnackbar(c, err.Error())
+								return
+							}
+							if st.detailID.Peek() == collID {
+								updated.Items = cur.Items
+								st.detail.Set(&updated)
+							}
+							a.pulsarManageLoadShelves(st, c, src, ctx)
+						})
+					}()
+				})
 				ui.Row().Style(s.Of(s.Direction(s.Horizontal), s.Wrap(true), s.Align(s.Center), s.Gap(8))).Children(func() {
 					if coll.IsPublic {
 						iui.Chip(locales.PulsarCollectionPublic())
@@ -2420,6 +2588,15 @@ func (a *App) pulsarItemEditorDialog(st *pulsarManageState, c *ui.Context, src P
 								))
 							}
 						})
+						if catalogID != "" {
+							iui.PillButton(locales.PulsarOpenWork(), iui.GlyphIcon(icons.MaterialOpenInNew), iui.ButtonOptions{
+								Size: iui.SizeXSmall,
+								OnClick: func() {
+									st.itemOpen.Set(false)
+									a.openPulsarWork(catalogID)
+								},
+							})
+						}
 					})
 				} else if catalogID != "" {
 					ui.Column().Style(s.Of(
@@ -3014,37 +3191,46 @@ func pulsarLinkText(label string, onClick func()) ui.Element {
 
 // pulsarWorkDetailPage renders Solian's WorkDetailScreen: the catalog work's
 // hero, quick track status + progress editor, the account's review editor,
-// rating stats, and the review list. routes.go wires
-// "/account/me/pulsar/works/{id}" to this method through accountSectionPage.
+// rating stats with a 1-10 histogram, friends' reviews, and all site-wide
+// reviews. Public visitors can read the work, stats, and reviews; mutations
+// require authentication. routes.go wires "/account/me/pulsar/works/{id}" to
+// this method through accountSectionPage.
 func (a *App) pulsarWorkDetailPage(id string, wide func() bool) {
 	c := ui.Current()
 	id = strings.TrimSpace(id)
 	src, hasSource := a.session.Source.(PulsarSource)
-	canFetch := hasSource && a.pulsarAuthed()
+	canRead := hasSource
+	canMutate := hasSource && a.pulsarAuthed()
 	st := newPulsarWorkState()
 
 	ctx, cancel := context.WithCancel(context.Background())
 	ui.OnCleanup(cancel)
 
-	if canFetch {
-		a.pulsarWorkLoad(st, c, src, ctx, id)
+	if canRead {
+		a.pulsarWorkLoad(st, c, src, ctx, id, canMutate)
 	}
 
 	page := ui.Column().Style(s.Of(
 		s.Width(s.Fill), s.Height(s.Fill),
 	))
 	page.Children(func() {
-		a.subPageHeader(locales.WorkDetailTitle(), iui.GlyphIcon(icons.MaterialAutoStories), func() {
-			headerIcon(locales.Refresh(), iui.GlyphIcon(icons.MaterialRefresh), func() {
-				if canFetch {
-					a.pulsarWorkLoad(st, c, src, ctx, id)
-				}
+		ui.Dynamic(func() {
+			title := locales.WorkDetailTitle()
+			if w := st.work.Get(); w != nil && strings.TrimSpace(w.Title) != "" {
+				title = strings.TrimSpace(w.Title)
+			}
+			a.subPageHeader(title, iui.GlyphIcon(icons.MaterialAutoStories), func() {
+				headerIcon(locales.Refresh(), iui.GlyphIcon(icons.MaterialRefresh), func() {
+					if canRead {
+						a.pulsarWorkLoad(st, c, src, ctx, id, canMutate)
+					}
+				})
 			})
 		})
 		host := ui.Box().Style(s.Of(s.Grow(1), s.Width(s.Fill), s.MinHeight(0), s.Align(s.Center)))
 		host.Children(func() {
 			feedColumn(func() {
-				if !canFetch {
+				if !canRead {
 					iui.EmptyState(iui.EmptyStateOptions{
 						Icon:  iui.GlyphIcon(icons.MaterialLock),
 						Title: locales.SignIn(),
@@ -3076,7 +3262,7 @@ func (a *App) pulsarWorkDetailPage(id string, wide func() bool) {
 										iui.ButtonPrimary(locales.Retry(), iui.ButtonOptions{
 											Size: iui.SizeXSmall,
 											OnClick: func() {
-												a.pulsarWorkLoad(st, c, src, ctx, id)
+												a.pulsarWorkLoad(st, c, src, ctx, id, canMutate)
 											},
 										})
 									},
@@ -3087,10 +3273,13 @@ func (a *App) pulsarWorkDetailPage(id string, wide func() bool) {
 							if work == nil {
 								return
 							}
-							a.pulsarWorkHeroCard(st, c, src, ctx, id, work)
-							a.pulsarWorkTrackCard(st, c, src, ctx, id)
+							a.pulsarWorkHeroCard(st, c, src, ctx, id, work, canMutate)
+							if canMutate {
+								a.pulsarWorkTrackCard(st, c, src, ctx, id)
+							}
 							a.pulsarWorkStatsCard(st)
-							a.pulsarWorkReviewsCard(st, c)
+							a.pulsarWorkFriendReviewsCard(st, c, ctx)
+							a.pulsarWorkReviewsCard(st, c, ctx)
 						})
 					})
 				})
@@ -3098,26 +3287,28 @@ func (a *App) pulsarWorkDetailPage(id string, wide func() bool) {
 			})
 		})
 
-		a.pulsarWorkTrackDialog(st, c, src, ctx, id)
-		ui.Dynamic(func() {
-			iui.ConfirmAction(st.confirmReviewOpen, iui.ConfirmOptions{
-				Title:       locales.WorkDetailDeleteReview(),
-				Action:      locales.WorkDetailDeleteReview(),
-				CancelLabel: locales.Cancel(),
-				Tone:        iui.ToneDanger,
-				OnConfirm: func() {
-					st.confirmReviewOpen.Set(false)
-					a.pulsarWorkDeleteReview(st, c, src, ctx, id)
-				},
-				OnCancel: func() {
-					st.confirmReviewOpen.Set(false)
-				},
+		if canMutate {
+			a.pulsarWorkTrackDialog(st, c, src, ctx, id)
+			ui.Dynamic(func() {
+				iui.ConfirmAction(st.confirmReviewOpen, iui.ConfirmOptions{
+					Title:       locales.WorkDetailDeleteReview(),
+					Action:      locales.WorkDetailDeleteReview(),
+					CancelLabel: locales.Cancel(),
+					Tone:        iui.ToneDanger,
+					OnConfirm: func() {
+						st.confirmReviewOpen.Set(false)
+						a.pulsarWorkDeleteReview(st, c, src, ctx, id)
+					},
+					OnCancel: func() {
+						st.confirmReviewOpen.Set(false)
+					},
+				})
 			})
-		})
+		}
 	})
 }
 
-func (a *App) pulsarWorkLoad(st *pulsarWorkState, c *ui.Context, src PulsarSource, ctx context.Context, id string) {
+func (a *App) pulsarWorkLoad(st *pulsarWorkState, c *ui.Context, src PulsarSource, ctx context.Context, id string, canMutate bool) {
 	st.loading.Set(true)
 	st.errMsg.Set("")
 	go func() {
@@ -3142,19 +3333,25 @@ func (a *App) pulsarWorkLoad(st *pulsarWorkState, c *ui.Context, src PulsarSourc
 			fail(err)
 			return
 		}
-		mine, err := src.GetPulsarMyReview(ctx, id)
-		if err != nil {
-			fail(err)
-			return
-		}
-		collections, _ := pulsarLoadCollections(ctx, src)
-		domain := pulsarFirstNonEmpty(work.Domain, network.PulsarDomainCustom)
+		var friendReviews []network.PulsarReview
+		var mine *network.PulsarReview
+		var collections []network.PulsarCollection
 		favourited := false
-		if favs, favErr := src.ListPulsarFavourites(ctx, domain); favErr == nil {
-			for _, fav := range favs {
-				if pulsarItemCatalogID(fav) == id {
-					favourited = true
-					break
+		if canMutate {
+			if fr, _, frErr := src.ListPulsarReviews(ctx, network.PulsarReviewQuery{CatalogID: id, FriendsOnly: true, Take: 30}); frErr == nil {
+				friendReviews = fr
+			}
+			if m, mErr := src.GetPulsarMyReview(ctx, id); mErr == nil {
+				mine = m
+			}
+			collections, _ = pulsarLoadCollections(ctx, src)
+			domain := pulsarFirstNonEmpty(work.Domain, network.PulsarDomainCustom)
+			if favs, favErr := src.ListPulsarFavourites(ctx, domain); favErr == nil {
+				for _, fav := range favs {
+					if pulsarItemCatalogID(fav) == id {
+						favourited = true
+						break
+					}
 				}
 			}
 		}
@@ -3164,6 +3361,7 @@ func (a *App) pulsarWorkLoad(st *pulsarWorkState, c *ui.Context, src PulsarSourc
 			st.work.Set(&work)
 			st.stats.Set(&stats)
 			st.reviews.Set(reviews)
+			st.friendReviews.Set(friendReviews)
 			st.myReview.Set(mine)
 			st.collections.Set(collections)
 			st.favourited.Set(favourited)
@@ -3173,6 +3371,35 @@ func (a *App) pulsarWorkLoad(st *pulsarWorkState, c *ui.Context, src PulsarSourc
 			}
 		})
 	}()
+}
+
+// pulsarWorkAccountSignal lazily fetches and caches a reviewer's public
+// account record so review cards show avatars and display names without
+// duplicate requests.
+func (a *App) pulsarWorkAccountSignal(st *pulsarWorkState, c *ui.Context, ctx context.Context, accountID string) *ui.Signal[*network.PublicAccount] {
+	accountID = strings.TrimSpace(accountID)
+	if accountID == "" {
+		return nil
+	}
+	if sig, ok := st.reviewAccounts[accountID]; ok {
+		return sig
+	}
+	sig := ui.NewSignalFunc[*network.PublicAccount](nil, nil)
+	st.reviewAccounts[accountID] = sig
+	lookup, ok := a.session.Source.(AccountLookupSource)
+	if !ok {
+		return sig
+	}
+	go func() {
+		acct, err := lookup.GetAccountByID(ctx, accountID)
+		if err != nil {
+			return
+		}
+		c.Post(func() {
+			sig.Set(&acct)
+		})
+	}()
+	return sig
 }
 
 // pulsarTrackedEntry finds the shelf item tracking catalogID across the
@@ -3246,74 +3473,161 @@ func (a *App) pulsarWorkMarkStatus(st *pulsarWorkState, c *ui.Context, src Pulsa
 	}()
 }
 
-func (a *App) pulsarWorkHeroCard(st *pulsarWorkState, c *ui.Context, src PulsarSource, ctx context.Context, id string, work *network.PulsarCatalogItem) {
+func (a *App) pulsarWorkHeroCard(st *pulsarWorkState, c *ui.Context, src PulsarSource, ctx context.Context, id string, work *network.PulsarCatalogItem, canMutate bool) {
+	coverW, coverH := float32(84), float32(120)
+	if strings.EqualFold(strings.TrimSpace(work.Domain), network.PulsarDomainMusic) {
+		coverW, coverH = 92, 92
+	}
 	pulsarCard(func() {
-		ui.Row().Style(s.Of(s.Direction(s.Horizontal), s.Width(s.Fill), s.Align(s.Start), s.Gap(12))).Children(func() {
-			pulsarThumb(work.ArtworkURL, pulsarDomainIcon(work.Domain), 76)
-			ui.Column().Style(s.Of(s.Grow(1), s.MinWidth(0), s.Gap(3))).Children(func() {
-				ui.Text(pulsarFirstNonEmpty(work.Title, locales.PulsarCollectionItem())).Style(s.Of(
-					s.Font(iui.FontSans), s.FontSize(18), s.FontWeight(s.Bold),
-					s.TextColor(iui.BaseContent), s.SingleLine(true),
+		ui.Row().Style(s.Of(s.Direction(s.Horizontal), s.Width(s.Fill), s.Align(s.Start), s.Gap(14))).Children(func() {
+			cover := ui.Box().Style(s.Of(
+				s.Width(coverW), s.Height(coverH), s.NoShrink(true), s.Radius(10),
+				s.Overflow(s.Clip), s.Background(iui.Base300.Alpha(0.6)),
+				s.Align(s.Center), s.Justify(s.Center),
+			))
+			cover.Children(func() {
+				if url := strings.TrimSpace(work.ArtworkURL); url != "" {
+					netimage.Image(url, netimage.Options{
+						Placeholder: iui.Base300, Fit: ui.Cover, MaxSide: 320,
+					}).Style(s.Of(s.Width(coverW), s.Height(coverH)))
+					return
+				}
+				pulsarDomainIcon(work.Domain).Element(30).Style(s.Of(
+					s.Width(30), s.Height(30), s.TextColor(iui.Faint),
 				))
-				if sub := strings.TrimSpace(work.Subtitle); sub != "" {
+			})
+			ui.Column().Style(s.Of(s.Grow(1), s.MinWidth(0), s.Gap(4))).Children(func() {
+				badge := ui.Box().Style(s.Of(
+					s.Direction(s.Horizontal), s.Width(s.Fit), s.Align(s.Center), s.Gap(4),
+					s.Padding(2, 8), s.Radius(iui.RadiusCapsule), s.Background(iui.Base300.Alpha(0.65)),
+				))
+				badge.Children(func() {
+					pulsarDomainIcon(work.Domain).Element(13).Style(s.Of(
+						s.Width(13), s.Height(13), s.TextColor(iui.Dim),
+					))
+					ui.Text(pulsarDomainLabel(work.Domain)).Style(s.Of(
+						s.Font(iui.FontSans), s.FontSize(11), s.FontWeight(s.Semibold), s.TextColor(iui.Dim),
+					))
+				})
+				ui.Text(pulsarFirstNonEmpty(work.Title, locales.PulsarCollectionItem())).Style(s.Of(
+					s.Font(iui.FontSans), s.FontSize(19), s.FontWeight(s.Bold),
+					s.TextColor(iui.BaseContent), s.LineHeight(1.22),
+				))
+				sub := strings.TrimSpace(work.Subtitle)
+				if sub != "" {
 					ui.Text(sub).Style(s.Of(
 						s.Font(iui.FontSans), s.FontSize(13.5), s.TextColor(iui.Dim), s.SingleLine(true),
 					))
 				}
-				if caption := strings.TrimSpace(work.Caption); caption != "" {
+				if caption := strings.TrimSpace(work.Caption); caption != "" && caption != sub {
 					ui.Text(caption).Style(s.Of(
 						s.Font(iui.FontSans), s.FontSize(12.5), s.TextColor(iui.Dim), s.LineHeight(1.4),
 					))
 				}
-				ui.Row().Style(s.Of(s.Direction(s.Horizontal), s.Wrap(true), s.Gap(6), s.Align(s.Center))).Children(func() {
-					iui.Chip(pulsarDomainLabel(work.Domain))
-					if provider := strings.TrimSpace(work.Provider); provider != "" {
-						iui.Chip(provider)
-					}
-					if work.DurationSeconds > 0 {
-						iui.Chip(fmt.Sprintf("%s · %s", locales.WorkDetailDuration(), pulsarFormatDuration(work.DurationSeconds)))
-					}
-					if release := strings.TrimSpace(work.ReleaseDate); release != "" {
-						iui.Chip(fmt.Sprintf("%s · %s", locales.WorkDetailReleaseDate(), release))
-					}
-				})
+				release := strings.TrimSpace(work.ReleaseDate)
+				provider := strings.TrimSpace(work.Provider)
+				if release != "" || work.DurationSeconds > 0 || provider != "" {
+					ui.Row().Style(s.Of(
+						s.Direction(s.Horizontal), s.Wrap(true), s.Gap(10), s.Align(s.Center), s.MarginTop(4),
+					)).Children(func() {
+						if release != "" {
+							pulsarWorkMetaDatum(iui.GlyphIcon(icons.MaterialCalendarToday), locales.WorkDetailReleaseDate()+": "+release)
+						}
+						if work.DurationSeconds > 0 {
+							pulsarWorkMetaDatum(iui.GlyphIcon(icons.MaterialSchedule), locales.WorkDetailDuration()+": "+pulsarFormatDuration(work.DurationSeconds))
+						}
+						if provider != "" {
+							pulsarWorkMetaDatum(iui.GlyphIcon(icons.MaterialCloudSync), locales.WorkDetailSource()+": "+provider)
+						}
+					})
+				}
 			})
 		})
 		if desc := strings.TrimSpace(work.Description); desc != "" {
 			ui.Text(desc).Style(s.Of(
-				s.Font(iui.FontSans), s.FontSize(13), s.LineHeight(1.5), s.TextColor(iui.BaseContent),
+				s.Font(iui.FontSans), s.FontSize(13), s.LineHeight(1.5), s.TextColor(iui.Dim),
 			))
 		}
-		ui.Row().Style(s.Of(s.Direction(s.Horizontal), s.Wrap(true), s.Align(s.Center), s.Gap(8))).Children(func() {
-			favLabel := locales.PulsarAddFavorite()
-			if st.favourited.Get() {
-				favLabel = locales.PulsarRemoveFavorite()
-			}
-			iui.PillButton(favLabel, iui.FilledGlyphIcon(icons.MaterialFavorite), iui.ButtonOptions{
-				Size:     iui.SizeXSmall,
-				Disabled: st.favBusy.Get(),
-				OnClick: func() {
-					a.pulsarWorkToggleFavourite(st, c, src, ctx, id)
-				},
+		if canMutate {
+			ui.Row().Style(s.Of(s.Direction(s.Horizontal), s.Wrap(true), s.Align(s.Center), s.Gap(8))).Children(func() {
+				favLabel := locales.PulsarAddFavorite()
+				if st.favourited.Get() {
+					favLabel = locales.PulsarRemoveFavorite()
+				}
+				iui.PillButton(favLabel, iui.FilledGlyphIcon(icons.MaterialFavorite), iui.ButtonOptions{
+					Size:     iui.SizeXSmall,
+					Disabled: st.favBusy.Get(),
+					OnClick: func() {
+						a.pulsarWorkToggleFavourite(st, c, src, ctx, id)
+					},
+				})
+				iui.PillButton(locales.PulsarTrackWork(), iui.FilledGlyphIcon(icons.MaterialBookmarkAdded), iui.ButtonOptions{
+					Size: iui.SizeXSmall,
+					OnClick: func() {
+						a.pulsarWorkOpenTrackDialog(st, id)
+					},
+				})
 			})
-			iui.PillButton(locales.PulsarTrackWork(), iui.FilledGlyphIcon(icons.MaterialBookmarkAdded), iui.ButtonOptions{
-				Size: iui.SizeXSmall,
-				OnClick: func() {
-					a.pulsarWorkOpenTrackDialog(st, id)
-				},
-			})
-		})
+		}
 	})
 }
 
-// pulsarRatingOptions builds the 1-10 review rating chips.
-func pulsarRatingOptions() [][2]string {
-	out := make([][2]string, 0, 10)
-	for n := 1; n <= 10; n++ {
-		value := strconv.Itoa(n)
-		out = append(out, [2]string{value, "★ " + value})
-	}
-	return out
+func pulsarWorkMetaDatum(icon iui.Icon, label string) ui.Element {
+	row := ui.Row().Style(s.Of(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(4)))
+	row.Children(func() {
+		icon.Element(13).Style(s.Of(s.Width(13), s.Height(13), s.TextColor(iui.Faint), s.NoShrink(true)))
+		ui.Text(label).Style(s.Of(
+			s.Font(iui.FontSans), s.FontSize(11.5), s.TextColor(iui.Dim), s.SingleLine(true),
+		))
+	})
+	return row
+}
+
+// pulsarRatingBar renders Solian's compact 1-10 horizontal rating bar.
+// Clicking the active rating clears it. Each tile keeps the accessible label
+// "★ N" so keyboard/screen-reader users and tests identify scores unambiguously.
+func pulsarRatingBar(rating *ui.Signal[string], disabled bool) ui.Element {
+	row := ui.Row().Style(s.Of(
+		s.Direction(s.Horizontal), s.Width(s.Fill), s.Align(s.Center), s.Gap(4),
+	))
+	row.Children(func() {
+		for n := 1; n <= 10; n++ {
+			val := strconv.Itoa(n)
+			active := rating.Get() == val
+			bg := iui.Base100
+			ink := iui.Dim
+			border := s.Transparent
+			weight := s.Medium
+			if active {
+				bg = iui.Warning.Alpha(0.20)
+				ink = iui.Warning
+				border = iui.Warning.Alpha(0.60)
+				weight = s.Bold
+			}
+			btn := ui.ButtonBase().Label("★ " + val).Style(s.Of(
+				s.Grow(1), s.Basis(0), s.MinWidth(0), s.Height(30),
+				s.Align(s.Center), s.Justify(s.Center),
+				s.Radius(8), s.Background(bg),
+				s.BorderWidth(1), s.BorderColor(border),
+				s.Hover(s.Background(iui.Warning.Alpha(0.14))), cardMotion,
+			))
+			if !disabled {
+				btn.OnClick(func() {
+					if rating.Peek() == val {
+						rating.Set("")
+					} else {
+						rating.Set(val)
+					}
+				})
+			}
+			btn.Children(func() {
+				ui.Text(val).Style(s.Of(
+					s.Font(iui.FontSans), s.FontSize(12), s.FontWeight(weight), s.TextColor(ink),
+				))
+			})
+		}
+	})
+	return row
 }
 
 func (a *App) pulsarWorkTrackCard(st *pulsarWorkState, c *ui.Context, src PulsarSource, ctx context.Context, id string) {
@@ -3331,10 +3645,43 @@ func (a *App) pulsarWorkTrackCard(st *pulsarWorkState, c *ui.Context, src Pulsar
 				},
 			})
 		})
-		pulsarOptionChips(pulsarStatusOptions(), func(key string) bool {
-			return activeStatus == key
-		}, func(key string) {
-			a.pulsarWorkMarkStatus(st, c, src, ctx, id, key)
+		ui.Row().Style(s.Of(
+			s.Direction(s.Horizontal), s.Wrap(true), s.Gap(6), s.Align(s.Center), s.Width(s.Fill),
+		)).Children(func() {
+			for _, status := range network.PulsarWorkStatuses {
+				status := status
+				selected := activeStatus == status
+				ink := pulsarStatusInk(status)
+				bg := iui.Base100
+				fg := iui.Dim
+				border := s.Transparent
+				weight := s.Medium
+				if selected {
+					bg = ink.Alpha(0.16)
+					fg = ink
+					border = ink.Alpha(0.55)
+					weight = s.Bold
+				}
+				btn := ui.ButtonBase().Label(pulsarStatusLabel(status)).Style(s.Of(
+					s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(5),
+					s.Padding(6, 10), s.Radius(iui.RadiusCapsule),
+					s.Background(bg), s.BorderWidth(1), s.BorderColor(border),
+					s.Hover(s.Background(ink.Alpha(0.12))), cardMotion,
+				))
+				if !st.trackBusy.Get() {
+					btn.OnClick(func() {
+						a.pulsarWorkMarkStatus(st, c, src, ctx, id, status)
+					})
+				}
+				btn.Children(func() {
+					pulsarStatusIcon(status).Element(14).Style(s.Of(
+						s.Width(14), s.Height(14), s.TextColor(fg), s.NoShrink(true),
+					))
+					ui.Text(pulsarStatusLabel(status)).Style(s.Of(
+						s.Font(iui.FontSans), s.FontSize(12), s.FontWeight(weight), s.TextColor(fg),
+					))
+				})
+			}
 		})
 		if tracked != nil {
 			ui.Row().Style(s.Of(s.Direction(s.Horizontal), s.Wrap(true), s.Gap(6), s.Align(s.Center))).Children(func() {
@@ -3360,8 +3707,20 @@ func (a *App) pulsarWorkTrackCard(st *pulsarWorkState, c *ui.Context, src Pulsar
 			pulsarErrorText(msg)
 		}
 
-		pulsarSectionHeader(iui.GlyphIcon(icons.MaterialRateReview), locales.WorkDetailYourReview(), nil)
-		pulsarChipGroup(st.rating, pulsarRatingOptions())
+		ui.Row().Style(s.Of(s.Direction(s.Horizontal), s.Width(s.Fill), s.Align(s.Center), s.Gap(6), s.MarginTop(4))).Children(func() {
+			iui.FilledGlyphIcon(icons.MaterialStar).Element(15).Style(s.Of(
+				s.Width(15), s.Height(15), s.TextColor(iui.Warning),
+			))
+			ui.Text(locales.WorkDetailRatingLabel()).Style(s.Of(
+				s.Font(iui.FontSans), s.FontSize(12.5), s.FontWeight(s.Semibold), s.TextColor(iui.Dim),
+			))
+			if cur := strings.TrimSpace(st.rating.Get()); cur != "" && cur != "0" {
+				ui.Text(cur + "/10").Style(s.Of(
+					s.Font(iui.FontSans), s.FontSize(12), s.FontWeight(s.Bold), s.TextColor(iui.Warning),
+				))
+			}
+		})
+		pulsarRatingBar(st.rating, st.revBusy.Get())
 		bodyFe := iui.TextArea(st.body, iui.FieldOptions{
 			Label: locales.WorkDetailReviewHint(), Size: iui.FieldMedium,
 		})
@@ -3402,11 +3761,74 @@ func (a *App) pulsarWorkStatsCard(st *pulsarWorkState) {
 			pulsarHint(locales.WorkDetailNoReviews())
 			return
 		}
-		ui.Row().Style(s.Of(s.Direction(s.Horizontal), s.Width(s.Fill), s.Align(s.Stretch), s.Gap(8))).Children(func() {
-			pulsarMetricTile(locales.WorkDetailAverageRating(), fmt.Sprintf("%.1f", stats.Average))
-			pulsarMetricTile(locales.PulsarRatingsCount(), strconv.Itoa(stats.Count))
-			pulsarMetricTile(locales.PulsarTrackers(), strconv.Itoa(stats.TrackerCount))
-			pulsarMetricTile(locales.PulsarTotalScrobbles(), strconv.Itoa(stats.ScrobbleCount))
+		maxBucket := 1
+		for _, count := range stats.Distribution {
+			if count > maxBucket {
+				maxBucket = count
+			}
+		}
+		ui.Row().Style(s.Of(s.Direction(s.Horizontal), s.Width(s.Fill), s.Align(s.End), s.Gap(16))).Children(func() {
+			ui.Column().Style(s.Of(s.NoShrink(true), s.Gap(3))).Children(func() {
+				ui.Row().Style(s.Of(s.Direction(s.Horizontal), s.Align(s.End), s.Gap(4))).Children(func() {
+					iui.FilledGlyphIcon(icons.MaterialStar).Element(22).Style(s.Of(
+						s.Width(22), s.Height(22), s.TextColor(iui.Warning),
+					))
+					avg := "—"
+					if stats.Count > 0 {
+						avg = fmt.Sprintf("%.1f", stats.Average)
+					}
+					ui.Text(avg).Style(s.Of(
+						s.Font(iui.FontSans), s.FontSize(26), s.FontWeight(s.Bold),
+						s.TextColor(iui.BaseContent), s.LineHeight(1.0),
+					))
+					if stats.Count > 0 {
+						ui.Text("/10").Style(s.Of(
+							s.Font(iui.FontSans), s.FontSize(12), s.TextColor(iui.Dim),
+						))
+					}
+				})
+				ui.Text(fmt.Sprintf("%s · %d", locales.PulsarRatingsCount(), stats.Count)).Style(s.Of(
+					s.Font(iui.FontSans), s.FontSize(11), s.TextColor(iui.Dim),
+				))
+			})
+			// 1..10 vertical bar histogram matching Solian's _DistributionBar.
+			ui.Row().Style(s.Of(
+				s.Direction(s.Horizontal), s.Grow(1), s.MinWidth(0), s.Height(62),
+				s.Align(s.End), s.Gap(4),
+			)).Children(func() {
+				for score := 1; score <= 10; score++ {
+					count := stats.Distribution[score]
+					ratio := float32(0.08)
+					barColor := iui.Base300
+					if count > 0 {
+						ratio = float32(count) / float32(maxBucket)
+						if ratio < 0.14 {
+							ratio = 0.14
+						}
+						barColor = iui.Warning.Alpha(0.85)
+					}
+					barH := ratio * 44
+					ui.Column().Style(s.Of(
+						s.Grow(1), s.Basis(0), s.MinWidth(0), s.Align(s.Center), s.Justify(s.End), s.Gap(3),
+					)).Tooltip(fmt.Sprintf("%d/10: %d", score, count)).Children(func() {
+						ui.Box().Style(s.Of(
+							s.Width(s.Fill), s.Height(barH), s.Radius(3), s.Background(barColor),
+						))
+						ui.Text(strconv.Itoa(score)).Style(s.Of(
+							s.Font(iui.FontSans), s.FontSize(9.5), s.TextColor(iui.Faint), s.LineHeight(1.0),
+						))
+					})
+				}
+			})
+		})
+		ui.Row().Style(s.Of(s.Direction(s.Horizontal), s.Wrap(true), s.Gap(12), s.Align(s.Center))).Children(func() {
+			pulsarWorkMetaDatum(iui.GlyphIcon(icons.MaterialRateReview), fmt.Sprintf("%s · %d", locales.WorkDetailAllReviews(), stats.ReviewCount))
+			if stats.TrackerCount > 0 {
+				pulsarWorkMetaDatum(iui.GlyphIcon(icons.MaterialBookmark), fmt.Sprintf("%s · %d", locales.PulsarTrackers(), stats.TrackerCount))
+			}
+			if stats.ScrobbleCount > 0 {
+				pulsarWorkMetaDatum(iui.GlyphIcon(icons.MaterialPlayArrow), fmt.Sprintf("%s · %d", locales.PulsarTotalScrobbles(), stats.ScrobbleCount))
+			}
 		})
 		if len(stats.StatusCounts) > 0 {
 			keys := make([]string, 0, len(stats.StatusCounts))
@@ -3435,78 +3857,160 @@ func (a *App) pulsarWorkStatsCard(st *pulsarWorkState) {
 			keys = append(keys, extra...)
 			ui.Row().Style(s.Of(s.Direction(s.Horizontal), s.Wrap(true), s.Gap(6), s.Align(s.Center))).Children(func() {
 				for _, status := range keys {
-					iui.Chip(fmt.Sprintf("%s · %d", pulsarStatusLabel(status), stats.StatusCounts[status]))
+					ink := pulsarStatusInk(status)
+					pill := ui.Box().Style(s.Of(
+						s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(4),
+						s.Padding(3, 8), s.Radius(iui.RadiusCapsule), s.Background(ink.Alpha(0.14)),
+					))
+					pill.Children(func() {
+						pulsarStatusIcon(status).Element(13).Style(s.Of(
+							s.Width(13), s.Height(13), s.TextColor(ink),
+						))
+						ui.Text(fmt.Sprintf("%s · %d", pulsarStatusLabel(status), stats.StatusCounts[status])).Style(s.Of(
+							s.Font(iui.FontSans), s.FontSize(11.5), s.FontWeight(s.Semibold), s.TextColor(ink),
+						))
+					})
 				}
 			})
-		}
-		if len(stats.Distribution) > 0 {
-			ui.Text(locales.WorkDetailRatingDistribution()).Style(s.Of(
-				s.Font(iui.FontSans), s.FontSize(12), s.FontWeight(s.Semibold), s.TextColor(iui.Dim),
-			))
-			maxCount := 0
-			for _, count := range stats.Distribution {
-				if count > maxCount {
-					maxCount = count
-				}
-			}
-			for rating := 10; rating >= 1; rating-- {
-				count := stats.Distribution[rating]
-				if count <= 0 || maxCount <= 0 {
-					continue
-				}
-				ratio := float64(count) / float64(maxCount)
-				ui.Row().Style(s.Of(s.Direction(s.Horizontal), s.Width(s.Fill), s.Align(s.Center), s.Gap(8))).Children(func() {
-					ui.Text(fmt.Sprintf("★ %d", rating)).Style(s.Of(
-						s.Width(38), s.Font(iui.FontSans), s.FontSize(11.5), s.TextColor(iui.Dim), s.NoShrink(true),
-					))
-					ui.ProgressBar(func() float64 { return ratio }).Style(s.Of(s.Grow(1), s.Height(6)))
-					ui.Text(strconv.Itoa(count)).Style(s.Of(
-						s.Width(28), s.Font(iui.FontSans), s.FontSize(11.5), s.TextColor(iui.Dim), s.NoShrink(true),
-					))
-				})
-			}
 		}
 	})
 }
 
-func (a *App) pulsarWorkReviewsCard(st *pulsarWorkState, c *ui.Context) {
-	reviews := st.reviews.Get()
+func (a *App) pulsarWorkFriendReviewsCard(st *pulsarWorkState, c *ui.Context, ctx context.Context) {
+	friends := st.friendReviews.Get()
+	if len(friends) == 0 {
+		return
+	}
+	myID := ""
+	if me := a.session.Me.Peek(); me != nil {
+		myID = me.ID
+	}
 	pulsarCard(func() {
-		pulsarSectionHeader(iui.GlyphIcon(icons.MaterialRateReview), locales.WorkDetailAllReviews(), nil)
+		pulsarSectionHeader(iui.GlyphIcon(icons.MaterialGroup), locales.WorkDetailFriendsReviews(), func() {
+			iui.Chip(strconv.Itoa(len(friends)))
+		})
+		for _, rev := range friends {
+			a.pulsarWorkReviewRow(st, c, ctx, rev, true, myID != "" && rev.AccountID == myID)
+		}
+	})
+}
+
+func (a *App) pulsarWorkReviewsCard(st *pulsarWorkState, c *ui.Context, ctx context.Context) {
+	reviews := st.reviews.Get()
+	friendIDs := map[string]bool{}
+	for _, fr := range st.friendReviews.Get() {
+		friendIDs[fr.AccountID] = true
+	}
+	myID := ""
+	if me := a.session.Me.Peek(); me != nil {
+		myID = me.ID
+	}
+	pulsarCard(func() {
+		pulsarSectionHeader(iui.GlyphIcon(icons.MaterialRateReview), locales.WorkDetailAllReviews(), func() {
+			if len(reviews) > 0 {
+				iui.Chip(strconv.Itoa(len(reviews)))
+			}
+		})
 		if len(reviews) == 0 {
 			pulsarHint(locales.WorkDetailNoReviewsHint())
 			return
 		}
 		for _, rev := range reviews {
-			rev := rev
-			row := ui.Column().Style(s.Of(
-				s.Width(s.Fill), s.Padding(10), s.Gap(4), s.Radius(iui.RadiusControl), s.Background(iui.Base100),
-			))
-			row.Children(func() {
-				ui.Row().Style(s.Of(s.Direction(s.Horizontal), s.Width(s.Fill), s.Align(s.Center), s.Gap(8))).Children(func() {
-					if rev.Rating != nil {
-						ui.Text("★ " + strconv.Itoa(*rev.Rating)).Style(s.Of(
-							s.Font(iui.FontSans), s.FontSize(13), s.FontWeight(s.Semibold), s.TextColor(iui.Primary),
-						))
-					}
+			a.pulsarWorkReviewRow(st, c, ctx, rev, friendIDs[rev.AccountID], myID != "" && rev.AccountID == myID)
+		}
+	})
+}
+
+func (a *App) pulsarWorkReviewRow(st *pulsarWorkState, c *ui.Context, ctx context.Context, rev network.PulsarReview, isFriend, isOwn bool) {
+	acctSig := a.pulsarWorkAccountSignal(st, c, ctx, rev.AccountID)
+	row := ui.Column().Style(s.Of(
+		s.Width(s.Fill), s.Padding(10, 12), s.Gap(6), s.Radius(iui.RadiusControl), s.Background(iui.Base100),
+	))
+	row.Children(func() {
+		ui.Dynamic(func() {
+			var acct *network.PublicAccount
+			if acctSig != nil {
+				acct = acctSig.Get()
+			}
+			avatarName := "?"
+			picURL := ""
+			if acct != nil {
+				avatarName = pulsarFirstNonEmpty(acct.Nick, acct.Name, "?")
+				if acct.Profile != nil && acct.Profile.Picture != nil {
+					picURL = network.FileURL(a.session.Server, acct.Profile.Picture.ID, acct.Profile.Picture.URL)
+				}
+			}
+			ui.Row().Style(s.Of(s.Direction(s.Horizontal), s.Width(s.Fill), s.Align(s.Center), s.Gap(10))).Children(func() {
+				ui.Box().Style(s.Of(s.Width(32), s.Height(32), s.NoShrink(true), s.Align(s.Center), s.Justify(s.Center))).Children(func() {
+					remoteAvatar(avatarName, picURL, iui.AvatarOptions{Size: 32})
+				})
+				ui.Column().Style(s.Of(s.Grow(1), s.MinWidth(0), s.Gap(1))).Children(func() {
+					ui.Row().Style(s.Of(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(6), s.MinWidth(0))).Children(func() {
+						if acct != nil {
+							display := pulsarFirstNonEmpty(acct.Nick, acct.Name)
+							if handle := strings.TrimSpace(acct.Name); handle != "" {
+								pulsarLinkText(display, func() { a.openAccount(handle) })
+							} else {
+								ui.Text(display).Style(s.Of(
+									s.Font(iui.FontSans), s.FontSize(13), s.FontWeight(s.Semibold),
+									s.TextColor(iui.BaseContent), s.SingleLine(true),
+								))
+							}
+						} else {
+							ui.Text("…").Style(s.Of(
+								s.Font(iui.FontSans), s.FontSize(13), s.TextColor(iui.Faint),
+							))
+						}
+						if isOwn {
+							pulsarReviewerTag(locales.WorkDetailYourReview(), iui.Primary)
+						} else if isFriend {
+							pulsarReviewerTag(locales.WorkDetailFriendBadge(), iui.Secondary)
+						}
+					})
 					when := rev.UpdatedAt
 					if when == nil {
 						when = rev.CreatedAt
 					}
 					if when != nil && !when.IsZero() {
 						ui.Text(relativeTime(c.Locale(), c.Now(), *when)).Style(s.Of(
-							s.Grow(1), s.Font(iui.FontSans), s.FontSize(11.5), s.TextColor(iui.Faint),
+							s.Font(iui.FontSans), s.FontSize(11), s.TextColor(iui.Faint), s.SingleLine(true),
 						))
 					}
 				})
-				if body := strings.TrimSpace(rev.Body); body != "" {
-					ui.Text(body).Style(s.Of(
-						s.Font(iui.FontSans), s.FontSize(13), s.LineHeight(1.45), s.TextColor(iui.BaseContent),
+				if rev.Rating != nil {
+					pill := ui.Box().Style(s.Of(
+						s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(3), s.NoShrink(true),
+						s.Padding(2, 8), s.Radius(iui.RadiusCapsule), s.Background(iui.Warning.Alpha(0.14)),
 					))
+					pill.Children(func() {
+						iui.FilledGlyphIcon(icons.MaterialStar).Element(13).Style(s.Of(
+							s.Width(13), s.Height(13), s.TextColor(iui.Warning),
+						))
+						ui.Text(fmt.Sprintf("%d/10", *rev.Rating)).Style(s.Of(
+							s.Font(iui.FontSans), s.FontSize(11.5), s.FontWeight(s.Bold), s.TextColor(iui.Warning),
+						))
+					})
 				}
 			})
+		})
+		if body := strings.TrimSpace(rev.Body); body != "" {
+			ui.Text(body).Style(s.Of(
+				s.Font(iui.FontSans), s.FontSize(13), s.LineHeight(1.45), s.TextColor(iui.BaseContent),
+			))
 		}
 	})
+}
+
+func pulsarReviewerTag(label string, color s.Color) ui.Element {
+	tag := ui.Box().Style(s.Of(
+		s.Padding(1, 6), s.Radius(iui.RadiusCapsule), s.Background(color.Alpha(0.14)), s.NoShrink(true),
+	))
+	tag.Children(func() {
+		ui.Text(label).Style(s.Of(
+			s.Font(iui.FontSans), s.FontSize(10), s.FontWeight(s.Semibold), s.TextColor(color),
+		))
+	})
+	return tag
 }
 
 func (a *App) pulsarWorkOpenTrackDialog(st *pulsarWorkState, id string) {
@@ -3768,6 +4272,7 @@ func (a *App) pulsarWorkReloadReviews(st *pulsarWorkState, c *ui.Context, src Pu
 	go func() {
 		stats, statErr := src.GetPulsarReviewStats(ctx, id)
 		reviews, _, listErr := src.ListPulsarReviews(ctx, network.PulsarReviewQuery{CatalogID: id, Take: 30})
+		friends, _, friendErr := src.ListPulsarReviews(ctx, network.PulsarReviewQuery{CatalogID: id, FriendsOnly: true, Take: 30})
 		mine, mineErr := src.GetPulsarMyReview(ctx, id)
 		c.Post(func() {
 			if statErr == nil {
@@ -3775,6 +4280,9 @@ func (a *App) pulsarWorkReloadReviews(st *pulsarWorkState, c *ui.Context, src Pu
 			}
 			if listErr == nil {
 				st.reviews.Set(reviews)
+			}
+			if friendErr == nil {
+				st.friendReviews.Set(friends)
 			}
 			if mineErr == nil {
 				st.myReview.Set(mine)

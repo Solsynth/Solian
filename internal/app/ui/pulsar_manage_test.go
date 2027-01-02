@@ -2,7 +2,10 @@ package ui
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
+	"net/http"
+	"net/http/httptest"
 	"strings"
 	"sync"
 	"testing"
@@ -30,7 +33,9 @@ type pulsarStubSource struct {
 	catalog         map[string]network.PulsarCatalogItem
 	reviewStats     network.PulsarReviewStats
 	reviews         []network.PulsarReview
+	friendReviews   []network.PulsarReview
 	myReview        *network.PulsarReview
+	accounts        map[string]network.PublicAccount
 	bangumi         network.PulsarBangumiConnection
 
 	collectionsErr error
@@ -66,6 +71,7 @@ func newPulsarStub() *pulsarStubSource {
 		collections: map[string]network.PulsarCollection{},
 		favourites:  map[string][]network.PulsarCollectionItem{},
 		catalog:     map[string]network.PulsarCatalogItem{},
+		accounts:    map[string]network.PublicAccount{},
 	}
 }
 
@@ -470,7 +476,20 @@ func (s *pulsarStubSource) GetPulsarReviewStats(ctx context.Context, catalogID s
 func (s *pulsarStubSource) ListPulsarReviews(ctx context.Context, q network.PulsarReviewQuery) ([]network.PulsarReview, int, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	if q.FriendsOnly {
+		return append([]network.PulsarReview(nil), s.friendReviews...), len(s.friendReviews), nil
+	}
 	return append([]network.PulsarReview(nil), s.reviews...), len(s.reviews), nil
+}
+
+func (s *pulsarStubSource) GetAccountByID(ctx context.Context, id string) (network.PublicAccount, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	acct, ok := s.accounts[id]
+	if !ok {
+		return network.PublicAccount{}, &network.APIError{Status: 404, Message: "account not found"}
+	}
+	return acct, nil
 }
 
 func (s *pulsarStubSource) GetPulsarMyReview(ctx context.Context, catalogID string) (*network.PulsarReview, error) {
@@ -597,6 +616,23 @@ func newPulsarWorkTester(src Source, id string) (*App, *ui.Tester) {
 	return app, tt
 }
 
+// clickNth clicks the n-th (0-indexed) accessible button/element named label
+// in tree order, for pages with multiple filter rows sharing domain labels.
+func clickNth(t *testing.T, tt *ui.Tester, label string, n int) {
+	t.Helper()
+	var matches []ui.AccessInfo
+	for _, info := range tt.AccessAll() {
+		if info.Name == label && info.Bounds.W > 0 && info.Bounds.H > 0 && info.Role == ui.RoleButton {
+			matches = append(matches, info)
+		}
+	}
+	if n >= len(matches) {
+		t.Fatalf("clickNth(%q, %d): only found %d matching buttons", label, n, len(matches))
+	}
+	r := matches[n].Bounds
+	tt.ClickAt(ui.Point{X: r.X + r.W/2, Y: r.Y + r.H/2})
+}
+
 func TestPulsarManagePageListsSections(t *testing.T) {
 	src := newPulsarStub()
 	src.addCollection(pulsarTestCollection("c1"))
@@ -627,10 +663,9 @@ func TestPulsarManagePageListsSections(t *testing.T) {
 		t.Fatalf("favourites were not loaded for the default music domain")
 	}
 
-	// Switching the favourites domain chip reloads that domain's favourites.
-	if err := tt.Click(locales.PulsarDomainVideo()); err != nil {
-		t.Fatalf("click video domain chip: %v", err)
-	}
+	// Switching the favourites domain chip (2nd Video chip, after Collections)
+	// reloads that domain's favourites without filtering Collections.
+	clickNth(t, tt, locales.PulsarDomainVideo(), 1)
 	pumpUntil(t, tt, "video favourites loaded", func() bool {
 		return src.check(func() bool {
 			for _, d := range src.favDomainCalls {
@@ -641,6 +676,9 @@ func TestPulsarManagePageListsSections(t *testing.T) {
 			return false
 		})
 	})
+	if !tt.HasText("Winter") {
+		t.Fatalf("filtering favourites should not filter collections")
+	}
 }
 
 func TestPulsarManageActivityTabAndHistoryPaging(t *testing.T) {
@@ -1148,6 +1186,9 @@ func TestPulsarWorkDetailPageActions(t *testing.T) {
 		TrackerCount: 9, ScrobbleCount: 20,
 	}
 	src.reviews = []network.PulsarReview{{ID: "r1", AccountID: "other", CatalogID: "cat1", Rating: new(8), Body: "Nice"}}
+	src.friendReviews = []network.PulsarReview{{ID: "r2", AccountID: "friend1", CatalogID: "cat1", Rating: new(10), Body: "Masterpiece"}}
+	src.accounts["other"] = network.PublicAccount{ID: "other", Name: "alice", Nick: "Alice"}
+	src.accounts["friend1"] = network.PublicAccount{ID: "friend1", Name: "bob", Nick: "Bob"}
 	empty := network.PulsarCollection{
 		ID: "c1", AccountID: "me", Domain: network.PulsarDomainAnime, Kind: network.PulsarKindWatchlist,
 		Name: "Winter", IsPublic: true,
@@ -1158,13 +1199,16 @@ func TestPulsarWorkDetailPageActions(t *testing.T) {
 	defer tt.Close()
 
 	pumpUntil(t, tt, "work detail loaded", func() bool {
-		return tt.HasText(locales.WorkDetailTitle()) &&
-			tt.HasText("Frieren") &&
+		return tt.HasText("Frieren") &&
 			tt.HasText("Madhouse") &&
 			tt.HasText("Journey") &&
-			tt.HasText(locales.WorkDetailAverageRating()) &&
+			tt.HasText(locales.PulsarRatingsCount()) &&
 			tt.HasText("8.5") &&
-			tt.HasText("Nice")
+			tt.HasText("Nice") &&
+			tt.HasText(locales.WorkDetailFriendsReviews()) &&
+			tt.HasText("Masterpiece") &&
+			tt.HasText("Alice") &&
+			tt.HasText("Bob")
 	})
 
 	// A review needs a rating or body before saving.
@@ -1313,4 +1357,142 @@ func TestPulsarWorkDetailLoadErrorRetries(t *testing.T) {
 	pumpUntil(t, tt, "work loaded after retry", func() bool {
 		return tt.HasText("Frieren") && !tt.HasText("work down")
 	})
+}
+
+func TestPulsarManageShelvesSeeAllAndOpenWork(t *testing.T) {
+	src := newPulsarStub()
+	items := make([]network.PulsarCollectionItem, 0, 14)
+	for i := 1; i <= 14; i++ {
+		id := fmt.Sprintf("cat-%d", i)
+		items = append(items, network.PulsarCollectionItem{
+			ID: fmt.Sprintf("item-%d", i), CollectionID: "c1", CatalogID: id,
+			Status: network.PulsarStatusWatching, Rating: new(8),
+			CatalogItem: &network.PulsarCatalogItem{ID: id, Domain: network.PulsarDomainAnime, Title: fmt.Sprintf("Show %d", i)},
+		})
+	}
+	src.addCollection(network.PulsarCollection{
+		ID: "c1", AccountID: "me", Domain: network.PulsarDomainAnime, Kind: network.PulsarKindWatchlist,
+		Name: "Big Shelf", IsPublic: true, Items: items,
+	})
+	src.addCollection(network.PulsarCollection{
+		ID: "c2", AccountID: "me", Domain: network.PulsarDomainMusic, Kind: network.PulsarKindPlaylist,
+		Name: "Drive Mix", IsPublic: false,
+	})
+
+	app, tt := newPulsarManageTester(src)
+	defer tt.Close()
+
+	pumpUntil(t, tt, "big shelf loaded", func() bool {
+		return tt.HasText("Big Shelf") && tt.HasText("Drive Mix") && tt.HasText("Show 1")
+	})
+
+	// Domain filter on Collections keeps only matching shelves.
+	clickNth(t, tt, locales.PulsarDomainMusic(), 0)
+	pumpUntil(t, tt, "collections filtered to music", func() bool {
+		return tt.HasText("Drive Mix") && !tt.HasText("Anime · Watchlist · 14")
+	})
+	clickNth(t, tt, locales.PulsarAll(), 0)
+	pumpUntil(t, tt, "collections reset to all", func() bool {
+		return tt.HasText("Anime · Watchlist · 14")
+	})
+
+	// See all opens the full vertical collections dialog.
+	if err := tt.Click(locales.PulsarSeeAll()); err != nil {
+		t.Fatalf("open collections see-all dialog: %v", err)
+	}
+	pumpUntil(t, tt, "see-all dialog open", func() bool {
+		return tt.HasText("Big Shelf") && tt.HasText("Drive Mix")
+	})
+	if err := tt.Click(locales.Close()); err != nil {
+		t.Fatalf("close see-all dialog: %v", err)
+	}
+	settleMotion(tt)
+
+	// Clicking a work on the shelf opens the editor with an Open work button.
+	if err := tt.Click("Show 1"); err != nil {
+		t.Fatalf("click show 1: %v", err)
+	}
+	pumpUntil(t, tt, "item editor shows Open work", func() bool {
+		return tt.HasText(locales.PulsarOpenWork())
+	})
+	if err := tt.Click(locales.PulsarOpenWork()); err != nil {
+		t.Fatalf("click Open work: %v", err)
+	}
+	if got := app.nav.Router.Path(); got != pulsarWorkPath("cat-1") {
+		t.Fatalf("expected route %q, got %q", pulsarWorkPath("cat-1"), got)
+	}
+}
+
+func TestPulsarWorkDetailPublicReadOnly(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		switch r.URL.Path {
+		case "/pulsar/catalog/cat1":
+			_ = json.NewEncoder(w).Encode(network.PulsarCatalogItem{
+				ID: "cat1", Domain: network.PulsarDomainMusic, Provider: "spotify", Title: "Public Album",
+				Subtitle: "Artist", DurationSeconds: 240,
+			})
+		case "/pulsar/reviews/stats":
+			_ = json.NewEncoder(w).Encode(network.PulsarReviewStats{Average: 9.0, Count: 2, ReviewCount: 1})
+		case "/pulsar/reviews":
+			w.Header().Set("X-Total", "1")
+			_ = json.NewEncoder(w).Encode([]network.PulsarReview{
+				{ID: "r1", AccountID: "a1", CatalogID: "cat1", Rating: new(9), Body: "Lovely"},
+			})
+		case "/stargate/accounts/id/a1":
+			_ = json.NewEncoder(w).Encode(network.PublicAccount{ID: "a1", Name: "listener", Nick: "Listener"})
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer srv.Close()
+
+	client := network.NewClient(srv.URL)
+	app := NewApp(client, srv.URL)
+	app.session.Token = ""
+	tt := ui.NewTesterWith(func() {
+		app.pulsarWorkDetailPage("cat1", func() bool { return false })
+	}, 1000, 1400, ui.TesterOptions{Now: testNow})
+	defer tt.Close()
+
+	pumpUntil(t, tt, "public work detail loaded", func() bool {
+		return tt.HasText("Public Album") &&
+			tt.HasText("Lovely") &&
+			tt.HasText("Listener") &&
+			tt.HasText("9.0")
+	})
+	if tt.HasText(locales.WorkDetailReviewHint()) {
+		t.Fatalf("unauthenticated visitor should not see the review composer")
+	}
+}
+
+func TestExploreWorkCardOpensWorkDetail(t *testing.T) {
+	at := testNow.Add(-5 * time.Minute)
+	ev := makeEvent(t, "ev1", "service.event", at, map[string]any{
+		"source":     "pulsar",
+		"event_type": "work.reviewed",
+		"account_id": "acc-1",
+		"payload": map[string]any{
+			"catalog_id":  "cat-ghost",
+			"work_title":  "Ghostrunner",
+			"work_domain": "gaming",
+			"rating":      9,
+		},
+	})
+	src := &fakeSource{}
+	src.setTimeline(func(q network.TimelineQuery) (network.TimelinePage, error) {
+		return network.TimelinePage{Items: []network.TimelineEvent{ev}}, nil
+	})
+	app, tt := newTestApp(src, 1280, 900)
+	defer tt.Close()
+
+	pumpUntil(t, tt, "work event card visible", func() bool {
+		return tt.HasText("Ghostrunner")
+	})
+	if err := tt.Click("Ghostrunner"); err != nil {
+		t.Fatalf("click work event card: %v", err)
+	}
+	if got := app.nav.Router.Path(); got != pulsarWorkPath("cat-ghost") {
+		t.Fatalf("expected route %q, got %q", pulsarWorkPath("cat-ghost"), got)
+	}
 }
