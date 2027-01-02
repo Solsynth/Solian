@@ -83,8 +83,6 @@
   "rotateLeft": "向左旋转",
   "rotateRight": "向右旋转",
   "resetView": "重置视图",
-  "originalQuality": "原始画质 — HD",
-  "compressedQuality": "压缩画质 — SD",
   "viewVideo": "播放视频 {name}",
   "audioPlay": "播放 {name}",
   "audioPause": "暂停 {name}",

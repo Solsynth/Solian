@@ -221,10 +221,10 @@ func testPNG(t *testing.T) []byte {
 	return buf.Bytes()
 }
 
-// TestLightboxOriginalQualityToggle proves the lightbox offers the original
-// quality for a picture, requests it from the drive endpoint, and goes back
-// to the compressed preview on the next picture.
-func TestLightboxOriginalQualityToggle(t *testing.T) {
+// TestLightboxLoadsOriginalQuality proves the lightbox opens a picture at
+// its original quality without a separate control: the viewer requests the
+// drive endpoint's original bytes for the picture it shows.
+func TestLightboxLoadsOriginalQuality(t *testing.T) {
 	picture := testPNG(t)
 	var (
 		mu               sync.Mutex
@@ -246,6 +246,7 @@ func TestLightboxOriginalQualityToggle(t *testing.T) {
 		netimage.Forget(srv.URL + "/drive/files/orig1")
 		netimage.Forget(srv.URL + "/drive/files/orig1?original=true")
 		netimage.Forget(srv.URL + "/drive/files/orig2")
+		netimage.Forget(srv.URL + "/drive/files/orig2?original=true")
 	})
 
 	src := &fakeSource{}
@@ -268,46 +269,29 @@ func TestLightboxOriginalQualityToggle(t *testing.T) {
 	if err := tt.Click("View image photo.jpg"); err != nil {
 		t.Fatalf("open picture: %v", err)
 	}
-	pumpUntil(t, tt, "the lightbox with its quality toggle", func() bool {
-		return tt.HasText("photo.jpg") && tt.HasText("Original quality — HD")
+	pumpUntil(t, tt, "the lightbox to request the original picture", func() bool {
+		mu.Lock()
+		defer mu.Unlock()
+		return tt.HasText("photo.jpg") && originalRequests["/drive/files/orig1"] > 0
 	})
 	st := app.shell.lightbox.Peek()
 	if st == nil || len(st.Items) != 2 {
 		t.Fatalf("lightbox state = %+v, want two items", st)
 	}
-	if got, want := st.Items[0].URL, srv.URL+"/drive/files/orig1"; got != want {
-		t.Errorf("preview URL = %q, want %q", got, want)
+	if got, want := st.Items[0].URL, srv.URL+"/drive/files/orig1?original=true"; got != want {
+		t.Errorf("lightbox URL = %q, want the original-quality address %q", got, want)
 	}
-	if got, want := st.Items[0].Original, srv.URL+"/drive/files/orig1?original=true"; got != want {
-		t.Errorf("original URL = %q, want %q", got, want)
-	}
-	if got := st.Items[1].URL; got != srv.URL+"/drive/files/orig2" {
-		t.Errorf("second preview URL = %q", got)
+	if got, want := st.Items[1].URL, srv.URL+"/drive/files/orig2?original=true"; got != want {
+		t.Errorf("second lightbox URL = %q, want %q", got, want)
 	}
 
-	if err := tt.Click("Original quality — HD"); err != nil {
-		t.Fatalf("load original quality: %v", err)
-	}
-	pumpUntil(t, tt, "the original picture request", func() bool {
+	// The next picture opens at its original quality as well.
+	tt.Key(0, ui.KeyRight)
+	pumpUntil(t, tt, "the second original picture", func() bool {
 		mu.Lock()
 		defer mu.Unlock()
-		return originalRequests["/drive/files/orig1"] > 0
+		return tt.HasText("second.jpg") && originalRequests["/drive/files/orig2"] > 0
 	})
-	if !tt.HasText("Compressed quality — SD") {
-		t.Errorf("quality toggle did not flip: %q", tt.Texts())
-	}
-
-	// The next picture starts on the compressed preview again.
-	tt.Key(0, ui.KeyRight)
-	pumpUntil(t, tt, "the second picture", func() bool {
-		return tt.HasText("second.jpg") && tt.HasText("Original quality — HD")
-	})
-	mu.Lock()
-	second := originalRequests["/drive/files/orig2"]
-	mu.Unlock()
-	if second != 0 {
-		t.Errorf("swiping to the next picture downloaded its original %d times", second)
-	}
 
 	tt.Key(0, ui.KeyEscape)
 	pumpUntil(t, tt, "the lightbox to close", func() bool { return app.shell.lightbox.Peek() == nil })

@@ -426,14 +426,6 @@
   "@resetView": {
     "description": "The accessible label of the lightbox's reset-view button."
   },
-  "originalQuality": "Original quality — HD",
-  "@originalQuality": {
-    "description": "The accessible label of the lightbox's quality button while the compressed preview shows: pressing it loads the original picture."
-  },
-  "compressedQuality": "Compressed quality — SD",
-  "@compressedQuality": {
-    "description": "The accessible label of the lightbox's quality button while the original picture shows: pressing it returns to the compressed preview."
-  },
   "viewVideo": "Play video {name}",
   "@viewVideo": {
     "description": "The accessible label of a video attachment's card.",

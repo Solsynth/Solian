@@ -1362,42 +1362,6 @@ func (msgs Messages) ResetView() string {
 	return Catalog.Format(msgs.locale, "resetView", nil)
 }
 
-// OriginalQuality says "Original quality — HD"
-// in the language the app shows.
-//
-// The accessible label of the lightbox's quality button while the
-// compressed preview shows: pressing it loads the original picture.
-func OriginalQuality() string {
-	return Catalog.Say("originalQuality", nil)
-}
-
-// OriginalQuality says "Original quality — HD"
-// in the language of msgs.
-//
-// The accessible label of the lightbox's quality button while the
-// compressed preview shows: pressing it loads the original picture.
-func (msgs Messages) OriginalQuality() string {
-	return Catalog.Format(msgs.locale, "originalQuality", nil)
-}
-
-// CompressedQuality says "Compressed quality — SD"
-// in the language the app shows.
-//
-// The accessible label of the lightbox's quality button while the original
-// picture shows: pressing it returns to the compressed preview.
-func CompressedQuality() string {
-	return Catalog.Say("compressedQuality", nil)
-}
-
-// CompressedQuality says "Compressed quality — SD"
-// in the language of msgs.
-//
-// The accessible label of the lightbox's quality button while the original
-// picture shows: pressing it returns to the compressed preview.
-func (msgs Messages) CompressedQuality() string {
-	return Catalog.Format(msgs.locale, "compressedQuality", nil)
-}
-
 // ViewVideo says "Play video {name}"
 // in the language the app shows.
 //
