@@ -1,0 +1,398 @@
+/* Solian Watch App - Chinese (Simplified) Localization */
+
+/* MARK: - ContentView (Sidebar / Navigation) */
+"panel.explore" = "探索";
+"panel.chat" = "聊天";
+"panel.notifications" = "通知";
+"panel.account" = "账户";
+"panel.checkIn" = "签到";
+"panel.countdown" = "倒计时";
+"panel.selectPanel" = "选择一个面板";
+
+/* MARK: - SignInView */
+"signin.title" = "登录";
+"signin.welcome.title" = "Solian 在您的手腕上";
+"signin.welcome.subtitle" = "直接在手表上登录，或用手机批准。之后 Solian 可独立运行，无需 iPhone。";
+"signin.getStarted" = "开始使用";
+"signin.starting" = "正在开始…";
+"signin.signingIn" = "正在登录…";
+"signin.approvePrompt" = "请批准本次登录";
+"signin.approveHere" = "在手表上批准";
+"signin.qrRow" = "扫码";
+"signin.qr.accessibility" = "用 iPhone 扫描";
+"signin.qr.hint" = "用 iPhone 相机扫描此二维码，然后批准登录。";
+"signin.qr.close" = "关闭";
+"signin.approveInBrowser" = "请在浏览器中完成登录";
+"signin.userCode" = "用户代码 %@";
+"signin.cancel" = "取消";
+"signin.approvedOnPhone" = "已在手机上批准";
+"signin.approveOnPhone" = "请在手机上批准";
+"signin.timedOut" = "等待批准超时。";
+
+/* MARK: - AppInfoHeaderView */
+"connection.connected" = "已连接";
+"connection.connecting" = "正在连接...";
+"connection.disconnected" = "已断开连接";
+"connection.serverDown" = "服务器不可用";
+"connection.duplicateDevice" = "重复设备";
+"connection.error" = "错误：%@";
+
+/* MARK: - ExploreView */
+"explore.loading" = "加载中...";
+"explore.compose" = "撰写";
+"explore.shuffle" = "随机浏览";
+"explore.publishers" = "管理发布者";
+"explore.browseCategories" = "浏览分类和标签";
+
+/* MARK: - NotificationView */
+"notifications.title" = "通知";
+"notifications.error" = "错误";
+"notifications.retry" = "重试";
+"notifications.empty" = "暂无通知";
+"notifications.loadMore" = "加载更多";
+"notifications.detail.title" = "通知";
+"notifications.unread" = "未读";
+
+/* MARK: - AccountView */
+"account.title" = "账户";
+"account.failedToLoad" = "加载账户失败";
+"account.status" = "状态";
+"account.clearStatus" = "清除状态";
+"account.clearStatus.message" = "确定要清除状态吗？此操作无法撤销。";
+"account.clearStatus.button" = "清除状态";
+"account.cancel" = "取消";
+"account.noStatus" = "无状态";
+"account.noStatusSet" = "未设置状态";
+"account.invisible" = "隐身";
+"account.doNotDisturb" = "勿扰";
+"account.clearsAt" = "清除时间：%@";
+"account.level" = "等级 %d";
+"account.experience" = "经验：%d";
+"account.noBio" = "暂无简介";
+"account.joinedAt" = "加入于 %@";
+"account.noAccountData" = "无账户数据";
+"account.signOut" = "退出登录";
+"account.signOut.accessibility" = "退出此手表";
+
+/* MARK: - AccountSessionsView */
+"account.sessions" = "活跃会话";
+"account.sessions.title" = "活跃会话";
+"account.sessions.description" = "查看您当前登录的设备。";
+"account.sessions.current" = "当前会话";
+"account.sessions.trusted" = "受信任的会话";
+"account.sessions.signOut" = "登出";
+"account.sessions.revoke.title" = "登出此会话？";
+"account.sessions.signOutOthers" = "登出其他所有会话";
+"account.sessions.signOutOthers.message" = "其他所有设备都需要重新登录。";
+"account.sessions.revoked" = "会话已登出";
+"account.sessions.othersRevoked" = "其他会话已登出";
+"account.sessions.empty" = "没有活跃会话";
+"account.sessions.unknownDevice" = "未知设备";
+"account.sessions.lastActive" = "最后活动于 %@";
+"account.sessions.loadFailed" = "无法加载会话";
+"account.sessions.retry" = "重试";
+
+/* MARK: - AccountQrView */
+"account.qr" = "账户二维码";
+"account.qr.title" = "账户二维码";
+"account.qr.share" = "分享账户";
+
+/* MARK: - CheckInView */
+"checkin.title" = "签到";
+"checkin.couldntLoad" = "无法加载签到";
+"checkin.retry" = "重试";
+"checkin.checkInToday" = "今日签到";
+"checkin.description" = "每日签到获取诗句和今日运势。";
+"checkin.checkIn" = "签到";
+"checkin.checkedIn" = "签到于 %@";
+"checkin.reportPending" = "神庙已收下今日签到，但签文仍藏在雾中。";
+"checkin.done" = "完成";
+"checkin.levelName.0" = "大凶";
+"checkin.levelName.1" = "凶";
+"checkin.levelName.2" = "中平";
+"checkin.levelName.3" = "吉";
+"checkin.levelName.4" = "大吉";
+"checkin.levelName.5" = "生日快乐 🥳";
+"checkin.love" = "爱情";
+"checkin.study" = "学业";
+"checkin.work" = "事业";
+"checkin.health" = "健康";
+
+/* MARK: - CountdownView */
+"countdown.title" = "倒计时";
+"countdown.couldntLoad" = "无法加载倒计时";
+"countdown.retry" = "重试";
+"countdown.empty" = "暂无即将到来的日程";
+"countdown.emptyHint" = "在日历中创建日程，就会显示在这里";
+"countdown.now" = "就是现在";
+"countdown.daysHours" = "%1$d天 %2$d小时";
+"countdown.hoursMinutes" = "%1$d小时 %2$d分钟";
+"countdown.minutesSeconds" = "%1$d分 %2$d秒";
+"countdown.seconds" = "%1$d秒";
+
+/* MARK: - ChatView */
+"chat.title" = "聊天";
+"chat.tab.all" = "全部";
+"chat.tab.direct" = "私聊";
+"chat.tab.group" = "群聊";
+"chat.errorLoading" = "加载聊天出错";
+"chat.retry" = "重试";
+"chat.loading" = "正在加载聊天…";
+"chat.noChats" = "暂无聊天";
+"chat.directMessage" = "私聊";
+"chat.groupChat" = "群聊";
+"chat.attachment" = "附件";
+"chat.invites" = "邀请";
+"chat.noInvites" = "暂无邀请";
+"chat.owner" = "群主";
+"chat.moderator" = "管理员";
+"chat.member" = "成员";
+"chat.direct" = "私聊";
+"chat.unknownChat" = "未知聊天";
+
+/* MARK: - ChatRoomView */
+"chatRoom.chat" = "聊天";
+"chatRoom.error" = "错误";
+"chatRoom.retry" = "重试";
+"chatRoom.noMessages" = "暂无消息";
+"chatRoom.loadOlder" = "加载更早";
+"chatRoom.read" = "已读";
+"chatRoom.today" = "今天 %@";
+"chatRoom.yesterday" = "昨天 %@";
+"chatRoom.messages" = "消息";
+"chatRoom.moreComposeOptions" = "更多撰写选项";
+"chatRoom.chooseContentType" = "选择消息内容类型";
+"chatRoom.send" = "发送";
+"chatRoom.sendMessage" = "发送消息";
+
+/* MARK: - MessageBubbleView */
+"chatRoom.deletedMessage" = "已删除一条消息";
+"chatRoom.sending" = "正在发送…";
+"chatRoom.failed" = "失败";
+"chatRoom.edited" = "已编辑";
+"chatRoom.repliedTo" = "回复给 %@";
+"chatRoom.forwardedFrom" = "转发自 %@";
+"chatRoom.repliedToMessage" = "回复了一条消息";
+"chatRoom.forwardedMessage" = "转发的消息";
+"chatRoom.moreAttachments" = "%d+ 更多";
+
+/* MARK: - Message Action Menu */
+"chatRoom.reply" = "回复";
+"chatRoom.forward" = "转发";
+"chatRoom.edit" = "编辑";
+"chatRoom.delete" = "删除";
+"chatRoom.react" = "回应";
+"chatRoom.pin" = "置顶";
+"chatRoom.copy" = "复制";
+"chatRoom.resend" = "重新发送";
+"chatRoom.deleteConfirm" = "删除这条消息？";
+"chatRoom.actions" = "操作";
+
+/* MARK: - VoiceMessageView */
+"voice.play" = "播放语音消息";
+"voice.pause" = "暂停语音消息";
+"voice.loading" = "正在载入语音消息";
+
+/* MARK: - VoiceRecorderView */
+"voice.recording" = "正在录音…";
+"voice.voiceMessage" = "语音消息";
+"voice.stopRecording" = "停止录音";
+"voice.sendVoice" = "发送语音消息";
+"voice.cancelVoice" = "取消语音消息";
+"voice.startRecording" = "开始录音";
+"voice.startRecording.hint" = "点击录制语音消息";
+"voice.audioUnavailable" = "音频不可用";
+"voice.enableMicrophone" = "请在设置中启用麦克风权限以录制语音消息。";
+"voice.couldNotStartRecording" = "无法开始录音";
+
+/* MARK: - ChatComposerActionsView */
+"composer.stickers" = "表情";
+"composer.voice" = "语音";
+"composer.photo" = "图片";
+"composer.linkCloud" = "链接云端";
+
+/* MARK: - StickerPickerView */
+"stickers.title" = "表情";
+"stickers.noPacks" = "暂无表情包";
+"stickers.unavailable" = "表情不可用";
+"stickers.noStickersInPack" = "此表情包暂无表情";
+"stickers.stickerCount" = "%d 个表情";
+
+/* MARK: - CloudImageLinkerView */
+"cloudImage.title" = "链接云端图片";
+"cloudImage.noImages" = "暂无云端图片";
+"cloudImage.couldNotLoad" = "无法加载云端图片";
+
+/* MARK: - PhotoPickerView */
+"photoPicker.sending" = "正在发送照片…";
+"photoPicker.loading" = "正在加载图片…";
+"photoPicker.couldNotRead" = "无法读取所选照片。";
+"photoPicker.couldNotProcess" = "无法处理所选照片。";
+"photoPicker.couldNotSave" = "无法保存所选照片。";
+"photoPicker.choosePhoto" = "选择照片";
+"photoPicker.tryAgain" = "重试";
+
+/* MARK: - PostViews */
+"post.unknown" = "未知";
+"post.boostedBy" = "由 @%@ 推荐";
+"post.attachments" = "附件";
+"post.link" = "链接";
+"post.title" = "帖子";
+"post.inReplyTo" = "回复给";
+"post.forwarded" = "已转发";
+"post.replies" = "回复";
+"post.repliesLoadFromApp" = "回复从应用加载";
+"post.loadMoreReplies" = "加载更多回复";
+"post.loading" = "加载中…";
+"post.less" = "收起";
+"post.reply" = "回复";
+"post.forward" = "转发";
+"post.boost" = "推荐";
+"post.bookmark" = "收藏";
+"post.removeBookmark" = "取消收藏";
+"post.actions" = "操作";
+"post.react" = "表态";
+"post.edit" = "编辑";
+"post.delete" = "删除";
+"post.deleteConfirm" = "删除这条帖子？";
+"post.actionFailed" = "操作失败";
+"post.actionOk" = "好";
+"post.unknownActivity" = "未知活动";
+"link.openHere" = "在此处打开";
+"link.openOnPhone" = "在你的 iPhone 上打开";
+"link.sendingToPhone" = "正在发送到你的 iPhone…";
+"link.openedOnPhone" = "已在你 iPhone 上打开";
+"link.phoneUnreachable" = "你的 iPhone 不可达";
+
+/* MARK: - ComposePostView */
+"compose.newPost" = "新帖子";
+"compose.reply" = "回复";
+"compose.forward" = "转发";
+"compose.edit" = "编辑帖子";
+"compose.repilingTo" = "正在回复";
+"compose.forwarding" = "正在转发";
+"compose.content" = "内容";
+"compose.contentPlaceholder" = "你在想什么？";
+"compose.visibility" = "可见性";
+"compose.visibility.public" = "公开";
+"compose.visibility.friends" = "好友";
+"compose.visibility.unlisted" = "不公开";
+"compose.visibility.private" = "私密";
+"compose.selectVisibility" = "选择可见性";
+"compose.publisher" = "发布者";
+"compose.selectPublisher" = "选择发布者";
+"compose.publisherDefault" = "账号默认";
+"compose.cancel" = "取消";
+"compose.posting" = "正在发布...";
+"compose.error" = "错误";
+"compose.uploading" = "正在上传附件…";
+"compose.attachments" = "附件";
+"compose.attachmentDefault" = "附件";
+"compose.removeAttachment" = "移除附件";
+
+/* MARK: - Explore feed */
+"activity.explore" = "探索";
+
+/* MARK: - AttachmentView */
+"attachment.file" = "文件";
+"attachment.failedToLoad" = "加载失败";
+"attachment.tryAgain" = "重试";
+"attachment.loading" = "加载中...";
+
+/* MARK: - ImageViewer */
+"imageViewer.loading" = "加载中...";
+"imageViewer.failedToLoad" = "加载失败";
+"imageViewer.tryAgain" = "重试";
+
+/* MARK: - AudioPlayerView */
+"audioPlayer.loading" = "正在加载音频...";
+
+/* MARK: - ReactionSheetView */
+"reaction.react" = "回应";
+"reaction.positive" = "正面";
+"reaction.neutral" = "中立";
+"reaction.negative" = "负面";
+"reaction.custom" = "自定义反应";
+"reaction.attitude" = "反应属性";
+"reaction.add" = "添加反应";
+"reaction.pickSticker" = "选择贴纸";
+"reaction.clear" = "清除";
+"reaction.customHint" = "从贴纸新建一个回应";
+
+/* MARK: - ExploreExtrasViews */
+"explore.publishers" = "发布者";
+"explore.loadingPublishers" = "正在加载发布者…";
+"explore.couldntLoadPublishers" = "无法加载发布者";
+"explore.notFollowingAnyPublishers" = "尚未关注任何发布者";
+"explore.unfollow" = "取消关注";
+"explore.categories" = "分类";
+"explore.tags" = "标签";
+"explore.categoriesAndTags" = "分类和标签";
+"explore.couldntLoadCategories" = "无法加载分类";
+"explore.nothingHereYet" = "暂无内容";
+"explore.follow" = "关注";
+"explore.noPostsYet" = "暂无帖子";
+"explore.couldntLoadPosts" = "无法加载帖子";
+
+/* MARK: - StatusCreationView */
+"status.title" = "状态";
+"status.setStatus" = "设置状态";
+"status.updateStatus" = "更新状态";
+"status.label" = "状态标签";
+"status.symbol" = "状态符号";
+"status.mood" = "心情";
+"status.attitude.positive" = "😊 正面";
+"status.attitude.neutral" = "😐 中立";
+"status.attitude.negative" = "😢 负面";
+"status.visibility" = "可见性";
+"status.type.online" = "在线";
+"status.type.busy" = "忙碌";
+"status.type.doNotDisturb" = "勿扰";
+"status.type.invisible" = "隐身";
+"status.autoClearTime" = "自动清除时间";
+"status.noAutoClear" = "不自动清除";
+"status.cancel" = "取消";
+"status.save" = "保存";
+"status.saving" = "正在保存...";
+"status.delete" = "删除状态";
+"status.authenticationError" = "身份验证不可用";
+
+/* MARK: - CheckInView (Fortune Grid) */
+"fortune.love" = "爱情";
+"fortune.study" = "学业";
+"fortune.work" = "事业";
+"fortune.health" = "健康";
+
+/* MARK: - Search */
+"explore.search" = "搜索帖子";
+"search.posts" = "搜索帖子";
+"search.placeholder" = "搜索...";
+"search.hint" = "输入以搜索帖子";
+
+/* MARK: - Settings */
+"panel.settings" = "设置";
+"settings.title" = "设置";
+"settings.client" = "客户端";
+"settings.hapticFeedback" = "触觉反馈";
+"settings.showTimestamps" = "显示时间戳";
+"settings.backgroundImage" = "背景图片";
+"settings.backgroundNone" = "未设置背景";
+"settings.backgroundChoose" = "选择照片";
+"settings.backgroundClear" = "清除";
+"settings.autoRefresh" = "自动刷新";
+"settings.about" = "关于";
+"settings.watchApp" = "手表应用";
+"settings.version" = "版本";
+"settings.build" = "构建";
+"settings.server" = "服务器";
+"settings.bundleId" = "Bundle ID";
+"settings.language" = "语言";
+"settings.language.system" = "跟随系统";
+"settings.accentColor" = "主题色";
+
+/* MARK: - Local Data */
+"settings.localData" = "本地数据";
+"settings.clearLocalData" = "清除本地数据";
+"settings.clearLocalData.button" = "清除";
+"settings.clearLocalData.message" = "删除此手表上缓存的聊天、表情与图片。你仍保持登录。";
+"settings.clearLocalData.done" = "本地数据已清除";

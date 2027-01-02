@@ -5,7 +5,9 @@
   "out": "build",
   "version": "5.0.0",
   "copyright": "© 2027 Solsynth",
-  "urlSchemes": ["solian"],
+  "urlSchemes": [
+    "solian"
+  ],
   "macos": {
     "signingIdentity": "Developer ID Application: JunYang Jiang (W7HPZ53V6B)",
     "infoPlist": {
@@ -15,8 +17,44 @@
   },
   "ios": {
     "infoPlist": {
-      "NSCameraUsageDescription": "Solian uses the camera for video calls.",
-      "NSMicrophoneUsageDescription": "Solian uses the microphone for voice and video calls."
+      "NSCameraUsageDescription": "Grant access to Camera will allow Solian take photo or video for your post.",
+      "NSMicrophoneUsageDescription": "Grant access to Microphone will allow Solian record audio for your post.",
+      "NSPhotoLibraryUsageDescription": "Grant access to Photo Library will allow Solian upload photo or video for your post.",
+      "NSPhotoLibraryAddUsageDescription": "Grant access to Photo Library will allow Solian download photo to album for you.",
+      "NSLocationWhenInUseUsageDescription": "Location is used to show local weather and fill in places you attach to posts.",
+      "NSLocationAlwaysAndWhenInUseUsageDescription": "Solian uses your location data to provide the location pin feature that sharing your current location with your selected friends.",
+      "NSCalendarsUsageDescription": "Grant access to Calendar help us to show Solar Calendar with your own events.",
+      "NSFaceIDUsageDescription": "Allow the Solar Network verify your ownership of the logged in account and continue your action quickly.",
+      "NFCReaderUsageDescription": "Solian uses NFC to register and manage physical NFC tags for your account.",
+      "NSSpeechRecognitionUsageDescription": "Solian uses speech recognition for Siri integration"
+    },
+    "associatedDomains": [
+      "solian.app",
+      "webcredentials:solian.app",
+      "webcredentials:api.solian.app"
+    ],
+    "backgroundModes": [
+      "fetch",
+      "audio",
+      "remote-notification",
+      "voip"
+    ],
+    "extensions": [
+      {
+        "path": "build/ios/SolianWidgetExtension.appex"
+      },
+      {
+        "path": "build/ios/SolianNotificationService.appex"
+      },
+      {
+        "path": "build/ios/SolianShareExtension.appex"
+      },
+      {
+        "path": "build/ios/SolianBroadcastExtension.appex"
+      }
+    ],
+    "watchApp": {
+      "path": "build/ios/SolianWatch.app"
     }
   },
   "updates": {
@@ -29,5 +67,16 @@
   "i18n": {
     "dir": "locales",
     "source": "en"
-  }
+  },
+  "resources": [
+    "assets/ios/sounds/SfxCall.wav",
+    "assets/ios/sounds/SfxMessage.caf",
+    "assets/ios/sounds/SfxNotification.caf",
+    "assets/ios/lproj/en.lproj",
+    "assets/ios/lproj/es.lproj",
+    "assets/ios/lproj/ja.lproj",
+    "assets/ios/lproj/ko.lproj",
+    "assets/ios/lproj/zh-Hans.lproj",
+    "assets/ios/lproj/zh-Hant.lproj"
+  ]
 }

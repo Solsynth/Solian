@@ -1,0 +1,41 @@
+/* Check In Level Names */
+"checkInResultT0" = "Gran Desventura";
+"checkInResultT1" = "Desventura";
+"checkInResultT2" = "Moderado";
+"checkInResultT3" = "Buena Fortuna";
+"checkInResultT4" = "Gran Fortuna";
+"checkInResultT5" = "Especial";
+
+/* Widget UI Strings */
+"checkIn" = "Registrar";
+"tapToCheckIn" = "Toca para registrar hoy";
+"error" = "Error";
+"openAppToRefresh" = "Abre la aplicación para actualizar";
+"loading" = "Cargando...";
+"rewardPoints" = "%d";
+"rewardExperience" = "%d EXP";
+"footer" = "Registro Solian";
+
+/* Notable Day Strings */
+"notableDayToday" = "%@ es hoy!";
+"notableDayIs" = "%@ es %@";
+"today" = "Hoy";
+
+/* Notification Widget Strings */
+"notifications" = "Notificaciones";
+"noNotifications" = "Aún no hay notificaciones";
+"tapToViewAll" = "Toca para ver todas las notificaciones";
+"justNow" = "Ahora mismo";
+"minutesAgo" = "hace %d min";
+"hoursAgo" = "hace %d hr";
+"daysAgo" = "hace %d días";
+"pleaseSignIn" = "Por favor, abre la aplicación para iniciar sesión.";
+"invalidServerConfig" = "Configuración del servidor no válida.";
+"invalidResponse" = "El servidor devolvió una respuesta no válida.";
+"httpError" = "Error del servidor (%d).";
+"decodingError" = "Error al leer los datos del servidor.";
+
+/* Post Shuffle Widget Strings */
+"noPostsAvailable" = "No hay publicaciones disponibles";
+"tapToRefresh" = "Toca para actualizar";
+"loadingPost" = "Cargando publicación...";

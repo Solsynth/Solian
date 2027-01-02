@@ -17,6 +17,9 @@ gofmt -w *.go
 go vet ./...
 go test ./... -count=1
 
+# Build the iOS app extensions and watch app before iuf on iOS
+./ios/build.sh simulator   # or: ./ios/build.sh device
+
 # Build to /tmp, never leave binaries in the repo
 go build -o /tmp/soliannext .
 
