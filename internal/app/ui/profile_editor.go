@@ -283,7 +283,7 @@ func (a *App) accountProfileEditorPage(wide func() bool) {
 							)).Children(func() {
 								av := ui.Box().Style(s.Of(s.Width(64), s.Height(64), s.NoShrink(true)))
 								av.Children(func() {
-									remoteAvatar(me.DisplayName(), network.CurrentAccountPictureURL(a.session.Server, me), iui.AvatarOptions{Size: iui.AvatarLg})
+									remoteAvatar(me.DisplayName(), network.CurrentAccountPictureURL(a.session.Server, me), iui.AvatarOptions{Size: iui.AvatarLg, Blurhash: network.CurrentAccountPictureBlurHash(me)})
 								})
 								ui.Column().Style(s.Of(s.Grow(1), s.MinWidth(0), s.Gap(8))).Children(func() {
 									ui.Row().Style(s.Of(

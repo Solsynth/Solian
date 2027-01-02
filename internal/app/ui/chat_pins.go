@@ -472,11 +472,12 @@ func (a *App) chatPinnedMessagePreview(m network.ChatMessage) {
 // avatar helper, falling back to initials when the sender is unknown.
 func (a *App) chatMessageAvatar(m network.ChatMessage, size iui.AvatarSize) ui.Element {
 	name := m.SenderName()
-	url := ""
+	url, bh := "", ""
 	if m.Sender != nil {
 		url = chatMemberPictureURL(a.session.Server, m.Sender)
+		bh = m.Sender.AvatarFile().BlurHash()
 	}
-	return remoteAvatar(name, url, iui.AvatarOptions{Size: size})
+	return remoteAvatar(name, url, iui.AvatarOptions{Size: size, Blurhash: bh})
 }
 
 // chatMessageSenderName draws the sender's account name with its marks when

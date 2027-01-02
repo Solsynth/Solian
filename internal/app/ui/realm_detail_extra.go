@@ -930,7 +930,7 @@ func (e *realmDetailExtras) leaderboardRow(rank int, entry network.RealmBoostLea
 			s.Width(36), s.Height(36), s.Radius(18), s.Overflow(s.Clip), s.NoShrink(true),
 		)).Children(func() {
 			if entry.Account != nil {
-				remoteAvatar(name, network.AccountPictureURL(e.a.session.Server, entry.Account), iui.AvatarOptions{Size: iui.AvatarMd})
+				remoteAvatar(name, network.AccountPictureURL(e.a.session.Server, entry.Account), iui.AvatarOptions{Size: iui.AvatarMd, Blurhash: network.AccountPictureBlurHash(entry.Account)})
 			} else {
 				iui.UserAvatar("?", nil, iui.AvatarOptions{Size: iui.AvatarMd})
 			}

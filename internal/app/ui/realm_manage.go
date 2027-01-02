@@ -697,7 +697,7 @@ func (a *App) realmManagePage(slug string, wide func() bool) {
 				)).Children(func() {
 					av := ui.Box().Style(s.Of(s.Width(56), s.Height(56), s.NoShrink(true)))
 					av.Children(func() {
-						remoteAvatar(r.DisplayName(), network.RealmPictureURL(a.session.Server, &r), iui.AvatarOptions{Size: iui.AvatarLg})
+						remoteAvatar(r.DisplayName(), network.RealmPictureURL(a.session.Server, &r), iui.AvatarOptions{Size: iui.AvatarLg, Blurhash: network.RealmPictureBlurHash(&r)})
 					})
 					ui.Column().Style(s.Of(s.Grow(1), s.MinWidth(0), s.Gap(8))).Children(func() {
 						ui.Row().Style(s.Of(s.Direction(s.Horizontal), s.Wrap(true), s.Gap(8))).Children(func() {
@@ -811,7 +811,7 @@ func (a *App) realmManagePage(slug string, wide func() bool) {
 			)).Children(func() {
 				av := ui.Box().Style(s.Of(s.Width(36), s.Height(36), s.NoShrink(true)))
 				av.Children(func() {
-					remoteAvatar(display, network.AccountPictureURL(a.session.Server, m.Account), iui.AvatarOptions{Size: iui.AvatarSm})
+					remoteAvatar(display, network.AccountPictureURL(a.session.Server, m.Account), iui.AvatarOptions{Size: iui.AvatarSm, Blurhash: network.AccountPictureBlurHash(m.Account)})
 				})
 				ui.Column().Style(s.Of(s.Grow(1), s.MinWidth(0), s.Gap(3))).Children(func() {
 					ui.Row().Style(s.Of(
@@ -1185,7 +1185,7 @@ func (a *App) realmManagePage(slug string, wide func() bool) {
 								)).Children(func() {
 									av := ui.Box().Style(s.Of(s.Width(44), s.Height(44), s.NoShrink(true)))
 									av.Children(func() {
-										remoteAvatar(r.DisplayName(), network.RealmPictureURL(a.session.Server, &r), iui.AvatarOptions{Size: iui.AvatarLg})
+										remoteAvatar(r.DisplayName(), network.RealmPictureURL(a.session.Server, &r), iui.AvatarOptions{Size: iui.AvatarLg, Blurhash: network.RealmPictureBlurHash(&r)})
 									})
 									ui.Column().Style(s.Of(s.Grow(1), s.MinWidth(0), s.Gap(3))).Children(func() {
 										ui.Row().Style(s.Of(

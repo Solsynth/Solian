@@ -532,7 +532,7 @@ func (t *timeline) friendTile(f FriendEntry) {
 			}
 			iui.AvatarWithStatus(func() {
 				ui.Box().Style(s.Of(s.Width(44), s.Height(44), s.Radius(22), s.Overflow(s.Clip))).Children(func() {
-					remoteAvatar(name, network.PublisherAvatarURL(t.owner.session.Server, pub), iui.AvatarOptions{Size: iui.AvatarLg})
+					remoteAvatar(name, network.PublisherAvatarURL(t.owner.session.Server, pub), iui.AvatarOptions{Size: iui.AvatarLg, Blurhash: network.PublisherAvatarBlurHash(pub)})
 				})
 			}, iui.AvatarStatusOptions{
 				Size: 44, Color: dotColor, BadgeSize: 13, Right: -2, Bottom: -2,
@@ -549,8 +549,9 @@ func (t *timeline) friendTile(f FriendEntry) {
 	})
 }
 
-// remoteAvatar shows the picture at url over the IslandUI initials avatar,
-// keeping the initials until the picture lands. The caller sizes the box.
+// remoteAvatar shows the picture at url inside the IslandUI avatar. When url
+// is set and the picture is still loading, it shows Blurhash (or the avatar
+// fill) instead of initials; initials only show when no picture URL exists.
 func remoteAvatar(name, url string, opts iui.AvatarOptions) ui.Element {
 	host := ui.Box().Style(s.Of(
 		s.Width(s.Fill), s.Height(s.Fill), s.Align(s.Center), s.Justify(s.Center),
@@ -568,7 +569,11 @@ func remoteAvatar(name, url string, opts iui.AvatarOptions) ui.Element {
 					bm = b
 				}
 			}
-			iui.UserAvatar(name, bm, opts)
+			cur := opts
+			if bm == nil {
+				cur.Loading = true
+			}
+			iui.UserAvatar(name, bm, cur)
 		})
 	})
 	return host

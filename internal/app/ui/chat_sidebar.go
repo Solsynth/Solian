@@ -250,7 +250,7 @@ func (a *App) chatWorkspaceRail(st *chatStore) {
 								}
 							})
 							btn.Children(func() {
-								remoteAvatar(title, chatFileURL(a.session.Server, pic), iui.AvatarOptions{SizePx: chatRailIconSize})
+								remoteAvatar(title, chatFileURL(a.session.Server, pic), iui.AvatarOptions{SizePx: chatRailIconSize, Blurhash: pic.BlurHash()})
 							})
 						})
 					},
@@ -441,7 +441,8 @@ func (a *App) chatGroupFolderMosaic(group network.ChatGroup, rooms []network.Cha
 		}
 		rm := rooms[idx]
 		title := rm.TitleFor(myID)
-		avatarURL := chatFileURL(a.session.Server, rm.AvatarFile(myID))
+		avatarFile := rm.AvatarFile(myID)
+		avatarURL := chatFileURL(a.session.Server, avatarFile)
 		dot := ui.Box().Style(s.Of(
 			s.Width(16), s.Height(16), s.NoShrink(true),
 			s.Radius(iui.RadiusCapsule), s.Overflow(s.Clip),
@@ -452,6 +453,7 @@ func (a *App) chatGroupFolderMosaic(group network.ChatGroup, rooms []network.Cha
 			if avatarURL != "" {
 				netimage.Image(avatarURL, netimage.Options{
 					Placeholder: iui.PrimaryContainer, Fit: ui.Cover, MaxSide: 48,
+					Blurhash: avatarFile.BlurHash(),
 				}).Style(s.Of(s.Width(16), s.Height(16)))
 				return
 			}
@@ -807,7 +809,7 @@ func (a *App) chatRealmHeader(realm *network.Realm, title string, roomCount int)
 				s.Background(s.RGBA(12, 12, 16, 0.58)),
 			)).Children(func() {
 				ui.Box().Style(s.Of(s.Width(26), s.Height(26), s.NoShrink(true))).Children(func() {
-					remoteAvatar(title, chatFileURL(a.session.Server, realm.Picture), iui.AvatarOptions{SizePx: 26})
+					remoteAvatar(title, chatFileURL(a.session.Server, realm.Picture), iui.AvatarOptions{SizePx: 26, Blurhash: realm.Picture.BlurHash()})
 				})
 				ui.Text(title).Style(s.Of(
 					s.Grow(1), s.MinWidth(0), s.Font(iui.FontSans), s.FontSize(14.5),
@@ -847,7 +849,7 @@ func (a *App) chatRealmHeader(realm *network.Realm, title string, roomCount int)
 				pic = realm.Picture
 			}
 			ui.Box().Style(s.Of(s.Width(32), s.Height(32), s.NoShrink(true))).Children(func() {
-				remoteAvatar(title, chatFileURL(a.session.Server, pic), iui.AvatarOptions{SizePx: 32})
+				remoteAvatar(title, chatFileURL(a.session.Server, pic), iui.AvatarOptions{SizePx: 32, Blurhash: pic.BlurHash()})
 			})
 			ui.Column().Style(s.Of(s.Grow(1), s.MinWidth(0), s.Gap(1))).Children(func() {
 				ui.Text(title).Style(s.Of(

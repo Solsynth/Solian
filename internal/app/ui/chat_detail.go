@@ -176,7 +176,7 @@ func (a *App) chatRoomOverlays(st *chatStore) {
 					btn.Children(func() {
 						av := ui.Box().Style(s.Of(s.Width(32), s.Height(32), s.NoShrink(true)))
 						av.Children(func() {
-							remoteAvatar(acc.Name, network.AccountPictureURL(a.session.Server, &acc), iui.AvatarOptions{Size: iui.AvatarXs})
+							remoteAvatar(acc.Name, network.AccountPictureURL(a.session.Server, &acc), iui.AvatarOptions{Size: iui.AvatarXs, Blurhash: network.AccountPictureBlurHash(&acc)})
 						})
 						ui.Column().Style(s.Of(s.Grow(1), s.MinWidth(0), s.Gap(1))).Children(func() {
 							ui.Text(acc.DisplayName()).Style(s.Of(
@@ -386,7 +386,7 @@ func (a *App) chatRoomMemberRow(st *chatStore, room network.ChatRoom, member net
 			dotColor = iui.Online
 		}
 		iui.AvatarWithStatus(func() {
-			remoteAvatar(member.DisplayName(), chatMemberPictureURL(a.session.Server, &member), iui.AvatarOptions{SizePx: 32})
+			remoteAvatar(member.DisplayName(), chatMemberPictureURL(a.session.Server, &member), iui.AvatarOptions{SizePx: 32, Blurhash: member.AvatarFile().BlurHash()})
 		}, iui.AvatarStatusOptions{
 			Size: 32, Color: dotColor, BadgeSize: 9, Right: -1, Bottom: -1,
 		})

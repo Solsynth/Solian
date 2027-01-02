@@ -46,7 +46,7 @@ func (a *App) chatDirectDialog(st *chatStore, c *ui.Context) {
 					btn.Children(func() {
 						av := ui.Box().Style(s.Of(s.Width(32), s.Height(32), s.NoShrink(true)))
 						av.Children(func() {
-							remoteAvatar(acc.Name, network.AccountPictureURL(a.session.Server, &acc), iui.AvatarOptions{Size: iui.AvatarXs})
+							remoteAvatar(acc.Name, network.AccountPictureURL(a.session.Server, &acc), iui.AvatarOptions{Size: iui.AvatarXs, Blurhash: network.AccountPictureBlurHash(&acc)})
 						})
 						ui.Column().Style(s.Of(s.Grow(1), s.MinWidth(0), s.Gap(1))).Children(func() {
 							ui.Text(acc.DisplayName()).Style(s.Of(

@@ -473,9 +473,28 @@ type ActivityPub struct {
 
 // File is a drive file reference as posts and publishers carry it.
 type File struct {
-	ID   string `json:"id"`
-	Name string `json:"name"`
-	URL  string `json:"url"`
+	ID       string         `json:"id"`
+	Name     string         `json:"name"`
+	URL      string         `json:"url"`
+	Blurhash string         `json:"blurhash"`
+	FileMeta map[string]any `json:"file_meta"`
+}
+
+// BlurHash is the file's BlurHash placeholder, from the server's field or
+// from file_meta.
+func (f *File) BlurHash() string {
+	if f == nil {
+		return ""
+	}
+	if h := strings.TrimSpace(f.Blurhash); h != "" {
+		return h
+	}
+	for _, key := range []string{"blurhash", "blur"} {
+		if h, ok := f.FileMeta[key].(string); ok && strings.TrimSpace(h) != "" {
+			return strings.TrimSpace(h)
+		}
+	}
+	return ""
 }
 
 // Attachment is a file attached to a post.

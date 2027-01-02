@@ -1038,6 +1038,7 @@ func (a *App) avatar(p *network.Publisher, size float32) {
 	opts := iui.AvatarOptions{SizePx: size}
 	holder := ui.Box().Style(s.Of(s.Width(size), s.Height(size), s.NoShrink(true)))
 	holder.Children(func() {
+		opts.Blurhash = network.PublisherAvatarBlurHash(p)
 		remoteAvatar(name, network.PublisherAvatarURL(a.session.Server, p), opts)
 	})
 }

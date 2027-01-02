@@ -277,12 +277,14 @@ func (a *App) chatReactionHistoryContent(
 			for _, item := range items {
 				r := item
 				name := locales.UnknownPublisher()
-				avatarURL := ""
+				avatarURL, avatarBH := "", ""
 				if r.Sender != nil {
 					if dn := r.Sender.DisplayName(); dn != "" {
 						name = dn
 					}
-					avatarURL = chatFileURL(a.session.Server, r.Sender.AvatarFile())
+					pic := r.Sender.AvatarFile()
+					avatarURL = chatFileURL(a.session.Server, pic)
+					avatarBH = pic.BlurHash()
 				}
 				row := ui.Row().Style(s.Of(
 					s.Direction(s.Horizontal), s.Width(s.Fill), s.Align(s.Center),
@@ -291,7 +293,7 @@ func (a *App) chatReactionHistoryContent(
 				))
 				row.Children(func() {
 					ui.Box().Style(s.Of(s.Width(36), s.Height(36), s.NoShrink(true))).Children(func() {
-						remoteAvatar(name, avatarURL, iui.AvatarOptions{Size: iui.AvatarMd})
+						remoteAvatar(name, avatarURL, iui.AvatarOptions{Size: iui.AvatarMd, Blurhash: avatarBH})
 					})
 					ui.Column().Style(s.Of(s.Grow(1), s.MinWidth(0), s.Gap(2))).Children(func() {
 						ui.Text(name).Style(s.Of(

@@ -718,7 +718,7 @@ func (a *App) searchAccountCard(acc network.Account) {
 	card.OnClick(func() { a.openAccount(acc.Name) })
 	card.Children(func() {
 		ui.Box().Style(s.Of(s.Width(44), s.Height(44), s.NoShrink(true))).Children(func() {
-			remoteAvatar(display, avatarURL, iui.AvatarOptions{Size: 44})
+			remoteAvatar(display, avatarURL, iui.AvatarOptions{Size: 44, Blurhash: network.AccountPictureBlurHash(&acc)})
 		})
 		ui.Column().Style(s.Of(s.Grow(1), s.MinWidth(0), s.Gap(2))).Children(func() {
 			ui.Row().Style(s.Of(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(6), s.MinWidth(0))).Children(func() {
@@ -764,7 +764,7 @@ func (a *App) searchPublisherCard(pub network.PublisherProfile) {
 	})
 	card.Children(func() {
 		ui.Box().Style(s.Of(s.Width(44), s.Height(44), s.NoShrink(true))).Children(func() {
-			remoteAvatar(display, avatarURL, iui.AvatarOptions{Size: 44})
+			remoteAvatar(display, avatarURL, iui.AvatarOptions{Size: 44, Blurhash: pub.Picture.BlurHash()})
 			badgeIcon := icons.MaterialPerson
 			if pub.IsOrganization() {
 				badgeIcon = icons.MaterialGroup
@@ -821,7 +821,7 @@ func (a *App) searchFediverseCard(actor network.PublisherProfile) {
 	card.OnClick(func() { a.openFediverseActor(actor.ID) })
 	card.Children(func() {
 		ui.Box().Style(s.Of(s.Width(44), s.Height(44), s.NoShrink(true))).Children(func() {
-			remoteAvatar(display, avatarURL, iui.AvatarOptions{Size: 44})
+			remoteAvatar(display, avatarURL, iui.AvatarOptions{Size: 44, Blurhash: actor.Picture.BlurHash()})
 			ui.Box().Style(s.Of(
 				s.Position(s.Absolute), s.Right(-2), s.Bottom(-2),
 				s.Width(18), s.Height(18), s.Radius(iui.RadiusCapsule),

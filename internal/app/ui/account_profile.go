@@ -2624,7 +2624,7 @@ func (st *accountProfileState) boardPublishersWidget() {
 		row.Children(func() {
 			av := ui.Box().Style(s.Of(s.Width(36), s.Height(36), s.NoShrink(true)))
 			av.Children(func() {
-				remoteAvatar(name, network.PublisherAvatarURL(st.server, &pub), iui.AvatarOptions{Size: iui.AvatarSm})
+				remoteAvatar(name, network.PublisherAvatarURL(st.server, &pub), iui.AvatarOptions{Size: iui.AvatarSm, Blurhash: network.PublisherAvatarBlurHash(&pub)})
 			})
 			ui.Column().Style(s.Of(s.Grow(1), s.MinWidth(0), s.Gap(1))).Children(func() {
 				ui.Text(name).Style(s.Of(

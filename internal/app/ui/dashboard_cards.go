@@ -605,7 +605,7 @@ func (a *App) dashFriendsCard(st *dashboardState) {
 									dotColor = iui.Online
 								}
 								iui.AvatarWithStatus(func() {
-									remoteAvatar(name, picURL, iui.AvatarOptions{SizePx: 60})
+									remoteAvatar(name, picURL, iui.AvatarOptions{SizePx: 60, Blurhash: network.AccountPictureBlurHash(&f.Account)})
 								}, iui.AvatarStatusOptions{Size: 60, Color: dotColor, BadgeSize: 14})
 								accountNameForAccount(&f.Account, name, s.Of(
 									s.Font(iui.FontSans), s.FontSize(12), s.FontWeight(s.Medium),

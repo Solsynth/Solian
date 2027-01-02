@@ -674,8 +674,9 @@ func (a *App) accountNavItem(active bool) iui.RailItem {
 	if me != nil {
 		name := me.DisplayName()
 		avatarURL := network.CurrentAccountPictureURL(a.session.Server, me)
+		avatarBH := network.CurrentAccountPictureBlurHash(me)
 		item.Custom = func(bool) ui.Element {
-			return remoteAvatar(name, avatarURL, iui.AvatarOptions{SizePx: 21})
+			return remoteAvatar(name, avatarURL, iui.AvatarOptions{SizePx: 21, Blurhash: avatarBH})
 		}
 	}
 	return item
@@ -899,7 +900,7 @@ func (a *App) navigationDrawerHeader() {
 					if me != nil {
 						avatarURL := network.CurrentAccountPictureURL(a.session.Server, me)
 						ui.Box().Style(s.Of(s.Width(36), s.Height(36), s.NoShrink(true))).Children(func() {
-							remoteAvatar(me.DisplayName(), avatarURL, iui.AvatarOptions{Size: iui.AvatarMd})
+							remoteAvatar(me.DisplayName(), avatarURL, iui.AvatarOptions{Size: iui.AvatarMd, Blurhash: network.CurrentAccountPictureBlurHash(me)})
 						})
 					} else {
 						icon := iui.LoginIcon

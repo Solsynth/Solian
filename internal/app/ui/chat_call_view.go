@@ -535,7 +535,7 @@ func (v *chatCallView) inviteDialog() {
 					row.Children(func() {
 						av := ui.Box().Style(s.Of(s.Width(32), s.Height(32), s.NoShrink(true)))
 						av.Children(func() {
-							remoteAvatar(name, chatMemberPictureURL(v.app.session.Server, &member), iui.AvatarOptions{Size: iui.AvatarXs})
+							remoteAvatar(name, chatMemberPictureURL(v.app.session.Server, &member), iui.AvatarOptions{Size: iui.AvatarXs, Blurhash: member.AvatarFile().BlurHash()})
 						})
 						ui.Column().Style(s.Of(s.Grow(1), s.MinWidth(0), s.Gap(1))).Children(func() {
 							ui.Row().Style(s.Of(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(6))).Children(func() {

@@ -1269,7 +1269,7 @@ func (a *App) publisherProfileAvatar(prof network.PublisherProfile, size float32
 	}
 	box.Children(func() {
 		remoteAvatar(prof.DisplayName(), network.PublisherAvatarURL(a.session.Server, &prof.Publisher), iui.AvatarOptions{
-			Size: iui.AvatarLg, Square: prof.IsOrganization(),
+			Size: iui.AvatarLg, Square: prof.IsOrganization(), Blurhash: network.PublisherAvatarBlurHash(&prof.Publisher),
 		})
 	})
 }

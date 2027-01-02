@@ -438,7 +438,7 @@ func (a *App) dashboardFriendsModal(st *dashboardState) {
 							dotColor = iui.Online
 						}
 						iui.AvatarWithStatus(func() {
-							remoteAvatar(name, picURL, iui.AvatarOptions{SizePx: 40})
+							remoteAvatar(name, picURL, iui.AvatarOptions{SizePx: 40, Blurhash: network.AccountPictureBlurHash(&f.Account)})
 						}, iui.AvatarStatusOptions{Size: 40, Color: dotColor, BadgeSize: 10})
 						ui.Column().Style(s.Of(s.Grow(1), s.MinWidth(0), s.Gap(2))).Children(func() {
 							accountNameForAccount(&f.Account, name, s.Of(

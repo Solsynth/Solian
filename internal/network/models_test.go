@@ -108,3 +108,22 @@ func TestAttachmentBlurHash(t *testing.T) {
 		t.Errorf("empty BlurHash = %q", got)
 	}
 }
+
+func TestFileBlurHash(t *testing.T) {
+	var nilFile *File
+	if got := nilFile.BlurHash(); got != "" {
+		t.Errorf("nil File BlurHash = %q", got)
+	}
+	if got := (&File{Blurhash: "  L6PZf  "}).BlurHash(); got != "L6PZf" {
+		t.Errorf("direct File BlurHash = %q", got)
+	}
+	if got := (&File{FileMeta: map[string]any{"blurhash": "LAB", "blur": "OTHER"}}).BlurHash(); got != "LAB" {
+		t.Errorf("file_meta blurhash = %q", got)
+	}
+	if got := (&File{FileMeta: map[string]any{"blur": "OTHER"}}).BlurHash(); got != "OTHER" {
+		t.Errorf("file_meta blur fallback = %q", got)
+	}
+	if got := (&File{}).BlurHash(); got != "" {
+		t.Errorf("empty File BlurHash = %q", got)
+	}
+}

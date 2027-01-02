@@ -495,7 +495,7 @@ func (t *timeline) realmEventCard(payload servicePayload) {
 			))
 			if picURL := network.RealmPictureURL(t.owner.session.Server, &realm); picURL != "" {
 				avatar.Children(func() {
-					remoteAvatar(name, picURL, iui.AvatarOptions{Size: iui.AvatarMd})
+					remoteAvatar(name, picURL, iui.AvatarOptions{Size: iui.AvatarMd, Blurhash: network.RealmPictureBlurHash(&realm)})
 				})
 			} else {
 				avatar.Children(func() {

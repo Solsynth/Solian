@@ -164,12 +164,13 @@ func onlineMemberInRoom(st *chatStore, room network.ChatRoom, myID, accountID st
 // the member is currently online in the room.
 func (a *App) chatMemberAvatar(st *chatStore, room network.ChatRoom, myID, accountID, name string, pic *network.File, px float32) {
 	url := chatFileURL(a.session.Server, pic)
+	opts := iui.AvatarOptions{SizePx: px, Blurhash: pic.BlurHash()}
 	if !onlineMemberInRoom(st, room, myID, accountID) {
-		remoteAvatar(name, url, iui.AvatarOptions{SizePx: px})
+		remoteAvatar(name, url, opts)
 		return
 	}
 	iui.AvatarWithStatus(func() {
-		remoteAvatar(name, url, iui.AvatarOptions{SizePx: px})
+		remoteAvatar(name, url, opts)
 	}, iui.AvatarStatusOptions{
 		Size: px, Color: iui.Online, BadgeSize: 10, Right: -1, Bottom: -1,
 	})
@@ -546,10 +547,11 @@ func (a *App) chatRoomAvatarPx(room network.ChatRoom, myID string, px float32, s
 		return
 	}
 	title := room.TitleFor(myID)
-	avatarURL := chatFileURL(a.session.Server, room.AvatarFile(myID))
+	avatarFile := room.AvatarFile(myID)
+	avatarURL := chatFileURL(a.session.Server, avatarFile)
 	box := ui.Box().Style(s.Of(s.Width(px), s.Height(px), s.NoShrink(true)))
 	box.Children(func() {
-		remoteAvatar(title, avatarURL, iui.AvatarOptions{SizePx: px})
+		remoteAvatar(title, avatarURL, iui.AvatarOptions{SizePx: px, Blurhash: avatarFile.BlurHash()})
 		if showRealmOverlay && room.Realm != nil {
 			realmURL := chatFileURL(a.session.Server, room.Realm.Picture)
 			ui.Box().Style(s.Of(
@@ -557,7 +559,7 @@ func (a *App) chatRoomAvatarPx(room network.ChatRoom, myID string, px float32, s
 				s.Width(20), s.Height(20), s.Radius(iui.RadiusCapsule),
 				s.Background(iui.FrameBg), s.Overflow(s.Clip),
 			)).Children(func() {
-				remoteAvatar(room.Realm.DisplayName(), realmURL, iui.AvatarOptions{Size: iui.AvatarXs})
+				remoteAvatar(room.Realm.DisplayName(), realmURL, iui.AvatarOptions{Size: iui.AvatarXs, Blurhash: room.Realm.Picture.BlurHash()})
 			})
 		}
 	})
@@ -567,9 +569,10 @@ func (a *App) chatRoomAvatarPx(room network.ChatRoom, myID string, px float32, s
 // and overhanging the avatar box by overhang on the right and bottom.
 func (a *App) chatRoomAvatarStatus(room network.ChatRoom, myID string, px, dotPx, overhang float32) {
 	title := room.TitleFor(myID)
-	avatarURL := chatFileURL(a.session.Server, room.AvatarFile(myID))
+	avatarFile := room.AvatarFile(myID)
+	avatarURL := chatFileURL(a.session.Server, avatarFile)
 	iui.AvatarWithStatus(func() {
-		remoteAvatar(title, avatarURL, iui.AvatarOptions{SizePx: px})
+		remoteAvatar(title, avatarURL, iui.AvatarOptions{SizePx: px, Blurhash: avatarFile.BlurHash()})
 	}, iui.AvatarStatusOptions{
 		Size: px, Color: iui.Online, BadgeSize: dotPx,
 		Right: -overhang, Bottom: -overhang,
@@ -2136,7 +2139,7 @@ func (a *App) chatUploadingPlaceholders(st *chatStore, roomID string) {
 				)).Children(func() {
 					ui.Dynamic(func() {
 						act := item.Get()
-						remoteAvatar(act.senderName(), chatFileURL(a.session.Server, act.sender.AvatarFile()), iui.AvatarOptions{Size: iui.AvatarMd})
+						remoteAvatar(act.senderName(), chatFileURL(a.session.Server, act.sender.AvatarFile()), iui.AvatarOptions{Size: iui.AvatarMd, Blurhash: act.sender.AvatarFile().BlurHash()})
 					})
 
 					bubble := iui.ChatBubble(iui.ChatBubbleOptions{
@@ -2321,6 +2324,7 @@ func (a *App) chatReadReceiptAvatars(roomID string, readers []network.ChatMember
 		}
 		name := m.DisplayName()
 		url := chatFileURL(a.session.Server, m.AvatarFile())
+		bh := m.AvatarFile().BlurHash()
 		ui.Box().Style(s.Of(
 			s.MarginLeft(ml), s.Width(avatarPx), s.Height(avatarPx),
 			s.Radius(avatarPx/2), s.Overflow(s.Clip), s.NoShrink(true),
@@ -2338,7 +2342,7 @@ func (a *App) chatReadReceiptAvatars(roomID string, readers []network.ChatMember
 			s.Enter(s.Opacity(0), s.Scale(0.45)),
 			s.Exit(s.Opacity(0), s.Scale(0.45)),
 		)).Tooltip(tip).Children(func() {
-			remoteAvatar(name, url, iui.AvatarOptions{SizePx: avatarPx})
+			remoteAvatar(name, url, iui.AvatarOptions{SizePx: avatarPx, Blurhash: bh})
 		})
 	}
 	if extra > 0 {

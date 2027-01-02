@@ -90,7 +90,9 @@ func (t *timeline) accountAvatarEl(a *network.Account, size float32) ui.Element 
 		name = "User"
 	}
 	url := network.AccountPictureURL(t.owner.session.Server, a)
-	box.Children(func() { remoteAvatar(name, url, avatarOptionsFor(size)) })
+	opts := avatarOptionsFor(size)
+	opts.Blurhash = network.AccountPictureBlurHash(a)
+	box.Children(func() { remoteAvatar(name, url, opts) })
 	return box
 }
 

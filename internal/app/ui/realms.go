@@ -197,7 +197,7 @@ func (a *App) realmListCard(r network.Realm) {
 				s.Overflow(s.Clip), s.Background(iui.CardBg),
 			))
 			avatar.Children(func() {
-				remoteAvatar(name, network.RealmPictureURL(a.session.Server, &r), iui.AvatarOptions{Size: iui.AvatarLg})
+				remoteAvatar(name, network.RealmPictureURL(a.session.Server, &r), iui.AvatarOptions{Size: iui.AvatarLg, Blurhash: network.RealmPictureBlurHash(&r)})
 			})
 		})
 
@@ -245,7 +245,7 @@ func (a *App) realmTile(r network.Realm, bg s.Color) {
 	row.OnClick(func() { a.openRealm(r) })
 	row.Children(func() {
 		ui.Box().Style(s.Of(s.Width(40), s.Height(40), s.Radius(20), s.Overflow(s.Clip), s.NoShrink(true))).Children(func() {
-			remoteAvatar(name, network.RealmPictureURL(a.session.Server, &r), iui.AvatarOptions{Size: iui.AvatarLg})
+			remoteAvatar(name, network.RealmPictureURL(a.session.Server, &r), iui.AvatarOptions{Size: iui.AvatarLg, Blurhash: network.RealmPictureBlurHash(&r)})
 		})
 		ui.Column().Style(s.Of(s.Grow(1), s.MinWidth(0), s.Gap(2))).Children(func() {
 			ui.Row().Style(s.Of(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(6))).Children(func() {
@@ -446,7 +446,7 @@ func (a *App) realmDetailPage(initial network.Realm, wide func() bool) {
 						ui.Column().Style(s.Of(s.Width(s.Fill), s.Padding(16), s.Gap(10))).Children(func() {
 							ui.Row().Style(s.Of(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(12))).Children(func() {
 								ui.Box().Style(s.Of(s.Width(48), s.Height(48), s.Radius(24), s.Overflow(s.Clip), s.NoShrink(true))).Children(func() {
-									remoteAvatar(r.DisplayName(), network.RealmPictureURL(a.session.Server, &r), iui.AvatarOptions{Size: iui.AvatarLg})
+									remoteAvatar(r.DisplayName(), network.RealmPictureURL(a.session.Server, &r), iui.AvatarOptions{Size: iui.AvatarLg, Blurhash: network.RealmPictureBlurHash(&r)})
 								})
 								ui.Column().Style(s.Of(s.Grow(1), s.MinWidth(0), s.Gap(4))).Children(func() {
 									ui.Text(r.DisplayName()).Style(s.Of(

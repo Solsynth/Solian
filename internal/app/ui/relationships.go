@@ -509,7 +509,7 @@ func (a *App) relationshipsPage(wide func() bool) {
 							btn.Children(func() {
 								av := ui.Box().Style(s.Of(s.Width(36), s.Height(36), s.NoShrink(true)))
 								av.Children(func() {
-									remoteAvatar(acc.Name, network.AccountPictureURL(a.session.Server, &acc), iui.AvatarOptions{Size: iui.AvatarSm})
+									remoteAvatar(acc.Name, network.AccountPictureURL(a.session.Server, &acc), iui.AvatarOptions{Size: iui.AvatarSm, Blurhash: network.AccountPictureBlurHash(&acc)})
 								})
 								ui.Column().Style(s.Of(s.Grow(1), s.MinWidth(0), s.Gap(1))).Children(func() {
 									ui.Text(acc.DisplayName()).Style(s.Of(
@@ -756,11 +756,12 @@ func (a *App) relationshipRow(rel network.Relationship, myID string, act *relati
 	row.Children(func() {
 		av := ui.Box().Style(s.Of(s.Width(44), s.Height(44), s.NoShrink(true)))
 		av.Children(func() {
-			url := ""
+			url, bh := "", ""
 			if acc != nil {
 				url = network.AccountPictureURL(a.session.Server, acc)
+				bh = network.AccountPictureBlurHash(acc)
 			}
-			remoteAvatar(name, url, iui.AvatarOptions{Size: iui.AvatarMd})
+			remoteAvatar(name, url, iui.AvatarOptions{Size: iui.AvatarMd, Blurhash: bh})
 		})
 		ui.Column().Style(s.Of(s.Grow(1), s.MinWidth(0), s.Gap(3))).Children(func() {
 			ui.Row().Style(s.Of(

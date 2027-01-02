@@ -508,7 +508,7 @@ func (a *App) punishmentCard(c *ui.Context, now time.Time, p network.Punishment)
 			)).Children(func() {
 				av := ui.Box().Style(s.Of(s.Width(24), s.Height(24), s.NoShrink(true)))
 				av.Children(func() {
-					remoteAvatar(p.Creator.DisplayName(), network.AccountPictureURL(a.session.Server, p.Creator), iui.AvatarOptions{Size: iui.AvatarXs})
+					remoteAvatar(p.Creator.DisplayName(), network.AccountPictureURL(a.session.Server, p.Creator), iui.AvatarOptions{Size: iui.AvatarXs, Blurhash: network.AccountPictureBlurHash(p.Creator)})
 				})
 				ui.Text(locales.PunishmentFrom(p.Creator.DisplayName())).Style(s.Of(
 					s.Font(iui.FontSans), s.FontSize(12), s.TextColor(iui.Primary),

@@ -29,6 +29,14 @@ func PublisherAvatarURL(server string, p *Publisher) string {
 	return FileURL(server, p.Picture.ID, p.Picture.URL)
 }
 
+// PublisherAvatarBlurHash returns the BlurHash placeholder for a publisher's avatar.
+func PublisherAvatarBlurHash(p *Publisher) string {
+	if p == nil {
+		return ""
+	}
+	return p.Picture.BlurHash()
+}
+
 // PostWebURL is a post's address on the web.
 func PostWebURL(p Post) string {
 	return "https://solian.app/posts/" + p.ID
@@ -53,6 +61,14 @@ func AccountPictureURL(server string, a *Account) string {
 	return FileURL(server, a.Profile.Picture.ID, a.Profile.Picture.URL)
 }
 
+// AccountPictureBlurHash returns the BlurHash placeholder for an account's picture.
+func AccountPictureBlurHash(a *Account) string {
+	if a == nil || a.Profile == nil {
+		return ""
+	}
+	return a.Profile.Picture.BlurHash()
+}
+
 // AccountBackgroundURL resolves an account snapshot's profile background.
 func AccountBackgroundURL(server string, a *Account) string {
 	if a == nil || a.Profile == nil || a.Profile.Background == nil {
@@ -69,6 +85,14 @@ func CurrentAccountPictureURL(server string, a *CurrentAccount) string {
 	return FileURL(server, a.Profile.Picture.ID, a.Profile.Picture.URL)
 }
 
+// CurrentAccountPictureBlurHash returns the BlurHash placeholder for the signed-in account's picture.
+func CurrentAccountPictureBlurHash(a *CurrentAccount) string {
+	if a == nil || a.Profile == nil {
+		return ""
+	}
+	return a.Profile.Picture.BlurHash()
+}
+
 // CurrentAccountBackgroundURL resolves the signed-in account's profile background.
 func CurrentAccountBackgroundURL(server string, a *CurrentAccount) string {
 	if a == nil || a.Profile == nil || a.Profile.Background == nil {
@@ -83,6 +107,14 @@ func RealmPictureURL(server string, r *Realm) string {
 		return ""
 	}
 	return FileURL(server, r.Picture.ID, r.Picture.URL)
+}
+
+// RealmPictureBlurHash returns the BlurHash placeholder for a realm's picture.
+func RealmPictureBlurHash(r *Realm) string {
+	if r == nil {
+		return ""
+	}
+	return r.Picture.BlurHash()
 }
 
 // RealmBackgroundURL resolves a realm's banner background to the URL that serves it.

@@ -790,15 +790,17 @@ func (a *App) reactionWhoContent(
 			for _, item := range items {
 				r := item
 				name := locales.UnknownPublisher()
-				avatarURL := ""
+				avatarURL, avatarBH := "", ""
 				if r.Publisher != nil {
 					name = r.Publisher.DisplayName()
 					avatarURL = network.PublisherAvatarURL(a.session.Server, r.Publisher)
+					avatarBH = network.PublisherAvatarBlurHash(r.Publisher)
 				} else if r.Account != nil {
 					if dn := r.Account.DisplayName(); dn != "" {
 						name = dn
 					}
 					avatarURL = network.AccountPictureURL(a.session.Server, r.Account)
+					avatarBH = network.AccountPictureBlurHash(r.Account)
 				}
 
 				row := ui.Row().Style(s.Of(
@@ -808,7 +810,7 @@ func (a *App) reactionWhoContent(
 				))
 				row.Children(func() {
 					ui.Box().Style(s.Of(s.Width(36), s.Height(36), s.NoShrink(true))).Children(func() {
-						remoteAvatar(name, avatarURL, iui.AvatarOptions{Size: iui.AvatarMd})
+						remoteAvatar(name, avatarURL, iui.AvatarOptions{Size: iui.AvatarMd, Blurhash: avatarBH})
 					})
 					ui.Column().Style(s.Of(s.Grow(1), s.MinWidth(0), s.Gap(2))).Children(func() {
 						ui.Text(name).Style(s.Of(
