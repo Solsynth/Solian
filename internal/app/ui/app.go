@@ -478,6 +478,7 @@ func (a *App) ensureChatStore(c *ui.Context, cs ChatSource) *chatStore {
 // resetChatStore closes the shared chat store and optionally deletes its
 // on-disk cache (sign-out, server switch, manual clear cache).
 func (a *App) resetChatStore(removeCache bool) {
+	dbPath := a.chatDBPath()
 	if st := a.chat; st != nil {
 		a.chat = nil
 		if a.shell != nil && a.shell.activeChat == st {
@@ -495,6 +496,7 @@ func (a *App) resetChatStore(removeCache bool) {
 	}
 	if removeCache {
 		removeChatCacheFile(a.chatCachePath())
+		removeChatMessageStore(dbPath)
 	}
 }
 

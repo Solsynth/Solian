@@ -683,13 +683,17 @@ func (a *App) chatRoomPane(st *chatStore, showBack bool) {
 						roomID := room.ID
 						autoLoadOlder(
 							func() bool {
-								return st.hasMoreOlder.Get()[roomID] && !st.loadingOlder.Get() &&
+								entries := st.messagesByRoom.Get()[roomID]
+								hasOlder := st.hasMoreOlder.Get()[roomID]
+								if st.db != nil && st.window[roomID].older {
+									hasOlder = true
+								}
+								return hasOlder && len(entries) > 0 && !st.loadingOlder.Get() &&
 									!st.olderAnchorPending && !st.jumpLoading &&
-									st.pendingJump.Peek() == "" &&
-									len(st.messagesByRoom.Get()[roomID]) > 0
+									st.pendingJump.Peek() == ""
 							},
 							st.loadingOlder.Get,
-							func() int { return len(st.messagesByRoom.Get()[roomID]) },
+							func() int { return st.windowRev.Get()[roomID] },
 							func() { st.loadOlderMessages(roomID) },
 						)
 						ui.DynamicOn(func() int {
@@ -906,17 +910,30 @@ func (a *App) chatRoomPane(st *chatStore, showBack bool) {
 							)
 						})
 
+						// Scrolling back down pages the newer stored window back in
+						// from SQLite when the reader had slid up into older history.
+						autoLoad(ui.AutoLoadOptions{
+							Edge: s.End,
+							More: func() bool {
+								return st.windowHasNewer(roomID) && len(st.messagesByRoom.Get()[roomID]) > 0
+							},
+							Count: func() int { return st.windowRev.Get()[roomID] },
+							Load:  func() { st.loadNewerMessages(roomID) },
+						})
+
 						a.chatUploadingPlaceholders(st, roomID)
 
 						// Bottom spacer follows the floating composer's measured height
 						// so banners, typing status, attachments and the drawer never
-						// cover the newest message.
+						// cover the newest message. The extra slack (on top of the
+						// composer's 12 DIP bottom inset) is the clear gap between the
+						// last bubble and the composer's top edge.
 						ui.Box().Style(s.Height(func() float32 {
 							h := st.composerHeight.Get()
 							if h <= 0 {
 								h = 48
 							}
-							return h + 34
+							return h + 30
 						}))
 					})
 				})
@@ -1039,7 +1056,7 @@ func (a *App) chatRoomHeaderPill(st *chatStore, room network.ChatRoom, roomTitle
 			}, func() {
 				ui.Row().Style(s.Of(
 					s.Direction(s.Horizontal), s.Height(iui.PillBarHeight),
-					s.Padding(0, 14), s.Gap(10), s.Align(s.Center),
+					s.Padding(0, 16, 0, 14), s.Gap(10), s.Align(s.Center),
 				)).Children(func() {
 					if showBack {
 						back := ui.ButtonBase().Label(locales.Back()).Style(s.Of(
@@ -1127,7 +1144,7 @@ func (a *App) chatRoomHeaderPill(st *chatStore, room network.ChatRoom, roomTitle
 				Radius: iui.RadiusCapsule,
 			}, func() {
 				ui.Row().Style(s.Of(
-					s.Direction(s.Horizontal), s.Height(iui.PillBarHeight), s.Padding(0, 8),
+					s.Direction(s.Horizontal), s.Height(iui.PillBarHeight), s.Padding(0, 16),
 					s.Align(s.Center), s.Gap(2),
 				)).Children(func() {
 					action := func(label string, icon iui.Icon, onClick func(), active func() bool) {

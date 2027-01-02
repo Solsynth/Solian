@@ -572,7 +572,7 @@ func TestChatNewMessageAnimationsAndOnlineFriendsStrip(t *testing.T) {
 	settleMotion(tt)
 
 	// Incoming real-time WS message triggers the enter animation.
-	a.shell.activeChat.applyRoomMessagesWithOptions("r-dm", []network.ChatMessage{
+	a.shell.activeChat.applyLiveMessages("r-dm", []network.ChatMessage{
 		{
 			ID:           "m-ws-1",
 			ChatRoomID:   "r-dm",
@@ -587,7 +587,7 @@ func TestChatNewMessageAnimationsAndOnlineFriendsStrip(t *testing.T) {
 			},
 			CreatedAt: now.Add(time.Minute),
 		},
-	}, 0, false, true)
+	}, true)
 	tt.Frame()
 	if !tt.HasText("Fresh WS arrival!") {
 		t.Fatal("WS message should render")
@@ -610,7 +610,7 @@ func TestChatNewMessageAnimationsAndOnlineFriendsStrip(t *testing.T) {
 			CreatedAt:    now.Add(time.Duration(i+2) * time.Minute),
 		}
 	}
-	a.shell.activeChat.applyRoomMessagesWithOptions("r-dm", batch, 0, false, true)
+	a.shell.activeChat.applyLiveMessages("r-dm", batch, true)
 	tt.Frame()
 	if _, ok := a.shell.activeChat.messageEnterStagger("r-dm", "m:m-batch-a"); ok {
 		t.Fatal("batch >= 10 messages should skip enter animation")
@@ -908,7 +908,7 @@ func TestChatMessageEnterAnimationAndOutsideSendingIndicator(t *testing.T) {
 
 	// 1. Incoming message starting a NEW sender group animates into the list
 	// (no scrollToBottom call here, so Animating() proves the group itself enters).
-	a.shell.activeChat.applyRoomMessagesWithOptions("r-dm", []network.ChatMessage{
+	a.shell.activeChat.applyLiveMessages("r-dm", []network.ChatMessage{
 		{
 			ID:           "m-new-group",
 			ChatRoomID:   "r-dm",
@@ -923,7 +923,7 @@ func TestChatMessageEnterAnimationAndOutsideSendingIndicator(t *testing.T) {
 			},
 			CreatedAt: now.Add(time.Minute),
 		},
-	}, 0, false, true)
+	}, true)
 	tt.Frame()
 	if !tt.HasText("New sender group arrival") {
 		t.Fatal("new group message should appear")
@@ -934,7 +934,7 @@ func TestChatMessageEnterAnimationAndOutsideSendingIndicator(t *testing.T) {
 	settleMotion(tt)
 
 	// 2. Follow-up message in the SAME sender group also animates on enter.
-	a.shell.activeChat.applyRoomMessagesWithOptions("r-dm", []network.ChatMessage{
+	a.shell.activeChat.applyLiveMessages("r-dm", []network.ChatMessage{
 		{
 			ID:           "m-same-group",
 			ChatRoomID:   "r-dm",
@@ -949,7 +949,7 @@ func TestChatMessageEnterAnimationAndOutsideSendingIndicator(t *testing.T) {
 			},
 			CreatedAt: now.Add(2 * time.Minute),
 		},
-	}, 0, false, true)
+	}, true)
 	tt.Frame()
 	if !tt.HasText("Follow-up in same group") {
 		t.Fatal("follow-up message should appear")

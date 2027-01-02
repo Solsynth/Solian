@@ -13,6 +13,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"solian/internal/app/store/chatdb"
 	"solian/internal/network"
 	"solian/locales"
 
@@ -48,6 +49,14 @@ type RichChatSource interface {
 const (
 	chatMessagePageSize         = 40
 	chatAnimationBatchThreshold = 10
+
+	// chatWindowSize is how many timeline messages one room keeps in memory
+	// when the SQLite store is available: two pages, enough to scroll a
+	// couple of screens before older or newer messages page back in from disk.
+	chatWindowSize = 2 * chatMessagePageSize
+	// chatWindowPage is how many stored messages one scroll-driven window
+	// shift loads back from SQLite.
+	chatWindowPage = chatMessagePageSize
 
 	chatActivityTTL           = 6 * time.Second
 	chatTypingCleanupInterval = 5 * time.Second
@@ -85,6 +94,13 @@ const (
 	chatStateSending
 	chatStateFailed
 )
+
+// chatWindowState records whether the SQLite store holds messages outside the
+// in-memory window on either side, so scrolling can page them back in.
+type chatWindowState struct {
+	older bool
+	newer bool
+}
 
 // chatEntry is one message row in a room's chronological timeline, carrying
 // local optimistic send status when freshly composed.
@@ -305,6 +321,13 @@ type chatStore struct {
 	nowFn            func() time.Time
 	roomGen          int
 
+	// SQLite-backed message store and the sliding window of messages held in
+	// memory per room. db is nil when persistence is disabled; messages then
+	// stay in memory unbounded. window holds rooms whose window is loaded.
+	db        *chatdb.DB
+	window    map[string]chatWindowState
+	windowRev *ui.Signal[map[string]int]
+
 	// App-level cache support: the store outlives chat page mounts so tab
 	// switches keep rooms, summaries and loaded timelines instantly; a quiet
 	// on-disk snapshot beside the session keeps them available offline.
@@ -430,8 +453,16 @@ func newChatStore(a *App, c *ui.Context, cs ChatSource) *chatStore {
 	rich, _ := cs.(RichChatSource)
 
 	cachePath := ""
+	dbPath := ""
 	if a != nil {
 		cachePath = a.chatCachePath()
+		dbPath = a.chatDBPath()
+	}
+	var msgDB *chatdb.DB
+	if dbPath != "" {
+		if opened, err := chatdb.Open(dbPath); err == nil {
+			msgDB = opened
+		}
 	}
 	var cache chatCacheFile
 	hasCache := false
@@ -452,14 +483,9 @@ func newChatStore(a *App, c *ui.Context, cs ChatSource) *chatStore {
 			}
 		}
 	}
-	cachedMessages := map[string][]chatEntry{}
-	if hasCache {
-		for roomID, msgs := range cache.Messages {
-			entries := mergeChatEntries(nil, msgs)
-			if len(entries) > 0 {
-				cachedMessages[roomID] = entries
-			}
-		}
+	legacyMessages := map[string][]network.ChatMessage(nil)
+	if hasCache && len(cache.Messages) > 0 {
+		legacyMessages = cache.Messages
 	}
 	rooms := []network.ChatRoom(nil)
 	groups := []network.ChatGroup(nil)
@@ -512,7 +538,7 @@ func newChatStore(a *App, c *ui.Context, cs ChatSource) *chatStore {
 		groups:                 ui.NewSignalFunc[[]network.ChatGroup](groups, nil),
 		summaries:              ui.NewSignalFunc(summaries, nil),
 		activeRoomID:           ui.NewSignal(""),
-		messagesByRoom:         ui.NewSignalFunc(cachedMessages, nil),
+		messagesByRoom:         ui.NewSignalFunc(map[string][]chatEntry{}, nil),
 		hasMoreOlder:           ui.NewSignalFunc(hasMoreOlder, nil),
 		onlineByRoom:           ui.NewSignalFunc(map[string]network.ChatOnlineStatus{}, nil),
 		onlineFriends:          ui.NewSignalFunc(map[string]network.FriendOverviewItem{}, nil),
@@ -600,16 +626,22 @@ func newChatStore(a *App, c *ui.Context, cs ChatSource) *chatStore {
 		animateMsgStagger:      map[string]map[string]int{},
 		sendMorphSeq:           ui.NewSignal(uint64(0)),
 		sendMorphTags:          map[string]map[string]chatSendMorphTag{},
+		windowRev:              ui.NewSignalFunc(map[string]int{}, nil),
 		seenUnreadIDs:          newBoundedIDSet(512),
 		nowFn:                  time.Now,
+		db:                     msgDB,
+		window:                 map[string]chatWindowState{},
 		cachePath:              cachePath,
 		roomsFetchedAt:         roomsFetchedAt,
 		summariesFetchedAt:     summariesFetchedAt,
 		messagesFetchedAt:      messagesFetchedAt,
 	}
-	for roomID, entries := range cachedMessages {
-		st.roomLoaded[roomID] = true
-		st.recordAnimationEligibility(roomID, entries, false)
+	if msgDB != nil && len(legacyMessages) > 0 {
+		// Migrate snapshots from before messages moved into SQLite.
+		for roomID, msgs := range legacyMessages {
+			st.persistMessages(roomID, msgs)
+		}
+		st.markCacheDirty()
 	}
 	return st
 }
@@ -639,7 +671,7 @@ func (st *chatStore) detach(gen uint64) {
 	st.clearMessageFlash()
 	st.closeRoomSearch()
 	st.messageEls = map[string]ui.Element{}
-	st.animateMsgStagger = map[string]map[string]int{}
+	st.unloadAllWindows()
 }
 
 func (st *chatStore) isAttached(gen uint64) bool {
@@ -662,6 +694,9 @@ func (st *chatStore) resume(routeRoomID string) {
 	if active := st.activeRoomID.Peek(); active != "" && active == routeRoomID {
 		st.clearRoomUnread(active)
 		st.sendReadReceipt(active)
+		// The page unloads its message window when it closes; put the active
+		// room's window back from SQLite before deciding to refresh.
+		st.ensureRoomWindow(active)
 		if !st.roomMessagesFresh(active) && !st.loadingMessages.Peek() && !st.syncing.Peek() {
 			st.syncLatestMessages(active)
 		}
@@ -696,6 +731,10 @@ func (st *chatStore) close() {
 		st.ws = nil
 	}
 	st.cancel()
+	if st.db != nil {
+		_ = st.db.Close()
+		st.db = nil
+	}
 }
 
 func (st *chatStore) myAccountID() string {
@@ -1334,9 +1373,9 @@ func (st *chatStore) handleWSPacket(pkt network.WSPacket) {
 
 		active := st.isViewingRoom(roomID)
 		wasNearBottom := st.msgScroll.MaxY()-st.msgScroll.Y() < 120
-		st.applyRoomMessagesWithOptions(roomID, []network.ChatMessage{msg}, 0, false, st.attached.Load())
+		st.applyLiveMessages(roomID, []network.ChatMessage{msg}, st.attached.Load())
 		if active {
-			if wasNearBottom {
+			if wasNearBottom && !st.windowHasNewer(roomID) {
 				st.scrollToBottom(true)
 			}
 			st.sendReadReceipt(roomID)
@@ -1357,6 +1396,13 @@ func (st *chatStore) markMessageDeletedLocal(roomID, msgID string) {
 	if msgID == "" {
 		return
 	}
+	markDeleted := func(m *network.ChatMessage) {
+		now := time.Now()
+		m.DeletedAt = &now
+		m.Content = ""
+		m.Attachments = nil
+	}
+	st.modifyStoredMessage(roomID, msgID, markDeleted)
 	curMap := st.messagesByRoom.Peek()
 	entries, ok := curMap[roomID]
 	if !ok {
@@ -1364,12 +1410,9 @@ func (st *chatStore) markMessageDeletedLocal(roomID, msgID string) {
 	}
 	nextEntries := slices.Clone(entries)
 	changed := false
-	now := time.Now()
 	for i := range nextEntries {
 		if nextEntries[i].msg.ID == msgID {
-			nextEntries[i].msg.DeletedAt = &now
-			nextEntries[i].msg.Content = ""
-			nextEntries[i].msg.Attachments = nil
+			markDeleted(&nextEntries[i].msg)
 			changed = true
 			break
 		}
@@ -1386,6 +1429,35 @@ func (st *chatStore) mergeMessageUpdateLocal(roomID, targetID string, upd networ
 	if targetID == "" {
 		return
 	}
+	applyUpdate := func(m *network.ChatMessage) {
+		if upd.Type != "messages.sync.links" && upd.Content != "" {
+			m.Content = upd.Content
+		}
+		if upd.Type != "messages.sync.links" && len(upd.Attachments) > 0 {
+			m.Attachments = upd.Attachments
+		}
+		if len(upd.Meta) > 0 {
+			merged := map[string]any{}
+			for k, v := range m.Meta {
+				merged[k] = v
+			}
+			for k, v := range upd.Meta {
+				if k == "message_id" {
+					continue
+				}
+				merged[k] = v
+			}
+			m.Meta = merged
+		}
+		if upd.Type == "messages.update" {
+			now := upd.UpdatedAt
+			if now.IsZero() {
+				now = time.Now()
+			}
+			m.EditedAt = &now
+		}
+	}
+	st.modifyStoredMessage(roomID, targetID, applyUpdate)
 	curMap := st.messagesByRoom.Peek()
 	entries, ok := curMap[roomID]
 	if !ok {
@@ -1397,32 +1469,7 @@ func (st *chatStore) mergeMessageUpdateLocal(roomID, targetID string, upd networ
 		if nextEntries[i].msg.ID != targetID {
 			continue
 		}
-		if upd.Type != "messages.sync.links" && upd.Content != "" {
-			nextEntries[i].msg.Content = upd.Content
-		}
-		if upd.Type != "messages.sync.links" && len(upd.Attachments) > 0 {
-			nextEntries[i].msg.Attachments = upd.Attachments
-		}
-		if len(upd.Meta) > 0 {
-			merged := map[string]any{}
-			for k, v := range nextEntries[i].msg.Meta {
-				merged[k] = v
-			}
-			for k, v := range upd.Meta {
-				if k == "message_id" {
-					continue
-				}
-				merged[k] = v
-			}
-			nextEntries[i].msg.Meta = merged
-		}
-		if upd.Type == "messages.update" {
-			now := upd.UpdatedAt
-			if now.IsZero() {
-				now = time.Now()
-			}
-			nextEntries[i].msg.EditedAt = &now
-		}
+		applyUpdate(&nextEntries[i].msg)
 		changed = true
 		break
 	}
@@ -1623,6 +1670,7 @@ func (st *chatStore) selectRoom(roomID string) {
 		st.infoOpen.Set(false)
 		st.pendingJump.Set("")
 		st.messageEls = map[string]ui.Element{}
+		st.unloadAllWindows()
 		return
 	}
 	st.activeRoomID.Set(roomID)
@@ -1639,6 +1687,11 @@ func (st *chatStore) selectRoom(roomID string) {
 		st.messageEls = map[string]ui.Element{}
 		st.composerExpanded.Set(false)
 		st.clearAttachments()
+		// Only the open room keeps its message window in memory; the rest
+		// stays in SQLite and pages back in when selected again.
+		if prev != "" {
+			st.unloadRoomWindow(prev)
+		}
 		// Returning to a previously visited room should not replay past enter animations.
 		delete(st.animateMsgStagger, roomID)
 		delete(st.sendMorphTags, roomID)
@@ -1648,6 +1701,10 @@ func (st *chatStore) selectRoom(roomID string) {
 
 	st.roomGen++
 	gen := st.roomGen
+
+	// Restore the room's sliding window from SQLite before deciding whether a
+	// network fetch is needed.
+	st.ensureRoomWindow(roomID)
 
 	cached := st.messagesByRoom.Peek()[roomID]
 	fresh := st.roomMessagesFresh(roomID)
@@ -1699,8 +1756,7 @@ func (st *chatStore) selectRoom(roomID string) {
 					return
 				}
 				st.messagesFetchedAt[roomID] = st.now()
-				st.applyRoomMessagesWithOptions(roomID, msgs, total, true, false)
-				st.roomLoaded[roomID] = true
+				st.applyLatestMessages(roomID, msgs, total, false)
 				st.scrollToBottom(false)
 				if target := st.pendingJump.Peek(); target != "" {
 					found := false
@@ -1774,42 +1830,98 @@ func (st *chatStore) syncLatestMessages(roomID string) {
 				return
 			}
 			wasNearBottom := st.msgScroll.MaxY()-st.msgScroll.Y() < 120
-			prevCount := len(st.messagesByRoom.Peek()[roomID])
+			prevNewest := newestChatMessageID(st.messagesByRoom.Peek()[roomID])
 			st.messagesFetchedAt[roomID] = st.now()
-			st.applyRoomMessagesWithOptions(roomID, msgs, total, false, st.attached.Load())
-			if wasNearBottom && len(st.messagesByRoom.Peek()[roomID]) > prevCount {
+			st.applyLatestMessages(roomID, msgs, total, st.attached.Load())
+			if wasNearBottom && !st.windowHasNewer(roomID) &&
+				newestChatMessageID(st.messagesByRoom.Peek()[roomID]) != prevNewest {
 				st.scrollToBottom(true)
 			}
 		})
 	}()
 }
 
-// captureOlderAnchor returns the first message of the room whose row is
-// laid out, with where it showed, to hold in place as older messages come
-// above it.
+func newestChatMessageID(entries []chatEntry) string {
+	for i := len(entries) - 1; i >= 0; i-- {
+		if e := entries[i]; e.state == chatStateSent && e.msg.ID != "" {
+			return e.msg.ID
+		}
+	}
+	return ""
+}
+
+// captureOlderAnchor returns a laid-out message row near the viewport, with
+// where it showed, so a window shift keeps it in place on screen.
 func (st *chatStore) captureOlderAnchor(roomID string) (string, float32, bool) {
+	var fallbackID string
+	var fallbackY float32
+	height := float32(0)
+	if st.c != nil {
+		height = st.c.Size().Peek().Height
+	}
 	for _, e := range st.messagesByRoom.Peek()[roomID] {
-		if e.msg.ID == "" {
+		if e.msg.ID == "" || e.state != chatStateSent {
 			continue
 		}
-		if el, ok := st.messageEls[e.msg.ID]; ok && el.Valid() {
-			return e.msg.ID, el.Bounds().Y, true
+		el, ok := st.messageEls[e.msg.ID]
+		if !ok || !el.Valid() {
+			continue
 		}
+		y := el.Bounds().Y
+		if fallbackID == "" {
+			fallbackID, fallbackY = e.msg.ID, y
+		}
+		if y >= 0 && (height <= 0 || y <= height) {
+			return e.msg.ID, y, true
+		}
+	}
+	if fallbackID != "" {
+		return fallbackID, fallbackY, true
 	}
 	return "", 0, false
 }
 
+// holdScrollAnchor remembers the visible anchor row before a window mutation
+// so the next frame keeps it at the same screen position.
+func (st *chatStore) holdScrollAnchor(roomID string) {
+	if id, y, ok := st.captureOlderAnchor(roomID); ok {
+		st.olderAnchorID, st.olderAnchorY, st.olderAnchorPending = id, y, true
+	}
+}
+
+// loadOlderMessages pages the history above the room's window in: from SQLite
+// when it is stored there, otherwise from the server.
 func (st *chatStore) loadOlderMessages(roomID string) {
-	if st.cs == nil || roomID == "" || st.loadingOlder.Peek() {
+	if st == nil || roomID == "" || st.loadingOlder.Peek() {
 		return
 	}
-	cur := st.messagesByRoom.Peek()[roomID]
-	serverCount := 0
-	for _, e := range cur {
-		if e.state == chatStateSent && e.msg.ID != "" {
-			serverCount++
+	if st.db != nil && st.window[roomID].older {
+		// AutoLoad fires inside AfterFrame; run the window shift in the next
+		// frame's post queue so layout and the scroll anchor follow the new rows.
+		if st.c == nil {
+			if !st.loadStoredOlder(roomID) {
+				st.loadOlderFromServer(roomID)
+			}
+			return
 		}
+		st.c.Post(func() {
+			if st.closed.Load() || st.activeRoomID.Peek() != roomID {
+				return
+			}
+			if !st.loadStoredOlder(roomID) {
+				st.loadOlderFromServer(roomID)
+			}
+		})
+		return
 	}
+	st.loadOlderFromServer(roomID)
+}
+
+func (st *chatStore) loadOlderFromServer(roomID string) {
+	if st.cs == nil || !st.hasMoreOlder.Peek()[roomID] || st.loadingOlder.Peek() {
+		return
+	}
+	offset := st.serverMessageCount(roomID)
 	st.loadingOlder.Set(true)
 	go func() {
 		var (
@@ -1819,11 +1931,11 @@ func (st *chatStore) loadOlderMessages(roomID string) {
 		)
 		if st.rich != nil {
 			var page network.ChatMessagePage
-			page, err = st.rich.ListChatMessagesPage(st.ctx, roomID, serverCount, chatMessagePageSize)
+			page, err = st.rich.ListChatMessagesPage(st.ctx, roomID, offset, chatMessagePageSize)
 			msgs = page.Messages
 			total = page.Total
 		} else {
-			msgs, err = st.cs.ListChatMessages(st.ctx, roomID, serverCount, chatMessagePageSize)
+			msgs, err = st.cs.ListChatMessages(st.ctx, roomID, offset, chatMessagePageSize)
 		}
 		if st.ctx.Err() != nil {
 			return
@@ -1834,10 +1946,7 @@ func (st *chatStore) loadOlderMessages(roomID string) {
 				showSnackbar(st.c, err.Error())
 				return
 			}
-			if id, y, ok := st.captureOlderAnchor(roomID); ok {
-				st.olderAnchorID, st.olderAnchorY, st.olderAnchorPending = id, y, true
-			}
-			st.applyRoomMessages(roomID, msgs, total, false)
+			st.applyOlderPage(roomID, msgs, total)
 			if len(msgs) < chatMessagePageSize {
 				hm := cloneMap(st.hasMoreOlder.Peek())
 				hm[roomID] = false
@@ -1847,46 +1956,553 @@ func (st *chatStore) loadOlderMessages(roomID string) {
 	}()
 }
 
-func (st *chatStore) applyRoomMessages(roomID string, incoming []network.ChatMessage, total int, resetHasMore bool) {
-	st.applyRoomMessagesWithOptions(roomID, incoming, total, resetHasMore, false)
+// loadNewerMessages pages the messages right below the room's window back in
+// from SQLite as the reader scrolls down.
+func (st *chatStore) loadNewerMessages(roomID string) {
+	if st == nil || st.db == nil || roomID == "" || !st.window[roomID].newer {
+		return
+	}
+	if st.c == nil {
+		st.loadStoredNewer(roomID)
+		return
+	}
+	st.c.Post(func() {
+		if st.closed.Load() || st.activeRoomID.Peek() != roomID {
+			return
+		}
+		st.loadStoredNewer(roomID)
+	})
 }
 
-func (st *chatStore) applyRoomMessagesWithOptions(roomID string, incoming []network.ChatMessage, total int, resetHasMore, animateNew bool) {
-	curMap := cloneMap(st.messagesByRoom.Peek())
-	merged := mergeChatEntries(curMap[roomID], incoming)
-	st.recordAnimationEligibility(roomID, merged, animateNew)
-	curMap[roomID] = merged
-	st.messagesByRoom.Set(curMap)
+func (st *chatStore) loadStoredNewer(roomID string) {
+	if !st.window[roomID].newer {
+		return
+	}
+	entries := st.messagesByRoom.Peek()[roomID]
+	newest, ok := newestServerMessage(entries)
+	if !ok {
+		return
+	}
+	newer, err := st.db.Newer(roomID, newest, chatWindowPage)
+	if err != nil {
+		return
+	}
+	if len(newer) == 0 {
+		st.refreshWindowState(roomID, entries)
+		st.bumpWindowRev(roomID)
+		return
+	}
+	st.holdScrollAnchor(roomID)
+	merged := mergeChatEntries(entries, newer)
+	merged, _ = trimChatWindow(merged, true)
+	st.setRoomWindow(roomID, merged, false)
+}
 
-	if resetHasMore || total > 0 {
-		hm := cloneMap(st.hasMoreOlder.Peek())
-		serverCount := 0
-		for _, e := range merged {
-			if e.state == chatStateSent {
-				serverCount++
+// loadStoredOlder slides the window up by one stored page. It reports whether
+// the window changed.
+func (st *chatStore) loadStoredOlder(roomID string) bool {
+	if st.db == nil {
+		return false
+	}
+	entries := st.messagesByRoom.Peek()[roomID]
+	oldest, ok := oldestServerMessage(entries)
+	if !ok {
+		return false
+	}
+	older, err := st.db.Older(roomID, oldest, chatWindowPage)
+	if err != nil {
+		return false
+	}
+	if len(older) == 0 || !containsNewChatMessages(entries, older) {
+		st.refreshWindowState(roomID, entries)
+		st.bumpWindowRev(roomID)
+		return false
+	}
+	st.holdScrollAnchor(roomID)
+	merged := mergeChatEntries(entries, older)
+	merged, _ = trimChatWindow(merged, false)
+	st.setRoomWindow(roomID, merged, false)
+	return true
+}
+
+// applyLatestMessages stores a newest-page fetch and folds it into the room's
+// window. When the reader is scrolled into an older stored window the page
+// stays on disk and only the summary follows it.
+func (st *chatStore) applyLatestMessages(roomID string, incoming []network.ChatMessage, total int, animateNew bool) {
+	st.persistMessages(roomID, incoming)
+	if st.db != nil {
+		if _, loaded := st.window[roomID]; !loaded || st.window[roomID].newer {
+			st.updateRoomHasOlder(roomID, total, len(incoming), true)
+			st.noteRoomLatestFromIncoming(roomID, incoming)
+			st.markCacheDirty()
+			return
+		}
+		st.holdScrollAnchor(roomID)
+	}
+	entries := st.messagesByRoom.Peek()[roomID]
+	merged := mergeChatEntries(entries, incoming)
+	if st.db != nil {
+		merged, _ = trimChatWindow(merged, true)
+	}
+	st.setRoomWindow(roomID, merged, animateNew)
+	st.updateRoomHasOlder(roomID, total, len(incoming), true)
+	st.noteRoomLatestFromEntries(roomID, merged)
+	st.markCacheDirty()
+}
+
+// applyLiveMessages folds a single arriving or confirmed message into the
+// room. Unloaded rooms and older stored windows keep it on disk only.
+func (st *chatStore) applyLiveMessages(roomID string, incoming []network.ChatMessage, animateNew bool) {
+	st.persistMessages(roomID, incoming)
+	if st.db != nil {
+		if _, loaded := st.window[roomID]; !loaded || st.window[roomID].newer {
+			st.reconcilePendingSends(roomID, incoming)
+			st.noteRoomLatestFromIncoming(roomID, incoming)
+			st.markCacheDirty()
+			return
+		}
+		st.holdScrollAnchor(roomID)
+	}
+	entries := st.messagesByRoom.Peek()[roomID]
+	merged := mergeChatEntries(entries, incoming)
+	if st.db != nil {
+		merged, _ = trimChatWindow(merged, true)
+	}
+	st.setRoomWindow(roomID, merged, animateNew)
+	st.noteRoomLatestFromEntries(roomID, merged)
+	st.markCacheDirty()
+}
+
+// applyOlderPage stores a fetched older page and folds it into the window,
+// sliding the newest tail back out to SQLite when the window grows past its
+// cap.
+func (st *chatStore) applyOlderPage(roomID string, older []network.ChatMessage, total int) {
+	st.persistMessages(roomID, older)
+	entries := st.messagesByRoom.Peek()[roomID]
+	if st.db != nil {
+		if _, loaded := st.window[roomID]; !loaded {
+			st.updateRoomHasOlder(roomID, total, len(older), false)
+			return
+		}
+	}
+	if !containsNewChatMessages(entries, older) {
+		st.updateRoomHasOlder(roomID, total, len(older), false)
+		return
+	}
+	st.holdScrollAnchor(roomID)
+	merged := mergeChatEntries(entries, older)
+	if st.db != nil {
+		merged, _ = trimChatWindow(merged, false)
+	}
+	st.setRoomWindow(roomID, merged, false)
+	st.updateRoomHasOlder(roomID, total, len(older), false)
+}
+
+// applyMessageUpdate folds an edit/update response into the window when the
+// message is in it, and into the stored copy otherwise without injecting an
+// out-of-window row.
+func (st *chatStore) applyMessageUpdate(roomID string, updated network.ChatMessage) {
+	if updated.ID == "" {
+		return
+	}
+	entries := st.messagesByRoom.Peek()[roomID]
+	found := false
+	for _, e := range entries {
+		if e.msg.ID == updated.ID {
+			found = true
+			break
+		}
+	}
+	if !found {
+		st.modifyStoredMessage(roomID, updated.ID, func(m *network.ChatMessage) {
+			if updated.Sender == nil {
+				updated.Sender = m.Sender
+			}
+			*m = updated
+		})
+		return
+	}
+	st.persistMessages(roomID, []network.ChatMessage{updated})
+	merged := mergeChatEntries(entries, []network.ChatMessage{updated})
+	st.setRoomWindow(roomID, merged, false)
+	st.noteRoomLatestFromEntries(roomID, merged)
+	st.markCacheDirty()
+}
+
+// setRoomWindow publishes entries as the room's in-memory window, records
+// enter-animation eligibility, bumps the window revision and refreshes which
+// sides still have stored messages.
+func (st *chatStore) setRoomWindow(roomID string, entries []chatEntry, animateNew bool) {
+	st.recordAnimationEligibility(roomID, entries, animateNew)
+	curMap := cloneMap(st.messagesByRoom.Peek())
+	curMap[roomID] = entries
+	st.roomLoaded[roomID] = true
+	st.messagesByRoom.Set(curMap)
+	st.refreshWindowState(roomID, entries)
+	st.bumpWindowRev(roomID)
+}
+
+func (st *chatStore) bumpWindowRev(roomID string) {
+	next := cloneMap(st.windowRev.Peek())
+	next[roomID]++
+	st.windowRev.Set(next)
+}
+
+// refreshWindowState recomputes which sides of the window have more stored
+// messages.
+func (st *chatStore) refreshWindowState(roomID string, entries []chatEntry) {
+	if st.db == nil {
+		return
+	}
+	var state chatWindowState
+	if oldest, ok := oldestServerMessage(entries); ok {
+		if older, err := st.db.HasOlder(roomID, oldest); err == nil {
+			state.older = older
+		}
+	}
+	if newest, ok := newestServerMessage(entries); ok {
+		if newer, err := st.db.HasNewer(roomID, newest); err == nil {
+			state.newer = newer
+		}
+	}
+	st.window[roomID] = state
+}
+
+func oldestServerMessage(entries []chatEntry) (network.ChatMessage, bool) {
+	for _, e := range entries {
+		if e.state == chatStateSent && e.msg.ID != "" {
+			return e.msg, true
+		}
+	}
+	return network.ChatMessage{}, false
+}
+
+func newestServerMessage(entries []chatEntry) (network.ChatMessage, bool) {
+	for i := len(entries) - 1; i >= 0; i-- {
+		if e := entries[i]; e.state == chatStateSent && e.msg.ID != "" {
+			return e.msg, true
+		}
+	}
+	return network.ChatMessage{}, false
+}
+
+// trimChatWindow caps entries to chatWindowSize server messages, dropping
+// from the head or the tail. Local unsent entries are never dropped.
+func trimChatWindow(entries []chatEntry, fromHead bool) ([]chatEntry, int) {
+	sent := 0
+	for _, e := range entries {
+		if e.state == chatStateSent && e.msg.ID != "" {
+			sent++
+		}
+	}
+	drop := sent - chatWindowSize
+	if drop <= 0 {
+		return entries, 0
+	}
+	kept := make([]chatEntry, 0, len(entries)-drop)
+	dropped := 0
+	if fromHead {
+		for _, e := range entries {
+			if drop > 0 && e.state == chatStateSent && e.msg.ID != "" {
+				drop--
+				dropped++
+				continue
+			}
+			kept = append(kept, e)
+		}
+		return kept, dropped
+	}
+	for i := len(entries) - 1; i >= 0; i-- {
+		e := entries[i]
+		if drop > 0 && e.state == chatStateSent && e.msg.ID != "" {
+			drop--
+			dropped++
+			continue
+		}
+		kept = append(kept, e)
+	}
+	slices.Reverse(kept)
+	return kept, dropped
+}
+
+// containsNewChatMessages reports whether incoming carries a displayable
+// server message not already in entries.
+func containsNewChatMessages(entries []chatEntry, incoming []network.ChatMessage) bool {
+	seen := make(map[string]struct{}, len(entries))
+	for _, e := range entries {
+		if e.msg.ID != "" {
+			seen[e.msg.ID] = struct{}{}
+		}
+	}
+	for _, m := range incoming {
+		if m.ID == "" || !shouldDisplayChatMessage(m) {
+			continue
+		}
+		if _, ok := seen[m.ID]; !ok {
+			return true
+		}
+	}
+	return false
+}
+
+// persistMessages upserts displayable server messages into the SQLite store.
+func (st *chatStore) persistMessages(roomID string, incoming []network.ChatMessage) {
+	if st.db == nil || roomID == "" || len(incoming) == 0 {
+		return
+	}
+	msgs := make([]network.ChatMessage, 0, len(incoming))
+	for _, m := range incoming {
+		if m.ID == "" || !shouldDisplayChatMessage(m) {
+			continue
+		}
+		msgs = append(msgs, m)
+	}
+	if len(msgs) == 0 {
+		return
+	}
+	_ = st.db.Upsert(roomID, msgs)
+}
+
+// modifyStoredMessage rewrites a stored message in place when it exists.
+func (st *chatStore) modifyStoredMessage(roomID, msgID string, fn func(*network.ChatMessage)) {
+	if st.db == nil || msgID == "" {
+		return
+	}
+	_, _ = st.db.Modify(roomID, msgID, fn)
+}
+
+// serverMessageCount returns how many server messages of the room are known
+// locally, which is the offset of the next older page on the server.
+func (st *chatStore) serverMessageCount(roomID string) int {
+	if st.db != nil {
+		if n, err := st.db.Count(roomID); err == nil {
+			return n
+		}
+	}
+	n := 0
+	for _, e := range st.messagesByRoom.Peek()[roomID] {
+		if e.state == chatStateSent && e.msg.ID != "" {
+			n++
+		}
+	}
+	return n
+}
+
+// updateRoomHasOlder recomputes the server-paging flag from the known server
+// message count and the server total.
+func (st *chatStore) updateRoomHasOlder(roomID string, total, pageLen int, reset bool) {
+	if total <= 0 && !reset {
+		return
+	}
+	hm := cloneMap(st.hasMoreOlder.Peek())
+	if total > 0 {
+		hm[roomID] = st.serverMessageCount(roomID) < total
+	} else {
+		hm[roomID] = pageLen >= chatMessagePageSize
+	}
+	st.hasMoreOlder.Set(hm)
+}
+
+// noteRoomLatestFromIncoming refreshes the room summary from the newest
+// displayable message of a fetched page.
+func (st *chatStore) noteRoomLatestFromIncoming(roomID string, incoming []network.ChatMessage) {
+	var latest network.ChatMessage
+	found := false
+	for _, m := range incoming {
+		if m.ID == "" || !shouldDisplayChatMessage(m) {
+			continue
+		}
+		if !found || !m.CreatedAt.Before(latest.CreatedAt) {
+			latest, found = m, true
+		}
+	}
+	if found {
+		st.noteRoomLatestMessage(roomID, latest)
+	}
+}
+
+func (st *chatStore) noteRoomLatestFromEntries(roomID string, entries []chatEntry) {
+	if len(entries) > 0 {
+		st.noteRoomLatestMessage(roomID, entries[len(entries)-1].msg)
+	}
+}
+
+func (st *chatStore) noteRoomLatestMessage(roomID string, last network.ChatMessage) {
+	if roomID == "" {
+		return
+	}
+	sums := cloneMap(st.summaries.Peek())
+	sm := sums[roomID]
+	if sm.LastMessage == nil || !last.CreatedAt.Before(sm.LastMessage.CreatedAt) {
+		cp := last
+		sm.LastMessage = &cp
+		sums[roomID] = sm
+		st.summaries.Set(sums)
+	}
+}
+
+// ensureRoomWindow marks a room's window loaded and, when no server messages
+// are in memory yet, fills it from SQLite. It reports whether server messages
+// are in memory afterwards.
+func (st *chatStore) ensureRoomWindow(roomID string) bool {
+	if st == nil || st.db == nil || roomID == "" {
+		return false
+	}
+	if _, loaded := st.window[roomID]; loaded {
+		_, hasSent := newestServerMessage(st.messagesByRoom.Peek()[roomID])
+		return hasSent
+	}
+	loaded := st.loadWindowFromStore(roomID)
+	if _, ok := st.window[roomID]; !ok {
+		st.window[roomID] = chatWindowState{}
+	}
+	return loaded
+}
+
+// loadWindowFromStore fills a room's in-memory window with its newest stored
+// messages, keeping any local unsent entries. It runs on the UI thread.
+func (st *chatStore) loadWindowFromStore(roomID string) bool {
+	if st == nil || st.db == nil || roomID == "" {
+		return false
+	}
+	msgs, err := st.db.Latest(roomID, chatWindowSize)
+	if err != nil || len(msgs) == 0 {
+		return false
+	}
+	local := localChatEntries(st.messagesByRoom.Peek()[roomID])
+	merged := mergeChatEntries(local, msgs)
+	st.setRoomWindow(roomID, merged, false)
+	return true
+}
+
+// loadWindowAroundMessage replaces the room's window with stored messages
+// around msg so a jump lands with context on both sides.
+func (st *chatStore) loadWindowAroundMessage(roomID string, msg network.ChatMessage) {
+	if st == nil || st.db == nil || msg.ID == "" {
+		return
+	}
+	older, _ := st.db.Older(roomID, msg, chatWindowSize/2)
+	newer, _ := st.db.Newer(roomID, msg, chatWindowSize-len(older)-1)
+	msgs := make([]network.ChatMessage, 0, len(older)+1+len(newer))
+	msgs = append(msgs, older...)
+	msgs = append(msgs, msg)
+	msgs = append(msgs, newer...)
+	local := localChatEntries(st.messagesByRoom.Peek()[roomID])
+	merged := mergeChatEntries(local, msgs)
+	st.setRoomWindow(roomID, merged, false)
+}
+
+// localChatEntries keeps a room's unsent optimistic rows: they live only in
+// memory and are not part of the stored window.
+func localChatEntries(entries []chatEntry) []chatEntry {
+	var out []chatEntry
+	for _, e := range entries {
+		if e.msg.ID == "" || e.state != chatStateSent {
+			out = append(out, e)
+		}
+	}
+	return out
+}
+
+// reconcilePendingSends drops optimistic rows whose confirmation arrived while
+// the room's window was unloaded.
+func (st *chatStore) reconcilePendingSends(roomID string, incoming []network.ChatMessage) {
+	cur := st.messagesByRoom.Peek()
+	entries := cur[roomID]
+	if len(entries) == 0 {
+		return
+	}
+	next := slices.DeleteFunc(slices.Clone(entries), func(e chatEntry) bool {
+		if e.state == chatStateSent && e.msg.ID != "" {
+			return false
+		}
+		for _, m := range incoming {
+			if (m.ClientMessageID != "" && m.ClientMessageID == e.msg.ClientMessageID) ||
+				(m.Nonce != "" && m.Nonce == e.msg.Nonce) ||
+				(m.ID != "" && m.ID == e.msg.ID) {
+				return true
 			}
 		}
-		if total > 0 {
-			hm[roomID] = serverCount < total
-		} else if resetHasMore {
-			hm[roomID] = len(incoming) >= chatMessagePageSize
-		}
-		st.hasMoreOlder.Set(hm)
+		return false
+	})
+	if len(next) == len(entries) {
+		return
 	}
+	nm := cloneMap(cur)
+	if len(next) == 0 {
+		delete(nm, roomID)
+	} else {
+		nm[roomID] = next
+	}
+	st.messagesByRoom.Set(nm)
+}
 
-	// Keep the room's summary preview in sync with the newest message.
-	if len(merged) > 0 {
-		last := merged[len(merged)-1].msg
-		sums := cloneMap(st.summaries.Peek())
-		sm := sums[roomID]
-		if sm.LastMessage == nil || !last.CreatedAt.Before(sm.LastMessage.CreatedAt) {
-			cp := last
-			sm.LastMessage = &cp
-			sums[roomID] = sm
-			st.summaries.Set(sums)
+// unloadRoomWindow drops a room's stored messages from memory. They are
+// already persisted to SQLite and page back in when the room is selected again.
+func (st *chatStore) unloadRoomWindow(roomID string) {
+	if st == nil || st.db == nil || roomID == "" {
+		return
+	}
+	cur := st.messagesByRoom.Peek()
+	entries, ok := cur[roomID]
+	delete(st.window, roomID)
+	delete(st.roomLoaded, roomID)
+	delete(st.seenMsgKeys, roomID)
+	delete(st.animateMsgStagger, roomID)
+	delete(st.sendMorphTags, roomID)
+	if !ok {
+		return
+	}
+	next := cloneMap(cur)
+	if keep := localChatEntries(entries); len(keep) > 0 {
+		next[roomID] = keep
+	} else {
+		delete(next, roomID)
+	}
+	st.messagesByRoom.Set(next)
+	st.bumpWindowRev(roomID)
+}
+
+// unloadAllWindows drops every room's stored messages from memory; used when
+// the chat page closes or the room selection clears. Unsent optimistic rows
+// stay so in-flight sends keep their state.
+func (st *chatStore) unloadAllWindows() {
+	if st == nil || st.db == nil {
+		return
+	}
+	cur := st.messagesByRoom.Peek()
+	next := make(map[string][]chatEntry)
+	for roomID, entries := range cur {
+		if keep := localChatEntries(entries); len(keep) > 0 {
+			next[roomID] = keep
 		}
 	}
-	st.markCacheDirty()
+	st.window = map[string]chatWindowState{}
+	st.roomLoaded = map[string]bool{}
+	st.seenMsgKeys = map[string]map[string]struct{}{}
+	st.animateMsgStagger = map[string]map[string]int{}
+	st.sendMorphTags = map[string]map[string]chatSendMorphTag{}
+	if len(cur) > 0 {
+		st.messagesByRoom.Set(next)
+	}
+	st.windowRev.Set(map[string]int{})
+}
+
+// windowHasOlder reports whether older history can be paged in, from SQLite
+// or from the server.
+func (st *chatStore) windowHasOlder(roomID string) bool {
+	if st == nil {
+		return false
+	}
+	if st.db != nil && st.window[roomID].older {
+		return true
+	}
+	return st.hasMoreOlder.Peek()[roomID]
+}
+
+// windowHasNewer reports whether newer stored messages sit below the window.
+func (st *chatStore) windowHasNewer(roomID string) bool {
+	return st != nil && st.db != nil && st.window[roomID].newer
 }
 
 func (st *chatStore) clearRoomUnread(roomID string) {
@@ -2001,7 +2617,7 @@ func (st *chatStore) submitComposer() {
 					now := time.Now()
 					updated.EditedAt = &now
 				}
-				st.applyRoomMessages(roomID, []network.ChatMessage{updated}, 0, false)
+				st.applyMessageUpdate(roomID, updated)
 			})
 		}()
 		return
@@ -2056,6 +2672,14 @@ func (st *chatStore) submitComposer() {
 		}
 	}
 
+	if st.db != nil && st.window[roomID].newer {
+		// Sending returns to the newest end of the history: slide the window
+		// back to the latest stored messages before appending the draft.
+		if msgs, err := st.db.Latest(roomID, chatWindowSize); err == nil && len(msgs) > 0 {
+			merged := mergeChatEntries(localChatEntries(st.messagesByRoom.Peek()[roomID]), msgs)
+			st.setRoomWindow(roomID, merged, false)
+		}
+	}
 	curMap := cloneMap(st.messagesByRoom.Peek())
 	entry := chatEntry{
 		msg:              optimistic,
@@ -2199,7 +2823,7 @@ func (st *chatStore) dispatchSend(roomID, nonce, text string, replyID *string, a
 			if sent.ChatRoomID == "" && sent.RoomID == "" {
 				sent.ChatRoomID = roomID
 			}
-			st.applyRoomMessages(roomID, []network.ChatMessage{sent}, 0, false)
+			st.applyLiveMessages(roomID, []network.ChatMessage{sent}, false)
 			st.scrollToBottom(true)
 		})
 	}()
@@ -2328,6 +2952,11 @@ func (st *chatStore) deleteMessage(roomID string, entry chatEntry) {
 	}
 	curMap[roomID] = entries
 	st.messagesByRoom.Set(curMap)
+	st.modifyStoredMessage(roomID, msgID, func(m *network.ChatMessage) {
+		m.DeletedAt = &now
+		m.Content = ""
+		m.Attachments = nil
+	})
 	st.markCacheDirty()
 
 	go func() {
@@ -2338,6 +2967,13 @@ func (st *chatStore) deleteMessage(roomID string, entry chatEntry) {
 		if err != nil {
 			st.c.Post(func() {
 				st.messagesByRoom.Set(prevMap)
+				for _, e := range prevMap[roomID] {
+					if e.msg.ID == msgID {
+						orig := e.msg
+						st.modifyStoredMessage(roomID, msgID, func(m *network.ChatMessage) { *m = orig })
+						break
+					}
+				}
 				st.markCacheDirty()
 				showSnackbar(st.c, err.Error())
 			})
@@ -2365,15 +3001,9 @@ func (st *chatStore) toggleReaction(roomID, msgID, symbol string, attitude int) 
 	if st.rich == nil || msgID == "" || symbol == "" {
 		return
 	}
-	prevMap := st.messagesByRoom.Peek()
-	curMap := cloneMap(prevMap)
-	entries := slices.Clone(curMap[roomID])
-	for i := range entries {
-		if entries[i].msg.ID != msgID {
-			continue
-		}
-		counts := cloneMap(entries[i].msg.ReactionsCount)
-		made := cloneMap(entries[i].msg.ReactionsMade)
+	toggle := func(m *network.ChatMessage) {
+		counts := cloneMap(m.ReactionsCount)
+		made := cloneMap(m.ReactionsMade)
 		if made[symbol] {
 			delete(made, symbol)
 			if counts[symbol] <= 1 {
@@ -2385,12 +3015,29 @@ func (st *chatStore) toggleReaction(roomID, msgID, symbol string, attitude int) 
 			made[symbol] = true
 			counts[symbol]++
 		}
-		entries[i].msg.ReactionsCount = counts
-		entries[i].msg.ReactionsMade = made
+		m.ReactionsCount = counts
+		m.ReactionsMade = made
+	}
+	var storedPrev network.ChatMessage
+	haveStoredPrev := false
+	if st.db != nil {
+		if stored, ok, err := st.db.Find(roomID, msgID); err == nil && ok {
+			storedPrev, haveStoredPrev = stored, true
+		}
+	}
+	prevMap := st.messagesByRoom.Peek()
+	curMap := cloneMap(prevMap)
+	entries := slices.Clone(curMap[roomID])
+	for i := range entries {
+		if entries[i].msg.ID != msgID {
+			continue
+		}
+		toggle(&entries[i].msg)
 		break
 	}
 	curMap[roomID] = entries
 	st.messagesByRoom.Set(curMap)
+	st.modifyStoredMessage(roomID, msgID, toggle)
 	st.markCacheDirty()
 
 	go func() {
@@ -2401,6 +3048,10 @@ func (st *chatStore) toggleReaction(roomID, msgID, symbol string, attitude int) 
 		if err != nil {
 			st.c.Post(func() {
 				st.messagesByRoom.Set(prevMap)
+				if haveStoredPrev {
+					orig := storedPrev
+					st.modifyStoredMessage(roomID, msgID, func(m *network.ChatMessage) { *m = orig })
+				}
 				st.markCacheDirty()
 				showSnackbar(st.c, err.Error())
 			})
@@ -2594,6 +3245,15 @@ func (st *chatStore) jumpToMessage(roomID, msgID string) {
 			return
 		}
 	}
+	// A message stored outside the in-memory window jumps straight from SQLite
+	// without touching the network.
+	if st.db != nil {
+		if msg, ok, err := st.db.Find(roomID, msgID); err == nil && ok {
+			st.loadWindowAroundMessage(roomID, msg)
+			st.pendingJump.Set(msgID)
+			return
+		}
+	}
 	if st.cs == nil || st.jumpLoading {
 		return
 	}
@@ -2602,20 +3262,14 @@ func (st *chatStore) jumpToMessage(roomID, msgID string) {
 		return
 	}
 	st.jumpLoading = true
-	cur := st.messagesByRoom.Peek()[roomID]
-	serverCount := 0
-	for _, e := range cur {
-		if e.state == chatStateSent && e.msg.ID != "" {
-			serverCount++
-		}
-	}
+	offset := st.serverMessageCount(roomID)
 	go func() {
 		var (
 			fetched    []network.ChatMessage
 			total      int
 			found      bool
+			foundMsg   network.ChatMessage
 			reachedEnd bool
-			offset     = serverCount
 		)
 		for pageIdx := 0; pageIdx < 25; pageIdx++ {
 			var (
@@ -2648,7 +3302,7 @@ func (st *chatStore) jumpToMessage(roomID, msgID string) {
 			fetched = append(fetched, msgs...)
 			for _, m := range msgs {
 				if m.ID == msgID {
-					found = true
+					foundMsg, found = m, true
 				}
 			}
 			offset += len(msgs)
@@ -2665,9 +3319,19 @@ func (st *chatStore) jumpToMessage(roomID, msgID string) {
 				return
 			}
 			if len(fetched) > 0 {
-				st.applyRoomMessages(roomID, fetched, total, false)
+				st.persistMessages(roomID, fetched)
+				if total > 0 {
+					st.updateRoomHasOlder(roomID, total, len(fetched), false)
+				}
+				if st.db == nil {
+					merged := mergeChatEntries(st.messagesByRoom.Peek()[roomID], fetched)
+					st.setRoomWindow(roomID, merged, false)
+				}
 			}
 			if found {
+				if st.db != nil {
+					st.loadWindowAroundMessage(roomID, foundMsg)
+				}
 				st.pendingJump.Set(msgID)
 				return
 			}

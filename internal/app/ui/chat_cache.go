@@ -35,10 +35,13 @@ type chatCacheFile struct {
 	SummariesFetchedAt time.Time            `json:"summaries_fetched_at,omitempty"`
 	MessagesFetchedAt  map[string]time.Time `json:"messages_fetched_at,omitempty"`
 
-	Rooms     []network.ChatRoom               `json:"rooms,omitempty"`
-	Groups    []network.ChatGroup              `json:"groups,omitempty"`
-	Summaries map[string]network.ChatSummary   `json:"summaries,omitempty"`
-	Messages  map[string][]network.ChatMessage `json:"messages,omitempty"`
+	Rooms     []network.ChatRoom             `json:"rooms,omitempty"`
+	Groups    []network.ChatGroup            `json:"groups,omitempty"`
+	Summaries map[string]network.ChatSummary `json:"summaries,omitempty"`
+
+	// Messages is only read to migrate snapshots written before messages
+	// moved into the SQLite store; new snapshots never carry message bodies.
+	Messages map[string][]network.ChatMessage `json:"messages,omitempty"`
 
 	HasMoreOlder    map[string]bool                 `json:"has_more_older,omitempty"`
 	ReadReceipts    map[string]map[string]time.Time `json:"read_receipts,omitempty"`
@@ -52,6 +55,26 @@ func (a *App) chatCachePath() string {
 		return ""
 	}
 	return filepath.Join(filepath.Dir(a.session.Path), "chat-cache.json")
+}
+
+// chatDBPath is the SQLite message store kept beside the session snapshot.
+// Empty when persistence is disabled (tests, guest runs): the chat keeps its
+// messages in memory unbounded then.
+func (a *App) chatDBPath() string {
+	if a == nil || a.session == nil || a.session.Path == "" {
+		return ""
+	}
+	return filepath.Join(filepath.Dir(a.session.Path), "chat-messages.db")
+}
+
+// removeChatMessageStore deletes the SQLite message store and its WAL files.
+func removeChatMessageStore(path string) {
+	if path == "" {
+		return
+	}
+	for _, suffix := range []string{"", "-wal", "-shm"} {
+		_ = os.Remove(path + suffix)
+	}
 }
 
 func loadChatCache(path string) (chatCacheFile, bool) {
@@ -129,21 +152,6 @@ func (st *chatStore) snapshotCache() *chatCacheFile {
 	}
 	if members := st.myMemberByRoom.Peek(); len(members) > 0 {
 		cache.MyMembers = cloneMap(members)
-	}
-	if entries := st.messagesByRoom.Peek(); len(entries) > 0 {
-		cache.Messages = make(map[string][]network.ChatMessage, len(entries))
-		for roomID, list := range entries {
-			msgs := make([]network.ChatMessage, 0, len(list))
-			for _, e := range list {
-				if e.state != chatStateSent || e.msg.ID == "" {
-					continue
-				}
-				msgs = append(msgs, e.msg)
-			}
-			if len(msgs) > 0 {
-				cache.Messages[roomID] = msgs
-			}
-		}
 	}
 	return cache
 }
