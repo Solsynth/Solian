@@ -289,6 +289,10 @@ func (a *App) openAbout() {
 	a.pushRoute(pathAbout)
 }
 
+func (a *App) openAboutLicenses() {
+	a.pushRoute(pathAboutLicenses)
+}
+
 func (a *App) openDashboard() {
 	a.pushRoute(pathDashboard)
 }
@@ -574,7 +578,7 @@ func (a *App) navActive(key string) bool {
 	case "creators":
 		return pathIsCreatorSection(cur)
 	case "tools":
-		return cur == pathSettings || cur == pathAbout
+		return cur == pathSettings || cur == pathAbout || cur == pathAboutLicenses
 	}
 	return false
 }

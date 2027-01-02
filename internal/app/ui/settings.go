@@ -90,47 +90,6 @@ func (a *App) settingsPage(wide func() bool) {
 	})
 }
 
-// aboutPage renders app information and active server details.
-func (a *App) aboutPage(wide func() bool) {
-	c := ui.Current()
-	page := ui.Column().Style(s.Of(
-		s.Width(s.Fill), s.Height(s.Fill),
-	))
-	page.Children(func() {
-		a.subPageHeader(locales.AboutTitle(), iui.Icon{}, nil)
-
-		host := ui.Box().Style(s.Of(s.Grow(1), s.Width(s.Fill), s.MinHeight(0), s.Align(s.Center)))
-		host.Children(func() {
-			col := ui.Column().Style(s.Of(
-				s.Width(s.Fill), s.MaxWidth(640), s.Padding(12, 12, 32, 12), s.Gap(16),
-			))
-			col.Children(func() {
-				ui.Column().Style(s.Of(
-					s.Width(s.Fill), s.Radius(iui.RadiusCard), s.Background(iui.CardBg),
-
-					s.Padding(24), s.Gap(12), s.Align(s.Center),
-				)).Children(func() {
-					iui.BrandLockup(iui.BrandLockupOptions{Name: "Solian", Tagline: "Solar Network", Icon: iui.SVGIcon(solianMark)})
-					ui.Text(locales.AboutVersion(appVersion)).Style(s.Of(
-						s.Font(iui.FontSans), s.FontSize(12.5), s.TextColor(iui.Faint),
-					))
-					ui.Text(locales.AboutDescription()).Style(s.Of(
-						s.Font(iui.FontSans), s.FontSize(14), s.LineHeight(1.45),
-						s.TextColor(iui.Dim), s.TextAlign(s.Center),
-					))
-				})
-
-				settingsSection(locales.AboutTitle(), func() {
-					infoRow(locales.AboutServer(), a.session.Server)
-					settingsLinkRow(locales.AboutWebsite(), iui.GlyphIcon(icons.MaterialOpenInNew), func() {
-						c.OpenURL("https://solian.app")
-					})
-				})
-			})
-		})
-	})
-}
-
 func settingsSection(title string, body func()) {
 	ui.Column().Style(s.Of(s.Width(s.Fill), s.Gap(6))).Children(func() {
 		ui.Text(title).Style(s.Of(

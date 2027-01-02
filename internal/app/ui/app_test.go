@@ -21,6 +21,7 @@ import (
 
 func TestMain(m *testing.M) {
 	assets.RegisterFonts()
+	assets.RegisterLicenses()
 	os.Exit(m.Run())
 }
 

@@ -68,6 +68,7 @@
     "dir": "locales",
     "source": "en"
   },
+  "licenses": "assets/licenses.json",
   "resources": [
     "assets/ios/sounds/SfxCall.wav",
     "assets/ios/sounds/SfxMessage.caf",

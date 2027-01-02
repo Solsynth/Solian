@@ -210,7 +210,7 @@ func isNativeRoutePath(path string) bool {
 		pathWallet, pathAuthFactors, pathAuthDevices, pathAuthSessions,
 		pathContacts, pathConnections, pathSecurityPreferences, pathAuthorizedApps,
 		pathAPIKeys, pathLogin, pathCreateAccount, pathSettings, pathConnectivity,
-		pathAbout, pathBookmarks, pathDrafts, pathDrive, pathCreators,
+		pathAbout, pathAboutLicenses, pathBookmarks, pathDrafts, pathDrive, pathCreators,
 		pathPublisherForm, pathSurveys, pathSurveyNew:
 		return true
 	}

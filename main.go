@@ -39,6 +39,7 @@ func main() {
 		Product: distributionProductID,
 	}))
 	assets.RegisterFonts()
+	assets.RegisterLicenses()
 	// Solian's drive files keep their content per file ID, while the CDN
 	// only gives them an hour; keep them fresh on disk for a week.
 	netimage.SetMinFreshness(7 * 24 * time.Hour)

@@ -58,6 +58,7 @@ const (
 	pathSettings            = "/settings"
 	pathConnectivity        = "/cf-ip-speed-test"
 	pathAbout               = "/about"
+	pathAboutLicenses       = "/about/licenses"
 	pathBookmarks           = "/bookmarks"
 	pathDrafts              = "/drafts"
 	pathDrive               = "/files"
@@ -371,6 +372,9 @@ func (a *App) routePage(r *ui.Route, wide func() bool) {
 	case r.Match(pathAbout):
 		r.Title(locales.AboutTitle())
 		a.aboutPage(wide)
+	case r.Match(pathAboutLicenses):
+		r.Title(locales.AboutOpenSourceLicenses())
+		a.licensesPage(wide)
 	case r.Match(pathDashboard):
 		r.Title(locales.NavDashboard())
 		a.dashboardPage(wide)
