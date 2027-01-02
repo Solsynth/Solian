@@ -316,6 +316,7 @@ func (a *App) chatDetailBadge(label string, ink s.Color) {
 	ui.Text(label).Style(s.Of(
 		s.Font(iui.FontSans), s.FontSize(10.5), s.FontWeight(s.Bold), s.TextColor(ink),
 		s.Padding(2, 7), s.Radius(iui.RadiusCapsule), s.Background(ink.Alpha(0.14)),
+		s.NoShrink(true), s.SingleLine(true),
 	))
 }
 
@@ -363,15 +364,16 @@ func (a *App) chatDetailAction(icon iui.Icon, label, subtitle string, ink s.Colo
 	})
 }
 
-// chatRoomMemberRow renders one member of the sidebar's full member list with
-// its online dot, role badges and (for managers) the remove action.
-func (a *App) chatRoomMemberRow(st *chatStore, room network.ChatRoom, member network.ChatMember, myID string, canManage, isOnline bool) {
+// chatRoomMemberRow renders one member of the sidebar's grouped member list
+// with its online dot, role badges and (for managers) the remove action.
+func (a *App) chatRoomMemberRow(st *chatStore, room network.ChatRoom, member network.ChatMember, myID string, canManage, isOnline bool, radii [4]float32) {
 	row := ui.ButtonBase().Label(member.DisplayName()).Style(s.Of(
 		s.Direction(s.Horizontal), s.Width(s.Fill), s.Align(s.Center), s.Gap(10),
-		s.Padding(6, 8), s.Radius(iui.RadiusControl), s.Background(iui.CardBg),
+		s.Padding(8, 12), s.Radius(radii[0], radii[1], radii[2], radii[3]),
+		s.Background(iui.CardBg),
 		s.Hover(s.Background(iui.CardBgHover)),
-		s.Pressed(s.Scale(0.985)),
-		cardMotion,
+		s.Pressed(s.Background(iui.Base300)),
+		iui.ButtonMotion,
 	))
 	row.OnClick(func() {
 		if uname := strings.TrimPrefix(member.Handle(), "@"); uname != "" {
@@ -384,17 +386,17 @@ func (a *App) chatRoomMemberRow(st *chatStore, room network.ChatRoom, member net
 			dotColor = iui.Online
 		}
 		iui.AvatarWithStatus(func() {
-			remoteAvatar(member.DisplayName(), chatMemberPictureURL(a.session.Server, &member), iui.AvatarOptions{SizePx: 28})
+			remoteAvatar(member.DisplayName(), chatMemberPictureURL(a.session.Server, &member), iui.AvatarOptions{SizePx: 32})
 		}, iui.AvatarStatusOptions{
-			Size: 28, Color: dotColor, BadgeSize: 8, Right: -1, Bottom: -1,
+			Size: 32, Color: dotColor, BadgeSize: 9, Right: -1, Bottom: -1,
 		})
 		ui.Column().Style(s.Of(s.Grow(1), s.MinWidth(0), s.Gap(1))).Children(func() {
 			ui.Row().Style(s.Of(
-				s.Direction(s.Horizontal), s.Wrap(true), s.Align(s.Center), s.Gap(6),
+				s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(5), s.MinWidth(0),
 			)).Children(func() {
 				ui.Text(member.DisplayName()).Style(s.Of(
-					s.Font(iui.FontSans), s.FontSize(13), s.FontWeight(s.Semibold),
-					s.TextColor(iui.BaseContent), s.SingleLine(true),
+					s.Font(iui.FontSans), s.FontSize(13.5), s.FontWeight(s.Semibold),
+					s.TextColor(iui.BaseContent), s.SingleLine(true), s.MinWidth(0),
 				))
 				if myID != "" && member.AccountID == myID {
 					a.chatDetailBadge(locales.You(), iui.Primary)
@@ -408,14 +410,14 @@ func (a *App) chatRoomMemberRow(st *chatStore, room network.ChatRoom, member net
 			})
 			if handle := member.Handle(); handle != "" {
 				ui.Text(handle).Style(s.Of(
-					s.Font(iui.FontSans), s.FontSize(11), s.TextColor(iui.Faint), s.SingleLine(true),
+					s.Font(iui.FontSans), s.FontSize(11.5), s.TextColor(iui.Faint), s.SingleLine(true),
 				))
 			}
 		})
 		if canManage && member.AccountID != "" && member.AccountID != myID {
 			more := ui.ButtonBase().Label(locales.MoreActions()).Tooltip(locales.MoreActions()).Style(s.Of(
 				s.Width(30), s.Height(30), s.NoShrink(true), s.Radius(15), s.Align(s.Center),
-				s.Justify(s.Center), s.Hover(s.Background(iui.CardBgHover)), cardMotion,
+				s.Justify(s.Center), s.Hover(s.Background(iui.PillBg)), cardMotion,
 			))
 			more.Menu(func(m *ui.Menu) {
 				m.Item(locales.ChatRemoveMember()).OnClick(func() {

@@ -20,6 +20,7 @@ type shellStore struct {
 	bottomNavHidden *ui.Signal[bool]
 	chatRoomOpen    *ui.Signal[bool]
 	lightbox        *ui.Signal[*iui.LightboxState]
+	lightboxJump    *chatLightboxJump
 	pickFiles       func(multiple bool, filters []iuf.FileFilter) ([]string, error)
 	activeChat      *chatStore
 }

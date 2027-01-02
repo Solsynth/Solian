@@ -253,18 +253,19 @@ func (a *App) postLinkEmbedFullCard(emb network.PostLinkEmbed) {
 	}
 	favURL := resolveFaviconURL(linkURL, emb.FaviconURL)
 
-	// Probe natural image aspect ratio (matching Solian's EmbedLinkWidget
+	// Load the embed image once and infer square vs landscape aspect ratio
+	// from its decoded dimensions (matching Solian's EmbedLinkWidget
 	// _checkIfSquare: 0.9..1.1 renders as a 100×100 leading thumbnail, while
 	// landscape/OG images render full-bleed at 2:1 capped at 320 DIP).
-	var probe ui.Reader[ui.ImageSource]
+	var imgSrc ui.Reader[ui.ImageSource]
 	if imgURL != "" {
-		probe = netimage.Load(imgURL, netimage.Options{MaxSide: 64})
+		imgSrc = netimage.Load(imgURL, netimage.Options{MaxSide: 1200})
 	}
 	isSquare := func() bool {
-		if probe == nil {
+		if imgSrc == nil {
 			return false
 		}
-		if bm, ok := probe.Get().(*ui.Bitmap); ok && bm != nil {
+		if bm, ok := imgSrc.Get().(*ui.Bitmap); ok && bm != nil {
 			w, h := bm.Size()
 			if w > 0 && h > 0 {
 				ar := float64(w) / float64(h)
@@ -272,6 +273,20 @@ func (a *App) postLinkEmbedFullCard(emb network.PostLinkEmbed) {
 			}
 		}
 		return false
+	}
+
+	renderImage := func(style s.Attr) {
+		box := ui.Box().Style(s.Of(style, s.Background(iui.Base300), s.Overflow(s.Clip)))
+		box.Children(func() {
+			ui.Dynamic(func() {
+				if imgSrc == nil {
+					return
+				}
+				if bm, ok := imgSrc.Get().(*ui.Bitmap); ok && bm != nil {
+					ui.Image(bm).Fit(ui.Cover).Style(s.Of(s.Width(s.Fill), s.Height(s.Fill)))
+				}
+			})
+		})
 	}
 
 	label := title
@@ -344,24 +359,14 @@ func (a *App) postLinkEmbedFullCard(emb network.PostLinkEmbed) {
 		btn.OnClick(func() { ui.Current().OpenURL(linkURL) })
 		btn.Children(func() {
 			if square && imgURL != "" {
-				pic := netimage.Image(imgURL, netimage.Options{
-					Placeholder: iui.Base300,
-					Fit:         ui.Cover,
-					MaxSide:     300,
-				})
-				pic.Style(s.Of(s.Width(100), s.Height(100), s.NoShrink(true)))
+				renderImage(s.Of(s.Width(100), s.Height(100), s.NoShrink(true)))
 				ui.Box().Style(s.Of(s.Grow(1), s.MinWidth(0))).Children(func() {
 					renderBody(true)
 				})
 				return
 			}
 			if imgURL != "" {
-				img := netimage.Image(imgURL, netimage.Options{
-					Placeholder: iui.Base300,
-					Fit:         ui.Cover,
-					MaxSide:     1200,
-				})
-				img.Style(s.Of(s.Width(s.Fill), s.AspectRatio(2), s.MaxHeight(320)))
+				renderImage(s.Of(s.Width(s.Fill), s.AspectRatio(2), s.MaxHeight(320)))
 			}
 			renderBody(false)
 		})

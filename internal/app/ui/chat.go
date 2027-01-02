@@ -535,9 +535,19 @@ func (a *App) chatRoomAvatarStatus(room network.ChatRoom, myID string, px, dotPx
 
 func (a *App) chatRoomPane(st *chatStore, showBack bool) {
 	c := ui.Current()
-	ui.Dynamic(func() {
-		room := st.activeRoom()
-		if room == nil {
+	ui.DynamicOn(func() string {
+		id := st.activeRoomID.Get()
+		if id == "" {
+			return ""
+		}
+		for _, r := range st.rooms.Get() {
+			if r.ID == id {
+				return id
+			}
+		}
+		return ""
+	}, func(roomID string) {
+		if roomID == "" {
 			ui.Box().Style(s.Of(
 				s.Width(s.Fill), s.Height(s.Fill), s.Align(s.Center), s.Justify(s.Center),
 				s.Padding(24),
@@ -561,8 +571,26 @@ func (a *App) chatRoomPane(st *chatStore, showBack bool) {
 			return
 		}
 
+		room := st.roomByID(roomID)
+		if room == nil {
+			return
+		}
 		myID := st.myAccountID()
 		roomTitle := room.TitleFor(myID)
+
+		// Opening or closing the docked room info sidebar narrows or widens the
+		// timeline column, changing wrapped bubble heights. Keep the viewport
+		// pinned to the bottom during the transition if the user was near it.
+		ui.Watch(st.infoOpen.Get, func(_, _ bool) {
+			if st.msgScroll.MaxY()-st.msgScroll.Y() < 120 {
+				now := c.Now()
+				if now.IsZero() {
+					now = time.Now()
+				}
+				st.stickToBottomUntil = now.Add(450 * time.Millisecond)
+				st.lastStickMaxY = st.msgScroll.MaxY()
+			}
+		})
 
 		iui.SidePanel(st.infoOpen, iui.SidePanelOptions{
 			Label:      locales.ChatRoomInfo(),
@@ -786,7 +814,11 @@ func (a *App) chatRoomPane(st *chatStore, showBack bool) {
 																			}
 																			entries := st.messagesByRoom.Get()[roomID]
 																			readMap := st.readReceiptsByRoom.Get()[roomID]
-																			return computeReadReceiptsForMessage(*room, entries, cur.msg.ID, myID, readMap)
+																			curRoom := st.roomByID(roomID)
+																			if curRoom == nil {
+																				curRoom = room
+																			}
+																			return computeReadReceiptsForMessage(*curRoom, entries, cur.msg.ID, myID, readMap)
 																		},
 																		func(readers []network.ChatMember) {
 																			if len(readers) > 0 {
@@ -828,10 +860,7 @@ func (a *App) chatRoomPane(st *chatStore, showBack bool) {
 				// expanding into view, keep the viewport pinned to the growing bottom.
 				ui.AfterFrame(func() {
 					if id := st.pendingJump.Peek(); id != "" {
-						if el, ok := st.messageEls[id]; ok && el.Valid() {
-							el.ScrollIntoView(ui.ScrollIntoViewOptions{Align: s.Center, Animation: &ui.Smooth})
-							st.pendingJump.Set("")
-						}
+						st.revealMessage(st.activeRoomID.Peek(), id)
 						return
 					}
 					if st.olderAnchorPending {
@@ -898,7 +927,13 @@ func (a *App) chatRoomPane(st *chatStore, showBack bool) {
 				a.chatComposerPill(st, room.ID, roomTitle, room.EncryptionMode > 0)
 			})
 		}, func() {
-			a.chatRoomInfoSidebar(st, *room, roomTitle, myID)
+			ui.Dynamic(func() {
+				cur := st.roomByIDReactive(roomID)
+				if cur == nil {
+					cur = room
+				}
+				a.chatRoomInfoSidebar(st, *cur, cur.TitleFor(myID), myID)
+			})
 		})
 	})
 }
@@ -1014,7 +1049,11 @@ func (a *App) chatRoomHeaderPill(st *chatStore, room network.ChatRoom, roomTitle
 						st.infoOpen.Set(false)
 						return
 					}
-					a.openChatDetail(st, room)
+					cur := room
+					if latest := st.roomByID(room.ID); latest != nil {
+						cur = *latest
+					}
+					a.openChatDetail(st, cur)
 				})
 			})
 		})
@@ -1025,22 +1064,32 @@ func (a *App) chatRoomHeaderPill(st *chatStore, room network.ChatRoom, roomTitle
 // (docked right sidebar on wide viewports, modal right drawer on narrow
 // viewports) with animated Overview and Members tabs.
 func (a *App) chatRoomInfoSidebar(st *chatStore, room network.ChatRoom, roomTitle, myID string) {
+	_, isOnline := onlineFriendForRoom(room, myID, st.onlineFriends.Get())
+	subtitle := chatRoomInfoSubtitle(room)
+
 	ui.Column().Style(s.Of(
 		s.Width(s.Fill), s.Height(s.Fill), s.MinHeight(0),
 	)).Children(func() {
 		// Header: room identity + close button.
 		ui.Row().Style(s.Of(
 			s.Direction(s.Horizontal), s.Width(s.Fill), s.NoShrink(true),
-			s.Padding(14, 14, 10, 14), s.Align(s.Center), s.Gap(10),
+			s.Padding(14, 12, 10, 14), s.Align(s.Center), s.Gap(10),
 		)).Children(func() {
-			a.chatRoomAvatarPx(room, myID, 36, false, false)
+			a.chatRoomAvatarPx(room, myID, 40, false, isOnline)
 			ui.Column().Style(s.Of(s.Grow(1), s.MinWidth(0), s.Gap(2))).Children(func() {
-				ui.Text(roomTitle).Style(s.Of(
-					s.Font(iui.FontSans), s.FontSize(14.5), s.FontWeight(s.Bold),
-					s.TextColor(iui.BaseContent), s.SingleLine(true),
-				))
-				if room.Slug != "" {
-					ui.Text("#" + room.Slug).Style(s.Of(
+				ui.Row().Style(s.Of(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(5), s.MinWidth(0))).Children(func() {
+					ui.Text(roomTitle).Style(s.Of(
+						s.Font(iui.FontSans), s.FontSize(15), s.FontWeight(s.Bold),
+						s.TextColor(iui.BaseContent), s.SingleLine(true), s.MinWidth(0),
+					))
+					if room.EncryptionMode != 0 {
+						iui.GlyphIcon(icons.MaterialLock).Element(13).Style(s.Of(
+							s.Width(13), s.Height(13), s.TextColor(iui.Faint), s.NoShrink(true),
+						))
+					}
+				})
+				if subtitle != "" {
+					ui.Text(subtitle).Style(s.Of(
 						s.Font(iui.FontSans), s.FontSize(11.5), s.TextColor(iui.Faint), s.SingleLine(true),
 					))
 				}
@@ -1049,7 +1098,7 @@ func (a *App) chatRoomInfoSidebar(st *chatStore, room network.ChatRoom, roomTitl
 				s.Width(28), s.Height(28), s.Radius(iui.RadiusCapsule), s.NoShrink(true),
 				s.Align(s.Center), s.Justify(s.Center),
 				s.Background(s.Transparent), s.TextColor(iui.Dim),
-				s.Hover(s.Background(iui.PillBg)),
+				s.Hover(s.Background(iui.PillBg), s.TextColor(iui.BaseContent)),
 				s.Pressed(s.Scale(0.92)),
 				iui.ButtonMotion,
 			))
@@ -1076,7 +1125,7 @@ func (a *App) chatRoomInfoSidebar(st *chatStore, room network.ChatRoom, roomTitl
 		}, func() {
 			ui.DynamicOn(st.infoTab.Get, func(tab string) {
 				ui.Column().Style(s.Of(
-					s.Width(s.Fill), s.Padding(12, 12, 24, 12), s.Gap(8),
+					s.Width(s.Fill), s.Padding(4, 12, 24, 12), s.Gap(12),
 					iui.ContentMotion,
 					s.Enter(s.Opacity(0), s.Y(6)),
 					s.Exit(s.Opacity(0), s.Y(-4)),
@@ -1093,96 +1142,141 @@ func (a *App) chatRoomInfoSidebar(st *chatStore, room network.ChatRoom, roomTitl
 	})
 }
 
+// chatRoomInfoSubtitle builds the quiet single-line metadata line under the
+// room title without noisy flags such as read-receipt visibility.
+func chatRoomInfoSubtitle(room network.ChatRoom) string {
+	var parts []string
+	if room.Slug != "" {
+		parts = append(parts, "#"+room.Slug)
+	} else if room.Realm != nil {
+		if name := strings.TrimSpace(room.Realm.DisplayName()); name != "" {
+			parts = append(parts, name)
+		}
+	}
+	if room.IsPublic {
+		parts = append(parts, locales.ChatRoomIsPublic())
+	}
+	if room.IsCommunity {
+		parts = append(parts, locales.ChatRoomIsCommunity())
+	}
+	return strings.Join(parts, " · ")
+}
+
 func (a *App) chatRoomInfoOverviewTab(st *chatStore, room network.ChatRoom, myID string) {
 	c := ui.Current()
 	canManage := room.AccountID != nil && *room.AccountID == myID
 
-	// Room badges sit directly in the sidebar.
-	if room.IsPublic || room.IsCommunity || room.ReadReceiptsPublic() {
-		ui.Row().Style(s.Of(
-			s.Direction(s.Horizontal), s.Wrap(true), s.Gap(6),
-		)).Children(func() {
-			if room.IsPublic {
-				a.chatDetailBadge(locales.ChatRoomIsPublic(), iui.Primary)
-			}
-			if room.IsCommunity {
-				a.chatDetailBadge(locales.ChatRoomIsCommunity(), iui.Secondary)
-			}
-			if room.ReadReceiptsPublic() {
-				a.chatDetailBadge(locales.ReadReceiptsPublic(), iui.Success)
-			}
-		})
-	}
-
 	if desc := strings.TrimSpace(room.Description); desc != "" {
 		ui.Box().Style(s.Of(
-			s.Width(s.Fill), s.Padding(10, 12), s.Radius(iui.RadiusControl),
+			s.Width(s.Fill), s.Padding(12, 14), s.Radius(iui.RadiusCard),
 			s.Background(iui.CardBg),
 		)).Children(func() {
 			ui.Text(desc).Style(s.Of(
-				s.Font(iui.FontSans), s.FontSize(12.5), s.LineHeight(1.45), s.TextColor(iui.Dim),
+				s.Font(iui.FontSans), s.FontSize(13), s.LineHeight(1.5), s.TextColor(iui.BaseContent),
 			))
 		})
 	}
 
+	// Quick actions strip: compact equal-width tiles for common in-room actions.
+	quickAction := func(label, tooltip string, icon iui.Icon, onClick func()) {
+		btn := ui.ButtonBase().Label(label).Tooltip(tooltip).
+			TooltipPlacement(ui.Placement{Side: ui.SideBottom, Align: s.Center, Offset: 4}).
+			Style(s.Of(
+				s.Grow(1), s.MinWidth(0),
+				s.Direction(s.Vertical), s.Align(s.Center), s.Justify(s.Center),
+				s.Padding(10, 4), s.Gap(5), s.Radius(iui.RadiusCard),
+				s.Background(iui.CardBg), s.TextColor(iui.BaseContent),
+				s.Hover(s.Background(iui.CardBgHover)),
+				s.Pressed(s.Scale(0.96)),
+				cardMotion,
+			))
+		btn.OnClick(onClick)
+		btn.Children(func() {
+			icon.Element(19).Style(s.Of(s.Width(19), s.Height(19), s.TextColor(iui.Primary)))
+			ui.Text(label).Style(s.Of(
+				s.Font(iui.FontSans), s.FontSize(11), s.FontWeight(s.Medium),
+				s.TextColor(iui.BaseContent), s.SingleLine(true), s.TextAlign(s.Center),
+			))
+		})
+	}
+
+	shareURL := ""
 	if room.Slug != "" {
 		if scope := chatRoomShareScope(room); scope != "" {
-			url := "https://solian.app/chat/" + scope + "/" + room.Slug
-			share := ui.ButtonBase().Label(locales.ShareChatRoom()).Style(s.Of(
-				s.Direction(s.Horizontal), s.Width(s.Fill), s.Align(s.Center), s.Gap(10),
-				s.Padding(10, 12), s.Radius(iui.RadiusCard), s.Background(iui.CardBg),
-				s.Hover(s.Background(iui.CardBgHover)), cardMotion,
-			))
-			share.OnClick(func() {
-				c.WriteClipboard(url)
-				showSnackbar(c, locales.LinkCopied())
-			})
-			share.Children(func() {
-				iui.GlyphIcon(icons.MaterialLink).Element(18).Style(s.Of(s.Width(18), s.Height(18), s.TextColor(iui.Primary), s.NoShrink(true)))
-				ui.Column().Style(s.Of(s.Grow(1), s.MinWidth(0), s.Gap(2))).Children(func() {
-					ui.Text(locales.ShareChatRoom()).Style(s.Of(
-						s.Font(iui.FontSans), s.FontSize(13), s.FontWeight(s.Semibold),
-						s.TextColor(iui.BaseContent),
-					))
-					ui.Text(url).Style(s.Of(
-						s.Font(iui.FontSans), s.FontSize(11.5), s.TextColor(iui.Dim), s.SingleLine(true),
-					))
-				})
-				iui.GlyphIcon(icons.MaterialContentCopy).Element(16).Style(s.Of(s.Width(16), s.Height(16), s.TextColor(iui.Dim), s.NoShrink(true)))
-			})
+			shareURL = "https://solian.app/chat/" + scope + "/" + room.Slug
 		}
 	}
 
-	actionRow := func(label string, icon iui.Icon, onClick func()) {
-		row := ui.ButtonBase().Label(label).Style(s.Of(
-			s.Direction(s.Horizontal), s.Width(s.Fill), s.Align(s.Center), s.Gap(10),
-			s.Padding(9, 10), s.Radius(iui.RadiusControl), s.Background(s.Transparent),
-			s.Hover(s.Background(iui.CardBgHover)),
-			s.Pressed(s.Scale(0.985)),
-			cardMotion,
-		))
-		row.OnClick(func() {
+	ui.Row().Style(s.Of(
+		s.Direction(s.Horizontal), s.Width(s.Fill), s.Gap(6),
+	)).Children(func() {
+		quickAction(locales.NavSearch(), locales.ChatSearchTitle(), iui.GlyphIcon(icons.MaterialSearch), func() {
 			st.infoOpen.Set(false)
-			onClick()
+			a.openChatSearch(room.ID)
 		})
-		row.Children(func() {
-			icon.Element(17).Style(s.Of(s.Width(17), s.Height(17), s.TextColor(iui.Dim), s.NoShrink(true)))
-			ui.Text(label).Style(s.Of(
-				s.Font(iui.FontSans), s.FontSize(13), s.TextColor(iui.BaseContent), s.Grow(1),
-			))
+		quickAction(locales.ChatCallTitle(), locales.ChatCallTitle(), iui.GlyphIcon(icons.MaterialCall), func() {
+			st.infoOpen.Set(false)
+			a.openChatCall(room.ID)
 		})
-	}
+		if shareURL != "" {
+			quickAction(locales.CopyLink(), locales.CopyLink(), iui.GlyphIcon(icons.MaterialLink), func() {
+				c.WriteClipboard(shareURL)
+				showSnackbar(c, locales.LinkCopied())
+			})
+		}
+	})
+
+	// Room management & sync.
+	editLabel := locales.ChatRoomDetails()
+	editIcon := iui.GlyphIcon(icons.MaterialTune)
 	if canManage {
-		actionRow(locales.EditChatRoom(), iui.GlyphIcon(icons.MaterialEdit), func() { a.openChatRoomForm(st, room.ID) })
-	} else {
-		actionRow(locales.ChatRoomDetails(), iui.GlyphIcon(icons.MaterialTune), func() { a.openChatRoomForm(st, room.ID) })
+		editLabel = locales.EditChatRoom()
+		editIcon = iui.GlyphIcon(icons.MaterialEdit)
 	}
-	actionRow(locales.Refresh(), iui.GlyphIcon(icons.MaterialRefresh), func() { st.syncLatestMessages(room.ID) })
-	actionRow(locales.ChatCallTitle(), iui.GlyphIcon(icons.MaterialCall), func() { a.openChatCall(room.ID) })
-	actionRow(locales.ChatPinnedMessages(), iui.FilledGlyphIcon(icons.MaterialPushPin), func() { a.openChatPins(room.ID) })
-	actionRow(locales.ChatSearchTitle(), iui.GlyphIcon(icons.MaterialSearch), func() { a.openChatSearch(room.ID) })
-	actionRow(locales.SettingsChatRoomStorage(), iui.GlyphIcon(icons.MaterialCloud), a.openChatStorage)
-	actionRow(locales.ChatGroups(), iui.GlyphIcon(icons.MaterialFolder), a.openChatGroups)
+	iui.GroupedList([]iui.GroupedListItem{
+		{
+			Icon:  iui.FilledGlyphIcon(icons.MaterialPushPin),
+			Title: locales.ChatPinnedMessages(),
+			OnClick: func() {
+				st.infoOpen.Set(false)
+				a.openChatPins(room.ID)
+			},
+		},
+		{
+			Icon:  editIcon,
+			Title: editLabel,
+			OnClick: func() {
+				st.infoOpen.Set(false)
+				a.openChatRoomForm(st, room.ID)
+			},
+		},
+		{
+			Icon:     iui.GlyphIcon(icons.MaterialRefresh),
+			Title:    locales.Refresh(),
+			Trailing: func() {},
+			OnClick:  func() { st.syncLatestMessages(room.ID) },
+		},
+	})
+
+	// Storage & organization.
+	iui.GroupedList([]iui.GroupedListItem{
+		{
+			Icon:  iui.GlyphIcon(icons.MaterialCloud),
+			Title: locales.SettingsChatRoomStorage(),
+			OnClick: func() {
+				st.infoOpen.Set(false)
+				a.openChatStorage()
+			},
+		},
+		{
+			Icon:  iui.GlyphIcon(icons.MaterialFolder),
+			Title: locales.ChatGroups(),
+			OnClick: func() {
+				st.infoOpen.Set(false)
+				a.openChatGroups()
+			},
+		},
+	})
 }
 
 func (a *App) chatRoomInfoMembersTab(st *chatStore, room network.ChatRoom, myID string) {
@@ -1248,7 +1342,7 @@ func (a *App) chatRoomInfoMembersTab(st *chatStore, room network.ChatRoom, myID 
 				total = len(entries)
 			}
 			ui.Text(locales.ChatMembers() + " " + fmt.Sprintf("(%d)", total)).Style(s.Of(
-				s.Font(iui.FontSans), s.FontSize(13), s.FontWeight(s.Bold),
+				s.Font(iui.FontSans), s.FontSize(13), s.FontWeight(s.Semibold),
 				s.TextColor(iui.Dim), s.Grow(1),
 			))
 			iui.Button(locales.ChatInviteMember(), iui.ButtonOptions{
@@ -1266,9 +1360,6 @@ func (a *App) chatRoomInfoMembersTab(st *chatStore, room network.ChatRoom, myID 
 			iui.LoadingSkeleton(iui.SkeletonOptions{Variant: iui.SkeletonRows, Rows: 3})
 			return
 		}
-		for _, e := range entries {
-			a.chatRoomMemberRow(st, room, e.member, myID, canManage, e.online)
-		}
 		if len(entries) == 0 {
 			ui.Box().Style(s.Of(s.Padding(16))).Children(func() {
 				if msg := st.detailErr.Get(); msg != "" {
@@ -1282,7 +1373,52 @@ func (a *App) chatRoomInfoMembersTab(st *chatStore, room network.ChatRoom, myID 
 					Title: locales.ChatMembers(),
 				})
 			})
+			return
 		}
+
+		var onlineEntries, offlineEntries []memberEntry
+		for _, e := range entries {
+			if e.online {
+				onlineEntries = append(onlineEntries, e)
+			} else {
+				offlineEntries = append(offlineEntries, e)
+			}
+		}
+
+		renderGroup := func(title string, group []memberEntry) {
+			ui.Column().Style(s.Of(s.Width(s.Fill), s.Gap(6))).Children(func() {
+				if title != "" {
+					ui.Text(title).Style(s.Of(
+						s.Font(iui.FontSans), s.FontSize(12), s.FontWeight(s.Semibold),
+						s.LetterSpacing(0.2), s.TextColor(iui.Dim), s.Padding(0, 6),
+					))
+				}
+				ui.Column().Style(s.Of(s.Width(s.Fill), s.Gap(2))).Children(func() {
+					const (
+						outer float32 = 16
+						inner float32 = 4
+					)
+					n := len(group)
+					for i, e := range group {
+						tl, tr, br, bl := inner, inner, inner, inner
+						if i == 0 {
+							tl, tr = outer, outer
+						}
+						if i == n-1 {
+							bl, br = outer, outer
+						}
+						a.chatRoomMemberRow(st, room, e.member, myID, canManage, e.online, [4]float32{tl, tr, br, bl})
+					}
+				})
+			})
+		}
+
+		if len(onlineEntries) > 0 && len(offlineEntries) > 0 {
+			renderGroup(fmt.Sprintf("%s · %d", locales.Online(), len(onlineEntries)), onlineEntries)
+			renderGroup(fmt.Sprintf("%s · %d", locales.Offline(), len(offlineEntries)), offlineEntries)
+			return
+		}
+		renderGroup("", entries)
 	})
 }
 
@@ -1451,6 +1587,10 @@ func (a *App) chatMessageBubbleStore(
 					ConnectsBelow: func() bool { return item.Get().connectsBelow },
 					Radius:        chatBubbleRadius,
 					MaxWidth:      580,
+					Highlight: func() bool {
+						id := item.Get().entry.msg.ID
+						return id != "" && st.flashMsgID.Get() == id
+					},
 				}, nil)
 				bubble.Style(s.Opacity(func() float32 {
 					if item.Get().entry.state == chatStateSending {
@@ -1598,7 +1738,7 @@ func (a *App) chatMessageBubbleStore(
 							hasBodyBlock := hasBodyText || hasEmbeds || hasReactions || hasStatus
 
 							if !m.IsDeleted() && len(m.Attachments) > 0 {
-								a.chatMessageAttachments(m.Attachments, hasBodyBlock)
+								a.chatMessageAttachments(st, roomID, m.ID, m.Attachments, hasBodyBlock)
 							}
 
 							if hasBodyBlock {
@@ -1753,7 +1893,7 @@ func (a *App) chatMessageBubbleStore(
 	})
 }
 
-func (a *App) chatMessageAttachments(atts []network.Attachment, hasBodyBlock bool) {
+func (a *App) chatMessageAttachments(st *chatStore, roomID, msgID string, atts []network.Attachment, hasBodyBlock bool) {
 	g := a.splitAttachments(atts)
 	heroes := make([]any, len(g.media))
 	for i := range g.media {
@@ -1776,7 +1916,7 @@ func (a *App) chatMessageAttachments(atts []network.Attachment, hasBodyBlock boo
 			s.Width(w), s.Height(h), s.Radius(0), s.Overflow(s.Clip),
 			s.Background(iui.Base200), s.Padding(0),
 		), ui.Cover, 600, func() {
-			a.openLightbox(g.media, 0, heroes...)
+			a.openChatLightbox(st, roomID, msgID, g.media, 0, heroes...)
 		})
 	} else if len(g.media) > 1 {
 		bottomPad := float32(8)
@@ -1795,7 +1935,7 @@ func (a *App) chatMessageAttachments(atts []network.Attachment, hasBodyBlock boo
 					s.Width(180), s.Height(140), s.Radius(10), s.Overflow(s.Clip),
 					s.Background(iui.Base200), s.Padding(0),
 				), ui.Cover, 600, func() {
-					a.openLightbox(g.media, i, heroes...)
+					a.openChatLightbox(st, roomID, msgID, g.media, i, heroes...)
 				})
 			}
 		})
@@ -2343,6 +2483,14 @@ func (a *App) chatComposerCard(st *chatStore, roomID, roomTitle string, isE2EE b
 		h := pill.Bounds().H
 		prev := st.composerHeight.Peek()
 		if h > 0 && (h-prev > 0.5 || prev-h > 0.5) {
+			if h > prev && st.msgScroll.MaxY()-st.msgScroll.Y() < 120 {
+				now := ui.Current().Now()
+				if now.IsZero() {
+					now = time.Now()
+				}
+				st.stickToBottomUntil = now.Add(250 * time.Millisecond)
+				st.lastStickMaxY = st.msgScroll.MaxY()
+			}
 			st.composerHeight.Set(h)
 		}
 	})

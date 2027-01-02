@@ -346,13 +346,6 @@ func attachmentMediaLabel(locale string, att network.Attachment) string {
 func (a *App) attachmentMediaLayers(att network.Attachment, fit ui.Fit, maxSide int) {
 	url := network.AttachmentURL(a.session.Server, att)
 	bh := att.BlurHash()
-	if bh != "" {
-		ui.Box().Style(s.Of(
-			s.Position(s.Absolute), s.Left(0), s.Top(0), s.Right(0), s.Bottom(0),
-		)).Children(func() {
-			netimage.BlurhashImage(bh)
-		})
-	}
 	coverURL := url
 	if att.IsVideo() {
 		coverURL = attachmentThumbnailURL(a.session.Server, att)

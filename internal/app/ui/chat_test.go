@@ -846,6 +846,9 @@ func TestChatRoomInfoSidePanelTabsAndNarrowDrawer(t *testing.T) {
 		return tt.HasText(locales.ChatRoomDetails()) && tt.HasText(locales.ChatMembers())
 	})
 	settleMotion(tt)
+	if tt.HasText(locales.ReadReceiptsPublic()) {
+		t.Fatal("room info sidebar should not display read receipts status")
+	}
 
 	// Switch to Members tab -> online accounts appear.
 	if err := tt.Click(locales.ChatMembers()); err != nil {
@@ -1131,4 +1134,58 @@ func TestChatOlderMessagesLoadOnScrollUp(t *testing.T) {
 	if tt.HasText(locales.ChatLoadOlder()) {
 		t.Fatal("older-message button should be gone once all history is loaded")
 	}
+}
+
+func TestChatRoomUpdateDoesNotRebuildPaneOrFlash(t *testing.T) {
+	now := time.Date(2026, 12, 31, 14, 20, 0, 0, time.UTC)
+	a := NewApp(sampleRichChatStub(), "https://api.solian.app")
+	a.session.Token = "test-tok"
+	a.replaceRoute(chatRoomPath("r-dev"))
+
+	tt := ui.NewTesterWith(a.View, 1200, 800, ui.TesterOptions{Now: now, Dark: true})
+	defer tt.Close()
+
+	pumpUntil(t, tt, "room loaded", func() bool {
+		return tt.HasText("Chat port is ready for review.")
+	})
+	settleMotion(tt)
+	st := a.shell.activeChat
+
+	// Capture a message row element identity before updating room metadata.
+	elBefore := st.messageEls["m-1"]
+	if !elBefore.Valid() {
+		// Fall back to any cached message element.
+		for _, el := range st.messageEls {
+			if el.Valid() {
+				elBefore = el
+				break
+			}
+		}
+	}
+	if !elBefore.Valid() {
+		t.Fatal("expected at least one valid message element")
+	}
+
+	// Open the room info sidebar and settle.
+	st.infoOpen.Set(true)
+	settleMotion(tt)
+
+	// Simulate loadChatDetail / refreshRoomsQuiet calling replaceRoom.
+	cur := st.roomByID("r-dev")
+	if cur == nil {
+		t.Fatal("room r-dev missing")
+	}
+	updated := *cur
+	updated.Description = "Updated room description"
+	st.replaceRoom(updated)
+	tt.Frame()
+
+	// The room pane must NOT have been torn down and rebuilt.
+	if !elBefore.Valid() {
+		t.Fatal("message element was destroyed after st.replaceRoom")
+	}
+	// The room info sidebar itself should still show the updated metadata.
+	pumpUntil(t, tt, "updated description shown in sidebar", func() bool {
+		return tt.HasText("Updated room description")
+	})
 }

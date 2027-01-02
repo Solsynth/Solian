@@ -142,7 +142,13 @@ func NewApp(source Source, server string) *App {
 		LoadImage:          netimage.Resolver(1600),
 		Extensions:         parser.Default | parser.ExtEmotes,
 		InlineEmote:        a.inlineEmote,
+		ShareImages:        a.shell.md,
 	}
+	iuf.App.OnMemoryWarning(func() {
+		if a.shell.md != nil {
+			a.shell.md.TrimImages()
+		}
+	})
 	a.nav = store.NewNavStore(pathExplore)
 	a.realtime = newRealtimeStore(a)
 	a.compose = newComposeStore()

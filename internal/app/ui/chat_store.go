@@ -54,6 +54,7 @@ const (
 	chatTypingSendCooldown    = 850 * time.Millisecond
 	chatUploadThrottle        = 1 * time.Second
 	chatSubscribeRefresh      = 4 * time.Minute
+	chatMessageFlashHold      = 900 * time.Millisecond
 )
 
 // chatFriendsOverviewSource optionally supplies online friends presence for
@@ -241,6 +242,9 @@ type chatStore struct {
 	reactionSheetFilter    *ui.Signal[string]
 
 	pendingJump    *ui.Signal[string]
+	flashMsgID     *ui.Signal[string]
+	flashCancel    func()
+	flashSeq       uint64
 	composerHeight *ui.Signal[float32]
 	messageEls     map[string]ui.Element
 	jumpLoading    bool
@@ -549,6 +553,7 @@ func newChatStore(a *App, c *ui.Context, cs ChatSource) *chatStore {
 		reactionSheetTab:       ui.NewSignal("overview"),
 		reactionSheetFilter:    ui.NewSignal(""),
 		pendingJump:            ui.NewSignal(""),
+		flashMsgID:             ui.NewSignal(""),
 		composerHeight:         ui.NewSignal(float32(48)),
 		messageEls:             map[string]ui.Element{},
 		loadingRooms:           ui.NewSignal(cs != nil && !cachedRooms),
@@ -601,6 +606,7 @@ func (st *chatStore) detach(gen uint64) {
 		return
 	}
 	st.attached.Store(false)
+	st.clearMessageFlash()
 	st.messageEls = map[string]ui.Element{}
 	st.animateMsgStagger = map[string]map[string]int{}
 }
@@ -769,6 +775,20 @@ func (st *chatStore) roomByID(id string) *network.ChatRoom {
 		return nil
 	}
 	for _, r := range st.rooms.Peek() {
+		if r.ID == id {
+			cp := r
+			return &cp
+		}
+	}
+	return nil
+}
+
+func (st *chatStore) roomByIDReactive(id string) *network.ChatRoom {
+	id = strings.TrimSpace(id)
+	if id == "" {
+		return nil
+	}
+	for _, r := range st.rooms.Get() {
 		if r.ID == id {
 			cp := r
 			return &cp
@@ -1555,6 +1575,7 @@ func (st *chatStore) fetchSummaries() {
 }
 
 func (st *chatStore) selectRoom(roomID string) {
+	st.clearMessageFlash()
 	prev := st.activeRoomID.Peek()
 	ws := st.wsClient()
 	if ws != nil && prev != "" && prev != roomID {
@@ -1606,6 +1627,10 @@ func (st *chatStore) selectRoom(roomID string) {
 		st.syncing.Set(false)
 	}
 
+	if fresh && prev != roomID {
+		st.scrollToBottom(false)
+	}
+
 	if !fresh {
 		go func() {
 			var (
@@ -1642,6 +1667,19 @@ func (st *chatStore) selectRoom(roomID string) {
 				st.applyRoomMessagesWithOptions(roomID, msgs, total, true, false)
 				st.roomLoaded[roomID] = true
 				st.scrollToBottom(false)
+				if target := st.pendingJump.Peek(); target != "" {
+					found := false
+					for _, e := range st.messagesByRoom.Peek()[roomID] {
+						if e.msg.ID == target {
+							found = true
+							break
+						}
+					}
+					if !found {
+						st.pendingJump.Set("")
+						st.jumpToMessage(roomID, target)
+					}
+				}
 			})
 		}()
 	}
@@ -2429,6 +2467,82 @@ func (st *chatStore) scrollToBottom(animated bool) {
 	}
 }
 
+// revealMessage scrolls the loaded timeline smoothly to msgID and flashes
+// its bubble background. Messages outside the loaded history, not rendered
+// now, are left to jumpToMessage to fetch.
+func (st *chatStore) revealMessage(roomID, msgID string) bool {
+	if st == nil || msgID == "" || st.activeRoomID.Peek() != roomID {
+		return false
+	}
+	el, ok := st.messageEls[msgID]
+	if !ok || !el.Valid() {
+		return false
+	}
+	st.pendingJump.Set("")
+	el.ScrollIntoView(ui.ScrollIntoViewOptions{Align: s.Center, Animation: &ui.Smooth})
+	st.flashMessage(msgID)
+	return true
+}
+
+// flashMessage lights msgID's bubble background for chatMessageFlashHold and
+// lets it fade back afterwards.
+func (st *chatStore) flashMessage(msgID string) {
+	if st == nil || msgID == "" || st.flashMsgID == nil {
+		return
+	}
+	st.clearMessageFlash()
+	st.flashMsgID.Set(msgID)
+	seq := st.flashSeq
+	st.flashCancel = st.c.After(chatMessageFlashHold, func() {
+		st.flashCancel = nil
+		if st.flashSeq != seq {
+			return
+		}
+		st.flashMsgID.Set("")
+	})
+}
+
+// clearMessageFlash stops any running message flash and clears its highlight.
+func (st *chatStore) clearMessageFlash() {
+	if st == nil || st.flashMsgID == nil {
+		return
+	}
+	if st.flashCancel != nil {
+		st.flashCancel()
+		st.flashCancel = nil
+	}
+	st.flashSeq++
+	if st.flashMsgID.Peek() != "" {
+		st.flashMsgID.Set("")
+	}
+}
+
+// jumpToSearchMessage opens msgID from a search result: it switches to the
+// room, waits for its first page when it is not loaded yet, and then uses
+// jumpToMessage to reveal the hit.
+func (st *chatStore) jumpToSearchMessage(roomID, msgID string) {
+	if st == nil {
+		return
+	}
+	roomID = strings.TrimSpace(roomID)
+	msgID = strings.TrimSpace(msgID)
+	if roomID == "" || msgID == "" {
+		return
+	}
+	if st.activeRoomID.Peek() != roomID {
+		st.selectRoom(roomID)
+	}
+	if st.revealMessage(roomID, msgID) {
+		return
+	}
+	entries := st.messagesByRoom.Peek()[roomID]
+	if len(entries) > 0 || st.roomLoaded[roomID] {
+		st.jumpToMessage(roomID, msgID)
+		return
+	}
+	st.pendingJump.Set(msgID)
+}
+
 // jumpToMessage scrolls the timeline to msgID, loading older pages until it
 // is in memory when it is not loaded yet, as Solian's MessageQuoteWidget's
 // onJump does.
@@ -2436,9 +2550,7 @@ func (st *chatStore) jumpToMessage(roomID, msgID string) {
 	if st == nil || msgID == "" || st.activeRoomID.Peek() != roomID {
 		return
 	}
-	if el, ok := st.messageEls[msgID]; ok && el.Valid() {
-		st.pendingJump.Set("")
-		el.ScrollIntoView(ui.ScrollIntoViewOptions{Align: s.Center, Animation: &ui.Smooth})
+	if st.revealMessage(roomID, msgID) {
 		return
 	}
 	for _, e := range st.messagesByRoom.Peek()[roomID] {
