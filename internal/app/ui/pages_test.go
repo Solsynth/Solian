@@ -275,14 +275,23 @@ func TestSearchRealmsSettingsAboutAndAccountPages(t *testing.T) {
 	if err := tt.Click(locales.NavSearch()); err != nil {
 		t.Fatalf("open search: %v", err)
 	}
-	pumpUntil(t, tt, "search empty state", func() bool { return tt.HasText(locales.SearchEmptyTitle()) })
+	pumpUntil(t, tt, "search posts loaded", func() bool { return tt.HasText(locales.TabPosts()) && tt.HasText("Solar post") })
 	if app.nav.Router.CanGoBack() {
 		t.Fatal("rail search left history behind, want a fresh root")
 	}
 	if tt.HasText(locales.Back()) {
 		t.Error("expected Back button to be hidden on non-popable top-level Search page")
 	}
-	// Clicking where the Explore post sits underneath must not trigger it.
+	// Switching to Accounts tab shows the empty prompt and ensures the Explore
+	// post underneath the Search route cannot be clicked through.
+	if err := tt.Click(locales.SearchSectionPicker()); err != nil {
+		t.Fatalf("open search section picker: %v", err)
+	}
+	pumpUntil(t, tt, "section sheet", func() bool { return tt.HasText(locales.SearchTabAccounts()) })
+	if err := tt.Click(locales.SearchTabAccounts()); err != nil {
+		t.Fatalf("select accounts section: %v", err)
+	}
+	pumpUntil(t, tt, "accounts empty state", func() bool { return tt.HasText(locales.SearchAccountsEmpty()) })
 	if err := tt.Click("Post by iCat: Solar post"); err == nil {
 		t.Error("expected timeline post underneath Search overlay to be unclickable")
 	}
