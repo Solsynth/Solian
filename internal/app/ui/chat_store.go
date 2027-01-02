@@ -95,7 +95,16 @@ type chatEntry struct {
 	localEmbeds      []map[string]any
 	uploading        bool
 	uploadProgress   float64
+	// showSpinner turns on the outside circular spinner after a slow send
+	// delay or when the send falls back to HTTP.
+	showSpinner bool
+	// httpFallback marks a send that fell back from realtime transport to HTTP.
+	httpFallback bool
 }
+
+// chatSendingSpinnerDelay is how long an in-flight chat message stays subtly
+// translucent before revealing the outside circular spinner.
+var chatSendingSpinnerDelay = 1500 * time.Millisecond
 
 func (e chatEntry) key() string {
 	if e.msg.ID != "" {
@@ -1800,6 +1809,8 @@ func (st *chatStore) retrySend(roomID, nonce string) {
 			nextEntries[i].errText = ""
 			nextEntries[i].uploading = len(nextEntries[i].localAttachments) > 0
 			nextEntries[i].uploadProgress = 0
+			nextEntries[i].showSpinner = false
+			nextEntries[i].httpFallback = false
 			text = nextEntries[i].msg.Content
 			replyID = nextEntries[i].msg.RepliedMessageID
 			atts = nextEntries[i].localAttachments
@@ -1818,7 +1829,16 @@ func (st *chatStore) retrySend(roomID, nonce string) {
 }
 
 func (st *chatStore) dispatchSend(roomID, nonce, text string, replyID *string, atts []*composerAttachment, embeds []map[string]any) {
+	spinnerTimer := time.AfterFunc(chatSendingSpinnerDelay, func() {
+		if st.ctx.Err() != nil {
+			return
+		}
+		st.c.Post(func() {
+			st.markSendingSpinner(roomID, nonce, false)
+		})
+	})
 	go func() {
+		defer spinnerTimer.Stop()
 		var (
 			sent network.ChatMessage
 			err  error
@@ -1863,6 +1883,8 @@ func (st *chatStore) dispatchSend(roomID, nonce, text string, replyID *string, a
 						entries[i].state = chatStateFailed
 						entries[i].errText = err.Error()
 						entries[i].uploading = false
+						entries[i].showSpinner = false
+						entries[i].httpFallback = false
 						break
 					}
 				}
@@ -1880,6 +1902,8 @@ func (st *chatStore) dispatchSend(roomID, nonce, text string, replyID *string, a
 				if entries[i].msg.ClientMessageID == nonce {
 					entries[i].localAttachments = nil
 					entries[i].uploading = false
+					entries[i].showSpinner = false
+					entries[i].httpFallback = false
 					break
 				}
 			}
@@ -1895,6 +1919,36 @@ func (st *chatStore) dispatchSend(roomID, nonce, text string, replyID *string, a
 			st.scrollToBottom(true)
 		})
 	}()
+}
+
+// markSendingSpinner reveals the outside circular spinner for a message that
+// is still sending after chatSendingSpinnerDelay or that fell back to HTTP.
+func (st *chatStore) markSendingSpinner(roomID, nonce string, httpFallback bool) {
+	curMap := cloneMap(st.messagesByRoom.Peek())
+	entries := slices.Clone(curMap[roomID])
+	changed := false
+	for i := range entries {
+		if entries[i].msg.ClientMessageID != nonce {
+			continue
+		}
+		if entries[i].state != chatStateSending {
+			return
+		}
+		if !entries[i].showSpinner {
+			entries[i].showSpinner = true
+			changed = true
+		}
+		if httpFallback && !entries[i].httpFallback {
+			entries[i].httpFallback = true
+			changed = true
+		}
+		break
+	}
+	if !changed {
+		return
+	}
+	curMap[roomID] = entries
+	st.messagesByRoom.Set(curMap)
 }
 
 // setUploadProgress updates the pending message's upload bar as its

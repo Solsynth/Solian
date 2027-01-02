@@ -956,14 +956,27 @@ func TestChatMessageEnterAnimationAndOutsideSendingIndicator(t *testing.T) {
 	}
 	settleMotion(tt)
 
-	// 3. Sending a message shows a small circular progress indicator outside
-	// the bubble (to its right), rather than a text label inside the bubble.
+	// 3. Sending a message initially keeps the bubble semi-transparent with no
+	// circular spinner; the spinner appears outside to the right only after
+	// chatSendingSpinnerDelay (or immediately on HTTP fallback).
+	prevDelay := chatSendingSpinnerDelay
+	chatSendingSpinnerDelay = 40 * time.Millisecond
+	defer func() { chatSendingSpinnerDelay = prevDelay }()
+
 	a.shell.activeChat.draft.Set("Pending bubble text")
 	a.shell.activeChat.submitComposer()
 	tt.Frame()
 	if !tt.HasText("Pending bubble text") {
 		t.Fatal("optimistic message should appear immediately")
 	}
+	if _, found := tt.Find(locales.ChatSending()); found {
+		t.Fatal("circular sending indicator should stay hidden immediately after sending")
+	}
+	// Wait for the slow-send delay timer to reveal the outside circular spinner.
+	pumpUntil(t, tt, "delayed sending indicator shown", func() bool {
+		_, found := tt.Find(locales.ChatSending())
+		return found
+	})
 	// Advance past the enter collapse so both bubble and indicator have final boxes.
 	tt.Advance(400 * time.Millisecond)
 	textRect, ok := tt.Find("Pending bubble text")
@@ -984,6 +997,59 @@ func TestChatMessageEnterAnimationAndOutsideSendingIndicator(t *testing.T) {
 	// Release the in-flight send; once sent, the circular indicator disappears.
 	close(gate)
 	pumpUntil(t, tt, "sending indicator cleared", func() bool {
+		_, found := tt.Find(locales.ChatSending())
+		return !found
+	})
+}
+
+func TestChatSendingSpinnerOnHTTPFallback(t *testing.T) {
+	now := time.Date(2026, 12, 31, 14, 20, 0, 0, time.UTC)
+	prevDelay := chatSendingSpinnerDelay
+	chatSendingSpinnerDelay = 10 * time.Second
+	defer func() { chatSendingSpinnerDelay = prevDelay }()
+
+	stub := sampleRichChatStub()
+	gate := make(chan struct{})
+	stub.sendGate = gate
+
+	a := NewApp(stub, "https://api.solian.app")
+	a.session.Token = "test-tok"
+	a.replaceRoute(chatRoomPath("r-dm"))
+
+	tt := ui.NewTesterWith(a.View, 1200, 800, ui.TesterOptions{Now: now, Dark: true})
+	defer tt.Close()
+
+	pumpUntil(t, tt, "DM messages loaded", func() bool {
+		return tt.HasText("See you in the release channel!")
+	})
+	settleMotion(tt)
+
+	a.shell.activeChat.draft.Set("Fallback bubble text")
+	a.shell.activeChat.submitComposer()
+	tt.Frame()
+
+	var nonce string
+	for _, e := range a.shell.activeChat.messagesByRoom.Peek()["r-dm"] {
+		if e.msg.Content == "Fallback bubble text" {
+			nonce = e.msg.ClientMessageID
+			break
+		}
+	}
+	if nonce == "" {
+		t.Fatal("optimistic fallback message not found")
+	}
+	if _, found := tt.Find(locales.ChatSending()); found {
+		t.Fatal("spinner should stay hidden before delay or HTTP fallback")
+	}
+
+	a.shell.activeChat.markSendingSpinner("r-dm", nonce, true)
+	tt.Advance(400 * time.Millisecond)
+	if _, found := tt.Find(locales.ChatSending()); !found {
+		t.Fatal("spinner should appear immediately when falling back to HTTP")
+	}
+
+	close(gate)
+	pumpUntil(t, tt, "fallback spinner cleared", func() bool {
 		_, found := tt.Find(locales.ChatSending())
 		return !found
 	})

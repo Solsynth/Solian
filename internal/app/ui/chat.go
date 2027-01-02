@@ -18,13 +18,14 @@ import (
 )
 
 const (
-	chatSidebarWidth   float32 = 352
-	chatBubbleAvatarSz float32 = 36
-	chatBubbleAvatarGp float32 = 8
-	chatBubbleGutter           = chatBubbleAvatarSz + chatBubbleAvatarGp
-	chatBubbleRadius   float32 = 16
-	chatBubbleFontSize float32 = 14
-	chatGroupWindow            = 5 * time.Minute
+	chatSidebarWidth         float32 = 352
+	chatBubbleAvatarSz       float32 = 36
+	chatBubbleAvatarGp       float32 = 8
+	chatBubbleGutter                 = chatBubbleAvatarSz + chatBubbleAvatarGp
+	chatBubbleRadius         float32 = 16
+	chatBubbleFontSize       float32 = 14
+	chatSendingBubbleOpacity float32 = 0.65
+	chatGroupWindow                  = 5 * time.Minute
 	// chatStickyAvatarTop holds a pinned sender avatar below the floating room
 	// header pill (top gutter + pill + rest gap), matching Solian's
 	// _StickyBubbleMessageGroup.kRestGap.
@@ -806,6 +807,8 @@ func (a *App) chatRoomPane(st *chatStore, showBack bool) {
 							)
 						})
 
+						a.chatUploadingPlaceholders(st, roomID)
+
 						// Bottom spacer follows the floating composer's measured height
 						// so banners, typing status, attachments and the drawer never
 						// cover the newest message.
@@ -938,7 +941,7 @@ func (a *App) chatRoomHeaderPill(st *chatStore, room network.ChatRoom, roomTitle
 				_, isOnline := onlineFriendForRoom(room, myID, st.onlineFriends.Get())
 				a.chatRoomAvatarPx(room, myID, 36, false, isOnline)
 
-				ui.Column().Style(s.Of(s.Grow(1), s.MinWidth(0), s.Gap(1))).Children(func() {
+				ui.Column().Style(s.Of(s.Grow(1), s.MinWidth(0))).Children(func() {
 					ui.Row().Style(s.Of(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(5))).Children(func() {
 						ui.Text(roomTitle).Style(s.Of(
 							s.Font(iui.FontSans), s.FontSize(15), s.FontWeight(s.Semibold),
@@ -1449,6 +1452,12 @@ func (a *App) chatMessageBubbleStore(
 					Radius:        chatBubbleRadius,
 					MaxWidth:      580,
 				}, nil)
+				bubble.Style(s.Opacity(func() float32 {
+					if item.Get().entry.state == chatStateSending {
+						return chatSendingBubbleOpacity
+					}
+					return 1
+				}))
 				if morphTag, ok := st.messageSendMorphTag(roomID, initRow.key); ok {
 					bubble.Style(
 						iui.ChatBubbleMorphMotion(morphTag),
@@ -1669,11 +1678,13 @@ func (a *App) chatMessageBubbleStore(
 				})
 
 				// Sending indicator sits outside the bubble at its bottom-right as a
-				// circular spinner (matching Solian's MessageIndicators). Hidden while
-				// an inline attachment upload progress bar is already visible.
+				// circular spinner (matching Solian's MessageIndicators). It stays
+				// hidden for fast sends (the bubble is subtly translucent instead)
+				// and appears only after chatSendingSpinnerDelay or on HTTP fallback.
+				// Hidden while an inline attachment upload progress bar is already visible.
 				ui.Show(func() bool {
 					entry := item.Get().entry
-					return entry.state == chatStateSending && !entry.uploading
+					return entry.state == chatStateSending && !entry.uploading && (entry.showSpinner || entry.httpFallback)
 				}, func() {
 					ui.Box().Style(s.Of(
 						s.Padding(0, 0, 2, 6), s.NoShrink(true),
@@ -1843,6 +1854,104 @@ func hasVisibleChatActivity(activities []chatActivityStatus) bool {
 		}
 	}
 	return false
+}
+
+// chatUploadingActivities returns active peer file-upload placeholders in a
+// stable sender order so rows do not jump as progress packets arrive.
+func chatUploadingActivities(activities []chatActivityStatus) []chatActivityStatus {
+	var out []chatActivityStatus
+	for _, act := range activities {
+		if act.activityType == "uploading" {
+			out = append(out, act)
+		}
+	}
+	return out
+}
+
+func (a *App) chatUploadingPlaceholders(st *chatStore, roomID string) {
+	ui.ForStore(
+		func() []chatActivityStatus {
+			return chatUploadingActivities(st.activitiesByRoom.Get()[roomID])
+		},
+		func(act chatActivityStatus) string {
+			if act.sender.ID != "" {
+				return act.sender.ID
+			}
+			return act.sender.AccountID
+		},
+		func(item *ui.Store[chatActivityStatus]) {
+			row := ui.Column().Style(s.Of(
+				s.Width(s.Fill), s.Padding(5, 0),
+				chatRowExpandMotion,
+				s.Enter(s.Collapse(true), s.Opacity(0)),
+				s.Exit(s.Collapse(true), s.Opacity(0)),
+			))
+			row.Children(func() {
+				ui.Dynamic(func() {
+					act := item.Get()
+					ui.Row().Style(s.Of(
+						s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(6),
+						s.Padding(0, 0, 4, chatBubbleGutter),
+					)).Children(func() {
+						accountNameForAccount(act.sender.Account, act.senderName(), s.Of(
+							s.Font(iui.FontSans), s.FontSize(12.5), s.FontWeight(s.Semibold),
+							s.TextColor(iui.BaseContent), s.SingleLine(true),
+						))
+					})
+				})
+
+				ui.Row().Style(s.Of(
+					s.Direction(s.Horizontal), s.Width(s.Fill),
+					s.Align(s.Start), s.Gap(chatBubbleAvatarGp),
+				)).Children(func() {
+					ui.Dynamic(func() {
+						act := item.Get()
+						remoteAvatar(act.senderName(), chatFileURL(a.session.Server, act.sender.AvatarFile()), iui.AvatarOptions{Size: iui.AvatarMd})
+					})
+
+					bubble := iui.ChatBubble(iui.ChatBubbleOptions{
+						Own:      false,
+						Radius:   chatBubbleRadius,
+						MaxWidth: 320,
+					}, func() {
+						ui.Column().Style(s.Of(s.Padding(8, 12), s.Gap(6))).Children(func() {
+							ui.Row().Style(s.Of(
+								s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(6),
+							)).Children(func() {
+								iui.GlyphIcon(icons.MaterialUploadFile).Element(15).Style(s.Of(
+									s.Width(15), s.Height(15), s.TextColor(iui.Primary), s.NoShrink(true),
+								))
+								ui.Dynamic(func() {
+									p := item.Get().progress
+									if p < 0 {
+										p = 0
+									} else if p > 1 {
+										p = 1
+									}
+									pct := formatSeq(uint64(int(p*100 + 0.5)))
+									ui.Text(locales.UploadingPercent(pct)).Style(s.Of(
+										s.Font(iui.FontSans), s.FontSize(12.5), s.FontWeight(s.Medium),
+										s.TextColor(iui.BaseContent), s.SingleLine(true),
+									))
+								})
+							})
+							ui.ProgressBar(func() float64 {
+								p := item.Get().progress
+								if p < 0 {
+									return 0
+								}
+								if p > 1 {
+									return 1
+								}
+								return p
+							}).Style(s.Of(s.Width(180), s.Height(4), s.TextColor(iui.Primary)))
+						})
+					})
+					bubble.Style(s.Opacity(chatSendingBubbleOpacity))
+				})
+			})
+		},
+	)
 }
 
 type chatActivityGroup struct {

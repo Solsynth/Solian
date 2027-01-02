@@ -179,6 +179,75 @@ func TestChatTypingPacketFilteringAndExpiry(t *testing.T) {
 	}
 }
 
+func TestChatUploadingPlaceholderInTimeline(t *testing.T) {
+	now := time.Date(2026, 12, 31, 14, 20, 0, 0, time.UTC)
+	stub := sampleRichChatStub()
+	a := NewApp(stub, "https://api.solian.app")
+	a.session.Token = "test-tok"
+	a.replaceRoute(chatRoomPath("r-dm"))
+
+	tt := ui.NewTesterWith(a.View, 1200, 800, ui.TesterOptions{Now: now, Dark: true})
+	defer tt.Close()
+
+	pumpUntil(t, tt, "DM messages loaded", func() bool {
+		return tt.HasText("See you in the release channel!")
+	})
+	st := a.shell.activeChat
+
+	// Inject a peer uploading activity into the room timeline.
+	st.activitiesByRoom.Set(map[string][]chatActivityStatus{
+		"r-dm": {
+			{
+				roomID: "r-dm",
+				sender: network.ChatMember{
+					ID:        "mem-alice",
+					AccountID: "u-alice",
+					Account:   &network.Account{ID: "u-alice", Name: "alice", Nick: "Alice"},
+				},
+				timestamp:    now,
+				activityType: "uploading",
+				progress:     0.5,
+			},
+		},
+	})
+	tt.Advance(300 * time.Millisecond)
+
+	if !tt.HasText(locales.UploadingPercent("50")) {
+		t.Fatalf("expected uploading placeholder %q in timeline", locales.UploadingPercent("50"))
+	}
+	if hasVisibleChatActivity(st.activitiesByRoom.Peek()["r-dm"]) {
+		t.Fatal("uploading activity should remain excluded from composer typing line")
+	}
+
+	// Progress update refreshes the placeholder in place.
+	st.activitiesByRoom.Set(map[string][]chatActivityStatus{
+		"r-dm": {
+			{
+				roomID: "r-dm",
+				sender: network.ChatMember{
+					ID:        "mem-alice",
+					AccountID: "u-alice",
+					Account:   &network.Account{ID: "u-alice", Name: "alice", Nick: "Alice"},
+				},
+				timestamp:    now.Add(time.Second),
+				activityType: "uploading",
+				progress:     0.85,
+			},
+		},
+	})
+	tt.Frame()
+	if !tt.HasText(locales.UploadingPercent("85")) {
+		t.Fatalf("expected updated uploading placeholder %q in timeline", locales.UploadingPercent("85"))
+	}
+
+	// Clearing the activity removes the placeholder bubble.
+	st.activitiesByRoom.Set(map[string][]chatActivityStatus{})
+	tt.Advance(300 * time.Millisecond)
+	if tt.HasText(locales.UploadingPercent("85")) {
+		t.Fatal("uploading placeholder should disappear once activity clears")
+	}
+}
+
 func TestChatStoreSendTypingCooldownAndUploadThrottle(t *testing.T) {
 	sentCh := make(chan map[string]any, 8)
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
