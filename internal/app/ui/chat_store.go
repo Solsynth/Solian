@@ -258,6 +258,8 @@ type chatStore struct {
 	roomLoaded         map[string]bool
 	seenMsgKeys        map[string]map[string]struct{}
 	animateMsgStagger  map[string]map[string]int
+	sendMorphSeq       *ui.Signal[uint64]
+	sendMorphTags      map[string]map[string]chatSendMorphTag
 	stickToBottomUntil time.Time
 	lastStickMaxY      float32
 
@@ -449,6 +451,8 @@ func newChatStore(a *App, c *ui.Context, cs ChatSource) *chatStore {
 		roomLoaded:             map[string]bool{},
 		seenMsgKeys:            map[string]map[string]struct{}{},
 		animateMsgStagger:      map[string]map[string]int{},
+		sendMorphSeq:           ui.NewSignal(uint64(0)),
+		sendMorphTags:          map[string]map[string]chatSendMorphTag{},
 		seenUnreadIDs:          newBoundedIDSet(512),
 		nowFn:                  time.Now,
 	}
@@ -1379,6 +1383,7 @@ func (st *chatStore) selectRoom(roomID string) {
 		st.clearAttachments()
 		// Returning to a previously visited room should not replay past enter animations.
 		delete(st.animateMsgStagger, roomID)
+		delete(st.sendMorphTags, roomID)
 		st.stickToBottomUntil = time.Time{}
 	}
 	st.clearRoomUnread(roomID)
@@ -1759,15 +1764,22 @@ func (st *chatStore) submitComposer() {
 	}
 
 	curMap := cloneMap(st.messagesByRoom.Peek())
-	curMap[roomID] = append(slices.Clone(curMap[roomID]), chatEntry{
+	entry := chatEntry{
 		msg:              optimistic,
 		state:            chatStateSending,
 		localAttachments: atts,
 		localEmbeds:      embeds,
 		uploading:        len(atts) > 0,
-	})
+	}
+	curMap[roomID] = append(slices.Clone(curMap[roomID]), entry)
 	st.roomLoaded[roomID] = true
 	st.recordAnimationEligibility(roomID, curMap[roomID], true)
+	seq := st.sendMorphSeq.Peek()
+	st.sendMorphSeq.Set(seq + 1)
+	if st.sendMorphTags[roomID] == nil {
+		st.sendMorphTags[roomID] = map[string]chatSendMorphTag{}
+	}
+	st.sendMorphTags[roomID][entry.stableKey()] = chatSendMorphTag{roomID: roomID, seq: seq}
 	st.messagesByRoom.Set(curMap)
 	st.scrollToBottom(true)
 
@@ -2102,6 +2114,11 @@ func (st *chatStore) recordAnimationEligibility(roomID string, entries []chatEnt
 	}
 }
 
+type chatSendMorphTag struct {
+	roomID string
+	seq    uint64
+}
+
 func (st *chatStore) messageEnterStagger(roomID, stableKey string) (int, bool) {
 	staggers := st.animateMsgStagger[roomID]
 	if staggers == nil {
@@ -2111,6 +2128,15 @@ func (st *chatStore) messageEnterStagger(roomID, stableKey string) (int, bool) {
 	return idx, ok
 }
 
+func (st *chatStore) messageSendMorphTag(roomID, stableKey string) (chatSendMorphTag, bool) {
+	tags := st.sendMorphTags[roomID]
+	if tags == nil {
+		return chatSendMorphTag{}, false
+	}
+	tag, ok := tags[stableKey]
+	return tag, ok
+}
+
 func (st *chatStore) scrollToBottom(animated bool) {
 	maxY := st.msgScroll.MaxY()
 	if maxY <= 0 {
@@ -2118,12 +2144,12 @@ func (st *chatStore) scrollToBottom(animated bool) {
 	}
 	if animated {
 		// Track expanding new-message rows for the duration of their enter
-		// collapse animation (~600ms covers 400ms + max 200ms stagger).
+		// collapse and bouncy spring settle (~720ms).
 		now := st.c.Now()
 		if now.IsZero() {
 			now = time.Now()
 		}
-		st.stickToBottomUntil = now.Add(650 * time.Millisecond)
+		st.stickToBottomUntil = now.Add(720 * time.Millisecond)
 		st.lastStickMaxY = st.msgScroll.MaxY()
 		st.msgScroll.ScrollTo(0, maxY, ui.Animation{Duration: 260 * time.Millisecond, Ease: ui.CubicBezier(0.25, 1, 0.5, 1)})
 	} else {

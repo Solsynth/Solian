@@ -39,27 +39,61 @@ var chatFloatSurface = s.Of(
 	s.Shadow(iui.PillShadow),
 )
 
-// chatMessageEnterMotions precomputes the 5 staggered enter transitions
-// for newly arriving chat messages using IUI's crisp ease-out curve.
-var chatMessageEnterMotions [5]s.Attr
-
-func init() {
-	for i := range chatMessageEnterMotions {
-		dur := time.Duration(260+i*35) * time.Millisecond
-		chatMessageEnterMotions[i] = ui.Animate(&ui.Transition{
-			Animation: ui.Animation{Duration: dur, Ease: iui.EaseOut},
-			Pose:      true,
-			Opacity:   true,
-		})
-	}
-}
-
-// chatBubbleShapeMotion smoothly morphs a bubble's connected corners when a
-// follow-up message from the same sender arrives below it.
-var chatBubbleShapeMotion = ui.Animate(&ui.Transition{
-	Animation: ui.Animation{Duration: iui.DurationBase, Ease: iui.EaseOut},
-	Radius:    true,
+// chatRowExpandMotion smoothly opens vertical space in the timeline for a new
+// message group or continuation row without overshooting the scroll height.
+var chatRowExpandMotion = ui.Animate(&ui.Transition{
+	Animation: ui.SmoothSpring(220 * time.Millisecond),
+	Opacity:   true,
 })
+
+// chatBubbleEnterFrom is the initial bottom-left-anchored pop pose for newly
+// appearing chat bubbles, matching Telegram's bouncy spring entrance.
+var chatBubbleEnterFrom = s.Enter(
+	s.Opacity(0),
+	s.Pose(s.Transform{
+		Y:       16,
+		Scale:   0.82,
+		OriginX: s.Frac(0),
+		OriginY: s.Frac(1),
+	}),
+)
+
+// chatComposerAnchorSize estimates the morph-origin box dimensions for the
+// current composer draft so a sent bubble launches from the typed text's
+// footprint without duplicating any text node in the tree.
+func chatComposerAnchorSize(draft string) (float32, float32) {
+	trimmed := strings.TrimSpace(draft)
+	if trimmed == "" {
+		return 72, 38
+	}
+	lines := strings.Split(trimmed, "\n")
+	var maxW float32
+	for _, line := range lines {
+		var w float32
+		for _, r := range line {
+			if r >= 0x1100 {
+				w += 14
+			} else {
+				w += 7.5
+			}
+		}
+		if w > maxW {
+			maxW = w
+		}
+	}
+	w := maxW + 20
+	if w < 72 {
+		w = 72
+	}
+	if w > 580 {
+		w = 580
+	}
+	h := float32(38)
+	if len(lines) > 1 {
+		h = min(float32(38+(len(lines)-1)*20), 96)
+	}
+	return w, h
+}
 
 type chatSidebarItemKind uint8
 
@@ -274,10 +308,11 @@ func (a *App) chatRoomTile(
 			s.Width(s.Fill), s.Align(s.Center), s.Justify(s.Center),
 		))
 		rowHost.Children(func() {
-			// Left-edge unread dot ("white dots stands for a new messages"), vertically centered.
+			// Left-edge unread dot snapped flush to the sidebar panel's left edge
+			// (offsetting the sidebar list column's 8 DIP left padding).
 			ui.Show(func() bool { return hasUnread && !selected }, func() {
 				ui.Box().Style(s.Of(
-					s.Position(s.Absolute), s.Left(0), s.Top(0), s.Bottom(0),
+					s.Position(s.Absolute), s.Left(-8), s.Top(0), s.Bottom(0),
 					s.Justify(s.Center),
 				)).PassThrough(true).Children(func() {
 					ui.Box().Style(s.Of(
@@ -606,10 +641,10 @@ func (a *App) chatRoomPane(st *chatStore, showBack bool) {
 									initGroup := groupItem.Peek()
 									groupStyle := []s.Attr{s.Width(s.Fill), s.Padding(5, 0)}
 									if len(initGroup.rows) > 0 {
-										if stagger, ok := st.messageEnterStagger(roomID, initGroup.rows[0].key); ok {
+										if _, ok := st.messageEnterStagger(roomID, initGroup.rows[0].key); ok {
 											groupStyle = append(groupStyle,
-												chatMessageEnterMotions[stagger],
-												s.Enter(s.Collapse(true), s.Opacity(0), s.Pose(s.Transform{YPercent: 12})),
+												chatRowExpandMotion,
+												s.Enter(s.Collapse(true), s.Opacity(0)),
 											)
 										}
 									}
@@ -702,13 +737,15 @@ func (a *App) chatRoomPane(st *chatStore, showBack bool) {
 													func(r chatTimelineRow) string { return r.key },
 													func(item *ui.Store[chatTimelineRow]) {
 														initRow := item.Peek()
-														stagger, shouldAnimate := st.messageEnterStagger(roomID, initRow.key)
+														_, shouldAnimate := st.messageEnterStagger(roomID, initRow.key)
 
 														outerStyle := []s.Attr{s.Width(s.Fill)}
-														if shouldAnimate {
+														// Only continuation rows need their own Collapse expand;
+														// the first row of a newly entering group expands with its group.
+														if shouldAnimate && initRow.connectsAbove {
 															outerStyle = append(outerStyle,
-																chatMessageEnterMotions[stagger],
-																s.Enter(s.Collapse(true), s.Opacity(0), s.Pose(s.Transform{YPercent: 12})),
+																chatRowExpandMotion,
+																s.Enter(s.Collapse(true)),
 															)
 														}
 
@@ -733,18 +770,30 @@ func (a *App) chatRoomPane(st *chatStore, showBack bool) {
 															rowEl.Children(func() {
 																a.chatMessageBubbleStore(st, roomID, item)
 																// Read-receipt avatars update independently so WS receipts
-																// never rebuild the message list or drop focus.
-																ui.Dynamic(func() {
-																	cur := item.Get().entry
-																	if cur.msg.ID == "" || cur.state != chatStateSent {
-																		return
-																	}
-																	entries := st.messagesByRoom.Get()[roomID]
-																	readMap := st.readReceiptsByRoom.Get()[roomID]
-																	readers := computeReadReceiptsForMessage(*room, entries, cur.msg.ID, myID, readMap)
-																	if len(readers) > 0 {
-																		a.chatReadReceiptAvatars(readers)
-																	}
+																// never rebuild the message list or drop focus. Keeping the
+																// positioned row mounted lets new reader avatars enter with
+																// a bouncy pop or fly from their previous message via Match.
+																ui.Row().Style(s.Of(
+																	s.Position(s.Absolute), s.Bottom(4), s.Right(10), s.ZIndex(1),
+																	s.Direction(s.Horizontal), s.Align(s.Center),
+																)).Children(func() {
+																	ui.DynamicOnFunc(
+																		func() []network.ChatMember {
+																			cur := item.Get().entry
+																			if cur.msg.ID == "" || cur.state != chatStateSent {
+																				return nil
+																			}
+																			entries := st.messagesByRoom.Get()[roomID]
+																			readMap := st.readReceiptsByRoom.Get()[roomID]
+																			return computeReadReceiptsForMessage(*room, entries, cur.msg.ID, myID, readMap)
+																		},
+																		func(readers []network.ChatMember) {
+																			if len(readers) > 0 {
+																				a.chatReadReceiptAvatars(roomID, readers)
+																			}
+																		},
+																		sameReadReceiptMembers,
+																	)
 																})
 															})
 														})
@@ -1389,7 +1438,10 @@ func (a *App) chatMessageBubbleStore(
 			ui.Row().Style(s.Of(
 				s.Direction(s.Horizontal), s.Width(s.Fill), s.Align(s.End),
 			)).Children(func() {
-				// Shrink-wrapped IslandUI ChatBubble with connected left corners.
+				// Shrink-wrapped IslandUI ChatBubble with Telegram-style softly
+				// rounded connected corners, bouncy pop-in for incoming messages,
+				// and composer-to-timeline morph flight for user-sent messages.
+				initRow := item.Peek()
 				bubble := iui.ChatBubble(iui.ChatBubbleOptions{
 					OwnFn:         func() bool { return st.isOwnMessage(item.Get().entry.msg) },
 					ConnectsAbove: func() bool { return item.Get().connectsAbove },
@@ -1397,6 +1449,17 @@ func (a *App) chatMessageBubbleStore(
 					Radius:        chatBubbleRadius,
 					MaxWidth:      580,
 				}, nil)
+				if morphTag, ok := st.messageSendMorphTag(roomID, initRow.key); ok {
+					bubble.Style(
+						iui.ChatBubbleMorphMotion(morphTag),
+						chatBubbleEnterFrom,
+					)
+				} else if stagger, ok := st.messageEnterStagger(roomID, initRow.key); ok {
+					bubble.Style(
+						iui.ChatBubbleEnterMotion(time.Duration(stagger*35)*time.Millisecond),
+						chatBubbleEnterFrom,
+					)
+				}
 				bubble.ContextMenu(func(menu *ui.Menu) {
 					entry := item.Peek().entry
 					m := entry.msg
@@ -1868,7 +1931,33 @@ func computeReadReceiptsForMessage(
 	return readers
 }
 
-func (a *App) chatReadReceiptAvatars(readers []network.ChatMember) {
+type chatReadReceiptMatchTag struct {
+	roomID    string
+	accountID string
+}
+
+var chatReadReceiptBadgeMotion = ui.Animate(&ui.Transition{
+	Animation:    ui.BouncySpring(340 * time.Millisecond),
+	Opacity:      true,
+	Pose:         true,
+	Position:     true,
+	ExitDuration: iui.DurationFast,
+	ExitEase:     iui.EaseIn,
+})
+
+func sameReadReceiptMembers(a, b []network.ChatMember) bool {
+	if len(a) != len(b) {
+		return false
+	}
+	for i := range a {
+		if a[i].AccountID != b[i].AccountID {
+			return false
+		}
+	}
+	return true
+}
+
+func (a *App) chatReadReceiptAvatars(roomID string, readers []network.ChatMember) {
 	const (
 		maxAvatars = 2
 		avatarPx   = float32(16)
@@ -1886,37 +1975,47 @@ func (a *App) chatReadReceiptAvatars(readers []network.ChatMember) {
 		visible = readers[:maxAvatars]
 		extra = len(readers) - maxAvatars
 	}
-	row := ui.Row().Style(s.Of(
-		s.Position(s.Absolute), s.Bottom(4), s.Right(10), s.ZIndex(1),
-		s.Direction(s.Horizontal), s.Align(s.Center),
-	)).Tooltip(tip)
-	row.Children(func() {
-		for i, m := range visible {
-			ml := float32(0)
-			if i > 0 {
-				ml = -overlap
-			}
-			name := m.DisplayName()
-			url := chatFileURL(a.session.Server, m.AvatarFile())
-			ui.Box().Style(s.Of(
-				s.MarginLeft(ml), s.Width(avatarPx), s.Height(avatarPx),
-				s.Radius(avatarPx/2), s.Overflow(s.Clip), s.NoShrink(true),
-			)).Children(func() {
-				remoteAvatar(name, url, iui.AvatarOptions{SizePx: avatarPx})
-			})
+	for i, m := range visible {
+		ml := float32(0)
+		if i > 0 {
+			ml = -overlap
 		}
-		if extra > 0 {
-			ui.Box().Style(s.Of(
-				s.MarginLeft(-overlap), s.MinWidth(avatarPx), s.Height(avatarPx),
-				s.Padding(0, 4), s.Radius(avatarPx/2), s.NoShrink(true),
-				s.Background(iui.Base200), s.Align(s.Center), s.Justify(s.Center),
-			)).Children(func() {
-				ui.Textf("+%d", extra).Style(s.Of(
-					s.Font(iui.FontSans), s.FontSize(9.5), s.FontWeight(s.Bold), s.TextColor(iui.Dim),
-				))
-			})
-		}
-	})
+		name := m.DisplayName()
+		url := chatFileURL(a.session.Server, m.AvatarFile())
+		ui.Box().Style(s.Of(
+			s.MarginLeft(ml), s.Width(avatarPx), s.Height(avatarPx),
+			s.Radius(avatarPx/2), s.Overflow(s.Clip), s.NoShrink(true),
+			ui.Animate(&ui.Transition{
+				Animation:    ui.BouncySpring(360 * time.Millisecond),
+				Match:        chatReadReceiptMatchTag{roomID: roomID, accountID: m.AccountID},
+				Fly:          true,
+				ScaleContent: true,
+				Opacity:      true,
+				Pose:         true,
+				Position:     true,
+				ExitDuration: iui.DurationFast,
+				ExitEase:     iui.EaseIn,
+			}),
+			s.Enter(s.Opacity(0), s.Scale(0.45)),
+			s.Exit(s.Opacity(0), s.Scale(0.45)),
+		)).Tooltip(tip).Children(func() {
+			remoteAvatar(name, url, iui.AvatarOptions{SizePx: avatarPx})
+		})
+	}
+	if extra > 0 {
+		ui.Box().Style(s.Of(
+			s.MarginLeft(-overlap), s.MinWidth(avatarPx), s.Height(avatarPx),
+			s.Padding(0, 4), s.Radius(avatarPx/2), s.NoShrink(true),
+			s.Background(iui.Base200), s.Align(s.Center), s.Justify(s.Center),
+			chatReadReceiptBadgeMotion,
+			s.Enter(s.Opacity(0), s.Scale(0.5)),
+			s.Exit(s.Opacity(0), s.Scale(0.5)),
+		)).Tooltip(tip).Children(func() {
+			ui.Textf("+%d", extra).Style(s.Of(
+				s.Font(iui.FontSans), s.FontSize(9.5), s.FontWeight(s.Bold), s.TextColor(iui.Dim),
+			))
+		})
+	}
 }
 
 func (a *App) chatActivityIndicator(st *chatStore, roomID string) {
@@ -2057,26 +2156,48 @@ func (a *App) chatComposerCard(st *chatStore, roomID, roomTitle string, isE2EE b
 					})
 				})
 
-				ui.TextInput(st.draft).
-					CaretGlide(iui.CaretGlideDuration).
-					Placeholder(locales.ChatMessageHint(roomTitle)).
-					OnChange(func() {
-						if strings.TrimSpace(st.draft.Peek()) != "" {
-							st.sendTypingStatus(roomID)
-						}
-					}).
-					OnPaste(st.pasteAttachments).
-					OnSubmit(func() {
-						if a.EnterToSend() {
-							st.submitComposer()
-						}
-					}).
-					Style(s.Of(
-						s.Grow(1), s.MinWidth(0), s.Height(38),
-						s.Background(s.Transparent), s.BorderWidth(0),
-						s.Padding(8, 6),
-						s.Font(iui.FontSans), s.FontSize(14), s.TextColor(iui.BaseContent),
+				ui.ZStack().Style(s.Of(
+					s.Grow(1), s.MinWidth(0), s.Height(38),
+					s.Align(s.Center), s.Justify(s.Start),
+				)).Children(func() {
+					// Invisible morph-origin anchor matching the composer's surface
+					// and the draft's footprint so sent bubbles fly straight out of
+					// the input into the message timeline (Telegram-style).
+					ui.Box().PassThrough(true).Style(s.Of(
+						s.Radius(18), s.Background(iui.FrameBg),
+						s.Dynamic(func() s.Attr {
+							w, h := chatComposerAnchorSize(st.draft.Get())
+							return s.Of(
+								s.Width(w), s.Height(h),
+								ui.Animate(&ui.Transition{
+									Match: chatSendMorphTag{roomID: roomID, seq: st.sendMorphSeq.Get()},
+									Fly:   true,
+								}),
+							)
+						}),
 					))
+
+					ui.TextInput(st.draft).
+						CaretGlide(iui.CaretGlideDuration).
+						Placeholder(locales.ChatMessageHint(roomTitle)).
+						OnChange(func() {
+							if strings.TrimSpace(st.draft.Peek()) != "" {
+								st.sendTypingStatus(roomID)
+							}
+						}).
+						OnPaste(st.pasteAttachments).
+						OnSubmit(func() {
+							if a.EnterToSend() {
+								st.submitComposer()
+							}
+						}).
+						Style(s.Of(
+							s.Width(s.Fill), s.Height(38),
+							s.Background(s.Transparent), s.BorderWidth(0),
+							s.Padding(8, 6),
+							s.Font(iui.FontSans), s.FontSize(14), s.TextColor(iui.BaseContent),
+						))
+				})
 
 				// Send button transitions from quiet icon to filled Primary circle when ready.
 				canSend := func() bool {

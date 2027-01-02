@@ -11,6 +11,7 @@ import (
 	"solian/locales"
 
 	"github.com/coder/websocket"
+	"src.solsynth.dev/islandui/iuf/ui"
 )
 
 func TestChatReadReceiptPacketAndMonotonicUpdates(t *testing.T) {
@@ -298,5 +299,42 @@ func TestComputeReadReceiptsForMessage(t *testing.T) {
 	room.IsReadReceiptsPublic = nil
 	if !room.ReadReceiptsPublic() {
 		t.Fatal("nil IsReadReceiptsPublic should default to true")
+	}
+}
+
+func TestChatReadReceiptAnchorAnimatesBetweenMessages(t *testing.T) {
+	now := time.Date(2026, 12, 31, 14, 20, 0, 0, time.UTC)
+	a := NewApp(sampleRichChatStub(), "https://api.solian.app")
+	a.session.Token = "test-token"
+	a.openChat()
+
+	tt := ui.NewTesterWith(a.View, 1100, 760, ui.TesterOptions{Now: now})
+	defer tt.Close()
+
+	pumpUntil(t, tt, "Alice DM", func() bool { return tt.HasText("Alice") })
+	if err := tt.Click("Alice"); err != nil {
+		t.Fatalf("open Alice DM: %v", err)
+	}
+	pumpUntil(t, tt, "messages loaded", func() bool { return tt.HasText("See you in the release channel!") })
+	settleMotion(tt)
+
+	// Place Alice's read receipt on an earlier message.
+	st := a.shell.activeChat
+	st.readReceiptsByRoom.Set(map[string]map[string]time.Time{
+		"r-dm": {"u-alice": now.Add(-18 * time.Minute)},
+	})
+	tt.Frame()
+	if !tt.Animating() {
+		t.Fatal("read receipt anchor should animate when first appearing")
+	}
+	settleMotion(tt)
+
+	// Advance Alice's read receipt to the latest message so the anchor flies down.
+	st.readReceiptsByRoom.Set(map[string]map[string]time.Time{
+		"r-dm": {"u-alice": now},
+	})
+	tt.Frame()
+	if !tt.Animating() {
+		t.Fatal("read receipt anchor should animate when moving to a newer message")
 	}
 }

@@ -541,15 +541,33 @@ func TestChatNewMessageAnimationsAndOnlineFriendsStrip(t *testing.T) {
 		t.Fatal("initial room load should be settled, not animating")
 	}
 
-	// Sending a new message triggers the Flutter-matched enter animation.
+	// Sending a new message triggers the composer-to-timeline morph animation.
+	prevSeq := a.shell.activeChat.sendMorphSeq.Peek()
 	a.shell.activeChat.draft.Set("Animated hello!")
+	tt.Frame()
 	a.shell.activeChat.submitComposer()
 	tt.Frame()
 	if !tt.HasText("Animated hello!") {
 		t.Fatal("optimistic message should appear immediately")
 	}
+	if a.shell.activeChat.sendMorphSeq.Peek() != prevSeq+1 {
+		t.Fatalf("sendMorphSeq = %d, want %d", a.shell.activeChat.sendMorphSeq.Peek(), prevSeq+1)
+	}
 	if !tt.Animating() {
 		t.Fatal("newly sent message should animate in")
+	}
+	settleMotion(tt)
+
+	// Consecutive user send advances the morph tag and animates independently.
+	a.shell.activeChat.draft.Set("Follow-up connected bubble!")
+	tt.Frame()
+	a.shell.activeChat.submitComposer()
+	tt.Frame()
+	if !tt.HasText("Follow-up connected bubble!") {
+		t.Fatal("second optimistic message should appear immediately")
+	}
+	if !tt.Animating() {
+		t.Fatal("second consecutive sent message should morph in")
 	}
 	settleMotion(tt)
 
