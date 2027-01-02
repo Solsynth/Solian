@@ -23,6 +23,7 @@ type postDetailState struct {
 	embedded bool
 
 	ctx            context.Context
+	replyPreviews  *replyPreviewCache
 	repliesStarted bool
 	localReplies   []network.Post
 	postSig        *ui.Signal[network.Post]
@@ -55,6 +56,7 @@ func (a *App) newPostDetailState(initial network.Post, embedded bool) *postDetai
 	ctx, cancel := context.WithCancel(context.Background())
 	st.ctx = ctx
 	ui.OnCleanup(cancel)
+	st.replyPreviews = newReplyPreviewCache()
 	if hasDetailSource && strings.TrimSpace(initial.ID) != "" {
 		go func() {
 			if full, err := ds.GetPost(ctx, initial.ID); err == nil && full.ID != "" {
@@ -241,12 +243,12 @@ func (st *postDetailState) repliesSection() {
 			}
 			ui.Column().Style(s.Of(s.Width(s.Fill), s.Gap(10))).Children(func() {
 				for _, rep := range list {
-					a.postCardWithBg(rep, func() s.Color {
+					a.postReplyCard(rep, func() s.Color {
 						if embedded {
 							return iui.Base100
 						}
 						return iui.CardBg
-					}())
+					}(), st.replyPreviews)
 				}
 			})
 		})

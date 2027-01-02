@@ -162,6 +162,7 @@ func (t *timeline) view() {
 
 func (t *timeline) pageView(c *ui.Context) {
 	wide := func() bool { return c.Size().Get().Width >= wideBreakpoint }
+	replyPreviews := newReplyPreviewCache()
 
 	rows := ui.NewMemoFunc(func() []feedRow {
 		width := t.c.Size().Get().Width
@@ -218,7 +219,7 @@ func (t *timeline) pageView(c *ui.Context) {
 						}
 					})
 					ui.Show(func() bool { return len(timelineFeedEvents(t.pages.Get())) == 0 }, t.empty, func() {
-						t.feed(rows)
+						t.feed(rows, replyPreviews)
 					})
 				})
 			})
@@ -261,7 +262,7 @@ func (t *timeline) skeleton() {
 	})
 }
 
-func (t *timeline) feed(rows *ui.Memo[[]feedRow]) {
+func (t *timeline) feed(rows *ui.Memo[[]feedRow], replyPreviews *replyPreviewCache) {
 	// The feed column is centred at 696 DIPs plus 12 DIPs of horizontal
 	// margin on each side, with the header floating over it so rows scroll
 	// behind the pills.
@@ -272,13 +273,13 @@ func (t *timeline) feed(rows *ui.Memo[[]feedRow]) {
 	feedHost.Children(func() {
 		feedColumn(func() {
 			list := ui.List(rows, func(r feedRow) string { return r.key }, func(r feedRow, _ ui.ListRow) {
-				t.feedRow(r)
+				t.feedRow(r, replyPreviews)
 			}).NearEnd(4).EndReached(func(int) {
 				t.loadMore()
 			}).Label(locales.ExploreFeed()).Style(s.Of(
 				s.Width(s.Fill), s.Height(s.Fill), s.MinHeight(0), s.Gap(12), s.Padding(0),
 			))
-			list.Element.Scrollbars(false)
+			list.Element.Scrollbars(ui.ScrollbarHidden)
 			list.Element.PullToRefresh(t.refreshing, t.refresh)
 			t.list = list
 			fade := iui.FadeEdges(list.Element, iui.FadeEdgesOptions{
@@ -292,16 +293,16 @@ func (t *timeline) feed(rows *ui.Memo[[]feedRow]) {
 }
 
 // feedRow draws one row of the vertical feed.
-func (t *timeline) feedRow(r feedRow) {
+func (t *timeline) feedRow(r feedRow, replyPreviews *replyPreviewCache) {
 	switch r.kind {
 	case feedSpacer:
 		ui.Box().Style(s.Height(r.spacer))
 	case feedFriends:
 		t.friendsStrip(r.friends, r.online)
 	case feedFeatured:
-		t.featuredSection(r.featured)
+		t.featuredSection(r.featured, replyPreviews)
 	case feedPost:
-		t.owner.postCard(r.post)
+		t.owner.postCard(r.post, replyPreviews)
 	case feedDiscovery:
 		t.discoveryCard(r.discovery)
 	case feedPresence:
@@ -316,7 +317,7 @@ func (t *timeline) feedRow(r feedRow) {
 // featuredSection is Solian's PostFeaturedList: a collapsible card holding a
 // horizontal snapping strip of curated featured posts from /sphere/posts/featured.
 // Toggling it only collapses or expands the featured strip, never the main feed.
-func (t *timeline) featuredSection(posts []network.Post) {
+func (t *timeline) featuredSection(posts []network.Post, replyPreviews *replyPreviewCache) {
 	card := ui.Column().Style(s.Of(
 		s.Width(s.Fill), s.Radius(iui.RadiusCard),
 		s.Background(iui.CardBg), s.Overflow(s.Clip),
@@ -371,7 +372,7 @@ func (t *timeline) featuredSection(posts []network.Post) {
 					NextLabel: locales.ScrollFeaturedNext(),
 					Content: func() {
 						for _, fp := range posts {
-							t.owner.featuredPostCard(fp)
+							t.owner.featuredPostCard(fp, replyPreviews)
 						}
 					},
 				})

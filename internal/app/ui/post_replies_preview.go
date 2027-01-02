@@ -15,19 +15,69 @@ import (
 
 const postReplyPreviewCount = 3
 
+type replyPreviewEntry struct {
+	requested bool
+	replies   *ui.Signal[[]network.Post]
+	loading   *ui.Signal[bool]
+	errMsg    *ui.Signal[string]
+}
+
+// replyPreviewCache keeps post reply preview state alive across row recycling
+// and list rebuilds within one mounted view. Its entries live until the view
+// unmounts (ui.OnCleanup cancels in-flight fetches and clears the map), not
+// merely while a card stays in the visible area.
+type replyPreviewCache struct {
+	ctx      context.Context
+	cancel   context.CancelFunc
+	entries  map[string]*replyPreviewEntry
+	disposed bool
+}
+
+func newReplyPreviewCache() *replyPreviewCache {
+	ctx, cancel := context.WithCancel(context.Background())
+	c := &replyPreviewCache{
+		ctx:     ctx,
+		cancel:  cancel,
+		entries: make(map[string]*replyPreviewEntry),
+	}
+	ui.OnCleanup(c.dispose)
+	return c
+}
+
+func (c *replyPreviewCache) dispose() {
+	if c == nil || c.disposed {
+		return
+	}
+	c.disposed = true
+	c.cancel()
+	clear(c.entries)
+}
+
+func (c *replyPreviewCache) entry(postID string) *replyPreviewEntry {
+	if e, ok := c.entries[postID]; ok {
+		return e
+	}
+	e := &replyPreviewEntry{
+		replies: ui.NewSignalFunc[[]network.Post](nil, nil),
+		loading: ui.NewSignal(false),
+		errMsg:  ui.NewSignal(""),
+	}
+	c.entries[postID] = e
+	return e
+}
+
 // postRepliesPreview renders Solian's inline PostReplyPreview under a feed
 // post: the reply count header and up to three compact replies. Unlike
 // Solian's eager autoload, the replies are fetched only once the preview
-// itself scrolls into view, and a second scroll never refetches.
-func (a *App) postRepliesPreview(parent network.Post) {
+// itself scrolls into view, and then cached in cache until the enclosing view
+// unmounts (so virtual-list recycling or scrolling away never refetches).
+func (a *App) postRepliesPreview(parent network.Post, cache *replyPreviewCache) {
 	c := ui.Current()
-	replies := ui.NewSignalFunc[[]network.Post](nil, nil)
-	loading := ui.NewSignal(false)
-	errMsg := ui.NewSignal("")
+	if cache == nil {
+		cache = newReplyPreviewCache()
+	}
+	entry := cache.entry(parent.ID)
 	ds, hasSource := a.session.Source.(PostDetailSource)
-	ctx, cancel := context.WithCancel(context.Background())
-	ui.OnCleanup(cancel)
-	requested := false
 
 	card := ui.ButtonBase().Label(locales.Replies(parent.RepliesCount)).Style(s.Of(
 		s.Direction(s.Vertical), s.Align(s.Stretch), s.Width(s.Fill),
@@ -53,7 +103,7 @@ func (a *App) postRepliesPreview(parent network.Post) {
 			))
 		})
 		ui.Dynamic(func() {
-			if loading.Get() {
+			if entry.loading.Get() {
 				ui.Row().Style(s.Of(
 					s.Direction(s.Horizontal), s.Width(s.Fill), s.Align(s.Center), s.Gap(8),
 				)).Children(func() {
@@ -67,14 +117,14 @@ func (a *App) postRepliesPreview(parent network.Post) {
 				})
 				return
 			}
-			if msg := errMsg.Get(); msg != "" {
+			if msg := entry.errMsg.Get(); msg != "" {
 				ui.Text(msg).Style(s.Of(
 					s.Font(iui.FontSans), s.FontSize(12), s.TextColor(iui.Error),
 					s.SingleLine(true), s.MinWidth(0),
 				))
 				return
 			}
-			list := replies.Get()
+			list := entry.replies.Get()
 			if len(list) == 0 {
 				return
 			}
@@ -96,21 +146,24 @@ func (a *App) postRepliesPreview(parent network.Post) {
 
 	visible := card.InView(ui.InViewOptions{})
 	ui.Watch(func() bool { return visible.Get() }, func(in bool, _ bool) {
-		if !in || requested || !hasSource || strings.TrimSpace(parent.ID) == "" {
+		if !in || entry.requested || cache.disposed || !hasSource || strings.TrimSpace(parent.ID) == "" {
 			return
 		}
-		requested = true
-		loading.Set(true)
+		entry.requested = true
+		entry.errMsg.Set("")
+		entry.loading.Set(true)
 		go func() {
-			page, err := ds.ListPostReplies(ctx, parent.ID, 0, postReplyPreviewCount)
+			page, err := ds.ListPostReplies(cache.ctx, parent.ID, 0, postReplyPreviewCount)
 			c.Post(func() {
-				loading.Set(false)
-				if err != nil {
-					requested = false
-					errMsg.Set(err.Error())
+				if cache.disposed {
 					return
 				}
-				replies.Set(page.Posts)
+				entry.loading.Set(false)
+				if err != nil {
+					entry.errMsg.Set(err.Error())
+					return
+				}
+				entry.replies.Set(page.Posts)
 			})
 		}()
 	})

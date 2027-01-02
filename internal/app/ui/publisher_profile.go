@@ -207,6 +207,7 @@ type publisherProfileState struct {
 	collectionPostsErr     *ui.Signal[string]
 	activeTab              *ui.Signal[string]
 	authed                 bool
+	replyPreviews          *replyPreviewCache
 	caps                   publisherProfileCaps
 	act                    publisherProfileActions
 }
@@ -343,6 +344,7 @@ func (a *App) publisherProfileView(name string, seed *network.PublisherProfile, 
 
 	ctx, cancel := context.WithCancel(context.Background())
 	ui.OnCleanup(cancel)
+	st.replyPreviews = newReplyPreviewCache()
 
 	collectionOpen := ui.NewSignal(false)
 	unsubOpen := ui.NewSignal(false)
@@ -1657,7 +1659,7 @@ func (a *App) publisherProfilePinned(st *publisherProfileState) {
 				Gap: 12, Extent: 20, Step: 280, Color: iui.CardBg, NoScrollButtons: true,
 				Content: func() {
 					for _, post := range list {
-						a.postCardStyled(post, iui.Base200, 280)
+						a.postCardStyled(post, iui.Base200, 280, st.replyPreviews)
 					}
 				},
 			})
@@ -1965,7 +1967,7 @@ func (a *App) publisherProfilePostsTab(st *publisherProfileState) {
 				list := st.posts.Get()
 				ui.Column().Style(s.Of(s.Width(s.Fill), s.Gap(12))).Children(func() {
 					for _, post := range list {
-						a.postCard(post)
+						a.postCard(post, st.replyPreviews)
 					}
 				})
 			}
@@ -2113,7 +2115,7 @@ func (a *App) publisherCollectionDialog(st *publisherProfileState, open *ui.Sign
 						posts := st.collectionPosts.Get()
 						ui.Column().Style(s.Of(s.Width(s.Fill), s.Gap(10))).Children(func() {
 							for _, post := range posts {
-								a.postCard(post)
+								a.postCard(post, st.replyPreviews)
 							}
 						})
 					}

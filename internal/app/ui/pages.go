@@ -281,6 +281,7 @@ func (a *App) filteredFeedPage(title string, icon iui.Icon, base network.Query, 
 		gen++
 		stop()
 	})
+	replyPreviews := newReplyPreviewCache()
 
 	load := func(offset int, appendMode bool) {
 		if !appendMode {
@@ -387,13 +388,13 @@ func (a *App) filteredFeedPage(title string, icon iui.Icon, base network.Query, 
 						return
 					}
 					list := ui.List(rows, func(p network.Post) string { return p.ID }, func(p network.Post, _ ui.ListRow) {
-						a.postCard(p)
+						a.postCard(p, replyPreviews)
 					}).NearEnd(4).EndReached(func(int) {
 						load(len(posts.Peek()), true)
 					}).Label(title).Style(s.Of(
 						s.Width(s.Fill), s.Height(s.Fill), s.MinHeight(0), s.Gap(12), s.Padding(4, 0, 24, 0),
 					))
-					list.Element.Scrollbars(false)
+					list.Element.Scrollbars(ui.ScrollbarHidden)
 					fade := iui.FadeEdges(list.Element, iui.FadeEdgesOptions{Extent: 28, Color: iui.Base100})
 					fade.Style(s.Of(s.MinHeight(0)))
 				})

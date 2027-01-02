@@ -299,6 +299,7 @@ func (a *App) realmDetailPage(initial network.Realm, wide func() bool) {
 
 	ctx, cancel := context.WithCancel(context.Background())
 	ui.OnCleanup(cancel)
+	replyPreviews := newReplyPreviewCache()
 
 	extras := newRealmDetailExtras(a, c, initial.Slug, realmSig, boostSig)
 
@@ -384,7 +385,7 @@ func (a *App) realmDetailPage(initial network.Realm, wide func() bool) {
 							s.TextColor(iui.Primary), s.Padding(0, 4),
 						))
 						for _, p := range pinned {
-							a.postCard(p)
+							a.postCard(p, replyPreviews)
 						}
 					})
 				})
@@ -417,7 +418,7 @@ func (a *App) realmDetailPage(initial network.Realm, wide func() bool) {
 					}
 					ui.Column().Style(s.Of(s.Width(s.Fill), s.Gap(12))).Children(func() {
 						for _, p := range list {
-							a.postCard(p)
+							a.postCard(p, replyPreviews)
 						}
 					})
 				})

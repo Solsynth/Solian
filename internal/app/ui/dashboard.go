@@ -146,9 +146,10 @@ func (a *App) saveDashboardConfig(cfg DashboardConfig) {
 
 // dashboardState holds the live signals and async loaders for DashboardScreen.
 type dashboardState struct {
-	app *App
-	c   *ui.Context
-	ctx context.Context
+	app           *App
+	c             *ui.Context
+	ctx           context.Context
+	replyPreviews *replyPreviewCache
 
 	now    *ui.Signal[time.Time]
 	config *ui.Signal[DashboardConfig]
@@ -249,11 +250,13 @@ func (a *App) dashboardPage(wide func() bool) {
 
 	ctx, cancel := context.WithCancel(context.Background())
 	ui.OnCleanup(cancel)
+	replyPreviews := newReplyPreviewCache()
 
 	st := &dashboardState{
 		app:               a,
 		c:                 c,
 		ctx:               ctx,
+		replyPreviews:     replyPreviews,
 		now:               ui.NewSignal(c.Now()),
 		config:            ui.NewSignalFunc(a.loadDashboardConfig(), nil),
 		checkIn:           ui.NewSignalFunc[*network.CheckInResult](nil, nil),

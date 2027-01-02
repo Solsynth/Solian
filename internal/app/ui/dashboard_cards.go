@@ -504,7 +504,7 @@ func (a *App) dashFeaturedCard(st *dashboardState) {
 		// (Base100 on the dashboard surface) so it shows every underlying
 		// post view: header, body, media, embeds, metadata, reactions, replies.
 		ui.Box().Style(s.Of(s.Padding(0, 16, 16, 16))).Children(func() {
-			a.postCardWithBg(posts[idx], iui.Base100)
+			a.postCardWithBg(posts[idx], iui.Base100, st.replyPreviews)
 		})
 	})
 }

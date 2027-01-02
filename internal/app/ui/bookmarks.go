@@ -45,6 +45,7 @@ func (a *App) bookmarksPage(wide func() bool) {
 
 	ctx, cancel := context.WithCancel(context.Background())
 	ui.OnCleanup(cancel)
+	replyPreviews := newReplyPreviewCache()
 
 	me := a.session.Me.Get()
 	if canFetch && me == nil {
@@ -229,13 +230,13 @@ func (a *App) bookmarksPage(wide func() bool) {
 							default:
 								list := ui.List(bookRows,
 									func(p network.Post) string { return p.ID },
-									func(p network.Post, _ ui.ListRow) { a.postCard(p) },
+									func(p network.Post, _ ui.ListRow) { a.postCard(p, replyPreviews) },
 								).NearEnd(4).EndReached(func(int) { loadBookmarks(bookOffset.Peek(), true) }).
 									Label(locales.TabBookmarks()).Style(s.Of(
 									s.Width(s.Fill), s.Height(s.Fill), s.MinHeight(0),
 									s.Gap(12), s.Padding(4, 0, 24, 0),
 								))
-								list.Element.Scrollbars(false)
+								list.Element.Scrollbars(ui.ScrollbarHidden)
 								iui.FadeEdges(list.Element, iui.FadeEdgesOptions{Extent: 28, Color: iui.Base100}).
 									Style(s.Of(s.MinHeight(0)))
 							}
@@ -268,13 +269,13 @@ func (a *App) bookmarksPage(wide func() bool) {
 									func(item network.UserReactionListItem) string {
 										return item.Post.ID + ":" + item.Reaction.ID
 									},
-									func(item network.UserReactionListItem, _ ui.ListRow) { a.reactedPostRow(c, item) },
+									func(item network.UserReactionListItem, _ ui.ListRow) { a.reactedPostRow(c, item, replyPreviews) },
 								).NearEnd(4).EndReached(func(int) { loadReactions(reactOffset.Peek(), true) }).
 									Label(locales.TabReactedPosts()).Style(s.Of(
 									s.Width(s.Fill), s.Height(s.Fill), s.MinHeight(0),
 									s.Gap(12), s.Padding(4, 0, 24, 0),
 								))
-								list.Element.Scrollbars(false)
+								list.Element.Scrollbars(ui.ScrollbarHidden)
 								iui.FadeEdges(list.Element, iui.FadeEdgesOptions{Extent: 28, Color: iui.Base100}).
 									Style(s.Of(s.MinHeight(0)))
 							}
@@ -288,7 +289,7 @@ func (a *App) bookmarksPage(wide func() bool) {
 
 // reactedPostRow renders a reacted-post entry: the reaction header above the
 // post card, as Solian's _ReactedPostsTab does.
-func (a *App) reactedPostRow(c *ui.Context, item network.UserReactionListItem) {
+func (a *App) reactedPostRow(c *ui.Context, item network.UserReactionListItem, replyPreviews *replyPreviewCache) {
 	ui.Column().Style(s.Of(s.Width(s.Fill), s.Gap(8))).Children(func() {
 		head := ui.Row().Style(s.Of(
 			s.Direction(s.Horizontal), s.Width(s.Fill), s.Align(s.Center), s.Gap(8),
@@ -306,7 +307,7 @@ func (a *App) reactedPostRow(c *ui.Context, item network.UserReactionListItem) {
 				s.Font(iui.FontSans), s.FontSize(12), s.TextColor(iui.Dim),
 			))
 		})
-		a.postCard(item.Post)
+		a.postCard(item.Post, replyPreviews)
 	})
 }
 

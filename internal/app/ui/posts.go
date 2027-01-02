@@ -23,19 +23,30 @@ var cardMotion = iui.CardMotion
 // postCard is one post in the feed: a Solian card on CardBg, with references,
 // author, Markdown / article / blog preview, media, embeds, metadata,
 // reactions, chained posts, and reply preview.
-func (a *App) postCard(p network.Post) {
-	a.postCardStyled(p, iui.CardBg, 0)
+func (a *App) postCard(p network.Post, cache *replyPreviewCache) {
+	a.postCardStyled(p, iui.CardBg, 0, cache)
 }
 
-func (a *App) postCardWithBg(p network.Post, bg s.Color) {
-	a.postCardStyled(p, bg, 0)
+func (a *App) postCardWithBg(p network.Post, bg s.Color, cache *replyPreviewCache) {
+	a.postCardStyled(p, bg, 0, cache)
 }
 
 // postCardStyled renders a post with every underlying view: references,
 // chain, sponsor badge, header, body, forwarded reference, embeds, metadata,
 // reactions and the reply preview. width > 0 pins the card for horizontal
 // strips such as the featured carousel.
-func (a *App) postCardStyled(p network.Post, bg s.Color, width float32) {
+func (a *App) postCardStyled(p network.Post, bg s.Color, width float32, cache *replyPreviewCache) {
+	a.postCardWithOptions(p, bg, width, cache, true)
+}
+
+// postReplyCard renders one reply inside a post detail's replies list. Solian's
+// PostRepliesList sets isShowReference false there: the detail card above is
+// the parent, so repeating its preview under every reply is noise.
+func (a *App) postReplyCard(p network.Post, bg s.Color, cache *replyPreviewCache) {
+	a.postCardWithOptions(p, bg, 0, cache, false)
+}
+
+func (a *App) postCardWithOptions(p network.Post, bg s.Color, width float32, cache *replyPreviewCache, showReference bool) {
 	now := ui.Current().Now()
 	if isCompactPost(p) {
 		a.compactPostCard(p, now, bg, width)
@@ -58,14 +69,14 @@ func (a *App) postCardStyled(p network.Post, bg s.Color, width float32) {
 	}
 	card.OnClick(func() { a.openPost(p, false) })
 	card.ContextMenu(func(m *ui.Menu) { a.postMenuItems(m, p) })
-	card.Children(func() { a.postSections(p, now, false) })
+	card.Children(func() { a.postSections(p, now, false, cache, showReference) })
 }
 
 // postSections renders one post's inner content in feed order. The feed card
 // and both featured-post surfaces (Explore strip and dashboard card) share it
 // so every post presentation shows the same underlying views.
-func (a *App) postSections(p network.Post, now time.Time, isFullPost bool) {
-	if p.RepliedPost != nil || p.RepliedGone {
+func (a *App) postSections(p network.Post, now time.Time, isFullPost bool, cache *replyPreviewCache, showReference bool) {
+	if showReference && (p.RepliedPost != nil || p.RepliedGone) {
 		a.referencedReplySection(p, now)
 	}
 	if p.ChainedPost != nil {
@@ -90,7 +101,7 @@ func (a *App) postSections(p network.Post, now time.Time, isFullPost bool) {
 		a.postReactionList(p)
 	}
 	if p.RepliesCount > 0 {
-		a.postRepliesPreview(p)
+		a.postRepliesPreview(p, cache)
 	}
 }
 
@@ -221,8 +232,8 @@ func (a *App) postMenuItems(m *ui.Menu, p network.Post) {
 
 // featuredPostCard draws one curated post in the Explore "Featured posts"
 // strip: the shared post card pinned to the carousel's 320 DIP width.
-func (a *App) featuredPostCard(p network.Post) {
-	a.postCardStyled(p, iui.Base100, 320)
+func (a *App) featuredPostCard(p network.Post, cache *replyPreviewCache) {
+	a.postCardStyled(p, iui.Base100, 320, cache)
 }
 
 // isCompactPost matches Solian's quiet text-only card: a short single-line
