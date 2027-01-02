@@ -39,19 +39,35 @@ func (o PostOrder) apiValue() string {
 	return "date"
 }
 
+// ReplyFilter controls the replies query parameter on /sphere/posts.
+// The zero value excludes replies (replies=false), matching Solian's default.
+type ReplyFilter int
+
+const (
+	RepliesExclude ReplyFilter = iota // replies=false (root posts only)
+	RepliesAny                        // omit replies (both root posts and replies)
+	RepliesOnly                       // replies=true (include replies)
+)
+
 // Query selects one page of the public post list.
 type Query struct {
-	Order       PostOrder
-	Offset      int
-	Take        int
-	Category    string
-	Tag         string
-	Publisher   string
-	Realm       string
-	QueryString string
-	OnlyMedia   bool
-	Pinned      *bool
-	Shuffle     bool
+	Order        PostOrder
+	OrderAsc     bool
+	Offset       int
+	Take         int
+	Category     string
+	Tag          string
+	Publisher    string
+	Realm        string
+	QueryString  string
+	SearchEngine string
+	Type         *int
+	Replies      ReplyFilter
+	OnlyMedia    bool
+	Pinned       *bool
+	Shuffle      bool
+	PeriodStart  *int64
+	PeriodEnd    *int64
 }
 
 // Page is one response of ListPosts or ListPostReplies: its posts and the
@@ -222,9 +238,16 @@ func (c *Client) ListPosts(ctx context.Context, q Query) (Page, error) {
 	params := url.Values{}
 	params.Set("offset", strconv.Itoa(max(q.Offset, 0)))
 	params.Set("take", strconv.Itoa(take))
-	params.Set("replies", "false")
+	switch q.Replies {
+	case RepliesExclude:
+		params.Set("replies", "false")
+	case RepliesOnly:
+		params.Set("replies", "true")
+	case RepliesAny:
+		// omit replies parameter to include both root posts and replies
+	}
 	params.Set("order", q.Order.apiValue())
-	params.Set("orderDesc", "true")
+	params.Set("orderDesc", strconv.FormatBool(!q.OrderAsc))
 	if q.Category != "" {
 		params.Set("categories", q.Category)
 	}
@@ -240,6 +263,12 @@ func (c *Client) ListPosts(ctx context.Context, q Query) (Page, error) {
 	if strings.TrimSpace(q.QueryString) != "" {
 		params.Set("query", strings.TrimSpace(q.QueryString))
 	}
+	if eng := strings.TrimSpace(q.SearchEngine); eng != "" {
+		params.Set("searchEngine", eng)
+	}
+	if q.Type != nil {
+		params.Set("type", strconv.Itoa(*q.Type))
+	}
 	if q.OnlyMedia {
 		params.Set("media", "true")
 	}
@@ -248,6 +277,12 @@ func (c *Client) ListPosts(ctx context.Context, q Query) (Page, error) {
 	}
 	if q.Shuffle {
 		params.Set("shuffle", "true")
+	}
+	if q.PeriodStart != nil {
+		params.Set("periodStart", strconv.FormatInt(*q.PeriodStart, 10))
+	}
+	if q.PeriodEnd != nil {
+		params.Set("periodEnd", strconv.FormatInt(*q.PeriodEnd, 10))
 	}
 
 	var posts []Post

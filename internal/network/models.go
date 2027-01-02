@@ -414,6 +414,7 @@ func (a *Account) DisplayName() string {
 
 // AccountProfile is the part of an account's profile the timeline and chat read.
 type AccountProfile struct {
+	Bio           string            `json:"bio"`
 	Picture       *File             `json:"picture"`
 	Background    *File             `json:"background"`
 	LastSeenAt    *time.Time        `json:"last_seen_at"`
@@ -820,10 +821,11 @@ func (m RealmMember) DisplayName() string {
 
 // WalletPocket is one currency balance inside a Wallet.
 type WalletPocket struct {
-	ID       string  `json:"id"`
-	Currency string  `json:"currency"`
-	Amount   float64 `json:"amount"`
-	WalletID string  `json:"wallet_id"`
+	ID         string  `json:"id"`
+	Currency   string  `json:"currency"`
+	Amount     float64 `json:"amount"`
+	HeldAmount float64 `json:"held_amount,omitempty"`
+	WalletID   string  `json:"wallet_id"`
 }
 
 // Wallet is a Solar Network wallet with currency pockets.
@@ -831,6 +833,9 @@ type Wallet struct {
 	ID        string         `json:"id"`
 	Name      string         `json:"name"`
 	IsPrimary bool           `json:"is_primary"`
+	PublicID  string         `json:"public_id,omitempty"`
+	RealmID   string         `json:"realm_id,omitempty"`
+	Account   *Account       `json:"account,omitempty"`
 	Pockets   []WalletPocket `json:"pockets"`
 }
 
@@ -844,19 +849,36 @@ func (w Wallet) PocketAmount(currency string) float64 {
 	return 0
 }
 
+// PocketHeldAmount returns the held balance for the given currency code.
+func (w Wallet) PocketHeldAmount(currency string) float64 {
+	for _, p := range w.Pockets {
+		if strings.EqualFold(p.Currency, currency) {
+			return p.HeldAmount
+		}
+	}
+	return 0
+}
+
 // Transaction is a wallet ledger entry (SnWalletTransaction). Status is the
 // server's TransactionStatus enum: 0 pending, 1 frozen, 2 confirmed,
 // 3 refunded, 4 cancelled.
 type Transaction struct {
-	ID         string    `json:"id"`
-	Amount     float64   `json:"amount"`
-	Currency   string    `json:"currency"`
-	Status     int       `json:"status"`
-	Type       int       `json:"type"`
-	Remarks    string    `json:"remarks"`
-	FromWallet string    `json:"payer_wallet_id"`
-	ToWallet   string    `json:"payee_wallet_id"`
-	CreatedAt  time.Time `json:"created_at"`
+	ID                  string     `json:"id"`
+	Amount              float64    `json:"amount"`
+	Currency            string     `json:"currency"`
+	Status              int        `json:"status"`
+	Type                int        `json:"type"`
+	Remarks             string     `json:"remarks"`
+	IsFrozen            bool       `json:"is_frozen,omitempty"`
+	RequireConfirmation bool       `json:"require_confirmation,omitempty"`
+	FrozenAt            *time.Time `json:"frozen_at,omitempty"`
+	ExpiresAt           *time.Time `json:"expires_at,omitempty"`
+	ConfirmedAt         *time.Time `json:"confirmed_at,omitempty"`
+	FromWallet          string     `json:"payer_wallet_id"`
+	PayerWallet         *Wallet    `json:"payer_wallet,omitempty"`
+	ToWallet            string     `json:"payee_wallet_id"`
+	PayeeWallet         *Wallet    `json:"payee_wallet,omitempty"`
+	CreatedAt           time.Time  `json:"created_at"`
 }
 
 // WalletFund is a crowdfunding envelope / pool (SnWalletFund). Raising mode
