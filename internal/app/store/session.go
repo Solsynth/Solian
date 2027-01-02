@@ -16,6 +16,7 @@ import (
 // token changes, without making the store depend on the UI package.
 type SessionHooks struct {
 	ClearQueries      func()
+	ResetChat         func()
 	ClearNotices      func()
 	RealtimeRunning   func() bool
 	RestartRealtime   func()
@@ -75,6 +76,9 @@ func (s *Session) SetServer(server string) {
 	if changed && s.hooks.ClearQueries != nil {
 		s.hooks.ClearQueries()
 	}
+	if changed && s.hooks.ResetChat != nil {
+		s.hooks.ResetChat()
+	}
 	if changed && s.hooks.RealtimeRunning != nil && s.hooks.RealtimeRunning() && s.hooks.RestartRealtime != nil {
 		s.hooks.RestartRealtime()
 	}
@@ -94,6 +98,9 @@ func (s *Session) ApplyToken(token, refreshToken string, persist bool) {
 	}
 	if s.Token != prev && s.hooks.ClearQueries != nil {
 		s.hooks.ClearQueries()
+	}
+	if s.Token != prev && prev != "" && s.hooks.ResetChat != nil {
+		s.hooks.ResetChat()
 	}
 	if s.Token == "" {
 		if s.hooks.ResetRealtimeSeen != nil {

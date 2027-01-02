@@ -84,6 +84,7 @@ func (a *App) settingsPage(wide func() bool) {
 			clearOpen.Set(false)
 			netimage.Clear()
 			a.clearQueries()
+			a.resetChatStore(true)
 			showSnackbar(c, locales.SettingsCacheCleared())
 		},
 	})

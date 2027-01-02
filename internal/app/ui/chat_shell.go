@@ -82,15 +82,26 @@ func (a *App) chatShell(r *ui.Route, wide func() bool, section func(*ui.Route, *
 		return
 	}
 
-	st := newChatStore(a, c, cs)
+	st := a.ensureChatStore(c, cs)
+	gen := st.attach(c)
 	a.shell.activeChat = st
 	ui.OnCleanup(func() {
 		if a.shell.activeChat == st {
 			a.shell.activeChat = nil
 		}
-		st.close()
+		st.detach(gen)
 	})
-	st.start()
+	if !st.started {
+		st.start()
+	} else {
+		routeRoomID := chatRouteRoomID(r.Location())
+		c.Post(func() {
+			if st.ctx.Err() != nil || !st.isAttached(gen) {
+				return
+			}
+			st.resume(routeRoomID)
+		})
+	}
 	a.observeBottomNavScroll(st.listScroll)
 
 	// Keep st.activeRoomID (and realm rail scope) in sync whenever the /spaces/... route changes.

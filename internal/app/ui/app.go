@@ -71,6 +71,7 @@ type App struct {
 	nav         *store.NavStore
 	queries     *store.Queries
 	realtime    *realtimeStore
+	chat        *chatStore
 	compose     *composeStore
 	reactions   *reactionsStore
 	postActions *postActionStore
@@ -116,6 +117,7 @@ func NewApp(source Source, server string) *App {
 	a := &App{}
 	a.session = store.NewSession(source, server, store.SessionHooks{
 		ClearQueries:      func() { a.clearQueries() },
+		ResetChat:         func() { a.resetChatStore(true) },
 		ClearNotices:      func() { a.clearNotices() },
 		RealtimeRunning:   func() bool { return a.realtime != nil && a.realtime.ctx != nil },
 		RestartRealtime:   func() { a.realtime.restart(a.realtime.ctx) },
@@ -426,6 +428,45 @@ func (a *App) clearQueries() {
 	a.clearStickerState()
 }
 
+// ensureChatStore returns the app-wide chat store, creating it on first use.
+// Keeping it alive across page mounts preserves rooms, summaries, drafts and
+// loaded timelines when switching tabs; its on-disk snapshot restores them
+// on the next launch and offline.
+func (a *App) ensureChatStore(c *ui.Context, cs ChatSource) *chatStore {
+	if a.chat != nil && !a.chat.closed.Load() && sameChatSource(a.chat.cs, cs) {
+		return a.chat
+	}
+	if a.chat != nil {
+		a.resetChatStore(false)
+	}
+	st := newChatStore(a, c, cs)
+	a.chat = st
+	return st
+}
+
+// resetChatStore closes the shared chat store and optionally deletes its
+// on-disk cache (sign-out, server switch, manual clear cache).
+func (a *App) resetChatStore(removeCache bool) {
+	if st := a.chat; st != nil {
+		a.chat = nil
+		if a.shell != nil && a.shell.activeChat == st {
+			a.shell.activeChat = nil
+		}
+		if removeCache {
+			st.cacheDiscard.Store(true)
+			path := st.cachePath
+			st.cachePath = ""
+			st.cacheMu.Lock()
+			removeChatCacheFile(path)
+			st.cacheMu.Unlock()
+		}
+		st.close()
+	}
+	if removeCache {
+		removeChatCacheFile(a.chatCachePath())
+	}
+}
+
 func (a *App) setToken(token string) {
 	a.applyToken(token, "", true)
 }
@@ -473,6 +514,7 @@ func (a *App) View() {
 	a.calls.attach(c)
 	ui.OnCleanup(a.realtime.stop)
 	ui.OnCleanup(a.audio.close)
+	ui.OnCleanup(func() { a.resetChatStore(false) })
 	if strings.TrimSpace(a.session.Token) != "" {
 		if a.session.Me.Peek() == nil {
 			a.fetchCurrentAccount(c, true)

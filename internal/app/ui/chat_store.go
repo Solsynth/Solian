@@ -5,9 +5,11 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"reflect"
 	"slices"
 	"sort"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"time"
 
@@ -279,6 +281,24 @@ type chatStore struct {
 	hasLastUpload    bool
 	nowFn            func() time.Time
 	roomGen          int
+
+	// App-level cache support: the store outlives chat page mounts so tab
+	// switches keep rooms, summaries and loaded timelines instantly; a quiet
+	// on-disk snapshot beside the session keeps them available offline.
+	cachePath          string
+	roomsFetchedAt     time.Time
+	summariesFetchedAt time.Time
+	messagesFetchedAt  map[string]time.Time
+	started            bool
+	attachGen          uint64
+	attached           atomic.Bool
+	closed             atomic.Bool
+	cacheDiscard       atomic.Bool
+	cacheDirty         bool
+	cacheTimer         *time.Timer
+	cacheMu            sync.Mutex
+	cacheSeq           uint64
+	cacheWrittenSeq    uint64
 }
 
 // boundedIDSet tracks up to cap recently seen message IDs in insertion order,
@@ -371,9 +391,92 @@ func chatUnreadEffect(msg network.ChatMessage, accountID string, member *network
 	return chatCountsForNotification(accountID, member, msg), true
 }
 
+func sameChatSource(a, b ChatSource) bool {
+	if a == nil || b == nil {
+		return a == nil && b == nil
+	}
+	av, bv := reflect.ValueOf(a), reflect.ValueOf(b)
+	if av.Type() != bv.Type() || !av.Type().Comparable() {
+		return false
+	}
+	return a == b
+}
+
 func newChatStore(a *App, c *ui.Context, cs ChatSource) *chatStore {
 	ctx, cancel := context.WithCancel(context.Background())
 	rich, _ := cs.(RichChatSource)
+
+	cachePath := ""
+	if a != nil {
+		cachePath = a.chatCachePath()
+	}
+	var cache chatCacheFile
+	hasCache := false
+	if cachePath != "" {
+		if loaded, ok := loadChatCache(cachePath); ok {
+			mismatch := false
+			if loaded.Server != "" && a != nil && a.session != nil && loaded.Server != a.session.Server {
+				mismatch = true
+			}
+			if loaded.AccountID != "" && a != nil && a.session != nil {
+				if me := a.session.Me.Peek(); me != nil && me.ID != "" && me.ID != loaded.AccountID {
+					mismatch = true
+				}
+			}
+			if !mismatch {
+				cache = loaded
+				hasCache = true
+			}
+		}
+	}
+	cachedMessages := map[string][]chatEntry{}
+	if hasCache {
+		for roomID, msgs := range cache.Messages {
+			entries := mergeChatEntries(nil, msgs)
+			if len(entries) > 0 {
+				cachedMessages[roomID] = entries
+			}
+		}
+	}
+	rooms := []network.ChatRoom(nil)
+	groups := []network.ChatGroup(nil)
+	summaries := map[string]network.ChatSummary{}
+	hasMoreOlder := map[string]bool{}
+	readReceipts := map[string]map[string]time.Time{}
+	myMembers := map[string]network.ChatMember{}
+	pinnedRoomIDs := map[string]bool{}
+	collapsedGroups := map[string]bool{}
+	var roomsFetchedAt, summariesFetchedAt time.Time
+	messagesFetchedAt := map[string]time.Time{}
+	if hasCache {
+		rooms = cache.Rooms
+		groups = cache.Groups
+		if cache.Summaries != nil {
+			summaries = cache.Summaries
+		}
+		if cache.HasMoreOlder != nil {
+			hasMoreOlder = cache.HasMoreOlder
+		}
+		if cache.ReadReceipts != nil {
+			readReceipts = cache.ReadReceipts
+		}
+		if cache.MyMembers != nil {
+			myMembers = cache.MyMembers
+		}
+		if cache.PinnedRoomIDs != nil {
+			pinnedRoomIDs = cache.PinnedRoomIDs
+		}
+		if cache.CollapsedGroups != nil {
+			collapsedGroups = cache.CollapsedGroups
+		}
+		roomsFetchedAt = cache.RoomsFetchedAt
+		summariesFetchedAt = cache.SummariesFetchedAt
+		if cache.MessagesFetchedAt != nil {
+			messagesFetchedAt = cache.MessagesFetchedAt
+		}
+	}
+	cachedRooms := hasCache && (!roomsFetchedAt.IsZero() || len(rooms) > 0)
+
 	st := &chatStore{
 		app:                    a,
 		c:                      c,
@@ -382,19 +485,19 @@ func newChatStore(a *App, c *ui.Context, cs ChatSource) *chatStore {
 		ctx:                    ctx,
 		cancel:                 cancel,
 		wsState:                ui.NewSignal(network.WSStateDisconnected),
-		rooms:                  ui.NewSignalFunc[[]network.ChatRoom](nil, nil),
-		groups:                 ui.NewSignalFunc[[]network.ChatGroup](nil, nil),
-		summaries:              ui.NewSignalFunc(map[string]network.ChatSummary{}, nil),
+		rooms:                  ui.NewSignalFunc[[]network.ChatRoom](rooms, nil),
+		groups:                 ui.NewSignalFunc[[]network.ChatGroup](groups, nil),
+		summaries:              ui.NewSignalFunc(summaries, nil),
 		activeRoomID:           ui.NewSignal(""),
-		messagesByRoom:         ui.NewSignalFunc(map[string][]chatEntry{}, nil),
-		hasMoreOlder:           ui.NewSignalFunc(map[string]bool{}, nil),
+		messagesByRoom:         ui.NewSignalFunc(cachedMessages, nil),
+		hasMoreOlder:           ui.NewSignalFunc(hasMoreOlder, nil),
 		onlineByRoom:           ui.NewSignalFunc(map[string]network.ChatOnlineStatus{}, nil),
 		onlineFriends:          ui.NewSignalFunc(map[string]network.FriendOverviewItem{}, nil),
-		myMemberByRoom:         ui.NewSignalFunc(map[string]network.ChatMember{}, nil),
+		myMemberByRoom:         ui.NewSignalFunc(myMembers, nil),
 		activitiesByRoom:       ui.NewSignalFunc(map[string][]chatActivityStatus{}, nil),
-		readReceiptsByRoom:     ui.NewSignalFunc(map[string]map[string]time.Time{}, nil),
-		pinnedRoomIDs:          ui.NewSignalFunc(map[string]bool{}, nil),
-		collapsedGroups:        ui.NewSignalFunc(map[string]bool{}, nil),
+		readReceiptsByRoom:     ui.NewSignalFunc(readReceipts, nil),
+		pinnedRoomIDs:          ui.NewSignalFunc(pinnedRoomIDs, nil),
+		collapsedGroups:        ui.NewSignalFunc(collapsedGroups, nil),
 		activeScope:            ui.NewSignal(""),
 		infoOpen:               ui.NewSignal(false),
 		infoTab:                ui.NewSignal("overview"),
@@ -448,7 +551,7 @@ func newChatStore(a *App, c *ui.Context, cs ChatSource) *chatStore {
 		pendingJump:            ui.NewSignal(""),
 		composerHeight:         ui.NewSignal(float32(48)),
 		messageEls:             map[string]ui.Element{},
-		loadingRooms:           ui.NewSignal(cs != nil),
+		loadingRooms:           ui.NewSignal(cs != nil && !cachedRooms),
 		loadingMessages:        ui.NewSignal(false),
 		loadingOlder:           ui.NewSignal(false),
 		syncing:                ui.NewSignal(false),
@@ -464,6 +567,14 @@ func newChatStore(a *App, c *ui.Context, cs ChatSource) *chatStore {
 		sendMorphTags:          map[string]map[string]chatSendMorphTag{},
 		seenUnreadIDs:          newBoundedIDSet(512),
 		nowFn:                  time.Now,
+		cachePath:              cachePath,
+		roomsFetchedAt:         roomsFetchedAt,
+		summariesFetchedAt:     summariesFetchedAt,
+		messagesFetchedAt:      messagesFetchedAt,
+	}
+	for roomID, entries := range cachedMessages {
+		st.roomLoaded[roomID] = true
+		st.recordAnimationEligibility(roomID, entries, false)
 	}
 	return st
 }
@@ -478,7 +589,56 @@ func (st *chatStore) wsClient() *network.WSClient {
 	return nil
 }
 
+func (st *chatStore) attach(c *ui.Context) uint64 {
+	st.attachGen++
+	st.c = c
+	st.attached.Store(true)
+	return st.attachGen
+}
+
+func (st *chatStore) detach(gen uint64) {
+	if st.attachGen != gen {
+		return
+	}
+	st.attached.Store(false)
+	st.messageEls = map[string]ui.Element{}
+	st.animateMsgStagger = map[string]map[string]int{}
+}
+
+func (st *chatStore) isAttached(gen uint64) bool {
+	return st.attached.Load() && st.attachGen == gen
+}
+
+func (st *chatStore) isViewingRoom(roomID string) bool {
+	return roomID != "" && st.attached.Load() && st.activeRoomID.Peek() == roomID
+}
+
+// resume refreshes stale data in the background when the chat page mounts
+// again; fresh cache is served without any request.
+func (st *chatStore) resume(routeRoomID string) {
+	if st.cs == nil || st.ctx.Err() != nil {
+		return
+	}
+	if !st.roomsCacheFresh() || st.roomsFetchedAt.IsZero() {
+		st.refreshRoomsQuiet()
+	}
+	if active := st.activeRoomID.Peek(); active != "" && active == routeRoomID {
+		st.clearRoomUnread(active)
+		st.sendReadReceipt(active)
+		if !st.roomMessagesFresh(active) && !st.loadingMessages.Peek() && !st.syncing.Peek() {
+			st.syncLatestMessages(active)
+		}
+	}
+}
+
 func (st *chatStore) close() {
+	st.closed.Store(true)
+	if st.cacheTimer != nil {
+		st.cacheTimer.Stop()
+		st.cacheTimer = nil
+	}
+	st.flushCacheSync()
+	st.attached.Store(false)
 	st.clearAttachments()
 	if ws := st.wsClient(); ws != nil {
 		if active := st.activeRoomID.Peek(); active != "" {
@@ -560,7 +720,7 @@ func (st *chatStore) applyUnreadForArrival(roomID string, msg network.ChatMessag
 	if !st.seenUnreadIDs.add(chatArrivalMessageID(msg)) {
 		return
 	}
-	if st.activeRoomID.Peek() == roomID {
+	if st.isViewingRoom(roomID) {
 		return
 	}
 	count, unread := chatUnreadEffect(msg, st.myAccountIDPeek(), st.myMemberInRoomPeek(roomID))
@@ -583,6 +743,7 @@ func (st *chatStore) applyUnreadForArrival(roomID string, msg network.ChatMessag
 	}
 	sums[roomID] = sm
 	st.summaries.Set(sums)
+	st.markCacheDirty()
 	if count && st.app != nil && st.app.realtime.chatUnread != nil {
 		st.app.realtime.chatUnread.Set(st.app.realtime.chatUnread.Peek() + 1)
 	}
@@ -693,6 +854,7 @@ func (st *chatStore) seedReadReceiptsFromRooms(rooms []network.ChatRoom) {
 	}
 	if next != nil {
 		st.readReceiptsByRoom.Set(next)
+		st.markCacheDirty()
 	}
 }
 
@@ -711,6 +873,7 @@ func (st *chatStore) recordMemberLastRead(roomID, accountID, memberID string, ts
 	roomMap[accountID] = ts
 	next[roomID] = roomMap
 	st.readReceiptsByRoom.Set(next)
+	st.markCacheDirty()
 
 	// Keep cached myMemberByRoom in sync without triggering a room/identity refetch.
 	if mem, ok := st.myMemberByRoom.Peek()[roomID]; ok && mem.AccountID == accountID {
@@ -721,6 +884,7 @@ func (st *chatStore) recordMemberLastRead(roomID, accountID, memberID string, ts
 				nextMem := cloneMap(st.myMemberByRoom.Peek())
 				nextMem[roomID] = mem
 				st.myMemberByRoom.Set(nextMem)
+				st.markCacheDirty()
 			}
 		}
 	}
@@ -990,6 +1154,9 @@ func (st *chatStore) activityAndSubscribeLoop() {
 				}
 			})
 		case <-refreshTicker.C:
+			if !st.attached.Load() {
+				continue
+			}
 			ws := st.wsClient()
 			if ws == nil || ws.State() != network.WSStateConnected {
 				continue
@@ -999,7 +1166,7 @@ func (st *chatStore) activityAndSubscribeLoop() {
 				if st.ctx.Err() != nil || ws == nil {
 					return
 				}
-				if active := st.activeRoomID.Peek(); active != "" {
+				if active := st.activeRoomID.Peek(); active != "" && st.attached.Load() {
 					_ = ws.SubscribeRoom(active)
 				}
 			})
@@ -1010,9 +1177,10 @@ func (st *chatStore) activityAndSubscribeLoop() {
 // start loads rooms, summaries, current account (if missing), and kicks off
 // gentle background sync when connected to a real network client.
 func (st *chatStore) start() {
-	if st.cs == nil {
+	if st.cs == nil || st.started {
 		return
 	}
+	st.started = true
 	// Ensure current account ID is known so DM titles and own-message bubbles
 	// resolve immediately.
 	if st.app.session.Me.Peek() == nil {
@@ -1030,7 +1198,7 @@ func (st *chatStore) start() {
 		}
 	}
 
-	st.loadRooms()
+	st.loadRooms(false)
 
 	// Share the app-level WebSocket connection (established at startup); keep a
 	// gentle fallback sync only when the socket is not connected.
@@ -1112,10 +1280,10 @@ func (st *chatStore) handleWSPacket(pkt network.WSPacket) {
 			return
 		}
 
-		active := st.activeRoomID.Peek()
+		active := st.isViewingRoom(roomID)
 		wasNearBottom := st.msgScroll.MaxY()-st.msgScroll.Y() < 120
-		st.applyRoomMessagesWithOptions(roomID, []network.ChatMessage{msg}, 0, false, true)
-		if active == roomID {
+		st.applyRoomMessagesWithOptions(roomID, []network.ChatMessage{msg}, 0, false, st.attached.Load())
+		if active {
 			if wasNearBottom {
 				st.scrollToBottom(true)
 			}
@@ -1158,6 +1326,7 @@ func (st *chatStore) markMessageDeletedLocal(roomID, msgID string) {
 		nextMap := cloneMap(curMap)
 		nextMap[roomID] = nextEntries
 		st.messagesByRoom.Set(nextMap)
+		st.markCacheDirty()
 	}
 }
 
@@ -1209,6 +1378,7 @@ func (st *chatStore) mergeMessageUpdateLocal(roomID, targetID string, upd networ
 		nextMap := cloneMap(curMap)
 		nextMap[roomID] = nextEntries
 		st.messagesByRoom.Set(nextMap)
+		st.markCacheDirty()
 	}
 }
 
@@ -1224,8 +1394,10 @@ func (st *chatStore) fallbackPollLoop() {
 			if ws := st.wsClient(); ws != nil && ws.State() == network.WSStateConnected {
 				continue
 			}
-			if roomID := st.activeRoomID.Peek(); roomID != "" {
-				st.syncLatestMessages(roomID)
+			if st.attached.Load() {
+				if roomID := st.activeRoomID.Peek(); roomID != "" {
+					st.syncLatestMessages(roomID)
+				}
 			}
 			st.fetchSummaries()
 		}
@@ -1242,13 +1414,29 @@ func (st *chatStore) refreshRooms() {
 		st.syncing.Set(true)
 	}
 	st.errMsg.Set("")
-	st.loadRooms()
+	st.loadRooms(true)
+}
+
+// refreshRoomsQuiet revalidates a cached room list without surfacing an error
+// toast on failure, keeping the cached list usable offline.
+func (st *chatStore) refreshRoomsQuiet() {
+	if st.cs == nil {
+		return
+	}
+	if len(st.rooms.Peek()) == 0 && st.roomsFetchedAt.IsZero() {
+		st.loadingRooms.Set(true)
+	} else {
+		st.syncing.Set(true)
+	}
+	st.errMsg.Set("")
+	st.loadRooms(false)
 }
 
 // loadRooms fetches the room list without touching signals up front, so the
 // initial call from a view body stays read-only. It never selects a room:
-// the conversation stays empty until the reader picks one.
-func (st *chatStore) loadRooms() {
+// the conversation stays empty until the reader picks one. When cached rooms
+// exist, a failed refresh keeps them and stays silent unless announce is set.
+func (st *chatStore) loadRooms(announce bool) {
 	go func() {
 		var (
 			rooms  []network.ChatRoom
@@ -1270,16 +1458,19 @@ func (st *chatStore) loadRooms() {
 			st.loadingRooms.Set(false)
 			st.syncing.Set(false)
 			if err != nil {
-				if len(st.rooms.Peek()) == 0 {
+				if len(st.rooms.Peek()) == 0 && st.roomsFetchedAt.IsZero() {
 					st.errMsg.Set(err.Error())
-				} else {
+				} else if announce {
 					showSnackbar(st.c, err.Error())
 				}
 				return
 			}
+			st.errMsg.Set("")
+			st.roomsFetchedAt = st.now()
 			st.rooms.Set(rooms)
 			st.seedReadReceiptsFromRooms(rooms)
 			st.groups.Set(groups)
+			st.markCacheDirty()
 		})
 	}()
 
@@ -1348,15 +1539,17 @@ func (st *chatStore) fetchSummaries() {
 		}
 		st.c.Post(func() {
 			active := st.activeRoomID.Peek()
-			if active != "" {
+			if active != "" && st.isViewingRoom(active) {
 				if cur, ok := sums[active]; ok && (cur.HasUnread || cur.UnreadCount > 0) {
 					cur.UnreadCount = 0
 					cur.HasUnread = false
 					sums[active] = cur
 				}
 			}
+			st.summariesFetchedAt = st.now()
 			st.summaries.Set(sums)
 			st.syncAppChatUnread(sums)
+			st.markCacheDirty()
 		})
 	}()
 }
@@ -1401,44 +1594,57 @@ func (st *chatStore) selectRoom(roomID string) {
 	gen := st.roomGen
 
 	cached := st.messagesByRoom.Peek()[roomID]
+	fresh := st.roomMessagesFresh(roomID)
 	if len(cached) == 0 {
 		st.loadingMessages.Set(true)
-	} else {
+		st.syncing.Set(false)
+	} else if !fresh {
+		st.loadingMessages.Set(false)
 		st.syncing.Set(true)
+	} else {
+		st.loadingMessages.Set(false)
+		st.syncing.Set(false)
 	}
 
-	go func() {
-		var (
-			msgs  []network.ChatMessage
-			total int
-			err   error
-		)
-		if st.rich != nil {
-			var page network.ChatMessagePage
-			page, err = st.rich.ListChatMessagesPage(st.ctx, roomID, 0, chatMessagePageSize)
-			msgs = page.Messages
-			total = page.Total
-		} else {
-			msgs, err = st.cs.ListChatMessages(st.ctx, roomID, 0, chatMessagePageSize)
-		}
-		if st.ctx.Err() != nil {
-			return
-		}
-		st.c.Post(func() {
-			if st.roomGen != gen {
+	if !fresh {
+		go func() {
+			var (
+				msgs  []network.ChatMessage
+				total int
+				err   error
+			)
+			if st.rich != nil {
+				var page network.ChatMessagePage
+				page, err = st.rich.ListChatMessagesPage(st.ctx, roomID, 0, chatMessagePageSize)
+				msgs = page.Messages
+				total = page.Total
+			} else {
+				msgs, err = st.cs.ListChatMessages(st.ctx, roomID, 0, chatMessagePageSize)
+			}
+			if st.ctx.Err() != nil {
 				return
 			}
-			st.loadingMessages.Set(false)
-			st.syncing.Set(false)
-			if err != nil {
-				showSnackbar(st.c, err.Error())
-				return
-			}
-			st.applyRoomMessagesWithOptions(roomID, msgs, total, true, false)
-			st.roomLoaded[roomID] = true
-			st.scrollToBottom(false)
-		})
-	}()
+			st.c.Post(func() {
+				if st.roomGen != gen {
+					return
+				}
+				st.loadingMessages.Set(false)
+				st.syncing.Set(false)
+				if err != nil {
+					// Keep cached messages silently when offline; only an
+					// empty room announces the failed first load.
+					if len(st.messagesByRoom.Peek()[roomID]) == 0 {
+						showSnackbar(st.c, err.Error())
+					}
+					return
+				}
+				st.messagesFetchedAt[roomID] = st.now()
+				st.applyRoomMessagesWithOptions(roomID, msgs, total, true, false)
+				st.roomLoaded[roomID] = true
+				st.scrollToBottom(false)
+			})
+		}()
+	}
 
 	if st.rich != nil {
 		go func() {
@@ -1462,6 +1668,7 @@ func (st *chatStore) selectRoom(roomID string) {
 					next := cloneMap(st.myMemberByRoom.Peek())
 					next[roomID] = mem
 					st.myMemberByRoom.Set(next)
+					st.markCacheDirty()
 				})
 			}()
 		}
@@ -1495,7 +1702,8 @@ func (st *chatStore) syncLatestMessages(roomID string) {
 			}
 			wasNearBottom := st.msgScroll.MaxY()-st.msgScroll.Y() < 120
 			prevCount := len(st.messagesByRoom.Peek()[roomID])
-			st.applyRoomMessagesWithOptions(roomID, msgs, total, false, true)
+			st.messagesFetchedAt[roomID] = st.now()
+			st.applyRoomMessagesWithOptions(roomID, msgs, total, false, st.attached.Load())
 			if wasNearBottom && len(st.messagesByRoom.Peek()[roomID]) > prevCount {
 				st.scrollToBottom(true)
 			}
@@ -1605,6 +1813,7 @@ func (st *chatStore) applyRoomMessagesWithOptions(roomID string, incoming []netw
 			st.summaries.Set(sums)
 		}
 	}
+	st.markCacheDirty()
 }
 
 func (st *chatStore) clearRoomUnread(roomID string) {
@@ -1616,6 +1825,7 @@ func (st *chatStore) clearRoomUnread(roomID string) {
 		cur.HasUnread = false
 		next[roomID] = cur
 		st.summaries.Set(next)
+		st.markCacheDirty()
 		if decrement > 0 && st.app != nil && st.app.realtime.chatUnread != nil {
 			st.app.realtime.chatUnread.Set(max(st.app.realtime.chatUnread.Peek()-decrement, 0))
 		}
@@ -1645,6 +1855,7 @@ func (st *chatStore) markAllRead() {
 				sums[k] = v
 			}
 			st.summaries.Set(sums)
+			st.markCacheDirty()
 			if st.app != nil && st.app.realtime.chatUnread != nil {
 				st.app.realtime.chatUnread.Set(0)
 			}
@@ -2044,6 +2255,7 @@ func (st *chatStore) deleteMessage(roomID string, entry chatEntry) {
 	}
 	curMap[roomID] = entries
 	st.messagesByRoom.Set(curMap)
+	st.markCacheDirty()
 
 	go func() {
 		err := st.rich.DeleteChatMessage(st.ctx, roomID, msgID)
@@ -2053,6 +2265,7 @@ func (st *chatStore) deleteMessage(roomID string, entry chatEntry) {
 		if err != nil {
 			st.c.Post(func() {
 				st.messagesByRoom.Set(prevMap)
+				st.markCacheDirty()
 				showSnackbar(st.c, err.Error())
 			})
 		}
@@ -2105,6 +2318,7 @@ func (st *chatStore) toggleReaction(roomID, msgID, symbol string, attitude int) 
 	}
 	curMap[roomID] = entries
 	st.messagesByRoom.Set(curMap)
+	st.markCacheDirty()
 
 	go func() {
 		err := st.rich.ToggleChatReaction(st.ctx, roomID, msgID, symbol, attitude)
@@ -2114,6 +2328,7 @@ func (st *chatStore) toggleReaction(roomID, msgID, symbol string, attitude int) 
 		if err != nil {
 			st.c.Post(func() {
 				st.messagesByRoom.Set(prevMap)
+				st.markCacheDirty()
 				showSnackbar(st.c, err.Error())
 			})
 		}
@@ -2128,6 +2343,7 @@ func (st *chatStore) togglePin(roomID string) {
 		next[roomID] = true
 	}
 	st.pinnedRoomIDs.Set(next)
+	st.markCacheDirty()
 }
 
 func (st *chatStore) toggleGroupCollapsed(key string) {
@@ -2138,6 +2354,7 @@ func (st *chatStore) toggleGroupCollapsed(key string) {
 		next[key] = true
 	}
 	st.collapsedGroups.Set(next)
+	st.markCacheDirty()
 }
 
 func (st *chatStore) recordAnimationEligibility(roomID string, entries []chatEntry, animateNew bool) {
