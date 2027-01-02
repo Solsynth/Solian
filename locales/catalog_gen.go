@@ -2146,6 +2146,22 @@ func (msgs Messages) AboutVersion(version string) string {
 	return Catalog.Format(msgs.locale, "aboutVersion", map[string]any{"version": version})
 }
 
+// AboutVersionLabel says "Version"
+// in the language the app shows.
+//
+// Row label for the app version number on the About page.
+func AboutVersionLabel() string {
+	return Catalog.Say("aboutVersionLabel", nil)
+}
+
+// AboutVersionLabel says "Version"
+// in the language of msgs.
+//
+// Row label for the app version number on the About page.
+func (msgs Messages) AboutVersionLabel() string {
+	return Catalog.Format(msgs.locale, "aboutVersionLabel", nil)
+}
+
 // AboutServer says "Active server"
 // in the language the app shows.
 //
@@ -22680,6 +22696,40 @@ func ChatSearchMatches(count int) string {
 // Chat search result count.
 func (msgs Messages) ChatSearchMatches(count int) string {
 	return Catalog.Format(msgs.locale, "chatSearchMatches", map[string]any{"count": count})
+}
+
+// ChatSearchCloudSearching says "Searching cloud history…"
+// in the language the app shows.
+//
+// Shown above local chat search results while the cloud request is still
+// running.
+func ChatSearchCloudSearching() string {
+	return Catalog.Say("chatSearchCloudSearching", nil)
+}
+
+// ChatSearchCloudSearching says "Searching cloud history…"
+// in the language of msgs.
+//
+// Shown above local chat search results while the cloud request is still
+// running.
+func (msgs Messages) ChatSearchCloudSearching() string {
+	return Catalog.Format(msgs.locale, "chatSearchCloudSearching", nil)
+}
+
+// ChatSearchLocalOnly says "Loaded messages only"
+// in the language the app shows.
+//
+// Shown above chat search results when cloud search is unavailable.
+func ChatSearchLocalOnly() string {
+	return Catalog.Say("chatSearchLocalOnly", nil)
+}
+
+// ChatSearchLocalOnly says "Loaded messages only"
+// in the language of msgs.
+//
+// Shown above chat search results when cloud search is unavailable.
+func (msgs Messages) ChatSearchLocalOnly() string {
+	return Catalog.Format(msgs.locale, "chatSearchLocalOnly", nil)
 }
 
 // SettingsChatRoomStorage says "Chat Room Storage"
@@ -44310,4 +44360,420 @@ func SearchSenderPlaceholder() string {
 // Placeholder for the sender filter field in message search.
 func (msgs Messages) SearchSenderPlaceholder() string {
 	return Catalog.Format(msgs.locale, "searchSenderPlaceholder", nil)
+}
+
+// PulsarSeeAll says "See all"
+// in the language the app shows.
+//
+// Button to open the full list behind a horizontal Pulsar shelf.
+func PulsarSeeAll() string {
+	return Catalog.Say("pulsarSeeAll", nil)
+}
+
+// PulsarSeeAll says "See all"
+// in the language of msgs.
+//
+// Button to open the full list behind a horizontal Pulsar shelf.
+func (msgs Messages) PulsarSeeAll() string {
+	return Catalog.Format(msgs.locale, "pulsarSeeAll", nil)
+}
+
+// PulsarMakePublic says "Make public"
+// in the language the app shows.
+//
+// Action to make a Pulsar collection public.
+func PulsarMakePublic() string {
+	return Catalog.Say("pulsarMakePublic", nil)
+}
+
+// PulsarMakePublic says "Make public"
+// in the language of msgs.
+//
+// Action to make a Pulsar collection public.
+func (msgs Messages) PulsarMakePublic() string {
+	return Catalog.Format(msgs.locale, "pulsarMakePublic", nil)
+}
+
+// PulsarMakePrivate says "Make private"
+// in the language the app shows.
+//
+// Action to make a Pulsar collection private.
+func PulsarMakePrivate() string {
+	return Catalog.Say("pulsarMakePrivate", nil)
+}
+
+// PulsarMakePrivate says "Make private"
+// in the language of msgs.
+//
+// Action to make a Pulsar collection private.
+func (msgs Messages) PulsarMakePrivate() string {
+	return Catalog.Format(msgs.locale, "pulsarMakePrivate", nil)
+}
+
+// WorkDetailFriendsReviews says "Friends' reviews"
+// in the language the app shows.
+//
+// Section heading for friends' reviews on a Pulsar work detail page.
+func WorkDetailFriendsReviews() string {
+	return Catalog.Say("workDetailFriendsReviews", nil)
+}
+
+// WorkDetailFriendsReviews says "Friends' reviews"
+// in the language of msgs.
+//
+// Section heading for friends' reviews on a Pulsar work detail page.
+func (msgs Messages) WorkDetailFriendsReviews() string {
+	return Catalog.Format(msgs.locale, "workDetailFriendsReviews", nil)
+}
+
+// WorkDetailFriendBadge says "Friend"
+// in the language the app shows.
+//
+// Badge marking a reviewer who is a friend.
+func WorkDetailFriendBadge() string {
+	return Catalog.Say("workDetailFriendBadge", nil)
+}
+
+// WorkDetailFriendBadge says "Friend"
+// in the language of msgs.
+//
+// Badge marking a reviewer who is a friend.
+func (msgs Messages) WorkDetailFriendBadge() string {
+	return Catalog.Format(msgs.locale, "workDetailFriendBadge", nil)
+}
+
+// WorkDetailRatingLabel says "Your rating"
+// in the language the app shows.
+//
+// Label above the 1-10 rating selector on a Pulsar work detail page.
+func WorkDetailRatingLabel() string {
+	return Catalog.Say("workDetailRatingLabel", nil)
+}
+
+// WorkDetailRatingLabel says "Your rating"
+// in the language of msgs.
+//
+// Label above the 1-10 rating selector on a Pulsar work detail page.
+func (msgs Messages) WorkDetailRatingLabel() string {
+	return Catalog.Format(msgs.locale, "workDetailRatingLabel", nil)
+}
+
+// WorkDetailSource says "Source"
+// in the language the app shows.
+//
+// Metadata label for the catalog provider of a Pulsar work.
+func WorkDetailSource() string {
+	return Catalog.Say("workDetailSource", nil)
+}
+
+// WorkDetailSource says "Source"
+// in the language of msgs.
+//
+// Metadata label for the catalog provider of a Pulsar work.
+func (msgs Messages) WorkDetailSource() string {
+	return Catalog.Format(msgs.locale, "workDetailSource", nil)
+}
+
+// AboutAppInfo says "App Information"
+// in the language the app shows.
+//
+// Section heading for app metadata on the About page.
+func AboutAppInfo() string {
+	return Catalog.Say("aboutAppInfo", nil)
+}
+
+// AboutAppInfo says "App Information"
+// in the language of msgs.
+//
+// Section heading for app metadata on the About page.
+func (msgs Messages) AboutAppInfo() string {
+	return Catalog.Format(msgs.locale, "aboutAppInfo", nil)
+}
+
+// AboutPackageName says "Package Name"
+// in the language the app shows.
+//
+// Label for the bundle/package identifier on the About page.
+func AboutPackageName() string {
+	return Catalog.Say("aboutPackageName", nil)
+}
+
+// AboutPackageName says "Package Name"
+// in the language of msgs.
+//
+// Label for the bundle/package identifier on the About page.
+func (msgs Messages) AboutPackageName() string {
+	return Catalog.Format(msgs.locale, "aboutPackageName", nil)
+}
+
+// AboutRuntime says "Runtime"
+// in the language the app shows.
+//
+// Label for the Go runtime and platform on the About page.
+func AboutRuntime() string {
+	return Catalog.Say("aboutRuntime", nil)
+}
+
+// AboutRuntime says "Runtime"
+// in the language of msgs.
+//
+// Label for the Go runtime and platform on the About page.
+func (msgs Messages) AboutRuntime() string {
+	return Catalog.Format(msgs.locale, "aboutRuntime", nil)
+}
+
+// AboutLinks says "Links"
+// in the language the app shows.
+//
+// Section heading for links and legal documents on the About page.
+func AboutLinks() string {
+	return Catalog.Say("aboutLinks", nil)
+}
+
+// AboutLinks says "Links"
+// in the language of msgs.
+//
+// Section heading for links and legal documents on the About page.
+func (msgs Messages) AboutLinks() string {
+	return Catalog.Format(msgs.locale, "aboutLinks", nil)
+}
+
+// AboutPrivacyPolicy says "Privacy Policy"
+// in the language the app shows.
+//
+// Label for the privacy policy link on the About page.
+func AboutPrivacyPolicy() string {
+	return Catalog.Say("aboutPrivacyPolicy", nil)
+}
+
+// AboutPrivacyPolicy says "Privacy Policy"
+// in the language of msgs.
+//
+// Label for the privacy policy link on the About page.
+func (msgs Messages) AboutPrivacyPolicy() string {
+	return Catalog.Format(msgs.locale, "aboutPrivacyPolicy", nil)
+}
+
+// AboutOpenSourceLicenses says "Open Source Licenses"
+// in the language the app shows.
+//
+// Title and link label for the open-source licenses screen.
+func AboutOpenSourceLicenses() string {
+	return Catalog.Say("aboutOpenSourceLicenses", nil)
+}
+
+// AboutOpenSourceLicenses says "Open Source Licenses"
+// in the language of msgs.
+//
+// Title and link label for the open-source licenses screen.
+func (msgs Messages) AboutOpenSourceLicenses() string {
+	return Catalog.Format(msgs.locale, "aboutOpenSourceLicenses", nil)
+}
+
+// AboutLicensesSummary says "{count, plural, =0 {No packages listed} one {# package or asset} other {# packages & assets}}"
+// in the language the app shows.
+//
+// Subtitle showing how many open-source packages and assets are listed.
+func AboutLicensesSummary(count int) string {
+	return Catalog.Say("aboutLicensesSummary", map[string]any{"count": count})
+}
+
+// AboutLicensesSummary says "{count, plural, =0 {No packages listed} one {# package or asset} other {# packages & assets}}"
+// in the language of msgs.
+//
+// Subtitle showing how many open-source packages and assets are listed.
+func (msgs Messages) AboutLicensesSummary(count int) string {
+	return Catalog.Format(msgs.locale, "aboutLicensesSummary", map[string]any{"count": count})
+}
+
+// AboutLicensesSearchPlaceholder says "Search packages or licenses…"
+// in the language the app shows.
+//
+// Placeholder text for the filter input on the Open Source Licenses page.
+func AboutLicensesSearchPlaceholder() string {
+	return Catalog.Say("aboutLicensesSearchPlaceholder", nil)
+}
+
+// AboutLicensesSearchPlaceholder says "Search packages or licenses…"
+// in the language of msgs.
+//
+// Placeholder text for the filter input on the Open Source Licenses page.
+func (msgs Messages) AboutLicensesSearchPlaceholder() string {
+	return Catalog.Format(msgs.locale, "aboutLicensesSearchPlaceholder", nil)
+}
+
+// AboutLicensesNoText says "License text is not bundled for this entry."
+// in the language the app shows.
+//
+// Fallback text when a license entry does not include its full text.
+func AboutLicensesNoText() string {
+	return Catalog.Say("aboutLicensesNoText", nil)
+}
+
+// AboutLicensesNoText says "License text is not bundled for this entry."
+// in the language of msgs.
+//
+// Fallback text when a license entry does not include its full text.
+func (msgs Messages) AboutLicensesNoText() string {
+	return Catalog.Format(msgs.locale, "aboutLicensesNoText", nil)
+}
+
+// AboutLicensesOpenSource says "View source"
+// in the language the app shows.
+//
+// Action button to open a dependency's repository or package page.
+func AboutLicensesOpenSource() string {
+	return Catalog.Say("aboutLicensesOpenSource", nil)
+}
+
+// AboutLicensesOpenSource says "View source"
+// in the language of msgs.
+//
+// Action button to open a dependency's repository or package page.
+func (msgs Messages) AboutLicensesOpenSource() string {
+	return Catalog.Format(msgs.locale, "aboutLicensesOpenSource", nil)
+}
+
+// AboutLicensesCopy says "Copy license"
+// in the language the app shows.
+//
+// Action button to copy a dependency's license text to the clipboard.
+func AboutLicensesCopy() string {
+	return Catalog.Say("aboutLicensesCopy", nil)
+}
+
+// AboutLicensesCopy says "Copy license"
+// in the language of msgs.
+//
+// Action button to copy a dependency's license text to the clipboard.
+func (msgs Messages) AboutLicensesCopy() string {
+	return Catalog.Format(msgs.locale, "aboutLicensesCopy", nil)
+}
+
+// AboutDeveloper says "Developer"
+// in the language the app shows.
+//
+// Section heading for developer links on the About page.
+func AboutDeveloper() string {
+	return Catalog.Say("aboutDeveloper", nil)
+}
+
+// AboutDeveloper says "Developer"
+// in the language of msgs.
+//
+// Section heading for developer links on the About page.
+func (msgs Messages) AboutDeveloper() string {
+	return Catalog.Format(msgs.locale, "aboutDeveloper", nil)
+}
+
+// AboutContactUs says "Contact Us"
+// in the language the app shows.
+//
+// Label for the contact email row on the About page.
+func AboutContactUs() string {
+	return Catalog.Say("aboutContactUs", nil)
+}
+
+// AboutContactUs says "Contact Us"
+// in the language of msgs.
+//
+// Label for the contact email row on the About page.
+func (msgs Messages) AboutContactUs() string {
+	return Catalog.Format(msgs.locale, "aboutContactUs", nil)
+}
+
+// AboutLicense says "License"
+// in the language the app shows.
+//
+// Label for the app's own license row on the About page.
+func AboutLicense() string {
+	return Catalog.Say("aboutLicense", nil)
+}
+
+// AboutLicense says "License"
+// in the language of msgs.
+//
+// Label for the app's own license row on the About page.
+func (msgs Messages) AboutLicense() string {
+	return Catalog.Format(msgs.locale, "aboutLicense", nil)
+}
+
+// AboutLicenseContent says "AGPLv3"
+// in the language the app shows.
+//
+// Short name of Solian's own license.
+func AboutLicenseContent() string {
+	return Catalog.Say("aboutLicenseContent", nil)
+}
+
+// AboutLicenseContent says "AGPLv3"
+// in the language of msgs.
+//
+// Short name of Solian's own license.
+func (msgs Messages) AboutLicenseContent() string {
+	return Catalog.Format(msgs.locale, "aboutLicenseContent", nil)
+}
+
+// AboutDonate says "Donate"
+// in the language the app shows.
+//
+// Label for the donate row on the About page.
+func AboutDonate() string {
+	return Catalog.Say("aboutDonate", nil)
+}
+
+// AboutDonate says "Donate"
+// in the language of msgs.
+//
+// Label for the donate row on the About page.
+func (msgs Messages) AboutDonate() string {
+	return Catalog.Format(msgs.locale, "aboutDonate", nil)
+}
+
+// AboutDonateDescription says "Support us to continue developing the Solar Network and keep the server up and running."
+// in the language the app shows.
+//
+// Subtitle for the donate row on the About page.
+func AboutDonateDescription() string {
+	return Catalog.Say("aboutDonateDescription", nil)
+}
+
+// AboutDonateDescription says "Support us to continue developing the Solar Network and keep the server up and running."
+// in the language of msgs.
+//
+// Subtitle for the donate row on the About page.
+func (msgs Messages) AboutDonateDescription() string {
+	return Catalog.Format(msgs.locale, "aboutDonateDescription", nil)
+}
+
+// AboutCopyright says "All rights reserved © Solsynth {year}"
+// in the language the app shows.
+//
+// Copyright notice in the footer of the About page.
+func AboutCopyright(year string) string {
+	return Catalog.Say("aboutCopyright", map[string]any{"year": year})
+}
+
+// AboutCopyright says "All rights reserved © Solsynth {year}"
+// in the language of msgs.
+//
+// Copyright notice in the footer of the About page.
+func (msgs Messages) AboutCopyright(year string) string {
+	return Catalog.Format(msgs.locale, "aboutCopyright", map[string]any{"year": year})
+}
+
+// AboutMadeWith says "Made with ❤︎ by Solar Network Team"
+// in the language the app shows.
+//
+// Footer credit line on the About page.
+func AboutMadeWith() string {
+	return Catalog.Say("aboutMadeWith", nil)
+}
+
+// AboutMadeWith says "Made with ❤︎ by Solar Network Team"
+// in the language of msgs.
+//
+// Footer credit line on the About page.
+func (msgs Messages) AboutMadeWith() string {
+	return Catalog.Format(msgs.locale, "aboutMadeWith", nil)
 }

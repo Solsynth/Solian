@@ -664,6 +664,10 @@
       }
     }
   },
+  "aboutVersionLabel": "Version",
+  "@aboutVersionLabel": {
+    "description": "Row label for the app version number on the About page."
+  },
   "aboutServer": "Active server",
   "@aboutServer": {
     "description": "Label for the active server row on the About page."
@@ -6271,6 +6275,14 @@
         "example": "3"
       }
     }
+  },
+  "chatSearchCloudSearching": "Searching cloud history…",
+  "@chatSearchCloudSearching": {
+    "description": "Shown above local chat search results while the cloud request is still running."
+  },
+  "chatSearchLocalOnly": "Loaded messages only",
+  "@chatSearchLocalOnly": {
+    "description": "Shown above chat search results when cloud search is unavailable."
   },
   "settingsChatRoomStorage": "Chat Room Storage",
   "@settingsChatRoomStorage": {
@@ -12072,5 +12084,121 @@
   "searchSenderPlaceholder": "Account handle (optional)",
   "@searchSenderPlaceholder": {
     "description": "Placeholder for the sender filter field in message search."
+  },
+  "pulsarSeeAll": "See all",
+  "@pulsarSeeAll": {
+    "description": "Button to open the full list behind a horizontal Pulsar shelf."
+  },
+  "pulsarMakePublic": "Make public",
+  "@pulsarMakePublic": {
+    "description": "Action to make a Pulsar collection public."
+  },
+  "pulsarMakePrivate": "Make private",
+  "@pulsarMakePrivate": {
+    "description": "Action to make a Pulsar collection private."
+  },
+  "workDetailFriendsReviews": "Friends' reviews",
+  "@workDetailFriendsReviews": {
+    "description": "Section heading for friends' reviews on a Pulsar work detail page."
+  },
+  "workDetailFriendBadge": "Friend",
+  "@workDetailFriendBadge": {
+    "description": "Badge marking a reviewer who is a friend."
+  },
+  "workDetailRatingLabel": "Your rating",
+  "@workDetailRatingLabel": {
+    "description": "Label above the 1-10 rating selector on a Pulsar work detail page."
+  },
+  "workDetailSource": "Source",
+  "@workDetailSource": {
+    "description": "Metadata label for the catalog provider of a Pulsar work."
+  },
+  "aboutAppInfo": "App Information",
+  "@aboutAppInfo": {
+    "description": "Section heading for app metadata on the About page."
+  },
+  "aboutPackageName": "Package Name",
+  "@aboutPackageName": {
+    "description": "Label for the bundle/package identifier on the About page."
+  },
+  "aboutRuntime": "Runtime",
+  "@aboutRuntime": {
+    "description": "Label for the Go runtime and platform on the About page."
+  },
+  "aboutLinks": "Links",
+  "@aboutLinks": {
+    "description": "Section heading for links and legal documents on the About page."
+  },
+  "aboutPrivacyPolicy": "Privacy Policy",
+  "@aboutPrivacyPolicy": {
+    "description": "Label for the privacy policy link on the About page."
+  },
+  "aboutOpenSourceLicenses": "Open Source Licenses",
+  "@aboutOpenSourceLicenses": {
+    "description": "Title and link label for the open-source licenses screen."
+  },
+  "aboutLicensesSummary": "{count, plural, =0 {No packages listed} one {# package or asset} other {# packages & assets}}",
+  "@aboutLicensesSummary": {
+    "description": "Subtitle showing how many open-source packages and assets are listed.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "18"
+      }
+    }
+  },
+  "aboutLicensesSearchPlaceholder": "Search packages or licenses…",
+  "@aboutLicensesSearchPlaceholder": {
+    "description": "Placeholder text for the filter input on the Open Source Licenses page."
+  },
+  "aboutLicensesNoText": "License text is not bundled for this entry.",
+  "@aboutLicensesNoText": {
+    "description": "Fallback text when a license entry does not include its full text."
+  },
+  "aboutLicensesOpenSource": "View source",
+  "@aboutLicensesOpenSource": {
+    "description": "Action button to open a dependency's repository or package page."
+  },
+  "aboutLicensesCopy": "Copy license",
+  "@aboutLicensesCopy": {
+    "description": "Action button to copy a dependency's license text to the clipboard."
+  },
+  "aboutDeveloper": "Developer",
+  "@aboutDeveloper": {
+    "description": "Section heading for developer links on the About page."
+  },
+  "aboutContactUs": "Contact Us",
+  "@aboutContactUs": {
+    "description": "Label for the contact email row on the About page."
+  },
+  "aboutLicense": "License",
+  "@aboutLicense": {
+    "description": "Label for the app's own license row on the About page."
+  },
+  "aboutLicenseContent": "AGPLv3",
+  "@aboutLicenseContent": {
+    "description": "Short name of Solian's own license."
+  },
+  "aboutDonate": "Donate",
+  "@aboutDonate": {
+    "description": "Label for the donate row on the About page."
+  },
+  "aboutDonateDescription": "Support us to continue developing the Solar Network and keep the server up and running.",
+  "@aboutDonateDescription": {
+    "description": "Subtitle for the donate row on the About page."
+  },
+  "aboutCopyright": "All rights reserved © Solsynth {year}",
+  "@aboutCopyright": {
+    "description": "Copyright notice in the footer of the About page.",
+    "placeholders": {
+      "year": {
+        "type": "String",
+        "example": "2027"
+      }
+    }
+  },
+  "aboutMadeWith": "Made with ❤︎ by Solar Network Team",
+  "@aboutMadeWith": {
+    "description": "Footer credit line on the About page."
   }
 }
