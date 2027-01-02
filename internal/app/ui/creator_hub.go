@@ -242,13 +242,7 @@ func (a *App) creatorHubContent(selected string, embedded bool) {
 	ctx, cancel := context.WithCancel(context.Background())
 	ui.OnCleanup(cancel)
 
-	loadPublishers := func() {
-		if !canFetch {
-			loading.Set(false)
-			return
-		}
-		loading.Set(true)
-		errMsg.Set("")
+	fetchPublishers := func() {
 		go func() {
 			list, err := hubSrc.ListManagedPublishers(ctx)
 			c.Post(func() {
@@ -261,6 +255,15 @@ func (a *App) creatorHubContent(selected string, embedded bool) {
 				pubs.Set(list)
 			})
 		}()
+	}
+	loadPublishers := func() {
+		if !canFetch {
+			loading.Set(false)
+			return
+		}
+		loading.Set(true)
+		errMsg.Set("")
+		fetchPublishers()
 	}
 	loadQuota := func() {
 		if !canOverview {
@@ -331,8 +334,10 @@ func (a *App) creatorHubContent(selected string, embedded bool) {
 			}
 		}()
 	}
+	// The initial fetches start from the body, so they must not write signals
+	// there: loading already starts true when canFetch.
 	if canFetch {
-		loadPublishers()
+		fetchPublishers()
 		if selected == "" {
 			loadQuota()
 			loadInvites()
@@ -532,27 +537,35 @@ func (a *App) creatorHubContent(selected string, embedded bool) {
 			ui.Column().Style(s.Of(
 				s.Width(s.Fill), s.Padding(4, 12, bottom, 12), s.Gap(12),
 			)).Children(func() {
-				ui.Dynamic(func() {
-					if !authed {
+				ui.DynamicOn(func() string {
+					switch {
+					case !authed:
+						return "signed-out"
+					case selected == "":
+						return "root"
+					default:
+						return "selected"
+					}
+				}, func(which string) {
+					switch which {
+					case "signed-out":
 						a.creatorSignInEmpty()
-						return
+					case "root":
+						a.creatorHubRootBody(canFetch, canOverview, loading, errMsg, pubs, quota, invites, quotaInfoOpen, loadPublishers, func() { invitesOpen.Set(true); loadInvites() }, func() { a.openPublisherForm("") })
+					default:
+						a.creatorHubSelectedBody(c, canFetch, canOverview, hasManage && authed, stats, contentStats, rating, features, featureSignals, featuresExpanded, featuresBusy, deleteOpen, creatorHubActions{
+							edit:        func() { a.openPublisherForm(selected) },
+							stickers:    func() { a.openCreatorStickers(selected) },
+							posts:       func() { a.openPublisherPosts(selected) },
+							collections: func() { a.openPostCollections(selected) },
+							surveys:     func() { a.openSurveys(selected) },
+							tags:        func() { a.openPublisherTags(selected) },
+							members:     func() { membersOpen.Set(true); loadMembers() },
+							subscribers: func() { subscribersOpen.Set(true); loadSubscribers() },
+							fediverse:   func() { fediverseOpen.Set(true); loadFediverse() },
+							domains:     func() { a.openPublisherDomains(selected) },
+						}, toggleFeature)
 					}
-					if selected == "" {
-						a.creatorHubRootBody(canFetch, canOverview, loading.Get(), errMsg.Get(), pubs.Get(), quota.Get(), invites.Get(), quotaInfoOpen, loadPublishers, func() { invitesOpen.Set(true); loadInvites() }, func() { a.openPublisherForm("") })
-						return
-					}
-					a.creatorHubSelectedBody(c, canFetch, canOverview, hasManage && authed, stats.Get(), contentStats.Get(), rating.Get(), features.Get(), featureSignals, featuresExpanded, featuresBusy, deleteOpen, creatorHubActions{
-						edit:        func() { a.openPublisherForm(selected) },
-						stickers:    func() { a.openCreatorStickers(selected) },
-						posts:       func() { a.openPublisherPosts(selected) },
-						collections: func() { a.openPostCollections(selected) },
-						surveys:     func() { a.openSurveys(selected) },
-						tags:        func() { a.openPublisherTags(selected) },
-						members:     func() { membersOpen.Set(true); loadMembers() },
-						subscribers: func() { subscribersOpen.Set(true); loadSubscribers() },
-						fediverse:   func() { fediverseOpen.Set(true); loadFediverse() },
-						domains:     func() { a.openPublisherDomains(selected) },
-					}, toggleFeature)
 				})
 			})
 		})
@@ -659,86 +672,122 @@ func (a *App) creatorSelectorPill(selected string, pub *network.Publisher, onCli
 	})
 }
 
+// creatorHubRootKey is what decides which unselected hub body shows: the
+// loading/error/empty/list state and the managed publisher rows' labels.
+type creatorHubRootKey struct {
+	state string
+	err   string
+	pubs  string
+}
+
 // creatorHubRootBody renders the unselected hub: the quota card, managed
 // publisher rows, and the invitations / create publisher links.
-func (a *App) creatorHubRootBody(canFetch, canOverview, loading bool, errMsg string, pubs []network.Publisher, quota *network.PublisherQuota, invites []network.PublisherInvite, quotaInfoOpen *ui.Signal[bool], onRetry, onInvites, onCreate func()) {
+func (a *App) creatorHubRootBody(canFetch, canOverview bool, loading *ui.Signal[bool], errMsg *ui.Signal[string], pubs *ui.Signal[[]network.Publisher], quota *ui.Signal[*network.PublisherQuota], invites *ui.Signal[[]network.PublisherInvite], quotaInfoOpen *ui.Signal[bool], onRetry, onInvites, onCreate func()) {
 	if !canFetch {
 		a.creatorSignInEmpty()
 		return
 	}
-	if quota != nil && canOverview {
-		a.creatorQuotaCard(quota, quotaInfoOpen)
-	}
-	switch {
-	case loading:
-		iui.LoadingSkeleton(iui.SkeletonOptions{Variant: iui.SkeletonFeed, Rows: 3})
-	case errMsg != "":
-		iui.EmptyState(iui.EmptyStateOptions{
-			Icon:  iui.GlyphIcon(icons.MaterialWarning),
-			Title: locales.PublisherLoadFailed(),
-			Body:  errMsg,
-			Action: func() {
-				iui.ButtonPrimary(locales.Retry(), iui.ButtonOptions{
-					Size:    iui.SizeSmall,
-					OnClick: onRetry,
-				})
-			},
-		})
-	case len(pubs) == 0:
-		card := ui.Column().Style(s.Of(
-			s.Width(s.Fill), s.Padding(20, 24), s.Gap(8),
-			s.Radius(iui.RadiusCard), s.Background(iui.CardBg), s.Align(s.Center),
-		))
-		card.Children(func() {
-			iui.GlyphIcon(icons.MaterialInfo).Element(28).Style(s.Of(s.Width(28), s.Height(28), s.TextColor(iui.Dim)))
-			ui.Text(locales.CreatorHubUnselectedHint()).Style(s.Of(
-				s.Font(iui.FontSans), s.FontSize(14), s.LineHeight(1.4),
-				s.TextColor(iui.Dim), s.TextAlign(s.Center),
-			))
-		})
-	default:
-		ui.Column().Style(s.Of(s.Width(s.Fill), s.Gap(2))).Children(func() {
-			for i := range pubs {
-				pub := pubs[i]
-				row := ui.ButtonBase().Label(pub.DisplayName()).Style(s.Of(
-					s.Direction(s.Horizontal), s.Width(s.Fill), s.MinHeight(60),
-					s.Padding(8, 10), s.Gap(10), s.Align(s.Center),
-					s.Radius(iui.RadiusControl), s.Background(iui.CardBg),
-					s.Hover(s.Background(iui.CardBgHover)), s.Pressed(s.Background(iui.Base300)),
-					cardMotion,
-				))
-				row.OnClick(func() { a.openCreatorHubPublisher(pub.Name) })
-				row.Children(func() {
-					a.avatar(&pub, 36)
-					ui.Column().Style(s.Of(s.Grow(1), s.MinWidth(0), s.Gap(2))).Children(func() {
-						ui.Text(pub.DisplayName()).Style(s.Of(
-							s.Font(iui.FontSans), s.FontSize(14), s.FontWeight(s.Semibold),
-							s.TextColor(iui.BaseContent), s.SingleLine(true),
-						))
-						name := strings.TrimSpace(pub.Name)
-						if name != "" {
-							ui.Text("@" + strings.TrimPrefix(name, "@")).Style(s.Of(
-								s.Font(iui.FontSans), s.FontSize(12), s.TextColor(iui.Dim), s.SingleLine(true),
-							))
-						}
-					})
-				})
+	if canOverview {
+		ui.Dynamic(func() {
+			if q := quota.Get(); q != nil {
+				a.creatorQuotaCard(q, quotaInfoOpen)
 			}
 		})
 	}
-	iui.GroupedList([]iui.GroupedListItem{
-		{
-			Icon:     iui.GlyphIcon(icons.MaterialMail),
-			Title:    locales.PublisherCollabInvitation(),
-			Subtitle: locales.PublisherCollabInvitationCount(len(invites)),
-			OnClick:  onInvites,
-		},
-		{
-			Icon:     iui.GlyphIcon(icons.MaterialAdd),
-			Title:    locales.CreatePublisher(),
-			Subtitle: locales.CreatePublisherHint(),
-			OnClick:  onCreate,
-		},
+	ui.DynamicOn(func() creatorHubRootKey {
+		switch {
+		case loading.Get():
+			return creatorHubRootKey{state: "loading"}
+		case errMsg.Get() != "":
+			return creatorHubRootKey{state: "error", err: errMsg.Get()}
+		}
+		list := pubs.Get()
+		if len(list) == 0 {
+			return creatorHubRootKey{state: "empty"}
+		}
+		var b strings.Builder
+		for _, pub := range list {
+			b.WriteString(pub.Name)
+			b.WriteByte(0x1f)
+			b.WriteString(pub.DisplayName())
+			b.WriteByte(0x1e)
+		}
+		return creatorHubRootKey{state: "list", pubs: b.String()}
+	}, func(key creatorHubRootKey) {
+		switch key.state {
+		case "loading":
+			iui.LoadingSkeleton(iui.SkeletonOptions{Variant: iui.SkeletonFeed, Rows: 3})
+		case "error":
+			iui.EmptyState(iui.EmptyStateOptions{
+				Icon:  iui.GlyphIcon(icons.MaterialWarning),
+				Title: locales.PublisherLoadFailed(),
+				Body:  key.err,
+				Action: func() {
+					iui.ButtonPrimary(locales.Retry(), iui.ButtonOptions{
+						Size:    iui.SizeSmall,
+						OnClick: onRetry,
+					})
+				},
+			})
+		case "empty":
+			card := ui.Column().Style(s.Of(
+				s.Width(s.Fill), s.Padding(20, 24), s.Gap(8),
+				s.Radius(iui.RadiusCard), s.Background(iui.CardBg), s.Align(s.Center),
+			))
+			card.Children(func() {
+				iui.GlyphIcon(icons.MaterialInfo).Element(28).Style(s.Of(s.Width(28), s.Height(28), s.TextColor(iui.Dim)))
+				ui.Text(locales.CreatorHubUnselectedHint()).Style(s.Of(
+					s.Font(iui.FontSans), s.FontSize(14), s.LineHeight(1.4),
+					s.TextColor(iui.Dim), s.TextAlign(s.Center),
+				))
+			})
+		default:
+			list := pubs.Peek()
+			ui.Column().Style(s.Of(s.Width(s.Fill), s.Gap(2))).Children(func() {
+				for i := range list {
+					pub := list[i]
+					row := ui.ButtonBase().Label(pub.DisplayName()).Style(s.Of(
+						s.Direction(s.Horizontal), s.Width(s.Fill), s.MinHeight(60),
+						s.Padding(8, 10), s.Gap(10), s.Align(s.Center),
+						s.Radius(iui.RadiusControl), s.Background(iui.CardBg),
+						s.Hover(s.Background(iui.CardBgHover)), s.Pressed(s.Background(iui.Base300)),
+						cardMotion,
+					))
+					row.OnClick(func() { a.openCreatorHubPublisher(pub.Name) })
+					row.Children(func() {
+						a.avatar(&pub, 36)
+						ui.Column().Style(s.Of(s.Grow(1), s.MinWidth(0), s.Gap(2))).Children(func() {
+							ui.Text(pub.DisplayName()).Style(s.Of(
+								s.Font(iui.FontSans), s.FontSize(14), s.FontWeight(s.Semibold),
+								s.TextColor(iui.BaseContent), s.SingleLine(true),
+							))
+							name := strings.TrimSpace(pub.Name)
+							if name != "" {
+								ui.Text("@" + strings.TrimPrefix(name, "@")).Style(s.Of(
+									s.Font(iui.FontSans), s.FontSize(12), s.TextColor(iui.Dim), s.SingleLine(true),
+								))
+							}
+						})
+					})
+				}
+			})
+		}
+	})
+	ui.Dynamic(func() {
+		iui.GroupedList([]iui.GroupedListItem{
+			{
+				Icon:     iui.GlyphIcon(icons.MaterialMail),
+				Title:    locales.PublisherCollabInvitation(),
+				Subtitle: locales.PublisherCollabInvitationCount(len(invites.Get())),
+				OnClick:  onInvites,
+			},
+			{
+				Icon:     iui.GlyphIcon(icons.MaterialAdd),
+				Title:    locales.CreatePublisher(),
+				Subtitle: locales.CreatePublisherHint(),
+				OnClick:  onCreate,
+			},
+		})
 	})
 }
 
@@ -809,19 +858,27 @@ func (a *App) creatorQuotaCard(quota *network.PublisherQuota, infoOpen *ui.Signa
 
 // creatorHubSelectedBody renders the selected publisher's overview: stats,
 // writing stats, rating and the nested page navigation groups.
-func (a *App) creatorHubSelectedBody(c *ui.Context, canFetch, canOverview, canManage bool, stats *network.PublisherStats, contentStats *network.PublisherContentStats, rating *network.PublisherRatingOverview, features map[string]bool, featureSignals map[string]*ui.Signal[bool], featuresExpanded *ui.Signal[bool], featureBusy *ui.Signal[string], deleteOpen *ui.Signal[bool], actions creatorHubActions, toggleFeature func(flag string)) {
+func (a *App) creatorHubSelectedBody(c *ui.Context, canFetch, canOverview, canManage bool, stats *ui.Signal[*network.PublisherStats], contentStats *ui.Signal[*network.PublisherContentStats], rating *ui.Signal[*network.PublisherRatingOverview], features *ui.Signal[map[string]bool], featureSignals map[string]*ui.Signal[bool], featuresExpanded *ui.Signal[bool], featureBusy *ui.Signal[string], deleteOpen *ui.Signal[bool], actions creatorHubActions, toggleFeature func(flag string)) {
 	if !canFetch {
 		a.creatorSignInEmpty()
 		return
 	}
-	if stats != nil {
-		a.creatorStatsCard(stats)
-	}
-	if contentStats != nil && canOverview {
-		a.creatorContentStatsCard(c, contentStats)
-	}
-	if rating != nil && canOverview {
-		a.creatorRatingCard(rating)
+	ui.Dynamic(func() {
+		if s := stats.Get(); s != nil {
+			a.creatorStatsCard(s)
+		}
+	})
+	if canOverview {
+		ui.Dynamic(func() {
+			if cs := contentStats.Get(); cs != nil {
+				a.creatorContentStatsCard(c, cs)
+			}
+		})
+		ui.Dynamic(func() {
+			if r := rating.Get(); r != nil {
+				a.creatorRatingCard(r)
+			}
+		})
 	}
 	iui.GroupedList([]iui.GroupedListItem{
 		{Icon: iui.GlyphIcon(icons.MaterialStickyNote2), Title: locales.Stickers(), OnClick: actions.stickers},
@@ -879,7 +936,7 @@ func (a *App) creatorHubSelectedBody(c *ui.Context, canFetch, canOverview, canMa
 			s.Background(iui.CardBg),
 		))
 		card.Children(func() {
-			a.creatorFeatureRows(features, featureSignals, featureBusy, toggleFeature)
+			a.creatorFeatureRows(features.Get(), featureSignals, featureBusy, toggleFeature)
 		})
 	})
 }

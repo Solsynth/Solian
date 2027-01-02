@@ -92,12 +92,7 @@ func (a *App) publisherDomainsContent(pubName string) {
 	ctx, cancel := context.WithCancel(context.Background())
 	ui.OnCleanup(cancel)
 
-	load := func() {
-		if !canFetch {
-			return
-		}
-		loading.Set(true)
-		errMsg.Set("")
+	fetch := func() {
 		go func() {
 			list, err := src.ListPublisherDomains(ctx, pubName)
 			c.Post(func() {
@@ -111,8 +106,18 @@ func (a *App) publisherDomainsContent(pubName string) {
 			})
 		}()
 	}
+	load := func() {
+		if !canFetch {
+			return
+		}
+		loading.Set(true)
+		errMsg.Set("")
+		fetch()
+	}
+	// The initial fetch starts from the body, so it must not write signals
+	// there: loading already starts true when canFetch.
 	if canFetch {
-		load()
+		fetch()
 	}
 
 	openAdd := func() {

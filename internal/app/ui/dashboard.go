@@ -144,6 +144,19 @@ func (a *App) saveDashboardConfig(cfg DashboardConfig) {
 	_ = os.Rename(tmp, p)
 }
 
+// dashboardLayoutKey decides the dashboard waterfall's geometry and card set:
+// DynamicOn remakes the layout only when one of these changes, while each
+// card binds its own data.
+type dashboardLayoutKey struct {
+	isWide     bool
+	topBand    float32
+	bottomBand float32
+	gutter     float32
+	cols       int
+	showClock  bool
+	cards      string
+}
+
 // dashboardState holds the live signals and async loaders for DashboardScreen.
 type dashboardState struct {
 	app           *App
@@ -221,6 +234,12 @@ func (st *dashboardState) fetchWeather() {
 	}
 	st.weatherLoading.Set(true)
 	st.weatherErr.Set("")
+	st.requestWeather(ds)
+}
+
+// requestWeather fetches the weather with weatherLoading already set: the
+// initial load starts from the page body, which must not write signals.
+func (st *dashboardState) requestWeather(ds DashboardSource) {
 	go func() {
 		snap, err := ds.FetchWeather(st.ctx)
 		st.c.Post(func() {
@@ -252,6 +271,15 @@ func (a *App) dashboardPage(wide func() bool) {
 	ui.OnCleanup(cancel)
 	replyPreviews := newReplyPreviewCache()
 
+	ds, hasDash := a.session.Source.(DashboardSource)
+	frs, hasFriends := a.session.Source.(FriendsSource)
+	fs, hasFeatured := a.session.Source.(FeaturedSource)
+	ns, hasNotifs := a.session.Source.(NotificationSource)
+	cs, hasChat := a.session.Source.(ChatSource)
+	css, hasChatSummary := a.session.Source.(ChatSummarySource)
+
+	// Loading signals start at what the body would set, since writing signals
+	// while the body runs is not allowed.
 	st := &dashboardState{
 		app:               a,
 		c:                 c,
@@ -260,30 +288,30 @@ func (a *App) dashboardPage(wide func() bool) {
 		now:               ui.NewSignal(c.Now()),
 		config:            ui.NewSignalFunc(a.loadDashboardConfig(), nil),
 		checkIn:           ui.NewSignalFunc[*network.CheckInResult](nil, nil),
-		checkInLoading:    ui.NewSignal(false),
+		checkInLoading:    ui.NewSignal(isAuthed && hasDash),
 		checkInErr:        ui.NewSignal(""),
 		fortune:           ui.NewSignalFunc[*network.FortuneSaying](nil, nil),
-		fortuneLoading:    ui.NewSignal(false),
+		fortuneLoading:    ui.NewSignal(isAuthed && hasDash),
 		fortuneErr:        ui.NewSignal(""),
 		countdowns:        ui.NewSignalFunc[[]network.EventCountdownItem](nil, nil),
-		countdownsLoading: ui.NewSignal(false),
+		countdownsLoading: ui.NewSignal(isAuthed && hasDash),
 		countdownsErr:     ui.NewSignal(""),
 		weather:           ui.NewSignalFunc[*network.WeatherSnapshot](nil, nil),
-		weatherLoading:    ui.NewSignal(false),
+		weatherLoading:    ui.NewSignal(isAuthed && hasDash),
 		weatherErr:        ui.NewSignal(""),
 		friends:           ui.NewSignalFunc[[]network.FriendOverviewItem](nil, nil),
-		friendsLoading:    ui.NewSignal(false),
+		friendsLoading:    ui.NewSignal(isAuthed && (hasDash || hasFriends)),
 		friendsLoaded:     ui.NewSignal(false),
 		notifs:            ui.NewSignalFunc[[]network.Notification](nil, nil),
-		notifsLoading:     ui.NewSignal(false),
+		notifsLoading:     ui.NewSignal(isAuthed && hasNotifs),
 		notifsErr:         ui.NewSignal(""),
 		notifUnread:       ui.NewSignal(0),
 		rooms:             ui.NewSignalFunc[[]network.ChatRoom](nil, nil),
 		chatSummary:       ui.NewSignalFunc[map[string]network.ChatSummary](map[string]network.ChatSummary{}, nil),
-		roomsLoading:      ui.NewSignal(false),
+		roomsLoading:      ui.NewSignal(isAuthed && hasChat),
 		roomsErr:          ui.NewSignal(""),
 		featured:          ui.NewSignalFunc[[]network.Post](nil, nil),
-		featuredLoading:   ui.NewSignal(false),
+		featuredLoading:   ui.NewSignal(isAuthed && hasFeatured),
 		featuredErr:       ui.NewSignal(""),
 		featuredIdx:       ui.NewSignal(0),
 		customizeOpen:     ui.NewSignal(false),
@@ -307,8 +335,7 @@ func (a *App) dashboardPage(wide func() bool) {
 			}
 		}()
 
-		if ds, ok := a.session.Source.(DashboardSource); ok {
-			st.checkInLoading.Set(true)
+		if hasDash {
 			go func() {
 				res, err := ds.GetCheckInResultToday(ctx)
 				c.Post(func() {
@@ -321,7 +348,6 @@ func (a *App) dashboardPage(wide func() bool) {
 				})
 			}()
 
-			st.fortuneLoading.Set(true)
 			go func() {
 				saying, err := ds.GetRandomFortuneSaying(ctx)
 				c.Post(func() {
@@ -335,7 +361,6 @@ func (a *App) dashboardPage(wide func() bool) {
 				})
 			}()
 
-			st.countdownsLoading.Set(true)
 			go func() {
 				includeNotable := st.config.Peek().CountdownIncludeNotable
 				items, err := ds.ListEventCountdowns(ctx, includeNotable)
@@ -349,7 +374,6 @@ func (a *App) dashboardPage(wide func() bool) {
 				})
 			}()
 
-			st.friendsLoading.Set(true)
 			go func() {
 				items, err := ds.ListFriendsOverview(ctx, true)
 				c.Post(func() {
@@ -375,10 +399,9 @@ func (a *App) dashboardPage(wide func() bool) {
 				}
 			}()
 
-			st.fetchWeather()
-		} else if frs, ok := a.session.Source.(FriendsSource); ok {
+			st.requestWeather(ds)
+		} else if hasFriends {
 			// Fallback for stubs that only implement FriendsSource.
-			st.friendsLoading.Set(true)
 			go func() {
 				list, err := frs.ListFriends(ctx)
 				c.Post(func() {
@@ -412,8 +435,7 @@ func (a *App) dashboardPage(wide func() bool) {
 			}()
 		}
 
-		if fs, ok := a.session.Source.(FeaturedSource); ok {
-			st.featuredLoading.Set(true)
+		if hasFeatured {
 			go func() {
 				list, err := fs.ListFeaturedPosts(ctx)
 				c.Post(func() {
@@ -427,8 +449,7 @@ func (a *App) dashboardPage(wide func() bool) {
 			}()
 		}
 
-		if ns, ok := a.session.Source.(NotificationSource); ok {
-			st.notifsLoading.Set(true)
+		if hasNotifs {
 			go func() {
 				list, err := ns.ListNotifications(ctx, 0, 5)
 				c.Post(func() {
@@ -438,7 +459,7 @@ func (a *App) dashboardPage(wide func() bool) {
 						return
 					}
 					st.notifs.Set(list)
-					if _, hasDS := a.session.Source.(DashboardSource); !hasDS {
+					if !hasDash {
 						unread := 0
 						for _, n := range list {
 							if n.ViewedAt == nil {
@@ -451,8 +472,7 @@ func (a *App) dashboardPage(wide func() bool) {
 			}()
 		}
 
-		if cs, ok := a.session.Source.(ChatSource); ok {
-			st.roomsLoading.Set(true)
+		if hasChat {
 			go func() {
 				list, err := cs.ListChatRooms(ctx)
 				c.Post(func() {
@@ -465,7 +485,7 @@ func (a *App) dashboardPage(wide func() bool) {
 				})
 			}()
 		}
-		if css, ok := a.session.Source.(ChatSummarySource); ok {
+		if hasChatSummary {
 			go func() {
 				if sum, err := css.GetChatSummary(ctx); err == nil {
 					c.Post(func() { st.chatSummary.Set(sum) })
@@ -487,7 +507,7 @@ func (a *App) dashboardPage(wide func() bool) {
 			})
 		} else {
 			sv := iui.ScrollView(iui.ScrollOptions{State: dashScroll, Extent: 80, Color: iui.Base100}, func() {
-				ui.Dynamic(func() {
+				ui.DynamicOn(func() dashboardLayoutKey {
 					size := c.Size().Get()
 					winH := size.Height
 					winW := size.Width
@@ -524,37 +544,53 @@ func (a *App) dashboardPage(wide func() bool) {
 						gutter = iui.SpacePageWide
 					}
 
+					var cardIDs []string
+					if isWide {
+						cardIDs = resolveDashboardCardLayouts(cfg.HorizontalLayouts)
+					} else {
+						cardIDs = resolveDashboardCardLayouts(cfg.VerticalLayouts)
+					}
+
+					cols := 1
+					if isWide {
+						// Compute column count matching SliverSimpleGridDelegateWithMaxCrossAxisExtent(480).
+						avail := winW - iui.RailWidth - gutter*2
+						if avail > 1400-gutter*2 {
+							avail = 1400 - gutter*2
+						}
+						if avail >= 960 {
+							cols = 3
+						} else if avail >= 520 {
+							cols = 2
+						}
+					}
+					return dashboardLayoutKey{
+						isWide:     isWide,
+						topBand:    topBand,
+						bottomBand: bottomBand,
+						gutter:     gutter,
+						cols:       cols,
+						showClock:  cfg.ShowClockAndCountdown,
+						cards:      strings.Join(cardIDs, ","),
+					}
+				}, func(key dashboardLayoutKey) {
+					var cardIDs []string
+					if key.cards != "" {
+						cardIDs = strings.Split(key.cards, ",")
+					}
 					ui.Box().Style(s.Of(s.Width(s.Fill), s.Align(s.Center))).Children(func() {
 						col := ui.Column().Style(s.Of(
 							s.Width(s.Fill), s.MaxWidth(1400),
-							s.Padding(topBand, gutter, bottomBand, gutter),
+							s.Padding(key.topBand, key.gutter, key.bottomBand, key.gutter),
 							s.Gap(24),
 						))
 						col.Children(func() {
-							if cfg.ShowClockAndCountdown {
-								a.clockCard(st, !isWide)
+							if key.showClock {
+								a.clockCard(st, !key.isWide)
 							}
 
-							var cardIDs []string
-							if isWide {
-								cardIDs = resolveDashboardCardLayouts(cfg.HorizontalLayouts)
-							} else {
-								cardIDs = resolveDashboardCardLayouts(cfg.VerticalLayouts)
-							}
-
-							if isWide {
-								// Compute column count matching SliverSimpleGridDelegateWithMaxCrossAxisExtent(480).
-								avail := winW - iui.RailWidth - gutter*2
-								if avail > 1400-gutter*2 {
-									avail = 1400 - gutter*2
-								}
-								cols := 1
-								if avail >= 960 {
-									cols = 3
-								} else if avail >= 520 {
-									cols = 2
-								}
-								a.dashMasonryGrid(st, cardIDs, cols)
+							if key.isWide {
+								a.dashMasonryGrid(st, cardIDs, key.cols)
 							} else {
 								ui.Column().Style(s.Of(s.Width(s.Fill), s.Gap(20))).Children(func() {
 									for _, id := range cardIDs {
@@ -699,25 +735,30 @@ func (a *App) dashMasonryGrid(st *dashboardState, cardIDs []string, cols int) {
 	})
 }
 
+// dashRenderCard renders one card in its own Dynamic: the card functions read
+// their signals as they build, so each update remakes only that card instead
+// of the whole dashboard.
 func (a *App) dashRenderCard(st *dashboardState, id string) {
-	switch id {
-	case "checkIn":
-		a.dashCheckInCard(st)
-	case "weather":
-		a.dashWeatherCard(st)
-	case "fortuneCard":
-		a.dashFortuneSayingCard(st)
-	case "postFeatured":
-		a.dashFeaturedCard(st)
-	case "friendsOverview":
-		a.dashFriendsCard(st)
-	case "notifications":
-		a.dashNotificationsCard(st)
-	case "chatList":
-		a.dashChatCard(st)
-	case "fortuneGraph":
-		a.dashTodayOracleCard(st)
-	}
+	ui.Dynamic(func() {
+		switch id {
+		case "checkIn":
+			a.dashCheckInCard(st)
+		case "weather":
+			a.dashWeatherCard(st)
+		case "fortuneCard":
+			a.dashFortuneSayingCard(st)
+		case "postFeatured":
+			a.dashFeaturedCard(st)
+		case "friendsOverview":
+			a.dashFriendsCard(st)
+		case "notifications":
+			a.dashNotificationsCard(st)
+		case "chatList":
+			a.dashChatCard(st)
+		case "fortuneGraph":
+			a.dashTodayOracleCard(st)
+		}
+	})
 }
 
 // dashboardUnauthorizedCard matches Solian's _UnauthorizedCard verbatim in
