@@ -152,10 +152,13 @@ for key setup, building, publishing and GitHub Actions secrets/variables.
   that animation in the IUF component** so every future app gets it too. When
   the user asks to animate something, use the IUF primitives above, not
   app-local animation code.
-- Icons are Google Material Symbols (Outlined, Apache-2.0) vendored in
-  `../IUF/blueprints/iui/material/`. Add an icon by downloading the official
-  24px SVG into that directory and exposing it in `icons.go` — never hand-draw
-  an SVG. The only local SVG is `assets/solian-mark.svg`, Solian's brand mark.
+- Icons are Google Material Symbols (Apache-2.0) from IUF's `icons` fonts:
+  `iui.GlyphIcon` draws the rounded FILL 0 glyph, `iui.FilledGlyphIcon` the
+  FILL 1 one, and `Icon.Shape`/`Icon.Filled` switch either. Header action
+  buttons use the filled rounded glyphs — `headerIcon` fills whatever glyph
+  it is handed, and hand-built header action buttons pass
+  `iui.FilledGlyphIcon` (leading nav buttons stay unfilled). The only local
+  SVG is `assets/solian-mark.svg`, Solian's brand mark.
 - Fonts: Nunito (400/700/italic) is registered as `"Nunito"` and the default
   `FontSans`; body Markdown in the feed overrides `iui.MarkdownTheme` to
   14 / 1.45 because the blueprint's 15 / 1.7 is for long-form reading.
