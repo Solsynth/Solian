@@ -15,13 +15,9 @@ final class SolianIOSPlugin: IUFPlugin {
     private static let replyCategoryID = "CHAT_MESSAGE"
     private static let replyActionID = "reply_action"
     private var watch: SolianWatchConnectivityService?
-    private var callKit: SolianCallKit?
 
     init() {
         registerNotificationCategory()
-        let ck = SolianCallKit()
-        callKit = ck
-        ck.start()
         if WCSession.isSupported() {
             let service = SolianWatchConnectivityService()
             watch = service
@@ -121,15 +117,6 @@ final class SolianIOSPlugin: IUFPlugin {
                     reply(.success(["opened": ok]))
                 }
             }
-
-        case "voipToken":
-            reply(.success(["token": callKit?.currentVoIPToken ?? ""]))
-
-        case "consumePendingAcceptedCall":
-            reply(.success(callKit?.consumePendingAcceptedCall() ?? [String: Any]()))
-
-        case "prepareInAppLiveKitAudioSession", "prepareOutgoingCallAudioSession":
-            reply(.success(nil))
 
         case "approveWatchDeviceCode":
             let serverUrl = args["serverUrl"] as? String ?? UserDefaults.shared.getServerUrl()

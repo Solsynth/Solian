@@ -1,6 +1,10 @@
 package ui
 
-import "testing"
+import (
+	"testing"
+
+	"src.solsynth.dev/islandui/iuf/plugins/webrtc/callkit"
+)
 
 func TestPushPayloadHelpers(t *testing.T) {
 	cases := []struct {
@@ -19,10 +23,10 @@ func TestPushPayloadHelpers(t *testing.T) {
 			t.Errorf("%s: pushActionURI = %q, want %q", tc.name, got, tc.want)
 		}
 	}
-	if got := iosCallRoomID(map[string]any{"room_id": "r1"}); got != "r1" {
-		t.Errorf("iosCallRoomID direct = %q", got)
+	if got := callKitRoomID(callkit.Call{RoomID: "r1"}); got != "r1" {
+		t.Errorf("callKitRoomID direct = %q", got)
 	}
-	if got := iosCallRoomID(map[string]any{"extra": map[string]any{"room_id": "r2"}}); got != "r2" {
-		t.Errorf("iosCallRoomID extra = %q", got)
+	if got := callKitRoomID(callkit.Call{Extra: map[string]any{"room_id": "r2"}}); got != "r2" {
+		t.Errorf("callKitRoomID extra = %q", got)
 	}
 }

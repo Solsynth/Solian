@@ -8,9 +8,8 @@ import (
 	"strings"
 	"time"
 
-	"solian/internal/iosnative"
-
 	"src.solsynth.dev/islandui/iuf/plugins/push"
+	"src.solsynth.dev/islandui/iuf/plugins/webrtc/callkit"
 )
 
 // solianPushAppID is the Ring/wsgateway tenant Solian registers push
@@ -116,20 +115,38 @@ func pushActionURI(data []byte) string {
 	return ""
 }
 
-// EnableIOSCallKit registers for PushKit VoIP pushes, uploads the VoIP token
-// (provider 4) and wires CallKit accept/end events to the call manager.
+// EnableIOSCallKit configures the CallKit provider, registers for PushKit
+// VoIP pushes, uploads the VoIP token (provider 4), and wires CallKit
+// accept/decline/end/mute events to the call manager.
 func (a *App) EnableIOSCallKit() {
 	if runtime.GOOS != "ios" || a == nil {
 		return
 	}
 	a.iosCallOnce.Do(func() {
-		iosnative.OnVoIPToken(a.SetIOSVoIPToken)
-		iosnative.OnCallAccepted(a.ConsumePendingIOSCall)
-		iosnative.OnCallEnded(a.endIOSCall)
+		callkit.OnVoIPToken(a.SetIOSVoIPToken)
+		callkit.OnAccepted(a.handleCallKitAccepted)
+		callkit.OnDeclined(a.handleCallKitEnded)
+		callkit.OnEnded(a.handleCallKitEnded)
+		callkit.OnMuted(func(call callkit.Call, muted bool) {
+			a.postUI(func() {
+				if a.calls != nil {
+					a.calls.setMicrophoneFromCallKit(call.UUID, !muted)
+				}
+			})
+		})
 		go func() {
 			ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 			defer cancel()
-			if token, err := iosnative.VoIPToken(ctx); err == nil && strings.TrimSpace(token) != "" {
+			_ = callkit.Configure(ctx, callkit.Config{
+				LocalizedName:            "Solian",
+				RingtoneSound:            "SfxCall.wav",
+				SupportsVideo:            true,
+				IncludesCallsInRecents:   true,
+				MaximumCallGroups:        1,
+				MaximumCallsPerCallGroup: 1,
+			})
+			_ = callkit.Start(ctx)
+			if token, err := callkit.VoIPToken(ctx); err == nil && strings.TrimSpace(token) != "" {
 				a.SetIOSVoIPToken(token)
 			}
 		}()
@@ -173,30 +190,40 @@ func (a *App) uploadIOSVoIPToken() {
 	}()
 }
 
-// ConsumePendingIOSCall reads a CallKit-accepted call and joins it in-app.
+// ConsumePendingIOSCall reads a CallKit-accepted call queued before Go was
+// ready and joins it in-app.
 func (a *App) ConsumePendingIOSCall() {
-	if !iosnative.Supported() || a == nil {
+	if !callkit.Supported() || a == nil {
 		return
 	}
 	go func() {
-		payload, err := iosnative.ConsumePendingAcceptedCall(context.Background())
-		if err != nil || len(payload) == 0 {
+		call, err := callkit.ConsumePendingAccepted(context.Background())
+		if err != nil || call == nil {
 			return
 		}
-		roomID := iosCallRoomID(payload)
-		if roomID == "" {
-			return
-		}
-		a.postUI(func() { a.acceptIOSCallRoom(roomID) })
+		a.handleCallKitAccepted(*call)
 	}()
 }
 
-func (a *App) acceptIOSCallRoom(roomID string) {
+func (a *App) handleCallKitAccepted(call callkit.Call) {
+	roomID := callKitRoomID(call)
+	if roomID == "" {
+		return
+	}
+	a.postUI(func() { a.acceptIOSCall(call.UUID, roomID, call.HasVideo) })
+}
+
+func (a *App) acceptIOSCall(callUUID, roomID string, hasVideo bool) {
 	roomID = strings.TrimSpace(roomID)
 	if roomID == "" {
 		return
 	}
-	if err := a.calls.Join(roomID, callJoinDefaults); err != nil {
+	if a.calls != nil {
+		a.calls.bindCallKit(callUUID, false)
+	}
+	opts := callJoinDefaults
+	opts.camera = hasVideo
+	if err := a.calls.Join(roomID, opts); err != nil {
 		if a.realtime != nil && a.realtime.ctx != nil {
 			showSnackbar(a.realtime.ctx, err.Error())
 		}
@@ -205,25 +232,26 @@ func (a *App) acceptIOSCallRoom(roomID string) {
 	a.openChatCall(roomID)
 }
 
-func (a *App) endIOSCall(roomID string) {
-	roomID = strings.TrimSpace(roomID)
+func (a *App) handleCallKitEnded(call callkit.Call) {
+	roomID := callKitRoomID(call)
+	callUUID := callkit.NormalizeUUID(call.UUID)
 	a.postUI(func() {
 		if a.calls == nil {
 			return
 		}
-		snap := a.calls.state.Peek()
-		if snap != nil && (roomID == "" || snap.RoomID == roomID) {
-			a.calls.Leave(false)
-		}
+		a.calls.endFromCallKit(callUUID, roomID)
 	})
 }
 
-func iosCallRoomID(payload map[string]any) string {
-	if id, ok := payload["room_id"].(string); ok && strings.TrimSpace(id) != "" {
-		return strings.TrimSpace(id)
+func callKitRoomID(call callkit.Call) string {
+	if id := strings.TrimSpace(call.RoomID); id != "" {
+		return id
 	}
-	if extra, ok := payload["extra"].(map[string]any); ok {
+	if extra := call.Extra; extra != nil {
 		if id, ok := extra["room_id"].(string); ok && strings.TrimSpace(id) != "" {
+			return strings.TrimSpace(id)
+		}
+		if id, ok := extra["roomId"].(string); ok && strings.TrimSpace(id) != "" {
 			return strings.TrimSpace(id)
 		}
 	}

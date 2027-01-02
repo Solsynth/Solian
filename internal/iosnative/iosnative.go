@@ -199,36 +199,3 @@ func SetAlternateIcon(ctx context.Context, name string) error {
 func OpenURL(ctx context.Context, raw string) error {
 	return call(ctx, "openURL", map[string]string{"url": raw}, nil)
 }
-
-// VoIPToken returns the PushKit VoIP token stored by the native side.
-func VoIPToken(ctx context.Context) (string, error) {
-	if !Supported() {
-		return "", ErrUnsupported
-	}
-	var out struct {
-		Token string `json:"token"`
-	}
-	if err := pluginCall(ctx, "voipToken", nil, &out); err != nil {
-		return "", err
-	}
-	return out.Token, nil
-}
-
-// ConsumePendingAcceptedCall reads and clears a CallKit-accepted call queued
-// while the app was launching or in the background.
-func ConsumePendingAcceptedCall(ctx context.Context) (map[string]any, error) {
-	if !Supported() {
-		return nil, ErrUnsupported
-	}
-	var out map[string]any
-	if err := pluginCall(ctx, "consumePendingAcceptedCall", nil, &out); err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-// PrepareInAppLiveKitAudioSession tells the native side an in-app LiveKit call
-// (not started through CallKit) owns the audio session.
-func PrepareInAppLiveKitAudioSession(ctx context.Context) error {
-	return call(ctx, "prepareInAppLiveKitAudioSession", nil, nil)
-}

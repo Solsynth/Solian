@@ -13,10 +13,7 @@
         "WatchConnectivity",
         "AppIntents",
         "CoreSpotlight",
-        "UniformTypeIdentifiers",
-        "PushKit",
-        "CallKit",
-        "AVFAudio"
+        "UniformTypeIdentifiers"
       ],
       "infoPlist": {
         "AppGroupId": "group.solsynth.solian.next",

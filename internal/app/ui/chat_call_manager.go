@@ -12,6 +12,7 @@ import (
 
 	"src.solsynth.dev/islandui/iuf/plugins/livekit"
 	"src.solsynth.dev/islandui/iuf/plugins/webrtc"
+	"src.solsynth.dev/islandui/iuf/plugins/webrtc/callkit"
 	"src.solsynth.dev/islandui/iuf/ui"
 )
 
@@ -76,6 +77,9 @@ type callManager struct {
 	reconnectMax     int
 	reconnectBase    time.Duration
 	reconnectTimer   *time.Timer
+
+	callKitUUID     string
+	callKitOutgoing bool
 }
 
 var errCallStale = errors.New("call: stale session")
@@ -672,9 +676,15 @@ func (m *callManager) runJoin(gen uint64, src ChatCallSource, roomID string, opt
 	}
 	m.mergeInfosLocked(parts)
 	endpoint, token := m.endpoint, m.token
+	roomTitle := m.roomTitle
+	roomCopy := m.room
+	ckUUID := m.callKitUUID
 	m.mu.Unlock()
 	m.publish()
 
+	if opts.start && ckUUID == "" && callkit.Supported() {
+		go m.startOutgoingCallKit(gen, roomID, roomTitle, roomCopy, opts.camera)
+	}
 	if endpoint == "" || token == "" {
 		m.failJoin(gen, errors.New(locales.ChatCallCredentialsMissing()))
 		return
@@ -693,6 +703,9 @@ func (m *callManager) failJoin(gen uint64, err error) {
 		m.mu.Unlock()
 		return
 	}
+	ckUUID := m.callKitUUID
+	m.callKitUUID = ""
+	m.callKitOutgoing = false
 	m.phase = callIdle
 	m.hasJoined = false
 	m.reconnecting = false
@@ -708,6 +721,13 @@ func (m *callManager) failJoin(gen uint64, err error) {
 	m.mu.Unlock()
 	if cancel != nil {
 		cancel()
+	}
+	if ckUUID != "" {
+		go func(id string) {
+			ctx, c := context.WithTimeout(context.Background(), 5*time.Second)
+			defer c()
+			_ = callkit.End(ctx, id)
+		}(ckUUID)
 	}
 	m.publish()
 }
@@ -772,8 +792,16 @@ func (m *callManager) openRoom(gen uint64, endpoint, token string, reconnect boo
 	}
 	attachSIDs := m.missingVideoSinksLocked()
 	mic, cam, screen := m.micOn, m.cameraOn, m.screenOn
+	ckUUID, ckOut := m.callKitUUID, m.callKitOutgoing
 	m.mu.Unlock()
 
+	if ckUUID != "" && ckOut && !reconnect {
+		go func(id string) {
+			ctx, c := context.WithTimeout(context.Background(), 5*time.Second)
+			defer c()
+			_ = callkit.ReportOutgoingConnected(ctx, id)
+		}(ckUUID)
+	}
 	m.publish()
 	go m.applyLocalTracks(gen, conn, mic, cam, screen && !reconnect)
 	if len(attachSIDs) > 0 {
@@ -969,6 +997,9 @@ func (m *callManager) Leave(notify bool) {
 	m.speakers = map[string]bool{}
 	m.mutedMod = map[string]bool{}
 	m.opts = callJoinOptions{}
+	ckUUID := m.callKitUUID
+	m.callKitUUID = ""
+	m.callKitOutgoing = false
 	m.mu.Unlock()
 
 	if timer != nil {
@@ -982,6 +1013,13 @@ func (m *callManager) Leave(notify bool) {
 	}
 	if conn != nil {
 		go func(c *livekit.Room) { _ = c.Close() }(conn)
+	}
+	if ckUUID != "" {
+		go func(id string) {
+			ctx, c := context.WithTimeout(context.Background(), 5*time.Second)
+			defer c()
+			_ = callkit.End(ctx, id)
+		}(ckUUID)
 	}
 	closeCallTracks(tracks)
 	m.publish()
@@ -1000,11 +1038,12 @@ func (m *callManager) Leave(notify bool) {
 // it is dropped. Closing a LiveKit room waits for its event goroutine, so it
 // is never done while holding the call lock or from the event callback.
 type callCleanup struct {
-	off    func()
-	cancel context.CancelFunc
-	conn   *livekit.Room
-	timer  *time.Timer
-	tracks []*callTrackEntry
+	off         func()
+	cancel      context.CancelFunc
+	conn        *livekit.Room
+	timer       *time.Timer
+	tracks      []*callTrackEntry
+	callKitUUID string
 }
 
 func (c callCleanup) run() {
@@ -1020,6 +1059,14 @@ func (c callCleanup) run() {
 	if c.conn != nil {
 		conn := c.conn
 		go func() { _ = conn.Close() }()
+	}
+	if c.callKitUUID != "" {
+		id := c.callKitUUID
+		go func() {
+			ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+			defer cancel()
+			_ = callkit.End(ctx, id)
+		}()
 	}
 	for _, entry := range c.tracks {
 		entry.close()
@@ -1039,12 +1086,15 @@ func (m *callManager) drainTrackEntriesLocked() []*callTrackEntry {
 // room metadata so the page stays on the call with the error and Retry.
 func (m *callManager) terminateLocked(msg string) callCleanup {
 	cleanup := callCleanup{
-		off:    m.eventOff,
-		cancel: m.cancel,
-		conn:   m.roomConn,
-		timer:  m.reconnectTimer,
-		tracks: m.drainTrackEntriesLocked(),
+		off:         m.eventOff,
+		cancel:      m.cancel,
+		conn:        m.roomConn,
+		timer:       m.reconnectTimer,
+		tracks:      m.drainTrackEntriesLocked(),
+		callKitUUID: m.callKitUUID,
 	}
+	m.callKitUUID = ""
+	m.callKitOutgoing = false
 	m.eventOff = nil
 	m.cancel = nil
 	m.ctx = nil
@@ -1359,12 +1409,120 @@ func (m *callManager) ToggleMicrophone() {
 		return
 	}
 	target := !m.micOn
+	m.mu.Unlock()
+	m.setMicrophone(target, true)
+}
+
+func (m *callManager) bindCallKit(uuid string, outgoing bool) {
+	uuid = callkit.NormalizeUUID(uuid)
+	if uuid == "" {
+		return
+	}
+	m.mu.Lock()
+	m.callKitUUID = uuid
+	m.callKitOutgoing = outgoing
+	m.mu.Unlock()
+}
+
+func (m *callManager) startOutgoingCallKit(gen uint64, roomID, roomTitle string, room *network.ChatRoom, hasVideo bool) {
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	handle := roomID
+	if room != nil {
+		if slug := strings.TrimSpace(room.Slug); slug != "" && !room.IsDirect() {
+			handle = slug
+			if room.Realm != nil {
+				if scope := strings.TrimSpace(room.Realm.Slug); scope != "" {
+					handle = scope + "/" + slug
+				}
+			}
+		}
+	}
+	call, err := callkit.StartOutgoing(ctx, callkit.Call{
+		RoomID:     roomID,
+		CallerName: roomTitle,
+		Handle:     handle,
+		HasVideo:   hasVideo,
+	})
+	if err != nil || call.UUID == "" {
+		return
+	}
+	m.mu.Lock()
+	if gen != m.gen || m.manual || m.phase == callIdle {
+		m.mu.Unlock()
+		endCtx, endCancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer endCancel()
+		_ = callkit.End(endCtx, call.UUID)
+		return
+	}
+	m.callKitUUID = call.UUID
+	m.callKitOutgoing = true
+	connected := m.phase == callConnected
+	m.mu.Unlock()
+	if connected {
+		connCtx, connCancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer connCancel()
+		_ = callkit.ReportOutgoingConnected(connCtx, call.UUID)
+	}
+}
+
+func (m *callManager) endFromCallKit(callUUID, roomID string) {
+	callUUID = callkit.NormalizeUUID(callUUID)
+	roomID = strings.TrimSpace(roomID)
+	m.mu.Lock()
+	match := (callUUID != "" && m.callKitUUID == callUUID) ||
+		(callUUID == "" && roomID != "" && m.roomID == roomID) ||
+		(roomID != "" && m.roomID == roomID && m.callKitUUID == "")
+	if !match {
+		m.mu.Unlock()
+		return
+	}
+	// Clear the CallKit UUID before Leave so we don't call callkit.End back.
+	m.callKitUUID = ""
+	m.callKitOutgoing = false
+	m.mu.Unlock()
+	m.Leave(false)
+}
+
+func (m *callManager) setMicrophoneFromCallKit(callUUID string, enabled bool) {
+	callUUID = callkit.NormalizeUUID(callUUID)
+	m.mu.Lock()
+	if m.phase != callConnected || m.roomConn == nil {
+		m.mu.Unlock()
+		return
+	}
+	if callUUID != "" && m.callKitUUID != "" && m.callKitUUID != callUUID {
+		m.mu.Unlock()
+		return
+	}
+	if m.micOn == enabled {
+		m.mu.Unlock()
+		return
+	}
+	m.mu.Unlock()
+	m.setMicrophone(enabled, false)
+}
+
+func (m *callManager) setMicrophone(target, notifyCallKit bool) {
+	m.mu.Lock()
+	if m.phase != callConnected || m.roomConn == nil {
+		m.mu.Unlock()
+		return
+	}
 	m.micOn = target
 	gen := m.gen
 	conn := m.roomConn
 	base := m.ctx
+	ckUUID := m.callKitUUID
 	m.mu.Unlock()
 	m.publish()
+	if notifyCallKit && ckUUID != "" {
+		go func(id string, muted bool) {
+			ctx, c := context.WithTimeout(context.Background(), 5*time.Second)
+			defer c()
+			_ = callkit.SetMuted(ctx, id, muted)
+		}(ckUUID, !target)
+	}
 	go func() {
 		ctx, cancel := callOpContext(base)
 		defer cancel()
