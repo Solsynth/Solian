@@ -296,7 +296,7 @@ func (a *App) chatRoomTile(
 		}
 
 		padY, padX := float32(9), float32(10)
-		avatarPx := float32(40)
+		avatarPx := float32(36)
 		tileRadius := float32(18)
 		if opts.channelMode {
 			padY, padX = 8, 10
@@ -369,7 +369,7 @@ func (a *App) chatRoomTile(
 					a.chatRoomAvatarPx(room, myID, avatarPx, !opts.hideRealmOverlay, isOnline)
 				}
 
-				ui.Column().Style(s.Of(s.Grow(1), s.MinWidth(0), s.Gap(2))).Children(func() {
+				ui.Column().Style(s.Of(s.Grow(1), s.MinWidth(0))).Children(func() {
 					// Top row: room title + encryption/public badges + relative time.
 					ui.Row().Style(s.Of(
 						s.Direction(s.Horizontal), s.Width(s.Fill), s.Align(s.Center), s.Gap(4),
