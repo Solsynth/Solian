@@ -1,0 +1,39 @@
+{
+  "mobile": {
+    "id": "solian",
+    "ios": {
+      "sources": [
+        "ios/*.swift"
+      ],
+      "class": "SolianIOSPlugin",
+      "frameworks": [
+        "UserNotifications",
+        "Intents",
+        "WidgetKit",
+        "WatchConnectivity",
+        "AppIntents",
+        "CoreSpotlight",
+        "UniformTypeIdentifiers",
+        "PushKit",
+        "CallKit",
+        "AVFAudio"
+      ],
+      "infoPlist": {
+        "AppGroupId": "group.solsynth.solian.next",
+        "NSSpeechRecognitionUsageDescription": "Solian uses speech recognition for Siri integration",
+        "NSUserActivityTypes": [
+          "INSendMessageIntent",
+          "INStartCallIntent"
+        ],
+        "NSAppIntentsMetadata": {
+          "NSAppIntentsSupported": true
+        }
+      },
+      "entitlements": {
+        "com.apple.security.application-groups": [
+          "group.solsynth.solian.next"
+        ]
+      }
+    }
+  }
+}

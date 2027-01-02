@@ -83,13 +83,20 @@ func (sc *searchContext) tabSupportsFilters(tab string) bool {
 // with an inline section picker (Posts, Accounts, Realms, Messages), debounced
 // search input, and filter panel toggle over the active section's results.
 func (a *App) searchPage(wide func() bool) {
+	a.searchPageWithQuery(wide, "")
+}
+
+// searchPageWithQuery renders Universal Search with an optional initial query
+// (from a deep link, widget or notification action).
+func (a *App) searchPageWithQuery(wide func() bool, initialQuery string) {
 	c := ui.Current()
+	initialQuery = strings.TrimSpace(initialQuery)
 	sc := &searchContext{
 		app:            a,
 		wide:           wide,
 		activeTab:      ui.NewSignal(searchTabPosts),
-		rawQuery:       ui.NewSignal(""),
-		debouncedQuery: ui.NewSignal(""),
+		rawQuery:       ui.NewSignal(initialQuery),
+		debouncedQuery: ui.NewSignal(initialQuery),
 		filtersVisible: ui.NewSignal(false),
 		scrollY:        ui.NewSignal[float32](0),
 		loadingPill:    ui.NewSignal(false),

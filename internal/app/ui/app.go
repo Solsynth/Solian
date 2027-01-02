@@ -5,6 +5,7 @@ package ui
 import (
 	"context"
 	"strings"
+	"sync"
 
 	_ "golang.org/x/image/webp" // Solian's CDN serves WebP
 
@@ -86,6 +87,16 @@ type App struct {
 
 	updateLabel     func() string
 	checkForUpdates func()
+
+	deepLinkMu      sync.Mutex
+	pendingDeepLink string
+	uiCtx           *ui.Context
+
+	iosPushOnce    sync.Once
+	iosPushTokenMu sync.Mutex
+	iosPushToken   string
+	iosCallOnce    sync.Once
+	iosVoIPToken   string
 }
 
 // NewApp wires the app to its data source (the Solar Network client in main).
@@ -396,6 +407,7 @@ func (a *App) openCompose() {
 
 func (a *App) setServer(server string) {
 	a.session.SetServer(server)
+	a.SyncIOSConfig()
 }
 
 // querySource returns the current data source for a fetch goroutine. Main
@@ -424,11 +436,13 @@ func (a *App) setSession(token, refreshToken string) {
 
 func (a *App) applyToken(token, refreshToken string, persist bool) {
 	a.session.ApplyToken(token, refreshToken, persist)
+	a.SyncIOSConfig()
 }
 
 // View returns the app's root view function.
 func (a *App) View() {
 	c := ui.Current()
+	a.uiCtx = c
 	a.shell.dark = ui.NewSignal(ui.Untrack(c.Theme).Dark)
 	a.tasks.attach(c)
 	a.audio.attach(c)
@@ -465,6 +479,9 @@ func (a *App) View() {
 		}
 		a.realtime.refreshUnreadCounts(c)
 		a.realtime.start(c)
+	}
+	if a.hasPendingDeepLink() {
+		c.Post(a.flushPendingDeepLink)
 	}
 
 	wide := func() bool { return c.Size().Get().Width >= wideBreakpoint }

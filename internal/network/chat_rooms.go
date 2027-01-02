@@ -25,6 +25,17 @@ func (c *Client) GetChatRoom(ctx context.Context, id string) (ChatRoom, error) {
 	return room, nil
 }
 
+// GetChatRoomBySlug resolves a public chat room from a share link's
+// (scope, slug) pair via GET /messager/chat/public/{scope}/{slug}, matching
+// Solian's ChatApi.getRoomBySlug.
+func (c *Client) GetChatRoomBySlug(ctx context.Context, scope, slug string) (ChatRoom, error) {
+	var room ChatRoom
+	if _, err := c.getJSON(ctx, "/messager/chat/public/"+url.PathEscape(scope)+"/"+url.PathEscape(slug), nil, &room); err != nil {
+		return ChatRoom{}, err
+	}
+	return room, nil
+}
+
 // CreateChatRoom creates a group chat room.
 func (c *Client) CreateChatRoom(ctx context.Context, name, description string) (ChatRoom, error) {
 	body := map[string]any{"name": name}

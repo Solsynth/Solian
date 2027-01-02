@@ -27,6 +27,8 @@ func TestClientNotificationPreferencesAndSubscriptions(t *testing.T) {
 			w.WriteHeader(http.StatusOK)
 		case r.URL.Path == "/metoer/notifications/subscription" && r.Method == http.MethodGet:
 			fmt.Fprint(w, `[{"id":"s1","account_id":"u1","device_id":"dev1","device_token":"tok","device_name":"My Mac","provider":0,"is_activated":true,"created_at":"2027-01-01T00:00:00Z","updated_at":"2027-01-01T00:00:00Z"}]`)
+		case r.URL.Path == "/metoer/notifications/subscription" && r.Method == http.MethodPut:
+			w.WriteHeader(http.StatusNoContent)
 		case r.URL.Path == "/metoer/notifications/subscription/s1" && r.Method == http.MethodDelete:
 			w.WriteHeader(http.StatusNoContent)
 		default:
@@ -58,4 +60,14 @@ func TestClientNotificationPreferencesAndSubscriptions(t *testing.T) {
 	if err := c.DeletePushSubscription(ctx, "s1"); err != nil {
 		t.Fatal(err)
 	}
+	if err := c.PutPushSubscription(ctx, 0, "apns-token", "iPhone", solianPushAppIDForTest); err != nil {
+		t.Fatal(err)
+	}
+	last := bodies[len(bodies)-1]
+	if !strings.Contains(last, `"provider":0`) || !strings.Contains(last, `"device_token":"apns-token"`) ||
+		!strings.Contains(last, `"app_id":"dev.solsynth.solian"`) || !strings.Contains(last, `"device_name":"iPhone"`) {
+		t.Fatalf("PutPushSubscription body = %q", last)
+	}
 }
+
+const solianPushAppIDForTest = "dev.solsynth.solian"

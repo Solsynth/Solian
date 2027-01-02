@@ -84,6 +84,21 @@ func (c *Client) AddNotificationTopic(ctx context.Context, topic, description st
 	}, nil)
 }
 
+// PutPushSubscription registers or updates the device's push endpoint for a
+// provider (0 APNs, 1 FCM, 4 PushKit VoIP), matching Solian's
+// PUT /metoer/notifications/subscription call.
+func (c *Client) PutPushSubscription(ctx context.Context, provider int, deviceToken, deviceName, appID string) error {
+	body := map[string]any{
+		"provider":     provider,
+		"device_token": deviceToken,
+		"app_id":       appID,
+	}
+	if deviceName != "" {
+		body["device_name"] = deviceName
+	}
+	return c.putJSON(ctx, "/metoer/notifications/subscription", body, nil)
+}
+
 // ListPushSubscriptions lists the account's push subscriptions.
 func (c *Client) ListPushSubscriptions(ctx context.Context) ([]PushSubscription, error) {
 	var out []PushSubscription

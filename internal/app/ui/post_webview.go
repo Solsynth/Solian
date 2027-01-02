@@ -19,6 +19,9 @@ import (
 // post embed_view cards) can be created with Window.NewWebView.
 func (a *App) SetWindow(w *iuf.Window) {
 	a.shell.win = w
+	if a.hasPendingDeepLink() {
+		a.flushPendingDeepLink()
+	}
 }
 
 func (a *App) newEmbeddedWebView(rawURL string) *iuf.WebView {

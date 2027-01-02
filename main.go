@@ -16,6 +16,7 @@ import (
 
 	"solian/assets"
 	"solian/internal/app"
+	"solian/internal/iosnative"
 	"solian/internal/network"
 
 	"src.solsynth.dev/islandui/iuf"
@@ -50,9 +51,22 @@ func main() {
 		express.CheckForUpdates,
 	)
 
+	iuf.App.OnOpenURL(func(raw string) { application.OpenDeepLink(raw) })
+	iosnative.OnDeepLink(func(raw string) { application.OpenDeepLink(raw) })
+	iuf.App.OnActivate(func(bool) {
+		application.SyncIOSConfig()
+		application.OpenPendingIOSDeepLink()
+		application.ConsumePendingIOSCall()
+	})
+	iuf.App.OnNotificationClick(func(id string) { application.OpenIOSNotificationPayload(id) })
 	iuf.App.OnLocaleChanged(func(string) { installAppMenu() })
 	iuf.App.WhenReady(func() {
 		application.ApplyLocale()
+		application.SyncIOSConfig()
+		application.OpenPendingIOSDeepLink()
+		application.EnableIOSPush()
+		application.EnableIOSCallKit()
+		application.ConsumePendingIOSCall()
 		installAppMenu()
 		win := iuf.NewWindow(iuf.WindowOptions{
 			Title:           "Solar Network",

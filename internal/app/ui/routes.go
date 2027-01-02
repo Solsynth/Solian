@@ -342,7 +342,7 @@ func (a *App) routePage(r *ui.Route, wide func() bool) {
 		a.publisherProfilePageByName(r.Param("id"), wide)
 	case r.Match(pathSearch):
 		r.Title(locales.NavSearch())
-		a.searchPage(wide)
+		a.searchPageWithQuery(wide, r.Query("q"))
 	case r.Match(pathSpaces + "/{section...}"):
 		r.Title(locales.NavMessages())
 		a.chatShell(r, wide, a.chatSectionPage)
