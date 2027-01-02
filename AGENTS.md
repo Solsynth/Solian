@@ -33,6 +33,18 @@ GOOS=windows go build ./blueprints/iui ./ui/netimage
 changes are picked up immediately. Changes to IUF belong there, with their
 tests; do not vendor copies into SolianNext.
 
+## Updates
+
+SolianNext updates through Solsynth Express (DistributionCenter) using IUF's
+`express` plugin. `main.go` registers it against
+`https://api.solian.app/dist` and product
+`5260a14a-97f3-431c-9c2a-b174a4de7d97`, adds **Check for Updates…** to the
+macOS app menu, and shows the same action in Settings → Quick links;
+`iuf.json` has the matching `updates.express` block and update public key.
+`iuf build` writes the platform update archives and
+`iuf publish --platform express` uploads them. See [docs/updates.md](docs/updates.md)
+for key setup, building, publishing and GitHub Actions secrets/variables.
+
 ## Three codebases: feel free to extend IUF and IUI
 
 - **SolianNext** (this directory) is only the app: API client, Solian feed

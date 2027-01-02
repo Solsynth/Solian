@@ -83,6 +83,9 @@ type App struct {
 	timeline    *timeline
 	audio       *audioStore
 	openVideo   func(url string) (*ui.VideoPlayer, error)
+
+	updateLabel     func() string
+	checkForUpdates func()
 }
 
 // NewApp wires the app to its data source (the Solar Network client in main).
@@ -156,6 +159,14 @@ func NewApp(source Source, server string) *App {
 		return true
 	}
 	return a
+}
+
+// SetUpdateChecker wires the app's updater, as the express plugin provides:
+// label is the current language's "Check for Updates…" text, and check runs
+// the check.
+func (a *App) SetUpdateChecker(label func() string, check func()) {
+	a.updateLabel = label
+	a.checkForUpdates = check
 }
 
 // pushRoute goes to path after the page shown, carrying an optional value

@@ -19,6 +19,13 @@
       "NSMicrophoneUsageDescription": "Solian uses the microphone for voice and video calls."
     }
   },
+  "updates": {
+    "publicKey": "3/VdWYaBr9jG1lTK3rtPssQZ1eHHzPbj9Bg0Pu/mA6U=",
+    "express": {
+      "baseUrl": "https://api.solian.app/dist",
+      "product": "5260a14a-97f3-431c-9c2a-b174a4de7d97"
+    }
+  },
   "i18n": {
     "dir": "locales",
     "source": "en"

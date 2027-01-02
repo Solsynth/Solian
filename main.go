@@ -11,6 +11,7 @@ import (
 	"flag"
 	"log"
 	"os"
+	"runtime"
 	"time"
 
 	"solian/assets"
@@ -18,14 +19,24 @@ import (
 	"solian/internal/network"
 
 	"src.solsynth.dev/islandui/iuf"
+	"src.solsynth.dev/islandui/iuf/plugins/express"
 	"src.solsynth.dev/islandui/iuf/ui"
 	"src.solsynth.dev/islandui/iuf/ui/netimage"
+)
+
+const (
+	distributionAPIBaseURL = "https://api.solian.app/dist"
+	distributionProductID  = "5260a14a-97f3-431c-9c2a-b174a4de7d97"
 )
 
 func main() {
 	server := flag.String("server", envOr("SOLIAN_SERVER", network.DefaultServer), "Solar Network API base URL")
 	flag.Parse()
 
+	iuf.Use(express.New(express.Options{
+		BaseURL: distributionAPIBaseURL,
+		Product: distributionProductID,
+	}))
 	assets.RegisterFonts()
 	// Solian's drive files keep their content per file ID, while the CDN
 	// only gives them an hour; keep them fresh on disk for a week.
@@ -34,9 +45,15 @@ func main() {
 	application := app.NewApp(client, client.Server)
 	application.EnablePreferencesPersistence(app.DefaultPreferencesPath())
 	application.EnableSessionPersistence(app.DefaultSessionPath())
+	application.SetUpdateChecker(
+		func() string { return express.MenuItem().Label },
+		express.CheckForUpdates,
+	)
 
+	iuf.App.OnLocaleChanged(func(string) { installAppMenu() })
 	iuf.App.WhenReady(func() {
 		application.ApplyLocale()
+		installAppMenu()
 		win := iuf.NewWindow(iuf.WindowOptions{
 			Title:           "Solar Network",
 			Width:           1510,
@@ -63,4 +80,30 @@ func envOr(key, fallback string) string {
 		return v
 	}
 	return fallback
+}
+
+// installAppMenu adds Check for Updates to the macOS app menu, after About,
+// and keeps its label in the app's language.
+func installAppMenu() {
+	if runtime.GOOS != "darwin" {
+		return
+	}
+	iuf.App.SetMenu(iuf.NewMenu([]*iuf.MenuItem{
+		{Label: "Solian", Submenu: []*iuf.MenuItem{
+			{Role: iuf.RoleAbout},
+			express.MenuItem(),
+			iuf.Separator(),
+			{Role: iuf.RoleServices},
+			iuf.Separator(),
+			{Role: iuf.RoleHide},
+			{Role: iuf.RoleHideOthers},
+			{Role: iuf.RoleUnhide},
+			iuf.Separator(),
+			{Role: iuf.RoleQuit},
+		}},
+		{Role: iuf.RoleFileMenu},
+		{Role: iuf.RoleEditMenu},
+		{Role: iuf.RoleViewMenu},
+		{Role: iuf.RoleWindowMenu},
+	}))
 }

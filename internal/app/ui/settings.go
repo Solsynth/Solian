@@ -45,6 +45,15 @@ func (a *App) settingsPage(wide func() bool) {
 							settingsLinkRow(locales.NotificationsTitle(), iui.GlyphIcon(icons.MaterialCelebration), a.openNotifications)
 							settingsLinkRow(locales.CategoriesAndTags(), iui.GlyphIcon(icons.MaterialCategory), a.openCategories)
 							settingsLinkRow(locales.AboutTitle(), iui.GlyphIcon(icons.MaterialOpenInNew), a.openAbout)
+							if a.checkForUpdates != nil {
+								label := ""
+								if a.updateLabel != nil {
+									label = a.updateLabel()
+								}
+								if label != "" {
+									settingsLinkRow(label, iui.GlyphIcon(icons.MaterialSystemUpdate), a.checkForUpdates)
+								}
+							}
 						})
 
 						a.languageSettingsSection()
