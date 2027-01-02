@@ -76,7 +76,9 @@ func (a *App) chatShell(r *ui.Route, wide func() bool, section func(*ui.Route, *
 		// Allow subpages that use their own source interfaces (realms, discover,
 		// pins, search, invites, groups, threads, calls) to render even when
 		// unauthenticated or when a test stub does not implement ChatSource.
-		r.View(func(in *ui.Route) { section(in, nil, wide) })
+		r.View(func(in *ui.Route) {
+			a.pageBackdrop(nil, func() { section(in, nil, wide) })
+		})
 		return
 	}
 
@@ -161,10 +163,12 @@ func (a *App) chatShell(r *ui.Route, wide func() bool, section func(*ui.Route, *
 						ui.Box().Style(s.Of(
 							s.Width(s.Fill), s.Height(s.Fill), s.MinHeight(0),
 							s.Radius(iui.RadiusCard, iui.RadiusCard, 0, 0),
-							s.Background(iui.ChatCanvasBg),
+							s.Background(a.glassCanvas()),
 							s.Overflow(s.Clip),
 						)).Children(func() {
-							r.View(func(in *ui.Route) { section(in, st, wide) })
+							r.View(func(in *ui.Route) {
+								a.pageBackdrop(a.glassCanvas(), func() { section(in, st, wide) })
+							})
 						})
 					})
 				})
@@ -175,7 +179,9 @@ func (a *App) chatShell(r *ui.Route, wide func() bool, section func(*ui.Route, *
 			ui.Box().Style(s.Of(
 				s.Width(s.Fill), s.Height(s.Fill), s.MinHeight(0),
 			)).Children(func() {
-				r.View(func(in *ui.Route) { section(in, st, wide) })
+				r.View(func(in *ui.Route) {
+					a.pageBackdrop(nil, func() { section(in, st, wide) })
+				})
 			})
 		})
 	})
@@ -230,7 +236,7 @@ func (a *App) chatSectionPage(in *ui.Route, st *chatStore, wide func() bool) {
 			if hasLegacyQuery && st.activeRoomID.Get() != "" {
 				ui.Box().Style(s.Of(
 					s.Width(s.Fill), s.Height(s.Fill), s.MinHeight(0),
-					s.Background(iui.ChatCanvasBg),
+					s.Background(a.glassCanvas()),
 				)).Children(func() {
 					a.chatRoomPane(st, true)
 				})
@@ -277,7 +283,12 @@ func (a *App) chatSectionPage(in *ui.Route, st *chatStore, wide func() bool) {
 		}
 		ui.Box().Style(s.Of(
 			s.Width(s.Fill), s.Height(s.Fill), s.MinHeight(0),
-			s.Background(iui.ChatCanvasBg),
+			s.Background(func() s.Color {
+				if wide() {
+					return s.Transparent
+				}
+				return a.glassColor(iui.ChatCanvasBg, glassCanvasAlpha)
+			}),
 		)).Children(func() {
 			a.chatRoomPane(st, !wide())
 		})

@@ -15,7 +15,9 @@ func (a *App) accountShell(r *ui.Route, wide func() bool, section func(*ui.Route
 	a.splitShell(wide,
 		func() { a.accountHubPageMode(wide, true) },
 		func() {
-			r.View(func(in *ui.Route) { section(in, wide) })
+			r.View(func(in *ui.Route) {
+				a.pageBackdrop(a.glassCanvasIf(wide), func() { section(in, wide) })
+			})
 		},
 	)
 }

@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"sync/atomic"
 	"testing"
+	"time"
 
 	"solian/internal/network"
 	"solian/locales"
@@ -151,6 +152,59 @@ func TestBackgroundSettingsPickToggleGenerateAndClear(t *testing.T) {
 	})
 	if _, err := os.Stat(bgPath); !os.IsNotExist(err) {
 		t.Errorf("background file still present after clear: %v", err)
+	}
+}
+
+func TestChatSurfacesSoftenOverBackground(t *testing.T) {
+	app := NewApp(sampleRichChatStub(), network.DefaultServer)
+	app.session.Token = "tok"
+	app.openChat()
+	tt := ui.NewTesterWith(app.View, 1380, 900, ui.TesterOptions{
+		Now: time.Date(2026, 12, 31, 14, 20, 0, 0, time.UTC),
+	})
+	defer tt.Close()
+	pumpUntil(t, tt, "chat rooms", func() bool { return tt.HasText("Alice") })
+	if err := tt.Click("Alice"); err != nil {
+		t.Fatalf("open Alice room: %v", err)
+	}
+	pumpUntil(t, tt, "messages", func() bool {
+		return tt.HasText("Hey! How is SolianNext coming along?")
+	})
+	tt.Advance(1200 * time.Millisecond)
+
+	// Sample the empty chat canvas and the sidebar list plate.
+	canvasBefore := tt.Image().RGBAAt(1100, 320)
+	sidebarBefore := tt.Image().RGBAAt(320, 520)
+
+	// A red wallpaper should tint both plates through their translucent
+	// Base/ChatCanvas fills rather than being hidden behind opaque surfaces.
+	red := image.NewRGBA(image.Rect(0, 0, 4, 4))
+	for y := range 4 {
+		for x := range 4 {
+			red.SetRGBA(x, y, color.RGBA{R: 255, A: 255})
+		}
+	}
+	app.background.image.Set(ui.NewBitmap(red))
+	app.background.present.Set(true)
+	tt.Advance(32 * time.Millisecond)
+
+	canvasAfter := tt.Image().RGBAAt(1100, 320)
+	if int(canvasBefore.G)-int(canvasAfter.G) < 15 {
+		t.Errorf("chat canvas = %v over red wallpaper from %v, want a warmer translucent tint", canvasAfter, canvasBefore)
+	}
+	sidebarAfter := tt.Image().RGBAAt(320, 520)
+	if int(sidebarBefore.G)-int(sidebarAfter.G) < 15 {
+		t.Errorf("chat sidebar = %v over red wallpaper from %v, want a warmer translucent tint", sidebarAfter, sidebarBefore)
+	}
+
+	// Hiding the wallpaper makes the surfaces opaque again in place.
+	app.updatePrefs(func(p *Preferences) { p.ShowBackgroundImage = false })
+	tt.Advance(32 * time.Millisecond)
+	canvasOff := tt.Image().RGBAAt(1100, 320)
+	if absInt(int(canvasOff.R)-int(canvasBefore.R)) > 2 ||
+		absInt(int(canvasOff.G)-int(canvasBefore.G)) > 2 ||
+		absInt(int(canvasOff.B)-int(canvasBefore.B)) > 2 {
+		t.Errorf("hidden wallpaper canvas = %v, want %v", canvasOff, canvasBefore)
 	}
 }
 

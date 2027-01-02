@@ -64,7 +64,6 @@ func (a *App) chatSidebar(st *chatStore) {
 	c := ui.Current()
 	ui.Row().Style(s.Of(
 		s.Direction(s.Horizontal), s.Width(s.Fill), s.Height(s.Fill), s.MinHeight(0),
-		s.Background(iui.Base100),
 	)).Children(func() {
 		a.chatWorkspaceRail(st)
 
@@ -83,7 +82,7 @@ func (a *App) chatSidebar(st *chatStore) {
 			ui.Box().Style(s.Of(
 				s.Width(s.Fill), s.Height(s.Fill), s.MinHeight(0),
 				s.Radius(iui.RadiusCard, iui.RadiusCard, 0, 0),
-				s.Background(iui.Base200),
+				s.Background(a.glassBase200()),
 				s.Overflow(s.Clip),
 			)).Children(func() {
 				a.chatScopedListPane(st)
@@ -138,13 +137,13 @@ func (a *App) chatWorkspaceRail(st *chatStore) {
 	rail := ui.Box().Style(s.Of(
 		s.Width(chatRailWidth), s.NoShrink(true),
 		s.Height(s.Fill), s.MinHeight(0),
-		s.Background(iui.Base100),
+		s.Background(a.glassBase100()),
 	))
 	rail.Children(func() {
 		sv := iui.ScrollView(iui.ScrollOptions{
 			State:  st.railScroll,
 			Extent: 16,
-			Color:  iui.Base100,
+			Color:  a.glassColor(iui.Base100, glassBase100Alpha),
 		}, func() {
 			bottom := 16 + a.bottomNavClearance(c)
 			ui.Column().Style(s.Of(
@@ -551,13 +550,13 @@ func (a *App) chatScopedListPane(st *chatStore) {
 func (a *App) chatOverviewListPane(st *chatStore) {
 	c := ui.Current()
 	host := ui.Box().Style(s.Of(
-		s.Width(s.Fill), s.Height(s.Fill), s.MinHeight(0), s.Background(iui.Base200),
+		s.Width(s.Fill), s.Height(s.Fill), s.MinHeight(0),
 	))
 	host.Children(func() {
 		sv := iui.ScrollView(iui.ScrollOptions{
 			State:  st.listScroll,
 			Extent: 24,
-			Color:  iui.Base200,
+			Color:  a.glassColor(iui.Base200, glassBase200Alpha),
 		}, func() {
 			bottom := 24 + a.bottomNavClearance(c)
 			ui.Column().Style(s.Of(s.Width(s.Fill), s.Padding(8, 8, bottom, 8), s.Gap(2))).Children(func() {
@@ -657,7 +656,7 @@ func (st *chatStore) overviewSidebarItems(locale string) []chatSidebarItem {
 func (a *App) chatRealmRoomsPane(st *chatStore, realmID string) {
 	c := ui.Current()
 	ui.Column().Style(s.Of(
-		s.Width(s.Fill), s.Height(s.Fill), s.MinHeight(0), s.Background(iui.Base200),
+		s.Width(s.Fill), s.Height(s.Fill), s.MinHeight(0),
 	)).Children(func() {
 		ui.Dynamic(func() {
 			rooms := st.rooms.Get()
@@ -685,7 +684,7 @@ func (a *App) chatRealmRoomsPane(st *chatStore, realmID string) {
 
 			sv := iui.ScrollView(iui.ScrollOptions{
 				Extent: 20,
-				Color:  iui.Base200,
+				Color:  a.glassColor(iui.Base200, glassBase200Alpha),
 			}, func() {
 				bottom := 24 + a.bottomNavClearance(c)
 				ui.Column().Style(s.Of(s.Width(s.Fill), s.Padding(8, 8, bottom, 8), s.Gap(2))).Children(func() {
@@ -883,7 +882,7 @@ func (a *App) chatGroupRoomsPane(st *chatStore, groupID string) {
 	c := ui.Current()
 	narrow := c.Size().Get().Width < wideBreakpoint
 	ui.Column().Style(s.Of(
-		s.Width(s.Fill), s.Height(s.Fill), s.MinHeight(0), s.Background(iui.Base200),
+		s.Width(s.Fill), s.Height(s.Fill), s.MinHeight(0),
 	)).Children(func() {
 		ui.Dynamic(func() {
 			rooms := st.rooms.Get()
@@ -951,7 +950,7 @@ func (a *App) chatGroupRoomsPane(st *chatStore, groupID string) {
 
 			sv := iui.ScrollView(iui.ScrollOptions{
 				Extent: 20,
-				Color:  iui.Base200,
+				Color:  a.glassColor(iui.Base200, glassBase200Alpha),
 			}, func() {
 				bottom := 24 + a.bottomNavClearance(c)
 				ui.Column().Style(s.Of(s.Width(s.Fill), s.Padding(8, 8, bottom, 8), s.Gap(2))).Children(func() {

@@ -664,7 +664,9 @@ func (a *App) page(wide func() bool) {
 			s.Grow(1), s.Width(s.Fill), s.MinHeight(0),
 		)).OnTouch(a.swipeBackTouch)
 		stage.Children(func() {
-			a.nav.Router.View(func(r *ui.Route) { a.routePage(r, wide) })
+			a.nav.Router.View(func(r *ui.Route) {
+				a.pageBackdrop(nil, func() { a.routePage(r, wide) })
+			})
 		})
 
 		// Narrow windows swap the rail for a floating bottom navigation bar.

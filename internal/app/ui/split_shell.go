@@ -23,14 +23,14 @@ func (a *App) splitShell(wide func() bool, sidebar, content func()) {
 		shell.Children(func() {
 			left := ui.Box().Style(s.Of(
 				s.Grow(2), s.MinWidth(300), s.MaxWidth(440), s.Height(s.Fill),
-				s.Radius(iui.RadiusCard), s.Overflow(s.Clip), s.Background(iui.Base100),
+				s.Radius(iui.RadiusCard), s.Overflow(s.Clip), s.Background(a.glassBase100()),
 			))
 			left.Children(sidebar)
 
 			right := ui.Box().Style(s.Of(
 				s.Grow(3), s.MinWidth(0), s.Height(s.Fill),
 				s.Radius(iui.RadiusCard), s.Overflow(s.Clip),
-				s.Background(iui.ChatCanvasBg),
+				s.Background(a.glassCanvas()),
 			))
 			right.Children(content)
 		})

@@ -143,7 +143,7 @@ func (a *App) chatPinnedStrip(
 			PaddingY: 4,
 			Extent:   16,
 			Step:     220,
-			Color:    iui.Base200,
+			Color:    a.glassColor(iui.Base200, glassBase200Alpha),
 			Content: func() {
 				for _, rm := range pinned {
 					room := rm
@@ -567,18 +567,18 @@ func (a *App) chatRoomPane(st *chatStore, showBack bool) {
 			Label:      locales.ChatRoomInfo(),
 			Width:      304,
 			Wide:       func() bool { return c.Size().Get().Width >= 1040 },
-			Background: iui.Base200,
+			Background: a.glassColor(iui.Base200, glassBase200Alpha),
 			Flush:      true,
 		}, func() {
 			pane := ui.Box().Style(s.Of(
-				s.Width(s.Fill), s.Height(s.Fill), s.MinHeight(0), s.Background(iui.ChatCanvasBg),
+				s.Width(s.Fill), s.Height(s.Fill), s.MinHeight(0),
 			))
 			pane.Children(func() {
 				// 1. Scrollable message timeline behind the floating header and composer pills.
 				sv := iui.ScrollView(iui.ScrollOptions{
 					State:  st.msgScroll,
 					Extent: 28,
-					Color:  iui.ChatCanvasBg,
+					Color:  a.glassColor(iui.ChatCanvasBg, glassCanvasAlpha),
 				}, func() {
 					ui.Column().Style(s.Of(s.Width(s.Fill), s.Padding(0, 14))).Children(func() {
 						// Top spacer for the floating RoomAppBar pill.
@@ -1023,7 +1023,7 @@ func (a *App) chatRoomHeaderPill(st *chatStore, room network.ChatRoom, roomTitle
 // viewports) with animated Overview and Members tabs.
 func (a *App) chatRoomInfoSidebar(st *chatStore, room network.ChatRoom, roomTitle, myID string) {
 	ui.Column().Style(s.Of(
-		s.Width(s.Fill), s.Height(s.Fill), s.MinHeight(0), s.Background(iui.Base200),
+		s.Width(s.Fill), s.Height(s.Fill), s.MinHeight(0),
 	)).Children(func() {
 		// Header: room identity + close button.
 		ui.Row().Style(s.Of(
@@ -1069,7 +1069,7 @@ func (a *App) chatRoomInfoSidebar(st *chatStore, room network.ChatRoom, roomTitl
 		// Scrollable animated tab body.
 		sv := iui.ScrollView(iui.ScrollOptions{
 			Extent: 20,
-			Color:  iui.Base200,
+			Color:  a.glassColor(iui.Base200, glassBase200Alpha),
 		}, func() {
 			ui.DynamicOn(st.infoTab.Get, func(tab string) {
 				ui.Column().Style(s.Of(

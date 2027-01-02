@@ -135,7 +135,9 @@ func (a *App) creatorShell(r *ui.Route, wide func() bool, prefix string, page fu
 			ui.Dynamic(func() { a.creatorHubSidebar(selected.Get()) })
 		},
 		func() {
-			r.View(func(in *ui.Route) { page(in, wide) })
+			r.View(func(in *ui.Route) {
+				a.pageBackdrop(a.glassCanvasIf(wide), func() { page(in, wide) })
+			})
 		},
 	)
 }
