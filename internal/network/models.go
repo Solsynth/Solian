@@ -1035,6 +1035,7 @@ type ChatRoom struct {
 	IsPublic             bool         `json:"is_public"`
 	IsReadReceiptsPublic *bool        `json:"is_read_receipts_public"`
 	EncryptionMode       int          `json:"encryption_mode"`
+	MLSGroupID           *string      `json:"mls_group_id,omitempty"`
 	Picture              *File        `json:"picture"`
 	Background           *File        `json:"background"`
 	AccountID            *string      `json:"account_id"`
@@ -1044,6 +1045,19 @@ type ChatRoom struct {
 	UnreadCount          int          `json:"unread_count"`
 	CreatedAt            time.Time    `json:"created_at"`
 	UpdatedAt            time.Time    `json:"updated_at"`
+}
+
+// IsE2EE reports whether this room has end-to-end encryption enabled.
+func (r ChatRoom) IsE2EE() bool {
+	return r.EncryptionMode != ChatEncryptionNone
+}
+
+// E2EEGroupID returns the stable encryption group identifier for this room.
+func (r ChatRoom) E2EEGroupID() string {
+	if r.MLSGroupID != nil && strings.TrimSpace(*r.MLSGroupID) != "" {
+		return strings.TrimSpace(*r.MLSGroupID)
+	}
+	return "room:" + r.ID
 }
 
 // IsDirect reports whether this room is a direct message conversation.
@@ -1123,32 +1137,33 @@ func (r ChatRoom) AvatarFile(myAccountID string) *File {
 
 // ChatMessage is a message inside a ChatRoom (SnChatMessage).
 type ChatMessage struct {
-	ID                 string          `json:"id"`
-	RoomID             string          `json:"room_id"`
-	ChatRoomID         string          `json:"chat_room_id"`
-	RoomSequence       int64           `json:"room_sequence"`
-	Type               string          `json:"type"`
-	Content            string          `json:"content"`
-	ClientMessageID    string          `json:"client_message_id"`
-	Nonce              string          `json:"nonce"`
-	Meta               map[string]any  `json:"meta"`
-	MembersMentioned   []string        `json:"members_mentioned"`
-	Attachments        []Attachment    `json:"attachments"`
-	ReactionsCount     map[string]int  `json:"reactions_count"`
-	ReactionsMade      map[string]bool `json:"reactions_made"`
-	RepliedMessageID   *string         `json:"replied_message_id"`
-	RepliedMessage     *ChatMessage    `json:"replied_message"`
-	ForwardedMessageID *string         `json:"forwarded_message_id"`
-	ForwardedMessage   *ChatMessage    `json:"forwarded_message"`
-	ThreadID           *string         `json:"thread_id"`
-	ThreadRepliesCount int             `json:"thread_replies_count"`
-	SenderID           string          `json:"sender_id"`
-	Sender             *ChatMember     `json:"sender"`
-	IsEncrypted        bool            `json:"is_encrypted"`
-	EditedAt           *time.Time      `json:"edited_at"`
-	DeletedAt          *time.Time      `json:"deleted_at"`
-	CreatedAt          time.Time       `json:"created_at"`
-	UpdatedAt          time.Time       `json:"updated_at"`
+	ID                 string              `json:"id"`
+	RoomID             string              `json:"room_id"`
+	ChatRoomID         string              `json:"chat_room_id"`
+	RoomSequence       int64               `json:"room_sequence"`
+	Type               string              `json:"type"`
+	Content            string              `json:"content"`
+	ClientMessageID    string              `json:"client_message_id"`
+	Nonce              string              `json:"nonce"`
+	Meta               map[string]any      `json:"meta"`
+	MembersMentioned   []string            `json:"members_mentioned"`
+	Attachments        []Attachment        `json:"attachments"`
+	ReactionsCount     map[string]int      `json:"reactions_count"`
+	ReactionsMade      map[string]bool     `json:"reactions_made"`
+	RepliedMessageID   *string             `json:"replied_message_id"`
+	RepliedMessage     *ChatMessage        `json:"replied_message"`
+	ForwardedMessageID *string             `json:"forwarded_message_id"`
+	ForwardedMessage   *ChatMessage        `json:"forwarded_message"`
+	ThreadID           *string             `json:"thread_id"`
+	ThreadRepliesCount int                 `json:"thread_replies_count"`
+	SenderID           string              `json:"sender_id"`
+	Sender             *ChatMember         `json:"sender"`
+	IsEncrypted        bool                `json:"is_encrypted"`
+	EncryptionMeta     *ChatEncryptionMeta `json:"encryption_meta,omitempty"`
+	EditedAt           *time.Time          `json:"edited_at"`
+	DeletedAt          *time.Time          `json:"deleted_at"`
+	CreatedAt          time.Time           `json:"created_at"`
+	UpdatedAt          time.Time           `json:"updated_at"`
 }
 
 // ChatReaction is one member's reaction on a chat message (SnChatReaction).
@@ -1235,13 +1250,14 @@ func (m ChatMessage) HasAnyEmbeds() bool {
 
 // SendChatMessageRequest is the JSON payload for POST /messager/chat/{roomID}/messages.
 type SendChatMessageRequest struct {
-	Content            string           `json:"content,omitempty"`
-	ClientMessageID    string           `json:"client_message_id,omitempty"`
-	Nonce              string           `json:"nonce,omitempty"`
-	RepliedMessageID   *string          `json:"replied_message_id,omitempty"`
-	ForwardedMessageID *string          `json:"forwarded_message_id,omitempty"`
-	AttachmentsID      []string         `json:"attachments_id,omitempty"`
-	Embeds             []map[string]any `json:"embeds,omitempty"`
+	Content            string              `json:"content,omitempty"`
+	ClientMessageID    string              `json:"client_message_id,omitempty"`
+	Nonce              string              `json:"nonce,omitempty"`
+	RepliedMessageID   *string             `json:"replied_message_id,omitempty"`
+	ForwardedMessageID *string             `json:"forwarded_message_id,omitempty"`
+	AttachmentsID      []string            `json:"attachments_id,omitempty"`
+	Embeds             []map[string]any    `json:"embeds,omitempty"`
+	EncryptionMeta     *ChatEncryptionMeta `json:"encryption_meta,omitempty"`
 }
 
 // Notification is a user notification.

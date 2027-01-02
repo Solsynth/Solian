@@ -1356,14 +1356,14 @@ func (a *App) chatRoomInfoOverviewTab(st *chatStore, room network.ChatRoom, myID
 		}
 	})
 
-	// Room management & sync.
+	// Room management, opt-in E2EE & sync.
 	editLabel := locales.ChatRoomDetails()
 	editIcon := iui.GlyphIcon(icons.MaterialTune)
 	if canManage {
 		editLabel = locales.EditChatRoom()
 		editIcon = iui.GlyphIcon(icons.MaterialEdit)
 	}
-	iui.GroupedList([]iui.GroupedListItem{
+	items := []iui.GroupedListItem{
 		{
 			Icon:  iui.FilledGlyphIcon(icons.MaterialPushPin),
 			Title: locales.ChatPinnedMessages(),
@@ -1380,12 +1380,42 @@ func (a *App) chatRoomInfoOverviewTab(st *chatStore, room network.ChatRoom, myID
 				a.openChatRoomForm(st, room.ID)
 			},
 		},
-		{
-			Icon:     iui.GlyphIcon(icons.MaterialRefresh),
-			Title:    locales.Refresh(),
-			Trailing: func() {},
-			OnClick:  func() { st.syncLatestMessages(room.ID) },
-		},
+	}
+	if room.IsE2EE() {
+		items = append(items, iui.GroupedListItem{
+			Icon:  iui.FilledGlyphIcon(icons.MaterialLock),
+			Title: "E2EE Enabled (Olm/Megolm)",
+			OnClick: func() {
+				showSnackbar(c, "Messages in this room are end-to-end encrypted using Olm/Megolm.")
+			},
+		})
+	} else if canManage || room.IsDirect() {
+		items = append(items, iui.GroupedListItem{
+			Icon:  iui.GlyphIcon(icons.MaterialLockOpen),
+			Title: "Enable E2EE (Opt-in)",
+			OnClick: func() {
+				a.enableRoomE2EE(st, room)
+			},
+		})
+	}
+	items = append(items, iui.GroupedListItem{
+		Icon:     iui.GlyphIcon(icons.MaterialRefresh),
+		Title:    locales.Refresh(),
+		Trailing: func() {},
+		OnClick:  func() { st.syncLatestMessages(room.ID) },
+	})
+	iui.GroupedList(items)
+
+	// TOFU device key change warning banner when detected.
+	ui.Show(func() bool { return st.e2ee != nil && st.e2ee.keyWarning.Get() != "" }, func() {
+		ui.Box().Style(s.Of(
+			s.Width(s.Fill), s.Padding(10, 12), s.Radius(iui.RadiusCard),
+			s.Background(iui.WarningTint),
+		)).Children(func() {
+			ui.Text(func() string { return st.e2ee.keyWarning.Get() }).Style(s.Of(
+				s.Font(iui.FontSans), s.FontSize(12), s.LineHeight(1.4), s.TextColor(iui.BaseContent),
+			))
+		})
 	})
 }
 

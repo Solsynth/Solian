@@ -325,6 +325,7 @@ type chatStore struct {
 	// memory per room. db is nil when persistence is disabled; messages then
 	// stay in memory unbounded. window holds rooms whose window is loaded.
 	db        *chatdb.DB
+	e2ee      *chatE2EEState
 	window    map[string]chatWindowState
 	windowRev *ui.Signal[map[string]int]
 
@@ -630,6 +631,7 @@ func newChatStore(a *App, c *ui.Context, cs ChatSource) *chatStore {
 		seenUnreadIDs:          newBoundedIDSet(512),
 		nowFn:                  time.Now,
 		db:                     msgDB,
+		e2ee:                   newChatE2EEState(),
 		window:                 map[string]chatWindowState{},
 		cachePath:              cachePath,
 		roomsFetchedAt:         roomsFetchedAt,
@@ -731,6 +733,7 @@ func (st *chatStore) close() {
 		st.ws = nil
 	}
 	st.cancel()
+	st.closeE2EE()
 	if st.db != nil {
 		_ = st.db.Close()
 		st.db = nil
@@ -1370,6 +1373,9 @@ func (st *chatStore) handleWSPacket(pkt network.WSPacket) {
 		if !shouldDisplayChatMessage(msg) {
 			return
 		}
+		if strings.HasPrefix(msg.Type, "system.") {
+			st.handleE2EEMembershipEvent(roomID, msg.Type)
+		}
 
 		active := st.isViewingRoom(roomID)
 		wasNearBottom := st.msgScroll.MaxY()-st.msgScroll.Y() < 120
@@ -1389,6 +1395,9 @@ func (st *chatStore) handleWSPacket(pkt network.WSPacket) {
 
 	case "messages.typing":
 		st.handleTypingPacket(pkt.Data)
+
+	case "e2ee.to_device":
+		st.handleE2EEToDevicePacket(pkt)
 	}
 }
 
@@ -2029,6 +2038,7 @@ func (st *chatStore) loadStoredOlder(roomID string) bool {
 // window. When the reader is scrolled into an older stored window the page
 // stays on disk and only the summary follows it.
 func (st *chatStore) applyLatestMessages(roomID string, incoming []network.ChatMessage, total int, animateNew bool) {
+	incoming = st.decryptChatMessages(roomID, incoming)
 	st.persistMessages(roomID, incoming)
 	if st.db != nil {
 		if _, loaded := st.window[roomID]; !loaded || st.window[roomID].newer {
@@ -2053,6 +2063,7 @@ func (st *chatStore) applyLatestMessages(roomID string, incoming []network.ChatM
 // applyLiveMessages folds a single arriving or confirmed message into the
 // room. Unloaded rooms and older stored windows keep it on disk only.
 func (st *chatStore) applyLiveMessages(roomID string, incoming []network.ChatMessage, animateNew bool) {
+	incoming = st.decryptChatMessages(roomID, incoming)
 	st.persistMessages(roomID, incoming)
 	if st.db != nil {
 		if _, loaded := st.window[roomID]; !loaded || st.window[roomID].newer {
@@ -2077,6 +2088,7 @@ func (st *chatStore) applyLiveMessages(roomID string, incoming []network.ChatMes
 // sliding the newest tail back out to SQLite when the window grows past its
 // cap.
 func (st *chatStore) applyOlderPage(roomID string, older []network.ChatMessage, total int) {
+	older = st.decryptChatMessages(roomID, older)
 	st.persistMessages(roomID, older)
 	entries := st.messagesByRoom.Peek()[roomID]
 	if st.db != nil {
@@ -2765,14 +2777,27 @@ func (st *chatStore) dispatchSend(roomID, nonce, text string, replyID *string, a
 		}
 		if err == nil {
 			if st.rich != nil {
-				sent, err = st.rich.SendChatMessageWithOptions(st.ctx, roomID, network.SendChatMessageRequest{
+				req := network.SendChatMessageRequest{
 					Content:          text,
 					ClientMessageID:  nonce,
 					Nonce:            nonce,
 					RepliedMessageID: replyID,
 					AttachmentsID:    ids,
 					Embeds:           embeds,
-				})
+				}
+				if encMeta, encErr := st.encryptOutgoingChat(st.ctx, roomID, text); encErr != nil {
+					err = encErr
+				} else if encMeta != nil {
+					req.Content = ""
+					req.Embeds = nil
+					req.EncryptionMeta = encMeta
+				}
+				if err == nil {
+					sent, err = st.rich.SendChatMessageWithOptions(st.ctx, roomID, req)
+					if err == nil && req.EncryptionMeta != nil && strings.TrimSpace(sent.Content) == "" {
+						sent.Content = text
+					}
+				}
 			} else if len(ids) > 0 || len(embeds) > 0 {
 				err = errors.New("this connection cannot attach files or embeds")
 			} else {
