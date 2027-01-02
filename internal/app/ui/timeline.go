@@ -437,6 +437,7 @@ func (t *timeline) featuredSection(posts []network.Post, replyPreviews *replyPre
 					Gap:       12,
 					PaddingX:  12,
 					PaddingY:  2,
+					Align:     s.Start,
 					Extent:    28,
 					Step:      332,
 					Color:     iui.CardBg,
@@ -447,7 +448,7 @@ func (t *timeline) featuredSection(posts []network.Post, replyPreviews *replyPre
 							t.owner.featuredPostCard(fp, replyPreviews)
 						}
 					},
-				})
+				}).Style(s.Of(s.MaxHeight(480)))
 			})
 		})
 	})

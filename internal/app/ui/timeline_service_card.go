@@ -294,6 +294,7 @@ func (t *timeline) serviceEventCard(svc *timelineServiceEvent) {
 				Gap:       10,
 				PaddingX:  0,
 				PaddingY:  2,
+				Align:     s.Start,
 				Extent:    28,
 				Step:      302,
 				Color:     iui.CardBg,
