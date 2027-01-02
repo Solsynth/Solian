@@ -1422,8 +1422,11 @@ func (a *App) chatMessageBubbleStore(
 					if (isOwn && !m.IsDeleted() && st.rich != nil) || entry.state == chatStateFailed {
 						menu.Item(locales.ChatDelete()).OnClick(func() { st.deleteMessage(roomID, entry) })
 					}
+					menu.Separator()
+					menu.EditItems()
 				})
 
+				bubble.Selectable()
 				bubble.Children(func() {
 					ui.DynamicOnFunc(
 						func() struct {

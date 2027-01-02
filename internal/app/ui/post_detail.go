@@ -404,7 +404,12 @@ func (a *App) postDetailCard(p network.Post, now time.Time, embedded bool) {
 		s.Radius(iui.RadiusCard), s.Background(bg),
 		s.Font(iui.FontSans), s.TextColor(iui.BaseContent),
 	)).Role(ui.RoleArticle).Label(locales.PostDetailBy(p.Publisher.DisplayName()))
-	card.ContextMenu(func(m *ui.Menu) { a.postMenuItems(m, p) })
+	card.ContextMenu(func(m *ui.Menu) {
+		a.postMenuItems(m, p)
+		m.Separator()
+		m.EditItems()
+	})
+	card.Selectable()
 	card.Children(func() {
 		if p.RepliedPost != nil || p.RepliedGone {
 			a.referencedReplySection(p, now)
