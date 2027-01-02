@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"math"
 	"reflect"
 	"slices"
 	"sort"
@@ -312,6 +313,10 @@ type chatStore struct {
 	sendMorphTags      map[string]map[string]chatSendMorphTag
 	stickToBottomUntil time.Time
 	lastStickMaxY      float32
+	// pendingBottomScroll blocks scroll-up paging while a scroll to the end
+	// settles; bottomScrollHold counts the layout frames the guard outlives.
+	pendingBottomScroll bool
+	bottomScrollHold    int
 
 	seenUnreadIDs    *boundedIDSet
 	lastTypingSentAt time.Time
@@ -1728,7 +1733,7 @@ func (st *chatStore) selectRoom(roomID string) {
 		st.syncing.Set(false)
 	}
 
-	if fresh && prev != roomID {
+	if prev != roomID {
 		st.scrollToBottom(false)
 	}
 
@@ -2500,18 +2505,6 @@ func (st *chatStore) unloadAllWindows() {
 	st.windowRev.Set(map[string]int{})
 }
 
-// windowHasOlder reports whether older history can be paged in, from SQLite
-// or from the server.
-func (st *chatStore) windowHasOlder(roomID string) bool {
-	if st == nil {
-		return false
-	}
-	if st.db != nil && st.window[roomID].older {
-		return true
-	}
-	return st.hasMoreOlder.Peek()[roomID]
-}
-
 // windowHasNewer reports whether newer stored messages sit below the window.
 func (st *chatStore) windowHasNewer(roomID string) bool {
 	return st != nil && st.db != nil && st.window[roomID].newer
@@ -3158,10 +3151,11 @@ func (st *chatStore) messageSendMorphTag(roomID, stableKey string) (chatSendMorp
 }
 
 func (st *chatStore) scrollToBottom(animated bool) {
-	maxY := st.msgScroll.MaxY()
-	if maxY <= 0 {
-		maxY = 1e6
-	}
+	// Ask for the end rather than today's MaxY: the content that is about to
+	// show (new room, fresh messages, a taller composer spacer) lays out after
+	// this call, and ScrollTo clamps to that layout's end.
+	st.pendingBottomScroll = true
+	st.bottomScrollHold = 2
 	if animated {
 		// Track expanding new-message rows for the duration of their enter
 		// collapse and bouncy spring settle (~720ms).
@@ -3171,10 +3165,10 @@ func (st *chatStore) scrollToBottom(animated bool) {
 		}
 		st.stickToBottomUntil = now.Add(720 * time.Millisecond)
 		st.lastStickMaxY = st.msgScroll.MaxY()
-		st.msgScroll.ScrollTo(0, maxY, ui.Animation{Duration: 260 * time.Millisecond, Ease: ui.CubicBezier(0.25, 1, 0.5, 1)})
+		st.msgScroll.ScrollTo(0, math.MaxFloat32, ui.Animation{Duration: 260 * time.Millisecond, Ease: ui.CubicBezier(0.25, 1, 0.5, 1)})
 	} else {
 		st.stickToBottomUntil = time.Time{}
-		st.msgScroll.ScrollTo(0, maxY)
+		st.msgScroll.ScrollTo(0, math.MaxFloat32)
 	}
 }
 

@@ -690,7 +690,7 @@ func (a *App) chatRoomPane(st *chatStore, showBack bool) {
 								}
 								return hasOlder && len(entries) > 0 && !st.loadingOlder.Get() &&
 									!st.olderAnchorPending && !st.jumpLoading &&
-									st.pendingJump.Peek() == ""
+									st.pendingJump.Peek() == "" && !st.pendingBottomScroll
 							},
 							st.loadingOlder.Get,
 							func() int { return st.windowRev.Get()[roomID] },
@@ -947,6 +947,13 @@ func (a *App) chatRoomPane(st *chatStore, showBack bool) {
 						st.revealMessage(st.activeRoomID.Peek(), id)
 						return
 					}
+					if st.pendingBottomScroll {
+						if st.bottomScrollHold > 0 {
+							st.bottomScrollHold--
+						} else {
+							st.pendingBottomScroll = false
+						}
+					}
 					if st.olderAnchorPending {
 						st.olderAnchorPending = false
 						if el, ok := st.messageEls[st.olderAnchorID]; ok && el.Valid() {
@@ -955,6 +962,11 @@ func (a *App) chatRoomPane(st *chatStore, showBack bool) {
 							}
 						}
 						st.olderAnchorID = ""
+						// AutoLoad holds off while the anchor settles; re-evaluate
+						// now so a still-short window keeps paging.
+						if id := st.activeRoomID.Peek(); id != "" {
+							st.bumpWindowRev(id)
+						}
 					}
 					if !st.stickToBottomUntil.IsZero() {
 						now := c.Now()
@@ -1056,7 +1068,7 @@ func (a *App) chatRoomHeaderPill(st *chatStore, room network.ChatRoom, roomTitle
 			}, func() {
 				ui.Row().Style(s.Of(
 					s.Direction(s.Horizontal), s.Height(iui.PillBarHeight),
-					s.Padding(0, 16, 0, 14), s.Gap(10), s.Align(s.Center),
+					s.Padding(0, 14, 0, 20), s.Gap(10), s.Align(s.Center),
 				)).Children(func() {
 					if showBack {
 						back := ui.ButtonBase().Label(locales.Back()).Style(s.Of(
