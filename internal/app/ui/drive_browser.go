@@ -484,54 +484,53 @@ func (a *App) driveBrowserPage(wide func() bool) {
 					})
 				})
 
-				sv := iui.ScrollView(iui.ScrollOptions{Extent: 28, Color: iui.Base100}, func() {
-					ui.Column().Style(s.Of(s.Width(s.Fill), s.Padding(4, 0, 28, 0), s.Gap(8))).Children(func() {
-						ui.Dynamic(func() {
-							switch {
-							case loading.Get():
-								iui.LoadingSkeleton(iui.SkeletonOptions{Variant: iui.SkeletonFeed, Rows: 4})
-							case errMsg.Get() != "":
-								iui.EmptyState(iui.EmptyStateOptions{
-									Icon:  iui.GlyphIcon(icons.MaterialWarning),
-									Title: locales.FailedLoad(),
-									Body:  errMsg.Get(),
-									Action: func() {
-										iui.ButtonPrimary(locales.Retry(), iui.ButtonOptions{
-											Size:    iui.SizeSmall,
-											OnClick: func() { fetch(true) },
-										})
-									},
+				ui.Dynamic(func() {
+					switch {
+					case loading.Get():
+						iui.LoadingSkeleton(iui.SkeletonOptions{Variant: iui.SkeletonFeed, Rows: 4})
+					case errMsg.Get() != "":
+						iui.EmptyState(iui.EmptyStateOptions{
+							Icon:  iui.GlyphIcon(icons.MaterialWarning),
+							Title: locales.FailedLoad(),
+							Body:  errMsg.Get(),
+							Action: func() {
+								iui.ButtonPrimary(locales.Retry(), iui.ButtonOptions{
+									Size:    iui.SizeSmall,
+									OnClick: func() { fetch(true) },
 								})
-							case len(items.Get()) == 0:
-								iui.EmptyState(iui.EmptyStateOptions{
-									Icon:  iui.GlyphIcon(icons.MaterialFolder),
-									Title: driveText("noFiles"),
-									Body:  driveText("noFilesHint"),
-									Action: func() {
-										iui.Button(locales.Refresh(), iui.ButtonOptions{
-											Size:    iui.SizeSmall,
-											OnClick: func() { fetch(true) },
-										})
-									},
-								})
-							default:
-								now := c.Now()
-								locale := c.Locale()
-								for _, item := range items.Get() {
-									f := item
-									var onOpen func()
-									if f.IsDirectory() {
-										onOpen = func() { openFolder(f) }
-									} else {
-										onOpen = func() { a.openFileDetail(f.ID) }
-									}
-									a.driveFileRow(locale, now, f, onOpen)
-								}
-							}
+							},
 						})
-					})
+					case len(items.Get()) == 0:
+						iui.EmptyState(iui.EmptyStateOptions{
+							Icon:  iui.GlyphIcon(icons.MaterialFolder),
+							Title: driveText("noFiles"),
+							Body:  driveText("noFilesHint"),
+							Action: func() {
+								iui.Button(locales.Refresh(), iui.ButtonOptions{
+									Size:    iui.SizeSmall,
+									OnClick: func() { fetch(true) },
+								})
+							},
+						})
+					default:
+						now := c.Now()
+						locale := c.Locale()
+						sv, _ := iui.VirtualScrollView(items, func(f network.DriveFile) string { return f.ID }, func(f network.DriveFile, _ ui.ListRow) {
+							var onOpen func()
+							if f.IsDirectory() {
+								onOpen = func() { openFolder(f) }
+							} else {
+								onOpen = func() { a.openFileDetail(f.ID) }
+							}
+							a.driveFileRow(locale, now, f, onOpen)
+						}, iui.VirtualScrollOptions[network.DriveFile, string]{
+							ScrollOptions: iui.ScrollOptions{Extent: 28, Color: iui.Base100},
+							Gap:           8,
+							Padding:       s.Padding(4, 0, 28, 0),
+						})
+						sv.Style(s.Of(s.Grow(1), s.MinHeight(0)))
+					}
 				})
-				sv.Style(s.Of(s.Grow(1), s.MinHeight(0)))
 			})
 		})
 	})

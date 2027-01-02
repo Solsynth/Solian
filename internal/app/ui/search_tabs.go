@@ -413,8 +413,7 @@ func (sc *searchContext) postsTab() {
 								})
 								return
 							}
-							list := posts.Get()
-							if len(list) == 0 {
+							if len(posts.Get()) == 0 {
 								iui.EmptyState(iui.EmptyStateOptions{
 									Icon:  iui.GlyphIcon(icons.MaterialSearchOff),
 									Title: locales.SearchNoResults(),
@@ -422,9 +421,11 @@ func (sc *searchContext) postsTab() {
 								})
 								return
 							}
-							for _, p := range list {
+							ui.List(posts, func(p network.Post) string { return p.ID }, func(p network.Post, _ ui.ListRow) {
 								a.postCard(p, nil)
-							}
+							}).MadeWhileShown(func(network.Post) bool { return true }).Style(s.Of(
+								s.Width(s.Fill), s.Gap(12),
+							))
 						})
 
 						autoLoadMore(
@@ -992,8 +993,7 @@ func (sc *searchContext) realmsTab() {
 							})
 							return
 						}
-						list := realms.Get()
-						if len(list) == 0 {
+						if len(realms.Get()) == 0 {
 							iui.EmptyState(iui.EmptyStateOptions{
 								Icon:  iui.GlyphIcon(icons.MaterialSearchOff),
 								Title: locales.SearchNoResults(),
@@ -1005,9 +1005,11 @@ func (sc *searchContext) realmsTab() {
 							s.Width(s.Fill), s.Gap(10),
 							iui.ContentMotion, s.Enter(s.Opacity(0), s.Y(6)),
 						)).Children(func() {
-							for _, r := range list {
+							ui.List(realms, func(r network.Realm) string { return r.ID }, func(r network.Realm, _ ui.ListRow) {
 								a.realmCard(r)
-							}
+							}).MadeWhileShown(func(network.Realm) bool { return true }).Style(s.Of(
+								s.Width(s.Fill), s.Gap(10),
+							))
 						})
 					})
 
@@ -1347,19 +1349,10 @@ func (sc *searchContext) messagesTab() {
 								))
 								for _, row := range flattenChatSearchRows(groups.Get()) {
 									r := row
-									wrap := ui.ButtonBase().Label(r.msg.Content).Style(s.Of(
-										s.Width(s.Fill), s.Radius(iui.RadiusCard),
-										s.Background(s.Transparent),
-										s.Hover(s.Opacity(0.92)),
-										iui.ButtonMotion,
-									))
-									wrap.OnClick(func() {
+									a.chatSearchResultRow(c, r, myID, func() {
 										if r.room.ID != "" {
 											a.openChatRoom(r.room.ID)
 										}
-									})
-									wrap.Children(func() {
-										a.chatSearchResultRow(c, r, myID)
 									})
 								}
 							}
