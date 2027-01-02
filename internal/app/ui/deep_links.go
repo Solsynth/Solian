@@ -164,7 +164,7 @@ func (a *App) applyDeepLink(raw string) bool {
 	case t.path == pathChat:
 		a.replaceRoute(pathChat)
 		return true
-	case t.path == "/wallet":
+	case t.path == "/wallet" || t.path == "/account/wallet":
 		a.replaceRoute(pathWallet)
 		return true
 	case t.path == "/login" || t.path == pathLogin:

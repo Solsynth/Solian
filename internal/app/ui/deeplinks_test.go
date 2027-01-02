@@ -86,6 +86,12 @@ func TestOpenDeepLinkRoutesNativeDestinations(t *testing.T) {
 		return app.nav.Router.Path() == pathDashboard
 	})
 
+	// The wallet's old nested web path still opens the standalone wallet page.
+	app.OpenDeepLink("https://solian.app/account/wallet")
+	pumpUntil(t, tt, "wallet deep link", func() bool {
+		return app.nav.Router.Path() == pathWallet && !tt.HasText(locales.PageNotFound())
+	})
+
 	app.OpenDeepLink("solian://notifications")
 	pumpUntil(t, tt, "notifications deep link", func() bool {
 		return app.notices.dialogOpen.Get()

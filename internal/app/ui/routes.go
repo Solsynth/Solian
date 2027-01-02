@@ -44,7 +44,7 @@ const (
 	pathAffiliations        = "/account/me/affiliations"
 	pathRelationships       = "/account/relationships"
 	pathStickers            = "/account/stickers"
-	pathWallet              = "/account/wallet"
+	pathWallet              = "/wallet"
 	pathAuthFactors         = "/account/me/security/factors"
 	pathAuthDevices         = "/account/me/security/devices"
 	pathAuthSessions        = "/account/me/security/sessions"
@@ -214,8 +214,6 @@ func pathInAccountSection(path string) bool {
 	switch path {
 	case pathAccountHub, pathLogin, pathCreateAccount:
 		return true
-	case pathWallet:
-		return false
 	}
 	if strings.HasPrefix(path, "/stargate/") {
 		return false
