@@ -256,6 +256,80 @@ func TestChatPinsPageErrorRetry(t *testing.T) {
 	})
 }
 
+type chatBannerPinsStub struct {
+	*richChatStub
+	pins []network.ChatMessagePin
+}
+
+func (s *chatBannerPinsStub) ListChatPins(ctx context.Context, roomID string, includeExpired bool) ([]network.ChatMessagePin, error) {
+	if roomID != "r-dev" {
+		return nil, nil
+	}
+	return append([]network.ChatMessagePin(nil), s.pins...), nil
+}
+func (s *chatBannerPinsStub) PinChatMessage(ctx context.Context, roomID, messageID string, expiresAt *time.Time) (network.ChatMessagePin, error) {
+	return network.ChatMessagePin{ID: "pin-new", MessageID: messageID, ChatRoomID: roomID}, nil
+}
+func (s *chatBannerPinsStub) UnpinChatMessage(ctx context.Context, roomID, pinID string) error {
+	return nil
+}
+func (s *chatBannerPinsStub) GetChatMessage(ctx context.Context, roomID, messageID string) (network.ChatMessage, error) {
+	return network.ChatMessage{}, nil
+}
+
+func TestChatRoomPinnedBannerShowsBelowHeaderAndCycles(t *testing.T) {
+	now := time.Date(2026, 12, 31, 14, 20, 0, 0, time.UTC)
+	alice := &network.ChatMember{
+		ID: "mem-alice", AccountID: "u-alice", Nick: "Alice",
+		Account: &network.Account{ID: "u-alice", Name: "alice", Nick: "Alice"},
+	}
+	stub := &chatBannerPinsStub{
+		richChatStub: sampleRichChatStub(),
+		pins: []network.ChatMessagePin{
+			{
+				ID: "pin-1", MessageID: "m-1", ChatRoomID: "r-dev",
+				Message: &network.ChatMessage{
+					ID: "m-1", ChatRoomID: "r-dev", Content: "Release checklist",
+					SenderID: alice.ID, Sender: alice, CreatedAt: now.Add(-10 * time.Minute),
+				},
+			},
+			{
+				ID: "pin-2", MessageID: "m-2", ChatRoomID: "r-dev",
+				Message: &network.ChatMessage{
+					ID: "m-2", ChatRoomID: "r-dev", Content: "Second pinned note",
+					SenderID: alice.ID, Sender: alice, CreatedAt: now.Add(-5 * time.Minute),
+				},
+			},
+		},
+	}
+	a := NewApp(stub, "https://api.solian.app")
+	a.session.Token = "test-tok"
+	a.replaceRoute(chatRoomPath("r-dev"))
+
+	tt := ui.NewTesterWith(a.View, 1280, 800, ui.TesterOptions{Now: now, Dark: true})
+	defer tt.Close()
+
+	pumpUntil(t, tt, "pinned banner visible", func() bool {
+		return tt.HasText("Release checklist") && tt.HasText("1/2")
+	})
+
+	header, okHeader := tt.Find("Solar Dev")
+	banner, okBanner := tt.Find("Release checklist")
+	if !okHeader || !okBanner {
+		t.Fatalf("expected header (%v) and pinned banner (%v) bounds", okHeader, okBanner)
+	}
+	if banner.Y <= header.Y {
+		t.Fatalf("pinned banner (y=%v) should sit below header (y=%v)", banner.Y, header.Y)
+	}
+
+	if err := tt.Click("Alice: Release checklist"); err != nil {
+		t.Fatalf("click pinned banner: %v", err)
+	}
+	pumpUntil(t, tt, "banner cycles to second pin", func() bool {
+		return tt.HasText("Second pinned note") && tt.HasText("2/2")
+	})
+}
+
 func TestChatThreadPageRootRepliesOrderAndComposer(t *testing.T) {
 	src := newChatPinsThreadsStub()
 	base := time.Date(2027, 1, 1, 10, 0, 0, 0, time.UTC)

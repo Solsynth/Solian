@@ -132,6 +132,49 @@ func onlineFriendForRoom(room network.ChatRoom, myID string, online map[string]n
 	return network.FriendOverviewItem{}, false
 }
 
+// onlineMemberInRoom reports whether accountID currently shows online in
+// room: the members/online list for group rooms, or the peer's direct message
+// status with the friend overview as fallback for a 1:1 room.
+func onlineMemberInRoom(st *chatStore, room network.ChatRoom, myID, accountID string) bool {
+	if accountID == "" {
+		return false
+	}
+	online, hasOnline := st.onlineByRoom.Get()[room.ID]
+	for _, acc := range online.OnlineAccounts {
+		if acc.ID == accountID {
+			return true
+		}
+	}
+	if !room.IsDirect() || accountID == myID {
+		return false
+	}
+	if hasOnline {
+		if ds := online.DirectMessageStatus; ds != nil && ds.IsOnline && !ds.IsInvisible &&
+			(ds.AccountID == "" || ds.AccountID == accountID) {
+			return true
+		}
+	}
+	if f, ok := onlineFriendForRoom(room, myID, st.onlineFriends.Get()); ok && f.Account.ID == accountID {
+		return true
+	}
+	return false
+}
+
+// chatMemberAvatar draws a message sender's avatar with the online dot when
+// the member is currently online in the room.
+func (a *App) chatMemberAvatar(st *chatStore, room network.ChatRoom, myID, accountID, name string, pic *network.File, px float32) {
+	url := chatFileURL(a.session.Server, pic)
+	if !onlineMemberInRoom(st, room, myID, accountID) {
+		remoteAvatar(name, url, iui.AvatarOptions{SizePx: px})
+		return
+	}
+	iui.AvatarWithStatus(func() {
+		remoteAvatar(name, url, iui.AvatarOptions{SizePx: px})
+	}, iui.AvatarStatusOptions{
+		Size: px, Color: iui.Online, BadgeSize: 10, Right: -1, Bottom: -1,
+	})
+}
+
 func (a *App) chatPinnedStrip(
 	st *chatStore,
 	pinned []network.ChatRoom,
@@ -548,10 +591,18 @@ func (a *App) chatRoomPane(st *chatStore, showBack bool) {
 		return ""
 	}, func(roomID string) {
 		if roomID == "" {
-			ui.Box().Style(s.Of(
+			emptyStyle := []s.Attr{
 				s.Width(s.Fill), s.Height(s.Fill), s.Align(s.Center), s.Justify(s.Center),
 				s.Padding(24),
-			)).Children(func() {
+			}
+			if !showBack {
+				emptyStyle = append(emptyStyle,
+					s.Radius(iui.RadiusCard, iui.RadiusCard, 0, 0),
+					s.Background(a.glassCanvas()),
+					s.Overflow(s.Clip),
+				)
+			}
+			ui.Box().Style(s.Of(emptyStyle...)).Children(func() {
 				ui.Column().Style(s.Of(
 					s.Align(s.Center), s.Gap(14), s.MaxWidth(320),
 				)).Children(func() {
@@ -597,11 +648,19 @@ func (a *App) chatRoomPane(st *chatStore, showBack bool) {
 			Width:      304,
 			Wide:       func() bool { return c.Size().Get().Width >= 1040 },
 			Background: a.glassColor(iui.Base200, glassBase200Alpha),
-			Flush:      true,
+			Gap:        8,
 		}, func() {
-			pane := ui.Box().Style(s.Of(
+			paneStyle := []s.Attr{
 				s.Width(s.Fill), s.Height(s.Fill), s.MinHeight(0),
-			))
+			}
+			if !showBack {
+				paneStyle = append(paneStyle,
+					s.Radius(iui.RadiusCard, iui.RadiusCard, 0, 0),
+					s.Background(a.glassCanvas()),
+					s.Overflow(s.Clip),
+				)
+			}
+			pane := ui.Box().Style(s.Of(paneStyle...))
 			pane.Children(func() {
 				// 1. Scrollable message timeline behind the floating header and composer pills.
 				sv := iui.ScrollView(iui.ScrollOptions{
@@ -610,8 +669,13 @@ func (a *App) chatRoomPane(st *chatStore, showBack bool) {
 					Color:  a.glassColor(iui.ChatCanvasBg, glassCanvasAlpha),
 				}, func() {
 					ui.Column().Style(s.Of(s.Width(s.Fill), s.Padding(0, 14))).Children(func() {
-						// Top spacer for the floating RoomAppBar pill.
-						ui.Box().Style(s.Height(70))
+						// Top spacer for the floating RoomAppBar pill (and optional pinned banner).
+						ui.Box().Style(s.Of(s.Height(func() float32 {
+							if len(st.pinsByRoom.Get()[room.ID]) > 0 {
+								return 124
+							}
+							return 70
+						})))
 
 						roomID := room.ID
 						autoLoadOlder(
@@ -755,7 +819,7 @@ func (a *App) chatRoomPane(st *chatStore, showBack bool) {
 														s.Position(s.Sticky), s.Top(chatStickyAvatarTop),
 													))
 													box.Children(func() {
-														remoteAvatar(name, chatFileURL(a.session.Server, pic), iui.AvatarOptions{Size: iui.AvatarMd})
+														a.chatMemberAvatar(st, *room, myID, m.SenderAccountID(), name, pic, chatBubbleAvatarSz)
 													})
 												})
 											})
@@ -891,13 +955,26 @@ func (a *App) chatRoomPane(st *chatStore, showBack bool) {
 					}
 				})
 
-				// 2. Floating full-width RoomAppBar pill at top (exact match of Solian).
+				// 2. Floating split RoomAppBar at top: room identity on the
+				// left and actions on the right, with pinned message and
+				// active-call banners stacked cleanly underneath.
 				a.chatRoomHeaderPill(st, *room, roomTitle, myID, showBack)
-				a.chatCallRoomBanner(room.ID)
+				ui.Show(func() bool { return st.searchOpen.Get() }, func() {
+					a.chatRoomSearch(st, room.ID, roomTitle, myID)
+				})
+				ui.Show(func() bool { return !st.searchOpen.Get() }, func() {
+					ui.Column().Style(s.Of(
+						s.Position(s.Absolute), s.Top(70), s.Left(12), s.Right(12),
+						s.ZIndex(35), s.Gap(6),
+					)).PassThrough(true).Children(func() {
+						a.chatRoomPinnedBanner(st, room.ID)
+						a.chatCallBannerContent(room.ID)
+					})
+				})
 
 				// 3. Floating "Jump to latest" button when scrolled up.
 				ui.Show(func() bool {
-					return st.msgScroll.MaxY()-st.msgScroll.Y() > 160
+					return !st.searchOpen.Get() && st.msgScroll.MaxY()-st.msgScroll.Y() > 160
 				}, func() {
 					fab := ui.ButtonBase().Label(locales.ChatJumpToLatest()).Style(s.Of(
 						s.Position(s.Absolute), s.Right(18),
@@ -923,8 +1000,11 @@ func (a *App) chatRoomPane(st *chatStore, showBack bool) {
 					})
 				})
 
-				// 4. Floating full-width PillSurface composer at bottom.
-				a.chatComposerPill(st, room.ID, roomTitle, room.EncryptionMode > 0)
+				// 4. Floating PillSurface composer at bottom, hidden while
+				// the in-room search results occupy the content area.
+				ui.Show(func() bool { return !st.searchOpen.Get() }, func() {
+					a.chatComposerPill(st, room.ID, roomTitle, room.EncryptionMode > 0)
+				})
 			})
 		}, func() {
 			ui.Dynamic(func() {
@@ -943,119 +1023,149 @@ func (a *App) chatRoomHeaderPill(st *chatStore, room network.ChatRoom, roomTitle
 		s.Position(s.Absolute), s.Top(12), s.Left(12), s.Right(12), s.ZIndex(40),
 	)).PassThrough(true)
 	host.Children(func() {
-		iui.PillBar(iui.PillBarOptions{
-			Loading:      func() bool { return st.syncing.Get() || st.loadingMessages.Get() },
-			LoadingLabel: locales.ChatSyncing(),
-		}, func() {
-			if showBack {
-				back := ui.ButtonBase().Label(locales.Back()).Style(s.Of(
-					s.Width(36), s.Height(36), s.Radius(iui.RadiusCapsule), s.NoShrink(true),
-					s.Align(s.Center), s.Justify(s.Center),
-					s.Background(s.Transparent), s.TextColor(iui.BaseContent),
-					s.Hover(s.Background(iui.PillBg)),
-					iui.ButtonMotion,
-				))
-				back.OnClick(func() {
-					if a.nav.Router.CanGoBack() {
-						a.popRoute()
-						return
-					}
-					st.selectRoom("")
-					a.replaceRoute(pathChat)
-				})
-				back.Children(func() {
-					iui.GlyphIcon(icons.MaterialChevronLeft).Element(22).Style(s.Of(s.Width(22), s.Height(22)))
-				})
-			}
-
-			// Room identity display: avatar, title and subtitle.
-			ui.Row().Style(s.Of(
-				s.Direction(s.Horizontal), s.Grow(1), s.MinWidth(0), s.Height(40),
-				s.Padding(0, 8, 0, 2), s.Gap(12), s.Align(s.Center),
-			)).Children(func() {
-				_, isOnline := onlineFriendForRoom(room, myID, st.onlineFriends.Get())
-				a.chatRoomAvatarPx(room, myID, 36, false, isOnline)
-
-				ui.Column().Style(s.Of(s.Grow(1), s.MinWidth(0))).Children(func() {
-					ui.Row().Style(s.Of(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(5))).Children(func() {
-						ui.Text(roomTitle).Style(s.Of(
-							s.Font(iui.FontSans), s.FontSize(15), s.FontWeight(s.Semibold),
-							s.LineHeight(1.2), s.TextColor(iui.BaseContent), s.SingleLine(true),
+		ui.Row().Style(s.Of(
+			s.Direction(s.Horizontal), s.Width(s.Fill), s.Height(iui.PillBarHeight),
+			s.Align(s.Center), s.Gap(8),
+		)).Children(func() {
+			// Left piece: room identity capsule hugging its avatar, title and
+			// status instead of stretching across the header.
+			left := iui.PillSurface(iui.PillSurfaceOptions{
+				Radius:       iui.RadiusCapsule,
+				Loading:      func() bool { return st.syncing.Get() || st.loadingMessages.Get() },
+				LoadingLabel: locales.ChatSyncing(),
+			}, func() {
+				ui.Row().Style(s.Of(
+					s.Direction(s.Horizontal), s.Height(iui.PillBarHeight),
+					s.Padding(0, 14), s.Gap(10), s.Align(s.Center),
+				)).Children(func() {
+					if showBack {
+						back := ui.ButtonBase().Label(locales.Back()).Style(s.Of(
+							s.Width(36), s.Height(36), s.Radius(iui.RadiusCapsule), s.NoShrink(true),
+							s.Align(s.Center), s.Justify(s.Center),
+							s.Background(s.Transparent), s.TextColor(iui.BaseContent),
+							s.Hover(s.Background(iui.PillBg)),
+							iui.ButtonMotion,
 						))
-						if room.EncryptionMode != 0 {
-							iui.GlyphIcon(icons.MaterialLock).Element(13).Style(s.Of(s.Width(13), s.Height(13), s.TextColor(iui.Faint), s.NoShrink(true)))
-						}
-					})
+						back.OnClick(func() {
+							if a.nav.Router.CanGoBack() {
+								a.popRoute()
+								return
+							}
+							st.selectRoom("")
+							a.replaceRoute(pathChat)
+						})
+						back.Children(func() {
+							iui.GlyphIcon(icons.MaterialChevronLeft).Element(22).Style(s.Of(s.Width(22), s.Height(22)))
+						})
+					}
 
-					ui.Dynamic(func() {
-						subtitle, onlineDot := chatRoomHeaderSubtitle(st, room, myID)
-						weakMode := st.wsEnabled && st.wsState.Get() != network.WSStateConnected
-						if subtitle == "" && !weakMode {
-							return
-						}
-						ui.Row().Style(s.Of(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(6))).Children(func() {
-							if weakMode {
-								ui.Box().Style(s.Of(
-									s.Padding(1, 6), s.NoShrink(true),
-									s.Radius(iui.RadiusCapsule),
-									s.Background(iui.WarningTint),
-								)).Children(func() {
-									ui.Text(locales.WsWeakConnection()).Style(s.Of(
-										s.Font(iui.FontSans), s.FontSize(10), s.FontWeight(s.Semibold),
-										s.TextColor(iui.BaseContent),
-									))
+					ui.Row().Style(s.Of(
+						s.Direction(s.Horizontal), s.MinWidth(0), s.Height(40),
+						s.Gap(12), s.Align(s.Center),
+					)).Children(func() {
+						_, isOnline := onlineFriendForRoom(room, myID, st.onlineFriends.Get())
+						a.chatRoomAvatarPx(room, myID, 36, false, isOnline)
+
+						ui.Column().Style(s.Of(s.MinWidth(0))).Children(func() {
+							ui.Row().Style(s.Of(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(5))).Children(func() {
+								ui.Text(roomTitle).Style(s.Of(
+									s.Font(iui.FontSans), s.FontSize(15), s.FontWeight(s.Semibold),
+									s.LineHeight(1.2), s.TextColor(iui.BaseContent), s.SingleLine(true),
+								))
+								if room.EncryptionMode != 0 {
+									iui.GlyphIcon(icons.MaterialLock).Element(13).Style(s.Of(s.Width(13), s.Height(13), s.TextColor(iui.Faint), s.NoShrink(true)))
+								}
+							})
+
+							ui.Dynamic(func() {
+								subtitle, onlineDot := chatRoomHeaderSubtitle(st, room, myID)
+								weakMode := st.wsEnabled && st.wsState.Get() != network.WSStateConnected
+								if subtitle == "" && !weakMode {
+									return
+								}
+								ui.Row().Style(s.Of(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(6))).Children(func() {
+									if weakMode {
+										ui.Box().Style(s.Of(
+											s.Padding(1, 6), s.NoShrink(true),
+											s.Radius(iui.RadiusCapsule),
+											s.Background(iui.WarningTint),
+										)).Children(func() {
+											ui.Text(locales.WsWeakConnection()).Style(s.Of(
+												s.Font(iui.FontSans), s.FontSize(10), s.FontWeight(s.Semibold),
+												s.TextColor(iui.BaseContent),
+											))
+										})
+									}
+									if onlineDot {
+										ui.Box().Style(s.Of(
+											s.Width(6), s.Height(6), s.NoShrink(true),
+											s.Radius(iui.RadiusCapsule), s.Background(iui.Online),
+										))
+									}
+									if subtitle != "" {
+										ui.Text(subtitle).Style(s.Of(
+											s.Font(iui.FontSans), s.FontSize(11), s.TextColor(iui.Dim), s.SingleLine(true),
+										))
+									}
 								})
-							}
-							if onlineDot {
-								ui.Box().Style(s.Of(
-									s.Width(6), s.Height(6), s.NoShrink(true),
-									s.Radius(iui.RadiusCapsule), s.Background(iui.Online),
-								))
-							}
-							if subtitle != "" {
-								ui.Text(subtitle).Style(s.Of(
-									s.Font(iui.FontSans), s.FontSize(11), s.TextColor(iui.Dim), s.SingleLine(true),
-								))
-							}
+							})
 						})
 					})
 				})
 			})
+			left.Style(s.Of(s.Width(s.Fit), s.MinWidth(0), s.Height(iui.PillBarHeight)))
 
-			// Trailing icons inside the same full-width pill (matching Solian's
-			// _RoomPillAppBar: Call + More, keeping Search/Pins/Refresh in the menu).
-			ui.Row().Style(s.Of(
-				s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(2), s.NoShrink(true),
-			)).Children(func() {
-				action := func(label string, icon iui.Icon, onClick func()) {
-					btn := ui.ButtonBase().Label(label).Tooltip(label).
-						TooltipPlacement(ui.Placement{Side: ui.SideBottom, Align: s.Center, Offset: 6}).
-						Style(s.Of(
+			// Spacer keeps the actions capsule pinned to the right edge while
+			// the identity capsule takes only the width it needs.
+			ui.Box().Style(s.Of(s.Grow(1)))
+
+			// Right piece: actions capsule pinned to the far edge.
+			right := iui.PillSurface(iui.PillSurfaceOptions{
+				Radius: iui.RadiusCapsule,
+			}, func() {
+				ui.Row().Style(s.Of(
+					s.Direction(s.Horizontal), s.Height(iui.PillBarHeight), s.Padding(0, 8),
+					s.Align(s.Center), s.Gap(2),
+				)).Children(func() {
+					action := func(label string, icon iui.Icon, onClick func(), active func() bool) {
+						style := []s.Attr{
 							s.Width(34), s.Height(34), s.NoShrink(true), s.Radius(iui.RadiusCapsule),
 							s.Align(s.Center), s.Justify(s.Center),
 							s.Background(s.Transparent), s.TextColor(iui.BaseContent),
 							s.Hover(s.Background(iui.PillBg)),
 							s.Pressed(s.Background(iui.Base300)),
 							headerMotion,
-						))
-					btn.OnClick(onClick)
-					btn.Children(func() {
-						icon.Element(20).Style(s.Of(s.Width(20), s.Height(20)))
-					})
-				}
-				action(locales.ChatCallTitle(), iui.GlyphIcon(icons.MaterialCall), func() { a.openChatCall(room.ID) })
-				action(locales.ChatRoomInfo(), iui.GlyphIcon(icons.MaterialMoreVert), func() {
-					if st.infoOpen.Peek() {
+						}
+						if active != nil {
+							style = append(style, s.When(active, s.Background(iui.Primary.Alpha(0.14))))
+						}
+						btn := ui.ButtonBase().Label(label).Tooltip(label).
+							TooltipPlacement(ui.Placement{Side: ui.SideBottom, Align: s.Center, Offset: 6}).
+							Style(s.Of(style...))
+						btn.OnClick(onClick)
+						btn.Children(func() {
+							icon.Element(20).Style(s.Of(s.Width(20), s.Height(20)))
+						})
+					}
+					action(locales.ChatSearchTitle(), iui.GlyphIcon(icons.MaterialSearch), func() {
 						st.infoOpen.Set(false)
-						return
-					}
-					cur := room
-					if latest := st.roomByID(room.ID); latest != nil {
-						cur = *latest
-					}
-					a.openChatDetail(st, cur)
+						st.toggleRoomSearch(room.ID)
+					}, st.searchOpen.Get)
+					action(locales.ChatCallTitle(), iui.GlyphIcon(icons.MaterialCall), func() { a.openChatCall(room.ID) }, nil)
+					action(locales.ChatRoomInfo(), iui.GlyphIcon(icons.MaterialMoreVert), func() {
+						if st.infoOpen.Peek() {
+							st.infoOpen.Set(false)
+							return
+						}
+						cur := room
+						if latest := st.roomByID(room.ID); latest != nil {
+							cur = *latest
+						}
+						a.openChatDetail(st, cur)
+					}, nil)
 				})
 			})
+			right.Style(s.Of(s.NoShrink(true), s.Height(iui.PillBarHeight)))
 		})
 	})
 }
@@ -1255,26 +1365,6 @@ func (a *App) chatRoomInfoOverviewTab(st *chatStore, room network.ChatRoom, myID
 			Title:    locales.Refresh(),
 			Trailing: func() {},
 			OnClick:  func() { st.syncLatestMessages(room.ID) },
-		},
-	})
-
-	// Storage & organization.
-	iui.GroupedList([]iui.GroupedListItem{
-		{
-			Icon:  iui.GlyphIcon(icons.MaterialCloud),
-			Title: locales.SettingsChatRoomStorage(),
-			OnClick: func() {
-				st.infoOpen.Set(false)
-				a.openChatStorage()
-			},
-		},
-		{
-			Icon:  iui.GlyphIcon(icons.MaterialFolder),
-			Title: locales.ChatGroups(),
-			OnClick: func() {
-				st.infoOpen.Set(false)
-				a.openChatGroups()
-			},
 		},
 	})
 }
@@ -2426,7 +2516,7 @@ func (a *App) chatComposerCard(st *chatStore, roomID, roomTitle string, isE2EE b
 						}),
 					))
 
-					ui.TextInput(st.draft).
+					in := ui.TextInput(st.draft).
 						CaretGlide(iui.CaretGlideDuration).
 						Placeholder(locales.ChatMessageHint(roomTitle)).
 						OnChange(func() {
@@ -2439,13 +2529,18 @@ func (a *App) chatComposerCard(st *chatStore, roomID, roomTitle string, isE2EE b
 							if a.EnterToSend() {
 								st.submitComposer()
 							}
-						}).
-						Style(s.Of(
-							s.Width(s.Fill), s.Height(38),
-							s.Background(s.Transparent), s.BorderWidth(0),
-							s.Padding(8, 6),
-							s.Font(iui.FontSans), s.FontSize(14), s.TextColor(iui.BaseContent),
-						))
+						})
+					in.FocusRing(false)
+					in.Style(s.Of(
+						s.Width(s.Fill), s.Height(38),
+						s.Background(s.Transparent), s.BorderWidth(0),
+						s.Padding(8, 6),
+						s.Font(iui.FontSans), s.FontSize(14),
+						s.TextColor(iui.BaseContent),
+						s.CaretColor(iui.Primary), s.CaretWidth(iui.CaretWidth),
+						s.SelectionColor(iui.Primary.Alpha(0.30)),
+						s.PlaceholderColor(iui.Faint.Alpha(0.80)),
+					))
 				})
 
 				// Send button transitions from quiet icon to filled Primary circle when ready.

@@ -1349,7 +1349,7 @@ func (sc *searchContext) messagesTab() {
 								))
 								for _, row := range flattenChatSearchRows(groups.Get()) {
 									r := row
-									a.chatSearchResultRow(c, r, myID, func() {
+									a.chatSearchResultRow(c, r, myID, true, func() {
 										if r.room.ID != "" {
 											a.openChatRoom(r.room.ID)
 										}

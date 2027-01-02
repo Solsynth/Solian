@@ -262,6 +262,16 @@ func filterChatCallMembers(members []network.ChatMember, query string) []network
 // polls LightHouse's active-call summary; errors and the absence of an active
 // call hide the strip.
 func (a *App) chatCallRoomBanner(roomID string) {
+	host := ui.Box().Style(s.Of(
+		s.Position(s.Absolute), s.Top(70), s.Left(0), s.Right(0), s.ZIndex(35),
+		s.Align(s.Center),
+	)).PassThrough(true)
+	host.Children(func() {
+		a.chatCallBannerContent(roomID)
+	})
+}
+
+func (a *App) chatCallBannerContent(roomID string) {
 	roomID = strings.TrimSpace(roomID)
 	src, ok := a.session.Source.(ChatCallSource)
 	authed := strings.TrimSpace(a.session.Token) != "" || (ok && a.session.Source != nil && isStubSource(a.session.Source))
@@ -318,8 +328,7 @@ func (a *App) chatCallRoomBanner(roomID string) {
 			return
 		}
 		host := ui.Box().Style(s.Of(
-			s.Position(s.Absolute), s.Top(70), s.Left(0), s.Right(0), s.ZIndex(35),
-			s.Align(s.Center),
+			s.Width(s.Fill), s.Align(s.Center),
 		)).PassThrough(true)
 		host.Children(func() {
 			pill := ui.Row().Style(s.Of(

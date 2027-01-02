@@ -166,20 +166,15 @@ func (a *App) chatShell(r *ui.Route, wide func() bool, section func(*ui.Route, *
 					)).Children(func() {
 						a.chatSidebar(st)
 					})
-					// Right recessed canvas holding the active room or chat subpage.
+					// Right pane area: room routes draw their own top-rounded floating
+					// card(s) over the shared shell backdrop so the docked room info
+					// sidebar floats beside the timeline like the left room-list column.
 					ui.Box().Style(s.Of(
 						s.Grow(1), s.MinWidth(0), s.Height(s.Fill), s.MinHeight(0),
 						s.Padding(12, 8, 0, 8),
 					)).Children(func() {
-						ui.Box().Style(s.Of(
-							s.Width(s.Fill), s.Height(s.Fill), s.MinHeight(0),
-							s.Radius(iui.RadiusCard, iui.RadiusCard, 0, 0),
-							s.Background(a.glassCanvas()),
-							s.Overflow(s.Clip),
-						)).Children(func() {
-							r.View(func(in *ui.Route) {
-								a.pageBackdrop(a.glassCanvas(), func() { section(in, st, wide) })
-							})
+						r.View(func(in *ui.Route) {
+							section(in, st, wide)
 						})
 					})
 				})
@@ -224,9 +219,25 @@ func (a *App) chatSignInEmpty() {
 	})
 }
 
+func (a *App) chatCanvasCard(st *chatStore, wide func() bool, content func()) {
+	if st == nil || !wide() {
+		content()
+		return
+	}
+	ui.Box().Style(s.Of(
+		s.Width(s.Fill), s.Height(s.Fill), s.MinHeight(0),
+		s.Radius(iui.RadiusCard, iui.RadiusCard, 0, 0),
+		s.Background(a.glassCanvas()),
+		s.Overflow(s.Clip),
+	)).Children(func() {
+		a.pageBackdrop(a.glassCanvas(), content)
+	})
+}
+
 // chatSectionPage renders the nested route inside chatShell.
 func (a *App) chatSectionPage(in *ui.Route, st *chatStore, wide func() bool) {
 	in.KeepAlive(false)
+	card := func(fn func()) { a.chatCanvasCard(st, wide, fn) }
 	switch {
 	case in.Path() == "/":
 		in.Title(locales.NavMessages())
@@ -241,7 +252,7 @@ func (a *App) chatSectionPage(in *ui.Route, st *chatStore, wide func() bool) {
 					a.chatRoomPane(st, false)
 					return
 				}
-				splitPaneEmptyMedallion(iui.GlyphIcon(icons.MaterialChat), locales.ChatSelectRoom())
+				card(func() { splitPaneEmptyMedallion(iui.GlyphIcon(icons.MaterialChat), locales.ChatSelectRoom()) })
 				return
 			}
 			if hasLegacyQuery && st.activeRoomID.Get() != "" {
@@ -257,39 +268,39 @@ func (a *App) chatSectionPage(in *ui.Route, st *chatStore, wide func() bool) {
 		})
 	case in.Match("/discover"):
 		in.Title(locales.TabRealms())
-		a.realmsPage(wide)
+		card(func() { a.realmsPage(wide) })
 	case in.Match("/realms/{slug}/manage"):
 		in.Title(locales.RealmManage())
-		a.realmManagePage(in.Param("slug"), wide)
+		card(func() { a.realmManagePage(in.Param("slug"), wide) })
 	case in.Match("/realms/{slug}"):
 		realm := routeRealm(in)
 		in.Title(realm.DisplayName())
-		a.realmDetailPage(realm, wide)
+		card(func() { a.realmDetailPage(realm, wide) })
 	case in.Match("/rooms/{id}/search"):
 		in.Title(locales.ChatSearchTitle())
-		a.chatSearchPage(in.Param("id"), wide)
+		card(func() { a.chatSearchPage(in.Param("id"), wide) })
 	case in.Match("/search"):
 		in.Title(locales.ChatSearchTitle())
-		a.chatSearchPage("", wide)
+		card(func() { a.chatSearchPage("", wide) })
 	case in.Match("/rooms/{id}/call"):
 		in.Title(locales.ChatCallTitle())
-		a.chatCallPage(in.Param("id"), wide)
+		card(func() { a.chatCallPage(in.Param("id"), wide) })
 	case in.Match("/rooms/{id}/pins"):
 		in.Title(locales.ChatPinnedMessages())
-		a.chatPinsPage(in.Param("id"), wide)
+		card(func() { a.chatPinsPage(in.Param("id"), wide) })
 	case in.Match("/pins"):
 		in.Title(locales.ChatPinnedMessages())
-		a.chatPinsPage("", wide)
+		card(func() { a.chatPinsPage("", wide) })
 	case in.Match("/rooms/{id}/threads/{message}"):
 		in.Title(locales.ChatThread())
-		a.chatThreadPage(in.Param("id"), in.Param("message"), wide)
+		card(func() { a.chatThreadPage(in.Param("id"), in.Param("message"), wide) })
 	case in.Match("/threads/{message}"):
 		in.Title(locales.ChatThread())
-		a.chatThreadPage("", in.Param("message"), wide)
+		card(func() { a.chatThreadPage("", in.Param("message"), wide) })
 	case in.Match("/rooms/{id}"):
 		in.Title(locales.NavMessages())
 		if st == nil {
-			a.chatSignInEmpty()
+			card(a.chatSignInEmpty)
 			return
 		}
 		ui.Box().Style(s.Of(
@@ -305,12 +316,12 @@ func (a *App) chatSectionPage(in *ui.Route, st *chatStore, wide func() bool) {
 		})
 	case in.Match("/invites"):
 		in.Title(locales.Invites())
-		a.chatInvitesPage(wide)
+		card(func() { a.chatInvitesPage(wide) })
 	case in.Match("/groups"):
 		in.Title(locales.ChatGroups())
-		a.chatGroupsPage(wide)
+		card(func() { a.chatGroupsPage(wide) })
 	default:
 		in.Title(locales.PageNotFound())
-		a.notFoundPage(wide)
+		card(func() { a.notFoundPage(wide) })
 	}
 }

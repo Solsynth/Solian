@@ -27,9 +27,25 @@ const (
 	chatSearchDebounce = 300 * time.Millisecond
 )
 
-// openChatSearch opens message search, optionally pre-filtered to roomID.
+// openChatSearch toggles the in-room search bar when the active chat room
+// matches roomID, and otherwise opens the full-page chat search screen.
 func (a *App) openChatSearch(roomID string) {
+	roomID = strings.TrimSpace(roomID)
+	if roomID != "" && a.shell.activeChat != nil && a.shell.activeChat.activeRoomID.Peek() == roomID {
+		a.shell.activeChat.toggleRoomSearch(roomID)
+		return
+	}
 	a.pushRoute(chatSearchPath(roomID))
+}
+
+// canCloudChatSearch reports whether the signed-in session's source can
+// search messages through the cloud endpoint.
+func (a *App) canCloudChatSearch() bool {
+	if _, ok := a.session.Source.(ChatSearchSource); !ok {
+		return false
+	}
+	return strings.TrimSpace(a.session.Token) != "" ||
+		(a.session.Source != nil && isStubSource(a.session.Source))
 }
 
 // chatSearchRow is one flat result row: the room it belongs to and the hit.
@@ -493,7 +509,7 @@ func (a *App) chatSearchPage(roomID string, wide func() bool) {
 								}
 								for _, row := range rows {
 									r := row
-									a.chatSearchResultRow(c, r, myID, func() {
+									a.chatSearchResultRow(c, r, myID, true, func() {
 										a.openChatSearchHit(st, r, roomID != "")
 									})
 								}
@@ -539,7 +555,7 @@ func (a *App) chatSearchPage(roomID string, wide func() bool) {
 
 // chatSearchResultRow draws one matching message: sender, room, time, and
 // the message content. Clicking the row opens its room at that message.
-func (a *App) chatSearchResultRow(c *ui.Context, row chatSearchRow, myID string, onOpen func()) {
+func (a *App) chatSearchResultRow(c *ui.Context, row chatSearchRow, myID string, showRoom bool, onOpen func()) {
 	msg := row.msg
 	roomTitle := row.room.TitleFor(myID)
 	if strings.TrimSpace(roomTitle) == "" {
@@ -569,7 +585,7 @@ func (a *App) chatSearchResultRow(c *ui.Context, row chatSearchRow, myID string,
 				s.Font(iui.FontSans), s.FontSize(13), s.FontWeight(s.Semibold),
 				s.TextColor(iui.BaseContent), s.SingleLine(true), s.NoShrink(true),
 			))
-			if strings.TrimSpace(roomTitle) != "" {
+			if showRoom && strings.TrimSpace(roomTitle) != "" {
 				ui.Text(roomTitle).Style(s.Of(
 					s.Font(iui.FontSans), s.FontSize(11.5), s.FontWeight(s.Semibold),
 					s.TextColor(iui.Primary), s.Padding(2, 7), s.Radius(iui.RadiusCapsule),

@@ -2,6 +2,7 @@ package ui
 
 import (
 	"context"
+	"fmt"
 	"strings"
 	"time"
 
@@ -24,6 +25,62 @@ type ChatPinsSource interface {
 	GetChatMessage(ctx context.Context, roomID, messageID string) (network.ChatMessage, error)
 }
 
+func (st *chatStore) setRoomPins(roomID string, list []network.ChatMessagePin) {
+	if st == nil || st.pinsByRoom == nil || roomID == "" {
+		return
+	}
+	next := make(map[string][]network.ChatMessagePin, len(st.pinsByRoom.Peek())+1)
+	for k, v := range st.pinsByRoom.Peek() {
+		next[k] = v
+	}
+	if len(list) == 0 {
+		delete(next, roomID)
+	} else {
+		next[roomID] = append([]network.ChatMessagePin(nil), list...)
+	}
+	st.pinsByRoom.Set(next)
+}
+
+func loadRoomPins(ctx context.Context, src ChatPinsSource, roomID string) ([]network.ChatMessagePin, error) {
+	list, err := src.ListChatPins(ctx, roomID, false)
+	if err != nil {
+		return nil, err
+	}
+	// LightHouse hydrates each pin's message, but a pin created from another
+	// session or a deleted message may carry none: fill those from the message
+	// detail endpoint.
+	for i := range list {
+		if list[i].Message != nil || list[i].MessageID == "" {
+			continue
+		}
+		msg, mErr := src.GetChatMessage(ctx, roomID, list[i].MessageID)
+		if mErr == nil {
+			copied := msg
+			list[i].Message = &copied
+		}
+	}
+	return list, nil
+}
+
+func (a *App) refreshRoomPins(st *chatStore, roomID string, c *ui.Context) {
+	src, ok := a.session.Source.(ChatPinsSource)
+	if !ok || st == nil || roomID == "" || c == nil {
+		return
+	}
+	go func() {
+		list, err := loadRoomPins(context.Background(), src, roomID)
+		if err != nil {
+			return
+		}
+		c.Post(func() {
+			if st.ctx.Err() != nil {
+				return
+			}
+			st.setRoomPins(roomID, list)
+		})
+	}()
+}
+
 // openChatPins opens the pinned messages page for roomID.
 func (a *App) pinChatMessage(roomID, messageID string) {
 	src, ok := a.session.Source.(ChatPinsSource)
@@ -31,13 +88,150 @@ func (a *App) pinChatMessage(roomID, messageID string) {
 		return
 	}
 	c := ui.Current()
+	st := a.shell.activeChat
 	go func() {
 		if _, err := src.PinChatMessage(context.Background(), roomID, messageID, nil); err != nil {
 			c.Post(func() { showSnackbar(c, err.Error()) })
 			return
 		}
-		c.Post(func() { showSnackbar(c, locales.ChatMessagePinned()) })
+		c.Post(func() {
+			showSnackbar(c, locales.ChatMessagePinned())
+			a.refreshRoomPins(st, roomID, c)
+		})
 	}()
+}
+
+// chatRoomPinnedBanner renders a floating pinned-message bar directly below
+// the room header pill when the room has active pinned messages. Clicking the
+// message preview jumps to that message (cycling when multiple are pinned);
+// the trailing button opens the full Pinned Messages list.
+func (a *App) chatRoomPinnedBanner(st *chatStore, roomID string) {
+	roomID = strings.TrimSpace(roomID)
+	src, ok := a.session.Source.(ChatPinsSource)
+	authed := strings.TrimSpace(a.session.Token) != "" || (ok && a.session.Source != nil && isStubSource(a.session.Source))
+	if !ok || !authed || st == nil || roomID == "" {
+		return
+	}
+	c := ui.Current()
+	activeIdx := ui.NewSignal(0)
+
+	ctx, cancel := context.WithCancel(context.Background())
+	ui.OnCleanup(cancel)
+
+	go func() {
+		list, err := loadRoomPins(ctx, src, roomID)
+		if err != nil {
+			return
+		}
+		c.Post(func() {
+			if ctx.Err() != nil {
+				return
+			}
+			st.setRoomPins(roomID, list)
+		})
+	}()
+
+	ui.Dynamic(func() {
+		pins := st.pinsByRoom.Get()[roomID]
+		if len(pins) == 0 {
+			return
+		}
+		idx := activeIdx.Get()
+		if idx < 0 || idx >= len(pins) {
+			idx = 0
+		}
+		pin := pins[idx]
+		targetID := pin.MessageID
+		if targetID == "" && pin.Message != nil {
+			targetID = pin.Message.ID
+		}
+		senderLabel := locales.ChatPinnedMessages()
+		if pin.Message != nil {
+			if name := strings.TrimSpace(pin.Message.SenderName()); name != "" {
+				senderLabel = name
+			}
+		}
+		preview := chatPinPreviewText(pin.Message)
+
+		bar := ui.Row().Style(s.Of(
+			s.Direction(s.Horizontal), s.Width(s.Fill), s.Align(s.Center), s.Gap(8),
+			s.Padding(6, 8, 6, 12), s.Radius(iui.RadiusCard),
+			chatFloatSurface,
+			floatMotion, s.Enter(s.Opacity(0), s.Y(-6)), s.Exit(s.Opacity(0), s.Y(-6)),
+		))
+		bar.Children(func() {
+			iui.FilledGlyphIcon(icons.MaterialPushPin).Element(16).Style(s.Of(
+				s.Width(16), s.Height(16), s.TextColor(iui.Primary), s.NoShrink(true),
+			))
+			jumpLabel := senderLabel
+			if preview != "" {
+				jumpLabel = senderLabel + ": " + preview
+			}
+			jumpBtn := ui.ButtonBase().Label(jumpLabel).Style(s.Of(
+				s.Direction(s.Vertical), s.Grow(1), s.MinWidth(0), s.Gap(1),
+				s.Align(s.Start), s.Padding(1, 4), s.Radius(iui.RadiusControl),
+				s.Background(s.Transparent),
+				s.Hover(s.Background(iui.PillBg)),
+				iui.ButtonMotion,
+			))
+			jumpBtn.OnClick(func() {
+				if targetID != "" {
+					st.jumpToMessage(roomID, targetID)
+				}
+				if len(pins) > 1 {
+					activeIdx.Set((idx + 1) % len(pins))
+				}
+			})
+			jumpBtn.Children(func() {
+				ui.Row().Style(s.Of(
+					s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(6), s.MinWidth(0),
+				)).Children(func() {
+					ui.Text(senderLabel).Style(s.Of(
+						s.Font(iui.FontSans), s.FontSize(11.5), s.FontWeight(s.Semibold),
+						s.TextColor(iui.Primary), s.SingleLine(true), s.MinWidth(0),
+					))
+					if len(pins) > 1 {
+						ui.Text(fmt.Sprintf("%d/%d", idx+1, len(pins))).Style(s.Of(
+							s.Font(iui.FontSans), s.FontSize(10.5), s.FontWeight(s.Semibold),
+							s.TextColor(iui.Dim), s.NoShrink(true),
+						))
+					}
+				})
+				if preview != "" {
+					ui.Text(preview).Style(s.Of(
+						s.Font(iui.FontSans), s.FontSize(12.5), s.TextColor(iui.BaseContent),
+						s.SingleLine(true), s.MinWidth(0),
+					))
+				}
+			})
+
+			listBtn := ui.ButtonBase().Label(locales.ChatPinnedMessages()).Tooltip(locales.ChatPinnedMessages()).Style(s.Of(
+				s.Width(28), s.Height(28), s.Radius(iui.RadiusCapsule), s.NoShrink(true),
+				s.Align(s.Center), s.Justify(s.Center),
+				s.Background(s.Transparent), s.TextColor(iui.Dim),
+				s.Hover(s.Background(iui.PillBg), s.TextColor(iui.BaseContent)),
+				iui.ButtonMotion,
+			))
+			listBtn.OnClick(func() { a.openChatPins(roomID) })
+			listBtn.Children(func() {
+				iui.GlyphIcon(icons.MaterialChevronRight).Element(18).Style(s.Of(s.Width(18), s.Height(18)))
+			})
+		})
+	})
+}
+
+func chatPinPreviewText(m *network.ChatMessage) string {
+	if m == nil {
+		return ""
+	}
+	if m.IsDeleted() {
+		return locales.ChatMessageDeleted()
+	}
+	content := strings.Join(strings.Fields(m.Content), " ")
+	if content == "" && len(m.Attachments) > 0 {
+		return locales.ChatAttachmentsCount(len(m.Attachments))
+	}
+	return content
 }
 
 func (a *App) openChatPins(roomID string) {
@@ -74,22 +268,7 @@ func (a *App) chatPinsPage(roomID string, wide func() bool) {
 		loadGen++
 		cur := loadGen
 		go func() {
-			list, err := src.ListChatPins(ctx, roomID, false)
-			if err == nil {
-				// LightHouse hydrates each pin's message, but a pin created
-				// from another session or a deleted message may carry none:
-				// fill those from the message detail endpoint.
-				for i := range list {
-					if list[i].Message != nil || list[i].MessageID == "" {
-						continue
-					}
-					msg, mErr := src.GetChatMessage(ctx, roomID, list[i].MessageID)
-					if mErr == nil {
-						copied := msg
-						list[i].Message = &copied
-					}
-				}
-			}
+			list, err := loadRoomPins(ctx, src, roomID)
 			c.Post(func() {
 				if cur != loadGen {
 					return
@@ -104,6 +283,9 @@ func (a *App) chatPinsPage(roomID string, wide func() bool) {
 				}
 				loadErr.Set("")
 				pins.Set(list)
+				if a.shell.activeChat != nil {
+					a.shell.activeChat.setRoomPins(roomID, list)
+				}
 			})
 		}()
 	}
@@ -133,6 +315,9 @@ func (a *App) chatPinsPage(roomID string, wide func() bool) {
 					}
 				}
 				pins.Set(next)
+				if a.shell.activeChat != nil {
+					a.shell.activeChat.setRoomPins(roomID, next)
+				}
 			})
 		}()
 	}

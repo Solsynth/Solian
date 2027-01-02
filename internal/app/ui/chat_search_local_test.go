@@ -58,10 +58,26 @@ func TestChatRoomSearchMergesLocalAndCloudAndJumps(t *testing.T) {
 		st := app.shell.activeChat
 		return st != nil && len(st.messagesByRoom.Peek()["r-dm"]) == chatMessagePageSize
 	})
-	app.openChatSearch("r-dm")
-	pumpUntil(t, tt, "room search screen", func() bool {
-		return tt.HasText(locales.ChatSearchTitle()) && tt.HasText(locales.ChatSearchPlaceholder())
+	if err := tt.Click(locales.ChatSearchTitle()); err != nil {
+		t.Fatalf("open in-room search: %v", err)
+	}
+	pumpUntil(t, tt, "in-room search bar", func() bool {
+		return tt.HasText(locales.ChatSearchPlaceholder())
 	})
+	if app.nav.Router.Path() != chatRoomPath("r-dm") {
+		t.Fatalf("in-room search navigated away to %q", app.nav.Router.Path())
+	}
+	searchRect, ok := tt.Find(locales.ChatSearchPlaceholder())
+	if !ok {
+		t.Fatal("search field bounds missing")
+	}
+	infoRect, ok := tt.Find(locales.ChatRoomInfo())
+	if !ok {
+		t.Fatal("room header action bounds missing")
+	}
+	if searchRect.Y < infoRect.Y+infoRect.H {
+		t.Fatalf("search bar y=%v is not below the header pill ending at y=%v", searchRect.Y, infoRect.Y+infoRect.H)
+	}
 	if err := tt.Focus(locales.ChatSearchPlaceholder()); err != nil {
 		t.Fatalf("focus search: %v", err)
 	}
@@ -95,9 +111,10 @@ func TestChatRoomSearchMergesLocalAndCloudAndJumps(t *testing.T) {
 			tt.HasText("needle cloud older") &&
 			tt.HasText(locales.ChatSearchMatches(2))
 	})
-	// One result card contributes its button label and its visible body text.
-	if n := chatTestTextCount(tt, "needle local alpha"); n != 2 {
-		t.Fatalf("local match shown %d texts, want one result card after cloud dedupe", n)
+	// One result card contributes its button label and its visible body text,
+	// and the timeline still mounted behind the results panel keeps its copy.
+	if n := chatTestTextCount(tt, "needle local alpha"); n != 3 {
+		t.Fatalf("local match shown %d texts, want one result card plus background timeline copy", n)
 	}
 
 	// Clicking the cloud-only hit returns to the room, loads the older page
@@ -142,8 +159,10 @@ func TestChatRoomSearchWorksWithoutCloudSource(t *testing.T) {
 		st := app.shell.activeChat
 		return st != nil && len(st.messagesByRoom.Peek()["r-dm"]) == 3
 	})
-	app.openChatSearch("r-dm")
-	pumpUntil(t, tt, "room search screen", func() bool { return tt.HasText(locales.ChatSearchPlaceholder()) })
+	if err := tt.Click(locales.ChatSearchTitle()); err != nil {
+		t.Fatalf("open in-room search: %v", err)
+	}
+	pumpUntil(t, tt, "in-room search bar", func() bool { return tt.HasText(locales.ChatSearchPlaceholder()) })
 	if err := tt.Focus(locales.ChatSearchPlaceholder()); err != nil {
 		t.Fatalf("focus search: %v", err)
 	}
@@ -160,6 +179,7 @@ func TestChatRoomSearchWorksWithoutCloudSource(t *testing.T) {
 	pumpUntil(t, tt, "jump to local search hit", func() bool {
 		st := app.shell.activeChat
 		return app.nav.Router.Path() == chatRoomPath("r-dm") &&
-			st != nil && st.flashMsgID.Peek() == "m2"
+			st != nil && st.flashMsgID.Peek() == "m2" &&
+			!tt.HasText(locales.ChatSearchPlaceholder())
 	})
 }

@@ -184,12 +184,31 @@ type chatStore struct {
 	activitiesByRoom   *ui.Signal[map[string][]chatActivityStatus]
 	readReceiptsByRoom *ui.Signal[map[string]map[string]time.Time]
 	pinnedRoomIDs      *ui.Signal[map[string]bool]
+	pinsByRoom         *ui.Signal[map[string][]network.ChatMessagePin]
 	collapsedGroups    *ui.Signal[map[string]bool]
 
 	activeScope      *ui.Signal[string]
 	infoOpen         *ui.Signal[bool]
 	infoTab          *ui.Signal[string]
 	composerExpanded *ui.Signal[bool]
+
+	// In-room search: the search bar below the split header searches loaded
+	// messages locally and older history through the cloud endpoint.
+	searchOpen         *ui.Signal[bool]
+	searchQuery        *ui.Signal[string]
+	searchRoomID       string
+	searchFocusPending bool
+	searchGroups       *ui.Signal[[]network.ChatSearchRoomGroup]
+	searchSearching    *ui.Signal[bool]
+	searchSearched     *ui.Signal[bool]
+	searchLoadingMore  *ui.Signal[bool]
+	searchHasMore      *ui.Signal[bool]
+	searchTotal        *ui.Signal[int]
+	searchOffset       *ui.Signal[int]
+	searchErr          *ui.Signal[string]
+	searchGen          int
+	searchTimer        func()
+	searchCancel       context.CancelFunc
 
 	detailRoom          *ui.Signal[*network.ChatRoom]
 	detailIdentity      *ui.Signal[*network.ChatMember]
@@ -501,11 +520,22 @@ func newChatStore(a *App, c *ui.Context, cs ChatSource) *chatStore {
 		activitiesByRoom:       ui.NewSignalFunc(map[string][]chatActivityStatus{}, nil),
 		readReceiptsByRoom:     ui.NewSignalFunc(readReceipts, nil),
 		pinnedRoomIDs:          ui.NewSignalFunc(pinnedRoomIDs, nil),
+		pinsByRoom:             ui.NewSignalFunc(map[string][]network.ChatMessagePin{}, nil),
 		collapsedGroups:        ui.NewSignalFunc(collapsedGroups, nil),
 		activeScope:            ui.NewSignal(""),
 		infoOpen:               ui.NewSignal(false),
 		infoTab:                ui.NewSignal("overview"),
 		composerExpanded:       ui.NewSignal(false),
+		searchOpen:             ui.NewSignal(false),
+		searchQuery:            ui.NewSignal(""),
+		searchGroups:           ui.NewSignalFunc[[]network.ChatSearchRoomGroup](nil, nil),
+		searchSearching:        ui.NewSignal(false),
+		searchSearched:         ui.NewSignal(false),
+		searchLoadingMore:      ui.NewSignal(false),
+		searchHasMore:          ui.NewSignal(false),
+		searchTotal:            ui.NewSignal(0),
+		searchOffset:           ui.NewSignal(0),
+		searchErr:              ui.NewSignal(""),
 		detailRoom:             ui.NewSignalFunc[*network.ChatRoom](nil, nil),
 		detailIdentity:         ui.NewSignalFunc[*network.ChatMember](nil, nil),
 		detailMembers:          ui.NewSignalFunc[[]network.ChatMember](nil, nil),
@@ -607,6 +637,7 @@ func (st *chatStore) detach(gen uint64) {
 	}
 	st.attached.Store(false)
 	st.clearMessageFlash()
+	st.closeRoomSearch()
 	st.messageEls = map[string]ui.Element{}
 	st.animateMsgStagger = map[string]map[string]int{}
 }
@@ -639,6 +670,7 @@ func (st *chatStore) resume(routeRoomID string) {
 
 func (st *chatStore) close() {
 	st.closed.Store(true)
+	st.closeRoomSearch()
 	if st.cacheTimer != nil {
 		st.cacheTimer.Stop()
 		st.cacheTimer = nil
@@ -1576,6 +1608,9 @@ func (st *chatStore) fetchSummaries() {
 
 func (st *chatStore) selectRoom(roomID string) {
 	st.clearMessageFlash()
+	if st.searchOpen.Peek() && (roomID == "" || roomID != st.searchRoomID) {
+		st.closeRoomSearch()
+	}
 	prev := st.activeRoomID.Peek()
 	ws := st.wsClient()
 	if ws != nil && prev != "" && prev != roomID {
