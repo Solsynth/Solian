@@ -386,17 +386,20 @@ func TestWalletPageSummaryStatsAndPublicID(t *testing.T) {
 	src := newWalletExtraStub()
 	_, tt := walletExtraTestApp(t, src)
 
+	pts := accountQRCurrencyShort("points")
+	golds := accountQRCurrencyShort("golds")
 	pumpUntil(t, tt, "wallet summary", func() bool {
-		return tt.HasText("120.50 POINTS") &&
+		return tt.HasText("120.50") &&
+			tt.HasText(pts) &&
 			tt.HasText("DNW-AAAA-BBBB-CCCC") &&
-			tt.HasText("12.50 POINTS") &&
-			tt.HasText("4.25 POINTS") &&
+			tt.HasText("12.50 "+pts) &&
+			tt.HasText("4.25 "+pts) &&
 			tt.HasText(locales.Income()) &&
 			tt.HasText(locales.Expense()) &&
 			tt.HasText(locales.Transfer()) &&
 			tt.HasText(locales.CreateFund()) &&
 			tt.HasText(locales.WalletExchangeTitle()) &&
-			tt.HasText(locales.WalletInvoices())
+			tt.HasText(locales.WalletOrders())
 	})
 	query, ok := src.lastStatsQuery()
 	if !ok || query.Period != 30 || len(query.Currencies) != 1 || query.Currencies[0] != "points" {
@@ -414,14 +417,20 @@ func TestWalletPageSummaryStatsAndPublicID(t *testing.T) {
 		return tt.HasText(locales.WalletPublicIdCopied())
 	})
 
-	// Switching the currency reloads stats for golds.
-	if err := tt.Click("GOLDS"); err != nil {
+	// Switching the currency via the inline currency dropdown reloads stats for golds.
+	if err := tt.Click(pts); err != nil {
+		t.Fatalf("open currency menu: %v", err)
+	}
+	pumpUntil(t, tt, "currency menu open", func() bool {
+		return tt.HasText(golds)
+	})
+	if err := tt.Click(golds); err != nil {
 		t.Fatalf("switch currency: %v", err)
 	}
 	pumpUntil(t, tt, "golds stats", func() bool {
 		query, ok := src.lastStatsQuery()
 		return ok && len(query.Currencies) == 1 && query.Currencies[0] == "golds" &&
-			tt.HasText("3.00 GOLDS") && tt.HasText("1.00 GOLDS") && tt.HasText("5.00 GOLDS")
+			tt.HasText("5.00") && tt.HasText("3.00 "+golds) && tt.HasText("1.00 "+golds)
 	})
 }
 
@@ -434,7 +443,7 @@ func TestWalletPageTransferFlow(t *testing.T) {
 	_, tt := walletExtraTestApp(t, src)
 
 	pumpUntil(t, tt, "wallet ready", func() bool {
-		return tt.HasText(locales.Transfer()) && tt.HasText("120.50 POINTS")
+		return tt.HasText(locales.Transfer()) && tt.HasText("120.50")
 	})
 	beforeWalletCalls := src.walletCallCount()
 	beforeStats := src.statsQueryCount()
@@ -610,7 +619,7 @@ func TestWalletPageCreateFundFlow(t *testing.T) {
 	_, tt := walletExtraTestApp(t, src)
 
 	pumpUntil(t, tt, "wallet ready", func() bool {
-		return tt.HasText(locales.CreateFund()) && tt.HasText("120.50 POINTS")
+		return tt.HasText(locales.CreateFund()) && tt.HasText("120.50")
 	})
 	beforeWalletCalls := src.walletCallCount()
 
@@ -711,7 +720,7 @@ func TestWalletPageExchangeFlow(t *testing.T) {
 	_, tt := walletExtraTestApp(t, src)
 
 	pumpUntil(t, tt, "wallet ready", func() bool {
-		return tt.HasText(locales.WalletExchangeTitle()) && tt.HasText("120.50 POINTS")
+		return tt.HasText(locales.WalletExchangeTitle()) && tt.HasText("120.50")
 	})
 	beforeStats := src.statsQueryCount()
 
@@ -803,7 +812,7 @@ func TestWalletPageFundsDetailActions(t *testing.T) {
 	_, tt := walletExtraTestApp(t, src)
 
 	pumpUntil(t, tt, "wallet ready", func() bool {
-		return tt.HasText(locales.WalletFunds()) && tt.HasText("120.50 POINTS")
+		return tt.HasText(locales.WalletFunds()) && tt.HasText("120.50")
 	})
 	if err := tt.Click(locales.WalletFunds()); err != nil {
 		t.Fatalf("open funds tab: %v", err)
@@ -903,7 +912,13 @@ func TestWalletPageInvoicesTabAndPay(t *testing.T) {
 	_, tt := walletExtraTestApp(t, src)
 
 	pumpUntil(t, tt, "wallet ready", func() bool {
-		return tt.HasText(locales.WalletInvoices()) && tt.HasText("120.50 POINTS")
+		return tt.HasText(locales.WalletOrders()) && tt.HasText("120.50")
+	})
+	if err := tt.Click(locales.WalletOrders()); err != nil {
+		t.Fatalf("open orders tab: %v", err)
+	}
+	pumpUntil(t, tt, "orders subtabs", func() bool {
+		return tt.HasText(locales.WalletInvoices())
 	})
 	if err := tt.Click(locales.WalletInvoices()); err != nil {
 		t.Fatalf("open invoices tab: %v", err)
@@ -956,12 +971,6 @@ func TestWalletPageInvoicesTabAndPay(t *testing.T) {
 			tt.HasText(locales.PaymentSuccess()) &&
 			tt.HasText(locales.WalletInvoiceStatusPaid()) &&
 			!tt.HasText(locales.WalletInvoicePay())
-	})
-	if err := tt.Click(locales.Close()); err != nil {
-		t.Fatalf("close invoice dialog: %v", err)
-	}
-	pumpUntil(t, tt, "invoice dialog closed", func() bool {
-		return !tt.HasText(locales.WalletInvoiceId())
 	})
 	pumpUntil(t, tt, "invoice list reloaded", func() bool {
 		queries := src.invoiceQueriesSnapshot()

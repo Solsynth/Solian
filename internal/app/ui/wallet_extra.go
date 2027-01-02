@@ -48,14 +48,15 @@ type walletAccountSearchSource interface {
 // fund detail dialog, and the invoices tab with its detail dialog. It lives
 // for one view of the wallet page; dialogs are registered once with dialogs().
 type walletExtra struct {
-	app    *App
-	c      *ui.Context
-	src    WalletExtraSource
-	ok     bool
-	authed bool
-	ctx    context.Context
-	tab    *ui.Signal[string]
-	cur    *ui.Signal[string]
+	app        *App
+	c          *ui.Context
+	src        WalletExtraSource
+	ok         bool
+	authed     bool
+	ctx        context.Context
+	tab        *ui.Signal[string]
+	ordersMode *ui.Signal[string]
+	cur        *ui.Signal[string]
 
 	current      *ui.Signal[*network.WalletDetail]
 	currentAsked bool
@@ -126,10 +127,10 @@ type walletExtra struct {
 
 // newWalletExtra builds the extra-state holder for one wallet page view and
 // wires the reactive loads (stats per currency, invoices per tab/filter).
-func newWalletExtra(a *App, c *ui.Context, src WalletExtraSource, ok, authed bool, tab, currency *ui.Signal[string]) *walletExtra {
+func newWalletExtra(a *App, c *ui.Context, src WalletExtraSource, ok, authed bool, tab, ordersMode, currency *ui.Signal[string]) *walletExtra {
 	we := &walletExtra{
 		app: a, c: c, src: src, ok: ok && src != nil, authed: authed,
-		tab: tab, cur: currency,
+		tab: tab, ordersMode: ordersMode, cur: currency,
 
 		current: ui.NewSignal[*network.WalletDetail](nil),
 
@@ -209,11 +210,11 @@ func newWalletExtra(a *App, c *ui.Context, src WalletExtraSource, ok, authed boo
 		we.loadStats()
 	})
 
-	// The invoices tab loads when shown, and reloads on filter changes.
+	// The invoices tab loads when shown under Orders -> Invoices, and reloads on filter changes.
 	ui.Watch(func() string {
-		return tab.Get() + "|" + we.invStatus.Get() + "|" + strconv.Itoa(we.invReload.Get())
+		return tab.Get() + "|" + ordersMode.Get() + "|" + we.invStatus.Get() + "|" + strconv.Itoa(we.invReload.Get())
 	}, func(_, _ string) {
-		if tab.Get() == "invoices" {
+		if tab.Get() == "orders" && ordersMode.Get() == "invoices" {
 			we.loadInvoices()
 		}
 	})
@@ -834,6 +835,10 @@ func (we *walletExtra) openInvoice(inv network.WalletInvoice) {
 }
 
 func (we *walletExtra) submitInvoicePay() {
+	we.submitInvoicePayWith(nil)
+}
+
+func (we *walletExtra) submitInvoicePayWith(onPaid func(network.WalletInvoice)) {
 	if we.invPaying.Peek() {
 		return
 	}
@@ -859,6 +864,9 @@ func (we *walletExtra) submitInvoicePay() {
 			we.invErr.Set("")
 			cp := paid
 			we.invItem.Set(&cp)
+			if onPaid != nil {
+				onPaid(paid)
+			}
 			showSnackbar(we.c, locales.PaymentSuccess())
 			we.mutateWallet()
 			we.reloadInvoices()
@@ -1474,60 +1482,73 @@ func (we *walletExtra) statsRow() {
 		if stats == nil {
 			return
 		}
-		cur := strings.ToUpper(we.cur.Get())
+		cur := walletCurrencyShort(we.cur.Get())
 		ui.Row().Style(s.Of(s.Direction(s.Horizontal), s.Width(s.Fill), s.Gap(12))).Children(func() {
-			we.statCard(locales.Income(), fmt.Sprintf("%.2f %s", stats.TotalIncome, cur), iui.GlyphIcon(icons.MaterialArrowDownward))
-			we.statCard(locales.Expense(), fmt.Sprintf("%.2f %s", stats.TotalOutgoing, cur), iui.GlyphIcon(icons.MaterialArrowUpward))
+			we.statCard(locales.Income(), fmt.Sprintf("%s %s", walletFormatSuffix(stats.TotalIncome), cur), iui.GlyphIcon(icons.MaterialArrowDownwardAlt), walletIncomeColor)
+			we.statCard(locales.Expense(), fmt.Sprintf("%s %s", walletFormatSuffix(stats.TotalOutgoing), cur), iui.GlyphIcon(icons.MaterialArrowUpwardAlt), walletExpenseColor)
 		})
 	})
 }
 
-// statCard is one income/expense figure of the stats row.
-func (we *walletExtra) statCard(label, amount string, icon iui.Icon) {
+// statCard is one income/expense figure of the stats row, matching Solian's
+// circular tinted badge + label + colored figure.
+func (we *walletExtra) statCard(label, amount string, icon iui.Icon, color s.Color) {
 	card := ui.Row().Style(s.Of(
-		s.Direction(s.Horizontal), s.Grow(1), s.MinWidth(0), s.Padding(12, 14), s.Gap(10),
+		s.Direction(s.Horizontal), s.Grow(1), s.MinWidth(0), s.Padding(12, 14), s.Gap(12),
 		s.Align(s.Center), s.Radius(iui.RadiusCard), s.Background(iui.CardBg),
 	))
 	card.Children(func() {
-		icon.Element(18).Style(s.Of(s.Width(18), s.Height(18), s.TextColor(iui.Primary), s.NoShrink(true)))
+		ui.Box().Style(s.Of(
+			s.Width(36), s.Height(36), s.Radius(iui.RadiusCapsule),
+			s.Background(color.Alpha(0.14)), s.NoShrink(true),
+			s.Align(s.Center), s.Justify(s.Center),
+		)).Children(func() {
+			icon.Element(18).Style(s.Of(s.Width(18), s.Height(18), s.TextColor(color)))
+		})
 		ui.Column().Style(s.Of(s.Grow(1), s.MinWidth(0), s.Gap(2))).Children(func() {
 			ui.Text(label).Style(s.Of(
 				s.Font(iui.FontSans), s.FontSize(11.5), s.FontWeight(s.Semibold), s.TextColor(iui.Dim),
 				s.SingleLine(true),
 			))
 			ui.Text(amount).Style(s.Of(
-				s.Font(iui.FontSans), s.FontSize(14.5), s.FontWeight(s.Bold), s.TextColor(iui.BaseContent),
+				s.Font(iui.FontSans), s.FontSize(14.5), s.FontWeight(s.Bold), s.TextColor(color),
 				s.SingleLine(true),
 			))
 		})
 	})
 }
 
-// quickActions is the Transfer / Create Fund / Exchange tile row.
+// quickActions is the Transfer / Create Fund / Exchange tile row matching
+// Solian's 3-column circular-badge grid.
 func (we *walletExtra) quickActions() {
 	if !we.ok {
 		return
 	}
-	ui.Row().Style(s.Of(s.Direction(s.Horizontal), s.Width(s.Fill), s.Gap(8))).Children(func() {
-		we.actionTile(locales.Transfer(), iui.GlyphIcon(icons.MaterialSend), we.openTransfer)
-		we.actionTile(locales.CreateFund(), iui.GlyphIcon(icons.MaterialCardGiftcard), we.openFund)
-		we.actionTile(locales.WalletExchangeTitle(), iui.GlyphIcon(icons.MaterialSwapHoriz), we.openExchange)
+	ui.Row().Style(s.Of(s.Direction(s.Horizontal), s.Width(s.Fill), s.Gap(10))).Children(func() {
+		we.actionTile(locales.Transfer(), iui.GlyphIcon(icons.MaterialArrowOutward), iui.PrimaryContainer, iui.PrimaryContainerContent, we.openTransfer)
+		we.actionTile(locales.CreateFund(), iui.GlyphIcon(icons.MaterialMoneyBag), iui.SecondaryContainer, iui.SecondaryContainerContent, we.openFund)
+		we.actionTile(locales.WalletExchangeTitle(), iui.GlyphIcon(icons.MaterialCurrencyExchange), walletExchangeBadgeBg, walletExchangeBadgeInk, we.openExchange)
 	})
 }
 
-// actionTile is one quick action: an icon over its label.
-func (we *walletExtra) actionTile(label string, icon iui.Icon, onClick func()) {
+// actionTile is one quick action: a circular tinted icon badge over its label.
+func (we *walletExtra) actionTile(label string, icon iui.Icon, badgeBg, iconColor s.Color, onClick func()) {
 	btn := ui.ButtonBase().Label(label).Style(s.Of(
-		s.Direction(s.Vertical), s.Grow(1), s.MinWidth(0), s.Padding(10, 8), s.Gap(6),
+		s.Direction(s.Vertical), s.Grow(1), s.MinWidth(0), s.Padding(14, 8), s.Gap(8),
 		s.Align(s.Center), s.Justify(s.Center),
 		s.Radius(iui.RadiusCard), s.Background(iui.CardBg),
 		s.Hover(s.Background(iui.CardBgHover)), s.Pressed(s.Background(iui.PillBg)), cardMotion,
 	))
 	btn.OnClick(onClick)
 	btn.Children(func() {
-		icon.Element(20).Style(s.Of(s.Width(20), s.Height(20), s.TextColor(iui.Primary)))
+		ui.Box().Style(s.Of(
+			s.Width(40), s.Height(40), s.Radius(iui.RadiusCapsule),
+			s.Background(badgeBg), s.Align(s.Center), s.Justify(s.Center),
+		)).Children(func() {
+			icon.Element(20).Style(s.Of(s.Width(20), s.Height(20), s.TextColor(iconColor)))
+		})
 		ui.Text(label).Style(s.Of(
-			s.Font(iui.FontSans), s.FontSize(12.5), s.FontWeight(s.Semibold), s.TextColor(iui.BaseContent),
+			s.Font(iui.FontSans), s.FontSize(12.5), s.FontWeight(s.Bold), s.TextColor(iui.BaseContent),
 			s.SingleLine(true),
 		))
 	})
@@ -1618,8 +1639,8 @@ func (we *walletExtra) fundCard(f network.WalletFund) ui.Element {
 }
 
 // invoicesTab is the invoices tab body: status filters over the caller's
-// queued invoices, each opening its detail dialog.
-func (we *walletExtra) invoicesTab() {
+// queued invoices, each opening its detail pane or dialog.
+func (we *walletExtra) invoicesTab(isWide bool, selected *ui.Signal[*network.WalletInvoice], onSelect func(network.WalletInvoice)) {
 	ui.Column().Style(s.Of(s.Width(s.Fill), s.Gap(10))).Children(func() {
 		ui.Row().Style(s.Of(s.Direction(s.Horizontal), s.Width(s.Fill), s.Wrap(true), s.GapX(6), s.GapY(6))).Children(func() {
 			filters := []struct {
@@ -1654,12 +1675,13 @@ func (we *walletExtra) invoicesTab() {
 			list := we.invItems.Get()
 			if len(list) == 0 {
 				iui.EmptyState(iui.EmptyStateOptions{
-					Icon:  iui.GlyphIcon(icons.MaterialAccountBalanceWallet),
+					Icon:  iui.GlyphIcon(icons.MaterialRequestQuote),
 					Title: locales.WalletInvoiceEmpty(),
 					Body:  locales.WalletInvoiceEmptyHint(),
 				})
 				return
 			}
+			selInv := selected.Get()
 			ui.Column().Style(s.Of(s.Width(s.Fill), s.Gap(8))).Children(func() {
 				for _, invoice := range list {
 					inv := invoice
@@ -1671,14 +1693,20 @@ func (we *walletExtra) invoicesTab() {
 						title = inv.ID
 					}
 					short := accountQRCurrencyShort(inv.Currency)
+					bg := iui.CardBg
+					hoverBg := iui.CardBgHover
+					if isWide && selInv != nil && selInv.ID == inv.ID {
+						bg = iui.PrimaryContainer.Alpha(0.78)
+						hoverBg = iui.PrimaryContainer.Alpha(0.88)
+					}
 					row := ui.ButtonBase().Label(title).Style(s.Of(
-						s.Direction(s.Horizontal), s.Width(s.Fill), s.Padding(14, 16),
+						s.Direction(s.Horizontal), s.Width(s.Fill), s.Padding(12, 16),
 						s.Align(s.Center), s.Justify(s.SpaceBetween), s.Gap(12),
-						s.Radius(iui.RadiusCard), s.Background(iui.CardBg),
-						s.Hover(s.Background(iui.CardBgHover)), s.Pressed(s.Background(iui.PillBg)),
+						s.Radius(iui.RadiusCard), s.Background(bg),
+						s.Hover(s.Background(hoverBg)), s.Pressed(s.Background(iui.PillBg)),
 						cardMotion,
 					))
-					row.OnClick(func() { we.openInvoice(inv) })
+					row.OnClick(func() { onSelect(inv) })
 					row.Children(func() {
 						ui.Column().Style(s.Of(s.Grow(1), s.MinWidth(0), s.Gap(2))).Children(func() {
 							ui.Text(title).Style(s.Of(
@@ -1694,7 +1722,7 @@ func (we *walletExtra) invoicesTab() {
 							))
 						})
 						ui.Column().Style(s.Of(s.Align(s.End), s.Gap(2))).Children(func() {
-							ui.Text(fmt.Sprintf("%.2f %s", inv.Amount, short)).Style(s.Of(
+							ui.Text(fmt.Sprintf("%s %s", walletFormatSuffix(inv.Amount), short)).Style(s.Of(
 								s.Font(iui.FontSans), s.FontSize(14), s.FontWeight(s.Bold), s.TextColor(iui.BaseContent),
 							))
 							if strings.TrimSpace(inv.PaymentError) != "" {
@@ -1708,4 +1736,81 @@ func (we *walletExtra) invoicesTab() {
 			})
 		})
 	})
+}
+
+// invoiceDetailPane renders a selected invoice inline in the wide right pane.
+func (we *walletExtra) invoiceDetailPane(inv *network.WalletInvoice, onUpdated func(network.WalletInvoice)) {
+	short := accountQRCurrencyShort(inv.Currency)
+	sv := iui.ScrollView(iui.ScrollOptions{Extent: 28, Color: iui.CardBg}, func() {
+		ui.Box().Style(s.Of(s.Width(s.Fill), s.Align(s.Center))).Children(func() {
+			ui.Column().Style(s.Of(s.Width(s.Fill), s.MaxWidth(640), s.Padding(28, 32, 40, 32), s.Gap(20))).Children(func() {
+				ui.Column().Style(s.Of(s.Width(s.Fill), s.Align(s.Center), s.Gap(8))).Children(func() {
+					ui.Box().Style(s.Of(
+						s.Width(56), s.Height(56), s.Radius(iui.RadiusCapsule),
+						s.Background(iui.PrimaryContainer), s.Align(s.Center), s.Justify(s.Center),
+					)).Children(func() {
+						iui.GlyphIcon(icons.MaterialRequestQuote).Element(26).Style(s.Of(
+							s.Width(26), s.Height(26), s.TextColor(iui.PrimaryContainerContent),
+						))
+					})
+					ui.Text(fmt.Sprintf("%s %s", walletFormatSuffix(inv.Amount), short)).Style(s.Of(
+						s.Font(iui.FontSans), s.FontSize(30), s.FontWeight(s.Bold), s.TextColor(iui.BaseContent),
+					))
+					if desc := strings.TrimSpace(inv.Description); desc != "" {
+						ui.Text(desc).Style(s.Of(
+							s.Font(iui.FontSans), s.FontSize(14), s.TextColor(iui.Dim),
+						))
+					}
+					ui.Text(walletInvoiceStatusLabel(inv.Status)).Style(s.Of(
+						s.Font(iui.FontSans), s.FontSize(12.5), s.FontWeight(s.Bold), s.TextColor(iui.Dim),
+					))
+				})
+				walletDetailSection(locales.WalletInvoice(), func() {
+					walletDetailKVRow(locales.WalletInvoiceId(), inv.ID)
+					if ref := strings.TrimSpace(inv.Reference); ref != "" {
+						walletDetailKVRow(locales.WalletInvoiceReference(), ref)
+					}
+					if app := strings.TrimSpace(inv.AppIdentifier); app != "" {
+						issuer := orderHumanizeIdentifier(app)
+						if issuer == "" {
+							issuer = shortWalletID(app)
+						}
+						walletDetailKVRow(locales.WalletIssuedBy(), issuer)
+					}
+					walletDetailKVRow(locales.TransactionStatus(), walletInvoiceStatusLabel(inv.Status))
+					if inv.DueAt != nil {
+						walletDetailKVRow(locales.WalletInvoiceDueAt(), walletFormatTime(*inv.DueAt))
+					}
+				})
+				if len(inv.Items) > 0 {
+					walletDetailSection(locales.WalletInvoiceItems(), func() {
+						for _, item := range inv.Items {
+							walletDetailKVRow(item.Description, fmt.Sprintf("%.2f %s", item.Amount, short))
+						}
+					})
+				}
+				if strings.TrimSpace(inv.PaymentError) != "" {
+					iui.Note(iui.ToneWarning, locales.WalletInvoicePaymentFailed())
+				}
+				ui.Dynamic(func() {
+					if msg := we.invErr.Get(); msg != "" {
+						iui.Note(iui.ToneDanger, msg)
+					}
+					if inv.Status == "open" {
+						ui.Box().Style(s.Of(s.Width(s.Fill), s.Align(s.Center))).Children(func() {
+							iui.ButtonPrimary(locales.WalletInvoicePay(), iui.ButtonOptions{
+								Size:     iui.SizeSmall,
+								Disabled: we.invPaying.Get(),
+								OnClick: func() {
+									we.invItem.Set(inv)
+									we.submitInvoicePayWith(onUpdated)
+								},
+							})
+						})
+					}
+				})
+			})
+		})
+	})
+	sv.Style(s.Of(s.Width(s.Fill), s.Height(s.Fill), s.MinHeight(0)))
 }

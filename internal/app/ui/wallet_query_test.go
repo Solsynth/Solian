@@ -94,7 +94,7 @@ func TestWalletQueryErrorBoundaryRetryAndCache(t *testing.T) {
 		t.Fatalf("retry wallet: %v", err)
 	}
 	pumpUntil(t, tt, "wallet after retry", func() bool {
-		return tt.HasText("120.50 POINTS") && tt.HasText("Coffee reward")
+		return tt.HasText("120.50") && tt.HasText(accountQRCurrencyShort("points")) && tt.HasText("Coffee reward")
 	})
 	wantCalls := src.calls()
 
@@ -104,7 +104,7 @@ func TestWalletQueryErrorBoundaryRetryAndCache(t *testing.T) {
 	tt.Frame()
 	app.replaceRoute(pathWallet)
 	pumpUntil(t, tt, "wallet from cache", func() bool {
-		return tt.HasText("120.50 POINTS") && tt.HasText("Coffee reward")
+		return tt.HasText("120.50") && tt.HasText(accountQRCurrencyShort("points")) && tt.HasText("Coffee reward")
 	})
 	if got := src.calls(); got != wantCalls {
 		t.Fatalf("wallet requests after reopening = %d, want %d cached", got, wantCalls)
