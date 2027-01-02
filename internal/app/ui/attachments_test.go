@@ -221,9 +221,9 @@ func testPNG(t *testing.T) []byte {
 	return buf.Bytes()
 }
 
-// TestLightboxLoadsOriginalQuality proves the lightbox opens a picture at
-// its original quality without a separate control: the viewer requests the
-// drive endpoint's original bytes for the picture it shows.
+// TestLightboxLoadsOriginalQuality proves the lightbox opens a picture on
+// its compressed preview and layers the drive endpoint's original bytes on
+// top without a separate control, for every picture it shows.
 func TestLightboxLoadsOriginalQuality(t *testing.T) {
 	picture := testPNG(t)
 	var (
@@ -278,11 +278,14 @@ func TestLightboxLoadsOriginalQuality(t *testing.T) {
 	if st == nil || len(st.Items) != 2 {
 		t.Fatalf("lightbox state = %+v, want two items", st)
 	}
-	if got, want := st.Items[0].URL, srv.URL+"/drive/files/orig1?original=true"; got != want {
-		t.Errorf("lightbox URL = %q, want the original-quality address %q", got, want)
+	if got, want := st.Items[0].URL, srv.URL+"/drive/files/orig1"; got != want {
+		t.Errorf("preview URL = %q, want %q", got, want)
 	}
-	if got, want := st.Items[1].URL, srv.URL+"/drive/files/orig2?original=true"; got != want {
-		t.Errorf("second lightbox URL = %q, want %q", got, want)
+	if got, want := st.Items[0].Original, srv.URL+"/drive/files/orig1?original=true"; got != want {
+		t.Errorf("original URL = %q, want the original-quality address %q", got, want)
+	}
+	if got, want := st.Items[1].Original, srv.URL+"/drive/files/orig2?original=true"; got != want {
+		t.Errorf("second original URL = %q, want %q", got, want)
 	}
 
 	// The next picture opens at its original quality as well.

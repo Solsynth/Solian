@@ -52,14 +52,6 @@ func (a *App) lightboxItem(msgs locales.Messages, att network.Attachment) (iui.L
 	if url == "" {
 		return iui.LightboxItem{}, false
 	}
-	if !att.IsVideo() {
-		// The viewer shows pictures at their original quality: the drive
-		// file's original bytes instead of the compressed preview the cards
-		// load.
-		if original := attachmentOriginalURL(a.session.Server, att); original != "" {
-			url = original
-		}
-	}
 	kind := msgs.KindImage()
 	if att.IsVideo() {
 		kind = msgs.KindVideo()
@@ -80,6 +72,10 @@ func (a *App) lightboxItem(msgs locales.Messages, att network.Attachment) (iui.L
 		u := url
 		item.Thumbnail = attachmentThumbnailURL(a.session.Server, att)
 		item.Video = func() (*ui.VideoPlayer, error) { return a.openVideo(u) }
+	} else if original := attachmentOriginalURL(a.session.Server, att); original != url {
+		// The viewer shows the compressed preview at once and the drive
+		// file's original bytes on top once they arrive.
+		item.Original = original
 	}
 	return item, true
 }
