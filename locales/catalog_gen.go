@@ -43271,3 +43271,1043 @@ func StatusVisibleDescription() string {
 func (msgs Messages) StatusVisibleDescription() string {
 	return Catalog.Format(msgs.locale, "statusVisibleDescription", nil)
 }
+
+// SystemWallet says "System Wallet"
+// in the language the app shows.
+//
+// Wallet screen and transaction detail.
+func SystemWallet() string {
+	return Catalog.Say("systemWallet", nil)
+}
+
+// SystemWallet says "System Wallet"
+// in the language of msgs.
+//
+// Wallet screen and transaction detail.
+func (msgs Messages) SystemWallet() string {
+	return Catalog.Format(msgs.locale, "systemWallet", nil)
+}
+
+// TransactionInfo says "Transaction Info"
+// in the language the app shows.
+//
+// Wallet screen and transaction detail.
+func TransactionInfo() string {
+	return Catalog.Say("transactionInfo", nil)
+}
+
+// TransactionInfo says "Transaction Info"
+// in the language of msgs.
+//
+// Wallet screen and transaction detail.
+func (msgs Messages) TransactionInfo() string {
+	return Catalog.Format(msgs.locale, "transactionInfo", nil)
+}
+
+// TransactionType says "Transaction Type"
+// in the language the app shows.
+//
+// Wallet screen and transaction detail.
+func TransactionType() string {
+	return Catalog.Say("transactionType", nil)
+}
+
+// TransactionType says "Transaction Type"
+// in the language of msgs.
+//
+// Wallet screen and transaction detail.
+func (msgs Messages) TransactionType() string {
+	return Catalog.Format(msgs.locale, "transactionType", nil)
+}
+
+// LifecycleDetails says "Lifecycle Details"
+// in the language the app shows.
+//
+// Wallet screen and transaction detail.
+func LifecycleDetails() string {
+	return Catalog.Say("lifecycleDetails", nil)
+}
+
+// LifecycleDetails says "Lifecycle Details"
+// in the language of msgs.
+//
+// Wallet screen and transaction detail.
+func (msgs Messages) LifecycleDetails() string {
+	return Catalog.Format(msgs.locale, "lifecycleDetails", nil)
+}
+
+// Participants says "Participants"
+// in the language the app shows.
+//
+// Wallet screen and transaction detail.
+func Participants() string {
+	return Catalog.Say("participants", nil)
+}
+
+// Participants says "Participants"
+// in the language of msgs.
+//
+// Wallet screen and transaction detail.
+func (msgs Messages) Participants() string {
+	return Catalog.Format(msgs.locale, "participants", nil)
+}
+
+// FromLabel says "From: "
+// in the language the app shows.
+//
+// Wallet screen and transaction detail.
+func FromLabel() string {
+	return Catalog.Say("fromLabel", nil)
+}
+
+// FromLabel says "From: "
+// in the language of msgs.
+//
+// Wallet screen and transaction detail.
+func (msgs Messages) FromLabel() string {
+	return Catalog.Format(msgs.locale, "fromLabel", nil)
+}
+
+// ToLabel says "To: "
+// in the language the app shows.
+//
+// Wallet screen and transaction detail.
+func ToLabel() string {
+	return Catalog.Say("toLabel", nil)
+}
+
+// ToLabel says "To: "
+// in the language of msgs.
+//
+// Wallet screen and transaction detail.
+func (msgs Messages) ToLabel() string {
+	return Catalog.Format(msgs.locale, "toLabel", nil)
+}
+
+// ConfirmedAt says "Confirmed At"
+// in the language the app shows.
+//
+// Wallet screen and transaction detail.
+func ConfirmedAt() string {
+	return Catalog.Say("confirmedAt", nil)
+}
+
+// ConfirmedAt says "Confirmed At"
+// in the language of msgs.
+//
+// Wallet screen and transaction detail.
+func (msgs Messages) ConfirmedAt() string {
+	return Catalog.Format(msgs.locale, "confirmedAt", nil)
+}
+
+// FrozenAt says "Frozen At"
+// in the language the app shows.
+//
+// Wallet screen and transaction detail.
+func FrozenAt() string {
+	return Catalog.Say("frozenAt", nil)
+}
+
+// FrozenAt says "Frozen At"
+// in the language of msgs.
+//
+// Wallet screen and transaction detail.
+func (msgs Messages) FrozenAt() string {
+	return Catalog.Format(msgs.locale, "frozenAt", nil)
+}
+
+// PayerWalletId says "Payer Wallet ID"
+// in the language the app shows.
+//
+// Wallet screen and transaction detail.
+func PayerWalletId() string {
+	return Catalog.Say("payerWalletId", nil)
+}
+
+// PayerWalletId says "Payer Wallet ID"
+// in the language of msgs.
+//
+// Wallet screen and transaction detail.
+func (msgs Messages) PayerWalletId() string {
+	return Catalog.Format(msgs.locale, "payerWalletId", nil)
+}
+
+// PayeeWalletId says "Payee Wallet ID"
+// in the language the app shows.
+//
+// Wallet screen and transaction detail.
+func PayeeWalletId() string {
+	return Catalog.Say("payeeWalletId", nil)
+}
+
+// PayeeWalletId says "Payee Wallet ID"
+// in the language of msgs.
+//
+// Wallet screen and transaction detail.
+func (msgs Messages) PayeeWalletId() string {
+	return Catalog.Format(msgs.locale, "payeeWalletId", nil)
+}
+
+// WalletReferenceIds says "Reference & IDs"
+// in the language the app shows.
+//
+// Wallet screen and transaction detail.
+func WalletReferenceIds() string {
+	return Catalog.Say("walletReferenceIds", nil)
+}
+
+// WalletReferenceIds says "Reference & IDs"
+// in the language of msgs.
+//
+// Wallet screen and transaction detail.
+func (msgs Messages) WalletReferenceIds() string {
+	return Catalog.Format(msgs.locale, "walletReferenceIds", nil)
+}
+
+// SelectTransaction says "Select a Transaction"
+// in the language the app shows.
+//
+// Wallet screen and transaction detail.
+func SelectTransaction() string {
+	return Catalog.Say("selectTransaction", nil)
+}
+
+// SelectTransaction says "Select a Transaction"
+// in the language of msgs.
+//
+// Wallet screen and transaction detail.
+func (msgs Messages) SelectTransaction() string {
+	return Catalog.Format(msgs.locale, "selectTransaction", nil)
+}
+
+// SelectTransactionHint says "Choose a transaction from the list to view its details"
+// in the language the app shows.
+//
+// Wallet screen and transaction detail.
+func SelectTransactionHint() string {
+	return Catalog.Say("selectTransactionHint", nil)
+}
+
+// SelectTransactionHint says "Choose a transaction from the list to view its details"
+// in the language of msgs.
+//
+// Wallet screen and transaction detail.
+func (msgs Messages) SelectTransactionHint() string {
+	return Catalog.Format(msgs.locale, "selectTransactionHint", nil)
+}
+
+// WalletSelectOrder says "Select an order"
+// in the language the app shows.
+//
+// Wallet screen and transaction detail.
+func WalletSelectOrder() string {
+	return Catalog.Say("walletSelectOrder", nil)
+}
+
+// WalletSelectOrder says "Select an order"
+// in the language of msgs.
+//
+// Wallet screen and transaction detail.
+func (msgs Messages) WalletSelectOrder() string {
+	return Catalog.Format(msgs.locale, "walletSelectOrder", nil)
+}
+
+// WalletSelectOrderHint says "Choose an order from the list to view its summary and receipt."
+// in the language the app shows.
+//
+// Wallet screen and transaction detail.
+func WalletSelectOrderHint() string {
+	return Catalog.Say("walletSelectOrderHint", nil)
+}
+
+// WalletSelectOrderHint says "Choose an order from the list to view its summary and receipt."
+// in the language of msgs.
+//
+// Wallet screen and transaction detail.
+func (msgs Messages) WalletSelectOrderHint() string {
+	return Catalog.Format(msgs.locale, "walletSelectOrderHint", nil)
+}
+
+// WalletSelectInvoice says "Select an invoice"
+// in the language the app shows.
+//
+// Wallet screen and transaction detail.
+func WalletSelectInvoice() string {
+	return Catalog.Say("walletSelectInvoice", nil)
+}
+
+// WalletSelectInvoice says "Select an invoice"
+// in the language of msgs.
+//
+// Wallet screen and transaction detail.
+func (msgs Messages) WalletSelectInvoice() string {
+	return Catalog.Format(msgs.locale, "walletSelectInvoice", nil)
+}
+
+// WalletSelectInvoiceHint says "Choose an invoice from the list to view line items and payment status."
+// in the language the app shows.
+//
+// Wallet screen and transaction detail.
+func WalletSelectInvoiceHint() string {
+	return Catalog.Say("walletSelectInvoiceHint", nil)
+}
+
+// WalletSelectInvoiceHint says "Choose an invoice from the list to view line items and payment status."
+// in the language of msgs.
+//
+// Wallet screen and transaction detail.
+func (msgs Messages) WalletSelectInvoiceHint() string {
+	return Catalog.Format(msgs.locale, "walletSelectInvoiceHint", nil)
+}
+
+// ExpandAmount says "Expand"
+// in the language the app shows.
+//
+// Wallet screen and transaction detail.
+func ExpandAmount() string {
+	return Catalog.Say("expandAmount", nil)
+}
+
+// ExpandAmount says "Expand"
+// in the language of msgs.
+//
+// Wallet screen and transaction detail.
+func (msgs Messages) ExpandAmount() string {
+	return Catalog.Format(msgs.locale, "expandAmount", nil)
+}
+
+// CollapseAmount says "Collapse"
+// in the language the app shows.
+//
+// Wallet screen and transaction detail.
+func CollapseAmount() string {
+	return Catalog.Say("collapseAmount", nil)
+}
+
+// CollapseAmount says "Collapse"
+// in the language of msgs.
+//
+// Wallet screen and transaction detail.
+func (msgs Messages) CollapseAmount() string {
+	return Catalog.Format(msgs.locale, "collapseAmount", nil)
+}
+
+// WalletCopyId says "Copy Internal ID"
+// in the language the app shows.
+//
+// Wallet screen and transaction detail.
+func WalletCopyId() string {
+	return Catalog.Say("walletCopyId", nil)
+}
+
+// WalletCopyId says "Copy Internal ID"
+// in the language of msgs.
+//
+// Wallet screen and transaction detail.
+func (msgs Messages) WalletCopyId() string {
+	return Catalog.Format(msgs.locale, "walletCopyId", nil)
+}
+
+// WalletIdCopied says "Wallet internal ID copied to clipboard"
+// in the language the app shows.
+//
+// Wallet screen and transaction detail.
+func WalletIdCopied() string {
+	return Catalog.Say("walletIdCopied", nil)
+}
+
+// WalletIdCopied says "Wallet internal ID copied to clipboard"
+// in the language of msgs.
+//
+// Wallet screen and transaction detail.
+func (msgs Messages) WalletIdCopied() string {
+	return Catalog.Format(msgs.locale, "walletIdCopied", nil)
+}
+
+// WalletCopyPublicId says "Copy Wallet ID"
+// in the language the app shows.
+//
+// Wallet screen and transaction detail.
+func WalletCopyPublicId() string {
+	return Catalog.Say("walletCopyPublicId", nil)
+}
+
+// WalletCopyPublicId says "Copy Wallet ID"
+// in the language of msgs.
+//
+// Wallet screen and transaction detail.
+func (msgs Messages) WalletCopyPublicId() string {
+	return Catalog.Format(msgs.locale, "walletCopyPublicId", nil)
+}
+
+// Held says "Held"
+// in the language the app shows.
+//
+// Wallet screen and transaction detail.
+func Held() string {
+	return Catalog.Say("held", nil)
+}
+
+// Held says "Held"
+// in the language of msgs.
+//
+// Wallet screen and transaction detail.
+func (msgs Messages) Held() string {
+	return Catalog.Format(msgs.locale, "held", nil)
+}
+
+// Payment says "Payment"
+// in the language the app shows.
+//
+// Wallet screen and transaction detail.
+func Payment() string {
+	return Catalog.Say("payment", nil)
+}
+
+// Payment says "Payment"
+// in the language of msgs.
+//
+// Wallet screen and transaction detail.
+func (msgs Messages) Payment() string {
+	return Catalog.Format(msgs.locale, "payment", nil)
+}
+
+// PersonalWallet says "Personal Wallet"
+// in the language the app shows.
+//
+// Wallet screen and transaction detail.
+func PersonalWallet() string {
+	return Catalog.Say("personalWallet", nil)
+}
+
+// PersonalWallet says "Personal Wallet"
+// in the language of msgs.
+//
+// Wallet screen and transaction detail.
+func (msgs Messages) PersonalWallet() string {
+	return Catalog.Format(msgs.locale, "personalWallet", nil)
+}
+
+// WalletCreateNew says "Create New Wallet"
+// in the language the app shows.
+//
+// Wallet screen and transaction detail.
+func WalletCreateNew() string {
+	return Catalog.Say("walletCreateNew", nil)
+}
+
+// WalletCreateNew says "Create New Wallet"
+// in the language of msgs.
+//
+// Wallet screen and transaction detail.
+func (msgs Messages) WalletCreateNew() string {
+	return Catalog.Format(msgs.locale, "walletCreateNew", nil)
+}
+
+// PendingShort says "PENDING"
+// in the language the app shows.
+//
+// Wallet screen and transaction detail.
+func PendingShort() string {
+	return Catalog.Say("pendingShort", nil)
+}
+
+// PendingShort says "PENDING"
+// in the language of msgs.
+//
+// Wallet screen and transaction detail.
+func (msgs Messages) PendingShort() string {
+	return Catalog.Format(msgs.locale, "pendingShort", nil)
+}
+
+// FrozenShort says "FROZEN"
+// in the language the app shows.
+//
+// Wallet screen and transaction detail.
+func FrozenShort() string {
+	return Catalog.Say("frozenShort", nil)
+}
+
+// FrozenShort says "FROZEN"
+// in the language of msgs.
+//
+// Wallet screen and transaction detail.
+func (msgs Messages) FrozenShort() string {
+	return Catalog.Format(msgs.locale, "frozenShort", nil)
+}
+
+// RefundedShort says "REFUNDED"
+// in the language the app shows.
+//
+// Wallet screen and transaction detail.
+func RefundedShort() string {
+	return Catalog.Say("refundedShort", nil)
+}
+
+// RefundedShort says "REFUNDED"
+// in the language of msgs.
+//
+// Wallet screen and transaction detail.
+func (msgs Messages) RefundedShort() string {
+	return Catalog.Format(msgs.locale, "refundedShort", nil)
+}
+
+// CancelledShort says "CANCELLED"
+// in the language the app shows.
+//
+// Wallet screen and transaction detail.
+func CancelledShort() string {
+	return Catalog.Say("cancelledShort", nil)
+}
+
+// CancelledShort says "CANCELLED"
+// in the language of msgs.
+//
+// Wallet screen and transaction detail.
+func (msgs Messages) CancelledShort() string {
+	return Catalog.Format(msgs.locale, "cancelledShort", nil)
+}
+
+// Yes says "Yes"
+// in the language the app shows.
+//
+// Wallet screen and transaction detail.
+func Yes() string {
+	return Catalog.Say("yes", nil)
+}
+
+// Yes says "Yes"
+// in the language of msgs.
+//
+// Wallet screen and transaction detail.
+func (msgs Messages) Yes() string {
+	return Catalog.Format(msgs.locale, "yes", nil)
+}
+
+// SearchTabAccounts says "Accounts"
+// in the language the app shows.
+//
+// Accounts section in Universal Search.
+func SearchTabAccounts() string {
+	return Catalog.Say("searchTabAccounts", nil)
+}
+
+// SearchTabAccounts says "Accounts"
+// in the language of msgs.
+//
+// Accounts section in Universal Search.
+func (msgs Messages) SearchTabAccounts() string {
+	return Catalog.Format(msgs.locale, "searchTabAccounts", nil)
+}
+
+// SearchTabMessages says "Messages"
+// in the language the app shows.
+//
+// Messages section in Universal Search.
+func SearchTabMessages() string {
+	return Catalog.Say("searchTabMessages", nil)
+}
+
+// SearchTabMessages says "Messages"
+// in the language of msgs.
+//
+// Messages section in Universal Search.
+func (msgs Messages) SearchTabMessages() string {
+	return Catalog.Format(msgs.locale, "searchTabMessages", nil)
+}
+
+// SearchSectionPicker says "Search section"
+// in the language the app shows.
+//
+// Accessible label for the section picker inside the Universal Search bar.
+func SearchSectionPicker() string {
+	return Catalog.Say("searchSectionPicker", nil)
+}
+
+// SearchSectionPicker says "Search section"
+// in the language of msgs.
+//
+// Accessible label for the section picker inside the Universal Search bar.
+func (msgs Messages) SearchSectionPicker() string {
+	return Catalog.Format(msgs.locale, "searchSectionPicker", nil)
+}
+
+// SearchShowFilters says "Show filters"
+// in the language the app shows.
+//
+// Tooltip for the filter toggle button when filters are hidden.
+func SearchShowFilters() string {
+	return Catalog.Say("searchShowFilters", nil)
+}
+
+// SearchShowFilters says "Show filters"
+// in the language of msgs.
+//
+// Tooltip for the filter toggle button when filters are hidden.
+func (msgs Messages) SearchShowFilters() string {
+	return Catalog.Format(msgs.locale, "searchShowFilters", nil)
+}
+
+// SearchHideFilters says "Hide filters"
+// in the language the app shows.
+//
+// Tooltip for the filter toggle button when filters are visible.
+func SearchHideFilters() string {
+	return Catalog.Say("searchHideFilters", nil)
+}
+
+// SearchHideFilters says "Hide filters"
+// in the language of msgs.
+//
+// Tooltip for the filter toggle button when filters are visible.
+func (msgs Messages) SearchHideFilters() string {
+	return Catalog.Format(msgs.locale, "searchHideFilters", nil)
+}
+
+// SearchLocalOnly says "Local only"
+// in the language the app shows.
+//
+// Account search scope limiting results to local accounts and publishers.
+func SearchLocalOnly() string {
+	return Catalog.Say("searchLocalOnly", nil)
+}
+
+// SearchLocalOnly says "Local only"
+// in the language of msgs.
+//
+// Account search scope limiting results to local accounts and publishers.
+func (msgs Messages) SearchLocalOnly() string {
+	return Catalog.Format(msgs.locale, "searchLocalOnly", nil)
+}
+
+// SearchIncludeFediverse says "Include Fediverse"
+// in the language the app shows.
+//
+// Account search scope including remote Fediverse actors.
+func SearchIncludeFediverse() string {
+	return Catalog.Say("searchIncludeFediverse", nil)
+}
+
+// SearchIncludeFediverse says "Include Fediverse"
+// in the language of msgs.
+//
+// Account search scope including remote Fediverse actors.
+func (msgs Messages) SearchIncludeFediverse() string {
+	return Catalog.Format(msgs.locale, "searchIncludeFediverse", nil)
+}
+
+// SearchAccountsEmpty says "Search for users…"
+// in the language the app shows.
+//
+// Empty state title in the Accounts search section before entering a query.
+func SearchAccountsEmpty() string {
+	return Catalog.Say("searchAccountsEmpty", nil)
+}
+
+// SearchAccountsEmpty says "Search for users…"
+// in the language of msgs.
+//
+// Empty state title in the Accounts search section before entering a query.
+func (msgs Messages) SearchAccountsEmpty() string {
+	return Catalog.Format(msgs.locale, "searchAccountsEmpty", nil)
+}
+
+// SearchAccountsHint says "Search across Solar Network accounts, publishers, and the Fediverse."
+// in the language the app shows.
+//
+// Empty state hint in the Accounts search section.
+func SearchAccountsHint() string {
+	return Catalog.Say("searchAccountsHint", nil)
+}
+
+// SearchAccountsHint says "Search across Solar Network accounts, publishers, and the Fediverse."
+// in the language of msgs.
+//
+// Empty state hint in the Accounts search section.
+func (msgs Messages) SearchAccountsHint() string {
+	return Catalog.Format(msgs.locale, "searchAccountsHint", nil)
+}
+
+// SearchAccountsNoResults says "No users match your search"
+// in the language the app shows.
+//
+// Empty state title when an account search returns no hits.
+func SearchAccountsNoResults() string {
+	return Catalog.Say("searchAccountsNoResults", nil)
+}
+
+// SearchAccountsNoResults says "No users match your search"
+// in the language of msgs.
+//
+// Empty state title when an account search returns no hits.
+func (msgs Messages) SearchAccountsNoResults() string {
+	return Catalog.Format(msgs.locale, "searchAccountsNoResults", nil)
+}
+
+// SearchTryDifferent says "Try different keywords"
+// in the language the app shows.
+//
+// Empty state helper text when a search returns no results.
+func SearchTryDifferent() string {
+	return Catalog.Say("searchTryDifferent", nil)
+}
+
+// SearchTryDifferent says "Try different keywords"
+// in the language of msgs.
+//
+// Empty state helper text when a search returns no results.
+func (msgs Messages) SearchTryDifferent() string {
+	return Catalog.Format(msgs.locale, "searchTryDifferent", nil)
+}
+
+// SearchTypeAll says "All types"
+// in the language the app shows.
+//
+// Post type filter option showing all post types.
+func SearchTypeAll() string {
+	return Catalog.Say("searchTypeAll", nil)
+}
+
+// SearchTypeAll says "All types"
+// in the language of msgs.
+//
+// Post type filter option showing all post types.
+func (msgs Messages) SearchTypeAll() string {
+	return Catalog.Format(msgs.locale, "searchTypeAll", nil)
+}
+
+// SearchTypeStory says "Stories"
+// in the language the app shows.
+//
+// Post type filter option for short story posts (type=0).
+func SearchTypeStory() string {
+	return Catalog.Say("searchTypeStory", nil)
+}
+
+// SearchTypeStory says "Stories"
+// in the language of msgs.
+//
+// Post type filter option for short story posts (type=0).
+func (msgs Messages) SearchTypeStory() string {
+	return Catalog.Format(msgs.locale, "searchTypeStory", nil)
+}
+
+// SearchTypeArticle says "Articles"
+// in the language the app shows.
+//
+// Post type filter option for long-form articles (type=1).
+func SearchTypeArticle() string {
+	return Catalog.Say("searchTypeArticle", nil)
+}
+
+// SearchTypeArticle says "Articles"
+// in the language of msgs.
+//
+// Post type filter option for long-form articles (type=1).
+func (msgs Messages) SearchTypeArticle() string {
+	return Catalog.Format(msgs.locale, "searchTypeArticle", nil)
+}
+
+// SearchReplies says "Replies"
+// in the language the app shows.
+//
+// Replies filter chip label in post search.
+func SearchReplies() string {
+	return Catalog.Say("searchReplies", nil)
+}
+
+// SearchReplies says "Replies"
+// in the language of msgs.
+//
+// Replies filter chip label in post search.
+func (msgs Messages) SearchReplies() string {
+	return Catalog.Format(msgs.locale, "searchReplies", nil)
+}
+
+// SearchRepliesExclude says "No replies"
+// in the language the app shows.
+//
+// Replies filter state excluding replies (replies=false).
+func SearchRepliesExclude() string {
+	return Catalog.Say("searchRepliesExclude", nil)
+}
+
+// SearchRepliesExclude says "No replies"
+// in the language of msgs.
+//
+// Replies filter state excluding replies (replies=false).
+func (msgs Messages) SearchRepliesExclude() string {
+	return Catalog.Format(msgs.locale, "searchRepliesExclude", nil)
+}
+
+// SearchRepliesAny says "All posts & replies"
+// in the language the app shows.
+//
+// Replies filter state including both root posts and replies.
+func SearchRepliesAny() string {
+	return Catalog.Say("searchRepliesAny", nil)
+}
+
+// SearchRepliesAny says "All posts & replies"
+// in the language of msgs.
+//
+// Replies filter state including both root posts and replies.
+func (msgs Messages) SearchRepliesAny() string {
+	return Catalog.Format(msgs.locale, "searchRepliesAny", nil)
+}
+
+// SearchRepliesInclude says "Replies only"
+// in the language the app shows.
+//
+// Replies filter state filtering to replies (replies=true).
+func SearchRepliesInclude() string {
+	return Catalog.Say("searchRepliesInclude", nil)
+}
+
+// SearchRepliesInclude says "Replies only"
+// in the language of msgs.
+//
+// Replies filter state filtering to replies (replies=true).
+func (msgs Messages) SearchRepliesInclude() string {
+	return Catalog.Format(msgs.locale, "searchRepliesInclude", nil)
+}
+
+// SearchAdvancedFilters says "Advanced filters"
+// in the language the app shows.
+//
+// Toggle for expanding advanced post search filters.
+func SearchAdvancedFilters() string {
+	return Catalog.Say("searchAdvancedFilters", nil)
+}
+
+// SearchAdvancedFilters says "Advanced filters"
+// in the language of msgs.
+//
+// Toggle for expanding advanced post search filters.
+func (msgs Messages) SearchAdvancedFilters() string {
+	return Catalog.Format(msgs.locale, "searchAdvancedFilters", nil)
+}
+
+// SearchEngine says "Search engine"
+// in the language the app shows.
+//
+// Label for the post search engine selector.
+func SearchEngine() string {
+	return Catalog.Say("searchEngine", nil)
+}
+
+// SearchEngine says "Search engine"
+// in the language of msgs.
+//
+// Label for the post search engine selector.
+func (msgs Messages) SearchEngine() string {
+	return Catalog.Format(msgs.locale, "searchEngine", nil)
+}
+
+// SearchEngineDefault says "Default"
+// in the language the app shows.
+//
+// Default search engine option.
+func SearchEngineDefault() string {
+	return Catalog.Say("searchEngineDefault", nil)
+}
+
+// SearchEngineDefault says "Default"
+// in the language of msgs.
+//
+// Default search engine option.
+func (msgs Messages) SearchEngineDefault() string {
+	return Catalog.Format(msgs.locale, "searchEngineDefault", nil)
+}
+
+// SearchEngineSemantic says "Semantic"
+// in the language the app shows.
+//
+// Semantic search engine option.
+func SearchEngineSemantic() string {
+	return Catalog.Say("searchEngineSemantic", nil)
+}
+
+// SearchEngineSemantic says "Semantic"
+// in the language of msgs.
+//
+// Semantic search engine option.
+func (msgs Messages) SearchEngineSemantic() string {
+	return Catalog.Format(msgs.locale, "searchEngineSemantic", nil)
+}
+
+// SearchEngineFulltext says "Full-text"
+// in the language the app shows.
+//
+// Full-text search engine option.
+func SearchEngineFulltext() string {
+	return Catalog.Say("searchEngineFulltext", nil)
+}
+
+// SearchEngineFulltext says "Full-text"
+// in the language of msgs.
+//
+// Full-text search engine option.
+func (msgs Messages) SearchEngineFulltext() string {
+	return Catalog.Format(msgs.locale, "searchEngineFulltext", nil)
+}
+
+// SearchSortBy says "Sort by"
+// in the language the app shows.
+//
+// Label for the post sort field selector.
+func SearchSortBy() string {
+	return Catalog.Say("searchSortBy", nil)
+}
+
+// SearchSortBy says "Sort by"
+// in the language of msgs.
+//
+// Label for the post sort field selector.
+func (msgs Messages) SearchSortBy() string {
+	return Catalog.Format(msgs.locale, "searchSortBy", nil)
+}
+
+// SearchOrder says "Order"
+// in the language the app shows.
+//
+// Label for the sort direction selector.
+func SearchOrder() string {
+	return Catalog.Say("searchOrder", nil)
+}
+
+// SearchOrder says "Order"
+// in the language of msgs.
+//
+// Label for the sort direction selector.
+func (msgs Messages) SearchOrder() string {
+	return Catalog.Format(msgs.locale, "searchOrder", nil)
+}
+
+// SearchOrderDesc says "Descending"
+// in the language the app shows.
+//
+// Descending sort order option.
+func SearchOrderDesc() string {
+	return Catalog.Say("searchOrderDesc", nil)
+}
+
+// SearchOrderDesc says "Descending"
+// in the language of msgs.
+//
+// Descending sort order option.
+func (msgs Messages) SearchOrderDesc() string {
+	return Catalog.Format(msgs.locale, "searchOrderDesc", nil)
+}
+
+// SearchOrderAsc says "Ascending"
+// in the language the app shows.
+//
+// Ascending sort order option.
+func SearchOrderAsc() string {
+	return Catalog.Say("searchOrderAsc", nil)
+}
+
+// SearchOrderAsc says "Ascending"
+// in the language of msgs.
+//
+// Ascending sort order option.
+func (msgs Messages) SearchOrderAsc() string {
+	return Catalog.Format(msgs.locale, "searchOrderAsc", nil)
+}
+
+// SearchFromDate says "From date"
+// in the language the app shows.
+//
+// Start date filter label.
+func SearchFromDate() string {
+	return Catalog.Say("searchFromDate", nil)
+}
+
+// SearchFromDate says "From date"
+// in the language of msgs.
+//
+// Start date filter label.
+func (msgs Messages) SearchFromDate() string {
+	return Catalog.Format(msgs.locale, "searchFromDate", nil)
+}
+
+// SearchToDate says "To date"
+// in the language the app shows.
+//
+// End date filter label.
+func SearchToDate() string {
+	return Catalog.Say("searchToDate", nil)
+}
+
+// SearchToDate says "To date"
+// in the language of msgs.
+//
+// End date filter label.
+func (msgs Messages) SearchToDate() string {
+	return Catalog.Format(msgs.locale, "searchToDate", nil)
+}
+
+// SearchDatePlaceholder says "YYYY-MM-DD"
+// in the language the app shows.
+//
+// Placeholder for date filter inputs.
+func SearchDatePlaceholder() string {
+	return Catalog.Say("searchDatePlaceholder", nil)
+}
+
+// SearchDatePlaceholder says "YYYY-MM-DD"
+// in the language of msgs.
+//
+// Placeholder for date filter inputs.
+func (msgs Messages) SearchDatePlaceholder() string {
+	return Catalog.Format(msgs.locale, "searchDatePlaceholder", nil)
+}
+
+// SearchResetFilters says "Reset filters"
+// in the language the app shows.
+//
+// Button to clear active search filters.
+func SearchResetFilters() string {
+	return Catalog.Say("searchResetFilters", nil)
+}
+
+// SearchResetFilters says "Reset filters"
+// in the language of msgs.
+//
+// Button to clear active search filters.
+func (msgs Messages) SearchResetFilters() string {
+	return Catalog.Format(msgs.locale, "searchResetFilters", nil)
+}
+
+// SearchSender says "Sender"
+// in the language the app shows.
+//
+// Sender filter label in message search.
+func SearchSender() string {
+	return Catalog.Say("searchSender", nil)
+}
+
+// SearchSender says "Sender"
+// in the language of msgs.
+//
+// Sender filter label in message search.
+func (msgs Messages) SearchSender() string {
+	return Catalog.Format(msgs.locale, "searchSender", nil)
+}
+
+// SearchSenderPlaceholder says "Account handle (optional)"
+// in the language the app shows.
+//
+// Placeholder for the sender filter field in message search.
+func SearchSenderPlaceholder() string {
+	return Catalog.Say("searchSenderPlaceholder", nil)
+}
+
+// SearchSenderPlaceholder says "Account handle (optional)"
+// in the language of msgs.
+//
+// Placeholder for the sender filter field in message search.
+func (msgs Messages) SearchSenderPlaceholder() string {
+	return Catalog.Format(msgs.locale, "searchSenderPlaceholder", nil)
+}

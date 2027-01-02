@@ -8907,1129 +8907,2555 @@
     }
   },
   "pulsarAddCollectionItem": "Add Item",
-  "@pulsarAddCollectionItem": {"description": "Pulsar account feature."},
+  "@pulsarAddCollectionItem": {
+    "description": "Pulsar account feature."
+  },
   "pulsarAddFavorite": "Add to Favorites",
-  "@pulsarAddFavorite": {"description": "Pulsar account feature."},
+  "@pulsarAddFavorite": {
+    "description": "Pulsar account feature."
+  },
   "pulsarAddedToFavorites": "Added to favorites",
-  "@pulsarAddedToFavorites": {"description": "Pulsar account feature."},
+  "@pulsarAddedToFavorites": {
+    "description": "Pulsar account feature."
+  },
   "pulsarAll": "All",
-  "@pulsarAll": {"description": "Pulsar account feature."},
+  "@pulsarAll": {
+    "description": "Pulsar account feature."
+  },
   "pulsarAutoCreateWatchlist": "Create default watchlist",
-  "@pulsarAutoCreateWatchlist": {"description": "Pulsar account feature."},
+  "@pulsarAutoCreateWatchlist": {
+    "description": "Pulsar account feature."
+  },
   "pulsarBangumiCollections": "Mirrored collections",
-  "@pulsarBangumiCollections": {"description": "Pulsar account feature."},
+  "@pulsarBangumiCollections": {
+    "description": "Pulsar account feature."
+  },
   "pulsarBangumiConflictLocal": "Solink wins",
-  "@pulsarBangumiConflictLocal": {"description": "Pulsar account feature."},
+  "@pulsarBangumiConflictLocal": {
+    "description": "Pulsar account feature."
+  },
   "pulsarBangumiConflictNewest": "Newest wins",
-  "@pulsarBangumiConflictNewest": {"description": "Pulsar account feature."},
+  "@pulsarBangumiConflictNewest": {
+    "description": "Pulsar account feature."
+  },
   "pulsarBangumiConflictPolicy": "When both sides changed",
-  "@pulsarBangumiConflictPolicy": {"description": "Pulsar account feature."},
+  "@pulsarBangumiConflictPolicy": {
+    "description": "Pulsar account feature."
+  },
   "pulsarBangumiConflictRemote": "Bangumi wins",
-  "@pulsarBangumiConflictRemote": {"description": "Pulsar account feature."},
+  "@pulsarBangumiConflictRemote": {
+    "description": "Pulsar account feature."
+  },
   "pulsarBangumiDescription": "Mirror your Bangumi anime, book, game and video collections. Status, rating and notes move both ways.",
-  "@pulsarBangumiDescription": {"description": "Pulsar account feature."},
+  "@pulsarBangumiDescription": {
+    "description": "Pulsar account feature."
+  },
   "pulsarBangumiLastSynced": "Last synced",
-  "@pulsarBangumiLastSynced": {"description": "Pulsar account feature."},
+  "@pulsarBangumiLastSynced": {
+    "description": "Pulsar account feature."
+  },
   "pulsarBangumiManageHint": "Link, unlink, or re-authorize Bangumi in Account connections above.",
-  "@pulsarBangumiManageHint": {"description": "Pulsar account feature."},
+  "@pulsarBangumiManageHint": {
+    "description": "Pulsar account feature."
+  },
   "pulsarBangumiNeverSynced": "Never synced",
-  "@pulsarBangumiNeverSynced": {"description": "Pulsar account feature."},
+  "@pulsarBangumiNeverSynced": {
+    "description": "Pulsar account feature."
+  },
   "pulsarBangumiNotConfigured": "Bangumi account linking is not configured on this server.",
-  "@pulsarBangumiNotConfigured": {"description": "Pulsar account feature."},
+  "@pulsarBangumiNotConfigured": {
+    "description": "Pulsar account feature."
+  },
   "pulsarBangumiSync": "Bangumi sync",
-  "@pulsarBangumiSync": {"description": "Pulsar account feature."},
+  "@pulsarBangumiSync": {
+    "description": "Pulsar account feature."
+  },
   "pulsarBangumiSyncDone": "Bangumi sync finished",
-  "@pulsarBangumiSyncDone": {"description": "Pulsar account feature."},
+  "@pulsarBangumiSyncDone": {
+    "description": "Pulsar account feature."
+  },
   "pulsarBangumiSyncEnabled": "Background sync",
-  "@pulsarBangumiSyncEnabled": {"description": "Pulsar account feature."},
+  "@pulsarBangumiSyncEnabled": {
+    "description": "Pulsar account feature."
+  },
   "pulsarBangumiSyncNow": "Sync now",
-  "@pulsarBangumiSyncNow": {"description": "Pulsar account feature."},
+  "@pulsarBangumiSyncNow": {
+    "description": "Pulsar account feature."
+  },
   "pulsarCatalogID": "Catalog ID",
-  "@pulsarCatalogID": {"description": "Pulsar account feature."},
+  "@pulsarCatalogID": {
+    "description": "Pulsar account feature."
+  },
   "pulsarCollection": "Collection",
-  "@pulsarCollection": {"description": "Pulsar account feature."},
+  "@pulsarCollection": {
+    "description": "Pulsar account feature."
+  },
   "pulsarCollectionArtworkUrl": "Artwork URL (optional)",
-  "@pulsarCollectionArtworkUrl": {"description": "Pulsar account feature."},
+  "@pulsarCollectionArtworkUrl": {
+    "description": "Pulsar account feature."
+  },
   "pulsarCollectionEmpty": "This collection has no items yet.",
-  "@pulsarCollectionEmpty": {"description": "Pulsar account feature."},
+  "@pulsarCollectionEmpty": {
+    "description": "Pulsar account feature."
+  },
   "pulsarCollectionItem": "Collection item",
-  "@pulsarCollectionItem": {"description": "Pulsar account feature."},
+  "@pulsarCollectionItem": {
+    "description": "Pulsar account feature."
+  },
   "pulsarCollectionKind": "Kind",
-  "@pulsarCollectionKind": {"description": "Pulsar account feature."},
+  "@pulsarCollectionKind": {
+    "description": "Pulsar account feature."
+  },
   "pulsarCollectionKindBacklog": "Backlog",
-  "@pulsarCollectionKindBacklog": {"description": "Pulsar account feature."},
+  "@pulsarCollectionKindBacklog": {
+    "description": "Pulsar account feature."
+  },
   "pulsarCollectionKindCustom": "Custom",
-  "@pulsarCollectionKindCustom": {"description": "Pulsar account feature."},
+  "@pulsarCollectionKindCustom": {
+    "description": "Pulsar account feature."
+  },
   "pulsarCollectionKindFavorites": "Favorites",
-  "@pulsarCollectionKindFavorites": {"description": "Pulsar account feature."},
+  "@pulsarCollectionKindFavorites": {
+    "description": "Pulsar account feature."
+  },
   "pulsarCollectionKindPlaylist": "Playlist",
-  "@pulsarCollectionKindPlaylist": {"description": "Pulsar account feature."},
+  "@pulsarCollectionKindPlaylist": {
+    "description": "Pulsar account feature."
+  },
   "pulsarCollectionKindReading": "Reading List",
-  "@pulsarCollectionKindReading": {"description": "Pulsar account feature."},
+  "@pulsarCollectionKindReading": {
+    "description": "Pulsar account feature."
+  },
   "pulsarCollectionKindWatchlist": "Watchlist",
-  "@pulsarCollectionKindWatchlist": {"description": "Pulsar account feature."},
+  "@pulsarCollectionKindWatchlist": {
+    "description": "Pulsar account feature."
+  },
   "pulsarCollectionPrivate": "Private",
-  "@pulsarCollectionPrivate": {"description": "Pulsar account feature."},
+  "@pulsarCollectionPrivate": {
+    "description": "Pulsar account feature."
+  },
   "pulsarCollectionPublic": "Publicly visible",
-  "@pulsarCollectionPublic": {"description": "Pulsar account feature."},
+  "@pulsarCollectionPublic": {
+    "description": "Pulsar account feature."
+  },
   "pulsarCollectionPublicHint": "Anyone with the link can view this collection.",
-  "@pulsarCollectionPublicHint": {"description": "Pulsar account feature."},
+  "@pulsarCollectionPublicHint": {
+    "description": "Pulsar account feature."
+  },
   "pulsarCollections": "Collections",
-  "@pulsarCollections": {"description": "Pulsar account feature."},
+  "@pulsarCollections": {
+    "description": "Pulsar account feature."
+  },
   "pulsarCollectionsEmpty": "No collections yet. Create a playlist or watchlist to get started.",
-  "@pulsarCollectionsEmpty": {"description": "Pulsar account feature."},
+  "@pulsarCollectionsEmpty": {
+    "description": "Pulsar account feature."
+  },
   "pulsarCreateCollection": "Create Collection",
-  "@pulsarCreateCollection": {"description": "Pulsar account feature."},
+  "@pulsarCreateCollection": {
+    "description": "Pulsar account feature."
+  },
   "pulsarDaysActive": "Active Days",
-  "@pulsarDaysActive": {"description": "Pulsar account feature."},
+  "@pulsarDaysActive": {
+    "description": "Pulsar account feature."
+  },
   "pulsarDeleteCollection": "Delete Collection",
-  "@pulsarDeleteCollection": {"description": "Pulsar account feature."},
+  "@pulsarDeleteCollection": {
+    "description": "Pulsar account feature."
+  },
   "pulsarDeleteCollectionConfirm": "Delete this collection and all of its items? This cannot be undone.",
-  "@pulsarDeleteCollectionConfirm": {"description": "Pulsar account feature."},
+  "@pulsarDeleteCollectionConfirm": {
+    "description": "Pulsar account feature."
+  },
   "pulsarDomain": "Domain",
-  "@pulsarDomain": {"description": "Pulsar account feature."},
+  "@pulsarDomain": {
+    "description": "Pulsar account feature."
+  },
   "pulsarDurationMinutes": "Duration (minutes)",
-  "@pulsarDurationMinutes": {"description": "Pulsar account feature."},
+  "@pulsarDurationMinutes": {
+    "description": "Pulsar account feature."
+  },
   "pulsarEditCollection": "Edit Collection",
-  "@pulsarEditCollection": {"description": "Pulsar account feature."},
+  "@pulsarEditCollection": {
+    "description": "Pulsar account feature."
+  },
   "pulsarFavKindAlbum": "Album",
-  "@pulsarFavKindAlbum": {"description": "Pulsar account feature."},
+  "@pulsarFavKindAlbum": {
+    "description": "Pulsar account feature."
+  },
   "pulsarFavKindPlaylist": "Playlist",
-  "@pulsarFavKindPlaylist": {"description": "Pulsar account feature."},
+  "@pulsarFavKindPlaylist": {
+    "description": "Pulsar account feature."
+  },
   "pulsarFavKindTrack": "Track",
-  "@pulsarFavKindTrack": {"description": "Pulsar account feature."},
+  "@pulsarFavKindTrack": {
+    "description": "Pulsar account feature."
+  },
   "pulsarFavoriteRemoved": "Removed from favorites",
-  "@pulsarFavoriteRemoved": {"description": "Pulsar account feature."},
+  "@pulsarFavoriteRemoved": {
+    "description": "Pulsar account feature."
+  },
   "pulsarFavorites": "Favorites",
-  "@pulsarFavorites": {"description": "Pulsar account feature."},
+  "@pulsarFavorites": {
+    "description": "Pulsar account feature."
+  },
   "pulsarFavoritesEmpty": "No favorites in this domain yet.",
-  "@pulsarFavoritesEmpty": {"description": "Pulsar account feature."},
+  "@pulsarFavoritesEmpty": {
+    "description": "Pulsar account feature."
+  },
   "pulsarHistory": "Recent History",
-  "@pulsarHistory": {"description": "Pulsar account feature."},
+  "@pulsarHistory": {
+    "description": "Pulsar account feature."
+  },
   "pulsarHistoryEmpty": "No recent history.",
-  "@pulsarHistoryEmpty": {"description": "Pulsar account feature."},
+  "@pulsarHistoryEmpty": {
+    "description": "Pulsar account feature."
+  },
   "pulsarItemAdded": "Added to collection",
-  "@pulsarItemAdded": {"description": "Pulsar account feature."},
+  "@pulsarItemAdded": {
+    "description": "Pulsar account feature."
+  },
   "pulsarItemRemoved": "Removed from collection",
-  "@pulsarItemRemoved": {"description": "Pulsar account feature."},
+  "@pulsarItemRemoved": {
+    "description": "Pulsar account feature."
+  },
   "pulsarItemSaved": "Saved",
-  "@pulsarItemSaved": {"description": "Pulsar account feature."},
+  "@pulsarItemSaved": {
+    "description": "Pulsar account feature."
+  },
   "pulsarManualScrobble": "Log Activity / Scrobble",
-  "@pulsarManualScrobble": {"description": "Pulsar account feature."},
+  "@pulsarManualScrobble": {
+    "description": "Pulsar account feature."
+  },
   "pulsarNameRequired": "Name is required",
-  "@pulsarNameRequired": {"description": "Pulsar account feature."},
+  "@pulsarNameRequired": {
+    "description": "Pulsar account feature."
+  },
   "pulsarNoResults": "No matching metadata found",
-  "@pulsarNoResults": {"description": "Pulsar account feature."},
+  "@pulsarNoResults": {
+    "description": "Pulsar account feature."
+  },
   "pulsarNote": "Note",
-  "@pulsarNote": {"description": "Pulsar account feature."},
+  "@pulsarNote": {
+    "description": "Pulsar account feature."
+  },
   "pulsarNowPlaying": "Now Playing",
-  "@pulsarNowPlaying": {"description": "Pulsar account feature."},
+  "@pulsarNowPlaying": {
+    "description": "Pulsar account feature."
+  },
   "pulsarNowPlayingEmpty": "Nothing playing",
-  "@pulsarNowPlayingEmpty": {"description": "Pulsar account feature."},
+  "@pulsarNowPlayingEmpty": {
+    "description": "Pulsar account feature."
+  },
   "pulsarNowPlayingPaused": "Paused",
-  "@pulsarNowPlayingPaused": {"description": "Pulsar account feature."},
+  "@pulsarNowPlayingPaused": {
+    "description": "Pulsar account feature."
+  },
   "pulsarNumberInvalid": "Enter a valid number",
-  "@pulsarNumberInvalid": {"description": "Pulsar account feature."},
+  "@pulsarNumberInvalid": {
+    "description": "Pulsar account feature."
+  },
   "pulsarOpenWork": "Open work",
-  "@pulsarOpenWork": {"description": "Pulsar account feature."},
+  "@pulsarOpenWork": {
+    "description": "Pulsar account feature."
+  },
   "pulsarOrEnterManually": "Or enter manually",
-  "@pulsarOrEnterManually": {"description": "Pulsar account feature."},
+  "@pulsarOrEnterManually": {
+    "description": "Pulsar account feature."
+  },
   "pulsarProgressChapters": "Chapters",
-  "@pulsarProgressChapters": {"description": "Pulsar account feature."},
+  "@pulsarProgressChapters": {
+    "description": "Pulsar account feature."
+  },
   "pulsarProgressVolumes": "Volumes",
-  "@pulsarProgressVolumes": {"description": "Pulsar account feature."},
+  "@pulsarProgressVolumes": {
+    "description": "Pulsar account feature."
+  },
   "pulsarRating": "Rating",
-  "@pulsarRating": {"description": "Pulsar account feature."},
+  "@pulsarRating": {
+    "description": "Pulsar account feature."
+  },
   "pulsarRemoveFavorite": "Remove from Favorites",
-  "@pulsarRemoveFavorite": {"description": "Pulsar account feature."},
+  "@pulsarRemoveFavorite": {
+    "description": "Pulsar account feature."
+  },
   "pulsarRemoveItem": "Remove from Collection",
-  "@pulsarRemoveItem": {"description": "Pulsar account feature."},
+  "@pulsarRemoveItem": {
+    "description": "Pulsar account feature."
+  },
   "pulsarRemoveItemConfirm": "Remove this item from the collection?",
-  "@pulsarRemoveItemConfirm": {"description": "Pulsar account feature."},
+  "@pulsarRemoveItemConfirm": {
+    "description": "Pulsar account feature."
+  },
   "pulsarScrobbleDelete": "Delete scrobble",
-  "@pulsarScrobbleDelete": {"description": "Pulsar account feature."},
+  "@pulsarScrobbleDelete": {
+    "description": "Pulsar account feature."
+  },
   "pulsarScrobbleDeleted": "Scrobble deleted",
-  "@pulsarScrobbleDeleted": {"description": "Pulsar account feature."},
+  "@pulsarScrobbleDeleted": {
+    "description": "Pulsar account feature."
+  },
   "pulsarScrobbleLogged": "Scrobble logged",
-  "@pulsarScrobbleLogged": {"description": "Pulsar account feature."},
+  "@pulsarScrobbleLogged": {
+    "description": "Pulsar account feature."
+  },
   "pulsarSearch": "Search",
-  "@pulsarSearch": {"description": "Pulsar account feature."},
+  "@pulsarSearch": {
+    "description": "Pulsar account feature."
+  },
   "pulsarSearchHint": "Search title, artist, anime, game, book...",
-  "@pulsarSearchHint": {"description": "Pulsar account feature."},
+  "@pulsarSearchHint": {
+    "description": "Pulsar account feature."
+  },
   "pulsarSearchMetadata": "Search Solink metadata",
-  "@pulsarSearchMetadata": {"description": "Pulsar account feature."},
+  "@pulsarSearchMetadata": {
+    "description": "Pulsar account feature."
+  },
   "pulsarSignInHint": "Sign in to manage Pulsar.",
-  "@pulsarSignInHint": {"description": "Pulsar account feature."},
+  "@pulsarSignInHint": {
+    "description": "Pulsar account feature."
+  },
   "pulsarStats": "Media Stats",
-  "@pulsarStats": {"description": "Pulsar account feature."},
+  "@pulsarStats": {
+    "description": "Pulsar account feature."
+  },
   "pulsarStatsEmpty": "No media activity recorded yet.",
-  "@pulsarStatsEmpty": {"description": "Pulsar account feature."},
+  "@pulsarStatsEmpty": {
+    "description": "Pulsar account feature."
+  },
   "pulsarStatus": "Status",
-  "@pulsarStatus": {"description": "Pulsar account feature."},
+  "@pulsarStatus": {
+    "description": "Pulsar account feature."
+  },
   "pulsarStatusNone": "Untracked",
-  "@pulsarStatusNone": {"description": "Pulsar account feature."},
+  "@pulsarStatusNone": {
+    "description": "Pulsar account feature."
+  },
   "pulsarTabActivity": "Activity",
-  "@pulsarTabActivity": {"description": "Pulsar account feature."},
+  "@pulsarTabActivity": {
+    "description": "Pulsar account feature."
+  },
   "pulsarTabManage": "Manage",
-  "@pulsarTabManage": {"description": "Pulsar account feature."},
+  "@pulsarTabManage": {
+    "description": "Pulsar account feature."
+  },
   "pulsarTitleRequired": "Title is required",
-  "@pulsarTitleRequired": {"description": "Pulsar account feature."},
+  "@pulsarTitleRequired": {
+    "description": "Pulsar account feature."
+  },
   "pulsarTopCreators": "Top Creators",
-  "@pulsarTopCreators": {"description": "Pulsar account feature."},
+  "@pulsarTopCreators": {
+    "description": "Pulsar account feature."
+  },
   "pulsarTopWorks": "Top Works",
-  "@pulsarTopWorks": {"description": "Pulsar account feature."},
+  "@pulsarTopWorks": {
+    "description": "Pulsar account feature."
+  },
   "pulsarTotalScrobbles": "Plays",
-  "@pulsarTotalScrobbles": {"description": "Pulsar account feature."},
+  "@pulsarTotalScrobbles": {
+    "description": "Pulsar account feature."
+  },
   "pulsarTotalTime": "Time",
-  "@pulsarTotalTime": {"description": "Pulsar account feature."},
+  "@pulsarTotalTime": {
+    "description": "Pulsar account feature."
+  },
   "pulsarTrackWork": "Track Work",
-  "@pulsarTrackWork": {"description": "Pulsar account feature."},
+  "@pulsarTrackWork": {
+    "description": "Pulsar account feature."
+  },
   "pulsarWorkCaption": "Episode / Chapter / Progress",
-  "@pulsarWorkCaption": {"description": "Pulsar account feature."},
+  "@pulsarWorkCaption": {
+    "description": "Pulsar account feature."
+  },
   "pulsarWorkStatuses": "Work Statuses",
-  "@pulsarWorkStatuses": {"description": "Pulsar account feature."},
+  "@pulsarWorkStatuses": {
+    "description": "Pulsar account feature."
+  },
   "pulsarWorkStatusesEmpty": "No tracked works yet.",
-  "@pulsarWorkStatusesEmpty": {"description": "Pulsar account feature."},
+  "@pulsarWorkStatusesEmpty": {
+    "description": "Pulsar account feature."
+  },
   "pulsarWorkSubtitle": "Creator / Subtitle",
-  "@pulsarWorkSubtitle": {"description": "Pulsar account feature."},
+  "@pulsarWorkSubtitle": {
+    "description": "Pulsar account feature."
+  },
   "pulsarWorkTitle": "Title",
-  "@pulsarWorkTitle": {"description": "Pulsar account feature."},
+  "@pulsarWorkTitle": {
+    "description": "Pulsar account feature."
+  },
   "pulsarWorkTracked": "Work tracked",
-  "@pulsarWorkTracked": {"description": "Pulsar account feature."},
+  "@pulsarWorkTracked": {
+    "description": "Pulsar account feature."
+  },
   "pulsarRatingsCount": "Ratings",
-  "@pulsarRatingsCount": {"description": "Pulsar account feature."},
+  "@pulsarRatingsCount": {
+    "description": "Pulsar account feature."
+  },
   "pulsarReviewDeleted": "Review deleted",
-  "@pulsarReviewDeleted": {"description": "Pulsar account feature."},
+  "@pulsarReviewDeleted": {
+    "description": "Pulsar account feature."
+  },
   "pulsarReviewRequired": "Enter a rating or a review",
-  "@pulsarReviewRequired": {"description": "Pulsar account feature."},
+  "@pulsarReviewRequired": {
+    "description": "Pulsar account feature."
+  },
   "pulsarReviewSaved": "Review saved",
-  "@pulsarReviewSaved": {"description": "Pulsar account feature."},
+  "@pulsarReviewSaved": {
+    "description": "Pulsar account feature."
+  },
   "pulsarTrackers": "Trackers",
-  "@pulsarTrackers": {"description": "Pulsar account feature."},
+  "@pulsarTrackers": {
+    "description": "Pulsar account feature."
+  },
   "workDetailAllReviews": "All Reviews",
-  "@workDetailAllReviews": {"description": "Pulsar account feature."},
+  "@workDetailAllReviews": {
+    "description": "Pulsar account feature."
+  },
   "workDetailAverageRating": "Average rating",
-  "@workDetailAverageRating": {"description": "Pulsar account feature."},
+  "@workDetailAverageRating": {
+    "description": "Pulsar account feature."
+  },
   "workDetailDeleteReview": "Delete review",
-  "@workDetailDeleteReview": {"description": "Pulsar account feature."},
+  "@workDetailDeleteReview": {
+    "description": "Pulsar account feature."
+  },
   "workDetailDuration": "Duration",
-  "@workDetailDuration": {"description": "Pulsar account feature."},
+  "@workDetailDuration": {
+    "description": "Pulsar account feature."
+  },
   "workDetailNoReviews": "No reviews yet",
-  "@workDetailNoReviews": {"description": "Pulsar account feature."},
+  "@workDetailNoReviews": {
+    "description": "Pulsar account feature."
+  },
   "workDetailNoReviewsHint": "Be the first to share your thoughts on this work.",
-  "@workDetailNoReviewsHint": {"description": "Pulsar account feature."},
+  "@workDetailNoReviewsHint": {
+    "description": "Pulsar account feature."
+  },
   "workDetailOverview": "Overview",
-  "@workDetailOverview": {"description": "Pulsar account feature."},
+  "@workDetailOverview": {
+    "description": "Pulsar account feature."
+  },
   "workDetailRatingDistribution": "Rating Distribution",
-  "@workDetailRatingDistribution": {"description": "Pulsar account feature."},
+  "@workDetailRatingDistribution": {
+    "description": "Pulsar account feature."
+  },
   "workDetailReleaseDate": "Released",
-  "@workDetailReleaseDate": {"description": "Pulsar account feature."},
+  "@workDetailReleaseDate": {
+    "description": "Pulsar account feature."
+  },
   "workDetailReviewHint": "Share your thoughts (optional)",
-  "@workDetailReviewHint": {"description": "Pulsar account feature."},
+  "@workDetailReviewHint": {
+    "description": "Pulsar account feature."
+  },
   "workDetailTitle": "Work Details",
-  "@workDetailTitle": {"description": "Pulsar account feature."},
+  "@workDetailTitle": {
+    "description": "Pulsar account feature."
+  },
   "workDetailYourReview": "Your review",
-  "@workDetailYourReview": {"description": "Pulsar account feature."},
+  "@workDetailYourReview": {
+    "description": "Pulsar account feature."
+  },
   "pulsarScrobbleDeleteConfirm": "Delete this scrobble?",
-  "@pulsarScrobbleDeleteConfirm": {"description": "Pulsar account feature."},
+  "@pulsarScrobbleDeleteConfirm": {
+    "description": "Pulsar account feature."
+  },
   "activationTitle": "Account activation",
-  "@activationTitle": {"description": "Activation screen title."},
+  "@activationTitle": {
+    "description": "Activation screen title."
+  },
   "activationDescription": "Complete the remaining requirements to unlock your account.",
-  "@activationDescription": {"description": "Activation description."},
+  "@activationDescription": {
+    "description": "Activation description."
+  },
   "activationActiveMessage": "Your account is active. Your completed activation requirements are shown below.",
-  "@activationActiveMessage": {"description": "Activated notice."},
+  "@activationActiveMessage": {
+    "description": "Activated notice."
+  },
   "activationLoadError": "Unable to load activation requirements.",
-  "@activationLoadError": {"description": "Activation load error."},
+  "@activationLoadError": {
+    "description": "Activation load error."
+  },
   "activationVerifyContact": "Verify your contact",
-  "@activationVerifyContact": {"description": "Activation requirement."},
+  "@activationVerifyContact": {
+    "description": "Activation requirement."
+  },
   "activationVerifyContactHint": "Use the verification link we sent you.",
-  "@activationVerifyContactHint": {"description": "Activation requirement hint."},
+  "@activationVerifyContactHint": {
+    "description": "Activation requirement hint."
+  },
   "activationComplete": "Complete",
-  "@activationComplete": {"description": "Activation requirement status."},
+  "@activationComplete": {
+    "description": "Activation requirement status."
+  },
   "activationPassed": "Passed",
-  "@activationPassed": {"description": "Activation test status."},
+  "@activationPassed": {
+    "description": "Activation test status."
+  },
   "activationRequired": "Required before activation",
-  "@activationRequired": {"description": "Activation test status."},
+  "@activationRequired": {
+    "description": "Activation test status."
+  },
   "activationNotAvailable": "Not currently available",
-  "@activationNotAvailable": {"description": "Activation test status."},
+  "@activationNotAvailable": {
+    "description": "Activation test status."
+  },
   "activationMaxAttemptsReached": "Maximum attempts reached",
-  "@activationMaxAttemptsReached": {"description": "Activation test status."},
+  "@activationMaxAttemptsReached": {
+    "description": "Activation test status."
+  },
   "activationRemainingAttempts": "Attempts: {used}/{max}",
-  "@activationRemainingAttempts": {"description": "Activation test attempts.", "placeholders": {"used": {"type": "String", "example": "1"}, "max": {"type": "String", "example": "3"}}},
+  "@activationRemainingAttempts": {
+    "description": "Activation test attempts.",
+    "placeholders": {
+      "used": {
+        "type": "String",
+        "example": "1"
+      },
+      "max": {
+        "type": "String",
+        "example": "3"
+      }
+    }
+  },
   "activationTakeTest": "Take test",
-  "@activationTakeTest": {"description": "Activation action."},
+  "@activationTakeTest": {
+    "description": "Activation action."
+  },
   "activationTestsBypassed": "An invitation has waived the test requirement.",
-  "@activationTestsBypassed": {"description": "Activation bypassed note."},
+  "@activationTestsBypassed": {
+    "description": "Activation bypassed note."
+  },
   "activationAffiliationTitle": "Have an affiliation code?",
-  "@activationAffiliationTitle": {"description": "Activation section."},
+  "@activationAffiliationTitle": {
+    "description": "Activation section."
+  },
   "activationAffiliationHint": "Use a registration invitation code to skip eligible entry tests.",
-  "@activationAffiliationHint": {"description": "Activation invite hint."},
+  "@activationAffiliationHint": {
+    "description": "Activation invite hint."
+  },
   "activationAffiliationPlaceholder": "Enter affiliation code",
-  "@activationAffiliationPlaceholder": {"description": "Activation invite placeholder."},
+  "@activationAffiliationPlaceholder": {
+    "description": "Activation invite placeholder."
+  },
   "activationUseCode": "Use code",
-  "@activationUseCode": {"description": "Activation invite action."},
+  "@activationUseCode": {
+    "description": "Activation invite action."
+  },
   "activationInviteApplied": "Your invitation code was applied. Complete any remaining account requirements to activate.",
-  "@activationInviteApplied": {"description": "Activation invite success."},
+  "@activationInviteApplied": {
+    "description": "Activation invite success."
+  },
   "activationInviteActivated": "Your invitation code has activated this account.",
-  "@activationInviteActivated": {"description": "Activation invite activated."},
+  "@activationInviteActivated": {
+    "description": "Activation invite activated."
+  },
   "activationRequirementCount": "{completed}/{required} requirements complete",
-  "@activationRequirementCount": {"description": "Activation requirement progress.", "placeholders": {"completed": {"type": "String", "example": "1"}, "required": {"type": "String", "example": "3"}}},
+  "@activationRequirementCount": {
+    "description": "Activation requirement progress.",
+    "placeholders": {
+      "completed": {
+        "type": "String",
+        "example": "1"
+      },
+      "required": {
+        "type": "String",
+        "example": "3"
+      }
+    }
+  },
   "activationSignInBody": "Sign in to view and complete your account activation requirements.",
-  "@activationSignInBody": {"description": "Activation sign-in state."},
+  "@activationSignInBody": {
+    "description": "Activation sign-in state."
+  },
   "storageSettings": "Storage & Access",
-  "@storageSettings": {"description": "Storage & Access settings."},
+  "@storageSettings": {
+    "description": "Storage & Access settings."
+  },
   "storageSettingsDescription": "Manage WebDAV tokens, S3 keys, and storage pools",
-  "@storageSettingsDescription": {"description": "Storage & Access settings."},
+  "@storageSettingsDescription": {
+    "description": "Storage & Access settings."
+  },
   "webdavTab": "WebDAV",
-  "@webdavTab": {"description": "Storage & Access settings."},
+  "@webdavTab": {
+    "description": "Storage & Access settings."
+  },
   "webdavTokenCreate": "Create WebDAV Token",
-  "@webdavTokenCreate": {"description": "Storage & Access settings."},
+  "@webdavTokenCreate": {
+    "description": "Storage & Access settings."
+  },
   "webdavTokenCreateDescription": "Create a new access token for WebDAV clients. Each token can be labeled for easy identification.",
-  "@webdavTokenCreateDescription": {"description": "Storage & Access settings."},
+  "@webdavTokenCreateDescription": {
+    "description": "Storage & Access settings."
+  },
   "webdavTokenLabel": "Label",
-  "@webdavTokenLabel": {"description": "Storage & Access settings."},
+  "@webdavTokenLabel": {
+    "description": "Storage & Access settings."
+  },
   "webdavTokenLabelHint": "e.g., My MacBook, Work Desktop",
-  "@webdavTokenLabelHint": {"description": "Storage & Access settings."},
+  "@webdavTokenLabelHint": {
+    "description": "Storage & Access settings."
+  },
   "webdavTokenLabelRequired": "Please enter a label for the token",
-  "@webdavTokenLabelRequired": {"description": "Storage & Access settings."},
+  "@webdavTokenLabelRequired": {
+    "description": "Storage & Access settings."
+  },
   "webdavTokenCreated": "WebDAV Token Created",
-  "@webdavTokenCreated": {"description": "Storage & Access settings."},
+  "@webdavTokenCreated": {
+    "description": "Storage & Access settings."
+  },
   "webdavTokenCreatedDescription": "Your token has been created. Copy it now - it won't be shown again!",
-  "@webdavTokenCreatedDescription": {"description": "Storage & Access settings."},
+  "@webdavTokenCreatedDescription": {
+    "description": "Storage & Access settings."
+  },
   "webdavTokenId": "Username (Token ID)",
-  "@webdavTokenId": {"description": "Storage & Access settings."},
+  "@webdavTokenId": {
+    "description": "Storage & Access settings."
+  },
   "webdavTokenValue": "Password (Token Secret)",
-  "@webdavTokenValue": {"description": "Storage & Access settings."},
+  "@webdavTokenValue": {
+    "description": "Storage & Access settings."
+  },
   "webdavTokenSaveWarning": "Save this token securely. It cannot be retrieved after closing this sheet.",
-  "@webdavTokenSaveWarning": {"description": "Storage & Access settings."},
+  "@webdavTokenSaveWarning": {
+    "description": "Storage & Access settings."
+  },
   "webdavTokenCreatedOn": "Created on {date}",
-  "@webdavTokenCreatedOn": {"description": "Storage & Access settings.", "placeholders": {"date": {"type": "String", "example": "2027-01-01"}}},
+  "@webdavTokenCreatedOn": {
+    "description": "Storage & Access settings.",
+    "placeholders": {
+      "date": {
+        "type": "String",
+        "example": "2027-01-01"
+      }
+    }
+  },
   "webdavTokenRevoke": "Revoke Token",
-  "@webdavTokenRevoke": {"description": "Storage & Access settings."},
+  "@webdavTokenRevoke": {
+    "description": "Storage & Access settings."
+  },
   "webdavTokenRevokeHint": "This will immediately revoke access for this token. Apps using it will be disconnected.",
-  "@webdavTokenRevokeHint": {"description": "Storage & Access settings."},
+  "@webdavTokenRevokeHint": {
+    "description": "Storage & Access settings."
+  },
   "webdavTokenRevoked": "Token revoked successfully",
-  "@webdavTokenRevoked": {"description": "Storage & Access settings."},
+  "@webdavTokenRevoked": {
+    "description": "Storage & Access settings."
+  },
   "webdavTokensEmpty": "No tokens yet",
-  "@webdavTokensEmpty": {"description": "Storage & Access settings."},
+  "@webdavTokensEmpty": {
+    "description": "Storage & Access settings."
+  },
   "webdavTokensEmptyHint": "Create a token to access your files via WebDAV clients",
-  "@webdavTokensEmptyHint": {"description": "Storage & Access settings."},
+  "@webdavTokensEmptyHint": {
+    "description": "Storage & Access settings."
+  },
   "s3Tab": "S3",
-  "@s3Tab": {"description": "Storage & Access settings."},
+  "@s3Tab": {
+    "description": "Storage & Access settings."
+  },
   "s3TokenCreate": "Create S3 Token",
-  "@s3TokenCreate": {"description": "Storage & Access settings."},
+  "@s3TokenCreate": {
+    "description": "Storage & Access settings."
+  },
   "s3TokenCreateDescription": "Create access keys for S3-compatible API access. You can optionally restrict access to a specific pool.",
-  "@s3TokenCreateDescription": {"description": "Storage & Access settings."},
+  "@s3TokenCreateDescription": {
+    "description": "Storage & Access settings."
+  },
   "s3TokenLabel": "Label",
-  "@s3TokenLabel": {"description": "Storage & Access settings."},
+  "@s3TokenLabel": {
+    "description": "Storage & Access settings."
+  },
   "s3TokenLabelHint": "e.g., AWS CLI, rclone backup",
-  "@s3TokenLabelHint": {"description": "Storage & Access settings."},
+  "@s3TokenLabelHint": {
+    "description": "Storage & Access settings."
+  },
   "s3TokenLabelRequired": "Please enter a label for the token",
-  "@s3TokenLabelRequired": {"description": "Storage & Access settings."},
+  "@s3TokenLabelRequired": {
+    "description": "Storage & Access settings."
+  },
   "s3TokenCreated": "S3 Token Created",
-  "@s3TokenCreated": {"description": "Storage & Access settings."},
+  "@s3TokenCreated": {
+    "description": "Storage & Access settings."
+  },
   "s3TokenCreatedDescription": "Your S3 keys have been created. Copy them now - they won't be shown again!",
-  "@s3TokenCreatedDescription": {"description": "Storage & Access settings."},
+  "@s3TokenCreatedDescription": {
+    "description": "Storage & Access settings."
+  },
   "s3TokenAccessKey": "Access Key",
-  "@s3TokenAccessKey": {"description": "Storage & Access settings."},
+  "@s3TokenAccessKey": {
+    "description": "Storage & Access settings."
+  },
   "s3TokenSecretKey": "Secret Key",
-  "@s3TokenSecretKey": {"description": "Storage & Access settings."},
+  "@s3TokenSecretKey": {
+    "description": "Storage & Access settings."
+  },
   "s3TokenSaveWarning": "Save these keys securely. They cannot be retrieved after closing this sheet.",
-  "@s3TokenSaveWarning": {"description": "Storage & Access settings."},
+  "@s3TokenSaveWarning": {
+    "description": "Storage & Access settings."
+  },
   "s3TokenCreatedOn": "Created on {date}",
-  "@s3TokenCreatedOn": {"description": "Storage & Access settings.", "placeholders": {"date": {"type": "String", "example": "2027-01-01"}}},
+  "@s3TokenCreatedOn": {
+    "description": "Storage & Access settings.",
+    "placeholders": {
+      "date": {
+        "type": "String",
+        "example": "2027-01-01"
+      }
+    }
+  },
   "s3TokenDelete": "Delete S3 Token",
-  "@s3TokenDelete": {"description": "Storage & Access settings."},
+  "@s3TokenDelete": {
+    "description": "Storage & Access settings."
+  },
   "s3TokenDeleteHint": "This will immediately revoke access for this S3 token. Applications using it will lose access.",
-  "@s3TokenDeleteHint": {"description": "Storage & Access settings."},
+  "@s3TokenDeleteHint": {
+    "description": "Storage & Access settings."
+  },
   "s3TokenDeleted": "S3 token deleted successfully",
-  "@s3TokenDeleted": {"description": "Storage & Access settings."},
+  "@s3TokenDeleted": {
+    "description": "Storage & Access settings."
+  },
   "s3TokenPoolRestricted": "Pool restricted",
-  "@s3TokenPoolRestricted": {"description": "Storage & Access settings."},
+  "@s3TokenPoolRestricted": {
+    "description": "Storage & Access settings."
+  },
   "s3TokenPoolRestriction": "Pool Restriction (Optional)",
-  "@s3TokenPoolRestriction": {"description": "Storage & Access settings."},
+  "@s3TokenPoolRestriction": {
+    "description": "Storage & Access settings."
+  },
   "s3TokenPoolRestrictionHint": "Restrict this token to access only a specific pool",
-  "@s3TokenPoolRestrictionHint": {"description": "Storage & Access settings."},
+  "@s3TokenPoolRestrictionHint": {
+    "description": "Storage & Access settings."
+  },
   "s3TokenAllPools": "All Pools",
-  "@s3TokenAllPools": {"description": "Storage & Access settings."},
+  "@s3TokenAllPools": {
+    "description": "Storage & Access settings."
+  },
   "s3TokensEmpty": "No S3 keys yet",
-  "@s3TokensEmpty": {"description": "Storage & Access settings."},
+  "@s3TokensEmpty": {
+    "description": "Storage & Access settings."
+  },
   "s3TokensEmptyHint": "Create S3 access keys to use with AWS CLI, rclone, or other S3-compatible tools",
-  "@s3TokensEmptyHint": {"description": "Storage & Access settings."},
+  "@s3TokensEmptyHint": {
+    "description": "Storage & Access settings."
+  },
   "createPunishment": "Create Punishment",
-  "@createPunishment": {"description": "Punishment management."},
+  "@createPunishment": {
+    "description": "Punishment management."
+  },
   "targetAccount": "Target Account",
-  "@targetAccount": {"description": "Punishment management."},
+  "@targetAccount": {
+    "description": "Punishment management."
+  },
   "selectAccount": "Select Account",
-  "@selectAccount": {"description": "Punishment management."},
+  "@selectAccount": {
+    "description": "Punishment management."
+  },
   "selectAccountRequired": "Please select an account",
-  "@selectAccountRequired": {"description": "Punishment management."},
+  "@selectAccountRequired": {
+    "description": "Punishment management."
+  },
   "punishmentReason": "Reason",
-  "@punishmentReason": {"description": "Punishment management."},
+  "@punishmentReason": {
+    "description": "Punishment management."
+  },
   "punishmentReasonHint": "Enter the reason for this punishment...",
-  "@punishmentReasonHint": {"description": "Punishment management."},
+  "@punishmentReasonHint": {
+    "description": "Punishment management."
+  },
   "punishmentReasonRequired": "Please enter a reason",
-  "@punishmentReasonRequired": {"description": "Punishment management."},
+  "@punishmentReasonRequired": {
+    "description": "Punishment management."
+  },
   "punishmentType": "Type",
-  "@punishmentType": {"description": "Punishment management."},
+  "@punishmentType": {
+    "description": "Punishment management."
+  },
   "punishmentExpiresAt": "Expires At",
-  "@punishmentExpiresAt": {"description": "Punishment management."},
+  "@punishmentExpiresAt": {
+    "description": "Punishment management."
+  },
   "optionalField": "Optional",
-  "@optionalField": {"description": "Punishment management."},
+  "@optionalField": {
+    "description": "Punishment management."
+  },
   "punishmentDurationDays": "Duration (days)",
-  "@punishmentDurationDays": {"description": "Punishment management."},
+  "@punishmentDurationDays": {
+    "description": "Punishment management."
+  },
   "punishmentDurationHint": "Leave empty for no expiry",
-  "@punishmentDurationHint": {"description": "Punishment management."},
+  "@punishmentDurationHint": {
+    "description": "Punishment management."
+  },
   "punishmentDurationInvalid": "Enter a positive number of days, or leave empty",
-  "@punishmentDurationInvalid": {"description": "Punishment management."},
+  "@punishmentDurationInvalid": {
+    "description": "Punishment management."
+  },
   "punishmentBlockedPermissionsHint": "Enter permission keys like 'chat.send' or 'drive.*' for wildcards",
-  "@punishmentBlockedPermissionsHint": {"description": "Punishment management."},
+  "@punishmentBlockedPermissionsHint": {
+    "description": "Punishment management."
+  },
   "punishmentPermissionKey": "Permission key",
-  "@punishmentPermissionKey": {"description": "Punishment management."},
+  "@punishmentPermissionKey": {
+    "description": "Punishment management."
+  },
   "removePermission": "Remove",
-  "@removePermission": {"description": "Punishment management."},
+  "@removePermission": {
+    "description": "Punishment management."
+  },
   "socialCreditReduction": "Social Credit Reduction",
-  "@socialCreditReduction": {"description": "Punishment management."},
+  "@socialCreditReduction": {
+    "description": "Punishment management."
+  },
   "punishmentCreditHint": "e.g. 100",
-  "@punishmentCreditHint": {"description": "Punishment management."},
+  "@punishmentCreditHint": {
+    "description": "Punishment management."
+  },
   "punishmentCreditInvalid": "Enter a number for the social credit reduction",
-  "@punishmentCreditInvalid": {"description": "Punishment management."},
+  "@punishmentCreditInvalid": {
+    "description": "Punishment management."
+  },
   "deletePunishment": "Delete Punishment",
-  "@deletePunishment": {"description": "Punishment management."},
+  "@deletePunishment": {
+    "description": "Punishment management."
+  },
   "deletePunishmentConfirm": "Are you sure you want to delete this punishment? This action cannot be undone.",
-  "@deletePunishmentConfirm": {"description": "Punishment management."},
+  "@deletePunishmentConfirm": {
+    "description": "Punishment management."
+  },
   "punishmentCreated": "Punishment created successfully",
-  "@punishmentCreated": {"description": "Punishment management."},
+  "@punishmentCreated": {
+    "description": "Punishment management."
+  },
   "punishmentDeleted": "Punishment deleted successfully",
-  "@punishmentDeleted": {"description": "Punishment management."},
+  "@punishmentDeleted": {
+    "description": "Punishment management."
+  },
   "punishmentOverviewBlockLogin": "You are restricted from logging in",
-  "@punishmentOverviewBlockLogin": {"description": "Punishment management."},
+  "@punishmentOverviewBlockLogin": {
+    "description": "Punishment management."
+  },
   "punishmentOverviewDisableAccount": "Your account has been disabled",
-  "@punishmentOverviewDisableAccount": {"description": "Punishment management."},
+  "@punishmentOverviewDisableAccount": {
+    "description": "Punishment management."
+  },
   "punishmentOverviewPermissionModification": "Your permissions have been modified",
-  "@punishmentOverviewPermissionModification": {"description": "Punishment management."},
+  "@punishmentOverviewPermissionModification": {
+    "description": "Punishment management."
+  },
   "punishmentOverviewStrike": "You have received a strike",
-  "@punishmentOverviewStrike": {"description": "Punishment management."},
+  "@punishmentOverviewStrike": {
+    "description": "Punishment management."
+  },
   "punishmentOverviewExpires": "Expires: {time}",
-  "@punishmentOverviewExpires": {"description": "Punishment management.", "placeholders": {"time": {"type": "String", "example": "2027-01-01"}}},
+  "@punishmentOverviewExpires": {
+    "description": "Punishment management.",
+    "placeholders": {
+      "time": {
+        "type": "String",
+        "example": "2027-01-01"
+      }
+    }
+  },
   "punishmentTotalCount": "Total punishments: {count}",
-  "@punishmentTotalCount": {"description": "Punishment management.", "placeholders": {"count": {"type": "String", "example": "3"}}},
+  "@punishmentTotalCount": {
+    "description": "Punishment management.",
+    "placeholders": {
+      "count": {
+        "type": "String",
+        "example": "3"
+      }
+    }
+  },
   "permissionDenied": "You do not have permission to do this",
-  "@permissionDenied": {"description": "Punishment management."},
+  "@permissionDenied": {
+    "description": "Punishment management."
+  },
   "punishmentActionUnavailable": "This action is not supported by the server yet",
-  "@punishmentActionUnavailable": {"description": "Punishment management."},
+  "@punishmentActionUnavailable": {
+    "description": "Punishment management."
+  },
   "chatCallTitle": "Call",
-  "@chatCallTitle": {"description": "Chat call feature."},
+  "@chatCallTitle": {
+    "description": "Chat call feature."
+  },
   "chatCallJoin": "Join call",
-  "@chatCallJoin": {"description": "Chat call feature."},
+  "@chatCallJoin": {
+    "description": "Chat call feature."
+  },
   "chatCallStart": "Start call",
-  "@chatCallStart": {"description": "Chat call feature."},
+  "@chatCallStart": {
+    "description": "Chat call feature."
+  },
   "chatCallLeave": "Leave call",
-  "@chatCallLeave": {"description": "Chat call feature."},
+  "@chatCallLeave": {
+    "description": "Chat call feature."
+  },
   "chatCallInvite": "Invite to call",
-  "@chatCallInvite": {"description": "Chat call feature."},
+  "@chatCallInvite": {
+    "description": "Chat call feature."
+  },
   "chatCallInvited": "Invited",
-  "@chatCallInvited": {"description": "Chat call feature."},
+  "@chatCallInvited": {
+    "description": "Chat call feature."
+  },
   "chatCallNoInviteCandidates": "No room members left to invite",
-  "@chatCallNoInviteCandidates": {"description": "Chat call feature."},
+  "@chatCallNoInviteCandidates": {
+    "description": "Chat call feature."
+  },
   "chatCallMembersUnavailable": "This source cannot list room members.",
-  "@chatCallMembersUnavailable": {"description": "Chat call feature."},
+  "@chatCallMembersUnavailable": {
+    "description": "Chat call feature."
+  },
   "chatCallParticipants": "Participants",
-  "@chatCallParticipants": {"description": "Chat call feature."},
+  "@chatCallParticipants": {
+    "description": "Chat call feature."
+  },
   "chatCallEmptyTitle": "No one is in the call yet",
-  "@chatCallEmptyTitle": {"description": "Chat call feature."},
+  "@chatCallEmptyTitle": {
+    "description": "Chat call feature."
+  },
   "chatCallEmptyBody": "Start the call to open this room's call session.",
-  "@chatCallEmptyBody": {"description": "Chat call feature."},
+  "@chatCallEmptyBody": {
+    "description": "Chat call feature."
+  },
   "chatCallMediaNotice": "Calls connect through LiveKit: audio, video and screen sharing stream live in this room.",
-  "@chatCallMediaNotice": {"description": "Chat call feature."},
+  "@chatCallMediaNotice": {
+    "description": "Chat call feature."
+  },
   "chatCallMicrophoneOn": "Microphone on",
-  "@chatCallMicrophoneOn": {"description": "Chat call feature."},
+  "@chatCallMicrophoneOn": {
+    "description": "Chat call feature."
+  },
   "chatCallMicrophoneOff": "Microphone muted",
-  "@chatCallMicrophoneOff": {"description": "Chat call feature."},
+  "@chatCallMicrophoneOff": {
+    "description": "Chat call feature."
+  },
   "chatCallCameraOn": "Camera on",
-  "@chatCallCameraOn": {"description": "Chat call feature."},
+  "@chatCallCameraOn": {
+    "description": "Chat call feature."
+  },
   "chatCallCameraOff": "Camera off",
-  "@chatCallCameraOff": {"description": "Chat call feature."},
+  "@chatCallCameraOff": {
+    "description": "Chat call feature."
+  },
   "chatCallHost": "Host",
-  "@chatCallHost": {"description": "Chat call feature."},
+  "@chatCallHost": {
+    "description": "Chat call feature."
+  },
   "chatCallMutedBadge": "Muted",
-  "@chatCallMutedBadge": {"description": "Chat call feature."},
+  "@chatCallMutedBadge": {
+    "description": "Chat call feature."
+  },
   "chatCallJoined": "Joined the call",
-  "@chatCallJoined": {"description": "Chat call feature."},
+  "@chatCallJoined": {
+    "description": "Chat call feature."
+  },
   "chatCallLeft": "Left the call",
-  "@chatCallLeft": {"description": "Chat call feature."},
+  "@chatCallLeft": {
+    "description": "Chat call feature."
+  },
   "chatCallOngoingCount": "{count, plural, one {# person in the call} other {# people in the call}}",
-  "@chatCallOngoingCount": {"description": "Chat call feature.", "placeholders": {"count": {"type": "int", "example": "3"}}},
+  "@chatCallOngoingCount": {
+    "description": "Chat call feature.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "3"
+      }
+    }
+  },
   "chatCallInviteSent": "{name} was invited to the call",
-  "@chatCallInviteSent": {"description": "Chat call feature.", "placeholders": {"name": {"type": "String", "example": "Alice"}}},
+  "@chatCallInviteSent": {
+    "description": "Chat call feature.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Alice"
+      }
+    }
+  },
   "chatCallInviteMember": "Invite {name}",
-  "@chatCallInviteMember": {"description": "Chat call feature.", "placeholders": {"name": {"type": "String", "example": "Alice"}}},
+  "@chatCallInviteMember": {
+    "description": "Chat call feature.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Alice"
+      }
+    }
+  },
   "chatCallMuteMember": "Mute {name}",
-  "@chatCallMuteMember": {"description": "Chat call feature.", "placeholders": {"name": {"type": "String", "example": "Alice"}}},
+  "@chatCallMuteMember": {
+    "description": "Chat call feature.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Alice"
+      }
+    }
+  },
   "chatCallUnmuteMember": "Unmute {name}",
-  "@chatCallUnmuteMember": {"description": "Chat call feature.", "placeholders": {"name": {"type": "String", "example": "Alice"}}},
+  "@chatCallUnmuteMember": {
+    "description": "Chat call feature.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Alice"
+      }
+    }
+  },
   "chatCallKickMember": "Remove {name} from the call",
-  "@chatCallKickMember": {"description": "Chat call feature.", "placeholders": {"name": {"type": "String", "example": "Alice"}}},
+  "@chatCallKickMember": {
+    "description": "Chat call feature.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Alice"
+      }
+    }
+  },
   "chatCallMutedToast": "{name} was muted",
-  "@chatCallMutedToast": {"description": "Chat call feature.", "placeholders": {"name": {"type": "String", "example": "Alice"}}},
+  "@chatCallMutedToast": {
+    "description": "Chat call feature.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Alice"
+      }
+    }
+  },
   "chatCallUnmutedToast": "{name} was unmuted",
-  "@chatCallUnmutedToast": {"description": "Chat call feature.", "placeholders": {"name": {"type": "String", "example": "Alice"}}},
+  "@chatCallUnmutedToast": {
+    "description": "Chat call feature.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Alice"
+      }
+    }
+  },
   "chatCallKickedToast": "{name} was removed from the call",
-  "@chatCallKickedToast": {"description": "Chat call feature.", "placeholders": {"name": {"type": "String", "example": "Alice"}}},
+  "@chatCallKickedToast": {
+    "description": "Chat call feature.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Alice"
+      }
+    }
+  },
   "chatCallConnecting": "Connecting…",
-  "@chatCallConnecting": {"description": "Chat call feature."},
+  "@chatCallConnecting": {
+    "description": "Chat call feature."
+  },
   "chatCallConnected": "Connected",
-  "@chatCallConnected": {"description": "Chat call feature."},
+  "@chatCallConnected": {
+    "description": "Chat call feature."
+  },
   "chatCallReconnecting": "Reconnecting…",
-  "@chatCallReconnecting": {"description": "Chat call feature."},
+  "@chatCallReconnecting": {
+    "description": "Chat call feature."
+  },
   "chatCallReconnectingAttempt": "Reconnecting… ({attempt}/{max})",
-  "@chatCallReconnectingAttempt": {"description": "Chat call feature.", "placeholders": {"attempt": {"type": "int", "example": "2"}, "max": {"type": "int", "example": "10"}}},
+  "@chatCallReconnectingAttempt": {
+    "description": "Chat call feature.",
+    "placeholders": {
+      "attempt": {
+        "type": "int",
+        "example": "2"
+      },
+      "max": {
+        "type": "int",
+        "example": "10"
+      }
+    }
+  },
   "chatCallDisconnected": "Disconnected",
-  "@chatCallDisconnected": {"description": "Chat call feature."},
+  "@chatCallDisconnected": {
+    "description": "Chat call feature."
+  },
   "chatCallEnded": "The call ended.",
-  "@chatCallEnded": {"description": "Chat call feature."},
+  "@chatCallEnded": {
+    "description": "Chat call feature."
+  },
   "chatCallRemoved": "You were removed from the call.",
-  "@chatCallRemoved": {"description": "Chat call feature."},
+  "@chatCallRemoved": {
+    "description": "Chat call feature."
+  },
   "chatCallConnectionLost": "Connection lost. Rejoin the call to continue.",
-  "@chatCallConnectionLost": {"description": "Chat call feature."},
+  "@chatCallConnectionLost": {
+    "description": "Chat call feature."
+  },
   "chatCallWaiting": "Waiting for participants…",
-  "@chatCallWaiting": {"description": "Chat call feature."},
+  "@chatCallWaiting": {
+    "description": "Chat call feature."
+  },
   "chatCallScreenShareOn": "Stop screen sharing",
-  "@chatCallScreenShareOn": {"description": "Chat call feature."},
+  "@chatCallScreenShareOn": {
+    "description": "Chat call feature."
+  },
   "chatCallScreenShareOff": "Share screen",
-  "@chatCallScreenShareOff": {"description": "Chat call feature."},
+  "@chatCallScreenShareOff": {
+    "description": "Chat call feature."
+  },
   "chatCallScreenSharingBadge": "Sharing screen",
-  "@chatCallScreenSharingBadge": {"description": "Chat call feature."},
+  "@chatCallScreenSharingBadge": {
+    "description": "Chat call feature."
+  },
   "chatCallGrid": "Grid view",
-  "@chatCallGrid": {"description": "Chat call feature."},
+  "@chatCallGrid": {
+    "description": "Chat call feature."
+  },
   "chatCallStage": "Stage view",
-  "@chatCallStage": {"description": "Chat call feature."},
+  "@chatCallStage": {
+    "description": "Chat call feature."
+  },
   "chatCallReturn": "Return to call",
-  "@chatCallReturn": {"description": "Chat call feature."},
+  "@chatCallReturn": {
+    "description": "Chat call feature."
+  },
   "chatCallUnavailable": "Calls are not available here.",
-  "@chatCallUnavailable": {"description": "Chat call feature."},
+  "@chatCallUnavailable": {
+    "description": "Chat call feature."
+  },
   "chatCallAlreadyActive": "You are already in another call. Leave it first.",
-  "@chatCallAlreadyActive": {"description": "Chat call feature."},
+  "@chatCallAlreadyActive": {
+    "description": "Chat call feature."
+  },
   "chatCallCredentialsMissing": "The call server did not return join credentials.",
-  "@chatCallCredentialsMissing": {"description": "Chat call feature."},
+  "@chatCallCredentialsMissing": {
+    "description": "Chat call feature."
+  },
   "chatCallIncomingTitle": "Incoming call",
-  "@chatCallIncomingTitle": {"description": "Chat call feature."},
+  "@chatCallIncomingTitle": {
+    "description": "Chat call feature."
+  },
   "chatCallIncomingUnknownCaller": "Someone",
-  "@chatCallIncomingUnknownCaller": {"description": "Chat call feature."},
+  "@chatCallIncomingUnknownCaller": {
+    "description": "Chat call feature."
+  },
   "chatCallIncomingBody": "{caller} invited you to {room}",
-  "@chatCallIncomingBody": {"description": "Chat call feature.", "placeholders": {"caller": {"type": "String", "example": "Alice"}, "room": {"type": "String", "example": "Launch Room"}}},
+  "@chatCallIncomingBody": {
+    "description": "Chat call feature.",
+    "placeholders": {
+      "caller": {
+        "type": "String",
+        "example": "Alice"
+      },
+      "room": {
+        "type": "String",
+        "example": "Launch Room"
+      }
+    }
+  },
   "chatCallDismiss": "Dismiss",
-  "@chatCallDismiss": {"description": "Chat call feature."},
+  "@chatCallDismiss": {
+    "description": "Chat call feature."
+  },
   "settingsThemeMode": "Theme Mode",
-  "@settingsThemeMode": {"description": "App settings."},
+  "@settingsThemeMode": {
+    "description": "App settings."
+  },
   "settingsThemeModeSystem": "System",
-  "@settingsThemeModeSystem": {"description": "App settings."},
+  "@settingsThemeModeSystem": {
+    "description": "App settings."
+  },
   "settingsThemeModeLight": "Light",
-  "@settingsThemeModeLight": {"description": "App settings."},
+  "@settingsThemeModeLight": {
+    "description": "App settings."
+  },
   "settingsThemeModeDark": "Dark",
-  "@settingsThemeModeDark": {"description": "App settings."},
+  "@settingsThemeModeDark": {
+    "description": "App settings."
+  },
   "seedColor": "Seed Color",
-  "@seedColor": {"description": "App settings."},
+  "@seedColor": {
+    "description": "App settings."
+  },
   "settingsWindowOpacity": "Window Opacity",
-  "@settingsWindowOpacity": {"description": "App settings."},
+  "@settingsWindowOpacity": {
+    "description": "App settings."
+  },
   "settingsDisableAnimation": "Disable Animation",
-  "@settingsDisableAnimation": {"description": "App settings."},
+  "@settingsDisableAnimation": {
+    "description": "App settings."
+  },
   "languageFollowSystem": "Follow System",
-  "@languageFollowSystem": {"description": "App settings."},
+  "@languageFollowSystem": {
+    "description": "App settings."
+  },
   "settingsDefaultScreen": "Default Screen",
-  "@settingsDefaultScreen": {"description": "App settings."},
+  "@settingsDefaultScreen": {
+    "description": "App settings."
+  },
   "settingsCategoryGeneral": "General",
-  "@settingsCategoryGeneral": {"description": "App settings."},
+  "@settingsCategoryGeneral": {
+    "description": "App settings."
+  },
   "settingsStorage": "Storage",
-  "@settingsStorage": {"description": "App settings."},
+  "@settingsStorage": {
+    "description": "App settings."
+  },
   "settingsStorageDescription": "Manage app storage and cache",
-  "@settingsStorageDescription": {"description": "App settings."},
+  "@settingsStorageDescription": {
+    "description": "App settings."
+  },
   "settingsClearCache": "Clear Cache",
-  "@settingsClearCache": {"description": "App settings."},
+  "@settingsClearCache": {
+    "description": "App settings."
+  },
   "settingsClearCacheConfirm": "Are you sure you want to clear the cache? This will remove all cached images and temporary files.",
-  "@settingsClearCacheConfirm": {"description": "App settings."},
+  "@settingsClearCacheConfirm": {
+    "description": "App settings."
+  },
   "settingsCacheCleared": "Cache cleared successfully",
-  "@settingsCacheCleared": {"description": "App settings."},
+  "@settingsCacheCleared": {
+    "description": "App settings."
+  },
   "accountQrCodeHint": "Other apps can scan this code to open your Solar Network profile.",
-  "@accountQrCodeHint": {"description": "Account QR page."},
+  "@accountQrCodeHint": {
+    "description": "Account QR page."
+  },
   "accountQrCodeSubtitle": "Share your profile instantly and let others connect with you.",
-  "@accountQrCodeSubtitle": {"description": "Account QR page."},
+  "@accountQrCodeSubtitle": {
+    "description": "Account QR page."
+  },
   "accountQrCodeTitle": "My QR Code",
-  "@accountQrCodeTitle": {"description": "Account QR page."},
+  "@accountQrCodeTitle": {
+    "description": "Account QR page."
+  },
   "accountQrDeviceAuthApprovalHint": "This application is requesting access to your account. Review the scopes carefully before approving.",
-  "@accountQrDeviceAuthApprovalHint": {"description": "Account QR page."},
+  "@accountQrDeviceAuthApprovalHint": {
+    "description": "Account QR page."
+  },
   "accountQrDeviceAuthApproved": "Device authorization approved.",
-  "@accountQrDeviceAuthApproved": {"description": "Account QR page."},
+  "@accountQrDeviceAuthApproved": {
+    "description": "Account QR page."
+  },
   "accountQrDeviceAuthCheck": "Check Code",
-  "@accountQrDeviceAuthCheck": {"description": "Account QR page."},
+  "@accountQrDeviceAuthCheck": {
+    "description": "Account QR page."
+  },
   "accountQrDeviceAuthDeclined": "Device authorization declined.",
-  "@accountQrDeviceAuthDeclined": {"description": "Account QR page."},
+  "@accountQrDeviceAuthDeclined": {
+    "description": "Account QR page."
+  },
   "accountQrDeviceAuthDescription": "Authorize a device or application by entering the user code displayed on that device.",
-  "@accountQrDeviceAuthDescription": {"description": "Account QR page."},
+  "@accountQrDeviceAuthDescription": {
+    "description": "Account QR page."
+  },
   "accountQrDeviceAuthHint": "Authorize external devices and applications to access your account securely.",
-  "@accountQrDeviceAuthHint": {"description": "Account QR page."},
+  "@accountQrDeviceAuthHint": {
+    "description": "Account QR page."
+  },
   "accountQrDeviceAuthInvalidCode": "Invalid or expired device code. Please check and try again.",
-  "@accountQrDeviceAuthInvalidCode": {"description": "Account QR page."},
+  "@accountQrDeviceAuthInvalidCode": {
+    "description": "Account QR page."
+  },
   "accountQrDeviceAuthNoLongerPending": "This device request is no longer pending.",
-  "@accountQrDeviceAuthNoLongerPending": {"description": "Account QR page."},
+  "@accountQrDeviceAuthNoLongerPending": {
+    "description": "Account QR page."
+  },
   "accountQrDeviceAuthScopes": "Requested Scopes",
-  "@accountQrDeviceAuthScopes": {"description": "Account QR page."},
+  "@accountQrDeviceAuthScopes": {
+    "description": "Account QR page."
+  },
   "accountQrDeviceAuthSectionTitle": "Device Authorization",
-  "@accountQrDeviceAuthSectionTitle": {"description": "Account QR page."},
+  "@accountQrDeviceAuthSectionTitle": {
+    "description": "Account QR page."
+  },
   "accountQrDeviceAuthStepEnter": "Enter that code here to review and approve the request.",
-  "@accountQrDeviceAuthStepEnter": {"description": "Account QR page."},
+  "@accountQrDeviceAuthStepEnter": {
+    "description": "Account QR page."
+  },
   "accountQrDeviceAuthStepOpen": "On the other device, open the sign-in screen and note the code it shows.",
-  "@accountQrDeviceAuthStepOpen": {"description": "Account QR page."},
+  "@accountQrDeviceAuthStepOpen": {
+    "description": "Account QR page."
+  },
   "accountQrDeviceAuthUserCode": "User Code",
-  "@accountQrDeviceAuthUserCode": {"description": "Account QR page."},
+  "@accountQrDeviceAuthUserCode": {
+    "description": "Account QR page."
+  },
   "accountQrEnableWalletId": "Enable Wallet ID",
-  "@accountQrEnableWalletId": {"description": "Account QR page."},
+  "@accountQrEnableWalletId": {
+    "description": "Account QR page."
+  },
   "accountQrImageSaved": "QR image saved.",
-  "@accountQrImageSaved": {"description": "Account QR page."},
+  "@accountQrImageSaved": {
+    "description": "Account QR page."
+  },
   "accountQrOpenWallet": "Open wallet",
-  "@accountQrOpenWallet": {"description": "Account QR page."},
+  "@accountQrOpenWallet": {
+    "description": "Account QR page."
+  },
   "accountQrProfileSectionTitle": "Profile QR",
-  "@accountQrProfileSectionTitle": {"description": "Account QR page."},
+  "@accountQrProfileSectionTitle": {
+    "description": "Account QR page."
+  },
   "accountQrRequestClear": "Clear request",
-  "@accountQrRequestClear": {"description": "Account QR page."},
+  "@accountQrRequestClear": {
+    "description": "Account QR page."
+  },
   "accountQrRequestCreate": "Create request QR",
-  "@accountQrRequestCreate": {"description": "Account QR page."},
+  "@accountQrRequestCreate": {
+    "description": "Account QR page."
+  },
   "accountQrRequestCreated": "Transfer request QR created.",
-  "@accountQrRequestCreated": {"description": "Account QR page."},
+  "@accountQrRequestCreated": {
+    "description": "Account QR page."
+  },
   "accountQrRequestExpiry": "Expires in",
-  "@accountQrRequestExpiry": {"description": "Account QR page."},
+  "@accountQrRequestExpiry": {
+    "description": "Account QR page."
+  },
   "accountQrRequestRefresh": "Refresh request QR",
-  "@accountQrRequestRefresh": {"description": "Account QR page."},
+  "@accountQrRequestRefresh": {
+    "description": "Account QR page."
+  },
   "accountQrRequestSheetHint": "Create an exact payment request with amount, currency, note, and expiry.",
-  "@accountQrRequestSheetHint": {"description": "Account QR page."},
+  "@accountQrRequestSheetHint": {
+    "description": "Account QR page."
+  },
   "accountQrScanUnsupported": "This QR code is not supported.",
-  "@accountQrScanUnsupported": {"description": "Account QR page."},
+  "@accountQrScanUnsupported": {
+    "description": "Account QR page."
+  },
   "accountQrScannerHint": "Scan a profile QR code or a wallet transfer QR code.",
-  "@accountQrScannerHint": {"description": "Account QR page."},
+  "@accountQrScannerHint": {
+    "description": "Account QR page."
+  },
   "accountQrScannerTitle": "Scan a QR code",
-  "@accountQrScannerTitle": {"description": "Account QR page."},
+  "@accountQrScannerTitle": {
+    "description": "Account QR page."
+  },
   "accountQrTransferHint": "Let someone scan this code to start a transfer to your wallet.",
-  "@accountQrTransferHint": {"description": "Account QR page."},
+  "@accountQrTransferHint": {
+    "description": "Account QR page."
+  },
   "accountQrTransferRequestHint": "This request QR locks the exact transfer details and expiry.",
-  "@accountQrTransferRequestHint": {"description": "Account QR page."},
+  "@accountQrTransferRequestHint": {
+    "description": "Account QR page."
+  },
   "accountQrTransferRequestLabel": "Transfer request link",
-  "@accountQrTransferRequestLabel": {"description": "Account QR page."},
+  "@accountQrTransferRequestLabel": {
+    "description": "Account QR page."
+  },
   "accountQrTransferRequestSectionTitle": "Exact payment request",
-  "@accountQrTransferRequestSectionTitle": {"description": "Account QR page."},
+  "@accountQrTransferRequestSectionTitle": {
+    "description": "Account QR page."
+  },
   "accountQrTransferSectionTitle": "Receive transfer",
-  "@accountQrTransferSectionTitle": {"description": "Account QR page."},
+  "@accountQrTransferSectionTitle": {
+    "description": "Account QR page."
+  },
   "accountQrTransferUnavailable": "Enable a Wallet ID in your wallet settings to generate a transfer QR code.",
-  "@accountQrTransferUnavailable": {"description": "Account QR page."},
+  "@accountQrTransferUnavailable": {
+    "description": "Account QR page."
+  },
   "accountQrWalletUnavailable": "Create or load a wallet before generating transfer QR codes.",
-  "@accountQrWalletUnavailable": {"description": "Account QR page."},
+  "@accountQrWalletUnavailable": {
+    "description": "Account QR page."
+  },
   "addRemarkForTransfer": "Add remark for transfer",
-  "@addRemarkForTransfer": {"description": "Account QR page."},
+  "@addRemarkForTransfer": {
+    "description": "Account QR page."
+  },
   "approve": "Approve",
-  "@approve": {"description": "Account QR page."},
+  "@approve": {
+    "description": "Account QR page."
+  },
   "decline": "Decline",
-  "@decline": {"description": "Account QR page."},
+  "@decline": {
+    "description": "Account QR page."
+  },
   "freezeTransfer": "Freeze Transfer",
-  "@freezeTransfer": {"description": "Account QR page."},
+  "@freezeTransfer": {
+    "description": "Account QR page."
+  },
   "freezeTransferHint": "Hold funds for 24 hours before clearing",
-  "@freezeTransferHint": {"description": "Account QR page."},
+  "@freezeTransferHint": {
+    "description": "Account QR page."
+  },
   "invalidAmount": "Invalid amount",
-  "@invalidAmount": {"description": "Account QR page."},
+  "@invalidAmount": {
+    "description": "Account QR page."
+  },
   "loginQrCodeStatusApproved": "Approved",
-  "@loginQrCodeStatusApproved": {"description": "Account QR page."},
+  "@loginQrCodeStatusApproved": {
+    "description": "Account QR page."
+  },
   "loginQrCodeStatusDeclined": "Declined",
-  "@loginQrCodeStatusDeclined": {"description": "Account QR page."},
+  "@loginQrCodeStatusDeclined": {
+    "description": "Account QR page."
+  },
   "loginQrCodeStatusPending": "Waiting for scan",
-  "@loginQrCodeStatusPending": {"description": "Account QR page."},
+  "@loginQrCodeStatusPending": {
+    "description": "Account QR page."
+  },
   "loginQrCodeStatusScanned": "Scanned, waiting for approval",
-  "@loginQrCodeStatusScanned": {"description": "Account QR page."},
+  "@loginQrCodeStatusScanned": {
+    "description": "Account QR page."
+  },
   "requireConfirmation": "Require Confirmation",
-  "@requireConfirmation": {"description": "Account QR page."},
+  "@requireConfirmation": {
+    "description": "Account QR page."
+  },
   "requireConfirmationHint": "Require payee to confirm receipt",
-  "@requireConfirmationHint": {"description": "Account QR page."},
+  "@requireConfirmationHint": {
+    "description": "Account QR page."
+  },
   "transferAmount": "Transfer Amount",
-  "@transferAmount": {"description": "Account QR page."},
+  "@transferAmount": {
+    "description": "Account QR page."
+  },
   "transferRemark": "Transfer Remark",
-  "@transferRemark": {"description": "Account QR page."},
+  "@transferRemark": {
+    "description": "Account QR page."
+  },
   "unknownError": "Unknown error",
-  "@unknownError": {"description": "Account QR page."},
+  "@unknownError": {
+    "description": "Account QR page."
+  },
   "walletCurrencyShortGolds": "Golds",
-  "@walletCurrencyShortGolds": {"description": "Account QR page."},
+  "@walletCurrencyShortGolds": {
+    "description": "Account QR page."
+  },
   "walletCurrencyShortPoints": "Bits",
-  "@walletCurrencyShortPoints": {"description": "Account QR page."},
+  "@walletCurrencyShortPoints": {
+    "description": "Account QR page."
+  },
   "walletPublicId": "Wallet ID",
-  "@walletPublicId": {"description": "Account QR page."},
+  "@walletPublicId": {
+    "description": "Account QR page."
+  },
   "walletPublicIdCopied": "Wallet ID copied to clipboard",
-  "@walletPublicIdCopied": {"description": "Account QR page."},
+  "@walletPublicIdCopied": {
+    "description": "Account QR page."
+  },
   "walletPublicIdEnabled": "Wallet ID enabled",
-  "@walletPublicIdEnabled": {"description": "Account QR page."},
+  "@walletPublicIdEnabled": {
+    "description": "Account QR page."
+  },
   "accountQrTransferRequestSummary": "{amount} {currency} requested. Expires {expiry}.",
-  "@accountQrTransferRequestSummary": {"description": "Account QR page.", "placeholders": {"amount": {"type": "String", "example": "A"}, "currency": {"type": "String", "example": "A"}, "expiry": {"type": "String", "example": "A"}}},
+  "@accountQrTransferRequestSummary": {
+    "description": "Account QR page.",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "example": "A"
+      },
+      "currency": {
+        "type": "String",
+        "example": "A"
+      },
+      "expiry": {
+        "type": "String",
+        "example": "A"
+      }
+    }
+  },
   "accountQrScannerPayloadLabel": "QR code content",
-  "@accountQrScannerPayloadLabel": {"description": "Manual QR payload field."},
+  "@accountQrScannerPayloadLabel": {
+    "description": "Manual QR payload field."
+  },
   "settingsLinkCollapseMode": "Link Preview Default",
-  "@settingsLinkCollapseMode": {"description": "App behavior settings."},
+  "@settingsLinkCollapseMode": {
+    "description": "App behavior settings."
+  },
   "settingsLinkCollapseModeExpand": "Expand",
-  "@settingsLinkCollapseModeExpand": {"description": "App behavior settings."},
+  "@settingsLinkCollapseModeExpand": {
+    "description": "App behavior settings."
+  },
   "settingsLinkCollapseModeCollapse": "Collapse",
-  "@settingsLinkCollapseModeCollapse": {"description": "App behavior settings."},
+  "@settingsLinkCollapseModeCollapse": {
+    "description": "App behavior settings."
+  },
   "settingsEnterToSend": "Enter to Send",
-  "@settingsEnterToSend": {"description": "App behavior settings."},
+  "@settingsEnterToSend": {
+    "description": "App behavior settings."
+  },
   "settingsEnterToSendDesktopHint": "Press Enter to send messages, use Shift+Enter for new line.",
-  "@settingsEnterToSendDesktopHint": {"description": "App behavior settings."},
+  "@settingsEnterToSendDesktopHint": {
+    "description": "App behavior settings."
+  },
   "exploreModePersonalized": "Personalized",
-  "@exploreModePersonalized": {"description": "App behavior settings."},
+  "@exploreModePersonalized": {
+    "description": "App behavior settings."
+  },
   "exploreModeTop": "Top",
-  "@exploreModeTop": {"description": "App behavior settings."},
+  "@exploreModeTop": {
+    "description": "App behavior settings."
+  },
   "exploreModeLatest": "Latest",
-  "@exploreModeLatest": {"description": "App behavior settings."},
+  "@exploreModeLatest": {
+    "description": "App behavior settings."
+  },
   "settingsBottomNavHideOnScroll": "Hide Bottom Navigation on Scroll",
-  "@settingsBottomNavHideOnScroll": {"description": "App behavior settings."},
+  "@settingsBottomNavHideOnScroll": {
+    "description": "App behavior settings."
+  },
   "settingsBottomNavHideOnScrollHelper": "Slide the bottom navigation bar away while scrolling down and bring it back when scrolling up.",
-  "@settingsBottomNavHideOnScrollHelper": {"description": "App behavior settings."},
+  "@settingsBottomNavHideOnScrollHelper": {
+    "description": "App behavior settings."
+  },
   "settingsBehaviorCategory": "Behavior",
-  "@settingsBehaviorCategory": {"description": "App behavior settings."},
+  "@settingsBehaviorCategory": {
+    "description": "App behavior settings."
+  },
   "explorePreferred": "Preferred",
-  "@explorePreferred": {"description": "Settings."},
+  "@explorePreferred": {
+    "description": "Settings."
+  },
   "settingsCategoryChat": "Chat",
-  "@settingsCategoryChat": {"description": "Settings."},
+  "@settingsCategoryChat": {
+    "description": "Settings."
+  },
   "walletOrder": "Order",
-  "@walletOrder": {"description": "Wallet order detail."},
+  "@walletOrder": {
+    "description": "Wallet order detail."
+  },
   "walletOrderPayNow": "Pay Now",
-  "@walletOrderPayNow": {"description": "Wallet order detail."},
+  "@walletOrderPayNow": {
+    "description": "Wallet order detail."
+  },
   "paymentSummary": "Payment Summary",
-  "@paymentSummary": {"description": "Wallet order detail."},
+  "@paymentSummary": {
+    "description": "Wallet order detail."
+  },
   "details": "Details",
-  "@details": {"description": "Wallet order detail."},
+  "@details": {
+    "description": "Wallet order detail."
+  },
   "date": "Date",
-  "@date": {"description": "Wallet order detail."},
+  "@date": {
+    "description": "Wallet order detail."
+  },
   "expiresAt": "Expires At",
-  "@expiresAt": {"description": "Wallet order detail."},
+  "@expiresAt": {
+    "description": "Wallet order detail."
+  },
   "remarks": "Remarks",
-  "@remarks": {"description": "Wallet order detail."},
+  "@remarks": {
+    "description": "Wallet order detail."
+  },
   "orderId": "Order ID",
-  "@orderId": {"description": "Wallet order detail."},
+  "@orderId": {
+    "description": "Wallet order detail."
+  },
   "walletMerchant": "Merchant",
-  "@walletMerchant": {"description": "Wallet order detail."},
+  "@walletMerchant": {
+    "description": "Wallet order detail."
+  },
   "walletPaymentSource": "Wallet",
-  "@walletPaymentSource": {"description": "Wallet order detail."},
+  "@walletPaymentSource": {
+    "description": "Wallet order detail."
+  },
   "developerBadgeName": "Developer",
-  "@developerBadgeName": {"description": "Wallet order detail."},
+  "@developerBadgeName": {
+    "description": "Wallet order detail."
+  },
   "walletInternalService": "Solar Network",
-  "@walletInternalService": {"description": "Wallet order detail."},
+  "@walletInternalService": {
+    "description": "Wallet order detail."
+  },
   "paidAt": "Paid At",
-  "@paidAt": {"description": "Wallet order detail."},
+  "@paidAt": {
+    "description": "Wallet order detail."
+  },
   "paymentMethods": "Payment Methods",
-  "@paymentMethods": {"description": "Wallet order detail."},
+  "@paymentMethods": {
+    "description": "Wallet order detail."
+  },
   "revealCode": "Reveal Code",
-  "@revealCode": {"description": "Wallet order detail."},
+  "@revealCode": {
+    "description": "Wallet order detail."
+  },
   "hideCode": "Hide Code",
-  "@hideCode": {"description": "Wallet order detail."},
+  "@hideCode": {
+    "description": "Wallet order detail."
+  },
   "redeemCode": "Redeem Code",
-  "@redeemCode": {"description": "Wallet order detail."},
+  "@redeemCode": {
+    "description": "Wallet order detail."
+  },
   "redeemCodeCopied": "Redeem code copied",
-  "@redeemCodeCopied": {"description": "Wallet order detail."},
+  "@redeemCodeCopied": {
+    "description": "Wallet order detail."
+  },
   "authorizeAppTitle": "Authorize App",
-  "@authorizeAppTitle": {"description": "OAuth authorize consent."},
+  "@authorizeAppTitle": {
+    "description": "OAuth authorize consent."
+  },
   "authorizeAppGrantAccess": "Grant access",
-  "@authorizeAppGrantAccess": {"description": "OAuth authorize consent."},
+  "@authorizeAppGrantAccess": {
+    "description": "OAuth authorize consent."
+  },
   "authorizeAppWantsAccess": "wants access to your account",
-  "@authorizeAppWantsAccess": {"description": "OAuth authorize consent."},
+  "@authorizeAppWantsAccess": {
+    "description": "OAuth authorize consent."
+  },
   "authorizeAppRequestedPermissions": "Requested permissions",
-  "@authorizeAppRequestedPermissions": {"description": "OAuth authorize consent."},
+  "@authorizeAppRequestedPermissions": {
+    "description": "OAuth authorize consent."
+  },
   "authorizeAppNoScopes": "No explicit scopes provided.",
-  "@authorizeAppNoScopes": {"description": "OAuth authorize consent."},
+  "@authorizeAppNoScopes": {
+    "description": "OAuth authorize consent."
+  },
   "authorizeAppApprove": "Authorize",
-  "@authorizeAppApprove": {"description": "OAuth authorize consent."},
+  "@authorizeAppApprove": {
+    "description": "OAuth authorize consent."
+  },
   "authorizeAppDeny": "Deny",
-  "@authorizeAppDeny": {"description": "OAuth authorize consent."},
+  "@authorizeAppDeny": {
+    "description": "OAuth authorize consent."
+  },
   "authorizeAppFailedTitle": "Authorization Failed",
-  "@authorizeAppFailedTitle": {"description": "OAuth authorize consent."},
+  "@authorizeAppFailedTitle": {
+    "description": "OAuth authorize consent."
+  },
   "authorizeAppFailedDescription": "Failed to load authorization request.",
-  "@authorizeAppFailedDescription": {"description": "OAuth authorize consent."},
+  "@authorizeAppFailedDescription": {
+    "description": "OAuth authorize consent."
+  },
   "authorizeAppUnknownName": "Unknown App",
-  "@authorizeAppUnknownName": {"description": "OAuth authorize consent."},
+  "@authorizeAppUnknownName": {
+    "description": "OAuth authorize consent."
+  },
   "authorizeAppSignInTitle": "Sign in to continue",
-  "@authorizeAppSignInTitle": {"description": "OAuth authorize consent."},
+  "@authorizeAppSignInTitle": {
+    "description": "OAuth authorize consent."
+  },
   "authorizeAppSignInHint": "Sign in to authorize this app to access your account.",
-  "@authorizeAppSignInHint": {"description": "OAuth authorize consent."},
+  "@authorizeAppSignInHint": {
+    "description": "OAuth authorize consent."
+  },
   "authorizeAppApproved": "Authorization Approved",
-  "@authorizeAppApproved": {"description": "OAuth authorize consent."},
+  "@authorizeAppApproved": {
+    "description": "OAuth authorize consent."
+  },
   "authorizeAppDeclined": "Authorization Denied",
-  "@authorizeAppDeclined": {"description": "OAuth authorize consent."},
+  "@authorizeAppDeclined": {
+    "description": "OAuth authorize consent."
+  },
   "authorizeAppRedirectHint": "Return to the app to continue.",
-  "@authorizeAppRedirectHint": {"description": "OAuth authorize consent."},
+  "@authorizeAppRedirectHint": {
+    "description": "OAuth authorize consent."
+  },
   "authorizeScopeAccountConnections": "Access your account connections",
-  "@authorizeScopeAccountConnections": {"description": "OAuth authorize consent."},
+  "@authorizeScopeAccountConnections": {
+    "description": "OAuth authorize consent."
+  },
   "authorizeScopePostsCreate": "Create posts",
-  "@authorizeScopePostsCreate": {"description": "OAuth authorize consent."},
+  "@authorizeScopePostsCreate": {
+    "description": "OAuth authorize consent."
+  },
   "authorizeScopePostsReact": "React to posts",
-  "@authorizeScopePostsReact": {"description": "OAuth authorize consent."},
+  "@authorizeScopePostsReact": {
+    "description": "OAuth authorize consent."
+  },
   "authorizeScopePostsCreateBlog": "Create blog posts",
-  "@authorizeScopePostsCreateBlog": {"description": "OAuth authorize consent."},
+  "@authorizeScopePostsCreateBlog": {
+    "description": "OAuth authorize consent."
+  },
   "authorizeScopeNotificationsPush": "Receive push notifications from this app",
-  "@authorizeScopeNotificationsPush": {"description": "OAuth authorize consent."},
+  "@authorizeScopeNotificationsPush": {
+    "description": "OAuth authorize consent."
+  },
   "authorizeScopeOpenId": "Read your Solarpass profile",
-  "@authorizeScopeOpenId": {"description": "OAuth authorize consent."},
+  "@authorizeScopeOpenId": {
+    "description": "OAuth authorize consent."
+  },
   "authorizeScopeProfile": "Read your public profile information",
-  "@authorizeScopeProfile": {"description": "OAuth authorize consent."},
+  "@authorizeScopeProfile": {
+    "description": "OAuth authorize consent."
+  },
   "authorizeScopeEmail": "Read your email address",
-  "@authorizeScopeEmail": {"description": "OAuth authorize consent."},
+  "@authorizeScopeEmail": {
+    "description": "OAuth authorize consent."
+  },
   "authorizeScopeOfflineAccess": "Access your account when you're not logged in",
-  "@authorizeScopeOfflineAccess": {"description": "OAuth authorize consent."},
+  "@authorizeScopeOfflineAccess": {
+    "description": "OAuth authorize consent."
+  },
   "authorizeScopeAll": "Full access: this app can do anything as you",
-  "@authorizeScopeAll": {"description": "OAuth authorize consent."},
+  "@authorizeScopeAll": {
+    "description": "OAuth authorize consent."
+  },
   "accountQrDeviceAuthApprovalTitle": "Device Authorization",
-  "@accountQrDeviceAuthApprovalTitle": {"description": "OAuth authorize consent."},
+  "@accountQrDeviceAuthApprovalTitle": {
+    "description": "OAuth authorize consent."
+  },
   "authConsentDeviceAuthorized": "Device Authorized",
-  "@authConsentDeviceAuthorized": {"description": "OAuth authorize consent."},
+  "@authConsentDeviceAuthorized": {
+    "description": "OAuth authorize consent."
+  },
   "authConsentDeviceAuthorizedHint": "You can close this page.",
-  "@authConsentDeviceAuthorizedHint": {"description": "OAuth authorize consent."},
+  "@authConsentDeviceAuthorizedHint": {
+    "description": "OAuth authorize consent."
+  },
   "authConsentRequestDenied": "Request Denied",
-  "@authConsentRequestDenied": {"description": "OAuth authorize consent."},
+  "@authConsentRequestDenied": {
+    "description": "OAuth authorize consent."
+  },
   "authConsentRequestDeniedHint": "The device request was denied.",
-  "@authConsentRequestDeniedHint": {"description": "OAuth authorize consent."},
+  "@authConsentRequestDeniedHint": {
+    "description": "OAuth authorize consent."
+  },
   "authConsentCodeExpired": "Code Expired",
-  "@authConsentCodeExpired": {"description": "OAuth authorize consent."},
+  "@authConsentCodeExpired": {
+    "description": "OAuth authorize consent."
+  },
   "authConsentCodeExpiredHint": "This code has expired. Request a new one from your device.",
-  "@authConsentCodeExpiredHint": {"description": "OAuth authorize consent."},
+  "@authConsentCodeExpiredHint": {
+    "description": "OAuth authorize consent."
+  },
   "authorizeAppReviewHint": "Review the requested permissions before allowing {name} to access your account.",
-  "@authorizeAppReviewHint": {"description": "OAuth authorize consent.", "placeholders": {"name": {"type": "String", "example": "App"}}},
+  "@authorizeAppReviewHint": {
+    "description": "OAuth authorize consent.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "App"
+      }
+    }
+  },
   "authorizeAppApprovedHint": "{name} is now authorized. You can close this page.",
-  "@authorizeAppApprovedHint": {"description": "OAuth authorize consent.", "placeholders": {"name": {"type": "String", "example": "App"}}},
+  "@authorizeAppApprovedHint": {
+    "description": "OAuth authorize consent.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "App"
+      }
+    }
+  },
   "authorizeAppDeclinedHint": "Access for {name} was denied.",
-  "@authorizeAppDeclinedHint": {"description": "OAuth authorize consent.", "placeholders": {"name": {"type": "String", "example": "App"}}},
+  "@authorizeAppDeclinedHint": {
+    "description": "OAuth authorize consent.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "App"
+      }
+    }
+  },
   "postNotFound": "Post not found",
-  "@postNotFound": {"description": "Creator post management."},
+  "@postNotFound": {
+    "description": "Creator post management."
+  },
   "pinPost": "Pin Post",
-  "@pinPost": {"description": "Creator post management."},
+  "@pinPost": {
+    "description": "Creator post management."
+  },
   "unpinPost": "Unpin Post",
-  "@unpinPost": {"description": "Creator post management."},
+  "@unpinPost": {
+    "description": "Creator post management."
+  },
   "postPinned": "Post pinned",
-  "@postPinned": {"description": "Creator post management."},
+  "@postPinned": {
+    "description": "Creator post management."
+  },
   "postUnpinned": "Post unpinned",
-  "@postUnpinned": {"description": "Creator post management."},
+  "@postUnpinned": {
+    "description": "Creator post management."
+  },
   "pinPostPublisherHint": "Pin this post to your publisher page",
-  "@pinPostPublisherHint": {"description": "Creator post management."},
+  "@pinPostPublisherHint": {
+    "description": "Creator post management."
+  },
   "pinPostRealmHint": "Pin this post to the realm page",
-  "@pinPostRealmHint": {"description": "Creator post management."},
+  "@pinPostRealmHint": {
+    "description": "Creator post management."
+  },
   "pinPostRealmDisabledHint": "This post doesn't belong to any realm",
-  "@pinPostRealmDisabledHint": {"description": "Creator post management."},
+  "@pinPostRealmDisabledHint": {
+    "description": "Creator post management."
+  },
   "pinPostReplyHint": "Pin this post to the reply page",
-  "@pinPostReplyHint": {"description": "Creator post management."},
+  "@pinPostReplyHint": {
+    "description": "Creator post management."
+  },
   "publisherPage": "Publisher Page",
-  "@publisherPage": {"description": "Creator post management."},
+  "@publisherPage": {
+    "description": "Creator post management."
+  },
   "realmPage": "Realm Page",
-  "@realmPage": {"description": "Creator post management."},
+  "@realmPage": {
+    "description": "Creator post management."
+  },
   "replyPage": "Reply Page",
-  "@replyPage": {"description": "Creator post management."},
+  "@replyPage": {
+    "description": "Creator post management."
+  },
   "changeVisibility": "Change visibility",
-  "@changeVisibility": {"description": "Creator post management."},
+  "@changeVisibility": {
+    "description": "Creator post management."
+  },
   "postVisibilityPublic": "Public",
-  "@postVisibilityPublic": {"description": "Creator post management."},
+  "@postVisibilityPublic": {
+    "description": "Creator post management."
+  },
   "openFullPost": "Open full post",
-  "@openFullPost": {"description": "Creator post management."},
+  "@openFullPost": {
+    "description": "Creator post management."
+  },
   "postType": "Post Type",
-  "@postType": {"description": "Creator post management."},
+  "@postType": {
+    "description": "Creator post management."
+  },
   "postTypePost": "Post",
-  "@postTypePost": {"description": "Creator post management."},
+  "@postTypePost": {
+    "description": "Creator post management."
+  },
   "edited": "Edited",
-  "@edited": {"description": "Creator post management."},
+  "@edited": {
+    "description": "Creator post management."
+  },
   "postMetricPublished": "Published",
-  "@postMetricPublished": {"description": "Creator post management."},
+  "@postMetricPublished": {
+    "description": "Creator post management."
+  },
   "postMetricCreated": "Created",
-  "@postMetricCreated": {"description": "Creator post management."},
+  "@postMetricCreated": {
+    "description": "Creator post management."
+  },
   "postMetricDrafted": "Drafted",
-  "@postMetricDrafted": {"description": "Creator post management."},
+  "@postMetricDrafted": {
+    "description": "Creator post management."
+  },
   "postMetricViews": "Views",
-  "@postMetricViews": {"description": "Creator post management."},
+  "@postMetricViews": {
+    "description": "Creator post management."
+  },
   "postMetricUp": "Up",
-  "@postMetricUp": {"description": "Creator post management."},
+  "@postMetricUp": {
+    "description": "Creator post management."
+  },
   "postMetricDown": "Down",
-  "@postMetricDown": {"description": "Creator post management."},
+  "@postMetricDown": {
+    "description": "Creator post management."
+  },
   "postMetricReplies": "Replies",
-  "@postMetricReplies": {"description": "Creator post management."},
+  "@postMetricReplies": {
+    "description": "Creator post management."
+  },
   "postMetricBoosts": "Boosts",
-  "@postMetricBoosts": {"description": "Creator post management."},
+  "@postMetricBoosts": {
+    "description": "Creator post management."
+  },
   "postMetricScore": "Score",
-  "@postMetricScore": {"description": "Creator post management."},
+  "@postMetricScore": {
+    "description": "Creator post management."
+  },
   "attachments": "Attachments",
-  "@attachments": {"description": "Creator post management."},
+  "@attachments": {
+    "description": "Creator post management."
+  },
   "tags": "Tags",
-  "@tags": {"description": "Creator post management."},
+  "@tags": {
+    "description": "Creator post management."
+  },
   "categories": "Categories",
-  "@categories": {"description": "Creator post management."},
+  "@categories": {
+    "description": "Creator post management."
+  },
   "metadata": "Metadata",
-  "@metadata": {"description": "Creator post management."},
+  "@metadata": {
+    "description": "Creator post management."
+  },
   "analytics": "Analytics",
-  "@analytics": {"description": "Creator post management."},
+  "@analytics": {
+    "description": "Creator post management."
+  },
   "analyticsEmpty": "No analytics recorded in this window.",
-  "@analyticsEmpty": {"description": "Creator post management."},
+  "@analyticsEmpty": {
+    "description": "Creator post management."
+  },
   "analyticsUnavailable": "Analytics unavailable.",
-  "@analyticsUnavailable": {"description": "Creator post management."},
+  "@analyticsUnavailable": {
+    "description": "Creator post management."
+  },
   "analyticsLastDays": "Last {days} days",
-  "@analyticsLastDays": {"description": "Creator post management.", "placeholders": {"days": {"type": "int", "example": "30"}}},
+  "@analyticsLastDays": {
+    "description": "Creator post management.",
+    "placeholders": {
+      "days": {
+        "type": "int",
+        "example": "30"
+      }
+    }
+  },
   "analyticsEventMeta": "{humans} humans · {bots} bots · {unique} unique",
-  "@analyticsEventMeta": {"description": "Creator post management.", "placeholders": {"humans": {"type": "int", "example": "10"}, "bots": {"type": "int", "example": "1"}, "unique": {"type": "int", "example": "8"}}},
+  "@analyticsEventMeta": {
+    "description": "Creator post management.",
+    "placeholders": {
+      "humans": {
+        "type": "int",
+        "example": "10"
+      },
+      "bots": {
+        "type": "int",
+        "example": "1"
+      },
+      "unique": {
+        "type": "int",
+        "example": "8"
+      }
+    }
+  },
   "analyticsEventView": "Views",
-  "@analyticsEventView": {"description": "Creator post management."},
+  "@analyticsEventView": {
+    "description": "Creator post management."
+  },
   "analyticsEventReply": "Replies",
-  "@analyticsEventReply": {"description": "Creator post management."},
+  "@analyticsEventReply": {
+    "description": "Creator post management."
+  },
   "analyticsEventReactionAdd": "Reactions added",
-  "@analyticsEventReactionAdd": {"description": "Creator post management."},
+  "@analyticsEventReactionAdd": {
+    "description": "Creator post management."
+  },
   "analyticsEventReactionRemove": "Reactions removed",
-  "@analyticsEventReactionRemove": {"description": "Creator post management."},
+  "@analyticsEventReactionRemove": {
+    "description": "Creator post management."
+  },
   "analyticsEventBookmarkAdd": "Bookmarks added",
-  "@analyticsEventBookmarkAdd": {"description": "Creator post management."},
+  "@analyticsEventBookmarkAdd": {
+    "description": "Creator post management."
+  },
   "analyticsEventBookmarkRemove": "Bookmarks removed",
-  "@analyticsEventBookmarkRemove": {"description": "Creator post management."},
+  "@analyticsEventBookmarkRemove": {
+    "description": "Creator post management."
+  },
   "analyticsEventBoostAdd": "Boosts added",
-  "@analyticsEventBoostAdd": {"description": "Creator post management."},
+  "@analyticsEventBoostAdd": {
+    "description": "Creator post management."
+  },
   "analyticsEventBoostRemove": "Boosts removed",
-  "@analyticsEventBoostRemove": {"description": "Creator post management."},
+  "@analyticsEventBoostRemove": {
+    "description": "Creator post management."
+  },
   "analyticsEventAward": "Awards",
-  "@analyticsEventAward": {"description": "Creator post management."},
+  "@analyticsEventAward": {
+    "description": "Creator post management."
+  },
   "pageNotFound": "Page Not Found",
-  "@pageNotFound": {"description": "Not found page."},
+  "@pageNotFound": {
+    "description": "Not found page."
+  },
   "pageNotFoundBody": "The page you're looking for doesn't exist.",
-  "@pageNotFoundBody": {"description": "Not found page."},
+  "@pageNotFoundBody": {
+    "description": "Not found page."
+  },
   "goHome": "Go Home",
-  "@goHome": {"description": "Not found page."},
+  "@goHome": {
+    "description": "Not found page."
+  },
   "publisherAbout": "About",
-  "@publisherAbout": {"description": "Publisher profile."},
+  "@publisherAbout": {
+    "description": "Publisher profile."
+  },
   "publisherSubscribe": "Subscribe",
-  "@publisherSubscribe": {"description": "Publisher profile."},
+  "@publisherSubscribe": {
+    "description": "Publisher profile."
+  },
   "publisherUnsubscribe": "Unsubscribe",
-  "@publisherUnsubscribe": {"description": "Publisher profile."},
+  "@publisherUnsubscribe": {
+    "description": "Publisher profile."
+  },
   "publisherFollow": "Follow",
-  "@publisherFollow": {"description": "Publisher profile."},
+  "@publisherFollow": {
+    "description": "Publisher profile."
+  },
   "publisherUnfollow": "Unfollow",
-  "@publisherUnfollow": {"description": "Publisher profile."},
+  "@publisherUnfollow": {
+    "description": "Publisher profile."
+  },
   "publisherFollowPending": "Follow request pending",
-  "@publisherFollowPending": {"description": "Publisher profile."},
+  "@publisherFollowPending": {
+    "description": "Publisher profile."
+  },
   "publisherFollowRequiresApprovalHint": "This publisher reviews follow requests before approving them.",
-  "@publisherFollowRequiresApprovalHint": {"description": "Publisher profile."},
+  "@publisherFollowRequiresApprovalHint": {
+    "description": "Publisher profile."
+  },
   "publisherUnsubscribeConfirmTitle": "Unsubscribe from this publisher?",
-  "@publisherUnsubscribeConfirmTitle": {"description": "Publisher profile."},
+  "@publisherUnsubscribeConfirmTitle": {
+    "description": "Publisher profile."
+  },
   "publisherUnsubscribeConfirmHint": "You will stop receiving this publisher's new posts.",
-  "@publisherUnsubscribeConfirmHint": {"description": "Publisher profile."},
+  "@publisherUnsubscribeConfirmHint": {
+    "description": "Publisher profile."
+  },
   "publisherSubscribersCount": "{count, plural, one {# subscriber} other {# subscribers}}",
-  "@publisherSubscribersCount": {"description": "Publisher profile.", "placeholders": {"count": {"type": "int", "example": "7"}}},
+  "@publisherSubscribersCount": {
+    "description": "Publisher profile.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "7"
+      }
+    }
+  },
   "publisherMembersCount": "{count, plural, one {# member} other {# members}}",
-  "@publisherMembersCount": {"description": "Publisher profile.", "placeholders": {"count": {"type": "int", "example": "3"}}},
+  "@publisherMembersCount": {
+    "description": "Publisher profile.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "3"
+      }
+    }
+  },
   "publisherPinnedPosts": "Pinned posts",
-  "@publisherPinnedPosts": {"description": "Publisher profile."},
+  "@publisherPinnedPosts": {
+    "description": "Publisher profile."
+  },
   "publisherBelongsTo": "Belongs to {account}",
-  "@publisherBelongsTo": {"description": "Publisher profile.", "placeholders": {"account": {"type": "String", "example": "@icat"}}},
+  "@publisherBelongsTo": {
+    "description": "Publisher profile.",
+    "placeholders": {
+      "account": {
+        "type": "String",
+        "example": "@icat"
+      }
+    }
+  },
   "publisherBelongsToInstance": "From {domain}",
-  "@publisherBelongsToInstance": {"description": "Publisher profile.", "placeholders": {"domain": {"type": "String", "example": "mastodon.social"}}},
+  "@publisherBelongsToInstance": {
+    "description": "Publisher profile.",
+    "placeholders": {
+      "domain": {
+        "type": "String",
+        "example": "mastodon.social"
+      }
+    }
+  },
   "publisherBelongsToRealm": "In realm {realm}",
-  "@publisherBelongsToRealm": {"description": "Publisher profile.", "placeholders": {"realm": {"type": "String", "example": "General"}}},
+  "@publisherBelongsToRealm": {
+    "description": "Publisher profile.",
+    "placeholders": {
+      "realm": {
+        "type": "String",
+        "example": "General"
+      }
+    }
+  },
   "publisherSignInToSubscribe": "Sign in to subscribe to this publisher.",
-  "@publisherSignInToSubscribe": {"description": "Publisher profile."},
+  "@publisherSignInToSubscribe": {
+    "description": "Publisher profile."
+  },
   "activityHeatmapSelected": "{count} on {date}",
-  "@activityHeatmapSelected": {"description": "Publisher profile.", "placeholders": {"count": {"type": "int", "example": "3"}, "date": {"type": "String", "example": "Jan 1"}}},
+  "@activityHeatmapSelected": {
+    "description": "Publisher profile.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "3"
+      },
+      "date": {
+        "type": "String",
+        "example": "Jan 1"
+      }
+    }
+  },
   "activityHeatmapLess": "Less",
-  "@activityHeatmapLess": {"description": "Publisher profile."},
+  "@activityHeatmapLess": {
+    "description": "Publisher profile."
+  },
   "activityHeatmapMore": "More",
-  "@activityHeatmapMore": {"description": "Publisher profile."},
+  "@activityHeatmapMore": {
+    "description": "Publisher profile."
+  },
   "fediverseProfileHint": "This profile is mirrored from the fediverse.",
-  "@fediverseProfileHint": {"description": "Publisher profile."},
+  "@fediverseProfileHint": {
+    "description": "Publisher profile."
+  },
   "viewOnOriginalSite": "View on original site",
-  "@viewOnOriginalSite": {"description": "Publisher profile."},
+  "@viewOnOriginalSite": {
+    "description": "Publisher profile."
+  },
   "profileFields": "Profile fields",
-  "@profileFields": {"description": "Publisher profile."},
+  "@profileFields": {
+    "description": "Publisher profile."
+  },
   "publisherLastActive": "Last active {time}",
-  "@publisherLastActive": {"description": "Publisher profile.", "placeholders": {"time": {"type": "String", "example": "2h ago"}}},
+  "@publisherLastActive": {
+    "description": "Publisher profile.",
+    "placeholders": {
+      "time": {
+        "type": "String",
+        "example": "2h ago"
+      }
+    }
+  },
   "publisherFediverseTitle": "Fediverse",
-  "@publisherFediverseTitle": {"description": "Publisher profile."},
+  "@publisherFediverseTitle": {
+    "description": "Publisher profile."
+  },
   "publisherFediverseDisabled": "Federation is off for this publisher.",
-  "@publisherFediverseDisabled": {"description": "Publisher profile."},
+  "@publisherFediverseDisabled": {
+    "description": "Publisher profile."
+  },
   "publisherFediverseFollowers": "{count, plural, one {# fediverse follower} other {# fediverse followers}}",
-  "@publisherFediverseFollowers": {"description": "Publisher profile.", "placeholders": {"count": {"type": "int", "example": "42"}}},
+  "@publisherFediverseFollowers": {
+    "description": "Publisher profile.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "42"
+      }
+    }
+  },
   "boost": "Boost",
-  "@boost": {"description": "Realm boost and chat rooms."},
+  "@boost": {
+    "description": "Realm boost and chat rooms."
+  },
   "actionOpenBoostLeaderboard": "Boost leaderboard",
-  "@actionOpenBoostLeaderboard": {"description": "Realm boost and chat rooms."},
+  "@actionOpenBoostLeaderboard": {
+    "description": "Realm boost and chat rooms."
+  },
   "boostAllUnlocked": "All realm boost tiers unlocked.",
-  "@boostAllUnlocked": {"description": "Realm boost and chat rooms."},
+  "@boostAllUnlocked": {
+    "description": "Realm boost and chat rooms."
+  },
   "boostLevel1Hint": "Level 1 unlocks custom labels.",
-  "@boostLevel1Hint": {"description": "Realm boost and chat rooms."},
+  "@boostLevel1Hint": {
+    "description": "Realm boost and chat rooms."
+  },
   "boostLevel2Hint": "Level 2 unlocks elevated promotions.",
-  "@boostLevel2Hint": {"description": "Realm boost and chat rooms."},
+  "@boostLevel2Hint": {
+    "description": "Realm boost and chat rooms."
+  },
   "boostLevel3Hint": "Level 3 unlocks the highest label capacity.",
-  "@boostLevel3Hint": {"description": "Realm boost and chat rooms."},
+  "@boostLevel3Hint": {
+    "description": "Realm boost and chat rooms."
+  },
   "boostMax": "Boost maxed out",
-  "@boostMax": {"description": "Realm boost and chat rooms."},
+  "@boostMax": {
+    "description": "Realm boost and chat rooms."
+  },
   "boostProgressAvailable": "Boost progress available.",
-  "@boostProgressAvailable": {"description": "Realm boost and chat rooms."},
+  "@boostProgressAvailable": {
+    "description": "Realm boost and chat rooms."
+  },
   "boostInfo": "Boosts are active for {days} days · {currencies}",
-  "@boostInfo": {"description": "Realm boost and chat rooms.", "placeholders": {"days": {"type": "String", "example": "30"}, "currencies": {"type": "String", "example": "Golds"}}},
+  "@boostInfo": {
+    "description": "Realm boost and chat rooms.",
+    "placeholders": {
+      "days": {
+        "type": "String",
+        "example": "30"
+      },
+      "currencies": {
+        "type": "String",
+        "example": "Golds"
+      }
+    }
+  },
   "currency": "Currency",
-  "@currency": {"description": "Realm boost and chat rooms."},
+  "@currency": {
+    "description": "Realm boost and chat rooms."
+  },
   "realmBoostLabelCap": "Label cap: {cap}",
-  "@realmBoostLabelCap": {"description": "Realm boost and chat rooms.", "placeholders": {"cap": {"type": "int", "example": "10"}}},
+  "@realmBoostLabelCap": {
+    "description": "Realm boost and chat rooms.",
+    "placeholders": {
+      "cap": {
+        "type": "int",
+        "example": "10"
+      }
+    }
+  },
   "realmBoostProgress": "{points}/{next} boosts",
-  "@realmBoostProgress": {"description": "Realm boost and chat rooms.", "placeholders": {"points": {"type": "int", "example": "5"}, "next": {"type": "int", "example": "10"}}},
+  "@realmBoostProgress": {
+    "description": "Realm boost and chat rooms.",
+    "placeholders": {
+      "points": {
+        "type": "int",
+        "example": "5"
+      },
+      "next": {
+        "type": "int",
+        "example": "10"
+      }
+    }
+  },
   "realmBoostSheetTitle": "Boost Realm",
-  "@realmBoostSheetTitle": {"description": "Realm boost and chat rooms."},
+  "@realmBoostSheetTitle": {
+    "description": "Realm boost and chat rooms."
+  },
   "realmBoostSheetHint": "Choose a wallet currency before creating the boost order. Shares stay active for {days} days after payment is applied.",
-  "@realmBoostSheetHint": {"description": "Realm boost and chat rooms.", "placeholders": {"days": {"type": "String", "example": "30"}}},
+  "@realmBoostSheetHint": {
+    "description": "Realm boost and chat rooms.",
+    "placeholders": {
+      "days": {
+        "type": "String",
+        "example": "30"
+      }
+    }
+  },
   "realmBoostSharesLabel": "Shares",
-  "@realmBoostSharesLabel": {"description": "Realm boost and chat rooms."},
+  "@realmBoostSharesLabel": {
+    "description": "Realm boost and chat rooms."
+  },
   "realmBoostSharesPlaceholder": "Enter number of shares...",
-  "@realmBoostSharesPlaceholder": {"description": "Realm boost and chat rooms."},
+  "@realmBoostSharesPlaceholder": {
+    "description": "Realm boost and chat rooms."
+  },
   "realmBoostSharesInvalid": "Please enter a valid share count.",
-  "@realmBoostSharesInvalid": {"description": "Realm boost and chat rooms."},
+  "@realmBoostSharesInvalid": {
+    "description": "Realm boost and chat rooms."
+  },
   "realmBoostSharesCount": "{count} shares",
-  "@realmBoostSharesCount": {"description": "Realm boost and chat rooms.", "placeholders": {"count": {"type": "int", "example": "1"}}},
+  "@realmBoostSharesCount": {
+    "description": "Realm boost and chat rooms.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "1"
+      }
+    }
+  },
   "realmBoostDonate": "Donate boost",
-  "@realmBoostDonate": {"description": "Realm boost and chat rooms."},
+  "@realmBoostDonate": {
+    "description": "Realm boost and chat rooms."
+  },
   "realmBoostPaymentSuccess": "Boost payment completed. Active boost points will update after the order is processed.",
-  "@realmBoostPaymentSuccess": {"description": "Realm boost and chat rooms."},
+  "@realmBoostPaymentSuccess": {
+    "description": "Realm boost and chat rooms."
+  },
   "realmBoostOrderRemarks": "Boost realm {name}",
-  "@realmBoostOrderRemarks": {"description": "Realm boost and chat rooms.", "placeholders": {"name": {"type": "String", "example": "General"}}},
+  "@realmBoostOrderRemarks": {
+    "description": "Realm boost and chat rooms.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "General"
+      }
+    }
+  },
   "realmBoostLeaderboardTitle": "Boost Leaderboard",
-  "@realmBoostLeaderboardTitle": {"description": "Realm boost and chat rooms."},
+  "@realmBoostLeaderboardTitle": {
+    "description": "Realm boost and chat rooms."
+  },
   "realmBoostLeaderboardFailed": "Failed to load boost leaderboard",
-  "@realmBoostLeaderboardFailed": {"description": "Realm boost and chat rooms."},
+  "@realmBoostLeaderboardFailed": {
+    "description": "Realm boost and chat rooms."
+  },
   "realmBoostLeaderboardEmpty": "No boosts yet",
-  "@realmBoostLeaderboardEmpty": {"description": "Realm boost and chat rooms."},
+  "@realmBoostLeaderboardEmpty": {
+    "description": "Realm boost and chat rooms."
+  },
   "realmBoostLeaderboardOrders": "{count} boost orders",
-  "@realmBoostLeaderboardOrders": {"description": "Realm boost and chat rooms.", "placeholders": {"count": {"type": "int", "example": "3"}}},
+  "@realmBoostLeaderboardOrders": {
+    "description": "Realm boost and chat rooms.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "3"
+      }
+    }
+  },
   "realmBoostLeaderboardLast": "Last boosted {time}",
-  "@realmBoostLeaderboardLast": {"description": "Realm boost and chat rooms.", "placeholders": {"time": {"type": "String", "example": "2h ago"}}},
+  "@realmBoostLeaderboardLast": {
+    "description": "Realm boost and chat rooms.",
+    "placeholders": {
+      "time": {
+        "type": "String",
+        "example": "2h ago"
+      }
+    }
+  },
   "realmBoostWalletBalance": "Balance: {balance}",
-  "@realmBoostWalletBalance": {"description": "Realm boost and chat rooms.", "placeholders": {"balance": {"type": "String", "example": "100"}}},
+  "@realmBoostWalletBalance": {
+    "description": "Realm boost and chat rooms.",
+    "placeholders": {
+      "balance": {
+        "type": "String",
+        "example": "100"
+      }
+    }
+  },
   "realmBoostWalletUnavailable": "Wallet balance is unavailable.",
-  "@realmBoostWalletUnavailable": {"description": "Realm boost and chat rooms."},
+  "@realmBoostWalletUnavailable": {
+    "description": "Realm boost and chat rooms."
+  },
   "realmBoostInsufficientBalance": "Insufficient balance for this boost.",
-  "@realmBoostInsufficientBalance": {"description": "Realm boost and chat rooms."},
+  "@realmBoostInsufficientBalance": {
+    "description": "Realm boost and chat rooms."
+  },
   "realmBoostSignInTitle": "Sign in to boost this realm",
-  "@realmBoostSignInTitle": {"description": "Realm boost and chat rooms."},
+  "@realmBoostSignInTitle": {
+    "description": "Realm boost and chat rooms."
+  },
   "realmBoostSignInBody": "Add your Solar Network access token in Settings to purchase boosts.",
-  "@realmBoostSignInBody": {"description": "Realm boost and chat rooms."},
+  "@realmBoostSignInBody": {
+    "description": "Realm boost and chat rooms."
+  },
   "account": "Account",
-  "@account": {"description": "Wallet features."},
+  "@account": {
+    "description": "Wallet features."
+  },
   "addPersonalMessageForRecipients": "Add a personal message for recipients",
-  "@addPersonalMessageForRecipients": {"description": "Wallet features."},
+  "@addPersonalMessageForRecipients": {
+    "description": "Wallet features."
+  },
   "amount": "Amount",
-  "@amount": {"description": "Wallet features."},
+  "@amount": {
+    "description": "Wallet features."
+  },
   "changeRecipient": "Change Recipient",
-  "@changeRecipient": {"description": "Wallet features."},
+  "@changeRecipient": {
+    "description": "Wallet features."
+  },
   "claim": "Claim",
-  "@claim": {"description": "Wallet features."},
+  "@claim": {
+    "description": "Wallet features."
+  },
   "contributors": "Contributors",
-  "@contributors": {"description": "Wallet features."},
+  "@contributors": {
+    "description": "Wallet features."
+  },
   "createFund": "Create Fund",
-  "@createFund": {"description": "Wallet features."},
+  "@createFund": {
+    "description": "Wallet features."
+  },
   "createTransfer": "Create Transfer",
-  "@createTransfer": {"description": "Wallet features."},
+  "@createTransfer": {
+    "description": "Wallet features."
+  },
   "deadline": "Deadline",
-  "@deadline": {"description": "Wallet features."},
+  "@deadline": {
+    "description": "Wallet features."
+  },
   "enterPublicId": "Please enter a Wallet ID",
-  "@enterPublicId": {"description": "Wallet features."},
+  "@enterPublicId": {
+    "description": "Wallet features."
+  },
   "expense": "Expense",
-  "@expense": {"description": "Wallet features."},
+  "@expense": {
+    "description": "Wallet features."
+  },
   "fund": "Fund",
-  "@fund": {"description": "Wallet features."},
+  "@fund": {
+    "description": "Wallet features."
+  },
   "fundAmount": "Fund Amount",
-  "@fundAmount": {"description": "Wallet features."},
+  "@fundAmount": {
+    "description": "Wallet features."
+  },
   "fundClaimedSuccessfully": "Fund claimed successfully!",
-  "@fundClaimedSuccessfully": {"description": "Wallet features."},
+  "@fundClaimedSuccessfully": {
+    "description": "Wallet features."
+  },
   "fundCreatedSuccessfully": "Fund created successfully!",
-  "@fundCreatedSuccessfully": {"description": "Wallet features."},
+  "@fundCreatedSuccessfully": {
+    "description": "Wallet features."
+  },
   "fundDetails": "Fund Details",
-  "@fundDetails": {"description": "Wallet features."},
+  "@fundDetails": {
+    "description": "Wallet features."
+  },
   "fundEnvelopeAlreadyClaimed": "Already Claimed",
-  "@fundEnvelopeAlreadyClaimed": {"description": "Wallet features."},
+  "@fundEnvelopeAlreadyClaimed": {
+    "description": "Wallet features."
+  },
   "fundEnvelopeAvailableToClaim": "Available to Claim",
-  "@fundEnvelopeAvailableToClaim": {"description": "Wallet features."},
+  "@fundEnvelopeAvailableToClaim": {
+    "description": "Wallet features."
+  },
   "fundStatusCompleted": "Fully Claimed",
-  "@fundStatusCompleted": {"description": "Wallet features."},
+  "@fundStatusCompleted": {
+    "description": "Wallet features."
+  },
   "fundStatusCreated": "Created",
-  "@fundStatusCreated": {"description": "Wallet features."},
+  "@fundStatusCreated": {
+    "description": "Wallet features."
+  },
   "fundStatusExpired": "Expired",
-  "@fundStatusExpired": {"description": "Wallet features."},
+  "@fundStatusExpired": {
+    "description": "Wallet features."
+  },
   "fundStatusPartial": "Partially Claimed",
-  "@fundStatusPartial": {"description": "Wallet features."},
+  "@fundStatusPartial": {
+    "description": "Wallet features."
+  },
   "fundStatusUnknown": "Unknown",
-  "@fundStatusUnknown": {"description": "Wallet features."},
+  "@fundStatusUnknown": {
+    "description": "Wallet features."
+  },
   "income": "Income",
-  "@income": {"description": "Wallet features."},
+  "@income": {
+    "description": "Wallet features."
+  },
   "noDeadline": "No deadline",
-  "@noDeadline": {"description": "Wallet features."},
+  "@noDeadline": {
+    "description": "Wallet features."
+  },
   "noPayeeSelected": "No payee selected",
-  "@noPayeeSelected": {"description": "Wallet features."},
+  "@noPayeeSelected": {
+    "description": "Wallet features."
+  },
   "payee": "Payee",
-  "@payee": {"description": "Wallet features."},
+  "@payee": {
+    "description": "Wallet features."
+  },
   "raised": "Raised",
-  "@raised": {"description": "Wallet features."},
+  "@raised": {
+    "description": "Wallet features."
+  },
   "raisingMode": "Raising Mode",
-  "@raisingMode": {"description": "Wallet features."},
+  "@raisingMode": {
+    "description": "Wallet features."
+  },
   "raisingModeHint": "Collect contributions instead of distributing",
-  "@raisingModeHint": {"description": "Wallet features."},
+  "@raisingModeHint": {
+    "description": "Wallet features."
+  },
   "recipients": "Recipients",
-  "@recipients": {"description": "Wallet features."},
+  "@recipients": {
+    "description": "Wallet features."
+  },
   "selectPayeeToTransfer": "Select payee to transfer to",
-  "@selectPayeeToTransfer": {"description": "Wallet features."},
+  "@selectPayeeToTransfer": {
+    "description": "Wallet features."
+  },
   "targetAmount": "Target Amount",
-  "@targetAmount": {"description": "Wallet features."},
+  "@targetAmount": {
+    "description": "Wallet features."
+  },
   "transfer": "Transfer",
-  "@transfer": {"description": "Wallet features."},
+  "@transfer": {
+    "description": "Wallet features."
+  },
   "transferCreatedSuccessfully": "Transfer created successfully!",
-  "@transferCreatedSuccessfully": {"description": "Wallet features."},
+  "@transferCreatedSuccessfully": {
+    "description": "Wallet features."
+  },
   "walletExchangePreview": "You will receive",
-  "@walletExchangePreview": {"description": "Wallet features."},
+  "@walletExchangePreview": {
+    "description": "Wallet features."
+  },
   "walletExchangeRate": "Exchange rate",
-  "@walletExchangeRate": {"description": "Wallet features."},
+  "@walletExchangeRate": {
+    "description": "Wallet features."
+  },
   "walletExchangeSubmit": "Exchange",
-  "@walletExchangeSubmit": {"description": "Wallet features."},
+  "@walletExchangeSubmit": {
+    "description": "Wallet features."
+  },
   "walletExchangeSuccess": "Exchanged {sourceAmount} {sourceCurrency} for {targetAmount} {targetCurrency}.",
-  "@walletExchangeSuccess": {"description": "Wallet features.", "placeholders": {"sourceAmount": {"type": "String", "example": "1"}, "sourceCurrency": {"type": "String", "example": "1"}, "targetAmount": {"type": "String", "example": "1"}, "targetCurrency": {"type": "String", "example": "1"}}},
+  "@walletExchangeSuccess": {
+    "description": "Wallet features.",
+    "placeholders": {
+      "sourceAmount": {
+        "type": "String",
+        "example": "1"
+      },
+      "sourceCurrency": {
+        "type": "String",
+        "example": "1"
+      },
+      "targetAmount": {
+        "type": "String",
+        "example": "1"
+      },
+      "targetCurrency": {
+        "type": "String",
+        "example": "1"
+      }
+    }
+  },
   "walletExchangeTitle": "Exchange",
-  "@walletExchangeTitle": {"description": "Wallet features."},
+  "@walletExchangeTitle": {
+    "description": "Wallet features."
+  },
   "walletExchangeUnavailable": "No currency exchanges are currently available.",
-  "@walletExchangeUnavailable": {"description": "Wallet features."},
+  "@walletExchangeUnavailable": {
+    "description": "Wallet features."
+  },
   "walletFundContribute": "Contribute",
-  "@walletFundContribute": {"description": "Wallet features."},
+  "@walletFundContribute": {
+    "description": "Wallet features."
+  },
   "walletFundContributeAmount": "Contribution amount",
-  "@walletFundContributeAmount": {"description": "Wallet features."},
+  "@walletFundContributeAmount": {
+    "description": "Wallet features."
+  },
   "walletInvoice": "Invoice",
-  "@walletInvoice": {"description": "Wallet features."},
+  "@walletInvoice": {
+    "description": "Wallet features."
+  },
   "walletInvoiceDueAt": "Due",
-  "@walletInvoiceDueAt": {"description": "Wallet features."},
+  "@walletInvoiceDueAt": {
+    "description": "Wallet features."
+  },
   "walletInvoiceEmpty": "No invoices yet",
-  "@walletInvoiceEmpty": {"description": "Wallet features."},
+  "@walletInvoiceEmpty": {
+    "description": "Wallet features."
+  },
   "walletInvoiceEmptyHint": "Queued invoices issued by authorized apps will appear here.",
-  "@walletInvoiceEmptyHint": {"description": "Wallet features."},
+  "@walletInvoiceEmptyHint": {
+    "description": "Wallet features."
+  },
   "walletInvoiceId": "Invoice ID",
-  "@walletInvoiceId": {"description": "Wallet features."},
+  "@walletInvoiceId": {
+    "description": "Wallet features."
+  },
   "walletInvoiceInsufficientFunds": "Insufficient wallet balance to pay this invoice.",
-  "@walletInvoiceInsufficientFunds": {"description": "Wallet features."},
+  "@walletInvoiceInsufficientFunds": {
+    "description": "Wallet features."
+  },
   "walletInvoiceItems": "Line Items",
-  "@walletInvoiceItems": {"description": "Wallet features."},
+  "@walletInvoiceItems": {
+    "description": "Wallet features."
+  },
   "walletInvoicePay": "Pay Invoice",
-  "@walletInvoicePay": {"description": "Wallet features."},
+  "@walletInvoicePay": {
+    "description": "Wallet features."
+  },
   "walletInvoicePaymentFailed": "Automatic payment failed",
-  "@walletInvoicePaymentFailed": {"description": "Wallet features."},
+  "@walletInvoicePaymentFailed": {
+    "description": "Wallet features."
+  },
   "walletInvoiceReference": "Reference",
-  "@walletInvoiceReference": {"description": "Wallet features."},
+  "@walletInvoiceReference": {
+    "description": "Wallet features."
+  },
   "walletInvoiceStatusOpen": "Open",
-  "@walletInvoiceStatusOpen": {"description": "Wallet features."},
+  "@walletInvoiceStatusOpen": {
+    "description": "Wallet features."
+  },
   "walletInvoiceStatusPaid": "Paid",
-  "@walletInvoiceStatusPaid": {"description": "Wallet features."},
+  "@walletInvoiceStatusPaid": {
+    "description": "Wallet features."
+  },
   "walletInvoiceStatusRefunded": "Refunded",
-  "@walletInvoiceStatusRefunded": {"description": "Wallet features."},
+  "@walletInvoiceStatusRefunded": {
+    "description": "Wallet features."
+  },
   "walletInvoiceStatusVoid": "Void",
-  "@walletInvoiceStatusVoid": {"description": "Wallet features."},
+  "@walletInvoiceStatusVoid": {
+    "description": "Wallet features."
+  },
   "walletInvoices": "Invoices",
-  "@walletInvoices": {"description": "Wallet features."},
+  "@walletInvoices": {
+    "description": "Wallet features."
+  },
   "walletIssuedBy": "Issued by",
-  "@walletIssuedBy": {"description": "Wallet features."},
+  "@walletIssuedBy": {
+    "description": "Wallet features."
+  },
   "walletStatsLoadFailed": "Unable to load wallet stats.",
-  "@walletStatsLoadFailed": {"description": "Wallet features."},
+  "@walletStatsLoadFailed": {
+    "description": "Wallet features."
+  },
   "walletFundContributeSuccess": "Contribution sent",
-  "@walletFundContributeSuccess": {"description": "Wallet features."},
+  "@walletFundContributeSuccess": {
+    "description": "Wallet features."
+  },
   "publisherQuotaSlotUsed": "Slot Used",
   "publisherQuotaInfoHint": "Publisher slots are used when you create a publisher. If you have no available slots, you won't be able to create new publishers until. It does not limit the number of publishers you can collaberate with others.",
   "creatorHubUnselectedHint": "Pick / create a publisher to get started.",
@@ -10132,121 +11558,519 @@
   "seek": "Seek",
   "videoPlaybackFailed": "Couldn't play this video",
   "chatOnlineUsers": "{names}, {count, plural, one {# user online} other {# users online}}",
-  "@chatOnlineUsers": {"description": "Room header subtitle listing online member names followed by the total online count.", "placeholders": {"names": {"type": "String", "example": "Alice, Bob, Carol"}, "count": {"type": "int", "example": "5"}}},
+  "@chatOnlineUsers": {
+    "description": "Room header subtitle listing online member names followed by the total online count.",
+    "placeholders": {
+      "names": {
+        "type": "String",
+        "example": "Alice, Bob, Carol"
+      },
+      "count": {
+        "type": "int",
+        "example": "5"
+      }
+    }
+  },
   "activityDetails": "Activity Details",
-  "@activityDetails": {"description": "Solian i18n: activityDetails."},
+  "@activityDetails": {
+    "description": "Solian i18n: activityDetails."
+  },
   "activityPresenceEmpty": "No recent activity",
-  "@activityPresenceEmpty": {"description": "Empty state for the activity presence widget."},
+  "@activityPresenceEmpty": {
+    "description": "Empty state for the activity presence widget."
+  },
   "checkInBackdateDraw": "Draw for this day",
-  "@checkInBackdateDraw": {"description": "Solian i18n: checkInBackdateDraw."},
+  "@checkInBackdateDraw": {
+    "description": "Solian i18n: checkInBackdateDraw."
+  },
   "checkInBackdateHint": "This day went by without a draw. Subscribers can make it up here.",
-  "@checkInBackdateHint": {"description": "Solian i18n: checkInBackdateHint."},
+  "@checkInBackdateHint": {
+    "description": "Solian i18n: checkInBackdateHint."
+  },
   "checkInBackdateNote": "Four make-up draws a month. Make-up draws do not award points.",
-  "@checkInBackdateNote": {"description": "Solian i18n: checkInBackdateNote."},
+  "@checkInBackdateNote": {
+    "description": "Solian i18n: checkInBackdateNote."
+  },
   "checkInBackdateTitle": "Fill in this day",
-  "@checkInBackdateTitle": {"description": "Solian i18n: checkInBackdateTitle."},
+  "@checkInBackdateTitle": {
+    "description": "Solian i18n: checkInBackdateTitle."
+  },
   "checkInDrawToday": "Draw today's sign",
-  "@checkInDrawToday": {"description": "Solian i18n: checkInDrawToday."},
+  "@checkInDrawToday": {
+    "description": "Solian i18n: checkInDrawToday."
+  },
   "checkInFortuneActions": "Today's Actions",
-  "@checkInFortuneActions": {"description": "Solian i18n: checkInFortuneActions."},
+  "@checkInFortuneActions": {
+    "description": "Solian i18n: checkInFortuneActions."
+  },
   "checkInFortuneAvoidAction": "Avoid This",
-  "@checkInFortuneAvoidAction": {"description": "Solian i18n: checkInFortuneAvoidAction."},
+  "@checkInFortuneAvoidAction": {
+    "description": "Solian i18n: checkInFortuneAvoidAction."
+  },
   "checkInFortuneCareer": "Career",
-  "@checkInFortuneCareer": {"description": "Solian i18n: checkInFortuneCareer."},
+  "@checkInFortuneCareer": {
+    "description": "Solian i18n: checkInFortuneCareer."
+  },
   "checkInFortuneGuidance": "Today's Guidance",
-  "@checkInFortuneGuidance": {"description": "Solian i18n: checkInFortuneGuidance."},
+  "@checkInFortuneGuidance": {
+    "description": "Solian i18n: checkInFortuneGuidance."
+  },
   "checkInFortuneHealth": "Health",
-  "@checkInFortuneHealth": {"description": "Solian i18n: checkInFortuneHealth."},
+  "@checkInFortuneHealth": {
+    "description": "Solian i18n: checkInFortuneHealth."
+  },
   "checkInFortuneLostItem": "Lost Item",
-  "@checkInFortuneLostItem": {"description": "Solian i18n: checkInFortuneLostItem."},
+  "@checkInFortuneLostItem": {
+    "description": "Solian i18n: checkInFortuneLostItem."
+  },
   "checkInFortuneLove": "Love",
-  "@checkInFortuneLove": {"description": "Solian i18n: checkInFortuneLove."},
+  "@checkInFortuneLove": {
+    "description": "Solian i18n: checkInFortuneLove."
+  },
   "checkInFortuneLuckyAction": "Do This",
-  "@checkInFortuneLuckyAction": {"description": "Solian i18n: checkInFortuneLuckyAction."},
+  "@checkInFortuneLuckyAction": {
+    "description": "Solian i18n: checkInFortuneLuckyAction."
+  },
   "checkInFortuneLuckyColor": "Lucky Color",
-  "@checkInFortuneLuckyColor": {"description": "Solian i18n: checkInFortuneLuckyColor."},
+  "@checkInFortuneLuckyColor": {
+    "description": "Solian i18n: checkInFortuneLuckyColor."
+  },
   "checkInFortuneLuckyDirection": "Lucky Direction",
-  "@checkInFortuneLuckyDirection": {"description": "Solian i18n: checkInFortuneLuckyDirection."},
+  "@checkInFortuneLuckyDirection": {
+    "description": "Solian i18n: checkInFortuneLuckyDirection."
+  },
   "checkInFortuneLuckyItem": "Lucky Item",
-  "@checkInFortuneLuckyItem": {"description": "Solian i18n: checkInFortuneLuckyItem."},
+  "@checkInFortuneLuckyItem": {
+    "description": "Solian i18n: checkInFortuneLuckyItem."
+  },
   "checkInFortuneLuckyTime": "Lucky Time",
-  "@checkInFortuneLuckyTime": {"description": "Solian i18n: checkInFortuneLuckyTime."},
+  "@checkInFortuneLuckyTime": {
+    "description": "Solian i18n: checkInFortuneLuckyTime."
+  },
   "checkInFortuneRitual": "Small Ritual",
-  "@checkInFortuneRitual": {"description": "Solian i18n: checkInFortuneRitual."},
+  "@checkInFortuneRitual": {
+    "description": "Solian i18n: checkInFortuneRitual."
+  },
   "checkInFortuneStudy": "Study",
-  "@checkInFortuneStudy": {"description": "Solian i18n: checkInFortuneStudy."},
+  "@checkInFortuneStudy": {
+    "description": "Solian i18n: checkInFortuneStudy."
+  },
   "checkInFortuneTips": "Tips",
-  "@checkInFortuneTips": {"description": "Solian i18n: checkInFortuneTips."},
+  "@checkInFortuneTips": {
+    "description": "Solian i18n: checkInFortuneTips."
+  },
   "checkInFortuneWish": "Wish",
-  "@checkInFortuneWish": {"description": "Solian i18n: checkInFortuneWish."},
+  "@checkInFortuneWish": {
+    "description": "Solian i18n: checkInFortuneWish."
+  },
   "checkInNonePast": "No check-in that day",
-  "@checkInNonePast": {"description": "Solian i18n: checkInNonePast."},
+  "@checkInNonePast": {
+    "description": "Solian i18n: checkInNonePast."
+  },
   "checkInTemple": "Fortune Shrine",
-  "@checkInTemple": {"description": "Solian i18n: checkInTemple."},
+  "@checkInTemple": {
+    "description": "Solian i18n: checkInTemple."
+  },
   "checkInTempleHint": "Enter the shrine and let MiChan draw today's sign for you.",
-  "@checkInTempleHint": {"description": "Solian i18n: checkInTempleHint."},
+  "@checkInTempleHint": {
+    "description": "Solian i18n: checkInTempleHint."
+  },
   "checkInTempleLoading": "MiChan is reading the heavens",
-  "@checkInTempleLoading": {"description": "Solian i18n: checkInTempleLoading."},
+  "@checkInTempleLoading": {
+    "description": "Solian i18n: checkInTempleLoading."
+  },
   "checkInTempleLoadingHint": "The oracle slip is being written. This may take a moment.",
-  "@checkInTempleLoadingHint": {"description": "Solian i18n: checkInTempleLoadingHint."},
+  "@checkInTempleLoadingHint": {
+    "description": "Solian i18n: checkInTempleLoadingHint."
+  },
   "checkInTempleTitle": "Today's Shrine",
-  "@checkInTempleTitle": {"description": "Solian i18n: checkInTempleTitle."},
+  "@checkInTempleTitle": {
+    "description": "Solian i18n: checkInTempleTitle."
+  },
   "custom": "Custom",
-  "@custom": {"description": "Solian i18n: custom."},
+  "@custom": {
+    "description": "Solian i18n: custom."
+  },
   "fortuneDetails": "Fortune Details",
-  "@fortuneDetails": {"description": "Solian i18n: fortuneDetails."},
+  "@fortuneDetails": {
+    "description": "Solian i18n: fortuneDetails."
+  },
   "hoursAbbrev": "{hours}h",
-  "@hoursAbbrev": {"description": "Short duration label with an hours placeholder.", "placeholders": {"hours": {"type": "String"}}},
+  "@hoursAbbrev": {
+    "description": "Short duration label with an hours placeholder.",
+    "placeholders": {
+      "hours": {
+        "type": "String"
+      }
+    }
+  },
   "idle": "Idle",
-  "@idle": {"description": "Solian i18n: idle."},
+  "@idle": {
+    "description": "Solian i18n: idle."
+  },
   "minutesAbbrev": "{minutes}m",
-  "@minutesAbbrev": {"description": "Short duration label with a minutes placeholder.", "placeholders": {"minutes": {"type": "String"}}},
+  "@minutesAbbrev": {
+    "description": "Short duration label with a minutes placeholder.",
+    "placeholders": {
+      "minutes": {
+        "type": "String"
+      }
+    }
+  },
   "noFortuneData": "No fortune data available for this month.",
-  "@noFortuneData": {"description": "Empty state for the monthly fortune trend graph."},
+  "@noFortuneData": {
+    "description": "Empty state for the monthly fortune trend graph."
+  },
   "offline": "Offline",
-  "@offline": {"description": "Solian i18n: offline."},
+  "@offline": {
+    "description": "Solian i18n: offline."
+  },
   "online": "Online",
-  "@online": {"description": "Solian i18n: online."},
+  "@online": {
+    "description": "Solian i18n: online."
+  },
   "sharePostSlogan": "Explore more on the Solar Network",
-  "@sharePostSlogan": {"description": "Tagline on shared check-in result cards."},
+  "@sharePostSlogan": {
+    "description": "Tagline on shared check-in result cards."
+  },
   "somethingWentWrong": "Something went wrong",
-  "@somethingWentWrong": {"description": "Solian i18n: somethingWentWrong."},
+  "@somethingWentWrong": {
+    "description": "Solian i18n: somethingWentWrong."
+  },
   "statusAppearance": "Appearance",
-  "@statusAppearance": {"description": "Solian i18n: statusAppearance."},
+  "@statusAppearance": {
+    "description": "Solian i18n: statusAppearance."
+  },
   "statusAttitude": "Attitude",
-  "@statusAttitude": {"description": "Solian i18n: statusAttitude."},
+  "@statusAttitude": {
+    "description": "Solian i18n: statusAttitude."
+  },
   "statusBackground": "Background",
-  "@statusBackground": {"description": "Solian i18n: statusBackground."},
+  "@statusBackground": {
+    "description": "Solian i18n: statusBackground."
+  },
   "statusBusyDescription": "Visible as busy to others.",
-  "@statusBusyDescription": {"description": "Solian i18n: statusBusyDescription."},
+  "@statusBusyDescription": {
+    "description": "Solian i18n: statusBusyDescription."
+  },
   "statusClearTime": "Cleared At",
-  "@statusClearTime": {"description": "Solian i18n: statusClearTime."},
+  "@statusClearTime": {
+    "description": "Solian i18n: statusClearTime."
+  },
   "statusDeleteHint": "Your status will be removed from your profile.",
-  "@statusDeleteHint": {"description": "Solian i18n: statusDeleteHint."},
+  "@statusDeleteHint": {
+    "description": "Solian i18n: statusDeleteHint."
+  },
   "statusFetching": "Fetching current status",
-  "@statusFetching": {"description": "Solian i18n: statusFetching."},
+  "@statusFetching": {
+    "description": "Solian i18n: statusFetching."
+  },
   "statusIcon": "Icon",
-  "@statusIcon": {"description": "Solian i18n: statusIcon."},
+  "@statusIcon": {
+    "description": "Solian i18n: statusIcon."
+  },
   "statusInvisibleDescription": "Your will be showing as offline to others.",
-  "@statusInvisibleDescription": {"description": "Solian i18n: statusInvisibleDescription."},
+  "@statusInvisibleDescription": {
+    "description": "Solian i18n: statusInvisibleDescription."
+  },
   "statusLabel": "Status",
-  "@statusLabel": {"description": "Solian i18n: statusLabel."},
+  "@statusLabel": {
+    "description": "Solian i18n: statusLabel."
+  },
   "statusNoAutoClear": "Do not auto clear",
-  "@statusNoAutoClear": {"description": "Solian i18n: statusNoAutoClear."},
+  "@statusNoAutoClear": {
+    "description": "Solian i18n: statusNoAutoClear."
+  },
   "statusNoCustom": "No custom status set",
-  "@statusNoCustom": {"description": "Solian i18n: statusNoCustom."},
+  "@statusNoCustom": {
+    "description": "Solian i18n: statusNoCustom."
+  },
   "statusNotDisturbDescription": "Push notification will be disabled.",
-  "@statusNotDisturbDescription": {"description": "Solian i18n: statusNotDisturbDescription."},
+  "@statusNotDisturbDescription": {
+    "description": "Solian i18n: statusNotDisturbDescription."
+  },
   "statusSymbol": "Symbol",
-  "@statusSymbol": {"description": "Solian i18n: statusSymbol."},
+  "@statusSymbol": {
+    "description": "Solian i18n: statusSymbol."
+  },
   "statusTapToUpload": "Tap to upload",
-  "@statusTapToUpload": {"description": "Solian i18n: statusTapToUpload."},
+  "@statusTapToUpload": {
+    "description": "Solian i18n: statusTapToUpload."
+  },
   "statusUnavailable": "Status unavailable",
-  "@statusUnavailable": {"description": "Solian i18n: statusUnavailable."},
+  "@statusUnavailable": {
+    "description": "Solian i18n: statusUnavailable."
+  },
   "statusUpdate": "Update Status",
-  "@statusUpdate": {"description": "Solian i18n: statusUpdate."},
+  "@statusUpdate": {
+    "description": "Solian i18n: statusUpdate."
+  },
   "statusVisibility": "Visibility",
-  "@statusVisibility": {"description": "Solian i18n: statusVisibility."},
+  "@statusVisibility": {
+    "description": "Solian i18n: statusVisibility."
+  },
   "statusVisibleDescription": "Visible to others with normal online presence.",
-  "@statusVisibleDescription": {"description": "Solian i18n: statusVisibleDescription."}
+  "@statusVisibleDescription": {
+    "description": "Solian i18n: statusVisibleDescription."
+  },
+  "systemWallet": "System Wallet",
+  "@systemWallet": {
+    "description": "Wallet screen and transaction detail."
+  },
+  "transactionInfo": "Transaction Info",
+  "@transactionInfo": {
+    "description": "Wallet screen and transaction detail."
+  },
+  "transactionType": "Transaction Type",
+  "@transactionType": {
+    "description": "Wallet screen and transaction detail."
+  },
+  "lifecycleDetails": "Lifecycle Details",
+  "@lifecycleDetails": {
+    "description": "Wallet screen and transaction detail."
+  },
+  "participants": "Participants",
+  "@participants": {
+    "description": "Wallet screen and transaction detail."
+  },
+  "fromLabel": "From: ",
+  "@fromLabel": {
+    "description": "Wallet screen and transaction detail."
+  },
+  "toLabel": "To: ",
+  "@toLabel": {
+    "description": "Wallet screen and transaction detail."
+  },
+  "confirmedAt": "Confirmed At",
+  "@confirmedAt": {
+    "description": "Wallet screen and transaction detail."
+  },
+  "frozenAt": "Frozen At",
+  "@frozenAt": {
+    "description": "Wallet screen and transaction detail."
+  },
+  "payerWalletId": "Payer Wallet ID",
+  "@payerWalletId": {
+    "description": "Wallet screen and transaction detail."
+  },
+  "payeeWalletId": "Payee Wallet ID",
+  "@payeeWalletId": {
+    "description": "Wallet screen and transaction detail."
+  },
+  "walletReferenceIds": "Reference & IDs",
+  "@walletReferenceIds": {
+    "description": "Wallet screen and transaction detail."
+  },
+  "selectTransaction": "Select a Transaction",
+  "@selectTransaction": {
+    "description": "Wallet screen and transaction detail."
+  },
+  "selectTransactionHint": "Choose a transaction from the list to view its details",
+  "@selectTransactionHint": {
+    "description": "Wallet screen and transaction detail."
+  },
+  "walletSelectOrder": "Select an order",
+  "@walletSelectOrder": {
+    "description": "Wallet screen and transaction detail."
+  },
+  "walletSelectOrderHint": "Choose an order from the list to view its summary and receipt.",
+  "@walletSelectOrderHint": {
+    "description": "Wallet screen and transaction detail."
+  },
+  "walletSelectInvoice": "Select an invoice",
+  "@walletSelectInvoice": {
+    "description": "Wallet screen and transaction detail."
+  },
+  "walletSelectInvoiceHint": "Choose an invoice from the list to view line items and payment status.",
+  "@walletSelectInvoiceHint": {
+    "description": "Wallet screen and transaction detail."
+  },
+  "expandAmount": "Expand",
+  "@expandAmount": {
+    "description": "Wallet screen and transaction detail."
+  },
+  "collapseAmount": "Collapse",
+  "@collapseAmount": {
+    "description": "Wallet screen and transaction detail."
+  },
+  "walletCopyId": "Copy Internal ID",
+  "@walletCopyId": {
+    "description": "Wallet screen and transaction detail."
+  },
+  "walletIdCopied": "Wallet internal ID copied to clipboard",
+  "@walletIdCopied": {
+    "description": "Wallet screen and transaction detail."
+  },
+  "walletCopyPublicId": "Copy Wallet ID",
+  "@walletCopyPublicId": {
+    "description": "Wallet screen and transaction detail."
+  },
+  "held": "Held",
+  "@held": {
+    "description": "Wallet screen and transaction detail."
+  },
+  "payment": "Payment",
+  "@payment": {
+    "description": "Wallet screen and transaction detail."
+  },
+  "personalWallet": "Personal Wallet",
+  "@personalWallet": {
+    "description": "Wallet screen and transaction detail."
+  },
+  "walletCreateNew": "Create New Wallet",
+  "@walletCreateNew": {
+    "description": "Wallet screen and transaction detail."
+  },
+  "pendingShort": "PENDING",
+  "@pendingShort": {
+    "description": "Wallet screen and transaction detail."
+  },
+  "frozenShort": "FROZEN",
+  "@frozenShort": {
+    "description": "Wallet screen and transaction detail."
+  },
+  "refundedShort": "REFUNDED",
+  "@refundedShort": {
+    "description": "Wallet screen and transaction detail."
+  },
+  "cancelledShort": "CANCELLED",
+  "@cancelledShort": {
+    "description": "Wallet screen and transaction detail."
+  },
+  "yes": "Yes",
+  "@yes": {
+    "description": "Wallet screen and transaction detail."
+  },
+  "searchTabAccounts": "Accounts",
+  "@searchTabAccounts": {
+    "description": "Accounts section in Universal Search."
+  },
+  "searchTabMessages": "Messages",
+  "@searchTabMessages": {
+    "description": "Messages section in Universal Search."
+  },
+  "searchSectionPicker": "Search section",
+  "@searchSectionPicker": {
+    "description": "Accessible label for the section picker inside the Universal Search bar."
+  },
+  "searchShowFilters": "Show filters",
+  "@searchShowFilters": {
+    "description": "Tooltip for the filter toggle button when filters are hidden."
+  },
+  "searchHideFilters": "Hide filters",
+  "@searchHideFilters": {
+    "description": "Tooltip for the filter toggle button when filters are visible."
+  },
+  "searchLocalOnly": "Local only",
+  "@searchLocalOnly": {
+    "description": "Account search scope limiting results to local accounts and publishers."
+  },
+  "searchIncludeFediverse": "Include Fediverse",
+  "@searchIncludeFediverse": {
+    "description": "Account search scope including remote Fediverse actors."
+  },
+  "searchAccountsEmpty": "Search for users…",
+  "@searchAccountsEmpty": {
+    "description": "Empty state title in the Accounts search section before entering a query."
+  },
+  "searchAccountsHint": "Search across Solar Network accounts, publishers, and the Fediverse.",
+  "@searchAccountsHint": {
+    "description": "Empty state hint in the Accounts search section."
+  },
+  "searchAccountsNoResults": "No users match your search",
+  "@searchAccountsNoResults": {
+    "description": "Empty state title when an account search returns no hits."
+  },
+  "searchTryDifferent": "Try different keywords",
+  "@searchTryDifferent": {
+    "description": "Empty state helper text when a search returns no results."
+  },
+  "searchTypeAll": "All types",
+  "@searchTypeAll": {
+    "description": "Post type filter option showing all post types."
+  },
+  "searchTypeStory": "Stories",
+  "@searchTypeStory": {
+    "description": "Post type filter option for short story posts (type=0)."
+  },
+  "searchTypeArticle": "Articles",
+  "@searchTypeArticle": {
+    "description": "Post type filter option for long-form articles (type=1)."
+  },
+  "searchReplies": "Replies",
+  "@searchReplies": {
+    "description": "Replies filter chip label in post search."
+  },
+  "searchRepliesExclude": "No replies",
+  "@searchRepliesExclude": {
+    "description": "Replies filter state excluding replies (replies=false)."
+  },
+  "searchRepliesAny": "All posts & replies",
+  "@searchRepliesAny": {
+    "description": "Replies filter state including both root posts and replies."
+  },
+  "searchRepliesInclude": "Replies only",
+  "@searchRepliesInclude": {
+    "description": "Replies filter state filtering to replies (replies=true)."
+  },
+  "searchAdvancedFilters": "Advanced filters",
+  "@searchAdvancedFilters": {
+    "description": "Toggle for expanding advanced post search filters."
+  },
+  "searchEngine": "Search engine",
+  "@searchEngine": {
+    "description": "Label for the post search engine selector."
+  },
+  "searchEngineDefault": "Default",
+  "@searchEngineDefault": {
+    "description": "Default search engine option."
+  },
+  "searchEngineSemantic": "Semantic",
+  "@searchEngineSemantic": {
+    "description": "Semantic search engine option."
+  },
+  "searchEngineFulltext": "Full-text",
+  "@searchEngineFulltext": {
+    "description": "Full-text search engine option."
+  },
+  "searchSortBy": "Sort by",
+  "@searchSortBy": {
+    "description": "Label for the post sort field selector."
+  },
+  "searchOrder": "Order",
+  "@searchOrder": {
+    "description": "Label for the sort direction selector."
+  },
+  "searchOrderDesc": "Descending",
+  "@searchOrderDesc": {
+    "description": "Descending sort order option."
+  },
+  "searchOrderAsc": "Ascending",
+  "@searchOrderAsc": {
+    "description": "Ascending sort order option."
+  },
+  "searchFromDate": "From date",
+  "@searchFromDate": {
+    "description": "Start date filter label."
+  },
+  "searchToDate": "To date",
+  "@searchToDate": {
+    "description": "End date filter label."
+  },
+  "searchDatePlaceholder": "YYYY-MM-DD",
+  "@searchDatePlaceholder": {
+    "description": "Placeholder for date filter inputs."
+  },
+  "searchResetFilters": "Reset filters",
+  "@searchResetFilters": {
+    "description": "Button to clear active search filters."
+  },
+  "searchSender": "Sender",
+  "@searchSender": {
+    "description": "Sender filter label in message search."
+  },
+  "searchSenderPlaceholder": "Account handle (optional)",
+  "@searchSenderPlaceholder": {
+    "description": "Placeholder for the sender filter field in message search."
+  }
 }
