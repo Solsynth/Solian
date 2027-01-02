@@ -772,7 +772,7 @@ func (a *App) affiliationDetailPage(id string, wide func() bool) {
 							m.Item(locales.AffiliationDelete()).OnClick(func() { deleteOpen.Set(true) })
 						})
 						more.Children(func() {
-							iui.GlyphIcon(icons.MaterialMoreVert).Element(20).Style(s.Of(s.Width(20), s.Height(20), s.TextColor(iui.BaseContent)))
+							iui.FilledGlyphIcon(icons.MaterialMoreVert).Element(20).Style(s.Of(s.Width(20), s.Height(20), s.TextColor(iui.BaseContent)))
 						})
 					}
 				})

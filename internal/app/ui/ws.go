@@ -3,7 +3,7 @@ package ui
 import (
 	"context"
 	"encoding/json"
-	"strings"
+	"errors"
 	"sync/atomic"
 	"time"
 
@@ -58,7 +58,7 @@ func (r *realtimeStore) resetSeen() {
 
 func (r *realtimeStore) start(c *ui.Context) {
 	sess := r.app.session
-	if c == nil || isStubSource(sess.Source) || strings.TrimSpace(sess.Token) == "" {
+	if c == nil || isStubSource(sess.Source) || sess.CurrentToken() == "" {
 		return
 	}
 	if r.ws != nil {
@@ -72,13 +72,25 @@ func (r *realtimeStore) start(c *ui.Context) {
 	c.Post(func() {
 		if r.gen == gen {
 			r.enabled.Set(true)
+			if r.ws != nil {
+				r.state.Set(r.ws.State())
+			}
 		}
 	})
 	var sawConnected atomic.Bool
 
 	r.ws = network.NewWSClient(network.WSOptions{
 		Server: sess.Server,
-		Token:  sess.Token,
+		Token:  sess.CurrentToken(),
+		TokenProvider: func() string {
+			return sess.CurrentToken()
+		},
+		RefreshToken: func(ctx context.Context, failedToken string) (string, error) {
+			if cl, ok := sess.QuerySource().(*network.Client); ok {
+				return cl.RefreshTokenIfNeeded(ctx, failedToken)
+			}
+			return "", errors.New("network: refresh unavailable")
+		},
 		OnState: func(state network.WSState) {
 			isReconnect := state == network.WSStateConnected && sawConnected.Swap(true)
 			c.Post(func() {
@@ -115,7 +127,7 @@ func (r *realtimeStore) stop() {
 		r.ws = nil
 	}
 	r.state.Set(network.WSStateDisconnected)
-	if strings.TrimSpace(r.app.session.Token) == "" {
+	if r.app.session.CurrentToken() == "" {
 		r.enabled.Set(false)
 	}
 }
@@ -141,14 +153,18 @@ func (r *realtimeStore) statusPill(c *ui.Context) {
 			ui.Dynamic(func() {
 				wsSt := r.state.Get()
 				var (
-					bg          s.Color
-					fg          s.Color
-					label       string
-					icon        iui.Icon
-					interactive bool
+					bg    s.Color
+					fg    s.Color
+					label string
+					icon  iui.Icon
 				)
 				switch wsSt {
-				case network.WSStateConnecting, network.WSStateReconnecting:
+				case network.WSStateConnecting:
+					bg = s.Hex("#009688")
+					fg = s.Hex("#ffffff")
+					label = locales.ChatCallConnecting()
+					icon = iui.GlyphIcon(icons.MaterialRefresh)
+				case network.WSStateReconnecting:
 					bg = s.Hex("#009688")
 					fg = s.Hex("#ffffff")
 					label = locales.WsReconnecting()
@@ -158,13 +174,11 @@ func (r *realtimeStore) statusPill(c *ui.Context) {
 					fg = iui.ErrorContent
 					label = locales.WsUnauthorized()
 					icon = iui.GlyphIcon(icons.MaterialWarning)
-					interactive = true
 				default:
 					bg = iui.Error
 					fg = iui.ErrorContent
 					label = locales.WsDisconnected()
 					icon = iui.GlyphIcon(icons.MaterialWarning)
-					interactive = true
 				}
 
 				pill := ui.ButtonBase().Label(label).Style(s.Of(
@@ -174,11 +188,9 @@ func (r *realtimeStore) statusPill(c *ui.Context) {
 					s.Font(iui.FontSans), s.FontSize(13), s.FontWeight(s.Semibold),
 					s.Shadow(s.BoxShadow{Y: 6, Blur: 18, Spread: -4, Color: s.RGBA(0, 0, 0, 0.45)}),
 				))
-				if interactive {
-					pill.OnClick(func() {
-						r.restart(c)
-					})
-				}
+				pill.OnClick(func() {
+					r.restart(c)
+				})
 				pill.Children(func() {
 					icon.Element(16).Style(s.Of(s.Width(16), s.Height(16), s.TextColor(fg)))
 					ui.Text(label)
@@ -221,7 +233,7 @@ func (r *realtimeStore) addStateListener(fn func(state network.WSState, isReconn
 
 func (r *realtimeStore) refreshUnreadCounts(c *ui.Context) {
 	sess := r.app.session
-	if c == nil || sess.Source == nil || strings.TrimSpace(sess.Token) == "" {
+	if c == nil || sess.Source == nil || sess.CurrentToken() == "" {
 		return
 	}
 	if ns, ok := sess.Source.(NotificationUnreadCountSource); ok {
@@ -236,7 +248,7 @@ func (r *realtimeStore) refreshUnreadCounts(c *ui.Context) {
 				n = 0
 			}
 			c.Post(func() {
-				if strings.TrimSpace(r.app.session.Token) != "" {
+				if r.app.session.CurrentToken() != "" {
 					r.notifUnread.Set(n)
 				}
 			})
@@ -247,7 +259,7 @@ func (r *realtimeStore) refreshUnreadCounts(c *ui.Context) {
 
 func (r *realtimeStore) refreshChatUnread(c *ui.Context) {
 	sess := r.app.session
-	if c == nil || sess.Source == nil || strings.TrimSpace(sess.Token) == "" {
+	if c == nil || sess.Source == nil || sess.CurrentToken() == "" {
 		return
 	}
 	if cs, ok := sess.Source.(ChatUnreadCountSource); ok {
@@ -262,7 +274,7 @@ func (r *realtimeStore) refreshChatUnread(c *ui.Context) {
 				n = 0
 			}
 			c.Post(func() {
-				if strings.TrimSpace(r.app.session.Token) != "" {
+				if r.app.session.CurrentToken() != "" {
 					r.chatUnread.Set(n)
 				}
 			})
@@ -283,7 +295,7 @@ func (r *realtimeStore) refreshChatUnread(c *ui.Context) {
 				total = 0
 			}
 			c.Post(func() {
-				if strings.TrimSpace(r.app.session.Token) != "" {
+				if r.app.session.CurrentToken() != "" {
 					r.chatUnread.Set(total)
 				}
 			})

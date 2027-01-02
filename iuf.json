@@ -26,7 +26,8 @@
       "NSCalendarsUsageDescription": "Grant access to Calendar help us to show Solar Calendar with your own events.",
       "NSFaceIDUsageDescription": "Allow the Solar Network verify your ownership of the logged in account and continue your action quickly.",
       "NFCReaderUsageDescription": "Solian uses NFC to register and manage physical NFC tags for your account.",
-      "NSSpeechRecognitionUsageDescription": "Solian uses speech recognition for Siri integration"
+      "NSSpeechRecognitionUsageDescription": "Solian uses speech recognition for Siri integration",
+      "IUFShareAppGroup": "group.solsynth.solian.next"
     },
     "associatedDomains": [
       "solian.app",
@@ -45,9 +46,6 @@
       },
       {
         "path": "build/ios/SolianNotificationService.appex"
-      },
-      {
-        "path": "build/ios/SolianShareExtension.appex"
       },
       {
         "path": "build/ios/SolianBroadcastExtension.appex"

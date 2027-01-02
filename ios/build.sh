@@ -90,11 +90,6 @@ for sound in SfxMessage.caf SfxNotification.caf SfxCall.wav; do
   cp "$ROOT/assets/ios/sounds/$sound" "$OUT/SolianNotificationService.appex/$sound"
 done
 
-# --- Share extension ---------------------------------------------------------
-compile_extension SolianShareExtension \
-  -Xlinker -e -Xlinker _NSExtensionMain \
-  -framework UIKit -framework UniformTypeIdentifiers -framework Intents -framework Foundation
-
 # --- Broadcast upload extension ---------------------------------------------
 compile_extension SolianBroadcastExtension \
   -Xlinker -e -Xlinker _NSExtensionMain \

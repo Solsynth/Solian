@@ -10,13 +10,13 @@ the app extensions/watch app are built here as prebuilt bundles consumed by
 | Solian (`ios/`) | SolianNext |
 | --- | --- |
 | `Services/SharedConstants.swift`, `DataExchange.swift`, `GroupDefaultSync.swift` | `internal/iosnative/ios/SolianShared.swift` (app group `group.solsynth.solian.next`, token store with refresh, widget/App Intent reload) |
-| `AppDelegate.swift` deep links, watch connectivity, share suggestions, widget sync, cache | `SolianIOSPlugin.swift` + `SolianWatchConnectivity.swift`; Go routing in `internal/app/ui/deep_links.go` |
+| `AppDelegate.swift` deep links, watch connectivity, share suggestions, widget sync, cache | `SolianIOSPlugin.swift` + `SolianWatchConnectivity.swift`; share suggestions use `plugins/sharetarget`; Go routing in `internal/app/ui/deep_links.go` |
 | `LocalCommunicationNotification.swift`, `NotifyDelegate.swift` | `SolianIOSPlugin.showCommunicationNotification` and inline `reply_action` reply handler; IUF host forwards `UNNotificationResponse` to plugins |
 | `AppIconChannel.swift` | `SolianIOSPlugin.getIconState` / `setAlternateIcon` via `internal/iosnative` |
 | `Services/AppIntentHandlers.swift`, `AppIntentConfiguration.swift`, `NetworkService.swift` | `SolianIOSPlugin` sources (`SolianAppIntents.swift`, `AppIntentHandlers.swift`, `NetworkService.swift`), localized by `assets/ios/lproj` |
 | `SolianWidgetExtension/` (Friends, Agenda, Check-in, Post shuffle, Unread chats, Notification, Call Live Activity) | `ios/SolianWidgetExtension/` |
 | `SolianNotificationService/` | `ios/SolianNotificationService/` (ImageIO instead of Kingfisher, app-group action URI storage) |
-| `SolianShareExtension/` | `ios/SolianShareExtension/` (no `flutter_sharing_intent`; writes app-group payload and opens `solian://share`) |
+| `SolianShareExtension/` | IUF `plugins/sharetarget` (`ShareExtension.appex`, built automatically via `iuf.json`'s `IUFShareAppGroup` and `solian` URL scheme) |
 | `SolianBroadcastExtension/` | `ios/SolianBroadcastExtension/` |
 | `SolianWatchApp/` (SwiftData cache, Explore/Chat/Check-in/Countdown/Account/Settings, standalone device auth, WatchConnectivity) | `ios/SolianWatchApp/` (ImageIO/URLSession image loading replaces Kingfisher/KingfisherWebP) |
 | Sounds (`Sfx*.caf`, `SfxCall.wav`) and `Localizable.strings` | `assets/ios/sounds`, `assets/ios/lproj` (`resources` in `iuf.json`) |

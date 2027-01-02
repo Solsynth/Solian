@@ -24,19 +24,31 @@ func (c *Client) FetchFile(ctx context.Context, rawURL string, limit int64) ([]b
 	if err != nil || (u.Scheme != "http" && u.Scheme != "https") {
 		return nil, fmt.Errorf("network: unsupported file URL %q", rawURL)
 	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, rawURL, nil)
-	if err != nil {
-		return nil, err
+	var resp *http.Response
+	if sameHost(u, c.Server) {
+		resp, err = c.doWithAuthRetry(ctx, c.HTTP, true, func(tok string) (*http.Request, error) {
+			req, err := http.NewRequestWithContext(ctx, http.MethodGet, rawURL, nil)
+			if err != nil {
+				return nil, err
+			}
+			req.Header.Set("User-Agent", "SolianNext/0.1 (IUF)")
+			if tok != "" {
+				req.Header.Set("Authorization", "Bearer "+tok)
+			}
+			return req, nil
+		})
+	} else {
+		req, reqErr := http.NewRequestWithContext(ctx, http.MethodGet, rawURL, nil)
+		if reqErr != nil {
+			return nil, reqErr
+		}
+		req.Header.Set("User-Agent", "SolianNext/0.1 (IUF)")
+		client := c.HTTP
+		if client == nil {
+			client = http.DefaultClient
+		}
+		resp, err = client.Do(req)
 	}
-	req.Header.Set("User-Agent", "SolianNext/0.1 (IUF)")
-	if tok := c.authToken(); tok != "" && sameHost(u, c.Server) {
-		req.Header.Set("Authorization", "Bearer "+tok)
-	}
-	client := c.HTTP
-	if client == nil {
-		client = http.DefaultClient
-	}
-	resp, err := client.Do(req)
 	if err != nil {
 		return nil, err
 	}

@@ -95,14 +95,21 @@ func TestNotificationsDialogIconsAttachmentsAndRedirect(t *testing.T) {
 	defer tt.Close()
 	pumpUntil(t, tt, "app ready", func() bool { return tt.HasText(locales.NavExplore()) })
 
+	app.realtime.notifUnread.Set(1)
 	app.openNotifications()
 	pumpUntil(t, tt, "notifications dialog", func() bool {
 		return tt.HasText("New reply") &&
 			tt.HasText("Alice replied") &&
 			tt.HasText("Alice replied to your post") &&
-			tt.HasText("Order paid")
+			tt.HasText("Order paid") &&
+			tt.HasText(locales.NotificationsMarkAllRead())
 	})
 	settleMotion(tt)
+	// Fetching marks the returned notifications viewed on the server, so the
+	// unread badge is reconciled without a per-row action.
+	if got := app.realtime.notifUnread.Get(); got != 0 {
+		t.Errorf("unread badge = %d, want 0 after fetch", got)
+	}
 
 	if !tt.HasText(string(icons.MaterialReply)) {
 		t.Errorf("reply topic glyph not rendered; texts = %q", tt.Texts())
@@ -117,12 +124,14 @@ func TestNotificationsDialogIconsAttachmentsAndRedirect(t *testing.T) {
 		t.Errorf("attachment thumbnails = %d, want 2", thumbs)
 	}
 
-	// Mark read inside the clickable tile marks it read without redirecting.
-	if err := tt.Click(locales.MarkRead()); err != nil {
-		t.Fatalf("mark notification read: %v", err)
+	// Marking all read calls the bulk endpoint without redirecting or closing.
+	if err := tt.Click(locales.NotificationsMarkAllRead()); err != nil {
+		t.Fatalf("mark all notifications read: %v", err)
 	}
-	pumpUntil(t, tt, "notification marked read", func() bool {
-		return !tt.HasText(locales.MarkRead()) &&
+	pumpUntil(t, tt, "notifications marked read", func() bool {
+		src.mu.Lock()
+		defer src.mu.Unlock()
+		return src.markAllNotificationsRead == 1 &&
 			app.notices.dialogOpen.Get() && app.nav.Router.Path() == pathExplore
 	})
 

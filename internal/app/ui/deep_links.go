@@ -133,6 +133,10 @@ func (a *App) applyDeepLink(raw string) bool {
 	case t.path == "/share":
 		a.OpenPendingIOSShare()
 		return true
+	case t.path == "/iuf-share":
+		// Handoff URL emitted by plugins/sharetarget's ShareExtension; the
+		// share payload itself arrives through sharetarget.OnReceived.
+		return true
 	case t.path == "/dashboard":
 		a.replaceRoute(pathDashboard)
 		return true

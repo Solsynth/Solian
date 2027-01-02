@@ -296,26 +296,6 @@ func calendarParseTags(raw string) []string {
 	return out
 }
 
-func calendarHeaderIcon(label string, icon iui.Icon, onClick func()) ui.Element {
-	btn := ui.ButtonBase().Label(label).Tooltip(label).
-		TooltipPlacement(ui.Placement{Side: ui.SideBottom, Align: s.Center, Offset: 6}).
-		Style(s.Of(
-			s.Width(40), s.Height(40), s.NoShrink(true), s.Radius(20),
-			s.Align(s.Center), s.Justify(s.Center),
-			s.Background(s.Transparent), s.TextColor(iui.BaseContent),
-			s.Hover(s.Background(iui.PillBg)),
-			s.Pressed(s.Background(iui.Base300)),
-			headerMotion,
-		))
-	if onClick != nil {
-		btn.OnClick(onClick)
-	}
-	btn.Children(func() {
-		icon.Element(21).Style(s.Of(s.Width(21), s.Height(21), s.TextColor(iui.BaseContent)))
-	})
-	return btn
-}
-
 func calendarOccurrenceDates(start time.Time, rec *network.RecurrencePattern, maxItems int) []time.Time {
 	if rec == nil || rec.Frequency == network.RecurrenceNone || maxItems <= 0 {
 		return nil

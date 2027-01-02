@@ -481,7 +481,7 @@ func (c *Client) uploadHTTPClient() *http.Client {
 	return &http.Client{Transport: transport}
 }
 
-func (c *Client) newUploadRequest(ctx context.Context, method, endpoint string, body io.Reader, length int64, contentType string, auth bool) (*http.Request, error) {
+func (c *Client) newUploadRequestWithToken(ctx context.Context, method, endpoint string, body io.Reader, length int64, contentType, token string) (*http.Request, error) {
 	req, err := http.NewRequestWithContext(ctx, method, endpoint, body)
 	if err != nil {
 		return nil, err
@@ -494,32 +494,40 @@ func (c *Client) newUploadRequest(ctx context.Context, method, endpoint string, 
 	if contentType != "" {
 		req.Header.Set("Content-Type", contentType)
 	}
-	if auth {
-		if tok := c.authToken(); tok != "" {
-			req.Header.Set("Authorization", "Bearer "+tok)
-		}
+	if token != "" {
+		req.Header.Set("Authorization", "Bearer "+token)
 	}
 	return req, nil
+}
+
+func (c *Client) newUploadRequest(ctx context.Context, method, endpoint string, body io.Reader, length int64, contentType string, auth bool) (*http.Request, error) {
+	token := ""
+	if auth {
+		token = c.ensureValidToken(ctx)
+	}
+	return c.newUploadRequestWithToken(ctx, method, endpoint, body, length, contentType, token)
 }
 
 // uploadJSON sends a JSON body and reads the response, returning the status
 // and body so callers can branch on 202 or fall back on 404.
 func (c *Client) uploadJSON(ctx context.Context, method, path string, payload any) (int, []byte, error) {
-	var body io.Reader
+	var reqBody []byte
 	var length int64 = -1
 	if payload != nil {
-		raw, err := json.Marshal(payload)
+		var err error
+		reqBody, err = json.Marshal(payload)
 		if err != nil {
 			return 0, nil, err
 		}
-		body = bytes.NewReader(raw)
-		length = int64(len(raw))
+		length = int64(len(reqBody))
 	}
-	req, err := c.newUploadRequest(ctx, method, c.Server+path, body, length, "application/json", true)
-	if err != nil {
-		return 0, nil, err
-	}
-	resp, err := c.uploadHTTPClient().Do(req)
+	resp, err := c.doWithAuthRetry(ctx, c.uploadHTTPClient(), true, func(tok string) (*http.Request, error) {
+		var body io.Reader
+		if reqBody != nil {
+			body = bytes.NewReader(reqBody)
+		}
+		return c.newUploadRequestWithToken(ctx, method, c.Server+path, body, length, "application/json", tok)
+	})
 	if err != nil {
 		return 0, nil, err
 	}
@@ -1052,11 +1060,10 @@ func (c *Client) uploadChunk(ctx context.Context, taskID string, index int, data
 		return err
 	}
 	path := fmt.Sprintf("/drive/files/upload/chunk/%s/%d", url.PathEscape(taskID), index)
-	req, err := c.newUploadRequest(ctx, http.MethodPost, c.Server+path, bytes.NewReader(buf.Bytes()), int64(buf.Len()), mw.FormDataContentType(), true)
-	if err != nil {
-		return err
-	}
-	resp, err := c.uploadHTTPClient().Do(req)
+	chunkData := buf.Bytes()
+	resp, err := c.doWithAuthRetry(ctx, c.uploadHTTPClient(), true, func(tok string) (*http.Request, error) {
+		return c.newUploadRequestWithToken(ctx, http.MethodPost, c.Server+path, bytes.NewReader(chunkData), int64(len(chunkData)), mw.FormDataContentType(), tok)
+	})
 	if err != nil {
 		return err
 	}

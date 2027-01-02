@@ -93,14 +93,28 @@ func TestAppWebSocketStartsAtStartupAndTracksUnread(t *testing.T) {
 		t.Fatal("stub source must not open a real WebSocket")
 	}
 
-	// App-wide WS status pill appears on Explore when enabled & not connected, hides when connected.
+	// App-wide WS status pill appears on Explore for every non-connected state
+	// (connecting, reconnecting, disconnected, unauthorized) and hides only when connected.
 	a2.realtime.enabled.Set(true)
-	a2.realtime.state.Set(network.WSStateReconnecting)
-	pumpUntil(t, tt, "app-wide ws reconnecting pill", func() bool {
-		return tt.HasText(locales.WsReconnecting())
-	})
+	for _, tc := range []struct {
+		state network.WSState
+		label string
+	}{
+		{network.WSStateConnecting, locales.ChatCallConnecting()},
+		{network.WSStateReconnecting, locales.WsReconnecting()},
+		{network.WSStateDisconnected, locales.WsDisconnected()},
+		{network.WSStateUnauthorized, locales.WsUnauthorized()},
+	} {
+		a2.realtime.state.Set(tc.state)
+		pumpUntil(t, tt, "app-wide ws pill "+tc.state.String(), func() bool {
+			return tt.HasText(tc.label)
+		})
+	}
 	a2.realtime.state.Set(network.WSStateConnected)
 	pumpUntil(t, tt, "app-wide ws pill hides when connected", func() bool {
-		return !tt.HasText(locales.WsReconnecting()) && !tt.HasText(locales.WsDisconnected())
+		return !tt.HasText(locales.ChatCallConnecting()) &&
+			!tt.HasText(locales.WsReconnecting()) &&
+			!tt.HasText(locales.WsDisconnected()) &&
+			!tt.HasText(locales.WsUnauthorized())
 	})
 }

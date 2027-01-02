@@ -1142,7 +1142,7 @@ func (a *App) publisherProfileHeaderMenu(st *publisherProfileState) {
 		}
 	})
 	btn.Children(func() {
-		iui.GlyphIcon(icons.MaterialMoreVert).Element(21).Style(s.Of(s.Width(21), s.Height(21), s.TextColor(iui.BaseContent)))
+		iui.FilledGlyphIcon(icons.MaterialMoreVert).Element(21).Style(s.Of(s.Width(21), s.Height(21), s.TextColor(iui.BaseContent)))
 	})
 }
 

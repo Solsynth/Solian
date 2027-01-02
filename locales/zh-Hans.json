@@ -187,7 +187,7 @@
   "notificationsEmpty": "暂无新通知",
   "notificationsSignInTitle": "登录后查看通知",
   "notificationsSignInBody": "在设置中添加 Solar Network 访问令牌即可接收通知。",
-  "markRead": "标为已读",
+  "notificationsMarkAllRead": "全部标记已读",
   "composeTitle": "发布帖子",
   "composeTitlePlaceholder": "标题（可选）",
   "composeBodyPlaceholder": "分享你的想法，支持 Markdown。",

@@ -280,9 +280,10 @@ func (a *App) loginContent(ctx context.Context) {
 					errSig.Set(err.Error())
 					return
 				}
-				a.setSession(tok.Token, tok.RefreshToken)
+				a.setAuthToken(tok)
 				resetLogin()
 				a.fetchCurrentAccount(c, false)
+				a.realtime.start(c)
 				a.realtime.refreshUnreadCounts(c)
 				a.replaceRoute(pathAccountHub)
 			})

@@ -2,6 +2,8 @@ package ui
 
 import (
 	"context"
+	"io"
+	"net/http"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -11,6 +13,7 @@ import (
 	"solian/internal/iosnative"
 	"solian/internal/network"
 
+	"src.solsynth.dev/islandui/iuf/plugins/sharetarget"
 	"src.solsynth.dev/islandui/iuf/ui"
 	"src.solsynth.dev/islandui/iuf/ui/richtext"
 )
@@ -72,56 +75,79 @@ func (a *App) OpenIOSNotificationPayload(id string) {
 	}()
 }
 
-// DonateChatConversation donates a chat room to iOS Siri/Share suggestions.
-// It mirrors Solian's IosShareSuggestionsService.donateChatRoom payload.
+// DonateChatConversation donates a chat room to iOS Siri/Share suggestions
+// through plugins/sharetarget.
 func (a *App) DonateChatConversation(room network.ChatRoom, me *network.CurrentAccount) {
-	if !iosnative.Supported() || a == nil || strings.TrimSpace(room.ID) == "" {
+	if !sharetarget.Supported() || a == nil || strings.TrimSpace(room.ID) == "" {
 		return
 	}
 	server := a.session.Server
-	d := iosnative.Donation{
-		RoomID:      room.ID,
-		DisplayName: chatRoomSuggestionDisplayName(room, me),
-		IsDirect:    room.IsDirect(),
-	}
+	displayName := chatRoomSuggestionDisplayName(room, me)
+	var pictureURL string
 	if room.Picture != nil {
-		d.RoomPictureURL = chatFileURL(server, room.Picture)
+		pictureURL = chatFileURL(server, room.Picture)
 	}
-	d.AvatarFallbackText = chatRoomSuggestionAvatarText(room, me)
-	if me != nil {
-		d.SenderName = firstNonEmptyString(me.Nick, me.Name)
-		if me.Profile != nil && me.Profile.Picture != nil {
-			d.SenderPictureURL = chatFileURL(server, me.Profile.Picture)
-		}
+	s := sharetarget.Suggestion{
+		ConversationID: room.ID,
+		DisplayName:    displayName,
+		IsGroup:        !room.IsDirect(),
 	}
 	if room.IsDirect() {
 		others := room.OtherMembers(currentAccountID(me))
 		if len(others) > 0 {
 			other := others[0]
-			d.RecipientAccountID = other.AccountID
-			d.RecipientNick = other.Nick
-			d.RecipientAccountName = other.Username
+			id := other.AccountID
+			name := firstNonEmptyString(other.Nick, other.Username, displayName)
 			if other.Account != nil {
-				if d.RecipientAccountID == "" {
-					d.RecipientAccountID = other.Account.ID
+				if id == "" {
+					id = other.Account.ID
 				}
-				if d.RecipientAccountName == "" {
-					d.RecipientAccountName = other.Account.Name
-				}
-				if d.RecipientNick == "" {
-					d.RecipientNick = other.Account.Nick
-				}
-				if other.Account.Profile != nil && other.Account.Profile.Picture != nil {
-					d.RecipientPictureURL = chatFileURL(server, other.Account.Profile.Picture)
+				name = firstNonEmptyString(other.Nick, other.Account.Nick, other.Username, other.Account.Name, displayName)
+				if pictureURL == "" && other.Account.Profile != nil && other.Account.Profile.Picture != nil {
+					pictureURL = chatFileURL(server, other.Account.Profile.Picture)
 				}
 			}
+			if id == "" {
+				id = firstNonEmptyString(other.Username, room.ID)
+			}
+			s.Recipients = []sharetarget.Recipient{{ID: id, Name: name}}
 		}
 	}
 	go func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 		defer cancel()
-		_ = iosnative.DonateChatConversation(ctx, d)
+		if avatar := fetchSuggestionAvatar(ctx, pictureURL); len(avatar) > 0 {
+			s.Avatar = avatar
+			if len(s.Recipients) == 1 {
+				s.Recipients[0].Avatar = avatar
+			}
+		}
+		_ = sharetarget.DonateSuggestion(ctx, s)
 	}()
+}
+
+func fetchSuggestionAvatar(ctx context.Context, rawURL string) []byte {
+	rawURL = strings.TrimSpace(rawURL)
+	if rawURL == "" {
+		return nil
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, rawURL, nil)
+	if err != nil {
+		return nil
+	}
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil || resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		if resp != nil {
+			resp.Body.Close()
+		}
+		return nil
+	}
+	defer resp.Body.Close()
+	data, err := io.ReadAll(io.LimitReader(resp.Body, 4<<20))
+	if err != nil {
+		return nil
+	}
+	return data
 }
 
 func currentAccountID(me *network.CurrentAccount) string {
@@ -170,25 +196,48 @@ func chatRoomSuggestionAvatarText(room network.ChatRoom, me *network.CurrentAcco
 	return strings.ToUpper(string(runes[0]))
 }
 
-// OpenPendingIOSShare consumes content shared through the Share extension and
-// opens it in the Moments composer.
-func (a *App) OpenPendingIOSShare() {
-	if !iosnative.Supported() || a == nil {
+// EnableIOSShareTarget registers the plugins/sharetarget listener so shares
+// sent through ShareExtension (including cold-start shares) open in Solian.
+func (a *App) EnableIOSShareTarget() {
+	if !sharetarget.Supported() || a == nil {
 		return
 	}
-	go func() {
-		share, err := iosnative.ConsumePendingShare(context.Background())
-		if err != nil {
-			return
-		}
-		if strings.TrimSpace(share.Text) == "" && len(share.URLs) == 0 && len(share.Files) == 0 {
+	sharetarget.OnReceived(func(share sharetarget.IncomingShare) {
+		if !hasIncomingShareContent(share) {
 			return
 		}
 		a.postUI(func() { a.openSharedInCompose(share) })
+	})
+}
+
+func hasIncomingShareContent(share sharetarget.IncomingShare) bool {
+	if strings.TrimSpace(share.Text) != "" || len(share.Texts) > 0 || len(share.URLs) > 0 || len(share.Files) > 0 {
+		return true
+	}
+	return false
+}
+
+// OpenPendingIOSShare consumes content shared through plugins/sharetarget and
+// opens it in the Moments composer.
+func (a *App) OpenPendingIOSShare() {
+	if !sharetarget.Supported() || a == nil {
+		return
+	}
+	go func() {
+		shares, err := sharetarget.ConsumePending(context.Background())
+		if err != nil {
+			return
+		}
+		for _, share := range shares {
+			if !hasIncomingShareContent(share) {
+				continue
+			}
+			a.postUI(func() { a.openSharedInCompose(share) })
+		}
 	}()
 }
 
-func (a *App) openSharedInCompose(share iosnative.PendingShare) {
+func (a *App) openSharedInCompose(share sharetarget.IncomingShare) {
 	c := ui.Current()
 	if c == nil {
 		return
@@ -198,8 +247,14 @@ func (a *App) openSharedInCompose(share iosnative.PendingShare) {
 	if st == nil {
 		return
 	}
-	lines := make([]string, 0, 1+len(share.URLs))
-	if text := strings.TrimSpace(share.Text); text != "" {
+	lines := make([]string, 0, len(share.Texts)+len(share.URLs)+1)
+	if len(share.Texts) > 0 {
+		for _, t := range share.Texts {
+			if trimmed := strings.TrimSpace(t); trimmed != "" {
+				lines = append(lines, trimmed)
+			}
+		}
+	} else if text := strings.TrimSpace(share.Text); text != "" {
 		lines = append(lines, text)
 	}
 	for _, raw := range share.URLs {
@@ -211,8 +266,8 @@ func (a *App) openSharedInCompose(share iosnative.PendingShare) {
 		st.doc = richtext.NewDocument(richtext.ParseMarkdown(text))
 	}
 	var items []pendingAttachment
-	for _, f := range share.Files {
-		path := strings.TrimSpace(f.Path)
+	for _, rawPath := range share.Files {
+		path := strings.TrimSpace(rawPath)
 		if path == "" {
 			continue
 		}
@@ -220,17 +275,10 @@ func (a *App) openSharedInCompose(share iosnative.PendingShare) {
 		if err != nil || info.IsDir() {
 			continue
 		}
-		name := strings.TrimSpace(f.Name)
-		if name == "" {
-			name = filepath.Base(path)
-		}
-		mimeType := strings.TrimSpace(f.Mime)
-		if mimeType == "" {
-			mimeType = guessMimeType(name)
-		}
+		name := filepath.Base(path)
 		items = append(items, pendingAttachment{
 			Name:     name,
-			MimeType: mimeType,
+			MimeType: guessMimeType(name),
 			Path:     path,
 			Size:     info.Size(),
 		})

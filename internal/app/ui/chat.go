@@ -1147,12 +1147,12 @@ func (a *App) chatRoomHeaderPill(st *chatStore, room network.ChatRoom, roomTitle
 							icon.Element(20).Style(s.Of(s.Width(20), s.Height(20)))
 						})
 					}
-					action(locales.ChatSearchTitle(), iui.GlyphIcon(icons.MaterialSearch), func() {
+					action(locales.ChatSearchTitle(), iui.FilledGlyphIcon(icons.MaterialSearch), func() {
 						st.infoOpen.Set(false)
 						st.toggleRoomSearch(room.ID)
 					}, st.searchOpen.Get)
-					action(locales.ChatCallTitle(), iui.GlyphIcon(icons.MaterialCall), func() { a.openChatCall(room.ID) }, nil)
-					action(locales.ChatRoomInfo(), iui.GlyphIcon(icons.MaterialMoreVert), func() {
+					action(locales.ChatCallTitle(), iui.FilledGlyphIcon(icons.MaterialCall), func() { a.openChatCall(room.ID) }, nil)
+					action(locales.ChatRoomInfo(), iui.FilledGlyphIcon(icons.MaterialMoreVert), func() {
 						if st.infoOpen.Peek() {
 							st.infoOpen.Set(false)
 							return

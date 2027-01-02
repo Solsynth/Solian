@@ -621,8 +621,10 @@ func (t *timeline) header(wide func() bool) {
 	})
 }
 
+// headerIcon draws a header's trailing action button. Header actions use the
+// rounded FILL 1 glyphs, so every icon they pass is filled here.
 func headerIcon(label string, icon iui.Icon, onClick func()) ui.Element {
-	return iui.PillHeaderAction(label, icon, onClick)
+	return iui.PillHeaderAction(label, icon.Filled(), onClick)
 }
 
 // empty is the state when the timeline loaded and has no items: a refresh

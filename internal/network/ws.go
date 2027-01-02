@@ -58,6 +58,8 @@ type WSPacket struct {
 type WSOptions struct {
 	Server            string
 	Token             string
+	TokenProvider     func() string
+	RefreshToken      func(ctx context.Context, failedToken string) (string, error)
 	Namespace         string
 	HeartbeatInterval time.Duration
 	InitialBackoff    time.Duration
@@ -300,6 +302,8 @@ func (w *WSClient) runLoop() {
 
 	backoff := w.opts.InitialBackoff
 	hasConnectedBefore := false
+	authRetriedFor := ""
+	overrideTok := ""
 
 	for {
 		if w.ctx.Err() != nil {
@@ -311,13 +315,31 @@ func (w *WSClient) runLoop() {
 			w.setState(WSStateConnecting)
 		}
 
-		terminal, connected := w.runSession()
-		if connected {
+		res := w.runSession(overrideTok, authRetriedFor)
+		overrideTok = ""
+		if res.connected {
 			hasConnectedBefore = true
-			backoff = w.opts.InitialBackoff
+			if !res.keepBackoff {
+				backoff = w.opts.InitialBackoff
+			}
+			authRetriedFor = ""
 		}
-		if terminal || w.ctx.Err() != nil {
+		if res.terminal || w.ctx.Err() != nil {
 			return
+		}
+		if res.retryNow {
+			authRetriedFor = res.refreshedToken
+			overrideTok = res.refreshedToken
+			continue
+		}
+		authRetriedFor = ""
+
+		// Transition out of Connected immediately so the status indicator stays
+		// visible throughout the backoff delay instead of waiting for the next dial.
+		if hasConnectedBefore {
+			w.setState(WSStateReconnecting)
+		} else {
+			w.setState(WSStateDisconnected)
 		}
 
 		// Exponential backoff with +/-20% jitter.
@@ -335,15 +357,34 @@ func (w *WSClient) runLoop() {
 	}
 }
 
-func (w *WSClient) runSession() (terminal bool, connected bool) {
+type wsSessionResult struct {
+	terminal       bool
+	connected      bool
+	keepBackoff    bool
+	retryNow       bool
+	refreshedToken string
+}
+
+func (w *WSClient) currentToken() string {
+	if w.opts.TokenProvider != nil {
+		return strings.TrimSpace(w.opts.TokenProvider())
+	}
+	return strings.TrimSpace(w.opts.Token)
+}
+
+func (w *WSClient) runSession(overrideTok, authRetriedFor string) wsSessionResult {
 	endpoint, err := w.GatewayURL()
 	if err != nil {
-		return true, false
+		return wsSessionResult{terminal: true}
 	}
 
+	tok := strings.TrimSpace(overrideTok)
+	if tok == "" {
+		tok = w.currentToken()
+	}
 	headers := http.Header{}
 	headers.Set("User-Agent", "SolianNext/0.1 (IUF)")
-	if tok := strings.TrimSpace(w.opts.Token); tok != "" {
+	if tok != "" {
 		headers.Set("Authorization", "Bearer "+tok)
 	}
 
@@ -352,10 +393,21 @@ func (w *WSClient) runSession() (terminal bool, connected bool) {
 	dialCancel()
 	if err != nil {
 		if resp != nil && resp.StatusCode == http.StatusUnauthorized {
+			if w.opts.RefreshToken != nil && tok != "" && tok != authRetriedFor {
+				nextTok, refreshErr := w.opts.RefreshToken(w.ctx, tok)
+				nextTok = strings.TrimSpace(nextTok)
+				if refreshErr == nil && nextTok != "" && nextTok != tok {
+					return wsSessionResult{retryNow: true, refreshedToken: nextTok}
+				}
+				if refreshErr != nil && !errors.Is(refreshErr, ErrAuthRejected) {
+					// Transient refresh failure (offline, 5xx, timeout): keep retrying.
+					return wsSessionResult{}
+				}
+			}
 			w.setState(WSStateUnauthorized)
-			return true, false
+			return wsSessionResult{terminal: true}
 		}
-		return false, false
+		return wsSessionResult{}
 	}
 	defer conn.Close(websocket.StatusNormalClosure, "")
 	conn.SetReadLimit(4 << 20)
@@ -370,7 +422,6 @@ func (w *WSClient) runSession() (terminal bool, connected bool) {
 	_ = w.writeRaw(sessionCtx, conn, mustJSON(WSPacket{Type: "ping", Data: json.RawMessage("null")}))
 
 	// Writer + heartbeat goroutine.
-	writeErrCh := make(chan error, 1)
 	go func() {
 		ticker := time.NewTicker(w.opts.HeartbeatInterval)
 		defer ticker.Stop()
@@ -380,13 +431,11 @@ func (w *WSClient) runSession() (terminal bool, connected bool) {
 				return
 			case raw := <-w.outCh:
 				if err := w.writeRaw(sessionCtx, conn, raw); err != nil {
-					writeErrCh <- err
 					sessionCancel()
 					return
 				}
 			case <-ticker.C:
 				if err := w.writeRaw(sessionCtx, conn, mustJSON(WSPacket{Type: "ping", Data: json.RawMessage("null")})); err != nil {
-					writeErrCh <- err
 					sessionCancel()
 					return
 				}
@@ -398,7 +447,7 @@ func (w *WSClient) runSession() (terminal bool, connected bool) {
 	for {
 		_, data, err := conn.Read(sessionCtx)
 		if err != nil {
-			return false, true
+			return wsSessionResult{connected: true}
 		}
 		var pkt WSPacket
 		if err := json.Unmarshal(data, &pkt); err != nil {
@@ -414,8 +463,12 @@ func (w *WSClient) runSession() (terminal bool, connected bool) {
 		switch pkt.Type {
 		case "pong":
 			continue
-		case "error", "error.dupe":
-			return pkt.Type == "error.dupe", true
+		case "error":
+			return wsSessionResult{connected: true}
+		case "error.dupe":
+			// Reconnect with exponential backoff rather than giving up permanently,
+			// so transient duplicate connections recover automatically.
+			return wsSessionResult{connected: true, keepBackoff: true}
 		default:
 			if w.opts.OnPacket != nil {
 				w.opts.OnPacket(pkt)

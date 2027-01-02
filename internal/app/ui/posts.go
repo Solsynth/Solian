@@ -1044,11 +1044,7 @@ func (a *App) avatar(p *network.Publisher, size float32) {
 
 func (a *App) postAttachments(p network.Post) {
 	g := a.splitAttachments(p.Attachments)
-	switch len(g.media) {
-	case 0:
-	case 1:
-		a.singleMedia(g.media)
-	default:
+	if len(g.media) > 0 {
 		a.mediaCarousel(g.media)
 	}
 	if len(g.audio) > 0 {
@@ -1096,7 +1092,8 @@ func (a *App) singleMedia(media []network.Attachment) {
 // mediaCarousel draws a post's pictures and videos as Solian's contained
 // carousel: a snapping horizontal strip at the media's common aspect ratio,
 // with each card taking 75% of the width so the next peeks in from the
-// right. Clicking a card opens the lightbox on that item.
+// right. A lone picture or video fills the strip's width. Clicking a card
+// opens the lightbox on that item.
 func (a *App) mediaCarousel(media []network.Attachment) {
 	locale := ui.Current().Locale()
 	msgs := locales.In(locale)

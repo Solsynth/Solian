@@ -187,9 +187,9 @@ func TestClientChatNotificationsAndCompose(t *testing.T) {
 			w.Write([]byte(`[{"id":"m1","room_id":"r1","content":"hi"}]`))
 		case r.Method == http.MethodPost && r.URL.Path == "/messager/chat/r1/messages":
 			w.Write([]byte(`{"id":"m2","room_id":"r1","content":"yo"}`))
-		case r.Method == http.MethodGet && r.URL.Path == "/stargate/notifications":
+		case r.Method == http.MethodGet && r.URL.Path == "/metoer/notifications":
 			w.Write([]byte(`[{"id":"n1","title":"Ping","body":"Hello"}]`))
-		case r.Method == http.MethodPost && r.URL.Path == "/stargate/notifications/n1/read":
+		case r.Method == http.MethodPost && r.URL.Path == "/metoer/notifications/all/read":
 			w.WriteHeader(http.StatusNoContent)
 		case r.Method == http.MethodPost && r.URL.Path == "/sphere/posts":
 			w.Write([]byte(`{"id":"p-new","title":"Hi","content":"Body"}`))
@@ -214,8 +214,8 @@ func TestClientChatNotificationsAndCompose(t *testing.T) {
 	if ns, err := c.ListNotifications(context.Background(), 0, 10); err != nil || len(ns) != 1 {
 		t.Fatalf("ListNotifications: %+v, err=%v", ns, err)
 	}
-	if err := c.MarkNotificationRead(context.Background(), "n1"); err != nil {
-		t.Fatalf("MarkNotificationRead: %v", err)
+	if err := c.MarkAllNotificationsRead(context.Background()); err != nil {
+		t.Fatalf("MarkAllNotificationsRead: %v", err)
 	}
 	if p, err := c.CreatePost(context.Background(), CreatePostRequest{Title: "Hi", Content: "Body"}); err != nil || p.ID != "p-new" {
 		t.Fatalf("CreatePost: %+v, err=%v", p, err)

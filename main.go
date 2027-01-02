@@ -54,6 +54,7 @@ func main() {
 
 	iuf.App.OnOpenURL(func(raw string) { application.OpenDeepLink(raw) })
 	iosnative.OnDeepLink(func(raw string) { application.OpenDeepLink(raw) })
+	application.EnableIOSShareTarget()
 	iuf.App.OnActivate(func(bool) {
 		application.SyncIOSConfig()
 		application.OpenPendingIOSDeepLink()

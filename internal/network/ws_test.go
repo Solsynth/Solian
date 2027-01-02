@@ -3,9 +3,11 @@ package network
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -313,5 +315,164 @@ func TestParseChatTimestamp(t *testing.T) {
 	}
 	if _, ok := ParseChatTimestamp(json.RawMessage(`null`)); ok {
 		t.Fatal("null should not parse")
+	}
+}
+
+func TestWSClientRefreshesTokenOnUnauthorized(t *testing.T) {
+	var refreshed atomic.Int32
+	connectedCh := make(chan string, 1)
+
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		auth := r.Header.Get("Authorization")
+		if auth != "Bearer fresh-ws-tok" {
+			w.WriteHeader(http.StatusUnauthorized)
+			return
+		}
+		c, err := websocket.Accept(w, r, nil)
+		if err != nil {
+			return
+		}
+		defer c.Close(websocket.StatusNormalClosure, "")
+		connectedCh <- auth
+		for {
+			if _, _, err := c.Read(r.Context()); err != nil {
+				return
+			}
+		}
+	}))
+	defer srv.Close()
+
+	ws := NewWSClient(WSOptions{
+		Server:         srv.URL,
+		Token:          "expired-ws-tok",
+		InitialBackoff: 10 * time.Millisecond,
+		RefreshToken: func(ctx context.Context, failedToken string) (string, error) {
+			refreshed.Add(1)
+			if failedToken != "expired-ws-tok" {
+				t.Errorf("failedToken = %q, want expired-ws-tok", failedToken)
+			}
+			return "fresh-ws-tok", nil
+		},
+	})
+	ws.Start()
+	defer ws.Close()
+
+	select {
+	case auth := <-connectedCh:
+		if auth != "Bearer fresh-ws-tok" {
+			t.Fatalf("connected with %q, want Bearer fresh-ws-tok", auth)
+		}
+	case <-time.After(3 * time.Second):
+		t.Fatal("timed out waiting for refreshed WS connection")
+	}
+	if refreshed.Load() != 1 {
+		t.Fatalf("refreshed = %d, want 1", refreshed.Load())
+	}
+}
+
+func TestWSClientRetriesOnTransientRefreshError(t *testing.T) {
+	var attempts atomic.Int32
+	connectedCh := make(chan struct{}, 1)
+
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("Authorization") != "Bearer recovered-tok" {
+			w.WriteHeader(http.StatusUnauthorized)
+			return
+		}
+		c, err := websocket.Accept(w, r, nil)
+		if err != nil {
+			return
+		}
+		defer c.Close(websocket.StatusNormalClosure, "")
+		connectedCh <- struct{}{}
+		for {
+			if _, _, err := c.Read(r.Context()); err != nil {
+				return
+			}
+		}
+	}))
+	defer srv.Close()
+
+	ws := NewWSClient(WSOptions{
+		Server:         srv.URL,
+		Token:          "stale-tok",
+		InitialBackoff: 15 * time.Millisecond,
+		MaxBackoff:     50 * time.Millisecond,
+		RefreshToken: func(ctx context.Context, failedToken string) (string, error) {
+			if attempts.Add(1) == 1 {
+				return "", errors.New("temporary offline")
+			}
+			return "recovered-tok", nil
+		},
+	})
+	ws.Start()
+	defer ws.Close()
+
+	select {
+	case <-connectedCh:
+	case <-time.After(3 * time.Second):
+		t.Fatal("timed out waiting for WS recovery after transient refresh error")
+	}
+}
+
+func TestWSClientEntersReconnectingImmediatelyAndRecoversFromDupe(t *testing.T) {
+	var connCount atomic.Int32
+	var mu sync.Mutex
+	var states []WSState
+	reconnCh := make(chan struct{}, 1)
+	secondConnCh := make(chan struct{}, 1)
+
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		c, err := websocket.Accept(w, r, nil)
+		if err != nil {
+			return
+		}
+		defer c.Close(websocket.StatusNormalClosure, "")
+		if connCount.Add(1) == 1 {
+			_ = c.Write(r.Context(), websocket.MessageText, mustJSON(WSPacket{Type: "error.dupe"}))
+			return
+		}
+		select {
+		case secondConnCh <- struct{}{}:
+		default:
+		}
+		for {
+			if _, _, err := c.Read(r.Context()); err != nil {
+				return
+			}
+		}
+	}))
+	defer srv.Close()
+
+	ws := NewWSClient(WSOptions{
+		Server:            srv.URL,
+		Token:             "tok",
+		InitialBackoff:    20 * time.Millisecond,
+		MaxBackoff:        100 * time.Millisecond,
+		HeartbeatInterval: time.Hour,
+		OnState: func(st WSState) {
+			mu.Lock()
+			states = append(states, st)
+			mu.Unlock()
+			if st == WSStateReconnecting {
+				select {
+				case reconnCh <- struct{}{}:
+				default:
+				}
+			}
+		},
+	})
+	ws.Start()
+	defer ws.Close()
+
+	select {
+	case <-reconnCh:
+	case <-time.After(3 * time.Second):
+		t.Fatal("expected WSStateReconnecting immediately after error.dupe")
+	}
+	select {
+	case <-secondConnCh:
+	case <-time.After(3 * time.Second):
+		t.Fatal("expected auto-reconnect after error.dupe")
 	}
 }

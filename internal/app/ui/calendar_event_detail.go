@@ -133,7 +133,7 @@ func (a *App) calendarEventDetailPage(name, eventID string, wide func() bool) {
 							label = locales.CalendarEventUnsubscribe()
 							icon = iui.FilledGlyphIcon(icons.MaterialCheckCircle)
 						}
-						calendarHeaderIcon(label, icon, func() {
+						headerIcon(label, icon, func() {
 							src, ok := a.session.Source.(CalendarSubscriptionSource)
 							if !ok {
 								return
@@ -165,10 +165,10 @@ func (a *App) calendarEventDetailPage(name, eventID string, wide func() bool) {
 				}
 				if isOwner(ev) {
 					evCopy := *ev
-					calendarHeaderIcon(locales.Edit(), iui.GlyphIcon(icons.MaterialEdit), func() {
+					headerIcon(locales.Edit(), iui.GlyphIcon(icons.MaterialEdit), func() {
 						ed.openEditor(&evCopy, evCopy.StartTime.Local())
 					})
-					calendarHeaderIcon(locales.Delete(), iui.GlyphIcon(icons.MaterialDelete), func() {
+					headerIcon(locales.Delete(), iui.GlyphIcon(icons.MaterialDelete), func() {
 						confirmDelete.Set(true)
 					})
 				}

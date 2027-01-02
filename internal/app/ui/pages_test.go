@@ -13,23 +13,24 @@ import (
 
 type extendedSource struct {
 	*fakeSource
-	realms        []network.Realm
-	boost         network.RealmBoostStatus
-	labels        []network.RealmLabel
-	members       []network.RealmMember
-	status        network.AccountStatus
-	badges        []network.AccountBadge
-	board         []network.AccountBoardItem
-	credits       float64
-	timeline      []network.AccountTimelineItem
-	wallets       []network.Wallet
-	txs           []network.Transaction
-	funds         []network.WalletFund
-	orders        []network.WalletOrder
-	rooms         []network.ChatRoom
-	messages      []network.ChatMessage
-	notifications []network.Notification
-	createdPosts  []network.CreatePostRequest
+	realms                   []network.Realm
+	boost                    network.RealmBoostStatus
+	labels                   []network.RealmLabel
+	members                  []network.RealmMember
+	status                   network.AccountStatus
+	badges                   []network.AccountBadge
+	board                    []network.AccountBoardItem
+	credits                  float64
+	timeline                 []network.AccountTimelineItem
+	wallets                  []network.Wallet
+	txs                      []network.Transaction
+	funds                    []network.WalletFund
+	orders                   []network.WalletOrder
+	rooms                    []network.ChatRoom
+	messages                 []network.ChatMessage
+	notifications            []network.Notification
+	markAllNotificationsRead int
+	createdPosts             []network.CreatePostRequest
 }
 
 func (e *extendedSource) ListChatRooms(ctx context.Context) ([]network.ChatRoom, error) {
@@ -48,7 +49,10 @@ func (e *extendedSource) ListNotifications(ctx context.Context, offset, take int
 	return e.notifications, nil
 }
 
-func (e *extendedSource) MarkNotificationRead(ctx context.Context, id string) error {
+func (e *extendedSource) MarkAllNotificationsRead(ctx context.Context) error {
+	e.mu.Lock()
+	e.markAllNotificationsRead++
+	e.mu.Unlock()
 	return nil
 }
 
@@ -414,8 +418,8 @@ func TestSearchRealmsSettingsAboutAndAccountPages(t *testing.T) {
 		t.Fatalf("return to explore: %v", err)
 	}
 
-	// Notifications opens as a dialog over the current page and marks items
-	// read without leaving the route.
+	// Notifications opens as a dialog over the current page; marking all read
+	// stays on the route.
 	app.openNotifications()
 	pumpUntil(t, tt, "notifications dialog", func() bool {
 		return tt.HasText("New reply") && tt.HasText(locales.Close())
@@ -424,10 +428,14 @@ func TestSearchRealmsSettingsAboutAndAccountPages(t *testing.T) {
 		t.Fatalf("notifications dialog navigated to %q, want %q", got, pathExplore)
 	}
 	settleMotion(tt)
-	if err := tt.Click(locales.MarkRead()); err != nil {
-		t.Fatalf("mark notification read: %v", err)
+	if err := tt.Click(locales.NotificationsMarkAllRead()); err != nil {
+		t.Fatalf("mark notifications read: %v", err)
 	}
-	pumpUntil(t, tt, "notification marked read", func() bool { return !tt.HasText(locales.MarkRead()) })
+	pumpUntil(t, tt, "notifications marked read", func() bool {
+		src.mu.Lock()
+		defer src.mu.Unlock()
+		return src.markAllNotificationsRead == 1
+	})
 	if err := tt.Click(locales.Close()); err != nil {
 		t.Fatalf("close notifications dialog: %v", err)
 	}

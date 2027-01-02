@@ -6,6 +6,7 @@ import (
 	"context"
 	"strings"
 	"sync"
+	"time"
 
 	_ "golang.org/x/image/webp" // Solian's CDN serves WebP
 
@@ -123,6 +124,26 @@ func NewApp(source Source, server string) *App {
 		RestartRealtime:   func() { a.realtime.restart(a.realtime.ctx) },
 		StopRealtime:      func() { a.realtime.stop() },
 		ResetRealtimeSeen: func() { a.realtime.resetSeen() },
+		TokensRefreshed:   func() { a.SyncIOSConfig() },
+		AuthFailed: func() {
+			clear := func() {
+				if strings.TrimSpace(a.session.CurrentToken()) == "" {
+					return
+				}
+				a.setToken("")
+				a.session.Me.Set(nil)
+				a.realtime.notifUnread.Set(0)
+				a.realtime.chatUnread.Set(0)
+				if a.uiCtx != nil {
+					showSnackbar(a.uiCtx, locales.WsUnauthorized())
+				}
+			}
+			if a.uiCtx != nil {
+				a.uiCtx.Post(clear)
+			} else {
+				clear()
+			}
+		},
 	})
 	a.prefs = store.NewPreferencesStore(server)
 	a.background = newBackgroundStore()
@@ -483,6 +504,12 @@ func (a *App) setToken(token string) {
 
 func (a *App) setSession(token, refreshToken string) {
 	a.applyToken(token, refreshToken, true)
+}
+
+func (a *App) setAuthToken(tok network.AuthToken) {
+	exp, refExp := network.ResolveTokenExpiry(tok, time.Now())
+	a.session.ApplySession(tok.Token, tok.RefreshToken, exp, refExp, true)
+	a.SyncIOSConfig()
 }
 
 func (a *App) applyToken(token, refreshToken string, persist bool) {

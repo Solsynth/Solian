@@ -15,10 +15,10 @@ import (
 	"src.solsynth.dev/islandui/iuf/ui/netimage"
 )
 
-// NotificationSource optionally supplies user notifications and mark-as-read.
+// NotificationSource optionally supplies user notifications and mark-all-as-read.
 type NotificationSource interface {
 	ListNotifications(ctx context.Context, offset, take int) ([]network.Notification, error)
-	MarkNotificationRead(ctx context.Context, id string) error
+	MarkAllNotificationsRead(ctx context.Context) error
 }
 
 // notificationsDialog mounts the Notifications modal at the app root,
@@ -33,6 +33,7 @@ func (a *App) notificationsDialog() {
 	listSig := ui.NewSignalFunc[[]network.Notification](nil, nil)
 	loading := ui.NewSignal(false)
 	errMsg := ui.NewSignal("")
+	markingAll := ui.NewSignal(false)
 
 	ctx, cancel := context.WithCancel(context.Background())
 	ui.OnCleanup(cancel)
@@ -68,7 +69,22 @@ func (a *App) notificationsDialog() {
 					errMsg.Set(err.Error())
 					return
 				}
-				listSig.Set(items)
+				// Listing marks the returned page viewed on the server; the
+				// response carries the unread snapshot, so reconcile locally.
+				now := c.Now()
+				next := make([]network.Notification, len(items))
+				copy(next, items)
+				fetchedUnread := 0
+				for i := range next {
+					if next[i].ViewedAt == nil {
+						fetchedUnread++
+						next[i].ViewedAt = &now
+					}
+				}
+				listSig.Set(next)
+				if fetchedUnread > 0 && a.realtime.notifUnread != nil {
+					a.realtime.notifUnread.Set(max(a.realtime.notifUnread.Peek()-fetchedUnread, 0))
+				}
 			})
 		}()
 	}
@@ -85,32 +101,38 @@ func (a *App) notificationsDialog() {
 		load()
 	})
 
-	markRead := func(id string) {
+	markAllRead := func() {
+		if markingAll.Peek() {
+			return
+		}
 		ns, hasSource := a.session.Source.(NotificationSource)
 		if !hasSource {
 			return
 		}
+		markingAll.Set(true)
 		go func() {
-			if err := ns.MarkNotificationRead(ctx, id); err != nil {
+			err := ns.MarkAllNotificationsRead(ctx)
+			if ctx.Err() != nil {
 				return
 			}
-			now := c.Now()
 			c.Post(func() {
+				markingAll.Set(false)
+				if err != nil {
+					showSnackbar(c, err.Error())
+					return
+				}
+				now := c.Now()
 				cur := listSig.Peek()
 				next := make([]network.Notification, len(cur))
 				copy(next, cur)
-				wasUnread := false
 				for i := range next {
-					if next[i].ID == id {
-						if next[i].ViewedAt == nil {
-							wasUnread = true
-						}
+					if next[i].ViewedAt == nil {
 						next[i].ViewedAt = &now
 					}
 				}
 				listSig.Set(next)
-				if wasUnread && a.realtime.notifUnread != nil {
-					a.realtime.notifUnread.Set(max(a.realtime.notifUnread.Peek()-1, 0))
+				if a.realtime.notifUnread != nil {
+					a.realtime.notifUnread.Set(0)
 				}
 			})
 		}()
@@ -121,6 +143,20 @@ func (a *App) notificationsDialog() {
 		CloseLabel: locales.Close(),
 		MaxWidth:   560,
 		MaxHeight:  600,
+		Trailing: func() {
+			ui.Dynamic(func() {
+				_, hasSource := a.session.Source.(NotificationSource)
+				authed := strings.TrimSpace(a.session.Token) != "" || (hasSource && a.session.Source != nil && isStubSource(a.session.Source))
+				if !authed || !hasSource {
+					return
+				}
+				iui.Button(locales.NotificationsMarkAllRead(), iui.ButtonOptions{
+					Size:     iui.SizeSmall,
+					Disabled: markingAll.Get(),
+					OnClick:  markAllRead,
+				})
+			})
+		},
 	}, func() {
 		_, hasSource := a.session.Source.(NotificationSource)
 		authed := strings.TrimSpace(a.session.Token) != "" || (hasSource && a.session.Source != nil && isStubSource(a.session.Source))
@@ -178,9 +214,8 @@ func (a *App) notificationsDialog() {
 			)).Children(func() {
 				for _, n := range items {
 					item := n
-					unread := item.ViewedAt == nil
 					rowBg := iui.CardBg
-					if unread {
+					if item.ViewedAt == nil {
 						rowBg = iui.Tint
 					}
 					actionURI := notificationMetaString(item.Meta, "action_uri")
@@ -267,18 +302,6 @@ func (a *App) notificationsDialog() {
 							}
 						})
 
-						if unread {
-							ui.Column().Style(s.Of(s.Align(s.End), s.Gap(8), s.NoShrink(true))).Children(func() {
-								ui.Box().Style(s.Of(
-									s.Width(12), s.Height(12), s.Radius(6),
-									s.Background(iui.Primary), s.NoShrink(true),
-								))
-								iui.Button(locales.MarkRead(), iui.ButtonOptions{
-									Size:    iui.SizeSmall,
-									OnClick: func() { markRead(item.ID) },
-								})
-							})
-						}
 					})
 				}
 			})

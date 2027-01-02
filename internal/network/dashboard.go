@@ -173,20 +173,18 @@ type DailyForecast struct {
 // the server answers 404 (not yet checked in today).
 func (c *Client) GetCheckInResultToday(ctx context.Context) (*CheckInResult, error) {
 	endpoint := c.Server + "/stargate/accounts/me/check-in?version=2"
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, endpoint, nil)
-	if err != nil {
-		return nil, err
-	}
-	req.Header.Set("Accept", "application/json")
-	req.Header.Set("User-Agent", "SolianNext/0.1 (IUF)")
-	if tok := c.authToken(); tok != "" {
-		req.Header.Set("Authorization", "Bearer "+tok)
-	}
-	hc := c.HTTP
-	if hc == nil {
-		hc = http.DefaultClient
-	}
-	resp, err := hc.Do(req)
+	resp, err := c.doWithAuthRetry(ctx, c.HTTP, true, func(tok string) (*http.Request, error) {
+		req, err := http.NewRequestWithContext(ctx, http.MethodGet, endpoint, nil)
+		if err != nil {
+			return nil, err
+		}
+		req.Header.Set("Accept", "application/json")
+		req.Header.Set("User-Agent", "SolianNext/0.1 (IUF)")
+		if tok != "" {
+			req.Header.Set("Authorization", "Bearer "+tok)
+		}
+		return req, nil
+	})
 	if err != nil {
 		return nil, err
 	}

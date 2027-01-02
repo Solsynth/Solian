@@ -37,23 +37,6 @@ type Config struct {
 	Language     string `json:"language,omitempty"`
 }
 
-// Donation is a chat conversation donated to Siri/Share sheet suggestions.
-// Field names match Solian's donateChatConversation payload.
-type Donation struct {
-	RoomID               string `json:"roomId"`
-	DisplayName          string `json:"displayName"`
-	IsDirect             bool   `json:"isDirect"`
-	RoomPictureURL       string `json:"roomPictureUrl,omitempty"`
-	AvatarFallbackText   string `json:"avatarFallbackText,omitempty"`
-	RecipientAccountID   string `json:"recipientAccountId,omitempty"`
-	RecipientAccountName string `json:"recipientAccountName,omitempty"`
-	RecipientNick        string `json:"recipientNick,omitempty"`
-	RecipientFirstName   string `json:"recipientFirstName,omitempty"`
-	RecipientPictureURL  string `json:"recipientPictureUrl,omitempty"`
-	SenderName           string `json:"senderName,omitempty"`
-	SenderPictureURL     string `json:"senderPictureUrl,omitempty"`
-}
-
 // CommunicationNotification describes a chat notification enriched with
 // INSendMessageIntent so iOS shows the sender's avatar, name and inline reply.
 type CommunicationNotification struct {
@@ -66,21 +49,6 @@ type CommunicationNotification struct {
 	Meta            map[string]any `json:"meta,omitempty"`
 	AttachmentPaths []string       `json:"attachmentPaths,omitempty"`
 	SenderImagePath string         `json:"senderImagePath,omitempty"`
-}
-
-// ShareFile is one file copied into the app group by the share extension.
-type ShareFile struct {
-	Path string `json:"path"`
-	Name string `json:"name,omitempty"`
-	Mime string `json:"mime,omitempty"`
-	Type string `json:"type,omitempty"`
-}
-
-// PendingShare is content handed over by the Share extension.
-type PendingShare struct {
-	Text  string      `json:"text,omitempty"`
-	URLs  []string    `json:"urls,omitempty"`
-	Files []ShareFile `json:"files,omitempty"`
 }
 
 func call(ctx context.Context, method string, args any, out any) error {
@@ -129,40 +97,6 @@ func ConsumePendingNotificationPayload(ctx context.Context, id string) (string, 
 		return "", err
 	}
 	return out.Payload, nil
-}
-
-// ConsumePendingShareTarget reads and clears the chat room id suggested by the
-// Share extension's suggested-conversation target.
-func ConsumePendingShareTarget(ctx context.Context) (string, error) {
-	if !Supported() {
-		return "", ErrUnsupported
-	}
-	var out struct {
-		RoomID string `json:"roomId"`
-	}
-	if err := pluginCall(ctx, "consumePendingShareTarget", nil, &out); err != nil {
-		return "", err
-	}
-	return out.RoomID, nil
-}
-
-// ConsumePendingShare reads and clears content shared through the Share
-// extension.
-func ConsumePendingShare(ctx context.Context) (PendingShare, error) {
-	if !Supported() {
-		return PendingShare{}, ErrUnsupported
-	}
-	var out PendingShare
-	if err := pluginCall(ctx, "consumePendingShare", nil, &out); err != nil {
-		return PendingShare{}, err
-	}
-	return out, nil
-}
-
-// DonateChatConversation donates a chat room to Siri and Share sheet
-// suggestions.
-func DonateChatConversation(ctx context.Context, d Donation) error {
-	return call(ctx, "donateChatConversation", d, nil)
 }
 
 // ShowCommunicationNotification posts a local chat notification with a

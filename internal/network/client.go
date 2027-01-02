@@ -18,9 +18,14 @@ import (
 	"solian/locales"
 )
 
-// DefaultServer is Solian's public API, the same default the Flutter client
-// ships with.
-const DefaultServer = "https://api.solian.app"
+const (
+	// DefaultServer is Solian's public API, the same default the Flutter client
+	// ships with.
+	DefaultServer = "https://api.solian.app"
+
+	tokenRefreshSkew    = 30 * time.Second
+	tokenRefreshTimeout = 15 * time.Second
+)
 
 // PostOrder names the timelines the first screen offers.
 type PostOrder string
@@ -91,21 +96,83 @@ type TagPage struct {
 
 // Client talks to a Solar Network server's Sphere, Passport, and Wallet endpoints.
 // One client is shared by every page and fetch goroutine of the app: set
-// the session token through SetToken, which guards it for concurrent reads.
+// the session token through SetToken or SetSession, which guard it for
+// concurrent reads and coordinate singleflight token refreshes.
 type Client struct {
 	Server string
 	Token  string
 	HTTP   *http.Client
 
-	mu sync.RWMutex
+	mu               sync.RWMutex
+	refreshToken     string
+	tokenExpiresAt   time.Time
+	refreshExpiresAt time.Time
+	onTokenRefresh   func(token, refreshToken string, expiresAt, refreshExpiresAt time.Time)
+	onAuthFailed     func()
+	refreshGen       uint64
+
+	refreshMu   sync.Mutex
+	refreshWait chan struct{}
+	refreshErr  error
 }
 
 // SetToken replaces the bearer token a request carries, safely while
-// other goroutines are reading it.
+// other goroutines are reading it. It clears any stored refresh token and
+// expiry metadata.
 func (c *Client) SetToken(token string) {
 	c.mu.Lock()
 	c.Token = strings.TrimSpace(token)
+	c.refreshToken = ""
+	c.tokenExpiresAt = time.Time{}
+	c.refreshExpiresAt = time.Time{}
+	c.refreshGen++
 	c.mu.Unlock()
+}
+
+// SetSession replaces the full session token pair and expiry timestamps.
+// Zero expiry times fall back to JWT exp claims when present.
+func (c *Client) SetSession(token, refreshToken string, expiresAt, refreshExpiresAt time.Time) {
+	token = strings.TrimSpace(token)
+	refreshToken = strings.TrimSpace(refreshToken)
+	if token != "" && expiresAt.IsZero() {
+		if t, ok := DecodeJWTExpiry(token); ok {
+			expiresAt = t
+		}
+	}
+	if refreshToken != "" && refreshExpiresAt.IsZero() {
+		if t, ok := DecodeJWTExpiry(refreshToken); ok {
+			refreshExpiresAt = t
+		}
+	}
+	if token == "" {
+		refreshToken = ""
+		expiresAt = time.Time{}
+		refreshExpiresAt = time.Time{}
+	}
+	c.mu.Lock()
+	c.Token = token
+	c.refreshToken = refreshToken
+	c.tokenExpiresAt = expiresAt
+	c.refreshExpiresAt = refreshExpiresAt
+	c.refreshGen++
+	c.mu.Unlock()
+}
+
+// SetRefreshCallbacks installs callbacks invoked outside client locks when a
+// background refresh rotates the session or when the refresh token is
+// definitively rejected by the server.
+func (c *Client) SetRefreshCallbacks(onRefresh func(token, refreshToken string, expiresAt, refreshExpiresAt time.Time), onFailed func()) {
+	c.mu.Lock()
+	c.onTokenRefresh = onRefresh
+	c.onAuthFailed = onFailed
+	c.mu.Unlock()
+}
+
+// TokenPair returns the current session credentials and expiry timestamps.
+func (c *Client) TokenPair() (token, refreshToken string, expiresAt, refreshExpiresAt time.Time) {
+	c.mu.RLock()
+	defer c.mu.RUnlock()
+	return strings.TrimSpace(c.Token), strings.TrimSpace(c.refreshToken), c.tokenExpiresAt, c.refreshExpiresAt
 }
 
 // authToken reads Token under the guard.
@@ -113,6 +180,190 @@ func (c *Client) authToken() string {
 	c.mu.RLock()
 	defer c.mu.RUnlock()
 	return strings.TrimSpace(c.Token)
+}
+
+// ensureValidToken refreshes the access token proactively when it is within
+// tokenRefreshSkew of expiring and a usable refresh token is available.
+// Transient refresh failures fall back to returning the current token so a
+// request can still succeed if the server accepts it.
+func (c *Client) ensureValidToken(ctx context.Context) string {
+	now := time.Now()
+	c.mu.RLock()
+	tok := strings.TrimSpace(c.Token)
+	ref := strings.TrimSpace(c.refreshToken)
+	exp := c.tokenExpiresAt
+	refExp := c.refreshExpiresAt
+	c.mu.RUnlock()
+
+	if tok == "" || ref == "" || exp.IsZero() {
+		return tok
+	}
+	if now.Add(tokenRefreshSkew).Before(exp) {
+		return tok
+	}
+	if !refExp.IsZero() && !now.Before(refExp) {
+		return tok
+	}
+	nextTok, err := c.RefreshTokenIfNeeded(ctx, tok)
+	if err != nil || nextTok == "" {
+		return c.authToken()
+	}
+	return nextTok
+}
+
+// RefreshTokenIfNeeded refreshes the session token if it still matches
+// failedToken. Concurrent callers share one in-flight /stargate/auth/token
+// request while still honoring their own context cancellation when waiting.
+func (c *Client) RefreshTokenIfNeeded(ctx context.Context, failedToken string) (string, error) {
+	failedToken = strings.TrimSpace(failedToken)
+	c.refreshMu.Lock()
+	for {
+		c.mu.RLock()
+		curTok := strings.TrimSpace(c.Token)
+		curRef := strings.TrimSpace(c.refreshToken)
+		curRefExp := c.refreshExpiresAt
+		startGen := c.refreshGen
+		c.mu.RUnlock()
+
+		if curTok != "" && failedToken != "" && curTok != failedToken {
+			c.refreshMu.Unlock()
+			return curTok, nil
+		}
+		if curRef == "" {
+			c.refreshMu.Unlock()
+			return curTok, errors.New("network: no refresh token")
+		}
+		if !curRefExp.IsZero() && !time.Now().Before(curRefExp) {
+			c.refreshMu.Unlock()
+			return curTok, ErrAuthRejected
+		}
+		if wait := c.refreshWait; wait != nil {
+			c.refreshMu.Unlock()
+			select {
+			case <-wait:
+				c.refreshMu.Lock()
+				lastErr := c.refreshErr
+				c.mu.RLock()
+				nextTok := strings.TrimSpace(c.Token)
+				c.mu.RUnlock()
+				if lastErr == nil && nextTok != "" && (failedToken == "" || nextTok != failedToken) {
+					c.refreshMu.Unlock()
+					return nextTok, nil
+				}
+				if lastErr != nil {
+					c.refreshMu.Unlock()
+					return nextTok, lastErr
+				}
+				continue
+			case <-ctx.Done():
+				return curTok, ctx.Err()
+			}
+		}
+
+		wait := make(chan struct{})
+		c.refreshWait = wait
+		c.refreshErr = nil
+		c.refreshMu.Unlock()
+
+		// Run the token exchange without caller cancellation so a canceled
+		// page fetch cannot abort a rotating refresh token exchange mid-flight.
+		refreshCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), tokenRefreshTimeout)
+		tok, err := c.RefreshAuthToken(refreshCtx, curRef)
+		cancel()
+
+		var (
+			nextTok   string
+			nextRef   string
+			nextExp   time.Time
+			nextRExp  time.Time
+			onRefresh func(token, refreshToken string, expiresAt, refreshExpiresAt time.Time)
+			onFailed  func()
+		)
+
+		c.mu.Lock()
+		if c.refreshGen == startGen {
+			if err == nil {
+				nextTok = strings.TrimSpace(tok.Token)
+				nextRef = strings.TrimSpace(tok.RefreshToken)
+				if nextRef == "" {
+					nextRef = curRef
+				}
+				nextExp, nextRExp = ResolveTokenExpiry(AuthToken{
+					Token:            nextTok,
+					RefreshToken:     nextRef,
+					ExpiresIn:        tok.ExpiresIn,
+					RefreshExpiresIn: tok.RefreshExpiresIn,
+				}, time.Now())
+				c.Token = nextTok
+				c.refreshToken = nextRef
+				c.tokenExpiresAt = nextExp
+				c.refreshExpiresAt = nextRExp
+				onRefresh = c.onTokenRefresh
+			} else if errors.Is(err, ErrAuthRejected) {
+				c.refreshToken = ""
+				c.refreshExpiresAt = time.Time{}
+				onFailed = c.onAuthFailed
+			}
+		} else {
+			nextTok = strings.TrimSpace(c.Token)
+		}
+		c.mu.Unlock()
+
+		c.refreshMu.Lock()
+		c.refreshErr = err
+		c.refreshWait = nil
+		close(wait)
+		c.refreshMu.Unlock()
+
+		if err == nil && onRefresh != nil {
+			onRefresh(nextTok, nextRef, nextExp, nextRExp)
+		} else if errors.Is(err, ErrAuthRejected) && onFailed != nil {
+			onFailed()
+		}
+		if err != nil {
+			return nextTok, err
+		}
+		return nextTok, nil
+	}
+}
+
+// doWithAuthRetry sends a request built with the current valid access token.
+// On a same-host 401 answer, when allowRetry is true and a refresh token is
+// present, it performs a singleflight refresh and replays the request once.
+func (c *Client) doWithAuthRetry(ctx context.Context, hc *http.Client, allowRetry bool, buildReq func(tok string) (*http.Request, error)) (*http.Response, error) {
+	if hc == nil {
+		hc = c.HTTP
+	}
+	if hc == nil {
+		hc = http.DefaultClient
+	}
+	sentTok := c.ensureValidToken(ctx)
+	req, err := buildReq(sentTok)
+	if err != nil {
+		return nil, err
+	}
+	resp, err := hc.Do(req)
+	if err != nil {
+		return nil, err
+	}
+	if !allowRetry || resp.StatusCode != http.StatusUnauthorized || sentTok == "" {
+		return resp, nil
+	}
+	if resp.Request != nil && resp.Request.URL != nil && !sameHost(resp.Request.URL, c.Server) {
+		return resp, nil
+	}
+	nextTok, refreshErr := c.RefreshTokenIfNeeded(ctx, sentTok)
+	if refreshErr != nil || nextTok == "" || nextTok == sentTok {
+		return resp, nil
+	}
+	_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, 1<<20))
+	_ = resp.Body.Close()
+
+	retryReq, err := buildReq(nextTok)
+	if err != nil {
+		return nil, err
+	}
+	return hc.Do(retryReq)
 }
 
 // NewClient returns a client for server, DefaultServer when server is empty.
@@ -131,21 +382,18 @@ func (c *Client) getJSON(ctx context.Context, path string, params url.Values, ds
 	if len(params) > 0 {
 		endpoint += "?" + params.Encode()
 	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, endpoint, nil)
-	if err != nil {
-		return 0, err
-	}
-	req.Header.Set("Accept", "application/json")
-	req.Header.Set("User-Agent", "SolianNext/0.1 (IUF)")
-	if tok := c.authToken(); tok != "" {
-		req.Header.Set("Authorization", "Bearer "+tok)
-	}
-
-	client := c.HTTP
-	if client == nil {
-		client = http.DefaultClient
-	}
-	resp, err := client.Do(req)
+	resp, err := c.doWithAuthRetry(ctx, c.HTTP, true, func(tok string) (*http.Request, error) {
+		req, err := http.NewRequestWithContext(ctx, http.MethodGet, endpoint, nil)
+		if err != nil {
+			return nil, err
+		}
+		req.Header.Set("Accept", "application/json")
+		req.Header.Set("User-Agent", "SolianNext/0.1 (IUF)")
+		if tok != "" {
+			req.Header.Set("Authorization", "Bearer "+tok)
+		}
+		return req, nil
+	})
 	if err != nil {
 		return 0, err
 	}
@@ -186,6 +434,53 @@ func (c *Client) deleteJSON(ctx context.Context, path string, payload any, dst a
 }
 
 func (c *Client) doJSON(ctx context.Context, method, path string, payload any, dst any) error {
+	var raw []byte
+	if payload != nil {
+		var err error
+		raw, err = json.Marshal(payload)
+		if err != nil {
+			return err
+		}
+	}
+	resp, err := c.doWithAuthRetry(ctx, c.HTTP, true, func(tok string) (*http.Request, error) {
+		var bodyReader io.Reader
+		if raw != nil {
+			bodyReader = bytes.NewReader(raw)
+		}
+		req, err := http.NewRequestWithContext(ctx, method, c.Server+path, bodyReader)
+		if err != nil {
+			return nil, err
+		}
+		req.Header.Set("Accept", "application/json")
+		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set("User-Agent", "SolianNext/0.1 (IUF)")
+		if tok != "" {
+			req.Header.Set("Authorization", "Bearer "+tok)
+		}
+		return req, nil
+	})
+	if err != nil {
+		return err
+	}
+	defer resp.Body.Close()
+	body, err := io.ReadAll(io.LimitReader(resp.Body, 8<<20))
+	if err != nil {
+		return err
+	}
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		return newAPIError(resp, body, path)
+	}
+	if dst != nil && len(bytes.TrimSpace(body)) > 0 {
+		if err := json.Unmarshal(body, dst); err != nil {
+			return &DecodeError{Path: path, Err: err}
+		}
+	}
+	return nil
+}
+
+// doJSONNoAuth sends a JSON request without attaching a bearer token or
+// triggering token refresh (used by token exchange and refresh endpoints).
+func (c *Client) doJSONNoAuth(ctx context.Context, method, path string, payload any, dst any) error {
 	var bodyReader io.Reader
 	if payload != nil {
 		raw, err := json.Marshal(payload)
@@ -201,14 +496,11 @@ func (c *Client) doJSON(ctx context.Context, method, path string, payload any, d
 	req.Header.Set("Accept", "application/json")
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("User-Agent", "SolianNext/0.1 (IUF)")
-	if tok := c.authToken(); tok != "" {
-		req.Header.Set("Authorization", "Bearer "+tok)
+	hc := c.HTTP
+	if hc == nil {
+		hc = http.DefaultClient
 	}
-	client := c.HTTP
-	if client == nil {
-		client = http.DefaultClient
-	}
-	resp, err := client.Do(req)
+	resp, err := hc.Do(req)
 	if err != nil {
 		return err
 	}
@@ -218,7 +510,7 @@ func (c *Client) doJSON(ctx context.Context, method, path string, payload any, d
 		return err
 	}
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		return newAPIError(resp, body, path)
+		return oauthAPIError(resp, body, path)
 	}
 	if dst != nil && len(bytes.TrimSpace(body)) > 0 {
 		if err := json.Unmarshal(body, dst); err != nil {
@@ -726,9 +1018,9 @@ func (c *Client) ListNotifications(ctx context.Context, offset, take int) ([]Not
 	return list, nil
 }
 
-// MarkNotificationRead marks a single notification as read.
-func (c *Client) MarkNotificationRead(ctx context.Context, id string) error {
-	return c.postJSON(ctx, "/metoer/notifications/"+url.PathEscape(id)+"/read", nil, nil)
+// MarkAllNotificationsRead marks every notification as read.
+func (c *Client) MarkAllNotificationsRead(ctx context.Context) error {
+	return c.postJSON(ctx, "/metoer/notifications/all/read", nil, nil)
 }
 
 // CreatePost publishes a new post to Solar Network.
@@ -795,23 +1087,21 @@ func (c *Client) ReactPost(ctx context.Context, postID, symbol string, attitude 
 		return false, err
 	}
 	path := "/sphere/posts/" + url.PathEscape(postID) + "/reactions"
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost,
-		c.Server+path,
-		bytes.NewReader(raw))
-	if err != nil {
-		return false, err
-	}
-	req.Header.Set("Accept", "application/json")
-	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("User-Agent", "SolianNext/0.1 (IUF)")
-	if tok := c.authToken(); tok != "" {
-		req.Header.Set("Authorization", "Bearer "+tok)
-	}
-	client := c.HTTP
-	if client == nil {
-		client = http.DefaultClient
-	}
-	resp, err := client.Do(req)
+	resp, err := c.doWithAuthRetry(ctx, c.HTTP, true, func(tok string) (*http.Request, error) {
+		req, err := http.NewRequestWithContext(ctx, http.MethodPost,
+			c.Server+path,
+			bytes.NewReader(raw))
+		if err != nil {
+			return nil, err
+		}
+		req.Header.Set("Accept", "application/json")
+		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set("User-Agent", "SolianNext/0.1 (IUF)")
+		if tok != "" {
+			req.Header.Set("Authorization", "Bearer "+tok)
+		}
+		return req, nil
+	})
 	if err != nil {
 		return false, err
 	}

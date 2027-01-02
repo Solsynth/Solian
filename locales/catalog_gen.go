@@ -3030,20 +3030,20 @@ func (msgs Messages) NotificationsSignInBody() string {
 	return Catalog.Format(msgs.locale, "notificationsSignInBody", nil)
 }
 
-// MarkRead says "Mark read"
+// NotificationsMarkAllRead says "Mark all read"
 // in the language the app shows.
 //
-// Action to mark a notification as read.
-func MarkRead() string {
-	return Catalog.Say("markRead", nil)
+// Action to mark all notifications as read.
+func NotificationsMarkAllRead() string {
+	return Catalog.Say("notificationsMarkAllRead", nil)
 }
 
-// MarkRead says "Mark read"
+// NotificationsMarkAllRead says "Mark all read"
 // in the language of msgs.
 //
-// Action to mark a notification as read.
-func (msgs Messages) MarkRead() string {
-	return Catalog.Format(msgs.locale, "markRead", nil)
+// Action to mark all notifications as read.
+func (msgs Messages) NotificationsMarkAllRead() string {
+	return Catalog.Format(msgs.locale, "notificationsMarkAllRead", nil)
 }
 
 // ComposeTitle says "New post"

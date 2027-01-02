@@ -226,27 +226,30 @@ func (c *Client) SubmitAuthorizeDecision(ctx context.Context, params OAuthAuthor
 // reads with PostForm. Failed answers surface OIDC error payloads as APIError
 // Code and Message so the consent page can show the server's description.
 func (c *Client) oauthDo(ctx context.Context, method, endpoint string, form url.Values, dst any) error {
-	var body io.Reader
-	if form != nil {
-		body = strings.NewReader(form.Encode())
+	var encoded string
+	hasForm := form != nil
+	if hasForm {
+		encoded = form.Encode()
 	}
-	req, err := http.NewRequestWithContext(ctx, method, endpoint, body)
-	if err != nil {
-		return err
-	}
-	req.Header.Set("Accept", "application/json")
-	req.Header.Set("User-Agent", "SolianNext/0.1 (IUF)")
-	if form != nil {
-		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-	}
-	if tok := c.authToken(); tok != "" {
-		req.Header.Set("Authorization", "Bearer "+tok)
-	}
-	client := c.HTTP
-	if client == nil {
-		client = http.DefaultClient
-	}
-	resp, err := client.Do(req)
+	resp, err := c.doWithAuthRetry(ctx, c.HTTP, true, func(tok string) (*http.Request, error) {
+		var body io.Reader
+		if hasForm {
+			body = strings.NewReader(encoded)
+		}
+		req, err := http.NewRequestWithContext(ctx, method, endpoint, body)
+		if err != nil {
+			return nil, err
+		}
+		req.Header.Set("Accept", "application/json")
+		req.Header.Set("User-Agent", "SolianNext/0.1 (IUF)")
+		if hasForm {
+			req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		}
+		if tok != "" {
+			req.Header.Set("Authorization", "Bearer "+tok)
+		}
+		return req, nil
+	})
 	if err != nil {
 		return err
 	}

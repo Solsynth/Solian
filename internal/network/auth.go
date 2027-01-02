@@ -2,10 +2,21 @@ package network
 
 import (
 	"context"
+	"encoding/base64"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"net/http"
 	"net/url"
 	"runtime"
 	"strings"
+	"time"
 )
+
+// ErrAuthRejected reports that the server definitively rejected the refresh
+// token (revoked, expired, or invalid_grant). Transient network or 5xx errors
+// do not wrap ErrAuthRejected.
+var ErrAuthRejected = errors.New("network: refresh token rejected")
 
 // AuthChallenge is a Stargate staged sign-in challenge returned by
 // /stargate/auth/challenge.
@@ -143,11 +154,95 @@ func (c *Client) VerifyAuthFactor(ctx context.Context, challengeID, factorID, se
 // session token.
 func (c *Client) RedeemAuthChallenge(ctx context.Context, challengeID string) (AuthToken, error) {
 	var tok AuthToken
-	err := c.postJSON(ctx, "/stargate/auth/token", map[string]string{
+	err := c.doJSONNoAuth(ctx, http.MethodPost, "/stargate/auth/token", map[string]string{
 		"grant_type": "authorization_code",
 		"code":       challengeID,
 	}, &tok)
 	return tok, err
+}
+
+// RefreshAuthToken exchanges a refresh token for a fresh session token pair.
+// It never attaches an existing bearer header or retries recursively.
+func (c *Client) RefreshAuthToken(ctx context.Context, refreshToken string) (AuthToken, error) {
+	refreshToken = strings.TrimSpace(refreshToken)
+	if refreshToken == "" {
+		return AuthToken{}, ErrAuthRejected
+	}
+	var tok AuthToken
+	err := c.doJSONNoAuth(ctx, http.MethodPost, "/stargate/auth/token", map[string]string{
+		"grant_type":    "refresh_token",
+		"refresh_token": refreshToken,
+	}, &tok)
+	if err != nil {
+		var apiErr *APIError
+		if errors.As(err, &apiErr) && isRefreshRejected(apiErr) {
+			return AuthToken{}, fmt.Errorf("%w: %v", ErrAuthRejected, err)
+		}
+		return AuthToken{}, err
+	}
+	if strings.TrimSpace(tok.Token) == "" {
+		return AuthToken{}, errors.New("network: refresh returned empty token")
+	}
+	return tok, nil
+}
+
+// DecodeJWTExpiry extracts the exp claim from a JWT access or refresh token.
+func DecodeJWTExpiry(token string) (time.Time, bool) {
+	parts := strings.Split(strings.TrimSpace(token), ".")
+	if len(parts) < 2 || parts[1] == "" {
+		return time.Time{}, false
+	}
+	raw, err := base64.RawURLEncoding.DecodeString(strings.TrimRight(parts[1], "="))
+	if err != nil {
+		return time.Time{}, false
+	}
+	var claims struct {
+		Exp json.Number `json:"exp"`
+	}
+	if err := json.Unmarshal(raw, &claims); err != nil || claims.Exp == "" {
+		return time.Time{}, false
+	}
+	if secs, err := claims.Exp.Int64(); err == nil && secs > 0 {
+		return time.Unix(secs, 0).UTC(), true
+	}
+	if f, err := claims.Exp.Float64(); err == nil && f > 0 {
+		return time.Unix(int64(f), 0).UTC(), true
+	}
+	return time.Time{}, false
+}
+
+// ResolveTokenExpiry derives access and refresh expiry timestamps from an
+// AuthToken answer, falling back to JWT exp claims when expires_in is absent.
+func ResolveTokenExpiry(tok AuthToken, now time.Time) (expiresAt, refreshExpiresAt time.Time) {
+	if tok.ExpiresIn > 0 {
+		expiresAt = now.Add(time.Duration(tok.ExpiresIn) * time.Second).UTC()
+	} else if t, ok := DecodeJWTExpiry(tok.Token); ok {
+		expiresAt = t
+	}
+	if tok.RefreshExpiresIn > 0 {
+		refreshExpiresAt = now.Add(time.Duration(tok.RefreshExpiresIn) * time.Second).UTC()
+	} else if tok.RefreshToken != "" {
+		if t, ok := DecodeJWTExpiry(tok.RefreshToken); ok {
+			refreshExpiresAt = t
+		}
+	}
+	return expiresAt, refreshExpiresAt
+}
+
+func isRefreshRejected(apiErr *APIError) bool {
+	if apiErr == nil {
+		return false
+	}
+	if apiErr.Status == http.StatusUnauthorized || apiErr.Status == http.StatusForbidden {
+		return true
+	}
+	if apiErr.Status == http.StatusBadRequest {
+		code := strings.ToLower(strings.TrimSpace(apiErr.Code))
+		msg := strings.ToLower(strings.TrimSpace(apiErr.Message))
+		return code == "invalid_grant" || strings.Contains(msg, "invalid_grant") ||
+			strings.Contains(msg, "refresh token") || strings.Contains(msg, "expired")
+	}
+	return false
 }
 
 // ValidateAccount validates an email, affiliation spell, or username before

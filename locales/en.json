@@ -884,9 +884,9 @@
   "@notificationsSignInBody": {
     "description": "Empty state body when Notifications is opened without a session token."
   },
-  "markRead": "Mark read",
-  "@markRead": {
-    "description": "Action to mark a notification as read."
+  "notificationsMarkAllRead": "Mark all read",
+  "@notificationsMarkAllRead": {
+    "description": "Action to mark all notifications as read."
   },
   "composeTitle": "New post",
   "@composeTitle": {

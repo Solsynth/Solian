@@ -421,21 +421,21 @@ func (a *App) calendarPage(name string, wide func() bool) {
 	page.Children(func() {
 		a.subPageHeader(locales.EventCalendar(), iui.Icon{}, func() {
 			ui.Show(func() bool { return !st.searchOpen.Get() }, func() {
-				calendarHeaderIcon(locales.SearchEvents(), iui.GlyphIcon(icons.MaterialSearch), func() {
+				headerIcon(locales.SearchEvents(), iui.GlyphIcon(icons.MaterialSearch), func() {
 					st.searchOpen.Set(true)
 				})
 			})
 			ui.Show(func() bool { return st.searchOpen.Get() }, func() {
-				calendarHeaderIcon(locales.EventHubSearchClose(), iui.GlyphIcon(icons.MaterialSearchOff), func() {
+				headerIcon(locales.EventHubSearchClose(), iui.GlyphIcon(icons.MaterialSearchOff), func() {
 					st.clearSearch()
 					st.searchOpen.Set(false)
 				})
 			})
-			calendarHeaderIcon(locales.EventHubFilters(), iui.GlyphIcon(icons.MaterialTune), func() {
+			headerIcon(locales.EventHubFilters(), iui.GlyphIcon(icons.MaterialTune), func() {
 				st.filtersOpen.Set(true)
 			})
 			ui.Show(func() bool { return st.isSelf }, func() {
-				calendarHeaderIcon(locales.CalendarEventAdd(), iui.GlyphIcon(icons.MaterialAdd), func() {
+				headerIcon(locales.CalendarEventAdd(), iui.GlyphIcon(icons.MaterialAdd), func() {
 					st.editor.openEditor(nil, st.selected.Peek())
 				})
 			})

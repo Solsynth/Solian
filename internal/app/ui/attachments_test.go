@@ -107,10 +107,10 @@ func TestSingleImageOpensLightbox(t *testing.T) {
 	pumpUntil(t, tt, "the lightbox to close", func() bool { return !tt.HasText("Image · 500 KB") })
 }
 
-// TestSingleVerticalImageFitsContentLeftAligned proves a portrait preview
-// takes its aspect-ratio width up to the max height, flush with the post
-// body's left edge, instead of stretching across the whole body.
-func TestSingleVerticalImageFitsContentLeftAligned(t *testing.T) {
+// TestSingleVerticalImageFillsWidth proves a lone attachment goes through
+// the media carousel, whose single card takes the post body's full width
+// (not capped by MaxItemWidth) with the strip's max height.
+func TestSingleVerticalImageFillsWidth(t *testing.T) {
 	src := &fakeSource{}
 	portrait := makePost("p3", "Portrait post", "Portrait body", 7*time.Minute)
 	portrait.Attachments = []network.Attachment{
@@ -132,12 +132,11 @@ func TestSingleVerticalImageFitsContentLeftAligned(t *testing.T) {
 	if d := card.X - body.X; d < -1 || d > 1 {
 		t.Errorf("portrait card X=%.1f, want the body's left edge %.1f", card.X, body.X)
 	}
-	if card.H < 379 || card.H > 381 {
-		t.Errorf("portrait card H=%.1f, want the 380 max height", card.H)
+	if d := card.W - body.W; d < -1 || d > 1 {
+		t.Errorf("portrait card W=%.1f, want the full body width %.1f", card.W, body.W)
 	}
-	wantW := 380 * 1000.0 / 1500.0
-	if d := float64(card.W) - wantW; d < -2 || d > 2 {
-		t.Errorf("portrait card W=%.1f, want %.1f (aspect-fitted to 380)", card.W, wantW)
+	if d := card.H - 560; d < -1 || d > 1 {
+		t.Errorf("portrait card H=%.1f, want the carousel's 560 max height", card.H)
 	}
 }
 

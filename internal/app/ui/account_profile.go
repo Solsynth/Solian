@@ -318,7 +318,7 @@ func (a *App) accountProfilePage(name string, wide func() bool) {
 				})
 			})
 			more.Children(func() {
-				iui.GlyphIcon(icons.MaterialMoreVert).Element(20).Style(s.Of(
+				iui.FilledGlyphIcon(icons.MaterialMoreVert).Element(20).Style(s.Of(
 					s.Width(20), s.Height(20), s.TextColor(iui.BaseContent),
 				))
 			})
