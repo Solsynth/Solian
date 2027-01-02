@@ -1362,6 +1362,42 @@ func (msgs Messages) ResetView() string {
 	return Catalog.Format(msgs.locale, "resetView", nil)
 }
 
+// OriginalQuality says "Original quality — HD"
+// in the language the app shows.
+//
+// The accessible label of the lightbox's quality button while the
+// compressed preview shows: pressing it loads the original picture.
+func OriginalQuality() string {
+	return Catalog.Say("originalQuality", nil)
+}
+
+// OriginalQuality says "Original quality — HD"
+// in the language of msgs.
+//
+// The accessible label of the lightbox's quality button while the
+// compressed preview shows: pressing it loads the original picture.
+func (msgs Messages) OriginalQuality() string {
+	return Catalog.Format(msgs.locale, "originalQuality", nil)
+}
+
+// CompressedQuality says "Compressed quality — SD"
+// in the language the app shows.
+//
+// The accessible label of the lightbox's quality button while the original
+// picture shows: pressing it returns to the compressed preview.
+func CompressedQuality() string {
+	return Catalog.Say("compressedQuality", nil)
+}
+
+// CompressedQuality says "Compressed quality — SD"
+// in the language of msgs.
+//
+// The accessible label of the lightbox's quality button while the original
+// picture shows: pressing it returns to the compressed preview.
+func (msgs Messages) CompressedQuality() string {
+	return Catalog.Format(msgs.locale, "compressedQuality", nil)
+}
+
 // ViewVideo says "Play video {name}"
 // in the language the app shows.
 //
@@ -22730,6 +22766,38 @@ func ChatSearchLocalOnly() string {
 // Shown above chat search results when cloud search is unavailable.
 func (msgs Messages) ChatSearchLocalOnly() string {
 	return Catalog.Format(msgs.locale, "chatSearchLocalOnly", nil)
+}
+
+// ChatSearchInRoomIdleTitle says "Search this conversation"
+// in the language the app shows.
+//
+// Idle title for the in-room chat search panel.
+func ChatSearchInRoomIdleTitle() string {
+	return Catalog.Say("chatSearchInRoomIdleTitle", nil)
+}
+
+// ChatSearchInRoomIdleTitle says "Search this conversation"
+// in the language of msgs.
+//
+// Idle title for the in-room chat search panel.
+func (msgs Messages) ChatSearchInRoomIdleTitle() string {
+	return Catalog.Format(msgs.locale, "chatSearchInRoomIdleTitle", nil)
+}
+
+// ChatSearchInRoomIdleBody says "Loaded messages show up instantly; older history comes from the cloud."
+// in the language the app shows.
+//
+// Idle body for the in-room chat search panel.
+func ChatSearchInRoomIdleBody() string {
+	return Catalog.Say("chatSearchInRoomIdleBody", nil)
+}
+
+// ChatSearchInRoomIdleBody says "Loaded messages show up instantly; older history comes from the cloud."
+// in the language of msgs.
+//
+// Idle body for the in-room chat search panel.
+func (msgs Messages) ChatSearchInRoomIdleBody() string {
+	return Catalog.Format(msgs.locale, "chatSearchInRoomIdleBody", nil)
 }
 
 // SettingsChatRoomStorage says "Chat Room Storage"

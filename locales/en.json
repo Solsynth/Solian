@@ -426,6 +426,14 @@
   "@resetView": {
     "description": "The accessible label of the lightbox's reset-view button."
   },
+  "originalQuality": "Original quality — HD",
+  "@originalQuality": {
+    "description": "The accessible label of the lightbox's quality button while the compressed preview shows: pressing it loads the original picture."
+  },
+  "compressedQuality": "Compressed quality — SD",
+  "@compressedQuality": {
+    "description": "The accessible label of the lightbox's quality button while the original picture shows: pressing it returns to the compressed preview."
+  },
   "viewVideo": "Play video {name}",
   "@viewVideo": {
     "description": "The accessible label of a video attachment's card.",
@@ -6283,6 +6291,14 @@
   "chatSearchLocalOnly": "Loaded messages only",
   "@chatSearchLocalOnly": {
     "description": "Shown above chat search results when cloud search is unavailable."
+  },
+  "chatSearchInRoomIdleTitle": "Search this conversation",
+  "@chatSearchInRoomIdleTitle": {
+    "description": "Idle title for the in-room chat search panel."
+  },
+  "chatSearchInRoomIdleBody": "Loaded messages show up instantly; older history comes from the cloud.",
+  "@chatSearchInRoomIdleBody": {
+    "description": "Idle body for the in-room chat search panel."
   },
   "settingsChatRoomStorage": "Chat Room Storage",
   "@settingsChatRoomStorage": {
