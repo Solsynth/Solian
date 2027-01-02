@@ -1,11 +1,19 @@
 package ui
 
 import (
+	"bytes"
+	"image"
+	"image/color"
+	"image/png"
+	"net/http"
+	"net/http/httptest"
+	"sync"
 	"testing"
 	"time"
 
 	"solian/internal/network"
 	"src.solsynth.dev/islandui/iuf/ui"
+	"src.solsynth.dev/islandui/iuf/ui/netimage"
 )
 
 func TestPostImagesCarouselAndLightbox(t *testing.T) {
@@ -173,6 +181,137 @@ func TestLightboxFliesFromThumbnail(t *testing.T) {
 	if end.W < 1499 || end.H < 849-2 || end.H > 849+2 {
 		t.Errorf("picture settled at %+v, want 1500x849 centered on the 1510-wide stage", end)
 	}
+}
+
+// TestAttachmentOriginalURL proves the original-quality address asks the
+// drive endpoint for the original bytes and drops any thumbnail marker
+// without rewriting the other query parameters.
+func TestAttachmentOriginalURL(t *testing.T) {
+	const server = "https://api.example"
+	cases := []struct {
+		name string
+		att  network.Attachment
+		want string
+	}{
+		{"drive file", network.Attachment{ID: "f1"}, "https://api.example/drive/files/f1?original=true"},
+		{"drops thumbnail", network.Attachment{ID: "f1", URL: "https://cdn.example/f1?thumbnail=true"}, "https://cdn.example/f1?original=true"},
+		{"keeps other params", network.Attachment{ID: "f1", URL: "https://cdn.example/f1?thumbnail=true&v=abc"}, "https://cdn.example/f1?v=abc&original=true"},
+		{"keeps original marker", network.Attachment{ID: "f1", URL: "https://cdn.example/f1?original=true&v=abc"}, "https://cdn.example/f1?original=true&v=abc"},
+		{"no address", network.Attachment{}, ""},
+	}
+	for _, tc := range cases {
+		if got := attachmentOriginalURL(server, tc.att); got != tc.want {
+			t.Errorf("%s: got %q, want %q", tc.name, got, tc.want)
+		}
+	}
+}
+
+// testPNG returns a solid picture for the lightbox's original-quality flow.
+func testPNG(t *testing.T) []byte {
+	t.Helper()
+	img := image.NewRGBA(image.Rect(0, 0, 8, 8))
+	for y := range 8 {
+		for x := range 8 {
+			img.Set(x, y, color.RGBA{R: 200, G: 90, B: 60, A: 255})
+		}
+	}
+	var buf bytes.Buffer
+	if err := png.Encode(&buf, img); err != nil {
+		t.Fatal(err)
+	}
+	return buf.Bytes()
+}
+
+// TestLightboxOriginalQualityToggle proves the lightbox offers the original
+// quality for a picture, requests it from the drive endpoint, and goes back
+// to the compressed preview on the next picture.
+func TestLightboxOriginalQualityToggle(t *testing.T) {
+	picture := testPNG(t)
+	var (
+		mu               sync.Mutex
+		originalRequests = map[string]int{}
+	)
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Cache-Control", "max-age=3600")
+		if r.URL.Query().Get("original") == "true" {
+			mu.Lock()
+			originalRequests[r.URL.Path]++
+			mu.Unlock()
+		}
+		w.Write(picture)
+	}))
+	defer srv.Close()
+	netimage.SetClient(http.DefaultClient)
+	t.Cleanup(func() {
+		netimage.SetClient(nil)
+		netimage.Forget(srv.URL + "/drive/files/orig1")
+		netimage.Forget(srv.URL + "/drive/files/orig1?original=true")
+		netimage.Forget(srv.URL + "/drive/files/orig2")
+	})
+
+	src := &fakeSource{}
+	post := makePost("p9", "Two pictures", "Body", 2*time.Minute)
+	post.Attachments = []network.Attachment{
+		{ID: "orig1", Name: "photo.jpg", MimeType: "image/jpeg", Width: 1600, Height: 900, Size: 512000},
+		{ID: "orig2", Name: "second.jpg", MimeType: "image/jpeg", Width: 1600, Height: 900, Size: 512000},
+	}
+	src.setList(func(q network.Query) (network.Page, error) {
+		return network.Page{Posts: []network.Post{post}, Total: 1}, nil
+	})
+	app := NewApp(src, srv.URL)
+	tt := ui.NewTesterWith(app.View, 1510, 949, ui.TesterOptions{Now: testNow})
+	defer tt.Close()
+
+	pumpUntil(t, tt, "the picture cards", func() bool {
+		b, ok := tt.Find("View image photo.jpg")
+		return ok && b.W > 0
+	})
+	if err := tt.Click("View image photo.jpg"); err != nil {
+		t.Fatalf("open picture: %v", err)
+	}
+	pumpUntil(t, tt, "the lightbox with its quality toggle", func() bool {
+		return tt.HasText("photo.jpg") && tt.HasText("Original quality — HD")
+	})
+	st := app.shell.lightbox.Peek()
+	if st == nil || len(st.Items) != 2 {
+		t.Fatalf("lightbox state = %+v, want two items", st)
+	}
+	if got, want := st.Items[0].URL, srv.URL+"/drive/files/orig1"; got != want {
+		t.Errorf("preview URL = %q, want %q", got, want)
+	}
+	if got, want := st.Items[0].Original, srv.URL+"/drive/files/orig1?original=true"; got != want {
+		t.Errorf("original URL = %q, want %q", got, want)
+	}
+	if got := st.Items[1].URL; got != srv.URL+"/drive/files/orig2" {
+		t.Errorf("second preview URL = %q", got)
+	}
+
+	if err := tt.Click("Original quality — HD"); err != nil {
+		t.Fatalf("load original quality: %v", err)
+	}
+	pumpUntil(t, tt, "the original picture request", func() bool {
+		mu.Lock()
+		defer mu.Unlock()
+		return originalRequests["/drive/files/orig1"] > 0
+	})
+	if !tt.HasText("Compressed quality — SD") {
+		t.Errorf("quality toggle did not flip: %q", tt.Texts())
+	}
+
+	// The next picture starts on the compressed preview again.
+	tt.Key(0, ui.KeyRight)
+	pumpUntil(t, tt, "the second picture", func() bool {
+		return tt.HasText("second.jpg") && tt.HasText("Original quality — HD")
+	})
+	mu.Lock()
+	second := originalRequests["/drive/files/orig2"]
+	mu.Unlock()
+	if second != 0 {
+		t.Errorf("swiping to the next picture downloaded its original %d times", second)
+	}
+
+	tt.Key(0, ui.KeyEscape)
+	pumpUntil(t, tt, "the lightbox to close", func() bool { return app.shell.lightbox.Peek() == nil })
 }
 
 func TestCarouselRatio(t *testing.T) {

@@ -74,6 +74,39 @@ func attachmentThumbnailURL(server string, att network.Attachment) string {
 	return driveFileAppendQuery(network.AttachmentURL(server, att), "thumbnail=true")
 }
 
+// attachmentOriginalURL is the original-quality variant of a media
+// attachment: the drive file's original bytes rather than the compressed
+// preview, with any thumbnail marker dropped. The other query parameters
+// stay untouched, so signed storage addresses keep working.
+func attachmentOriginalURL(server string, att network.Attachment) string {
+	base := strings.TrimSpace(network.AttachmentURL(server, att))
+	if base == "" {
+		return ""
+	}
+	head, raw, _ := strings.Cut(base, "?")
+	params := make([]string, 0, 4)
+	hasOriginal := false
+	for _, seg := range strings.Split(raw, "&") {
+		if seg == "" {
+			continue
+		}
+		key, _, _ := strings.Cut(seg, "=")
+		switch key {
+		case "thumbnail":
+			continue
+		case "original":
+			hasOriginal = true
+			params = append(params, "original=true")
+		default:
+			params = append(params, seg)
+		}
+	}
+	if !hasOriginal {
+		params = append(params, "original=true")
+	}
+	return head + "?" + strings.Join(params, "&")
+}
+
 // attachmentDisplayName is the filename shown on a card, falling back to
 // the localized media kind or "attachment".
 func attachmentDisplayName(locale string, att network.Attachment) string {

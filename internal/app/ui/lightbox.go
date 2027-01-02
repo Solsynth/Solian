@@ -14,22 +14,24 @@ import (
 func lightboxLabels(locale string) iui.LightboxLabels {
 	msgs := locales.In(locale)
 	return iui.LightboxLabels{
-		Close:       msgs.Close(),
-		Previous:    msgs.PreviousImage(),
-		Next:        msgs.NextImage(),
-		ZoomIn:      msgs.ZoomIn(),
-		ZoomOut:     msgs.ZoomOut(),
-		RotateLeft:  msgs.RotateLeft(),
-		RotateRight: msgs.RotateRight(),
-		Reset:       msgs.ResetView(),
-		Image:       msgs.KindImage(),
-		Video:       msgs.KindVideo(),
-		Play:        msgs.Play(),
-		Pause:       msgs.Pause(),
-		Mute:        msgs.Mute(),
-		Unmute:      msgs.Unmute(),
-		Seek:        msgs.Seek(),
-		VideoFailed: msgs.VideoPlaybackFailed(),
+		Close:             msgs.Close(),
+		Previous:          msgs.PreviousImage(),
+		Next:              msgs.NextImage(),
+		ZoomIn:            msgs.ZoomIn(),
+		ZoomOut:           msgs.ZoomOut(),
+		RotateLeft:        msgs.RotateLeft(),
+		RotateRight:       msgs.RotateRight(),
+		Reset:             msgs.ResetView(),
+		OriginalQuality:   msgs.OriginalQuality(),
+		CompressedQuality: msgs.CompressedQuality(),
+		Image:             msgs.KindImage(),
+		Video:             msgs.KindVideo(),
+		Play:              msgs.Play(),
+		Pause:             msgs.Pause(),
+		Mute:              msgs.Mute(),
+		Unmute:            msgs.Unmute(),
+		Seek:              msgs.Seek(),
+		VideoFailed:       msgs.VideoPlaybackFailed(),
 	}
 }
 
@@ -71,6 +73,8 @@ func (a *App) lightboxItem(msgs locales.Messages, att network.Attachment) (iui.L
 		u := url
 		item.Thumbnail = attachmentThumbnailURL(a.session.Server, att)
 		item.Video = func() (*ui.VideoPlayer, error) { return a.openVideo(u) }
+	} else if original := attachmentOriginalURL(a.session.Server, att); original != url {
+		item.Original = original
 	}
 	return item, true
 }
