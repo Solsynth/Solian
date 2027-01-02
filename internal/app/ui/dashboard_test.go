@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"path/filepath"
+	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -286,4 +287,69 @@ func TestDashboardCheckInFlow(t *testing.T) {
 	pumpUntil(t, tt, "check-in result", func() bool {
 		return tt.HasText("元旦前最后一天，摸鱼也算正经事") && tt.HasText("奶白色")
 	})
+}
+
+func TestDashboardClockTickDoesNotRebuildCards(t *testing.T) {
+	now := time.Date(2026, 12, 31, 23, 24, 30, 0, time.FixedZone("CST", 8*3600))
+	src := newTestDashboardSource(now)
+
+	app := NewApp(src, "https://api.solian.app")
+	app.EnableSessionPersistence(filepath.Join(t.TempDir(), "session.json"))
+	app.session.Me.Set(&network.CurrentAccount{ID: "u1", Name: "icat", Nick: "iCat"})
+	app.replaceRoute(pathDashboard)
+
+	tt := ui.NewTesterWith(app.View, 1510, 949, ui.TesterOptions{Now: now, Dark: true})
+	defer tt.Close()
+
+	pumpUntil(t, tt, "dashboard cards loaded", func() bool {
+		return tt.HasText("检测到新登录") && tt.HasText("GoatCraft Pigeon")
+	})
+	for tt.Animating() {
+		tt.Frame()
+	}
+
+	stampPrefix := src.notifications[0].CreatedAt.Local().Format("2006/01/02 15:04") + " · "
+	notifStamp := func() string {
+		for _, s := range tt.Texts() {
+			if strings.HasPrefix(s, stampPrefix) {
+				return s
+			}
+		}
+		return ""
+	}
+	before := notifStamp()
+	if before == "" {
+		t.Fatalf("notification timestamp %q not shown; texts = %q", stampPrefix, tt.Texts())
+	}
+
+	// Ticking the clock past a full second must not restart an entrance
+	// animation or remake a card: the clock is its own Dynamic, and the cards
+	// bound their relative timestamps to it instead of reading it at build.
+	mark := len(tt.Remakes())
+	for range 30 {
+		tt.Advance(50 * time.Millisecond)
+		if tt.Animating() {
+			t.Fatal("clock tick replayed a card entrance animation")
+		}
+	}
+	if len(tt.Remakes()) == mark {
+		t.Fatal("clock tick remade nothing; the clock did not tick")
+	}
+	remadeCards := func() {
+		t.Helper()
+		for _, r := range tt.Remakes()[mark:] {
+			if r.Remade() && strings.Contains(r.At, "dashboard_cards.go") {
+				t.Errorf("card remade on clock tick: %s made %d nodes (%s)", r.At, r.Made, r.Cause)
+			}
+		}
+	}
+	remadeCards()
+
+	// Relative times follow the clock: a minute later the bound text ages
+	// without the card being remade.
+	tt.Advance(61 * time.Second)
+	if after := notifStamp(); after == "" || after == before {
+		t.Errorf("notification relative time %q did not age after a minute (now %q)", before, after)
+	}
+	remadeCards()
 }

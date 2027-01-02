@@ -321,19 +321,21 @@ func (a *App) dashboardPage(wide func() bool) {
 	}
 
 	if isAuthed {
-		// Live 1-second clock & countdown ticker (matching ClockCard's Timer.periodic).
-		go func() {
-			ticker := time.NewTicker(time.Second)
-			defer ticker.Stop()
-			for {
-				select {
-				case <-ctx.Done():
-					return
-				case <-ticker.C:
-					c.Post(func() { st.now.Set(c.Now()) })
-				}
+		// Live 1-second clock & countdown ticker (matching ClockCard's
+		// Timer.periodic). Scheduled on the view's clock so it stops with the
+		// page and tests drive it, rather than a goroutine ticking in real time.
+		var clockTick func()
+		var stopClock func()
+		clockTick = func() {
+			st.now.Set(c.Now())
+			stopClock = c.After(time.Second, clockTick)
+		}
+		stopClock = c.After(time.Second, clockTick)
+		ui.OnCleanup(func() {
+			if stopClock != nil {
+				stopClock()
 			}
-		}()
+		})
 
 		if hasDash {
 			go func() {
@@ -735,30 +737,30 @@ func (a *App) dashMasonryGrid(st *dashboardState, cardIDs []string, cols int) {
 	})
 }
 
-// dashRenderCard renders one card in its own Dynamic: the card functions read
-// their signals as they build, so each update remakes only that card instead
-// of the whole dashboard.
+// dashRenderCard renders one card. Each card builds its frame once and keeps
+// its signal reads inside an inner Dynamic, so a data update swaps the card's
+// content inside the same card instead of remaking the card and replaying its
+// entrance animation. Only a layout key change (resize, card customization)
+// remakes the frames.
 func (a *App) dashRenderCard(st *dashboardState, id string) {
-	ui.Dynamic(func() {
-		switch id {
-		case "checkIn":
-			a.dashCheckInCard(st)
-		case "weather":
-			a.dashWeatherCard(st)
-		case "fortuneCard":
-			a.dashFortuneSayingCard(st)
-		case "postFeatured":
-			a.dashFeaturedCard(st)
-		case "friendsOverview":
-			a.dashFriendsCard(st)
-		case "notifications":
-			a.dashNotificationsCard(st)
-		case "chatList":
-			a.dashChatCard(st)
-		case "fortuneGraph":
-			a.dashTodayOracleCard(st)
-		}
-	})
+	switch id {
+	case "checkIn":
+		a.dashCheckInCard(st)
+	case "weather":
+		a.dashWeatherCard(st)
+	case "fortuneCard":
+		a.dashFortuneSayingCard(st)
+	case "postFeatured":
+		a.dashFeaturedCard(st)
+	case "friendsOverview":
+		a.dashFriendsCard(st)
+	case "notifications":
+		a.dashNotificationsCard(st)
+	case "chatList":
+		a.dashChatCard(st)
+	case "fortuneGraph":
+		a.dashTodayOracleCard(st)
+	}
 }
 
 // dashboardUnauthorizedCard matches Solian's _UnauthorizedCard verbatim in
